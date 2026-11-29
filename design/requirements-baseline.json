@@ -1,0 +1,28 @@
+{
+  "product": "名片工具",
+  "updatedAt": "2026-11-28",
+  "kind": "已有项目接续",
+  "functionalBaseline": "V1.0",
+  "userDecision": {
+    "keepRequirementsAndInteraction": true,
+    "keepExistingFeatures": true,
+    "keepSavedData": true,
+    "genericCopyAndSystemFonts": true
+  },
+  "currentPrototype": {
+    "path": "design/名片工具-交互原型.html",
+    "version": "2026-11-28-generic-copy",
+    "sha256": "245f438aa6ac7f650b21484fff7fb352544a938ab60f09834665c9308bf44525",
+    "designOnly": true,
+    "derivedFrom": "2026-11-22 已确认交互布局",
+    "embeddedMedia": "现有中性插画，仅作示例占位",
+    "cache": "独立原型缓存版本"
+  },
+  "currentUiSpecification": "docs/UI设计.md",
+  "provenance": {
+    "before": "D:/AI-Workspace/.archive/plain-card-20261128/before/design/",
+    "history": "D:/AI-Workspace/.archive/plain-card-20261128/history/design/",
+    "originalBytesPreserved": true
+  },
+  "verificationBoundary": "离线编译、网页布局与原生／真机验收分别记录"
+}

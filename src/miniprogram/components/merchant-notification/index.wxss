@@ -1,0 +1,49 @@
+.notification-page {
+  --notification-muted: #6d675f;
+  padding: 46rpx 38rpx calc(54rpx + env(safe-area-inset-bottom));
+  color: var(--text);
+  font: var(--type-body);
+}
+.notification-panel { padding: 34rpx; border-radius: 24rpx; background: var(--paper); }
+.notification-section-heading, .notification-group-row, .notification-delivery {
+  display: flex; justify-content: space-between; align-items: center; gap: 22rpx;
+}
+.notification-section-heading .label { margin: 0; }
+.notification-status { flex: none; padding: 6rpx 16rpx; border-radius: 10rpx; background: #e9e6e1; color: #625c53; font: var(--type-caption); }
+.notification-status.is-active { background: #e8eee9; color: #314737; }
+.notification-status.is-failed { background: #f1e2dc; color: #8e3e2c; }
+.notification-group-row { margin-top: 16rpx; min-height: 44px; }
+.notification-group-name { flex: 1; min-width: 0; font: var(--weight-strong) var(--size-card-title)/1.5 var(--body); overflow-wrap: anywhere; }
+.notification-page .quiet { display: flex; flex: none; align-items: center; justify-content: center; width: auto; max-width: 100%; min-width: 44px; min-height: 44px; margin: 0; padding: 8rpx 0; color: #514b43; font: var(--type-control); }
+.notification-page .control { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 18rpx 26rpx; border-color: #d3cec6; border-radius: 16rpx; font: var(--type-control); }
+.notification-page .primary { background: var(--text); border-color: var(--text); color: #fff; font-weight: var(--weight-strong); }
+.notification-page .control[disabled] { background: #e9e6e1; border-color: #e9e6e1; color: #736d64; }
+.notification-wide { width: 100%; max-width: 100%; min-width: 0; margin: 0; }
+.binding-label { margin-top: 34rpx; margin-bottom: 16rpx; font: var(--type-control); }
+.notification-page .field { min-height: 46px; padding: 18rpx 22rpx; border-color: #d3cec6; border-radius: 16rpx; }
+.notification-page .binding-help-button { justify-content: flex-start; margin-top: 8rpx; font: var(--type-caption); }
+.binding-help { margin: 0 0 16rpx; color: var(--notification-muted); font: var(--type-caption); }
+.binding-help text { display: block; margin-top: 6rpx; line-height: 1.8; }
+.notification-warning { display: block; margin-top: 22rpx; padding: 20rpx 24rpx; border-radius: 16rpx; background: #ede9e2; color: #514b43; font: var(--type-caption); line-height: 1.7; }
+.notification-buttons { display: flex; gap: 20rpx; margin-top: 34rpx; }
+.notification-buttons .control { flex: 1; width: 0; min-width: 0; max-width: 100%; margin: 0; padding-inline: 12rpx; }
+.binding-buttons .primary { flex-grow: 1.6; }
+.notification-actions { margin-top: 44rpx; }
+.notification-message { display: block; margin: 0 0 28rpx; color: var(--notification-muted); font: var(--type-caption); line-height: 1.7; }
+.notification-panel .notification-message { margin: 24rpx 0 0; }
+.notification-message.is-error { padding: 22rpx 26rpx; border-radius: 16rpx; background: #fbf1ee; color: #8e3e2c; }
+.notification-secondary { display: flex; justify-content: center; margin-top: 8rpx; }
+.notification-refresh-row { display: flex; justify-content: flex-end; }
+.notification-result { display: block; margin: 24rpx 0 0; font: var(--type-caption); }
+.notification-page .hint { color: var(--notification-muted); }
+.notification-stats { display: flex; margin-top: 20rpx; padding-top: 24rpx; border-top: 1rpx solid var(--line); }
+.notification-stats view { flex: 1; min-width: 0; }
+.notification-stats text, .notification-example text { display: block; }
+.notification-stats .hint { margin-top: 6rpx; }
+.notification-auxiliary { margin-top: 54rpx; border-top: 1rpx solid var(--line); }
+.notification-disclosure { border-bottom: 1rpx solid var(--line); }
+.disclosure-button { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 100%; min-height: 60px; margin: 0; padding: 22rpx 0; color: var(--text); font: var(--type-body); text-align: left; }
+.disclosure-state { flex: none; color: var(--notification-muted); font: var(--type-caption); }
+.disclosure-body { padding: 0 0 30rpx; }
+.notification-delivery { margin-top: 12rpx; }
+.notification-example { margin-bottom: 30rpx; padding: 26rpx; border-radius: 16rpx; background: var(--paper); font: var(--type-caption); line-height: 1.9; }

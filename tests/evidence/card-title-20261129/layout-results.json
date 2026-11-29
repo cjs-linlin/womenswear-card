@@ -1,0 +1,1872 @@
+{
+  "date": "2026-11-29",
+  "method": "Official current WCC nodes and current WXSS web mapping, isolated headless Chromium only; not native WeChat",
+  "targetSha256": "4d37a7f22287e4cc318b88fbb00f27bd2c5a494eae87f84345ff0726b5881705",
+  "states": [
+    {
+      "phase": "before",
+      "role": "owner",
+      "sample": "normal",
+      "width": 390,
+      "title": {
+        "text": "大有商贸",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "26px",
+        "fontWeight": "600",
+        "lineHeight": "32.5px",
+        "letterSpacing": "normal",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 16.625,
+          "right": 289.140625,
+          "top": 108.625,
+          "bottom": 147.09375,
+          "width": 272.515625,
+          "height": 38.46875,
+          "scrollWidth": 273,
+          "clientWidth": 273
+        }
+      },
+      "english": {
+        "text": "DAYOU",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "13.52px",
+        "fontWeight": "500",
+        "lineHeight": "18.252px",
+        "letterSpacing": "3.2448px",
+        "color": "rgb(98, 91, 82)",
+        "marginTop": "4.16px",
+        "box": {
+          "left": 16.625,
+          "right": 289.140625,
+          "top": 151.25,
+          "bottom": 169.484375,
+          "width": 272.515625,
+          "height": 18.234375,
+          "scrollWidth": 273,
+          "clientWidth": 273
+        }
+      },
+      "slogan": {
+        "text": "资料展示与分享",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "11.96px",
+        "fontWeight": "400",
+        "lineHeight": "16.146px",
+        "letterSpacing": "normal",
+        "color": "rgb(128, 121, 111)",
+        "marginTop": "3.12px",
+        "box": {
+          "left": 16.625,
+          "right": 289.140625,
+          "top": 172.59375,
+          "bottom": 188.71875,
+          "width": 272.515625,
+          "height": 16.125,
+          "scrollWidth": 273,
+          "clientWidth": 273
+        }
+      },
+      "edit": {
+        "left": 298.5,
+        "right": 373.375,
+        "top": 108.625,
+        "bottom": 147.09375,
+        "width": 74.875,
+        "height": 38.46875,
+        "scrollWidth": 73,
+        "clientWidth": 73
+      },
+      "identity": {
+        "left": 16.625,
+        "right": 289.140625,
+        "top": 108.625,
+        "bottom": 188.71875,
+        "width": 272.515625,
+        "height": 80.09375,
+        "scrollWidth": 273,
+        "clientWidth": 273
+      },
+      "header": {
+        "left": 0,
+        "right": 390,
+        "top": 92,
+        "bottom": 201.71875,
+        "width": 390,
+        "height": 109.71875,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      },
+      "screenshot": "before-owner-normal-390.png"
+    },
+    {
+      "phase": "before",
+      "role": "visitor",
+      "sample": "normal",
+      "width": 390,
+      "title": {
+        "text": "大有商贸",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "32.24px",
+        "fontWeight": "600",
+        "lineHeight": "40.3px",
+        "letterSpacing": "-0.6448px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 16.109375,
+          "right": 373.890625,
+          "top": 109.671875,
+          "bottom": 149.953125,
+          "width": 357.78125,
+          "height": 40.28125,
+          "scrollWidth": 358,
+          "clientWidth": 358
+        }
+      },
+      "english": {
+        "text": "DAYOU",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "13.52px",
+        "fontWeight": "500",
+        "lineHeight": "18.252px",
+        "letterSpacing": "3.2448px",
+        "color": "rgb(98, 91, 82)",
+        "marginTop": "4.16px",
+        "box": {
+          "left": 16.109375,
+          "right": 373.890625,
+          "top": 154.109375,
+          "bottom": 172.34375,
+          "width": 357.78125,
+          "height": 18.234375,
+          "scrollWidth": 358,
+          "clientWidth": 358
+        }
+      },
+      "slogan": {
+        "text": "资料展示与分享",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "11.96px",
+        "fontWeight": "400",
+        "lineHeight": "16.146px",
+        "letterSpacing": "normal",
+        "color": "rgb(128, 121, 111)",
+        "marginTop": "3.12px",
+        "box": {
+          "left": 16.109375,
+          "right": 373.890625,
+          "top": 175.453125,
+          "bottom": 191.578125,
+          "width": 357.78125,
+          "height": 16.125,
+          "scrollWidth": 358,
+          "clientWidth": 358
+        }
+      },
+      "edit": null,
+      "identity": {
+        "left": 16.109375,
+        "right": 373.890625,
+        "top": 109.671875,
+        "bottom": 191.578125,
+        "width": 357.78125,
+        "height": 81.90625,
+        "scrollWidth": 358,
+        "clientWidth": 358
+      },
+      "header": {
+        "left": 0,
+        "right": 390,
+        "top": 92,
+        "bottom": 204.578125,
+        "width": 390,
+        "height": 112.578125,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      },
+      "screenshot": "before-visitor-normal-390.png"
+    },
+    {
+      "phase": "after",
+      "role": "owner",
+      "sample": "normal",
+      "width": 320,
+      "title": {
+        "text": "大有商贸",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "20.48px",
+        "fontWeight": "500",
+        "lineHeight": "27.648px",
+        "letterSpacing": "0.3072px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 13.640625,
+          "right": 237.25,
+          "top": 105.640625,
+          "bottom": 133.28125,
+          "width": 223.609375,
+          "height": 27.640625,
+          "scrollWidth": 224,
+          "clientWidth": 224
+        }
+      },
+      "english": {
+        "text": "DAYOU",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "9.81333px",
+        "fontWeight": "400",
+        "lineHeight": "13.248px",
+        "letterSpacing": "1.57013px",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "4.26667px",
+        "box": {
+          "left": 13.640625,
+          "right": 237.25,
+          "top": 137.546875,
+          "bottom": 150.78125,
+          "width": 223.609375,
+          "height": 13.234375,
+          "scrollWidth": 224,
+          "clientWidth": 224
+        }
+      },
+      "slogan": {
+        "text": "资料展示与分享",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "9.81333px",
+        "fontWeight": "400",
+        "lineHeight": "15.2107px",
+        "letterSpacing": "normal",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "3.41333px",
+        "box": {
+          "left": 13.640625,
+          "right": 237.25,
+          "top": 154.1875,
+          "bottom": 169.390625,
+          "width": 223.609375,
+          "height": 15.203125,
+          "scrollWidth": 224,
+          "clientWidth": 224
+        }
+      },
+      "edit": {
+        "left": 244.921875,
+        "right": 306.359375,
+        "top": 105.640625,
+        "bottom": 137.203125,
+        "width": 61.4375,
+        "height": 31.5625,
+        "scrollWidth": 59,
+        "clientWidth": 59
+      },
+      "identity": {
+        "left": 13.640625,
+        "right": 237.25,
+        "top": 105.640625,
+        "bottom": 169.390625,
+        "width": 223.609375,
+        "height": 63.75,
+        "scrollWidth": 224,
+        "clientWidth": 224
+      },
+      "header": {
+        "left": 0,
+        "right": 320,
+        "top": 92,
+        "bottom": 180.046875,
+        "width": 320,
+        "height": 88.046875,
+        "scrollWidth": 320,
+        "clientWidth": 320
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      },
+      "screenshot": "after-owner-normal-320.png"
+    },
+    {
+      "phase": "after",
+      "role": "owner",
+      "sample": "long",
+      "width": 320,
+      "title": {
+        "text": "用于核对多行名称排版的个人名片",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "20.48px",
+        "fontWeight": "500",
+        "lineHeight": "27.648px",
+        "letterSpacing": "0.3072px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 13.640625,
+          "right": 237.25,
+          "top": 105.640625,
+          "bottom": 160.921875,
+          "width": 223.609375,
+          "height": 55.28125,
+          "scrollWidth": 224,
+          "clientWidth": 224
+        }
+      },
+      "english": {
+        "text": "PERSONAL CARD AND SELECTED WORKS",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "9.81333px",
+        "fontWeight": "400",
+        "lineHeight": "13.248px",
+        "letterSpacing": "1.57013px",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "4.26667px",
+        "box": {
+          "left": 13.640625,
+          "right": 237.25,
+          "top": 165.1875,
+          "bottom": 191.65625,
+          "width": 223.609375,
+          "height": 26.46875,
+          "scrollWidth": 224,
+          "clientWidth": 224
+        }
+      },
+      "slogan": {
+        "text": "整理自己的介绍、作品与联系方式",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "9.81333px",
+        "fontWeight": "400",
+        "lineHeight": "15.2107px",
+        "letterSpacing": "normal",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "3.41333px",
+        "box": {
+          "left": 13.640625,
+          "right": 237.25,
+          "top": 195.0625,
+          "bottom": 210.265625,
+          "width": 223.609375,
+          "height": 15.203125,
+          "scrollWidth": 224,
+          "clientWidth": 224
+        }
+      },
+      "edit": {
+        "left": 244.921875,
+        "right": 306.359375,
+        "top": 105.640625,
+        "bottom": 137.203125,
+        "width": 61.4375,
+        "height": 31.5625,
+        "scrollWidth": 59,
+        "clientWidth": 59
+      },
+      "identity": {
+        "left": 13.640625,
+        "right": 237.25,
+        "top": 105.640625,
+        "bottom": 210.265625,
+        "width": 223.609375,
+        "height": 104.625,
+        "scrollWidth": 224,
+        "clientWidth": 224
+      },
+      "header": {
+        "left": 0,
+        "right": 320,
+        "top": 92,
+        "bottom": 220.921875,
+        "width": 320,
+        "height": 128.921875,
+        "scrollWidth": 320,
+        "clientWidth": 320
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 15
+          }
+        ]
+      },
+      "screenshot": "after-owner-long-320.png"
+    },
+    {
+      "phase": "after",
+      "role": "owner",
+      "sample": "only",
+      "width": 320,
+      "title": {
+        "text": "我的名片",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "20.48px",
+        "fontWeight": "500",
+        "lineHeight": "27.648px",
+        "letterSpacing": "0.3072px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 13.640625,
+          "right": 237.25,
+          "top": 105.640625,
+          "bottom": 133.28125,
+          "width": 223.609375,
+          "height": 27.640625,
+          "scrollWidth": 224,
+          "clientWidth": 224
+        }
+      },
+      "english": null,
+      "slogan": null,
+      "edit": {
+        "left": 244.921875,
+        "right": 306.359375,
+        "top": 105.640625,
+        "bottom": 137.203125,
+        "width": 61.4375,
+        "height": 31.5625,
+        "scrollWidth": 59,
+        "clientWidth": 59
+      },
+      "identity": {
+        "left": 13.640625,
+        "right": 237.25,
+        "top": 105.640625,
+        "bottom": 133.28125,
+        "width": 223.609375,
+        "height": 27.640625,
+        "scrollWidth": 224,
+        "clientWidth": 224
+      },
+      "header": {
+        "left": 0,
+        "right": 320,
+        "top": 92,
+        "bottom": 147.859375,
+        "width": 320,
+        "height": 55.859375,
+        "scrollWidth": 320,
+        "clientWidth": 320
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      },
+      "screenshot": "after-owner-only-320.png"
+    },
+    {
+      "phase": "after",
+      "role": "visitor",
+      "sample": "normal",
+      "width": 320,
+      "title": {
+        "text": "大有商贸",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "20.48px",
+        "fontWeight": "500",
+        "lineHeight": "27.648px",
+        "letterSpacing": "0.3072px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 13.21875,
+          "right": 306.78125,
+          "top": 106.5,
+          "bottom": 134.140625,
+          "width": 293.5625,
+          "height": 27.640625,
+          "scrollWidth": 294,
+          "clientWidth": 294
+        }
+      },
+      "english": {
+        "text": "DAYOU",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "9.81333px",
+        "fontWeight": "400",
+        "lineHeight": "13.248px",
+        "letterSpacing": "1.57013px",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "4.26667px",
+        "box": {
+          "left": 13.21875,
+          "right": 306.78125,
+          "top": 138.40625,
+          "bottom": 151.640625,
+          "width": 293.5625,
+          "height": 13.234375,
+          "scrollWidth": 294,
+          "clientWidth": 294
+        }
+      },
+      "slogan": {
+        "text": "资料展示与分享",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "9.81333px",
+        "fontWeight": "400",
+        "lineHeight": "15.2107px",
+        "letterSpacing": "normal",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "3.41333px",
+        "box": {
+          "left": 13.21875,
+          "right": 306.78125,
+          "top": 155.046875,
+          "bottom": 170.25,
+          "width": 293.5625,
+          "height": 15.203125,
+          "scrollWidth": 294,
+          "clientWidth": 294
+        }
+      },
+      "edit": null,
+      "identity": {
+        "left": 13.21875,
+        "right": 306.78125,
+        "top": 106.5,
+        "bottom": 170.25,
+        "width": 293.5625,
+        "height": 63.75,
+        "scrollWidth": 294,
+        "clientWidth": 294
+      },
+      "header": {
+        "left": 0,
+        "right": 320,
+        "top": 92,
+        "bottom": 180.90625,
+        "width": 320,
+        "height": 88.90625,
+        "scrollWidth": 320,
+        "clientWidth": 320
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      },
+      "screenshot": "after-visitor-normal-320.png"
+    },
+    {
+      "phase": "after",
+      "role": "visitor",
+      "sample": "long",
+      "width": 320,
+      "title": {
+        "text": "用于核对多行名称排版的个人名片",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "20.48px",
+        "fontWeight": "500",
+        "lineHeight": "27.648px",
+        "letterSpacing": "0.3072px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 13.21875,
+          "right": 306.78125,
+          "top": 106.5,
+          "bottom": 161.78125,
+          "width": 293.5625,
+          "height": 55.28125,
+          "scrollWidth": 294,
+          "clientWidth": 294
+        }
+      },
+      "english": {
+        "text": "PERSONAL CARD AND SELECTED WORKS",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "9.81333px",
+        "fontWeight": "400",
+        "lineHeight": "13.248px",
+        "letterSpacing": "1.57013px",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "4.26667px",
+        "box": {
+          "left": 13.21875,
+          "right": 306.78125,
+          "top": 166.046875,
+          "bottom": 179.28125,
+          "width": 293.5625,
+          "height": 13.234375,
+          "scrollWidth": 294,
+          "clientWidth": 294
+        }
+      },
+      "slogan": {
+        "text": "整理自己的介绍、作品与联系方式",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "9.81333px",
+        "fontWeight": "400",
+        "lineHeight": "15.2107px",
+        "letterSpacing": "normal",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "3.41333px",
+        "box": {
+          "left": 13.21875,
+          "right": 306.78125,
+          "top": 182.6875,
+          "bottom": 197.890625,
+          "width": 293.5625,
+          "height": 15.203125,
+          "scrollWidth": 294,
+          "clientWidth": 294
+        }
+      },
+      "edit": null,
+      "identity": {
+        "left": 13.21875,
+        "right": 306.78125,
+        "top": 106.5,
+        "bottom": 197.890625,
+        "width": 293.5625,
+        "height": 91.390625,
+        "scrollWidth": 294,
+        "clientWidth": 294
+      },
+      "header": {
+        "left": 0,
+        "right": 320,
+        "top": 92,
+        "bottom": 208.546875,
+        "width": 320,
+        "height": 116.546875,
+        "scrollWidth": 320,
+        "clientWidth": 320
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 15
+          }
+        ]
+      },
+      "screenshot": null
+    },
+    {
+      "phase": "after",
+      "role": "visitor",
+      "sample": "only",
+      "width": 320,
+      "title": {
+        "text": "我的名片",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "20.48px",
+        "fontWeight": "500",
+        "lineHeight": "27.648px",
+        "letterSpacing": "0.3072px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 13.21875,
+          "right": 306.78125,
+          "top": 106.5,
+          "bottom": 134.140625,
+          "width": 293.5625,
+          "height": 27.640625,
+          "scrollWidth": 294,
+          "clientWidth": 294
+        }
+      },
+      "english": null,
+      "slogan": null,
+      "edit": null,
+      "identity": {
+        "left": 13.21875,
+        "right": 306.78125,
+        "top": 106.5,
+        "bottom": 134.140625,
+        "width": 293.5625,
+        "height": 27.640625,
+        "scrollWidth": 294,
+        "clientWidth": 294
+      },
+      "header": {
+        "left": 0,
+        "right": 320,
+        "top": 92,
+        "bottom": 144.796875,
+        "width": 320,
+        "height": 52.796875,
+        "scrollWidth": 320,
+        "clientWidth": 320
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      },
+      "screenshot": null
+    },
+    {
+      "phase": "after",
+      "role": "owner",
+      "sample": "normal",
+      "width": 390,
+      "title": {
+        "text": "大有商贸",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "24.96px",
+        "fontWeight": "500",
+        "lineHeight": "33.696px",
+        "letterSpacing": "0.3744px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 16.625,
+          "right": 289.140625,
+          "top": 108.625,
+          "bottom": 142.296875,
+          "width": 272.515625,
+          "height": 33.671875,
+          "scrollWidth": 273,
+          "clientWidth": 273
+        }
+      },
+      "english": {
+        "text": "DAYOU",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "11.96px",
+        "fontWeight": "400",
+        "lineHeight": "16.146px",
+        "letterSpacing": "1.9136px",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "5.2px",
+        "box": {
+          "left": 16.625,
+          "right": 289.140625,
+          "top": 147.484375,
+          "bottom": 163.609375,
+          "width": 272.515625,
+          "height": 16.125,
+          "scrollWidth": 273,
+          "clientWidth": 273
+        }
+      },
+      "slogan": {
+        "text": "资料展示与分享",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "11.96px",
+        "fontWeight": "400",
+        "lineHeight": "18.538px",
+        "letterSpacing": "normal",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "4.16px",
+        "box": {
+          "left": 16.625,
+          "right": 289.140625,
+          "top": 167.765625,
+          "bottom": 186.28125,
+          "width": 272.515625,
+          "height": 18.515625,
+          "scrollWidth": 273,
+          "clientWidth": 273
+        }
+      },
+      "edit": {
+        "left": 298.5,
+        "right": 373.375,
+        "top": 108.625,
+        "bottom": 147.09375,
+        "width": 74.875,
+        "height": 38.46875,
+        "scrollWidth": 73,
+        "clientWidth": 73
+      },
+      "identity": {
+        "left": 16.625,
+        "right": 289.140625,
+        "top": 108.625,
+        "bottom": 186.28125,
+        "width": 272.515625,
+        "height": 77.65625,
+        "scrollWidth": 273,
+        "clientWidth": 273
+      },
+      "header": {
+        "left": 0,
+        "right": 390,
+        "top": 92,
+        "bottom": 199.28125,
+        "width": 390,
+        "height": 107.28125,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      },
+      "screenshot": "after-owner-normal-390.png"
+    },
+    {
+      "phase": "after",
+      "role": "owner",
+      "sample": "long",
+      "width": 390,
+      "title": {
+        "text": "用于核对多行名称排版的个人名片",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "24.96px",
+        "fontWeight": "500",
+        "lineHeight": "33.696px",
+        "letterSpacing": "0.3744px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 16.625,
+          "right": 289.140625,
+          "top": 108.625,
+          "bottom": 175.96875,
+          "width": 272.515625,
+          "height": 67.34375,
+          "scrollWidth": 273,
+          "clientWidth": 273
+        }
+      },
+      "english": {
+        "text": "PERSONAL CARD AND SELECTED WORKS",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "11.96px",
+        "fontWeight": "400",
+        "lineHeight": "16.146px",
+        "letterSpacing": "1.9136px",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "5.2px",
+        "box": {
+          "left": 16.625,
+          "right": 289.140625,
+          "top": 181.15625,
+          "bottom": 213.40625,
+          "width": 272.515625,
+          "height": 32.25,
+          "scrollWidth": 273,
+          "clientWidth": 273
+        }
+      },
+      "slogan": {
+        "text": "整理自己的介绍、作品与联系方式",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "11.96px",
+        "fontWeight": "400",
+        "lineHeight": "18.538px",
+        "letterSpacing": "normal",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "4.16px",
+        "box": {
+          "left": 16.625,
+          "right": 289.140625,
+          "top": 217.5625,
+          "bottom": 236.078125,
+          "width": 272.515625,
+          "height": 18.515625,
+          "scrollWidth": 273,
+          "clientWidth": 273
+        }
+      },
+      "edit": {
+        "left": 298.5,
+        "right": 373.375,
+        "top": 108.625,
+        "bottom": 147.09375,
+        "width": 74.875,
+        "height": 38.46875,
+        "scrollWidth": 73,
+        "clientWidth": 73
+      },
+      "identity": {
+        "left": 16.625,
+        "right": 289.140625,
+        "top": 108.625,
+        "bottom": 236.078125,
+        "width": 272.515625,
+        "height": 127.453125,
+        "scrollWidth": 273,
+        "clientWidth": 273
+      },
+      "header": {
+        "left": 0,
+        "right": 390,
+        "top": 92,
+        "bottom": 249.078125,
+        "width": 390,
+        "height": 157.078125,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 15
+          }
+        ]
+      },
+      "screenshot": "after-owner-long-390.png"
+    },
+    {
+      "phase": "after",
+      "role": "owner",
+      "sample": "only",
+      "width": 390,
+      "title": {
+        "text": "我的名片",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "24.96px",
+        "fontWeight": "500",
+        "lineHeight": "33.696px",
+        "letterSpacing": "0.3744px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 16.625,
+          "right": 289.140625,
+          "top": 108.625,
+          "bottom": 142.296875,
+          "width": 272.515625,
+          "height": 33.671875,
+          "scrollWidth": 273,
+          "clientWidth": 273
+        }
+      },
+      "english": null,
+      "slogan": null,
+      "edit": {
+        "left": 298.5,
+        "right": 373.375,
+        "top": 108.625,
+        "bottom": 147.09375,
+        "width": 74.875,
+        "height": 38.46875,
+        "scrollWidth": 73,
+        "clientWidth": 73
+      },
+      "identity": {
+        "left": 16.625,
+        "right": 289.140625,
+        "top": 108.625,
+        "bottom": 142.296875,
+        "width": 272.515625,
+        "height": 33.671875,
+        "scrollWidth": 273,
+        "clientWidth": 273
+      },
+      "header": {
+        "left": 0,
+        "right": 390,
+        "top": 92,
+        "bottom": 160.09375,
+        "width": 390,
+        "height": 68.09375,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      },
+      "screenshot": "after-owner-only-390.png"
+    },
+    {
+      "phase": "after",
+      "role": "visitor",
+      "sample": "normal",
+      "width": 390,
+      "title": {
+        "text": "大有商贸",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "24.96px",
+        "fontWeight": "500",
+        "lineHeight": "33.696px",
+        "letterSpacing": "0.3744px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 16.109375,
+          "right": 373.890625,
+          "top": 109.671875,
+          "bottom": 143.34375,
+          "width": 357.78125,
+          "height": 33.671875,
+          "scrollWidth": 358,
+          "clientWidth": 358
+        }
+      },
+      "english": {
+        "text": "DAYOU",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "11.96px",
+        "fontWeight": "400",
+        "lineHeight": "16.146px",
+        "letterSpacing": "1.9136px",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "5.2px",
+        "box": {
+          "left": 16.109375,
+          "right": 373.890625,
+          "top": 148.53125,
+          "bottom": 164.65625,
+          "width": 357.78125,
+          "height": 16.125,
+          "scrollWidth": 358,
+          "clientWidth": 358
+        }
+      },
+      "slogan": {
+        "text": "资料展示与分享",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "11.96px",
+        "fontWeight": "400",
+        "lineHeight": "18.538px",
+        "letterSpacing": "normal",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "4.16px",
+        "box": {
+          "left": 16.109375,
+          "right": 373.890625,
+          "top": 168.8125,
+          "bottom": 187.328125,
+          "width": 357.78125,
+          "height": 18.515625,
+          "scrollWidth": 358,
+          "clientWidth": 358
+        }
+      },
+      "edit": null,
+      "identity": {
+        "left": 16.109375,
+        "right": 373.890625,
+        "top": 109.671875,
+        "bottom": 187.328125,
+        "width": 357.78125,
+        "height": 77.65625,
+        "scrollWidth": 358,
+        "clientWidth": 358
+      },
+      "header": {
+        "left": 0,
+        "right": 390,
+        "top": 92,
+        "bottom": 200.328125,
+        "width": 390,
+        "height": 108.328125,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      },
+      "screenshot": "after-visitor-normal-390.png"
+    },
+    {
+      "phase": "after",
+      "role": "visitor",
+      "sample": "long",
+      "width": 390,
+      "title": {
+        "text": "用于核对多行名称排版的个人名片",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "24.96px",
+        "fontWeight": "500",
+        "lineHeight": "33.696px",
+        "letterSpacing": "0.3744px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 16.109375,
+          "right": 373.890625,
+          "top": 109.671875,
+          "bottom": 177.015625,
+          "width": 357.78125,
+          "height": 67.34375,
+          "scrollWidth": 358,
+          "clientWidth": 358
+        }
+      },
+      "english": {
+        "text": "PERSONAL CARD AND SELECTED WORKS",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "11.96px",
+        "fontWeight": "400",
+        "lineHeight": "16.146px",
+        "letterSpacing": "1.9136px",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "5.2px",
+        "box": {
+          "left": 16.109375,
+          "right": 373.890625,
+          "top": 182.203125,
+          "bottom": 198.328125,
+          "width": 357.78125,
+          "height": 16.125,
+          "scrollWidth": 358,
+          "clientWidth": 358
+        }
+      },
+      "slogan": {
+        "text": "整理自己的介绍、作品与联系方式",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "11.96px",
+        "fontWeight": "400",
+        "lineHeight": "18.538px",
+        "letterSpacing": "normal",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "4.16px",
+        "box": {
+          "left": 16.109375,
+          "right": 373.890625,
+          "top": 202.484375,
+          "bottom": 221,
+          "width": 357.78125,
+          "height": 18.515625,
+          "scrollWidth": 358,
+          "clientWidth": 358
+        }
+      },
+      "edit": null,
+      "identity": {
+        "left": 16.109375,
+        "right": 373.890625,
+        "top": 109.671875,
+        "bottom": 221,
+        "width": 357.78125,
+        "height": 111.328125,
+        "scrollWidth": 358,
+        "clientWidth": 358
+      },
+      "header": {
+        "left": 0,
+        "right": 390,
+        "top": 92,
+        "bottom": 234,
+        "width": 390,
+        "height": 142,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 15
+          }
+        ]
+      },
+      "screenshot": null
+    },
+    {
+      "phase": "after",
+      "role": "visitor",
+      "sample": "only",
+      "width": 390,
+      "title": {
+        "text": "我的名片",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "24.96px",
+        "fontWeight": "500",
+        "lineHeight": "33.696px",
+        "letterSpacing": "0.3744px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 16.109375,
+          "right": 373.890625,
+          "top": 109.671875,
+          "bottom": 143.34375,
+          "width": 357.78125,
+          "height": 33.671875,
+          "scrollWidth": 358,
+          "clientWidth": 358
+        }
+      },
+      "english": null,
+      "slogan": null,
+      "edit": null,
+      "identity": {
+        "left": 16.109375,
+        "right": 373.890625,
+        "top": 109.671875,
+        "bottom": 143.34375,
+        "width": 357.78125,
+        "height": 33.671875,
+        "scrollWidth": 358,
+        "clientWidth": 358
+      },
+      "header": {
+        "left": 0,
+        "right": 390,
+        "top": 92,
+        "bottom": 156.34375,
+        "width": 390,
+        "height": 64.34375,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      },
+      "screenshot": null
+    },
+    {
+      "phase": "after",
+      "role": "owner",
+      "sample": "normal",
+      "width": 430,
+      "title": {
+        "text": "大有商贸",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "27.52px",
+        "fontWeight": "500",
+        "lineHeight": "37.152px",
+        "letterSpacing": "0.4128px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 18.34375,
+          "right": 318.796875,
+          "top": 110.34375,
+          "bottom": 147.484375,
+          "width": 300.453125,
+          "height": 37.140625,
+          "scrollWidth": 300,
+          "clientWidth": 300
+        }
+      },
+      "english": {
+        "text": "DAYOU",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "13.1867px",
+        "fontWeight": "400",
+        "lineHeight": "17.802px",
+        "letterSpacing": "2.10987px",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "5.73333px",
+        "box": {
+          "left": 18.34375,
+          "right": 318.796875,
+          "top": 153.203125,
+          "bottom": 171,
+          "width": 300.453125,
+          "height": 17.796875,
+          "scrollWidth": 300,
+          "clientWidth": 300
+        }
+      },
+      "slogan": {
+        "text": "资料展示与分享",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "13.1867px",
+        "fontWeight": "400",
+        "lineHeight": "20.4393px",
+        "letterSpacing": "normal",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "4.58667px",
+        "box": {
+          "left": 18.34375,
+          "right": 318.796875,
+          "top": 175.578125,
+          "bottom": 196.015625,
+          "width": 300.453125,
+          "height": 20.4375,
+          "scrollWidth": 300,
+          "clientWidth": 300
+        }
+      },
+      "edit": {
+        "left": 329.109375,
+        "right": 411.65625,
+        "top": 110.34375,
+        "bottom": 152.765625,
+        "width": 82.546875,
+        "height": 42.421875,
+        "scrollWidth": 81,
+        "clientWidth": 81
+      },
+      "identity": {
+        "left": 18.34375,
+        "right": 318.796875,
+        "top": 110.34375,
+        "bottom": 196.015625,
+        "width": 300.453125,
+        "height": 85.671875,
+        "scrollWidth": 300,
+        "clientWidth": 300
+      },
+      "header": {
+        "left": 0,
+        "right": 430,
+        "top": 92,
+        "bottom": 210.34375,
+        "width": 430,
+        "height": 118.34375,
+        "scrollWidth": 430,
+        "clientWidth": 430
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      },
+      "screenshot": "after-owner-normal-430.png"
+    },
+    {
+      "phase": "after",
+      "role": "owner",
+      "sample": "long",
+      "width": 430,
+      "title": {
+        "text": "用于核对多行名称排版的个人名片",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "27.52px",
+        "fontWeight": "500",
+        "lineHeight": "37.152px",
+        "letterSpacing": "0.4128px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 18.34375,
+          "right": 318.796875,
+          "top": 110.34375,
+          "bottom": 184.625,
+          "width": 300.453125,
+          "height": 74.28125,
+          "scrollWidth": 300,
+          "clientWidth": 300
+        }
+      },
+      "english": {
+        "text": "PERSONAL CARD AND SELECTED WORKS",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "13.1867px",
+        "fontWeight": "400",
+        "lineHeight": "17.802px",
+        "letterSpacing": "2.10987px",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "5.73333px",
+        "box": {
+          "left": 18.34375,
+          "right": 318.796875,
+          "top": 190.34375,
+          "bottom": 225.9375,
+          "width": 300.453125,
+          "height": 35.59375,
+          "scrollWidth": 300,
+          "clientWidth": 300
+        }
+      },
+      "slogan": {
+        "text": "整理自己的介绍、作品与联系方式",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "13.1867px",
+        "fontWeight": "400",
+        "lineHeight": "20.4393px",
+        "letterSpacing": "normal",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "4.58667px",
+        "box": {
+          "left": 18.34375,
+          "right": 318.796875,
+          "top": 230.515625,
+          "bottom": 250.953125,
+          "width": 300.453125,
+          "height": 20.4375,
+          "scrollWidth": 300,
+          "clientWidth": 300
+        }
+      },
+      "edit": {
+        "left": 329.109375,
+        "right": 411.65625,
+        "top": 110.34375,
+        "bottom": 152.765625,
+        "width": 82.546875,
+        "height": 42.421875,
+        "scrollWidth": 81,
+        "clientWidth": 81
+      },
+      "identity": {
+        "left": 18.34375,
+        "right": 318.796875,
+        "top": 110.34375,
+        "bottom": 250.953125,
+        "width": 300.453125,
+        "height": 140.609375,
+        "scrollWidth": 300,
+        "clientWidth": 300
+      },
+      "header": {
+        "left": 0,
+        "right": 430,
+        "top": 92,
+        "bottom": 265.28125,
+        "width": 430,
+        "height": 173.28125,
+        "scrollWidth": 430,
+        "clientWidth": 430
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 15
+          }
+        ]
+      },
+      "screenshot": "after-owner-long-430.png"
+    },
+    {
+      "phase": "after",
+      "role": "owner",
+      "sample": "only",
+      "width": 430,
+      "title": {
+        "text": "我的名片",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "27.52px",
+        "fontWeight": "500",
+        "lineHeight": "37.152px",
+        "letterSpacing": "0.4128px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 18.34375,
+          "right": 318.796875,
+          "top": 110.34375,
+          "bottom": 147.484375,
+          "width": 300.453125,
+          "height": 37.140625,
+          "scrollWidth": 300,
+          "clientWidth": 300
+        }
+      },
+      "english": null,
+      "slogan": null,
+      "edit": {
+        "left": 329.109375,
+        "right": 411.65625,
+        "top": 110.34375,
+        "bottom": 152.765625,
+        "width": 82.546875,
+        "height": 42.421875,
+        "scrollWidth": 81,
+        "clientWidth": 81
+      },
+      "identity": {
+        "left": 18.34375,
+        "right": 318.796875,
+        "top": 110.34375,
+        "bottom": 147.484375,
+        "width": 300.453125,
+        "height": 37.140625,
+        "scrollWidth": 300,
+        "clientWidth": 300
+      },
+      "header": {
+        "left": 0,
+        "right": 430,
+        "top": 92,
+        "bottom": 167.09375,
+        "width": 430,
+        "height": 75.09375,
+        "scrollWidth": 430,
+        "clientWidth": 430
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      },
+      "screenshot": "after-owner-only-430.png"
+    },
+    {
+      "phase": "after",
+      "role": "visitor",
+      "sample": "normal",
+      "width": 430,
+      "title": {
+        "text": "大有商贸",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "27.52px",
+        "fontWeight": "500",
+        "lineHeight": "37.152px",
+        "letterSpacing": "0.4128px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 17.765625,
+          "right": 412.234375,
+          "top": 111.484375,
+          "bottom": 148.625,
+          "width": 394.46875,
+          "height": 37.140625,
+          "scrollWidth": 394,
+          "clientWidth": 394
+        }
+      },
+      "english": {
+        "text": "DAYOU",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "13.1867px",
+        "fontWeight": "400",
+        "lineHeight": "17.802px",
+        "letterSpacing": "2.10987px",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "5.73333px",
+        "box": {
+          "left": 17.765625,
+          "right": 412.234375,
+          "top": 154.34375,
+          "bottom": 172.140625,
+          "width": 394.46875,
+          "height": 17.796875,
+          "scrollWidth": 394,
+          "clientWidth": 394
+        }
+      },
+      "slogan": {
+        "text": "资料展示与分享",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "13.1867px",
+        "fontWeight": "400",
+        "lineHeight": "20.4393px",
+        "letterSpacing": "normal",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "4.58667px",
+        "box": {
+          "left": 17.765625,
+          "right": 412.234375,
+          "top": 176.71875,
+          "bottom": 197.15625,
+          "width": 394.46875,
+          "height": 20.4375,
+          "scrollWidth": 394,
+          "clientWidth": 394
+        }
+      },
+      "edit": null,
+      "identity": {
+        "left": 17.765625,
+        "right": 412.234375,
+        "top": 111.484375,
+        "bottom": 197.15625,
+        "width": 394.46875,
+        "height": 85.671875,
+        "scrollWidth": 394,
+        "clientWidth": 394
+      },
+      "header": {
+        "left": 0,
+        "right": 430,
+        "top": 92,
+        "bottom": 211.484375,
+        "width": 430,
+        "height": 119.484375,
+        "scrollWidth": 430,
+        "clientWidth": 430
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      },
+      "screenshot": "after-visitor-normal-430.png"
+    },
+    {
+      "phase": "after",
+      "role": "visitor",
+      "sample": "long",
+      "width": 430,
+      "title": {
+        "text": "用于核对多行名称排版的个人名片",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "27.52px",
+        "fontWeight": "500",
+        "lineHeight": "37.152px",
+        "letterSpacing": "0.4128px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 17.765625,
+          "right": 412.234375,
+          "top": 111.484375,
+          "bottom": 185.765625,
+          "width": 394.46875,
+          "height": 74.28125,
+          "scrollWidth": 394,
+          "clientWidth": 394
+        }
+      },
+      "english": {
+        "text": "PERSONAL CARD AND SELECTED WORKS",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "13.1867px",
+        "fontWeight": "400",
+        "lineHeight": "17.802px",
+        "letterSpacing": "2.10987px",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "5.73333px",
+        "box": {
+          "left": 17.765625,
+          "right": 412.234375,
+          "top": 191.484375,
+          "bottom": 209.28125,
+          "width": 394.46875,
+          "height": 17.796875,
+          "scrollWidth": 394,
+          "clientWidth": 394
+        }
+      },
+      "slogan": {
+        "text": "整理自己的介绍、作品与联系方式",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "13.1867px",
+        "fontWeight": "400",
+        "lineHeight": "20.4393px",
+        "letterSpacing": "normal",
+        "color": "rgb(113, 110, 104)",
+        "marginTop": "4.58667px",
+        "box": {
+          "left": 17.765625,
+          "right": 412.234375,
+          "top": 213.859375,
+          "bottom": 234.296875,
+          "width": 394.46875,
+          "height": 20.4375,
+          "scrollWidth": 394,
+          "clientWidth": 394
+        }
+      },
+      "edit": null,
+      "identity": {
+        "left": 17.765625,
+        "right": 412.234375,
+        "top": 111.484375,
+        "bottom": 234.296875,
+        "width": 394.46875,
+        "height": 122.8125,
+        "scrollWidth": 394,
+        "clientWidth": 394
+      },
+      "header": {
+        "left": 0,
+        "right": 430,
+        "top": 92,
+        "bottom": 248.625,
+        "width": 430,
+        "height": 156.625,
+        "scrollWidth": 430,
+        "clientWidth": 430
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 15
+          }
+        ]
+      },
+      "screenshot": null
+    },
+    {
+      "phase": "after",
+      "role": "visitor",
+      "sample": "only",
+      "width": 430,
+      "title": {
+        "text": "我的名片",
+        "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "27.52px",
+        "fontWeight": "500",
+        "lineHeight": "37.152px",
+        "letterSpacing": "0.4128px",
+        "color": "rgb(22, 22, 22)",
+        "marginTop": "0px",
+        "box": {
+          "left": 17.765625,
+          "right": 412.234375,
+          "top": 111.484375,
+          "bottom": 148.625,
+          "width": 394.46875,
+          "height": 37.140625,
+          "scrollWidth": 394,
+          "clientWidth": 394
+        }
+      },
+      "english": null,
+      "slogan": null,
+      "edit": null,
+      "identity": {
+        "left": 17.765625,
+        "right": 412.234375,
+        "top": 111.484375,
+        "bottom": 148.625,
+        "width": 394.46875,
+        "height": 37.140625,
+        "scrollWidth": 394,
+        "clientWidth": 394
+      },
+      "header": {
+        "left": 0,
+        "right": 430,
+        "top": 92,
+        "bottom": 162.953125,
+        "width": 430,
+        "height": 70.953125,
+        "scrollWidth": 430,
+        "clientWidth": 430
+      },
+      "overflow": false,
+      "missingImages": 0,
+      "platformFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      },
+      "screenshot": null
+    }
+  ],
+  "runtimeExceptions": [],
+  "realAccountsAccessed": 0,
+  "realMessagesSent": 0
+}

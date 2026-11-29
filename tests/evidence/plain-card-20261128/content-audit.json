@@ -1,0 +1,11 @@
+{
+  "date": "2026-11-28",
+  "filesScanned": 250,
+  "localLinksChecked": 85,
+  "problems": [],
+  "sourceFilesChecked": 110,
+  "sourceMismatches": [],
+  "prototypeHashMatches": true,
+  "realSecretMatches": 0,
+  "passed": true
+}

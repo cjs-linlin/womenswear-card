@@ -1,0 +1,33 @@
+.question-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18rpx;
+  min-height: 83rpx;
+  padding: 13rpx 23rpx;
+  border: 2rpx solid #dedede;
+  border-radius: 12rpx;
+  background: #fff;
+  color: #242424;
+  text-align: left;
+  font: var(--type-body);
+}
+.question-select-trigger.is-placeholder { color: #777; }
+.question-select-label { min-width: 0; overflow-wrap: anywhere; }
+.question-select-arrow { flex: none; width: 12rpx; height: 12rpx; margin: -6rpx 3rpx 0 0; border-bottom: 2rpx solid #555; border-right: 2rpx solid #555; transform: rotate(45deg); }
+
+.question-menu-layer { position: fixed; inset: 0; z-index: 45; display: flex; align-items: flex-end; }
+.question-menu-shade { position: absolute; inset: 0; background: rgba(0, 0, 0, .28); }
+.question-menu-sheet { position: relative; display: flex; flex-direction: column; width: 100%; max-height: 76vh; overflow: hidden; padding: 17rpx 35rpx calc(25rpx + env(safe-area-inset-bottom)); border-radius: 30rpx 30rpx 0 0; background: #fff; }
+.question-menu-grip { flex: none; width: 58rpx; height: 6rpx; margin: 0 auto 22rpx; border-radius: 6rpx; background: #d8d8d8; }
+.question-menu-title { flex: none; display: block; margin-bottom: 16rpx; font: var(--type-section-title); overflow-wrap: anywhere; }
+.question-menu-list { flex: 0 1 auto; width: 100%; min-height: 0; max-height: 42vh; }
+.question-menu-row { display: flex; align-items: center; justify-content: space-between; gap: 18rpx; min-height: 88rpx; padding: 14rpx 19rpx; border-bottom: 1rpx solid #e8e8e8; color: #242424; text-align: left; font: var(--type-body); }
+.question-menu-row:last-child { border-bottom-color: transparent; }
+.question-menu-row.selected { border-color: transparent; border-radius: 12rpx; background: #f0f0f0; font-weight: var(--weight-strong); }
+.question-menu-option { min-width: 0; overflow-wrap: anywhere; }
+.question-menu-radio { display: flex; flex: none; align-items: center; justify-content: center; width: 32rpx; height: 32rpx; border: 2rpx solid #9a9a9a; border-radius: 50%; }
+.question-menu-row.selected .question-menu-radio { border-color: #242424; background: #242424; }
+.question-menu-tick { width: 14rpx; height: 8rpx; margin-top: -3rpx; border-bottom: 2rpx solid #fff; border-left: 2rpx solid #fff; transform: rotate(-45deg); }
+.question-menu-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: none; gap: 16rpx; margin-top: 18rpx; padding-top: 20rpx; border-top: 1rpx solid #e8e8e8; }
+.question-menu-actions .control { min-width: 0; min-height: 84rpx; }

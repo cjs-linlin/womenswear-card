@@ -1,0 +1,175 @@
+<import src="../../lib/question-menu.wxml" />
+
+<view wx:if="{{loading}}" class="state">正在读取联系资料</view>
+<view wx:elif="{{error}}" class="state">
+  <text aria-role="alert">{{error}}</text>
+  <view><button class="control" bindtap="loadContact">重新读取</button></view>
+</view>
+<view wx:elif="{{mode === 'browse'}}" class="contact-page">
+  <view class="merchant-main-header contact-page-heading">
+    <text class="heading merchant-main-heading">联系方式</text>
+    <button id="contact-edit" class="control primary merchant-main-action" style="margin: 0 0 0 auto;" bindtap="editContact" aria-label="编辑联系方式"><image class="merchant-main-edit" src="/assets/template-edit.png" mode="aspectFit" aria-hidden="true" />编辑</button>
+  </view>
+  <view class="business-card">
+    <view class="business-brand">
+      <text class="business-name">{{company.name}}</text>
+      <text wx:if="{{company.englishName}}" class="business-english">{{company.englishName}}</text>
+    </view>
+    <view class="business-body">
+      <view class="business-row">
+        <view class="business-details">
+          <text class="business-label">联系人</text>
+          <text wx:if="{{contact.name}}" class="contact-person">{{contact.name}}</text>
+          <text wx:else class="business-caption">未填写</text>
+          <text class="business-label business-phone-label">联系电话</text>
+          <text wx:if="{{contact.phone}}" id="contact-phone-saved" class="contact-number">{{contact.phone}}</text>
+          <text wx:else class="business-caption">未填写</text>
+        </view>
+        <view wx:if="{{qrSrc}}" class="business-qr">
+          <button id="contact-qr-saved" class="qr-button" style="width: 142rpx; margin-left: 0; margin-right: 0" bindtap="previewQr" data-src="{{qrSrc}}" aria-label="查看联系方式二维码">
+            <image src="{{qrSrc}}" mode="aspectFit" binderror="showQrError" />
+          </button>
+          <text>扫码联系</text>
+        </view>
+      </view>
+      <view wx:if="{{qrError}}" class="contact-read-error" aria-role="alert">
+        <text>{{qrError}}</text><button class="quiet" style="width: auto" bindtap="loadContact">重试</button>
+      </view>
+      <view wx:if="{{contact.address}}" class="contact-address"><view class="location-mark" /><text id="contact-address-saved">{{contact.address}}</text></view>
+      <view wx:if="{{contact.phone}}" class="contact-actions business-actions">
+        <button id="contact-call" style="width: 0" bindtap="callPhone"><image class="action-icon" src="/assets/phone-dark.png" aria-hidden="true" />拨打电话</button>
+        <button id="contact-copy" style="width: 0" bindtap="copyPhone"><view class="copy-mark" aria-hidden="true" />复制号码</button>
+      </view>
+    </view>
+  </view>
+  <view id="contact-questionnaire" class="survey-card">
+    <view class="contact-heading survey-heading">
+      <text class="heading survey-title">联系前问卷</text>
+    </view>
+    <view class="survey-actions">
+      <button id="questionnaire-preview" class="control survey-action" style="width: 100%; max-width: 100%; margin: 0;" bindtap="previewQuestions" aria-label="预览问卷"><image class="survey-icon" src="/assets/template-eye.png" mode="aspectFit" aria-hidden="true" /><text>预览</text></button>
+      <button id="questionnaire-edit" class="control survey-action survey-primary" style="width: 100%; max-width: 100%; margin: 0;" bindtap="editQuestions"><view class="survey-pencil" aria-hidden="true" /><text>编辑问卷</text></button>
+      <button id="contact-notification" class="control survey-action" style="width: 100%; max-width: 100%; margin: 0;" bindtap="openNotification"><view class="survey-bell" aria-hidden="true" /><text>通知设置</text></button>
+    </view>
+  </view>
+  <text wx:if="{{feedback}}" id="contact-feedback" class="feedback" aria-role="status">{{feedback}}</text>
+</view>
+
+<view wx:elif="{{mode === 'editContact'}}" class="contact-page contact-editor">
+  <label for="contact-person" class="label">联系人</label>
+  <input id="contact-person" class="field" value="{{draft.name}}" data-field="name" bindinput="inputContact" maxlength="100" placeholder="请填写联系人" disabled="{{saving}}" />
+  <label for="contact-phone" class="label">联系电话（必填）</label>
+  <input id="contact-phone" class="field" value="{{draft.phone}}" data-field="phone" bindinput="inputContact" maxlength="40" placeholder="请输入联系电话" disabled="{{saving}}" />
+  <label for="contact-address" class="label">联系地址</label>
+  <textarea id="contact-address" class="field contact-textarea" value="{{draft.address}}" data-field="address" bindinput="inputContact" maxlength="240" placeholder="请输入联系地址" disabled="{{saving}}" />
+  <text class="label">联系二维码（选填）</text>
+  <view class="qr-editor">
+    <button wx:if="{{draftQrSrc}}" class="qr-editor-tile qr-button" style="width: 272rpx; min-width: 272rpx; max-width: 272rpx; height: 272rpx; min-height: 272rpx; max-height: 272rpx; margin: 0;" bindtap="previewQr" data-src="{{draftQrSrc}}" aria-label="预览上传的二维码">
+      <image src="{{draftQrSrc}}" mode="aspectFit" />
+    </button>
+    <button wx:else id="{{draft.qrMediaId ? 'contact-retry-qr' : 'contact-add-qr'}}" class="qr-editor-tile upload-add-tile" style="width: 272rpx; min-width: 272rpx; max-width: 272rpx; height: 272rpx; min-height: 272rpx; max-height: 272rpx; margin: 0;" bindtap="selectQr" loading="{{uploading}}" disabled="{{saving || uploading}}" aria-label="{{draft.qrMediaId ? '重新上传联系二维码' : '上传联系二维码'}}">
+      <view wx:if="{{!uploading}}" class="upload-add-mark" aria-hidden="true" />
+      <text>{{mediaChoosing ? '等待选择' : (uploading ? '正在上传' : '上传二维码')}}</text>
+    </button>
+    <view class="qr-edit-content">
+      <text class="hint">访客提交问卷后，可查看此二维码。</text>
+      <view wx:if="{{draft.qrMediaId}}" class="qr-edit-actions">
+        <button id="contact-add-qr" class="control" style="width: 100%; min-width: 0; margin: 0;" bindtap="selectQr" loading="{{uploading}}" disabled="{{saving || uploading}}">更换</button>
+        <button id="contact-remove-qr" class="control" style="width: 100%; min-width: 0; margin: 0;" bindtap="removeQr" disabled="{{saving || uploading}}">移除</button>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{draftError}}" id="contact-edit-error" class="error" aria-role="alert">{{draftError}}</view>
+  <view class="contact-actions editor-actions">
+    <media-uploads jobs="{{mediaJobs}}" bindretry="retryMediaUpload" bindremove="removeMediaUpload" bindcancel="cancelMediaUpload" />
+    <button wx:if="{{mediaChoosing}}" class="quiet" bindtap="cancelMediaSelection">取消选择</button>
+    <button id="contact-save" class="control primary" style="width: 100%" bindtap="saveContact" loading="{{saving}}" disabled="{{saving || uploading}}">保存修改</button>
+  </view>
+</view>
+
+<view wx:elif="{{mode === 'editQuestions'}}" class="contact-page question-editor">
+  <view class="contact-heading question-heading"><text class="heading contact-title">问卷内容</text></view>
+  <view wx:if="{{draftQuestions.length}}" class="question-tabs" aria-role="tablist" aria-label="切换题目">
+    <button wx:for="{{draftQuestions}}" wx:key="id" id="question-tab-{{item.id}}" class="control question-tab {{activeQuestion === index ? 'selected' : ''}}" style="width: 100%; max-width: 100%; margin: 0" data-index="{{index}}" bindtap="selectQuestionTab" disabled="{{saving}}" aria-role="tab" aria-selected="{{activeQuestion === index}}">第 {{index + 1}} 题</button>
+    <button id="question-add" class="control question-add" style="width: 100%; max-width: 100%; margin: 0" bindtap="addQuestion" disabled="{{saving || draftQuestions.length >= maxQuestions}}" aria-label="添加题目">＋</button>
+  </view>
+  <block wx:for="{{draftQuestions}}" wx:for-index="questionIndex" wx:key="id">
+    <view wx:if="{{activeQuestion === questionIndex}}" class="question-card">
+      <view class="question-card-heading">
+        <label class="label question-label" for="question-title-{{item.id}}">题目名称</label>
+        <button wx:if="{{item.removable && draftQuestions.length > 1}}" class="quiet question-remove" style="width: auto; margin: 0" bindtap="removeQuestion" disabled="{{saving}}">移除本题</button>
+      </view>
+      <input id="question-title-{{item.id}}" class="field" placeholder="请输入题目名称" value="{{item.title}}" data-index="{{questionIndex}}" data-field="title" bindinput="inputQuestion" maxlength="100" disabled="{{saving}}" />
+      <view class="question-type-field">
+        <view class="question-type-heading">
+          <text class="label">输入类型</text>
+          <view class="question-required">
+            <text>{{item.id === 'contact' ? '联系资料选填' : '必填'}}</text>
+            <switch wx:if="{{item.id !== 'contact'}}" color="#242424" checked="{{item.required}}" disabled="{{saving}}" data-index="{{questionIndex}}" bindchange="changeRequired" aria-label="切换此题是否必填" />
+          </view>
+        </view>
+        <view class="question-types">
+          <button wx:for="{{questionTypes}}" wx:for-item="kind" wx:key="id" id="question-type-{{kind.id}}-{{item.id}}" class="control question-type {{kind.id === item.type || (kind.id === 'text' && item.type === 'textarea') ? 'selected' : ''}}" style="width: 100%; max-width: 100%; margin: 0" data-index="{{questionIndex}}" data-type="{{kind.id}}" bindtap="changeQuestionType" disabled="{{saving}}" aria-pressed="{{kind.id === item.type || (kind.id === 'text' && item.type === 'textarea')}}">{{kind.label}}</button>
+        </view>
+      </view>
+      <label class="label option-label" for="question-placeholder-{{item.id}}">输入提示</label>
+      <input id="question-placeholder-{{item.id}}" class="field" value="{{item.placeholder}}" data-index="{{questionIndex}}" data-field="placeholder" bindinput="inputQuestion" maxlength="160" placeholder="可选" disabled="{{saving}}" />
+      <view wx:if="{{item.type === 'select' || item.type === 'multiple'}}" class="question-options">
+        <text class="label">{{item.type === 'multiple' ? '多选选项' : '单选选项'}}</text>
+        <view wx:for="{{item.options}}" wx:for-item="optionValue" wx:for-index="optionIndex" class="question-option-row">
+          <input id="question-option-{{item.id}}-{{optionIndex}}" class="field" style="width: 0; min-width: 0; flex: 1;" value="{{optionValue}}" data-index="{{questionIndex}}" data-option="{{optionIndex}}" bindinput="inputOption" maxlength="80" placeholder="填写一个选项" disabled="{{saving}}" />
+          <button class="question-option-remove" style="width: 56rpx; min-width: 56rpx; max-width: 56rpx; height: 84rpx; min-height: 84rpx; max-height: 84rpx; flex: 0 0 56rpx; margin: 0; padding: 0;" bindtap="changeOptions" data-index="{{questionIndex}}" data-option="{{optionIndex}}" disabled="{{saving}}" aria-label="移除第 {{optionIndex + 1}} 个选项">×</button>
+        </view>
+        <button class="control add-option" style="width: auto" id="question-add-option-{{item.id}}" bindtap="changeOptions" data-index="{{questionIndex}}" disabled="{{saving || item.options.length >= maxOptions}}">＋ 添加选项</button>
+      </view>
+    </view>
+  </block>
+  <view wx:if="{{draftError}}" id="questionnaire-error" class="error" aria-role="alert">{{draftError}}</view>
+  <view class="contact-actions editor-actions">
+    <button id="questionnaire-edit-preview" class="control" style="width: 0" bindtap="previewDraftQuestions" disabled="{{saving}}">预览</button>
+    <button id="questionnaire-save" class="control primary" style="width: 0" bindtap="saveQuestions" loading="{{saving}}" disabled="{{saving}}">保存修改</button>
+  </view>
+</view>
+
+<merchant-notification wx:elif="{{mode === 'notification'}}" id="merchant-notification" merchant-id="{{merchantId}}" session-token="{{sessionToken}}" binddone="closeContactMode" bindaccesserror="notificationAccessError" />
+
+<root-portal wx:if="{{previewOpen}}">
+  <view class="question-preview-layer portal-theme">
+    <view class="question-preview-shade" bindtap="closeQuestionPreview" />
+    <view class="question-preview-sheet" aria-role="dialog" aria-label="留言内容" aria-hidden="{{!!questionMenu}}">
+      <view class="question-preview-header">
+        <view class="question-preview-grip" />
+        <view class="question-preview-heading">
+          <text class="heading">留言内容</text>
+          <view class="question-preview-close" bindtap="closeQuestionPreview" aria-role="button" aria-label="关闭预览">×</view>
+        </view>
+      </view>
+      <scroll-view class="question-preview-scroll" scroll-y="{{!questionMenu}}" enhanced show-scrollbar="{{false}}">
+        <view class="question-preview-content">
+          <view wx:for="{{previewQuestionsList}}" wx:key="id" class="preview-question">
+            <text class="label">{{item.title}}{{item.required ? ' *' : '（选填）'}}</text>
+            <button wx:if="{{item.type === 'select'}}" id="preview-question-{{item.id}}" class="question-select-trigger {{previewValues[item.id] ? '' : 'is-placeholder'}}" style="width: 100%; margin: 0;" data-id="{{item.id}}" bindtap="openQuestionMenu" disabled="{{!item.options.length}}" aria-expanded="{{questionMenu.id === item.id}}">
+              <text class="question-select-label">{{previewValues[item.id] || item.placeholder || '请选择'}}</text>
+              <view class="question-select-arrow" aria-hidden="true" />
+            </button>
+            <checkbox-group wx:elif="{{item.type === 'multiple'}}" id="preview-question-{{item.id}}" class="question-multiple" bindchange="previewMultiple" data-index="{{index}}">
+              <text wx:if="{{item.placeholder}}" class="hint question-option-hint">{{item.placeholder}}</text>
+              <label wx:for="{{item.checkboxOptions}}" wx:for-item="choice" wx:key="label" class="question-choice"><checkbox value="{{choice.label}}" checked="{{choice.checked}}" color="#242424" /><text>{{choice.label}}</text></label>
+            </checkbox-group>
+            <textarea wx:elif="{{item.type === 'textarea'}}" id="preview-question-{{item.id}}" class="field preview-textarea" data-id="{{item.id}}" bindinput="previewAnswer" value="{{previewValues[item.id]}}" placeholder="{{item.placeholder}}" />
+            <input wx:else id="preview-question-{{item.id}}" class="field" data-id="{{item.id}}" bindinput="previewAnswer" value="{{previewValues[item.id]}}" placeholder="{{item.placeholder}}" />
+          </view>
+        </view>
+      </scroll-view>
+      <view class="question-preview-footer">
+        <text wx:if="{{previewError}}" id="merchant-questionnaire-preview-error" class="error" aria-role="alert">{{previewError}}</text>
+        <text wx:if="{{previewSubmitted}}" id="merchant-questionnaire-preview-success" class="feedback" aria-role="status">预览完成，内容未保存。</text>
+        <view class="contact-actions">
+          <button id="questionnaire-preview-close" class="control" style="width: 0" bindtap="closeQuestionPreview">关闭预览</button>
+          <button id="merchant-questionnaire-preview-submit" class="control primary" style="width: 0" bindtap="submitPreview">查看效果</button>
+        </view>
+      </view>
+    </view>
+    <template is="question-menu" data="{{menu: questionMenu}}" />
+  </view>
+</root-portal>

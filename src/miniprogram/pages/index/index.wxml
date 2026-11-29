@@ -1,0 +1,242 @@
+<import src="../enterprise/company-view.wxml" />
+<template name="company-editor-media">
+  <scroll-view class="company-media-frame" scroll-y="{{media.length + (canAdd ? 1 : 0) > 6}}" enhanced show-scrollbar="{{true}}">
+    <view class="company-media-grid">
+      <view wx:for="{{media}}" wx:key="id" class="editor-media-tile">
+        <button class="editor-media-preview" data-id="{{item.id}}" data-context="editor" bindtap="previewCompanyMedia" aria-label="{{item.kind === 'video' ? '预览视频' : '放大图片'}}">
+          <image wx:if="{{item.kind === 'image' && item.src}}" src="{{item.src}}" mode="{{mode === 'services' ? 'aspectFit' : 'aspectFill'}}" />
+          <block wx:elif="{{item.kind === 'video'}}">
+            <image wx:if="{{item.posterSrc}}" src="{{item.posterSrc}}" mode="aspectFill" />
+            <video wx:elif="{{item.src}}" class="editor-video-poster" src="{{item.src}}" muted controls="{{false}}" show-center-play-btn="{{false}}" object-fit="cover" />
+            <view class="media-video-mark" aria-hidden="true">▶</view>
+          </block>
+          <view wx:else class="media-retry">点击重试</view>
+          <text wx:if="{{mode === 'series' && index === 0}}" class="cover-chip">封面</text>
+        </button>
+        <button id="remove-company-media-{{index}}" class="media-remove" style="width: 44rpx; min-width: 44rpx; max-width: 44rpx; height: 44rpx; min-height: 44rpx; max-height: 44rpx; line-height: 44rpx; margin: 0; padding: 0;" data-id="{{item.id}}" bindtap="removeCompanyMedia" disabled="{{busy}}" aria-label="移除第 {{index + 1}} 个媒体">×</button>
+        <button wx:if="{{item.kind === 'image' && mode !== 'qualifications'}}" id="edit-company-image-{{index}}" class="media-crop-edit" style="width: 44rpx; min-width: 44rpx; max-width: 44rpx; height: 44rpx; min-height: 44rpx; max-height: 44rpx; margin: 0; padding: 0;" data-id="{{item.id}}" bindtap="editCompanyImage" disabled="{{busy || choosing}}" aria-label="调整第 {{index + 1}} 张图片展示区域"><image class="media-crop-icon" src="/assets/template-edit.png" mode="aspectFit" aria-hidden="true" /></button>
+      </view>
+      <button wx:if="{{canAdd && mode === 'intro'}}" id="add-company-media" class="upload-add-tile" bindtap="openCompanyMediaMenu" disabled="{{busy || choosing}}" aria-label="添加图片或视频">
+        <view class="upload-add-mark" aria-hidden="true" />
+        <text>添加</text>
+      </button>
+      <button wx:elif="{{canAdd}}" id="add-company-item-image" class="upload-add-tile" data-kind="image" bindtap="uploadCompanyMedia" disabled="{{busy || choosing}}" aria-label="{{replacing ? '更换资料图片' : '添加图片'}}">
+        <view class="upload-add-mark" aria-hidden="true" />
+        <text>{{replacing ? '更换图片' : '添加图片'}}</text>
+      </button>
+    </view>
+  </scroll-view>
+  <media-uploads jobs="{{jobs}}" bindretry="retryMediaUpload" bindremove="removeMediaUpload" bindcancel="cancelMediaUpload" />
+  <view wx:if="{{choosing}}" class="media-status" aria-role="status">
+    <text class="field-note">正在等待你选择文件…</text>
+    <button wx:if="{{choosing}}" class="media-cancel" bindtap="cancelCompanyMediaSelection">取消选择</button>
+  </view>
+</template>
+
+<view class="shell" style="padding-top: {{statusBarHeight}}px;">
+  <view class="topbar" style="height: {{navigationHeight}}px; padding-inline: {{navigationPadding}}px;">
+    <button wx:if="{{editing || (detail && !detail.sheet) || videoPreview}}" class="back" bindtap="goCompanyBack" aria-label="返回"><view class="back-mark" /></button>
+    <button wx:elif="{{contactEditing}}" id="contact-back" class="back" bindtap="goContactBack" aria-label="返回"><view class="back-mark" /></button>
+    <text class="topbar-title">{{videoPreview ? '视频预览' : ((detail && !detail.sheet) ? '内容详情' : (editing ? (editorMode === 'preview' ? '预览介绍页' : (editorMode === 'overview' ? '编辑介绍页' : (editorMode === 'name' ? '编辑名称' : '编辑' + editorModule.title))) : (workspace ? (contactTitle || '工作台') : '登录')))}}</text>
+  </view>
+
+  <scroll-view class="content" scroll-y="{{!inviteOpen && !detail.sheet && !companyMediaMenuOpen}}" scroll-top="{{scrollPosition}}">
+    <view wx:if="{{!workspace}}" class="login-page">
+      <view class="login-logo" aria-hidden="true"><image src="/assets/login-mark.png" mode="aspectFit" /></view>
+      <text class="heading login-title">名片工具</text>
+      <view class="login-form">
+        <text wx:if="{{loginError}}" id="login-error" class="error" aria-role="alert">{{loginError}}</text>
+        <button id="wechat-login" class="control primary login-action" style="width: 100%; margin-left: 0; margin-right: 0" bindtap="login" loading="{{authBusy && !inviteOpen}}" disabled="{{authBusy}}">微信登录</button>
+        <button id="contact-admin" class="quiet login-support" open-type="contact" binderror="contactAdminError" disabled="{{authBusy}}">联系管理员</button>
+      </view>
+    </view>
+
+    <view wx:elif="{{videoPreview}}" class="company-detail">
+      <video id="company-video-preview" class="preview-video" src="{{videoPreview.src}}" autoplay controls object-fit="contain" bindplay="videoPreviewPlay" binderror="videoPreviewError" />
+      <text wx:if="{{mediaError}}" class="error" aria-role="alert">{{mediaError}}</text>
+    </view>
+
+    <view wx:elif="{{detail && !detail.sheet}}" class="company-detail">
+      <text class="heading detail-section-title">{{detail.sectionTitle}}</text>
+      <button wx:if="{{detail.cover}}" class="detail-photo detail-cover" style="width: 100%; margin: 0" data-id="{{detail.cover.id}}" data-context="detail" bindtap="previewCompanyMedia" aria-label="放大封面">
+        <image wx:if="{{detail.cover.src}}" src="{{detail.cover.src}}" mode="aspectFill" />
+        <text wx:else class="media-retry">点击重试</text>
+      </button>
+      <text id="company-detail-title" class="heading detail-title">{{detail.title}}</text>
+      <text wx:if="{{detail.description}}" class="detail-description">{{detail.description}}</text>
+      <view wx:if="{{detail.media.length > 1}}" class="detail-gallery">
+        <block wx:for="{{detail.media}}" wx:key="id">
+          <button wx:if="{{index > 0}}" class="detail-photo detail-thumbnail" data-id="{{item.id}}" data-context="detail" bindtap="previewCompanyMedia" aria-label="放大图片">
+            <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" />
+            <text wx:else class="media-retry">点击重试</text>
+          </button>
+        </block>
+      </view>
+      <text wx:if="{{mediaError}}" class="error" aria-role="alert">{{mediaError}}</text>
+      <text class="hint detail-note">以发布者提供的资料为准。</text>
+    </view>
+
+    <block wx:elif="{{editorMode === 'preview'}}">
+      <template is="company-view" data="{{view: previewView, mediaIndex: browseMediaIndex, serviceIndex: selectedService, editable: false, inlineVideoId: inlineVideoId, inlineVideoSrc: inlineVideoSrc}}" />
+      <text wx:if="{{mediaError}}" class="error media-feedback" aria-role="alert">{{mediaError}}</text>
+    </block>
+
+    <view wx:elif="{{editing}}" class="edit-page {{editorMode === 'overview' ? 'overview-page' : ''}}">
+      <block wx:if="{{editorMode === 'overview'}}">
+        <view class="editor-heading overview-title">
+          <text class="heading edit-title">首页内容</text>
+          <text class="hint">已展示 {{enabledModuleCount}} / 6</text>
+        </view>
+        <view class="module-list">
+          <view class="module-row">
+            <view class="module-check fixed" aria-label="名称固定展示"><view class="module-lock" /></view>
+            <text class="module-title">名称</text>
+            <button id="edit-module-name" class="control compact" data-key="name" bindtap="enterCompanyModule" aria-label="编辑名称">编辑</button>
+          </view>
+          <view wx:for="{{editorRows}}" wx:key="key" class="module-row">
+            <view id="toggle-module-{{item.key}}" class="module-check {{item.enabled ? 'selected' : ''}}" data-key="{{item.key}}" bindtap="toggleCompanyModule" aria-role="checkbox" aria-label="{{item.title}}" aria-checked="{{item.enabled}}">{{item.enabled ? '✓' : ''}}</view>
+            <text class="module-title">{{item.title}}</text>
+            <button id="edit-module-{{item.key}}" class="control compact" data-key="{{item.key}}" bindtap="enterCompanyModule" aria-label="编辑{{item.title}}">编辑</button>
+          </view>
+        </view>
+      </block>
+
+      <view wx:elif="{{editorMode === 'name'}}" class="edit-block field-stack">
+        <label class="label" for="company-name">名称（必填）</label>
+        <input id="company-name" class="field" maxlength="100" value="{{companyDraft.name}}" bindinput="inputName" placeholder="请输入名称" />
+        <label class="label" for="company-english-name">英文名（选填）</label>
+        <input id="company-english-name" class="field" maxlength="100" value="{{companyDraft.englishName}}" data-field="englishName" bindinput="changeCompanyField" placeholder="请输入英文名" />
+        <label class="label" for="company-slogan">一句话简介（选填）</label>
+        <input id="company-slogan" class="field" maxlength="160" value="{{companyDraft.slogan}}" data-field="slogan" bindinput="changeCompanyField" placeholder="例如：记录生活 · 分享作品" />
+      </view>
+
+      <block wx:elif="{{editorMode === 'intro'}}">
+        <view class="edit-block">
+          <view class="editor-heading">
+            <text class="heading edit-title">图片与视频</text>
+          </view>
+          <template is="company-editor-media" data="{{media: editingMedia, jobs: visibleMediaJobs, mode: editorMode, canAdd: canAddEditorMedia, busy: uploadBusy, choosing: choosingMedia}}" />
+        </view>
+        <view class="edit-block">
+          <label class="label" for="company-description">简介（选填）</label>
+          <textarea id="company-description" class="field multiline" maxlength="{{descriptionLimit}}" value="{{companyDraft.description}}" bindinput="inputDescription" placeholder="介绍自己或分享相关信息。" />
+          <view class="character-count hint">{{companyDraft.description.length}} / {{descriptionLimit}}</view>
+        </view>
+      </block>
+
+      <block wx:else>
+        <view class="editor-heading item-heading">
+          <text class="edit-subheading">{{editorModule.editorHeading}}</text>
+          <button id="add-company-item" class="control primary item-add-button" style="width: 166rpx; margin: 0 0 0 auto;" bindtap="addEditorItem" disabled="{{uploadBusy}}"><view class="merchant-main-plus" aria-hidden="true" /><text>添加{{editorMode === 'services' ? '内容' : editorModule.noun}}</text></button>
+        </view>
+        <text wx:if="{{editingItem && editorModule.editorHint}}" class="hint field-note">{{editorModule.editorHint}}</text>
+        <view wx:if="{{editorTabs.length}}" class="item-selector">
+          <button wx:for="{{editorTabs}}" wx:key="key" id="company-editor-item-{{index}}" class="item-tab {{editorItemIndex === index ? 'active' : ''}}" data-index="{{index}}" bindtap="selectEditorItem" disabled="{{uploadBusy}}" aria-pressed="{{editorItemIndex === index}}">
+            <text class="item-tab-label">{{item.title}}</text>
+          </button>
+        </view>
+        <view wx:if="{{editingItem}}" class="edit-block field-stack">
+          <label for="company-item-title" class="label">{{editorModule.noun}}名称</label>
+          <input id="company-item-title" class="field" maxlength="100" value="{{editingItem.title}}" data-field="title" bindinput="changeEditorItem" placeholder="{{editorModule.titlePlaceholder}}" />
+          <text class="label">{{editorModule.mediaLabel}}</text>
+          <template is="company-editor-media" data="{{media: editingMedia, jobs: visibleMediaJobs, mode: editorMode, canAdd: canAddEditorMedia, replacing: editorMode === 'qualifications' && editingMedia.length, busy: uploadBusy, choosing: choosingMedia}}" />
+          <label wx:if="{{editorModule.descriptionLabel}}" for="company-item-description" class="label">{{editorModule.descriptionLabel}}</label>
+          <textarea wx:if="{{editorModule.descriptionLabel}}" id="company-item-description" class="field multiline" maxlength="1000" value="{{editingItem.description}}" data-field="description" bindinput="changeEditorItem" placeholder="{{editorModule.descriptionPlaceholder}}" />
+          <text wx:if="{{editorModule.editorNote}}" class="hint field-note">{{editorModule.editorNote}}</text>
+        </view>
+      </block>
+      <text wx:if="{{saveError || mediaError}}" id="save-error" class="error edit-error" aria-role="alert">{{saveError || mediaError}}</text>
+    </view>
+
+    <view wx:elif="{{selectedTab === 'company'}}" class="company-workspace {{!companyError && ((companyLoading && !company) || (companyView && !companyView.hasContent)) ? 'company-workspace-centered' : ''}}">
+      <view wx:if="{{companyLoading && !company}}" class="company-center" aria-role="status">
+        <image class="company-center-art" src="/assets/company-empty.png" mode="aspectFit" aria-hidden="true" />
+        <text class="hint">正在读取资料</text>
+      </view>
+      <view wx:elif="{{companyError}}" class="state">
+        <text aria-role="alert">{{companyError}}</text>
+        <view><button class="control" bindtap="loadCompany">重新读取</button></view>
+      </view>
+      <block wx:elif="{{companyView}}">
+        <template is="company-view" data="{{view: companyView, mediaIndex: browseMediaIndex, serviceIndex: selectedService, editable: true, companyLoading: companyLoading, inlineVideoId: inlineVideoId, inlineVideoSrc: inlineVideoSrc}}" />
+        <text wx:if="{{mediaError}}" class="error media-feedback" aria-role="alert">{{mediaError}}</text>
+      </block>
+      <view wx:if="{{!companyError && companyView && !companyView.hasContent}}" class="company-center">
+        <image class="company-center-art" src="/assets/company-empty.png" mode="aspectFit" aria-hidden="true" />
+      </view>
+    </view>
+
+    <merchant-catalog wx:elif="{{selectedTab === 'products'}}" id="merchant-catalog" merchant-id="{{activeMerchantId}}" session-token="{{activeSessionToken}}" bindaccesserror="onMerchantAccessError" bindopencards="openCardsFromCatalog" />
+    <merchant-contact wx:elif="{{selectedTab === 'contact'}}" id="merchant-contact" merchant-id="{{activeMerchantId}}" session-token="{{activeSessionToken}}" company="{{company}}" bindaccesserror="onMerchantAccessError" bindeditstate="onContactEditState" />
+
+    <merchant-cards wx:elif="{{selectedTab === 'cards'}}" id="merchant-cards" merchant-id="{{activeMerchantId}}" session-token="{{activeSessionToken}}" bindaccesserror="onMerchantAccessError" />
+  </scroll-view>
+
+  <view wx:if="{{editing && (!detail || detail.sheet) && !videoPreview && editorMode === 'overview'}}" class="actionbar">
+    <button id="preview-company" class="control" bindtap="previewCompany" disabled="{{saveBusy}}">预览</button>
+    <button id="save-company" class="control primary" bindtap="saveCompany" loading="{{saveBusy}}" disabled="{{saveBusy}}">保存修改</button>
+  </view>
+  <view wx:elif="{{editing && (!detail || detail.sheet) && !videoPreview}}" class="actionbar">
+    <button wx:if="{{editingItem && editorModule.mediaLimit}}" id="remove-company-item" class="control item-remove-action" bindtap="removeEditorItem" disabled="{{uploadBusy}}">移除{{editorMode === 'services' ? '内容' : editorModule.noun}}</button>
+    <button id="finish-company-module" class="control primary" bindtap="finishCompanyModule" disabled="{{uploadBusy}}">{{editorMode === 'preview' ? '返回编辑' : '完成'}}</button>
+  </view>
+  <view wx:elif="{{workspace && (!detail || detail.sheet) && !videoPreview && !contactEditing}}" class="tabbar">
+    <button wx:for="{{tabs}}" wx:key="id" id="tab-{{item.id}}" data-tab="{{item.id}}" class="tabbar-item {{selectedTab === item.id ? 'active' : ''}}" bindtap="selectTab" aria-label="{{item.label}}" aria-selected="{{selectedTab === item.id}}">
+      <view class="tab-icon"><image class="{{item.staticIcon && selectedTab !== item.id ? 'tab-icon-muted' : ''}}" src="/assets/{{item.icon}}{{item.staticIcon ? '' : (selectedTab === item.id ? '-dark' : '-muted')}}.png" mode="aspectFit" /></view>
+      <text>{{item.label}}</text>
+    </button>
+  </view>
+
+  <view wx:if="{{companyMediaMenuOpen}}" class="overlay" bindtap="closeCompanyMediaMenu">
+    <view class="sheet" catchtap="keepSheetOpen" aria-role="dialog" aria-label="添加媒体">
+      <view class="handle" />
+      <view class="sheet-header">
+        <text class="heading sheet-title">添加媒体</text>
+        <button id="company-media-close" class="sheet-close" style="width: 66rpx; min-width: 66rpx; max-width: 66rpx; height: 60rpx; min-height: 60rpx; max-height: 60rpx; margin: 0; padding: 0; position: absolute; right: 0; top: 0;" aria-label="关闭" bindtap="closeCompanyMediaMenu">×</button>
+      </view>
+      <view class="media-actions">
+        <button id="add-company-image" class="media-choice" data-kind="image" bindtap="uploadCompanyMedia"><image class="media-choice-image" src="/assets/media-image.png" mode="aspectFit" /><text>添加图片</text></button>
+        <button id="add-company-video" class="media-choice" data-kind="video" bindtap="uploadCompanyMedia"><image class="media-choice-image" src="/assets/media-video.png" mode="aspectFit" /><text>添加视频</text></button>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{detail.sheet}}" class="overlay" bindtap="goCompanyBack">
+    <view class="sheet service-detail-sheet" catchtap="keepSheetOpen">
+      <view class="handle" />
+      <view class="sheet-header">
+        <text id="company-detail-title" class="heading sheet-title">{{detail.title}}</text>
+        <button class="sheet-close" style="width: 66rpx; margin: 0" aria-label="关闭内容说明" bindtap="goCompanyBack">×</button>
+      </view>
+      <button wx:if="{{detail.cover}}" class="detail-photo detail-cover service-detail-cover" style="width: 100%; margin: 0" data-id="{{detail.cover.id}}" data-context="detail" bindtap="previewCompanyMedia" aria-label="放大内容图片">
+        <image wx:if="{{detail.cover.src}}" src="{{detail.cover.src}}" mode="aspectFit" />
+        <text wx:else class="media-retry">点击重试</text>
+      </button>
+      <view wx:if="{{detail.media.length > 1}}" class="detail-gallery service-detail-gallery">
+        <block wx:for="{{detail.media}}" wx:key="id">
+          <button wx:if="{{index > 0}}" class="detail-photo detail-thumbnail" data-id="{{item.id}}" data-context="detail" bindtap="previewCompanyMedia" aria-label="放大内容图片">
+            <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" />
+            <text wx:else class="media-retry">点击重试</text>
+          </button>
+        </block>
+      </view>
+      <text wx:if="{{detail.description}}" class="detail-description">{{detail.description}}</text>
+      <text wx:if="{{mediaError}}" class="error" aria-role="alert">{{mediaError}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{inviteOpen}}" class="overlay" bindtap="closeInvite">
+    <view class="sheet" catchtap="keepSheetOpen">
+      <view class="handle" />
+      <view class="sheet-header">
+        <text class="heading sheet-title">账号尚未开通</text>
+        <button class="sheet-close" style="width: 66rpx; margin: 0" aria-label="关闭绑定" bindtap="closeInvite" disabled="{{authBusy}}">×</button>
+      </view>
+      <label class="label invite-label" for="invite-code">开通码</label>
+      <input id="invite-code" class="field invite-field" maxlength="128" value="{{inviteCode}}" bindinput="inputInvite" bindconfirm="bindInvite" confirm-type="done" disabled="{{authBusy}}" placeholder="请输入开通码" />
+      <view wx:if="{{inviteError}}" id="invite-error" class="error" aria-role="alert">{{inviteError}}</view>
+      <button id="invite-submit" class="control primary login-action" style="width: 100%; margin-left: 0; margin-right: 0" bindtap="bindInvite" loading="{{authBusy}}" disabled="{{authBusy}}">绑定并登录</button>
+      <button class="quiet login-support" open-type="contact" binderror="contactAdminError" disabled="{{authBusy}}">联系管理员</button>
+    </view>
+  </view>
+</view>

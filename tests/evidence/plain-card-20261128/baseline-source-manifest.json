@@ -1,0 +1,577 @@
+[
+  {
+    "path": "project.config.json",
+    "bytes": 569,
+    "sha256": "7fdc6ed2664aebba2e793e2490caf3348050d80f08908c1cdd72c768340ac4a0"
+  },
+  {
+    "path": "project.private.config.json",
+    "bytes": 405,
+    "sha256": "6425d6d0b047f6854f606403fa1b90c342219674a89bb8c2fcf751cadb1a254a"
+  },
+  {
+    "path": "src/admin-web/app.js",
+    "bytes": 27771,
+    "sha256": "d2bd750733a5e1d1110ba091af4186515214e84a8e405ebe1500ebc96bfa0c06"
+  },
+  {
+    "path": "src/admin-web/index.html",
+    "bytes": 10506,
+    "sha256": "91d8c3ff98990356f5b11a9c90e5bfa1143068cec6290389edd08cdea3ae6cae"
+  },
+  {
+    "path": "src/admin-web/styles.css",
+    "bytes": 17997,
+    "sha256": "8e5e01ae5a9864e9f72e9a99e0fe458683c4f98567ac958ac3b166717a2002b1"
+  },
+  {
+    "path": "src/miniprogram/app.js",
+    "bytes": 9,
+    "sha256": "1ab645c73bcea61604f9cc4805a752ab9ba8fb66813d8c57cad34328c0ce4109"
+  },
+  {
+    "path": "src/miniprogram/app.json",
+    "bytes": 360,
+    "sha256": "b81efcfa6ddb2526cb94370fe3c6c7fdf0ceb5a0629547d00eded33ef354d94d"
+  },
+  {
+    "path": "src/miniprogram/app.wxss",
+    "bytes": 7293,
+    "sha256": "82a281e6dbddbab8c9992f0b449ce77416c2ddf91ae8fece6bb0249a7a55c87c"
+  },
+  {
+    "path": "src/miniprogram/assets/building-dark.png",
+    "bytes": 1130,
+    "sha256": "235ded31caa6bc79fbb6c4d70d980d657bc9f23b6fc66bf1685f1a1fdc1916dd"
+  },
+  {
+    "path": "src/miniprogram/assets/building-muted.png",
+    "bytes": 1090,
+    "sha256": "d2daf38faa097535f78aade843d62848fd2161a2e5677bd4906b2a41a1a77dc0"
+  },
+  {
+    "path": "src/miniprogram/assets/card-dark.png",
+    "bytes": 2742,
+    "sha256": "f00e18a00577fa4313461d7d16df24fabd6d403f9833cc349d1d34762ec8ac88"
+  },
+  {
+    "path": "src/miniprogram/assets/card-muted.png",
+    "bytes": 2764,
+    "sha256": "a878ca08fcf8466d198e0703ddb852c7949a88c63fa4501efc349a6ea3a91a5b"
+  },
+  {
+    "path": "src/miniprogram/assets/catalog-empty.png",
+    "bytes": 123204,
+    "sha256": "0c4e96cc0976063a5df51c0686a1b1e4ae89f2e0d109159e3ec407a2b183bedd"
+  },
+  {
+    "path": "src/miniprogram/assets/company-empty.png",
+    "bytes": 86702,
+    "sha256": "bf1073517615167c0693b81aa6023bbf226d004a23afaa1fb9a8e52139684bc1"
+  },
+  {
+    "path": "src/miniprogram/assets/guest-copy.png",
+    "bytes": 1160,
+    "sha256": "2da622ba16665e9310d1dd2c9683826bb8cbf02d848a294e4d7ca471f7b988ca"
+  },
+  {
+    "path": "src/miniprogram/assets/guest-heart-filled.png",
+    "bytes": 1463,
+    "sha256": "532141cd2a7c41836a7c44335b23047f008c17405f56fa3d2b9afcba751c717b"
+  },
+  {
+    "path": "src/miniprogram/assets/guest-heart.png",
+    "bytes": 2355,
+    "sha256": "ec68c110f3576849ec643af9df7220783f5f4814f46eadd8ee832fdfe05c3ae2"
+  },
+  {
+    "path": "src/miniprogram/assets/guest-image.png",
+    "bytes": 1425,
+    "sha256": "b30d4b9a23482485d81c5ee327840dc5ef7ea73b68d21daaddfc8ef5c053a602"
+  },
+  {
+    "path": "src/miniprogram/assets/guest-location.png",
+    "bytes": 2963,
+    "sha256": "b1481007e8273851cb67f02740a7c9e7bef9f4318c9ab127cd390580be2970b4"
+  },
+  {
+    "path": "src/miniprogram/assets/guest-lock.png",
+    "bytes": 972,
+    "sha256": "6200ebb190a518b687d616ab16faf4e15e08ac20fa9e22dfa98cc2526f8107f6"
+  },
+  {
+    "path": "src/miniprogram/assets/login-mark.png",
+    "bytes": 22044,
+    "sha256": "dcc4089d15bed3377991ffc15559b7c7830d1c6046a03024a12d296e0a4c31e4"
+  },
+  {
+    "path": "src/miniprogram/assets/media-image.png",
+    "bytes": 79661,
+    "sha256": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c"
+  },
+  {
+    "path": "src/miniprogram/assets/media-video.png",
+    "bytes": 73082,
+    "sha256": "0da92b0971596992830d37735e0318639e1ccf2fc224a5dc3bf51e96e0a9cff3"
+  },
+  {
+    "path": "src/miniprogram/assets/phone-dark.png",
+    "bytes": 3125,
+    "sha256": "78ef5ab945a9dd1c90671404468326f323bcb9355fd074cfbb65f0c731a032bd"
+  },
+  {
+    "path": "src/miniprogram/assets/phone-muted.png",
+    "bytes": 3051,
+    "sha256": "38aaec1b8f4e8d04ad7d539b98d0250f89f826e03b09871ff001e3b911791be6"
+  },
+  {
+    "path": "src/miniprogram/assets/shirt-dark.png",
+    "bytes": 2022,
+    "sha256": "8529b127837c0460fc75ee289a14aba1d7a0b7b40e6fb2da92bb20062742152f"
+  },
+  {
+    "path": "src/miniprogram/assets/shirt-muted.png",
+    "bytes": 1919,
+    "sha256": "5a0d077fa50f8320bd3cf6a193dcf67377acc9f51302e166aef6b6ef068185e6"
+  },
+  {
+    "path": "src/miniprogram/assets/template-edit.png",
+    "bytes": 1158,
+    "sha256": "796be7c9aec15db621296256d07900a4f025384ef268833468b6cf7c5c1b64b5"
+  },
+  {
+    "path": "src/miniprogram/assets/template-empty.png",
+    "bytes": 114403,
+    "sha256": "b7cfe9b321785d736aacb8408c714f3dd6ad35023a7a5d7b844ae16f4e9e5c32"
+  },
+  {
+    "path": "src/miniprogram/assets/template-eye.png",
+    "bytes": 2491,
+    "sha256": "18478288c13b0b104d29c8ba9b54cae14e171e0dc978e95f8f74c85d9a70fb0f"
+  },
+  {
+    "path": "src/miniprogram/assets/template-lock.png",
+    "bytes": 1396,
+    "sha256": "71baad0d57d7912b7b00c830f15e7bdb0a624b5d04b60f651d793f116132e060"
+  },
+  {
+    "path": "src/miniprogram/assets/template-plus.png",
+    "bytes": 387,
+    "sha256": "d364c2c1353e2897fceb4aefea5e816783a35fa497d1c41fe564e7370d53277b"
+  },
+  {
+    "path": "src/miniprogram/assets/template-share.png",
+    "bytes": 674,
+    "sha256": "0959eb17a4ca205d1378ae65b7ccf46ceb202fde32eead112bdad58c00ccf48f"
+  },
+  {
+    "path": "src/miniprogram/components/media-uploads/index.js",
+    "bytes": 386,
+    "sha256": "673cdaa366c110272ccdd8335bf552ff64352351c3b616efc027d4f808aeec54"
+  },
+  {
+    "path": "src/miniprogram/components/media-uploads/index.json",
+    "bytes": 22,
+    "sha256": "e7b657f5a4b032a68e9e084639b3a5564ce552896d269c3f8c4463bf7a7fa3b5"
+  },
+  {
+    "path": "src/miniprogram/components/media-uploads/index.wxml",
+    "bytes": 1182,
+    "sha256": "9b2c9d4606cec48ffdb7ccdfe41c322c42c30dd77f1a140a623042741170e099"
+  },
+  {
+    "path": "src/miniprogram/components/media-uploads/index.wxss",
+    "bytes": 1036,
+    "sha256": "fc001634681d89eefc472e41f50fbe51bfce2c9c4e2afb9a6baf9e926cd84893"
+  },
+  {
+    "path": "src/miniprogram/components/merchant-cards/index.js",
+    "bytes": 6470,
+    "sha256": "aac015b9c819d47568b8f53117f25a44876bddd2623781630928c8bd478add6e"
+  },
+  {
+    "path": "src/miniprogram/components/merchant-cards/index.json",
+    "bytes": 24,
+    "sha256": "3cac147888c7f1804ca5c8fd5aeca071cc29e1a776c6c7c6d52d823c4f568ef3"
+  },
+  {
+    "path": "src/miniprogram/components/merchant-cards/index.wxml",
+    "bytes": 3313,
+    "sha256": "13fe6d3a008b60e7d3edf90824bf20a65c0eb9d585be6b293d9fef19c08227a6"
+  },
+  {
+    "path": "src/miniprogram/components/merchant-cards/index.wxss",
+    "bytes": 2390,
+    "sha256": "67bcf837a64a81cb0fd878c17c7ca1bf14c06199cd7b7e52e8fc23ffe7c64ec4"
+  },
+  {
+    "path": "src/miniprogram/components/merchant-catalog/index.js",
+    "bytes": 12425,
+    "sha256": "b0034c26b40aa309de78e3dc84f0af3c4e4fb1c9dd64983a073089173eccdfcd"
+  },
+  {
+    "path": "src/miniprogram/components/merchant-catalog/index.json",
+    "bytes": 24,
+    "sha256": "3cac147888c7f1804ca5c8fd5aeca071cc29e1a776c6c7c6d52d823c4f568ef3"
+  },
+  {
+    "path": "src/miniprogram/components/merchant-catalog/index.wxml",
+    "bytes": 11972,
+    "sha256": "c4138c410ef66ac967abcf5e9c13416e7d9cdeb5e4eec0b91c1b612b4067bea4"
+  },
+  {
+    "path": "src/miniprogram/components/merchant-catalog/index.wxss",
+    "bytes": 9527,
+    "sha256": "d7ad5b74d2d6fc2db3b30d78e04e8ad4d6fd8d0e18c20d1b3b119493fd58bc1c"
+  },
+  {
+    "path": "src/miniprogram/components/merchant-contact/index.js",
+    "bytes": 14451,
+    "sha256": "6748e3eb99c5b403189d4c55f749d5e026867b22a008682c48d488e7bcf8b213"
+  },
+  {
+    "path": "src/miniprogram/components/merchant-contact/index.json",
+    "bytes": 186,
+    "sha256": "40b631f2fd49941d9ccceea55d39a5179da544eaeb8e496e2e6540a1ee1cb126"
+  },
+  {
+    "path": "src/miniprogram/components/merchant-contact/index.wxml",
+    "bytes": 15517,
+    "sha256": "08266b3708cf38713bac46ff8e1d556e1542223f9e37c927c017dc98017c06c6"
+  },
+  {
+    "path": "src/miniprogram/components/merchant-contact/index.wxss",
+    "bytes": 10000,
+    "sha256": "3824300fc86a142488011f0f0379921b93a25fb18501bee60b062db8f41c8baa"
+  },
+  {
+    "path": "src/miniprogram/components/merchant-notification/index.js",
+    "bytes": 5723,
+    "sha256": "56f3a2b449619620eb62cacef438cb9eed1bde2155af35845e416472c7961187"
+  },
+  {
+    "path": "src/miniprogram/components/merchant-notification/index.json",
+    "bytes": 24,
+    "sha256": "3cac147888c7f1804ca5c8fd5aeca071cc29e1a776c6c7c6d52d823c4f568ef3"
+  },
+  {
+    "path": "src/miniprogram/components/merchant-notification/index.wxml",
+    "bytes": 7218,
+    "sha256": "c506878e4a02c734f5fd7edc385acfea487a269915d875a83e18f47d02869a13"
+  },
+  {
+    "path": "src/miniprogram/components/merchant-notification/index.wxss",
+    "bytes": 4375,
+    "sha256": "bbaca800946b1c38f928882746e0abf1e95e147e69b8859c9c2d4a8f9df3dce7"
+  },
+  {
+    "path": "src/miniprogram/lib/api.js",
+    "bytes": 1819,
+    "sha256": "3064680602bcab82f8b1ad583b10061f9b089810c91e7d5cc52a8353ab40c343"
+  },
+  {
+    "path": "src/miniprogram/lib/auth.js",
+    "bytes": 3179,
+    "sha256": "9012c8531b9407055c43ac264f17a79cc60afa2dbab5ebfd537079937bf895d6"
+  },
+  {
+    "path": "src/miniprogram/lib/card-share.js",
+    "bytes": 782,
+    "sha256": "0e8f83af6571aa168ae28b2c84a20e0e6e89392543a6f1f17efc9fe17a31c440"
+  },
+  {
+    "path": "src/miniprogram/lib/image-crop.js",
+    "bytes": 2240,
+    "sha256": "fdeaab209ecfe291ecdd816035c17ac743b85642d6ffdbec8df8921996af61af"
+  },
+  {
+    "path": "src/miniprogram/lib/media-upload.js",
+    "bytes": 12198,
+    "sha256": "02b6ba9fd2f205d5ca92beb635e1809ab2c7adc75cd8cf9b7e0056a66fdf5266"
+  },
+  {
+    "path": "src/miniprogram/lib/media.js",
+    "bytes": 2679,
+    "sha256": "8fbd4d1c2e8de3adf85ce0d8ca73c451e6a060513632fb5619f07c05a4bf0a28"
+  },
+  {
+    "path": "src/miniprogram/lib/navigation.js",
+    "bytes": 651,
+    "sha256": "7bfa5bfa7bcae564ff6e0dd107c1235f20edb98808d4a9c4073512c782bf7605"
+  },
+  {
+    "path": "src/miniprogram/lib/question-menu.wxml",
+    "bytes": 1587,
+    "sha256": "0886724c3917d454550d107aa66598f455ee70d9aa10148e7103f9c20bef0f02"
+  },
+  {
+    "path": "src/miniprogram/lib/question-menu.wxss",
+    "bytes": 2584,
+    "sha256": "20c2a0bcedcf155076145fd8f437f4b599f45093924e3a92ef6ca921ecd6b9dd"
+  },
+  {
+    "path": "src/miniprogram/lib/questionnaire.js",
+    "bytes": 1833,
+    "sha256": "a3b874b403fe5135a04209a84e79a9f7d4fd6da9592fe4336ab9075049860569"
+  },
+  {
+    "path": "src/miniprogram/pages/card/contact.js",
+    "bytes": 12163,
+    "sha256": "df214dbdda66255424269620445e70055b43f8213defa73fad26df1e48053b18"
+  },
+  {
+    "path": "src/miniprogram/pages/card/index.js",
+    "bytes": 22029,
+    "sha256": "3e1f6ed51ef345aae3fc53ffe60d02e1b2a3debf6e6cfbb9dca40163f32f46b8"
+  },
+  {
+    "path": "src/miniprogram/pages/card/index.json",
+    "bytes": 47,
+    "sha256": "559cd5d0cf2ab10ba7628643131bfcf725946afded7f3af778fd2ed8edb02983"
+  },
+  {
+    "path": "src/miniprogram/pages/card/index.wxml",
+    "bytes": 22966,
+    "sha256": "bb6e346d43e28bb1f11b5df96cc9c925c1f3ac11b4774dbfc2e669cc41d33440"
+  },
+  {
+    "path": "src/miniprogram/pages/card/index.wxss",
+    "bytes": 12342,
+    "sha256": "f917721335461d88f228251f38e4554b839c82b3601b26e893a670b330c05575"
+  },
+  {
+    "path": "src/miniprogram/pages/catalog/product.js",
+    "bytes": 12670,
+    "sha256": "899ba674ad1f121d65bfcfcf2d02bccf5982a8952f4f210cf8de2c4ff55d5a73"
+  },
+  {
+    "path": "src/miniprogram/pages/catalog/product.json",
+    "bytes": 198,
+    "sha256": "1219a48d97849df4da8e2ba77d30b457985eb00c9ba63f912c5c55508eb9d3c7"
+  },
+  {
+    "path": "src/miniprogram/pages/catalog/product.wxml",
+    "bytes": 10295,
+    "sha256": "33c7d066c48f2719506b09aef3ffb5f2f316e78590bbd783736874a18a4415df"
+  },
+  {
+    "path": "src/miniprogram/pages/catalog/product.wxss",
+    "bytes": 6476,
+    "sha256": "5ddbbaf4b354fea3641d6d9312e9ec1f2d49a51b6b6ee533bfae9402b52035ce"
+  },
+  {
+    "path": "src/miniprogram/pages/enterprise/company-view.wxml",
+    "bytes": 6221,
+    "sha256": "08fc1be4d85af045b427ced8b0033ecb893a826cb330cf6052227e916d171e00"
+  },
+  {
+    "path": "src/miniprogram/pages/enterprise/company-view.wxss",
+    "bytes": 6368,
+    "sha256": "81c021ca2e9df058e57d971867170a626cb597b03dd942cae41ad243f566a11a"
+  },
+  {
+    "path": "src/miniprogram/pages/enterprise/model.js",
+    "bytes": 3258,
+    "sha256": "063f95ee7d06ec6cdd6bfdc30475e01f27a67d01eb2380129558e27a9f68b997"
+  },
+  {
+    "path": "src/miniprogram/pages/index/index.js",
+    "bytes": 29940,
+    "sha256": "adf20209a565df3deeade646b895f634740821512a29dce346bd315c45fddaf3"
+  },
+  {
+    "path": "src/miniprogram/pages/index/index.json",
+    "bytes": 321,
+    "sha256": "a36d985335d90e796f4a41fcc1bb1987fb81ed2a6bb2a9bed6f6ea584b565aab"
+  },
+  {
+    "path": "src/miniprogram/pages/index/index.wxml",
+    "bytes": 20431,
+    "sha256": "49ba13bc318924193999f2bd30631eaaa76896b1adcb522fed8445df0711e304"
+  },
+  {
+    "path": "src/miniprogram/pages/index/index.wxss",
+    "bytes": 9853,
+    "sha256": "8aefda4f2a673be76a7d5a6138ee8aec472c74d20233f704328b9fbdc6699acb"
+  },
+  {
+    "path": "src/miniprogram/pages/media/crop.js",
+    "bytes": 3948,
+    "sha256": "29b05e25bf882cc441f0afd184022d3fb6abc371553bdf2e2d4296eaa9158bd6"
+  },
+  {
+    "path": "src/miniprogram/pages/media/crop.json",
+    "bytes": 144,
+    "sha256": "5388ed48a733932ec0cc74b8f988434ef6f072d1852ac0ac9446fe93a36b97f0"
+  },
+  {
+    "path": "src/miniprogram/pages/media/crop.wxml",
+    "bytes": 1651,
+    "sha256": "0f95ecead748dd3c1b275df561362691d191310299370c58295d2cd3cd4494f4"
+  },
+  {
+    "path": "src/miniprogram/pages/media/crop.wxss",
+    "bytes": 2154,
+    "sha256": "b952cdbc2f942a803db3f22ea58e71d14b92126f4085b9f7af72c4c319757bb1"
+  },
+  {
+    "path": "src/miniprogram/pages/templates/editor.js",
+    "bytes": 13331,
+    "sha256": "99c3f31b1496f275339ac71d2473aabefa83a50edf308cabacd69e8fad7355eb"
+  },
+  {
+    "path": "src/miniprogram/pages/templates/editor.json",
+    "bytes": 53,
+    "sha256": "14185db9f8e1825375917790a1219c5389ae0795fcdccc090e768abd99cdf383"
+  },
+  {
+    "path": "src/miniprogram/pages/templates/editor.wxml",
+    "bytes": 7674,
+    "sha256": "26b0ecce28e841dd578e96c0b5dc6a125c1ac8d04fd23167fb89d32c0c5088e7"
+  },
+  {
+    "path": "src/miniprogram/pages/templates/editor.wxss",
+    "bytes": 4071,
+    "sha256": "161432d083cbeb25e3d8bbf8d33601f3ecab20c81eb69696cb05d98de7c0739c"
+  },
+  {
+    "path": "src/miniprogram/pages/templates/limit.wxml",
+    "bytes": 1802,
+    "sha256": "4e4b5b4026221ea815571efcde581f1d71da7e84ac05c483966952ba5ccdea87"
+  },
+  {
+    "path": "src/miniprogram/pages/templates/model.js",
+    "bytes": 2766,
+    "sha256": "378e02996cffe868ef9d26afa2b67b7d9331ee1751573cde708374080c8e69f2"
+  },
+  {
+    "path": "src/miniprogram/pages/templates/picker.js",
+    "bytes": 7607,
+    "sha256": "ce109399fb7d8ac8e10226fa9e4e51febf101563ea7444412a4d3c350ac73c37"
+  },
+  {
+    "path": "src/miniprogram/pages/templates/picker.json",
+    "bytes": 47,
+    "sha256": "21d4f4da9557215ea377ded83b421d37b871e61b847e1f64c741949bad1951c5"
+  },
+  {
+    "path": "src/miniprogram/pages/templates/picker.wxml",
+    "bytes": 4497,
+    "sha256": "5d41d6ab5aa01ebadb643f71ed77fe4989170ed6524e8de3acb2a10ab57f60a5"
+  },
+  {
+    "path": "src/miniprogram/pages/templates/picker.wxss",
+    "bytes": 3098,
+    "sha256": "43438cb94e373df5b2b0f699c6ae2d2d9dde0c2facc069bbb67573f95272db8a"
+  },
+  {
+    "path": "src/miniprogram/pages/templates/shared.wxss",
+    "bytes": 2450,
+    "sha256": "3ae8476e66bff73f2b74c33abef63503dcc98cc021d40ddabd887d6555b35522"
+  },
+  {
+    "path": "src/miniprogram/project.config.json",
+    "bytes": 948,
+    "sha256": "6fc9cb6c40fd72f78b839cc199d897736cffca45a5e6efd61a4bbd60803fb443"
+  },
+  {
+    "path": "src/miniprogram/project.private.config.json",
+    "bytes": 626,
+    "sha256": "8fc35d08b2f2b6bad56ab51a3710cf776a19d6a74abcb7eff93ed3ea4295fdc4"
+  },
+  {
+    "path": "src/miniprogram/sitemap.json",
+    "bytes": 84,
+    "sha256": "703d36f1a8269e3ebb5958903b8b58aa837f0c97d3e5488a914231c24480ebb7"
+  },
+  {
+    "path": "src/server/cloud/001-card-stage.sql",
+    "bytes": 18674,
+    "sha256": "1715ff3932497696cb87c6fb6b1e968dd20f5498187d8c6bbcfd657ea36921f1"
+  },
+  {
+    "path": "src/server/cloud/README.md",
+    "bytes": 2204,
+    "sha256": "2ca97e0f4fd5a7c214b19730c3586d0ed057d3a77fdcbf2ab68b3c9e2a36e8fe"
+  },
+  {
+    "path": "src/server/local-backup.mjs",
+    "bytes": 5911,
+    "sha256": "8ddf322ddf2979819775e78f6043a6d479c44454fd01a12c54e51c9e29adc959"
+  },
+  {
+    "path": "src/server/local-card-routes.mjs",
+    "bytes": 3667,
+    "sha256": "a9b510576b7f91305b81aa6a5a007cd53d374ddc4849dc5e1fcb8e580ba55d54"
+  },
+  {
+    "path": "src/server/local-cards.mjs",
+    "bytes": 20923,
+    "sha256": "d1a3204523eb8e17460c92815170c3432fb701792f0f4695a160149bf44032f0"
+  },
+  {
+    "path": "src/server/local-content-routes.mjs",
+    "bytes": 3943,
+    "sha256": "84952355fad5c60c3d401b554bcba29d5b5f6d232acf166f9d5111520b90f228"
+  },
+  {
+    "path": "src/server/local-lead-routes.mjs",
+    "bytes": 1470,
+    "sha256": "ce35f3377070273c97a77ab84ffdbc489e719aebcde82e85457618d12e1e6452"
+  },
+  {
+    "path": "src/server/local-leads.mjs",
+    "bytes": 8416,
+    "sha256": "2b59037db80e9bff98ac79a7f35deb12b4899740d8210a5281775255172aebe4"
+  },
+  {
+    "path": "src/server/local-media-upload.mjs",
+    "bytes": 3020,
+    "sha256": "75089e580773fd293c69977c648ccd28dc97b947f5f537ddf89a64986bca365e"
+  },
+  {
+    "path": "src/server/local-merchant-content.mjs",
+    "bytes": 27837,
+    "sha256": "88afe7347cedf4bcd3b5c1c2994e0e8ababf3e3c908e82aacb440369f3c92e0c"
+  },
+  {
+    "path": "src/server/local-merchant-store.mjs",
+    "bytes": 10343,
+    "sha256": "618d91388d468fe905926e3fc312941195815b9f52c046e9f2d4ff17a4dd8557"
+  },
+  {
+    "path": "src/server/local-notification-routes.mjs",
+    "bytes": 1124,
+    "sha256": "f4d208fc6cc5383ee910841fd993b38675cbf6edc64a2fab226d3bb80e2af2af"
+  },
+  {
+    "path": "src/server/local-notifications.mjs",
+    "bytes": 21427,
+    "sha256": "0fb5e0e8fe5de624a59f35efaf6592e51523003156363ba8b3dba9b5c2e55e51"
+  },
+  {
+    "path": "src/server/local-ops.mjs",
+    "bytes": 3325,
+    "sha256": "41eddfc5b45437b8e1a76ee8b1958a21fea1760806d1f52f9fb638ad24f1731f"
+  },
+  {
+    "path": "src/server/local-server.mjs",
+    "bytes": 19737,
+    "sha256": "266b78debb06f227b98f347ab7c0bb7633833dc8199e85076539de39157dc6d6"
+  },
+  {
+    "path": "src/server/local-wechat-auth.mjs",
+    "bytes": 8320,
+    "sha256": "e56861780a951d51156479778db7a0506d8eedfec5e2770fb174f5dda5b79818"
+  },
+  {
+    "path": "src/server/wechat-login.mjs",
+    "bytes": 6727,
+    "sha256": "48936775cbcd05f1747404857c14b402a5e76a1a024ca405696ea2bdd9a97f6d"
+  },
+  {
+    "path": "src/server/wecom-webhook.mjs",
+    "bytes": 3352,
+    "sha256": "fd1b2253b02c4d42a69e7816a1cd7bbb6acdfcff19be96bb89764d406f013ba4"
+  }
+]

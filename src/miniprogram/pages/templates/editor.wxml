@@ -1,0 +1,71 @@
+<import src="./limit.wxml" />
+<view class="shell" style="padding-top: {{statusBarHeight}}px;">
+  <view class="topbar" style="height: {{navigationHeight}}px; padding-inline: {{navigationPadding}}px;">
+    <button id="template-editor-back" class="back" bindtap="back" disabled="{{saving || busy}}" aria-label="返回"><view class="back-mark" /></button>
+    <text class="topbar-title">编辑名片模板</text>
+  </view>
+  <scroll-view class="content template-editor-content" scroll-y="{{!limitDialog}}">
+    <view wx:if="{{loading}}" class="state">正在读取模板内容</view>
+    <view wx:elif="{{loadError}}" class="state"><text>{{loadError}}</text><view><button wx:if="{{canReload}}" class="control" bindtap="load">重新读取</button></view></view>
+    <block wx:elif="{{draft}}">
+      <view class="template-name-field {{nameFocused ? 'is-focused' : ''}}">
+        <label class="label" for="template-name">模板名称</label>
+        <input id="template-name" class="field" value="{{draft.name}}" bindinput="nameInput" bindfocus="focusName" bindblur="blurName" maxlength="20" placeholder="例如日常分享" placeholder-class="template-name-placeholder" disabled="{{saving}}" />
+      </view>
+      <view class="edit-tabs" aria-role="tablist">
+        <view id="template-tab-home" class="edit-tab {{tab === 'home' ? 'current' : ''}}" data-tab="home" bindtap="selectTab" aria-role="tab" aria-selected="{{tab === 'home'}}">首页内容</view>
+        <view id="template-tab-products" class="edit-tab {{tab === 'products' ? 'current' : ''}}" data-tab="products" bindtap="selectTab" aria-role="tab" aria-selected="{{tab === 'products'}}">展示</view>
+      </view>
+      <view class="section-summary">
+        <view class="hint section-caption">
+          <image wx:if="{{tab === 'home'}}" class="caption-lock" src="/assets/template-lock.png" mode="aspectFit" aria-hidden="true" />
+          <text>{{tab === 'home' ? '名称和联系入口固定展示' : '勾选整类，或进入分类逐项选择'}}</text>
+        </view>
+        <text wx:if="{{tab === 'home'}}" class="section-count">已选 {{moduleCount}} 个模块</text>
+        <text wx:else id="template-products-count" class="section-count">已选 {{selectionCount}} 项 · 展示 {{displayCount}} 项</text>
+      </view>
+      <view wx:if="{{tab === 'home'}}" class="editor-rows">
+        <view wx:for="{{moduleRows}}" wx:key="key" wx:for-item="group" class="editor-row {{group.expanded ? 'expanded-row' : ''}}">
+          <view class="row-head">
+            <button id="template-module-check-{{group.key}}" class="selection-check {{group.state}}" style="width: 44rpx; margin: 0;" data-key="{{group.key}}" bindtap="toggleModule" disabled="{{!group.available || saving}}" aria-role="checkbox" aria-checked="{{group.state === 'mixed' ? 'mixed' : group.state === 'checked'}}" aria-label="{{group.label}}">{{group.state === 'checked' ? '✓' : group.state === 'mixed' ? '−' : ''}}</button>
+            <button id="template-module-expand-{{group.key}}" class="row-name" style="width: 0; margin: 0;" data-key="{{group.key}}" bindtap="expandModule" disabled="{{!group.available || saving}}">
+              <text class="row-title">{{group.label}}</text>
+              <text wx:if="{{!group.expanded || group.key === 'services'}}" class="hint row-caption">{{!group.available ? '未填写或未启用，请到介绍栏目维护' : group.intro ? '整组展示' : '已选 ' + group.selectedCount + ' / ' + group.total + ' 项'}}</text>
+            </button>
+            <image wx:if="{{group.intro && group.cover}}" class="intro-thumb" src="{{group.cover}}" mode="aspectFill" />
+            <button wx:if="{{group.expanded && group.key !== 'services'}}" id="template-module-limit-{{group.key}}" class="range-button" style="width: auto; margin: 0;" data-scope="section" data-key="{{group.key}}" bindtap="openLimit" disabled="{{saving}}">{{group.limitLabel}}<view class="range-arrow" aria-hidden="true" /></button>
+            <button wx:if="{{!group.intro && group.available}}" class="arrow-button" style="width: 48rpx; margin: 0;" data-key="{{group.key}}" bindtap="expandModule" aria-label="{{group.expanded ? '收起' : '展开'}}{{group.label}}"><view class="row-arrow {{group.expanded ? 'expanded' : 'collapsed'}}" /></button>
+          </view>
+          <view wx:if="{{group.expanded}}" class="{{group.key === 'services' ? 'service-options' : 'module-tiles'}}">
+            <view wx:for="{{group.items}}" wx:key="id" wx:for-item="choice" id="template-module-item-{{choice.id}}" class="{{group.key === 'services' ? 'service-option' : 'module-tile'}} {{choice.selected ? 'chosen' : ''}}" data-key="{{group.key}}" data-id="{{choice.id}}" bindtap="toggleModuleItem" aria-role="button" aria-pressed="{{choice.selected}}">
+              <view wx:if="{{group.key !== 'services'}}" class="module-tile-photo">
+                <image wx:if="{{choice.cover}}" src="{{choice.cover}}" mode="aspectFill" />
+                <text class="selection-check tile-check {{choice.selected ? 'checked' : ''}}">{{choice.selected ? '✓' : ''}}</text>
+              </view>
+              <text class="module-choice-label">{{group.key === 'services' && choice.selected ? '✓ ' : ''}}{{choice.title}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+      <view wx:else class="editor-rows">
+        <view wx:if="{{!categoryRows.length}}" class="state">展示库暂无内容，可以先添加内容。</view>
+        <view wx:for="{{categoryRows}}" wx:key="id" class="editor-row row-head category-row">
+          <button id="template-category-check-{{item.selector}}" class="selection-check {{item.state}}" style="width: 44rpx; margin: 0;" data-id="{{item.id}}" bindtap="selectCategory" disabled="{{!item.total || busy || saving}}" aria-role="checkbox" aria-checked="{{item.state === 'mixed' ? 'mixed' : item.state === 'checked'}}" aria-label="{{item.name}}">{{item.state === 'checked' ? '✓' : item.state === 'mixed' ? '−' : ''}}</button>
+          <button id="template-category-{{item.selector}}" class="row-name" style="width: 0; margin: 0;" data-id="{{item.id}}" bindtap="openPicker" disabled="{{busy || saving}}">
+            <text class="row-title">{{item.name}}</text><text class="hint row-caption">{{item.selectedCount ? '已选 ' + item.selectedCount + ' / ' : '共 '}}{{item.total}} 项</text>
+          </button>
+          <button wx:if="{{item.selectedCount}}" id="template-category-limit-{{item.selector}}" class="range-button category-limit" style="width: auto; margin: 0;" data-key="{{item.id}}" data-scope="category" bindtap="openLimit" disabled="{{busy || saving}}">{{item.limitLabel}}</button>
+          <button class="arrow-button" style="width: 48rpx; margin: 0;" data-id="{{item.id}}" bindtap="openPicker" aria-label="选择{{item.name}}"><view class="row-arrow" /></button>
+        </view>
+      </view>
+    </block>
+  </scroll-view>
+  <block wx:if="{{draft && !loading && !loadError}}">
+    <text wx:if="{{formError}}" id="template-editor-error" class="error fixed-error" aria-role="alert">{{formError}}</text>
+    <view class="template-footer editor-footer">
+      <button id="template-preview" class="control" style="width: 100%; margin: 0;" bindtap="preview" disabled="{{busy || saving}}"><image class="template-icon" src="/assets/template-eye.png" mode="aspectFit" aria-hidden="true" />预览</button>
+      <button id="template-save" class="control primary" style="width: 100%; margin: 0;" bindtap="save" loading="{{saving}}" disabled="{{busy || saving}}">保存模板</button>
+    </view>
+  </block>
+  <template is="template-limit" data="{{dialog: limitDialog}}" />
+</view>

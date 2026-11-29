@@ -1,0 +1,28 @@
+{
+  "product": "名片工具",
+  "updatedAt": "2026-11-28",
+  "format": "现有 PNG，透明通道保留，未修改图片字节",
+  "assets": [
+    {
+      "path": "src/miniprogram/assets/media-image.png",
+      "purpose": "添加图片、展示空态与原型占位",
+      "size": "320 × 320"
+    },
+    {
+      "path": "src/miniprogram/assets/media-video.png",
+      "purpose": "添加视频与原型占位",
+      "size": "320 × 320"
+    },
+    {
+      "path": "src/miniprogram/assets/guest-copy.png",
+      "purpose": "介绍导航"
+    },
+    {
+      "path": "src/miniprogram/assets/guest-image.png",
+      "purpose": "展示导航"
+    }
+  ],
+  "originalGenerationRecords": "D:/AI-Workspace/.archive/plain-card-20261128/before/design/",
+  "unusedAssets": "D:/AI-Workspace/.archive/plain-card-20261128/unused-assets/",
+  "userMedia": "用户保存的图片不变，当前原型使用中性插画占位"
+}

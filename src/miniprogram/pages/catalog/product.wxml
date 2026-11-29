@@ -1,0 +1,120 @@
+<view class="shell" style="padding-top: {{statusBarHeight}}px;">
+  <view class="topbar" style="height: {{navigationHeight}}px; padding-inline: {{navigationPadding}}px;">
+    <button id="product-back" class="back product-back" bindtap="back" aria-label="返回" disabled="{{saving || uploading}}"><view class="back-mark" /></button>
+    <text class="topbar-title">{{pageTitle}}</text>
+  </view>
+  <scroll-view class="content product-content" scroll-y="{{!categorySheet}}" scroll-with-animation scroll-into-view="{{mode === 'edit' ? 'product-editor-start' : 'product-preview-start'}}" aria-hidden="{{!!categorySheet}}">
+    <view wx:if="{{loading}}" class="state" aria-role="status">正在读取内容</view>
+    <view wx:elif="{{loadingError}}" class="state" aria-role="alert">
+      <text>{{loadingError}}</text>
+      <view wx:if="{{!blocked}}"><button class="control" bindtap="reload">重新读取</button></view>
+    </view>
+
+    <view wx:elif="{{mode === 'edit'}}" id="product-editor-start" class="product-editor">
+      <view class="heading product-editor-title">{{pageTitle}}</view>
+      <view class="product-form-block">
+        <view class="form-heading"><text class="label block-label">内容图片</text><text class="hint">{{photos.length}} / {{maxPhotos}} 张</text></view>
+        <view class="photo-grid">
+          <view wx:for="{{photos}}" wx:key="id" class="photo-cell">
+            <button class="photo-open" style="width: 100%; margin: 0" data-index="{{index}}" bindtap="openPhoto" aria-label="查看第 {{index + 1}} 张图片">
+              <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" />
+              <view wx:else class="photo-placeholder">图片加载失败</view>
+            </button>
+            <text wx:if="{{index === 0}}" class="photo-badge">封面</text>
+            <button id="product-remove-image-{{index}}" class="photo-remove" style="width: 46rpx; margin: 0" data-id="{{item.id}}" bindtap="removePhoto" disabled="{{saving || uploading}}" aria-label="移除第 {{index + 1}} 张图片">×</button>
+          </view>
+          <button wx:if="{{photos.length < maxPhotos}}" id="product-add-image" class="photo-add" bindtap="addPhoto" disabled="{{uploading || saving}}">
+            <text class="photo-plus">＋</text><text>{{mediaChoosing ? '等待选择' : (uploading ? '正在上传' : '添加照片')}}</text>
+          </button>
+        </view>
+        <media-uploads jobs="{{mediaJobs}}" bindretry="retryMediaUpload" bindremove="removeMediaUpload" bindcancel="cancelMediaUpload" />
+        <button wx:if="{{mediaChoosing}}" class="quiet" bindtap="cancelMediaSelection">取消选择</button>
+        <view class="hint photo-note">首图为内容封面，可从相册添加多张图片。</view>
+      </view>
+
+      <view class="product-form-block">
+        <label class="label" for="product-name">内容名称 <text aria-hidden="true">*</text></label>
+        <input id="product-name" class="field" value="{{draft.name}}" maxlength="100" bindinput="inputName" disabled="{{saving}}" placeholder="请输入内容名称" />
+        <label class="label spaced" for="product-sku">编号</label>
+        <input id="product-sku" class="field" value="{{draft.sku}}" maxlength="80" bindinput="inputSku" disabled="{{saving}}" placeholder="例如：ITEM-0001" />
+        <label for="product-category" class="label spaced">主分类</label>
+        <button id="product-category" class="field picker-field" style="width: 100%; max-width: 100%; margin: 0;" bindtap="openCategorySheet" disabled="{{saving}}" aria-label="主分类，{{categoryName}}" aria-expanded="{{!!categorySheet}}">
+          <text class="picker-value">{{categoryName}}</text><view class="picker-chevron" aria-hidden="true" />
+        </button>
+        <view class="form-heading spaced">
+          <text class="label block-label">内容标签（可多选）</text>
+          <button id="product-manage-tags" class="control product-tag-manager" bindtap="openTagManager" disabled="{{saving || uploading}}">标签</button>
+        </view>
+        <view wx:if="{{tags.length}}" class="product-tags">
+          <button wx:for="{{tags}}" wx:key="id" id="product-tag-{{item.id}}" class="detail-chip {{selectedTags[item.id] ? 'active' : ''}}" data-id="{{item.id}}" bindtap="selectTag" disabled="{{saving}}" aria-pressed="{{selectedTags[item.id]}}"><text>{{item.name}}</text></button>
+        </view>
+        <view wx:else class="hint">暂无标签</view>
+        <label class="label spaced" for="product-description">内容说明（选填）</label>
+        <textarea id="product-description" class="field multiline" value="{{draft.description}}" maxlength="1000" bindinput="inputDescription" disabled="{{saving}}" placeholder="填写内容介绍或补充说明。" />
+      </view>
+    </view>
+
+    <view wx:else id="product-preview-start" class="product-preview-panel">
+      <view class="preview-banner">{{draftPreview ? '当前编辑效果' : '已保存版本'}}<text wx:if="{{photos.length > 1}}">，下滑查看图片细节</text></view>
+      <view wx:if="{{photos.length}}" class="product-gallery-frame">
+        <swiper class="product-gallery" current="{{photoIndex}}" bindchange="slideChanged" aria-label="内容图片">
+          <swiper-item wx:for="{{photos}}" wx:key="id">
+            <view class="photo-open gallery-photo" data-index="{{index}}" bindtap="openPhoto" aria-role="button" aria-label="放大第 {{index + 1}} 张图片">
+              <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" />
+              <view wx:else class="photo-placeholder">图片加载失败</view>
+            </view>
+          </swiper-item>
+        </swiper>
+        <text class="gallery-count">{{photoIndex + 1}} / {{photos.length}}</text>
+      </view>
+      <view wx:else class="preview-no-photo">暂无内容图片</view>
+      <scroll-view wx:if="{{photos.length > 1}}" scroll-x class="product-thumbnails" enhanced show-scrollbar="{{false}}">
+        <view class="thumbnails-inner">
+          <view wx:for="{{photos}}" wx:key="id" id="product-thumb-{{index}}" class="thumbnail {{photoIndex === index ? 'active' : ''}}" data-index="{{index}}" bindtap="selectPhoto" aria-role="button" aria-label="查看第 {{index + 1}} 张">
+            <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" /><text wx:else>{{index + 1}}</text>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="product-preview-text">
+        <text id="product-preview-name" class="heading preview-title">{{draft.name || '未填写内容名称'}}</text>
+        <text class="hint preview-sku">编号 {{draft.sku || '—'}}</text>
+        <text wx:if="{{draft.description}}" class="preview-description">{{draft.description}}</text>
+        <block wx:for="{{photos}}" wx:key="id">
+          <view wx:if="{{index > 0 && item.src}}" class="preview-detail-photo" data-index="{{index}}" bindtap="openPhoto" aria-role="button" aria-label="放大图片 {{index}}">
+            <image src="{{item.src}}" mode="aspectFill" lazy-load />
+          </view>
+        </block>
+      </view>
+      <button wx:if="{{id && !draftPreview}}" id="product-archive" class="quiet product-archive" bindtap="toggleArchive" disabled="{{saving}}">{{archived ? '恢复展示' : '归档内容'}}</button>
+    </view>
+  </scroll-view>
+  <text wx:if="{{error && !loadingError}}" id="product-error" class="error product-error" aria-role="alert">{{error}}</text>
+  <view wx:if="{{!loading && !loadingError && mode === 'edit'}}" class="catalog-footer" aria-hidden="{{!!categorySheet}}">
+    <button wx:if="{{id}}" id="product-edit-archive" class="control" bindtap="toggleArchive" disabled="{{saving || uploading}}">{{archived ? '恢复展示' : '归档'}}</button>
+    <button id="product-preview" class="control" bindtap="preview" disabled="{{saving || uploading}}">预览内容</button>
+    <button id="product-save" class="control primary" bindtap="save" loading="{{saving}}" disabled="{{saving || uploading}}">{{id ? '保存修改' : '保存内容'}}</button>
+  </view>
+  <view wx:elif="{{!loading && !loadingError && mode === 'view'}}" class="catalog-footer">
+    <button wx:if="{{draftPreview}}" id="product-return" class="control" bindtap="back" disabled="{{saving}}">返回修改</button>
+    <button wx:else id="product-preview-edit" class="control" bindtap="edit" disabled="{{saving}}">返回修改</button>
+    <button wx:if="{{!archived}}" id="product-pick-card" class="control primary" bindtap="chooseForCard" loading="{{saving}}" disabled="{{saving}}">选入名片</button>
+  </view>
+  <merchant-catalog wx:if="{{!loading && !loadingError && mode === 'edit'}}" id="product-taxonomy" merchant-id="{{merchantId}}" session-token="{{sessionToken}}" taxonomies-only="{{true}}" bind:taxonomychange="taxonomyUpdated" bind:accesserror="taxonomyAccessError" />
+  <view wx:if="{{categorySheet}}" class="category-overlay">
+    <view class="category-scrim" bindtap="closeCategorySheet" aria-hidden="true" />
+    <view class="category-sheet" aria-role="dialog" aria-label="选择主分类">
+      <view class="category-handle" aria-hidden="true" />
+      <text class="heading category-title">选择主分类</text>
+      <scroll-view class="category-options" style="height: {{categorySheet.height}}rpx;" scroll-y scroll-into-view="{{categorySheet.initialRow}}" aria-role="radiogroup" aria-label="可选分类">
+        <button wx:for="{{categories}}" wx:key="id" id="product-category-option-{{index}}" class="category-option {{categorySheet.choice === index ? 'selected' : ''}}" style="width: 100%; max-width: 100%; margin: 0;" data-index="{{index}}" bindtap="chooseCategory" aria-role="radio" aria-checked="{{categorySheet.choice === index}}">
+          <text class="category-name">{{item.name}}</text>
+          <view class="category-radio" aria-hidden="true"><view wx:if="{{categorySheet.choice === index}}" class="category-tick" /></view>
+        </button>
+      </scroll-view>
+      <view class="catalog-footer category-actions">
+        <button id="product-category-cancel" class="control" bindtap="closeCategorySheet">取消</button>
+        <button id="product-category-confirm" class="control primary" bindtap="confirmCategory">确定</button>
+      </view>
+    </view>
+  </view>
+</view>

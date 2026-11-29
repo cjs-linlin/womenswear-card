@@ -1,0 +1,4 @@
+{
+  "desc": "名片工具页面索引",
+  "rules": [{ "action": "disallow", "page": "*" }]
+}

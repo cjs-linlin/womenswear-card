@@ -1,0 +1,957 @@
+{
+  "timestamp": "2026-11-28T03:48:27.757Z",
+  "method": "Derived standalone HTML file only; new temporary-profile headless Chromium; all HTTP/HTTPS page URLs blocked; prototype is not real product/native WeChat",
+  "sourceSha256": "245f438aa6ac7f650b21484fff7fb352544a938ab60f09834665c9308bf44525",
+  "completed": true,
+  "checks": [
+    {
+      "name": "原型标题已统一",
+      "passed": true
+    },
+    {
+      "name": "16个嵌入样图",
+      "passed": true
+    },
+    {
+      "name": "嵌入样图字节匹配当前中性素材",
+      "passed": true
+    },
+    {
+      "name": "390四栏目",
+      "passed": true
+    },
+    {
+      "name": "intro-390整页无横向溢出",
+      "passed": true
+    },
+    {
+      "name": "intro-390可见图片加载完成",
+      "passed": true
+    },
+    {
+      "name": "intro-390图片仅本地内嵌",
+      "passed": true
+    },
+    {
+      "name": "intro-390系统无衬线字族",
+      "passed": true
+    },
+    {
+      "name": "showcase-390整页无横向溢出",
+      "passed": true
+    },
+    {
+      "name": "showcase-390可见图片加载完成",
+      "passed": true
+    },
+    {
+      "name": "showcase-390图片仅本地内嵌",
+      "passed": true
+    },
+    {
+      "name": "showcase-390系统无衬线字族",
+      "passed": true
+    },
+    {
+      "name": "contact-390整页无横向溢出",
+      "passed": true
+    },
+    {
+      "name": "contact-390可见图片加载完成",
+      "passed": true
+    },
+    {
+      "name": "contact-390图片仅本地内嵌",
+      "passed": true
+    },
+    {
+      "name": "contact-390系统无衬线字族",
+      "passed": true
+    },
+    {
+      "name": "questionnaire-390整页无横向溢出",
+      "passed": true
+    },
+    {
+      "name": "questionnaire-390可见图片加载完成",
+      "passed": true
+    },
+    {
+      "name": "questionnaire-390图片仅本地内嵌",
+      "passed": true
+    },
+    {
+      "name": "questionnaire-390系统无衬线字族",
+      "passed": true
+    },
+    {
+      "name": "templates-390整页无横向溢出",
+      "passed": true
+    },
+    {
+      "name": "templates-390可见图片加载完成",
+      "passed": true
+    },
+    {
+      "name": "templates-390图片仅本地内嵌",
+      "passed": true
+    },
+    {
+      "name": "templates-390系统无衬线字族",
+      "passed": true
+    },
+    {
+      "name": "430四栏目",
+      "passed": true
+    },
+    {
+      "name": "intro-430整页无横向溢出",
+      "passed": true
+    },
+    {
+      "name": "intro-430可见图片加载完成",
+      "passed": true
+    },
+    {
+      "name": "intro-430图片仅本地内嵌",
+      "passed": true
+    },
+    {
+      "name": "intro-430系统无衬线字族",
+      "passed": true
+    },
+    {
+      "name": "showcase-430整页无横向溢出",
+      "passed": true
+    },
+    {
+      "name": "showcase-430可见图片加载完成",
+      "passed": true
+    },
+    {
+      "name": "showcase-430图片仅本地内嵌",
+      "passed": true
+    },
+    {
+      "name": "showcase-430系统无衬线字族",
+      "passed": true
+    },
+    {
+      "name": "contact-430整页无横向溢出",
+      "passed": true
+    },
+    {
+      "name": "contact-430可见图片加载完成",
+      "passed": true
+    },
+    {
+      "name": "contact-430图片仅本地内嵌",
+      "passed": true
+    },
+    {
+      "name": "contact-430系统无衬线字族",
+      "passed": true
+    },
+    {
+      "name": "questionnaire-430整页无横向溢出",
+      "passed": true
+    },
+    {
+      "name": "questionnaire-430可见图片加载完成",
+      "passed": true
+    },
+    {
+      "name": "questionnaire-430图片仅本地内嵌",
+      "passed": true
+    },
+    {
+      "name": "questionnaire-430系统无衬线字族",
+      "passed": true
+    },
+    {
+      "name": "templates-430整页无横向溢出",
+      "passed": true
+    },
+    {
+      "name": "templates-430可见图片加载完成",
+      "passed": true
+    },
+    {
+      "name": "templates-430图片仅本地内嵌",
+      "passed": true
+    },
+    {
+      "name": "templates-430系统无衬线字族",
+      "passed": true
+    },
+    {
+      "name": "admin-1440整页无横向溢出",
+      "passed": true
+    },
+    {
+      "name": "admin-1440可见图片加载完成",
+      "passed": true
+    },
+    {
+      "name": "admin-1440图片仅本地内嵌",
+      "passed": true
+    },
+    {
+      "name": "admin-1440系统无衬线字族",
+      "passed": true
+    },
+    {
+      "name": "原型页脚与脚本无异常",
+      "passed": true
+    },
+    {
+      "name": "没有远端页面请求",
+      "passed": true
+    },
+    {
+      "name": "核验前后原型字节不变",
+      "passed": true
+    }
+  ],
+  "captures": [
+    {
+      "scene": "intro",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-prototype-intro-390.png",
+      "title": "名片工具 · 交互原型",
+      "text": "工作台\n名片示例\nMY CARD\n资料展示与分享\n编辑\n1/3\n2/3\n3/3\n相关内容\n日常记录\n常用资料\n交流分享\n日常记录\n作品集\n作品集一\n作品集二\n介绍\n展示\n联系\n名片",
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "overflow": false,
+      "phone": {
+        "width": 390,
+        "height": 844
+      },
+      "navigation": [
+        "介绍",
+        "展示",
+        "联系",
+        "名片"
+      ],
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "images": [
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 333,
+          "height": 184
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 333,
+          "height": 184
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 333,
+          "height": 184
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 358,
+          "height": 111
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 236.265625,
+          "height": 119
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 236.265625,
+          "height": 119
+        }
+      ],
+      "clippedText": []
+    },
+    {
+      "scene": "showcase",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-prototype-showcase-390.png",
+      "title": "名片工具 · 交互原型",
+      "text": "工作台\n展示6 项\n标签\n新增\n全部 6\n图片\n作品\n记录\n收藏\n日常\n精选\n专题\n示例 01\nDEMO-0001 · 图片 / 精选\n编辑\n示例 02\nDEMO-0002 · 作品 / 日常\n编辑\n示例 03\nDEMO-0003 · 记录 / 精选\n编辑\n示例 04\nDEMO-0004 · 专题 / 日常\n编辑\n示例 05\nDEMO-0005 · 收藏 / 精选\n编辑\n示例 06\nDEMO-0006 · 作品 / 日常\n编辑\n\n共 6 项 · 向下滑动查看全部内容\n\n介绍\n展示\n联系\n名片",
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "overflow": false,
+      "phone": {
+        "width": 390,
+        "height": 844
+      },
+      "navigation": [
+        "介绍",
+        "展示",
+        "联系",
+        "名片"
+      ],
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "images": [
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 64,
+          "height": 85.328125
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 64,
+          "height": 85.328125
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 64,
+          "height": 85.328125
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 64,
+          "height": 85.328125
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 64,
+          "height": 85.328125
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 64,
+          "height": 85.328125
+        }
+      ],
+      "clippedText": []
+    },
+    {
+      "scene": "contact",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-prototype-contact-390.png",
+      "title": "名片工具 · 交互原型",
+      "text": "工作台\n联系\n编辑\n名片示例\nMY CARD\n联系人\n联系交流\n\n138 0000 0000\n\n扫码联系\n示例地址\n拨打电话\n复制号码\n联系前问卷\n编辑\n\n2 个必答 · 2 个选答\n\n主动查看时填写，提交后推送至WeCom群。\n\n预览\n通知\n介绍\n展示\n联系\n名片",
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "overflow": false,
+      "phone": {
+        "width": 390,
+        "height": 844
+      },
+      "navigation": [
+        "介绍",
+        "展示",
+        "联系",
+        "名片"
+      ],
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "images": [
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 70,
+          "height": 70
+        }
+      ],
+      "clippedText": []
+    },
+    {
+      "scene": "questionnaire",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-prototype-questionnaire-390.png",
+      "title": "名片工具 · 交互原型",
+      "text": "工作台\n联系\n编辑\n名片示例\nMY CARD\n联系人\n联系交流\n\n138 0000 0000\n\n扫码联系\n示例地址\n拨打电话\n复制号码\n联系前问卷\n编辑\n\n2 个必答 · 2 个选答\n\n主动查看时填写，提交后推送至WeCom群。\n\n预览\n通知\n介绍\n展示\n联系\n名片\n留言内容\n\n简单填写后，即可查看完整联系方式。\n\n来访目的 *\n请选择\n了解资料\n交流沟通\n分享建议\n其他\n留言内容 *\n补充信息（选填）\n联系方式（选填）\n关闭预览",
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "overflow": false,
+      "phone": {
+        "width": 390,
+        "height": 844
+      },
+      "navigation": [
+        "介绍",
+        "展示",
+        "联系",
+        "名片"
+      ],
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "images": [
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 70,
+          "height": 70
+        }
+      ],
+      "clippedText": []
+    },
+    {
+      "scene": "templates",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-prototype-templates-390.png",
+      "title": "名片工具 · 交互原型",
+      "text": "工作台\n名片模板\n新建\n\n为不同访客保存专属名片。\n\n名片示例\nMY CARD\n资料分享\n\n3 个模块 · 5 项内容\n\n查看\n编辑\n转发\n名片示例\nMY CARD\n作品展示\n\n2 个模块 · 2 项内容\n\n查看\n编辑\n转发\n名片示例\nMY CARD\n交流名片\n\n2 个模块 · 3 项内容\n\n查看\n编辑\n转发\n介绍\n展示\n联系\n名片",
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "overflow": false,
+      "phone": {
+        "width": 390,
+        "height": 844
+      },
+      "navigation": [
+        "介绍",
+        "展示",
+        "联系",
+        "名片"
+      ],
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "images": [
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 130,
+          "height": 144
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 130,
+          "height": 144
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 130,
+          "height": 144
+        }
+      ],
+      "clippedText": []
+    },
+    {
+      "scene": "intro",
+      "width": 430,
+      "height": 844,
+      "screenshot": "visual-prototype-intro-430.png",
+      "title": "名片工具 · 交互原型",
+      "text": "工作台\n名片示例\nMY CARD\n资料展示与分享\n编辑\n1/3\n2/3\n3/3\n相关内容\n日常记录\n常用资料\n交流分享\n日常记录\n作品集\n作品集一\n作品集二\n介绍\n展示\n联系\n名片",
+      "documentWidth": 430,
+      "viewportWidth": 430,
+      "overflow": false,
+      "phone": {
+        "width": 430,
+        "height": 844
+      },
+      "navigation": [
+        "介绍",
+        "展示",
+        "联系",
+        "名片"
+      ],
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "images": [
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 373,
+          "height": 184
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 373,
+          "height": 184
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 373,
+          "height": 184
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 398,
+          "height": 111
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 262.671875,
+          "height": 119
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 262.671875,
+          "height": 119
+        }
+      ],
+      "clippedText": []
+    },
+    {
+      "scene": "showcase",
+      "width": 430,
+      "height": 844,
+      "screenshot": "visual-prototype-showcase-430.png",
+      "title": "名片工具 · 交互原型",
+      "text": "工作台\n展示6 项\n标签\n新增\n全部 6\n图片\n作品\n记录\n收藏\n日常\n精选\n专题\n示例 01\nDEMO-0001 · 图片 / 精选\n编辑\n示例 02\nDEMO-0002 · 作品 / 日常\n编辑\n示例 03\nDEMO-0003 · 记录 / 精选\n编辑\n示例 04\nDEMO-0004 · 专题 / 日常\n编辑\n示例 05\nDEMO-0005 · 收藏 / 精选\n编辑\n示例 06\nDEMO-0006 · 作品 / 日常\n编辑\n\n共 6 项 · 向下滑动查看全部内容\n\n介绍\n展示\n联系\n名片",
+      "documentWidth": 430,
+      "viewportWidth": 430,
+      "overflow": false,
+      "phone": {
+        "width": 430,
+        "height": 844
+      },
+      "navigation": [
+        "介绍",
+        "展示",
+        "联系",
+        "名片"
+      ],
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "images": [
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 64,
+          "height": 85.328125
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 64,
+          "height": 85.328125
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 64,
+          "height": 85.328125
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 64,
+          "height": 85.328125
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 64,
+          "height": 85.328125
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 64,
+          "height": 85.328125
+        }
+      ],
+      "clippedText": []
+    },
+    {
+      "scene": "contact",
+      "width": 430,
+      "height": 844,
+      "screenshot": "visual-prototype-contact-430.png",
+      "title": "名片工具 · 交互原型",
+      "text": "工作台\n联系\n编辑\n名片示例\nMY CARD\n联系人\n联系交流\n\n138 0000 0000\n\n扫码联系\n示例地址\n拨打电话\n复制号码\n联系前问卷\n编辑\n\n2 个必答 · 2 个选答\n\n主动查看时填写，提交后推送至WeCom群。\n\n预览\n通知\n介绍\n展示\n联系\n名片",
+      "documentWidth": 430,
+      "viewportWidth": 430,
+      "overflow": false,
+      "phone": {
+        "width": 430,
+        "height": 844
+      },
+      "navigation": [
+        "介绍",
+        "展示",
+        "联系",
+        "名片"
+      ],
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "images": [
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 70,
+          "height": 70
+        }
+      ],
+      "clippedText": []
+    },
+    {
+      "scene": "questionnaire",
+      "width": 430,
+      "height": 844,
+      "screenshot": "visual-prototype-questionnaire-430.png",
+      "title": "名片工具 · 交互原型",
+      "text": "工作台\n联系\n编辑\n名片示例\nMY CARD\n联系人\n联系交流\n\n138 0000 0000\n\n扫码联系\n示例地址\n拨打电话\n复制号码\n联系前问卷\n编辑\n\n2 个必答 · 2 个选答\n\n主动查看时填写，提交后推送至WeCom群。\n\n预览\n通知\n介绍\n展示\n联系\n名片\n留言内容\n\n简单填写后，即可查看完整联系方式。\n\n来访目的 *\n请选择\n了解资料\n交流沟通\n分享建议\n其他\n留言内容 *\n补充信息（选填）\n联系方式（选填）\n关闭预览",
+      "documentWidth": 430,
+      "viewportWidth": 430,
+      "overflow": false,
+      "phone": {
+        "width": 430,
+        "height": 844
+      },
+      "navigation": [
+        "介绍",
+        "展示",
+        "联系",
+        "名片"
+      ],
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "images": [
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 70,
+          "height": 70
+        }
+      ],
+      "clippedText": []
+    },
+    {
+      "scene": "templates",
+      "width": 430,
+      "height": 844,
+      "screenshot": "visual-prototype-templates-430.png",
+      "title": "名片工具 · 交互原型",
+      "text": "工作台\n名片模板\n新建\n\n为不同访客保存专属名片。\n\n名片示例\nMY CARD\n资料分享\n\n3 个模块 · 5 项内容\n\n查看\n编辑\n转发\n名片示例\nMY CARD\n作品展示\n\n2 个模块 · 2 项内容\n\n查看\n编辑\n转发\n名片示例\nMY CARD\n交流名片\n\n2 个模块 · 3 项内容\n\n查看\n编辑\n转发\n介绍\n展示\n联系\n名片",
+      "documentWidth": 430,
+      "viewportWidth": 430,
+      "overflow": false,
+      "phone": {
+        "width": 430,
+        "height": 844
+      },
+      "navigation": [
+        "介绍",
+        "展示",
+        "联系",
+        "名片"
+      ],
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "images": [
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 130,
+          "height": 144
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 130,
+          "height": 144
+        },
+        {
+          "scheme": "data:",
+          "type": "image/png",
+          "loaded": true,
+          "naturalWidth": 320,
+          "naturalHeight": 320,
+          "width": 130,
+          "height": 144
+        }
+      ],
+      "clippedText": []
+    },
+    {
+      "scene": "admin",
+      "width": 1440,
+      "height": 900,
+      "screenshot": "visual-prototype-admin-1440.png",
+      "title": "名片工具 · 交互原型",
+      "text": "名片工具 超级管理员\n管理员\n返回手机端\n账号管理\n\n开通使用者、绑定微信账号并维护工作台权限。资料由使用者自己编辑。\n\n开通账号\n全部账号\n\n3 个 · 1 个已开通 · 2 个待开通\n\n账号\t微信绑定\t使用权限\t操作\n名片示例\nMY CARD\n\t已绑定\t已开通\t权限设置\n待配置账号 02\n账号名称待填写\n\t待绑定\t待开通\t开通权限\n待配置账号 03\n账号名称待填写\n\t待绑定\t待开通\t开通权限\n\n管理员开通并发放开通码，使用者首次绑定微信后即可登录。\n\n账号权限\n已开通\n\n名片示例 · MY CARD\n\n微信身份\n已绑定账号微信\n重新绑定\n允许使用工作台\n停用后，该账号无法进入管理与发布。\n可用功能\n内容管理\n上传、编辑和维护内容\n可用\n资料\n介绍页模块与联系方式\n可用\n名片设置与转发\n勾选内容、预览并转发\n可用\n 已分享的公开展示页不受编辑权限变化影响。",
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "overflow": false,
+      "phone": {
+        "width": 0,
+        "height": 0
+      },
+      "navigation": [],
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "images": [],
+      "clippedText": []
+    }
+  ],
+  "state": {
+    "companyName": "名片示例",
+    "groups": [
+      "日常记录",
+      "常用资料",
+      "交流分享"
+    ],
+    "categories": [
+      "图片",
+      "作品",
+      "记录",
+      "专题",
+      "收藏"
+    ],
+    "templates": [],
+    "questions": [
+      {
+        "label": "来访目的",
+        "options": [
+          "了解资料",
+          "交流沟通",
+          "分享建议",
+          "其他"
+        ]
+      },
+      {
+        "label": "留言内容",
+        "options": []
+      },
+      {
+        "label": "补充信息",
+        "options": []
+      },
+      {
+        "label": "联系方式",
+        "options": []
+      }
+    ],
+    "storageKey": "card-tool.prototype.v20261128",
+    "guide": "\n        工作台介绍 · 展示 · 联系 · 名片›\n        访客名片打开访客名片›\n        登录与开通受邀使用者首次绑定›\n        平台管理员账号开通与权限›\n      "
+  },
+  "assets": [
+    {
+      "key": "showroom",
+      "bytes": 79661,
+      "sha256": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "matchingCurrentAsset": "media-image.png"
+    },
+    {
+      "key": "showroom2",
+      "bytes": 79661,
+      "sha256": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "matchingCurrentAsset": "media-image.png"
+    },
+    {
+      "key": "showroom3",
+      "bytes": 73082,
+      "sha256": "0da92b0971596992830d37735e0318639e1ccf2fc224a5dc3bf51e96e0a9cff3",
+      "matchingCurrentAsset": "media-video.png"
+    },
+    {
+      "key": "service",
+      "bytes": 79661,
+      "sha256": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "matchingCurrentAsset": "media-image.png"
+    },
+    {
+      "key": "caseCommute",
+      "bytes": 79661,
+      "sha256": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "matchingCurrentAsset": "media-image.png"
+    },
+    {
+      "key": "caseKnit",
+      "bytes": 79661,
+      "sha256": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "matchingCurrentAsset": "media-image.png"
+    },
+    {
+      "key": "productA",
+      "bytes": 79661,
+      "sha256": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "matchingCurrentAsset": "media-image.png"
+    },
+    {
+      "key": "productB",
+      "bytes": 79661,
+      "sha256": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "matchingCurrentAsset": "media-image.png"
+    },
+    {
+      "key": "productC",
+      "bytes": 79661,
+      "sha256": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "matchingCurrentAsset": "media-image.png"
+    },
+    {
+      "key": "productD",
+      "bytes": 79661,
+      "sha256": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "matchingCurrentAsset": "media-image.png"
+    },
+    {
+      "key": "productE",
+      "bytes": 79661,
+      "sha256": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "matchingCurrentAsset": "media-image.png"
+    },
+    {
+      "key": "productF",
+      "bytes": 79661,
+      "sha256": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "matchingCurrentAsset": "media-image.png"
+    },
+    {
+      "key": "detailA",
+      "bytes": 79661,
+      "sha256": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "matchingCurrentAsset": "media-image.png"
+    },
+    {
+      "key": "qr",
+      "bytes": 79661,
+      "sha256": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "matchingCurrentAsset": "media-image.png"
+    },
+    {
+      "key": "pickShirt",
+      "bytes": 79661,
+      "sha256": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "matchingCurrentAsset": "media-image.png"
+    },
+    {
+      "key": "pickKnit",
+      "bytes": 79661,
+      "sha256": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "matchingCurrentAsset": "media-image.png"
+    }
+  ],
+  "runtimeExceptions": [],
+  "remoteRequests": [],
+  "temporaryBrowserClosedAndRemoved": true
+}

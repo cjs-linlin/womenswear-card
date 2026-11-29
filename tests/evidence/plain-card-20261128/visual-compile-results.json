@@ -1,0 +1,66 @@
+{
+  "timestamp": "2026-11-28T03:33:11.792Z",
+  "method": "Official offline executables only; current source inputs; no GUI or SDK",
+  "results": [
+    {
+      "binary": "wcc.exe",
+      "count": 14,
+      "inputs": [
+        "components/media-uploads/index.wxml",
+        "components/merchant-cards/index.wxml",
+        "components/merchant-catalog/index.wxml",
+        "components/merchant-contact/index.wxml",
+        "components/merchant-notification/index.wxml",
+        "lib/question-menu.wxml",
+        "pages/card/index.wxml",
+        "pages/catalog/product.wxml",
+        "pages/enterprise/company-view.wxml",
+        "pages/index/index.wxml",
+        "pages/media/crop.wxml",
+        "pages/templates/editor.wxml",
+        "pages/templates/limit.wxml",
+        "pages/templates/picker.wxml"
+      ],
+      "exitCode": 0,
+      "flags": [
+        "-d"
+      ],
+      "output": "visual-wxml.js",
+      "outputBytes": 372169,
+      "sha256": "80592d6e35f56e954046e9a79ff5ea8fe60937f8e3c0c857af6a80a677fc9971",
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "binary": "wcsc.exe",
+      "count": 15,
+      "inputs": [
+        "app.wxss",
+        "components/media-uploads/index.wxss",
+        "components/merchant-cards/index.wxss",
+        "components/merchant-catalog/index.wxss",
+        "components/merchant-contact/index.wxss",
+        "components/merchant-notification/index.wxss",
+        "lib/question-menu.wxss",
+        "pages/card/index.wxss",
+        "pages/catalog/product.wxss",
+        "pages/enterprise/company-view.wxss",
+        "pages/index/index.wxss",
+        "pages/media/crop.wxss",
+        "pages/templates/editor.wxss",
+        "pages/templates/picker.wxss",
+        "pages/templates/shared.wxss"
+      ],
+      "exitCode": 0,
+      "flags": [
+        "-pc",
+        "15"
+      ],
+      "output": "visual-wxss.js",
+      "outputBytes": 119309,
+      "sha256": "f3e5dec049a5e201911e045d8cb994888b1ad55f1d3419dbc392b526fb57a72c",
+      "stdout": "",
+      "stderr": ""
+    }
+  ]
+}

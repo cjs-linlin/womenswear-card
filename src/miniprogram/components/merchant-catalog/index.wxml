@@ -1,0 +1,124 @@
+<view class="{{taxonomiesOnly ? '' : 'catalog'}}">
+  <block wx:if="{{!taxonomiesOnly}}">
+    <view class="merchant-main-header catalog-heading">
+      <view class="catalog-title"><text class="heading merchant-main-heading">展示</text><text wx:if="{{listState === 'ready' && total > 0}}" class="catalog-count">{{total}} 项</text></view>
+      <view class="catalog-heading-actions">
+        <button id="catalog-archived" class="control catalog-archive {{archived ? 'selected' : ''}}" style="margin: 0;" bindtap="toggleArchived" aria-label="{{archived ? '返回展示库' : '查看归档内容'}}"><view class="catalog-archive-icon" aria-hidden="true" /><text>{{archived ? '展示库' : '归档'}}</text></button>
+        <button id="catalog-new" class="control primary merchant-main-action" style="margin: 0;" data-mode="edit" bindtap="openProduct" aria-label="新增内容"><view class="merchant-main-plus" aria-hidden="true" />新增</button>
+      </view>
+    </view>
+    <view class="catalog-tools">
+      <view class="catalog-search-box">
+        <view id="catalog-search-submit" class="search-trigger" bindtap="searchNow" aria-role="button" aria-label="搜索内容"><view class="search-icon" /></view>
+        <input id="catalog-search" class="catalog-search-field" placeholder="搜索内容名称或编号" value="{{query}}" maxlength="100" bindinput="inputSearch" bindconfirm="searchConfirm" confirm-type="search" aria-label="搜索内容名称或编号" />
+        <button wx:if="{{query}}" class="search-clear" bindtap="clearQuery" aria-label="清除搜索词">×</button>
+      </view>
+    </view>
+    <view class="catalog-filters">
+      <view class="filter-strip">
+        <scroll-view scroll-x enhanced class="quick-scroll" scroll-into-view="{{categoryFocusId}}" show-scrollbar="{{false}}">
+          <view class="filter-items">
+            <view id="quick-category-all" class="filter-chip {{categoryId ? '' : 'active'}}" data-id="" bindtap="selectCategory" aria-role="button" aria-pressed="{{!categoryId}}">全部分类</view>
+            <view wx:for="{{categories}}" wx:key="id" id="quick-category-{{item.id}}" class="filter-chip {{categoryId === item.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="selectCategory" aria-role="button" aria-pressed="{{categoryId === item.id}}">{{item.name}}</view>
+          </view>
+        </scroll-view>
+        <button id="catalog-categories" class="filter-more" style="width: 48rpx; min-width: 48rpx; max-width: 48rpx; height: 48rpx; min-height: 48rpx; max-height: 48rpx; flex: 0 0 48rpx; margin: 0; padding: 0;" data-kind="categories" bindtap="openFilter" aria-label="全部分类及管理" aria-expanded="{{filterKind === 'categories'}}"><view class="filter-more-dots" aria-hidden="true"><view /><view /><view /></view></button>
+      </view>
+      <view class="filter-strip">
+        <scroll-view scroll-x enhanced class="quick-scroll" scroll-into-view="{{tagFocusId}}" show-scrollbar="{{false}}">
+          <view class="filter-items">
+            <view id="quick-tag-all" class="filter-chip {{tagId ? '' : 'active'}}" data-id="" bindtap="selectTag" aria-role="button" aria-pressed="{{!tagId}}">全部标签</view>
+            <view wx:for="{{tags}}" wx:key="id" id="quick-tag-{{item.id}}" class="filter-chip {{tagId === item.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="selectTag" aria-role="button" aria-pressed="{{tagId === item.id}}">{{item.name}}</view>
+          </view>
+        </scroll-view>
+        <button id="catalog-tags" class="filter-more" style="width: 48rpx; min-width: 48rpx; max-width: 48rpx; height: 48rpx; min-height: 48rpx; max-height: 48rpx; flex: 0 0 48rpx; margin: 0; padding: 0;" data-kind="tags" bindtap="openFilter" aria-label="全部标签及管理" aria-expanded="{{filterKind === 'tags'}}"><view class="filter-more-dots" aria-hidden="true"><view /><view /><view /></view></button>
+      </view>
+    </view>
+    <view class="catalog-workspace">
+      <view wx:if="{{taxonomyError && !manager}}" class="catalog-message error" aria-role="alert">筛选项读取失败。{{taxonomyError}}<button class="quiet retry" bindtap="refresh">重新读取</button></view>
+
+      <view class="catalog-list">
+        <view wx:if="{{listState === 'loading'}}" class="catalog-empty" aria-role="status">
+          <image class="catalog-illustration catalog-illustration-loading" src="/assets/media-image.png" mode="aspectFit" aria-hidden="true" />
+          <view class="catalog-loading"><view class="catalog-spinner" aria-hidden="true" /><text>正在读取内容</text></view>
+        </view>
+        <view wx:elif="{{listState === 'error'}}" class="catalog-empty" aria-role="alert">
+          <text class="catalog-empty-title">内容暂时无法读取</text>
+          <text class="catalog-empty-note">{{listError}}</text>
+          <button id="catalog-retry" class="control catalog-state-action" bindtap="searchNow">重新读取</button>
+        </view>
+        <view wx:elif="{{!products.length}}" id="catalog-empty" class="catalog-empty">
+          <image class="catalog-illustration" src="/assets/media-image.png" mode="aspectFit" aria-hidden="true" />
+          <text wx:if="{{query || categoryId || tagId || archived}}" class="catalog-empty-title">{{query || categoryId || tagId ? '没有找到符合条件的内容' : '暂无归档内容'}}</text>
+          <button wx:if="{{query || categoryId || tagId}}" class="control catalog-state-action" bindtap="clearFilters">清除筛选</button>
+          <block wx:elif="{{!archived}}"><text class="catalog-empty-title">暂无内容</text><text class="catalog-empty-note">点击右上角＋新增内容</text></block>
+        </view>
+        <view wx:else class="catalog-grid">
+          <view wx:for="{{products}}" wx:key="id" class="catalog-card">
+            <view id="catalog-view-{{item.id}}" class="product-open" data-mode="view" data-id="{{item.id}}" bindtap="openProduct" aria-role="button" aria-label="预览{{item.name}}">
+              <image wx:if="{{item.cover}}" class="catalog-cover" src="{{item.cover}}" mode="aspectFill" lazy-load />
+              <view wx:else class="catalog-cover fallback"><text>{{item.coverError ? '加载失败' : (item.coverId ? '读取中' : '暂无图片')}}</text></view>
+              <view class="catalog-row-info">
+                <text class="product-title">{{item.name}}</text>
+              </view>
+            </view>
+            <view class="catalog-card-footer">
+              <text wx:if="{{item.sku || item.labels}}" class="product-meta">{{item.sku}}{{item.sku && item.labels ? ' · ' : ''}}{{item.labels}}</text>
+              <button id="catalog-edit-{{item.id}}" class="control row-edit" style="width: 74rpx; min-width: 74rpx; max-width: 74rpx; margin: 0 0 0 auto;" data-mode="edit" data-id="{{item.id}}" bindtap="openProduct" aria-label="编辑{{item.name}}">编辑</button>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{listState === 'ready' && listError}}" class="catalog-message error" aria-role="alert">{{listError}}</view>
+      <button wx:if="{{listState === 'ready' && products.length < total}}" id="catalog-more" class="control more" loading="{{paging}}" disabled="{{paging}}" bindtap="nextPage">{{paging ? '正在加载' : '加载更多'}}</button>
+      <view wx:if="{{listState === 'ready' && products.length && products.length < total}}" class="catalog-summary" id="catalog-summary">已显示 {{products.length}} / {{total}} 项</view>
+    </view>
+  </block>
+
+  <root-portal wx:if="{{filterKind}}">
+    <view class="taxonomy-overlay portal-theme" bindtap="closeFilter" catchtouchmove="keepManager">
+      <view class="taxonomy-sheet filter-sheet" catchtap="keepManager" aria-role="dialog" aria-label="{{filterTitle}}">
+        <view class="taxonomy-handle" />
+        <view class="taxonomy-top"><text class="heading taxonomy-title">{{filterTitle}}</text><button class="taxonomy-close" style="width: 64rpx; margin: 0;" bindtap="closeFilter" aria-label="关闭">×</button></view>
+        <scroll-view scroll-y class="filter-options">
+          <view class="filter-cloud">
+            <button wx:for="{{filterItems}}" wx:key="id" class="filter-option {{filterId === item.id ? 'active' : ''}}" style="width: auto; margin: 0;" data-id="{{item.id}}" bindtap="applyFilter" aria-pressed="{{filterId === item.id}}">{{item.name}}</button>
+          </view>
+          <text wx:if="{{taxonomyLoading}}" class="filter-empty">正在读取{{filterTitle}}</text>
+          <text wx:elif="{{filterItems.length === 1 && !taxonomyError}}" class="filter-empty">还没有{{filterTitle}}，可在下方管理中添加。</text>
+          <view wx:if="{{taxonomyError}}" class="error">{{taxonomyError}}<button class="quiet" bindtap="refresh">重新读取</button></view>
+        </scroll-view>
+        <button id="filter-manage" class="control primary filter-manage" style="width: 100%; margin: 28rpx 0 0;" bindtap="manageFilter"><view class="manage-pencil" aria-hidden="true" />管理{{filterTitle}}</button>
+      </view>
+    </view>
+  </root-portal>
+  <root-portal wx:if="{{manager}}">
+    <view class="taxonomy-overlay portal-theme" bindtap="closeManager">
+      <view class="taxonomy-sheet" catchtap="keepManager">
+        <view class="taxonomy-handle" />
+        <view class="taxonomy-top">
+          <text class="heading taxonomy-title">{{managerTitle}}</text>
+          <button class="taxonomy-close" style="width: 58rpx; margin: 0" aria-label="关闭" bindtap="closeManager" disabled="{{managerBusy}}">×</button>
+        </view>
+        <view class="taxonomy-form">
+          <input id="catalog-taxonomy-name" class="field" aria-label="{{manager === 'categories' ? '分类名称' : '标签名称'}}" value="{{managerName}}" maxlength="40" placeholder="{{manager === 'categories' ? '输入分类名称' : '输入标签，如日常、精选'}}" bindinput="inputManager" bindconfirm="saveManaged" disabled="{{managerBusy}}" focus="{{managerId !== ''}}" />
+          <button id="catalog-taxonomy-submit" class="control primary" bindtap="saveManaged" disabled="{{managerBusy}}">{{managerId ? '保存' : '＋ 新增'}}</button>
+        </view>
+        <view wx:if="{{managerError}}" class="error" aria-role="alert">{{managerError}}</view>
+        <view wx:if="{{taxonomyError}}" class="error" aria-role="alert">读取失败。{{taxonomyError}}<button class="quiet taxonomy-retry" bindtap="refresh">重新读取</button></view>
+        <view class="taxonomy-list-heading"><text>已有{{manager === 'categories' ? '分类' : '标签'}} {{managerItems.length}}</text></view>
+        <scroll-view scroll-y class="taxonomy-options">
+          <view wx:if="{{!managerItems.length}}" class="taxonomy-empty">{{manager === 'categories' ? '暂无分类' : '暂无标签'}}</view>
+          <view wx:else class="taxonomy-grid">
+            <view wx:for="{{managerItems}}" wx:key="id" class="taxonomy-row {{managerId === item.id ? 'editing' : ''}}">
+              <button id="catalog-taxonomy-rename-{{item.id}}" class="taxonomy-rename" style="width: 0; margin: 0" bindtap="renameManaged" data-id="{{item.id}}" disabled="{{managerBusy}}" aria-label="{{manager === 'categories' && managerId === item.id ? '退出改名 ' : '改名 '}}{{item.name}}">{{item.name}}</button>
+              <button id="catalog-taxonomy-delete-{{item.id}}" class="taxonomy-delete" style="width: 44rpx; margin: 0" bindtap="deleteManaged" data-id="{{item.id}}" disabled="{{managerBusy}}" aria-label="删除 {{item.name}}">×</button>
+            </view>
+          </view>
+        </scroll-view>
+        <button id="catalog-taxonomy-done" class="control primary taxonomy-done" style="width: 100%; margin-left: 0; margin-right: 0" bindtap="closeManager" disabled="{{managerBusy}}">完成</button>
+      </view>
+    </view>
+  </root-portal>
+</view>

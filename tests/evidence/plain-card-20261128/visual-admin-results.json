@@ -1,0 +1,946 @@
+{
+  "timestamp": "2026-11-28T03:42:15.849Z",
+  "method": "Current admin HTML/CSS/JS; isolated development server, new synthetic SQLite DB, random port, new temporary browser profile; CDP pointer actions and DOM input events",
+  "sourceHashes": {
+    "index.html": "3546f131228042cd03514012b8079ce51beb1e6bd9469d7f2dc201c87996b1d2",
+    "app.js": "23c31c058add14b12eb647b60193de21b6148c2be74b83238525a59a388fcf20",
+    "styles.css": "b7545612b44d3c95eb06caacaec77d400a1d94eca4feabd007439cde2fa116c0"
+  },
+  "checks": [
+    {
+      "name": "仅随机隔离端口",
+      "passed": true
+    },
+    {
+      "name": "1440空态文案",
+      "passed": true
+    },
+    {
+      "name": "390空态文案",
+      "passed": true
+    },
+    {
+      "name": "合成账号40条写读",
+      "passed": true
+    },
+    {
+      "name": "1440列表每页13条",
+      "passed": true
+    },
+    {
+      "name": "1440搜索结果",
+      "passed": true
+    },
+    {
+      "name": "1440清除筛选",
+      "passed": true
+    },
+    {
+      "name": "1440下一页正确区间",
+      "passed": true
+    },
+    {
+      "name": "1440末页下一页禁用",
+      "passed": true
+    },
+    {
+      "name": "1440末页范围",
+      "passed": true
+    },
+    {
+      "name": "1440开通实写回读",
+      "passed": true
+    },
+    {
+      "name": "1440合成开通码完整22字符",
+      "passed": true
+    },
+    {
+      "name": "1440关闭清空开通码",
+      "passed": true
+    },
+    {
+      "name": "1440未配置通知状态",
+      "passed": true
+    },
+    {
+      "name": "390列表每页13条",
+      "passed": true
+    },
+    {
+      "name": "390搜索结果",
+      "passed": true
+    },
+    {
+      "name": "390清除筛选",
+      "passed": true
+    },
+    {
+      "name": "390下一页正确区间",
+      "passed": true
+    },
+    {
+      "name": "390末页下一页禁用",
+      "passed": true
+    },
+    {
+      "name": "390末页范围",
+      "passed": true
+    },
+    {
+      "name": "390开通实写回读",
+      "passed": true
+    },
+    {
+      "name": "390合成开通码完整22字符",
+      "passed": true
+    },
+    {
+      "name": "390关闭清空开通码",
+      "passed": true
+    },
+    {
+      "name": "390未配置通知状态",
+      "passed": true
+    },
+    {
+      "name": "无页面脚本异常",
+      "passed": true
+    },
+    {
+      "name": "零通知或外发调用",
+      "passed": true
+    },
+    {
+      "name": "后台三份源码核验前后不变",
+      "passed": true
+    }
+  ],
+  "captures": [
+    {
+      "scene": "empty",
+      "width": 1440,
+      "height": 900,
+      "screenshot": "visual-admin-empty-1440.png",
+      "text": "名片工具\n管理后台\n账号管理\n运行状态\n账号管理\n0\n＋\n开通账号\n\n0 个 · 0 个已开通 · 0 个已停用\n\n全部\n0\n已开通\n0\n已停用\n0\n刷新\n暂无账号\n\n开通账号\n0 个",
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 0,
+        "scrollWidth": 0
+      },
+      "dialog": null,
+      "range": "0 个",
+      "pagination": [],
+      "visibleRows": []
+    },
+    {
+      "scene": "empty",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-admin-empty-390.png",
+      "text": "名片工具\n账号管理\n运行状态\n账号管理\n0\n＋\n开通账号\n\n0 个 · 0 个已开通 · 0 个已停用\n\n全部\n0\n已开通\n0\n已停用\n0\n刷新\n暂无账号\n\n开通账号\n0 个",
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 0,
+        "scrollWidth": 0
+      },
+      "dialog": null,
+      "range": "0 个",
+      "pagination": [],
+      "visibleRows": []
+    },
+    {
+      "scene": "list",
+      "width": 1440,
+      "height": 900,
+      "screenshot": "visual-admin-list-1440.png",
+      "text": "名片工具\n管理后台\n账号管理\n运行状态\n账号管理\n40\n＋\n开通账号\n\n40 个 · 40 个已开通 · 0 个已停用\n\n全部\n40\n已开通\n40\n已停用\n0\n刷新\n名称\t微信绑定\t使用权限\t操作\n示例账号 01\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 02\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 03\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 04\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 05\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 06\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 07\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 08\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 09\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 10\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 11\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 12\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 13\t待绑定\t已开通\t\n发放开通码\n停用\n1–13 / 40 个\n上一页\n1\n2\n3\n4\n第 1 / 4 页\n下一页",
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 1366,
+        "scrollWidth": 1366
+      },
+      "dialog": null,
+      "range": "1–13 / 40 个",
+      "pagination": [
+        {
+          "text": "上一页",
+          "disabled": true
+        },
+        {
+          "text": "1",
+          "disabled": false
+        },
+        {
+          "text": "2",
+          "disabled": false
+        },
+        {
+          "text": "3",
+          "disabled": false
+        },
+        {
+          "text": "4",
+          "disabled": false
+        },
+        {
+          "text": "下一页",
+          "disabled": false
+        }
+      ],
+      "visibleRows": [
+        "示例账号 01\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 02\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 03\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 04\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 05\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 06\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 07\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 08\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 09\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 10\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 11\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 12\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 13\t待绑定\t已开通\t\n发放开通码\n停用"
+      ]
+    },
+    {
+      "scene": "search",
+      "width": 1440,
+      "height": 900,
+      "screenshot": "visual-admin-search-1440.png",
+      "text": "名片工具\n管理后台\n账号管理\n运行状态\n账号管理\n40\n＋\n开通账号\n\n40 个 · 40 个已开通 · 0 个已停用\n\n全部\n40\n已开通\n40\n已停用\n0\n刷新\n名称\t微信绑定\t使用权限\t操作\n示例账号 02\t待绑定\t已开通\t\n发放开通码\n停用\n1–1 / 1 个",
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 1366,
+        "scrollWidth": 1366
+      },
+      "dialog": null,
+      "range": "1–1 / 1 个",
+      "pagination": [],
+      "visibleRows": [
+        "示例账号 02\t待绑定\t已开通\t\n发放开通码\n停用"
+      ]
+    },
+    {
+      "scene": "no-match",
+      "width": 1440,
+      "height": 900,
+      "screenshot": "visual-admin-no-match-1440.png",
+      "text": "名片工具\n管理后台\n账号管理\n运行状态\n账号管理\n40\n＋\n开通账号\n\n40 个 · 40 个已开通 · 0 个已停用\n\n全部\n40\n已开通\n40\n已停用\n0\n刷新\n没有匹配的账号\n\n试试其他名称或筛选条件。\n\n清除筛选\n0 个",
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 0,
+        "scrollWidth": 0
+      },
+      "dialog": null,
+      "range": "0 个",
+      "pagination": [],
+      "visibleRows": []
+    },
+    {
+      "scene": "last-page",
+      "width": 1440,
+      "height": 900,
+      "screenshot": "visual-admin-last-page-1440.png",
+      "text": "名片工具\n管理后台\n账号管理\n运行状态\n账号管理\n40\n＋\n开通账号\n\n40 个 · 40 个已开通 · 0 个已停用\n\n全部\n40\n已开通\n40\n已停用\n0\n刷新\n名称\t微信绑定\t使用权限\t操作\n示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用\n40–40 / 40 个\n上一页\n1\n2\n3\n4\n第 4 / 4 页\n下一页",
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 1366,
+        "scrollWidth": 1366
+      },
+      "dialog": null,
+      "range": "40–40 / 40 个",
+      "pagination": [
+        {
+          "text": "上一页",
+          "disabled": false
+        },
+        {
+          "text": "1",
+          "disabled": false
+        },
+        {
+          "text": "2",
+          "disabled": false
+        },
+        {
+          "text": "3",
+          "disabled": false
+        },
+        {
+          "text": "4",
+          "disabled": false
+        },
+        {
+          "text": "下一页",
+          "disabled": true
+        }
+      ],
+      "visibleRows": [
+        "示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用"
+      ]
+    },
+    {
+      "scene": "create-dialog",
+      "width": 1440,
+      "height": 900,
+      "screenshot": "visual-admin-create-dialog-1440.png",
+      "text": "名片工具\n管理后台\n账号管理\n运行状态\n账号管理\n40\n＋\n开通账号\n\n40 个 · 40 个已开通 · 0 个已停用\n\n全部\n40\n已开通\n40\n已停用\n0\n刷新\n名称\t微信绑定\t使用权限\t操作\n示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用\n40–40 / 40 个\n上一页\n1\n2\n3\n4\n第 4 / 4 页\n下一页\n开通账号\n账号名称\n取消\n确认开通",
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 1366,
+        "scrollWidth": 1366
+      },
+      "dialog": {
+        "left": 500,
+        "right": 940,
+        "top": 340.40625,
+        "bottom": 559.59375
+      },
+      "range": "40–40 / 40 个",
+      "pagination": [
+        {
+          "text": "上一页",
+          "disabled": false
+        },
+        {
+          "text": "1",
+          "disabled": false
+        },
+        {
+          "text": "2",
+          "disabled": false
+        },
+        {
+          "text": "3",
+          "disabled": false
+        },
+        {
+          "text": "4",
+          "disabled": false
+        },
+        {
+          "text": "下一页",
+          "disabled": true
+        }
+      ],
+      "visibleRows": [
+        "示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用"
+      ]
+    },
+    {
+      "scene": "create-validation",
+      "width": 1440,
+      "height": 900,
+      "screenshot": "visual-admin-create-validation-1440.png",
+      "text": "名片工具\n管理后台\n账号管理\n运行状态\n账号管理\n40\n＋\n开通账号\n\n40 个 · 40 个已开通 · 0 个已停用\n\n全部\n40\n已开通\n40\n已停用\n0\n刷新\n名称\t微信绑定\t使用权限\t操作\n示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用\n40–40 / 40 个\n上一页\n1\n2\n3\n4\n第 4 / 4 页\n下一页\n开通账号\n账号名称\n\n请输入账号名称。\n\n取消\n确认开通",
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 1366,
+        "scrollWidth": 1366
+      },
+      "dialog": {
+        "left": 500,
+        "right": 940,
+        "top": 326.40625,
+        "bottom": 573.59375
+      },
+      "range": "40–40 / 40 个",
+      "pagination": [
+        {
+          "text": "上一页",
+          "disabled": false
+        },
+        {
+          "text": "1",
+          "disabled": false
+        },
+        {
+          "text": "2",
+          "disabled": false
+        },
+        {
+          "text": "3",
+          "disabled": false
+        },
+        {
+          "text": "4",
+          "disabled": false
+        },
+        {
+          "text": "下一页",
+          "disabled": true
+        }
+      ],
+      "visibleRows": [
+        "示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用"
+      ]
+    },
+    {
+      "scene": "created",
+      "width": 1440,
+      "height": 900,
+      "screenshot": "visual-admin-created-1440.png",
+      "text": "名片工具\n管理后台\n账号管理\n运行状态\n账号管理\n41\n＋\n开通账号\n\n已开通 示例账号 41。\n\n41 个 · 41 个已开通 · 0 个已停用\n\n全部\n41\n已开通\n41\n已停用\n0\n刷新\n名称\t微信绑定\t使用权限\t操作\n示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 41\t待绑定\t已开通\t\n发放开通码\n停用\n40–41 / 41 个\n上一页\n1\n2\n3\n4\n第 4 / 4 页\n下一页",
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 1366,
+        "scrollWidth": 1366
+      },
+      "dialog": null,
+      "range": "40–41 / 41 个",
+      "pagination": [
+        {
+          "text": "上一页",
+          "disabled": false
+        },
+        {
+          "text": "1",
+          "disabled": false
+        },
+        {
+          "text": "2",
+          "disabled": false
+        },
+        {
+          "text": "3",
+          "disabled": false
+        },
+        {
+          "text": "4",
+          "disabled": false
+        },
+        {
+          "text": "下一页",
+          "disabled": true
+        }
+      ],
+      "visibleRows": [
+        "示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 41\t待绑定\t已开通\t\n发放开通码\n停用"
+      ]
+    },
+    {
+      "scene": "invite",
+      "width": 1440,
+      "height": 900,
+      "screenshot": "visual-admin-invite-1440.png",
+      "text": "名片工具\n管理后台\n账号管理\n运行状态\n账号管理\n41\n＋\n开通账号\n\n已为 示例账号 40 发放一次性开通码。\n\n41 个 · 41 个已开通 · 0 个已停用\n\n全部\n41\n已开通\n41\n已停用\n0\n刷新\n名称\t微信绑定\t使用权限\t操作\n示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 41\t待绑定\t已开通\t\n发放开通码\n停用\n40–41 / 41 个\n上一页\n1\n2\n3\n4\n第 4 / 4 页\n下一页\n开通码\n×\n\n示例账号 40\n\n一次性开通码\n\n有效至 2026/11/29 11:42（北京时间）\n\n关闭\n复制开通码",
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 1366,
+        "scrollWidth": 1366
+      },
+      "dialog": {
+        "left": 500,
+        "right": 940,
+        "top": 294,
+        "bottom": 606
+      },
+      "range": "40–41 / 41 个",
+      "pagination": [
+        {
+          "text": "上一页",
+          "disabled": false
+        },
+        {
+          "text": "1",
+          "disabled": false
+        },
+        {
+          "text": "2",
+          "disabled": false
+        },
+        {
+          "text": "3",
+          "disabled": false
+        },
+        {
+          "text": "4",
+          "disabled": false
+        },
+        {
+          "text": "下一页",
+          "disabled": true
+        }
+      ],
+      "visibleRows": [
+        "示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 41\t待绑定\t已开通\t\n发放开通码\n停用"
+      ]
+    },
+    {
+      "scene": "operations",
+      "width": 1440,
+      "height": 900,
+      "screenshot": "visual-admin-operations-1440.png",
+      "text": "名片工具\n管理后台\n账号管理\n运行状态\n运行状态\n概览\n操作记录\n\n更新于 11:42:14\n\n刷新\n问卷通知\n\n通知状态暂不可用。\n\n存储用量\n数据库占用\n0.32 MB\n媒体文件大小\n0.00 MB\n媒体文件数\n0 个",
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 0,
+        "scrollWidth": 0
+      },
+      "dialog": null,
+      "range": "40–41 / 41 个",
+      "pagination": [],
+      "visibleRows": [
+        "示例账号 40待绑定已开通发放开通码停用",
+        "示例账号 41待绑定已开通发放开通码停用"
+      ]
+    },
+    {
+      "scene": "list",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-admin-list-390.png",
+      "text": "名片工具\n账号管理\n运行状态\n账号管理\n41\n＋\n开通账号\n\n41 个 · 41 个已开通 · 0 个已停用\n\n全部\n41\n已开通\n41\n已停用\n0\n刷新\n名称\t微信绑定\t使用权限\t操作\n示例账号 01\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 02\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 03\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 04\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 05\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 06\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 07\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 08\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 09\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 10\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 11\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 12\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 13\t待绑定\t已开通\t\n发放开通码\n停用\n1–13 / 41 个\n上一页\n1\n2\n3\n4\n第 1 / 4 页\n下一页",
+      "documentWidth": 375,
+      "viewportWidth": 390,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 331,
+        "scrollWidth": 690
+      },
+      "dialog": null,
+      "range": "1–13 / 41 个",
+      "pagination": [
+        {
+          "text": "上一页",
+          "disabled": true
+        },
+        {
+          "text": "1",
+          "disabled": false
+        },
+        {
+          "text": "2",
+          "disabled": false
+        },
+        {
+          "text": "3",
+          "disabled": false
+        },
+        {
+          "text": "4",
+          "disabled": false
+        },
+        {
+          "text": "下一页",
+          "disabled": false
+        }
+      ],
+      "visibleRows": [
+        "示例账号 01\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 02\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 03\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 04\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 05\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 06\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 07\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 08\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 09\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 10\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 11\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 12\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 13\t待绑定\t已开通\t\n发放开通码\n停用"
+      ]
+    },
+    {
+      "scene": "search",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-admin-search-390.png",
+      "text": "名片工具\n账号管理\n运行状态\n账号管理\n41\n＋\n开通账号\n\n41 个 · 41 个已开通 · 0 个已停用\n\n全部\n41\n已开通\n41\n已停用\n0\n刷新\n名称\t微信绑定\t使用权限\t操作\n示例账号 02\t待绑定\t已开通\t\n发放开通码\n停用\n1–1 / 1 个",
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 356,
+        "scrollWidth": 690
+      },
+      "dialog": null,
+      "range": "1–1 / 1 个",
+      "pagination": [],
+      "visibleRows": [
+        "示例账号 02\t待绑定\t已开通\t\n发放开通码\n停用"
+      ]
+    },
+    {
+      "scene": "no-match",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-admin-no-match-390.png",
+      "text": "名片工具\n账号管理\n运行状态\n账号管理\n41\n＋\n开通账号\n\n41 个 · 41 个已开通 · 0 个已停用\n\n全部\n41\n已开通\n41\n已停用\n0\n刷新\n没有匹配的账号\n\n试试其他名称或筛选条件。\n\n清除筛选\n0 个",
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 0,
+        "scrollWidth": 0
+      },
+      "dialog": null,
+      "range": "0 个",
+      "pagination": [],
+      "visibleRows": []
+    },
+    {
+      "scene": "last-page",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-admin-last-page-390.png",
+      "text": "名片工具\n账号管理\n运行状态\n账号管理\n41\n＋\n开通账号\n\n41 个 · 41 个已开通 · 0 个已停用\n\n全部\n41\n已开通\n41\n已停用\n0\n刷新\n名称\t微信绑定\t使用权限\t操作\n示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 41\t待绑定\t已开通\t\n发放开通码\n停用\n40–41 / 41 个\n上一页\n1\n2\n3\n4\n第 4 / 4 页\n下一页",
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 356,
+        "scrollWidth": 690
+      },
+      "dialog": null,
+      "range": "40–41 / 41 个",
+      "pagination": [
+        {
+          "text": "上一页",
+          "disabled": false
+        },
+        {
+          "text": "1",
+          "disabled": false
+        },
+        {
+          "text": "2",
+          "disabled": false
+        },
+        {
+          "text": "3",
+          "disabled": false
+        },
+        {
+          "text": "4",
+          "disabled": false
+        },
+        {
+          "text": "下一页",
+          "disabled": true
+        }
+      ],
+      "visibleRows": [
+        "示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 41\t待绑定\t已开通\t\n发放开通码\n停用"
+      ]
+    },
+    {
+      "scene": "create-dialog",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-admin-create-dialog-390.png",
+      "text": "名片工具\n账号管理\n运行状态\n账号管理\n41\n＋\n开通账号\n\n41 个 · 41 个已开通 · 0 个已停用\n\n全部\n41\n已开通\n41\n已停用\n0\n刷新\n名称\t微信绑定\t使用权限\t操作\n示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 41\t待绑定\t已开通\t\n发放开通码\n停用\n40–41 / 41 个\n上一页\n1\n2\n3\n4\n第 4 / 4 页\n下一页\n开通账号\n账号名称\n取消\n确认开通",
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 356,
+        "scrollWidth": 690
+      },
+      "dialog": {
+        "left": 17,
+        "right": 373,
+        "top": 312.40625,
+        "bottom": 531.59375
+      },
+      "range": "40–41 / 41 个",
+      "pagination": [
+        {
+          "text": "上一页",
+          "disabled": false
+        },
+        {
+          "text": "1",
+          "disabled": false
+        },
+        {
+          "text": "2",
+          "disabled": false
+        },
+        {
+          "text": "3",
+          "disabled": false
+        },
+        {
+          "text": "4",
+          "disabled": false
+        },
+        {
+          "text": "下一页",
+          "disabled": true
+        }
+      ],
+      "visibleRows": [
+        "示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 41\t待绑定\t已开通\t\n发放开通码\n停用"
+      ]
+    },
+    {
+      "scene": "create-validation",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-admin-create-validation-390.png",
+      "text": "名片工具\n账号管理\n运行状态\n账号管理\n41\n＋\n开通账号\n\n41 个 · 41 个已开通 · 0 个已停用\n\n全部\n41\n已开通\n41\n已停用\n0\n刷新\n名称\t微信绑定\t使用权限\t操作\n示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 41\t待绑定\t已开通\t\n发放开通码\n停用\n40–41 / 41 个\n上一页\n1\n2\n3\n4\n第 4 / 4 页\n下一页\n开通账号\n账号名称\n\n请输入账号名称。\n\n取消\n确认开通",
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 356,
+        "scrollWidth": 690
+      },
+      "dialog": {
+        "left": 17,
+        "right": 373,
+        "top": 298.40625,
+        "bottom": 545.59375
+      },
+      "range": "40–41 / 41 个",
+      "pagination": [
+        {
+          "text": "上一页",
+          "disabled": false
+        },
+        {
+          "text": "1",
+          "disabled": false
+        },
+        {
+          "text": "2",
+          "disabled": false
+        },
+        {
+          "text": "3",
+          "disabled": false
+        },
+        {
+          "text": "4",
+          "disabled": false
+        },
+        {
+          "text": "下一页",
+          "disabled": true
+        }
+      ],
+      "visibleRows": [
+        "示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 41\t待绑定\t已开通\t\n发放开通码\n停用"
+      ]
+    },
+    {
+      "scene": "created",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-admin-created-390.png",
+      "text": "名片工具\n账号管理\n运行状态\n账号管理\n42\n＋\n开通账号\n\n已开通 示例账号 42。\n\n42 个 · 42 个已开通 · 0 个已停用\n\n全部\n42\n已开通\n42\n已停用\n0\n刷新\n名称\t微信绑定\t使用权限\t操作\n示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 41\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 42\t待绑定\t已开通\t\n发放开通码\n停用\n40–42 / 42 个\n上一页\n1\n2\n3\n4\n第 4 / 4 页\n下一页",
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 356,
+        "scrollWidth": 690
+      },
+      "dialog": null,
+      "range": "40–42 / 42 个",
+      "pagination": [
+        {
+          "text": "上一页",
+          "disabled": false
+        },
+        {
+          "text": "1",
+          "disabled": false
+        },
+        {
+          "text": "2",
+          "disabled": false
+        },
+        {
+          "text": "3",
+          "disabled": false
+        },
+        {
+          "text": "4",
+          "disabled": false
+        },
+        {
+          "text": "下一页",
+          "disabled": true
+        }
+      ],
+      "visibleRows": [
+        "示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 41\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 42\t待绑定\t已开通\t\n发放开通码\n停用"
+      ]
+    },
+    {
+      "scene": "invite",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-admin-invite-390.png",
+      "text": "名片工具\n账号管理\n运行状态\n账号管理\n42\n＋\n开通账号\n\n已为 示例账号 40 发放一次性开通码。\n\n42 个 · 42 个已开通 · 0 个已停用\n\n全部\n42\n已开通\n42\n已停用\n0\n刷新\n名称\t微信绑定\t使用权限\t操作\n示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 41\t待绑定\t已开通\t\n发放开通码\n停用\n\n示例账号 42\t待绑定\t已开通\t\n发放开通码\n停用\n40–42 / 42 个\n上一页\n1\n2\n3\n4\n第 4 / 4 页\n下一页\n开通码\n×\n\n示例账号 40\n\n一次性开通码\n\n有效至 2026/11/29 11:42（北京时间）\n\n关闭\n复制开通码",
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 356,
+        "scrollWidth": 690
+      },
+      "dialog": {
+        "left": 17,
+        "right": 373,
+        "top": 266,
+        "bottom": 578
+      },
+      "range": "40–42 / 42 个",
+      "pagination": [
+        {
+          "text": "上一页",
+          "disabled": false
+        },
+        {
+          "text": "1",
+          "disabled": false
+        },
+        {
+          "text": "2",
+          "disabled": false
+        },
+        {
+          "text": "3",
+          "disabled": false
+        },
+        {
+          "text": "4",
+          "disabled": false
+        },
+        {
+          "text": "下一页",
+          "disabled": true
+        }
+      ],
+      "visibleRows": [
+        "示例账号 40\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 41\t待绑定\t已开通\t\n发放开通码\n停用",
+        "示例账号 42\t待绑定\t已开通\t\n发放开通码\n停用"
+      ]
+    },
+    {
+      "scene": "operations",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-admin-operations-390.png",
+      "text": "名片工具\n账号管理\n运行状态\n运行状态\n概览\n操作记录\n\n更新于 11:42:15\n\n刷新\n问卷通知\n\n通知状态暂不可用。\n\n存储用量\n数据库占用\n0.32 MB\n媒体文件大小\n0.00 MB\n媒体文件数\n0 个",
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      ],
+      "table": {
+        "width": 0,
+        "scrollWidth": 0
+      },
+      "dialog": null,
+      "range": "40–42 / 42 个",
+      "pagination": [],
+      "visibleRows": [
+        "示例账号 40待绑定已开通发放开通码停用",
+        "示例账号 41待绑定已开通发放开通码停用",
+        "示例账号 42待绑定已开通发放开通码停用"
+      ]
+    }
+  ],
+  "externalCalls": 0,
+  "runtimeExceptions": [],
+  "cleanup": {
+    "browser": true,
+    "server": true,
+    "temporaryDatabase": true
+  }
+}

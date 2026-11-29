@@ -1,0 +1,7 @@
+{
+  "component": true,
+  "usingComponents": {
+    "merchant-notification": "/components/merchant-notification/index",
+    "media-uploads": "/components/media-uploads/index"
+  }
+}

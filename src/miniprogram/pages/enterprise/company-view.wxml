@@ -1,0 +1,79 @@
+<template name="company-gallery">
+  <swiper wx:if="{{media.length > 1}}" class="company-gallery" data-section="{{section}}" data-index="{{itemIndex}}" bindchange="changeCompanyItemMedia" indicator-dots indicator-color="rgba(255,255,255,0.45)" indicator-active-color="#fff" circular>
+    <swiper-item wx:for="{{media}}" wx:for-item="photo" wx:key="id">
+      <image wx:if="{{photo.src}}" class="company-gallery-image" src="{{photo.src}}" mode="aspectFill" lazy-load />
+      <view wx:else class="company-gallery-placeholder">{{photo.error ? '图片暂未显示' : '正在读取图片'}}</view>
+    </swiper-item>
+  </swiper>
+  <view wx:else class="company-gallery">
+    <image wx:if="{{media[0].src}}" class="company-gallery-image" src="{{media[0].src}}" mode="aspectFill" lazy-load />
+  </view>
+</template>
+<template name="company-view">
+  <view class="brand-head {{editable ? 'merchant-main-header' : ''}}">
+    <view class="brand-identity">
+      <text wx:if="{{editable}}" id="company-title" class="heading merchant-main-heading company-brand-name">{{view.name}}</text>
+      <text wx:else id="preview-company-title" class="heading brand-name company-brand-name preview-brand-name">{{view.name}}</text>
+      <text wx:if="{{view.englishName}}" class="brand-english">{{view.englishName}}</text>
+      <text wx:if="{{view.slogan}}" class="brand-slogan">{{view.slogan}}</text>
+    </view>
+    <button wx:if="{{editable}}" id="edit-company" class="control primary merchant-main-action" style="margin: 0 0 0 auto;" bindtap="editCompany" disabled="{{companyLoading}}" aria-label="编辑资料"><image class="merchant-main-edit" src="/assets/template-edit.png" mode="aspectFit" aria-hidden="true" />编辑</button>
+  </view>
+
+  <view wx:if="{{view.introMedia.length}}" class="intro-section">
+    <swiper id="company-media-swiper" class="intro-swiper" current="{{mediaIndex}}" next-margin="{{view.introMedia.length > 1 ? '42rpx' : '0rpx'}}" bindchange="changeCompanySlide">
+      <swiper-item wx:for="{{view.introMedia}}" wx:key="id">
+        <view class="intro-frame {{view.introMedia.length > 1 ? 'with-peek' : ''}}">
+          <video wx:if="{{item.kind === 'video' && inlineVideoId === item.id}}" id="company-inline-video" class="intro-player" src="{{inlineVideoSrc}}" poster="{{item.posterSrc}}" controls autoplay object-fit="contain" bindplay="inlineVideoPlay" binderror="inlineVideoError" />
+          <image wx:elif="{{item.kind === 'image' && item.src}}" class="intro-static-image" src="{{item.src}}" mode="aspectFill" />
+          <button wx:elif="{{item.kind === 'video'}}" id="company-media-{{index}}" class="intro-preview" style="width: 100%; height: 100%; margin: 0; padding: 0;" data-id="{{item.id}}" bindtap="previewCompanyMedia" aria-label="播放介绍视频">
+          <view class="intro-video">
+            <image wx:if="{{item.posterSrc}}" class="intro-video-poster" src="{{item.posterSrc}}" mode="aspectFill" />
+            <video wx:elif="{{item.src}}" class="intro-video-poster intro-video-fallback" src="{{item.src}}" muted controls="{{false}}" show-center-play-btn="{{false}}" object-fit="cover" initial-time="0.01" />
+            <view class="video-play" aria-hidden="true" />
+          </view>
+          </button>
+          <view wx:else class="media-retry">图片暂未显示</view>
+          <text wx:if="{{inlineVideoId !== item.id}}" class="slide-count">{{index + 1}}/{{view.introMedia.length}}</text>
+        </view>
+      </swiper-item>
+    </swiper>
+    <view wx:if="{{view.introMedia.length > 1}}" class="intro-dots">
+      <view wx:for="{{view.introMedia}}" wx:key="id" class="intro-dot {{index === mediaIndex ? 'active' : ''}}" data-index="{{index}}" bindtap="selectCompanySlide" aria-role="button" aria-label="第 {{index + 1}} 项" aria-selected="{{index === mediaIndex}}"><view /></view>
+    </view>
+  </view>
+  <view wx:if="{{view.description}}" id="{{editable ? 'company-intro' : 'preview-company-intro'}}" class="company-description">{{view.description}}</view>
+
+  <view wx:if="{{view.services.length}}" id="company-services" class="company-section">
+    <text class="heading section-heading">相关内容</text>
+    <scroll-view scroll-x class="service-tabs" show-scrollbar="{{false}}">
+      <view class="service-tabs-track" aria-role="tablist">
+        <view wx:for="{{view.services}}" wx:key="id" id="company-service-tab-{{index}}" class="service-tab {{index === serviceIndex ? 'active' : ''}}" data-index="{{index}}" bindtap="selectService" aria-role="tab" aria-selected="{{index === serviceIndex}}">
+          <text>{{item.title}}</text>
+        </view>
+      </view>
+    </scroll-view>
+    <view wx:if="{{view.services[serviceIndex]}}" id="company-service-detail" class="service-cover company-card-media {{!view.services[serviceIndex].media.length ? 'without-media' : ''}}">
+      <template is="company-gallery" data="{{media: view.services[serviceIndex].media, section: 'services', itemIndex: serviceIndex}}" />
+      <text class="service-caption">{{view.services[serviceIndex].title}}</text>
+    </view>
+    <text wx:if="{{view.services[serviceIndex].description}}" class="company-item-description service-description">{{view.services[serviceIndex].description}}</text>
+  </view>
+
+  <block wx:for="{{view.groups}}" wx:for-item="group" wx:key="key">
+    <view wx:if="{{group.items.length}}" id="company-{{group.key}}" class="company-section">
+      <text class="heading section-heading">{{group.title}}</text>
+      <scroll-view scroll-x class="case-rail" show-scrollbar="{{false}}">
+        <view class="case-track">
+          <view wx:for="{{group.items}}" wx:key="id" id="company-{{group.key}}-{{index}}" class="case-card {{group.items.length === 1 ? 'single' : ''}}">
+            <view class="company-card-media {{!item.media.length ? 'without-media' : ''}}">
+              <template is="company-gallery" data="{{media: item.media, section: group.key, itemIndex: index}}" />
+              <text class="heading case-caption">{{item.title}}</text>
+            </view>
+            <text wx:if="{{item.description}}" class="company-item-description">{{item.description}}</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </block>
+</template>

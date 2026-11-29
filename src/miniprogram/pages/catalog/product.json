@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "内容",
+  "usingComponents": {
+    "merchant-catalog": "../../components/merchant-catalog/index",
+    "media-uploads": "/components/media-uploads/index"
+  }
+}

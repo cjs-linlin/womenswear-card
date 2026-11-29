@@ -1,0 +1,19 @@
+<view class="crop-page" style="padding-top: {{statusBarHeight}}px;">
+  <view class="crop-header" style="height: {{navigationHeight}}px;"><button id="crop-back" class="crop-back" style="width: 80rpx; min-width: 80rpx; max-width: 80rpx; height: 80rpx; min-height: 80rpx; max-height: 80rpx; margin: 0; padding: 0;" bindtap="cancel" disabled="{{saving}}" aria-label="取消裁剪"><view class="crop-back-mark" /></button><text>{{title}}</text></view>
+  <view class="crop-stage">
+    <view wx:if="{{frame}}" class="crop-viewport" style="width: {{frame.width}}px; height: {{frame.height}}px;" catchtouchstart="touchStart" catchtouchmove="touchMove" catchtouchend="touchEnd" catchtouchcancel="touchCancel">
+      <image class="crop-image" src="{{src}}" mode="scaleToFill" style="width: {{frame.displayWidth}}px; height: {{frame.displayHeight}}px; left: {{frame.x}}px; top: {{frame.y}}px;" />
+      <view class="crop-guide"><view /><view /></view>
+    </view>
+    <text wx:else class="crop-loading">{{error || '正在读取图片'}}</text>
+  </view>
+  <view class="crop-controls">
+    <text class="crop-hint">拖动图片调整位置，双指缩放</text>
+    <text wx:if="{{error && ready}}" class="crop-error" aria-role="alert">{{error}}</text>
+    <view class="crop-actions">
+      <button id="crop-cancel" class="crop-action" bindtap="cancel" disabled="{{saving}}"><text>取消</text></button>
+      <button id="crop-confirm" class="crop-action crop-confirm" bindtap="confirm" loading="{{saving}}" disabled="{{!ready || saving}}"><text>完成裁剪</text></button>
+    </view>
+  </view>
+  <canvas type="2d" id="crop-canvas" class="crop-canvas" />
+</view>

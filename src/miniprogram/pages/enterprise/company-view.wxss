@@ -1,0 +1,172 @@
+.brand-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 26rpx;
+  padding: 34rpx 31rpx 25rpx;
+}
+.brand-identity { flex: 1; min-width: 0; }
+.brand-identity text { display: block; }
+.company-brand-name {
+  font: var(--weight-medium) 48rpx/1.35 var(--body);
+  letter-spacing: .015em;
+  white-space: normal;
+  text-wrap: balance;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.brand-head.merchant-main-header { align-items: flex-start; gap: 18rpx; padding: 32rpx 32rpx 25rpx; }
+.brand-head .merchant-main-heading { min-height: 0; padding-top: 0; }
+.brand-english {
+  margin-top: 10rpx;
+  color: #716e68;
+  font: var(--type-caption);
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  overflow-wrap: anywhere;
+}
+.brand-slogan { margin-top: 8rpx; color: #716e68; font: var(--type-caption); line-height: var(--leading-body); overflow-wrap: anywhere; }
+.intro-section { padding: 0 31rpx; margin-bottom: 22rpx; }
+.intro-swiper { height: 354rpx; overflow: hidden; }
+.intro-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 17rpx;
+  background: var(--warm);
+}
+.intro-frame.with-peek { width: calc(100% - 12rpx); }
+.intro-preview, .intro-player { position: relative; display: block; width: 100%; height: 100%; padding: 0; margin: 0; border-radius: inherit; }
+.intro-preview::after { border: 0; }
+.intro-frame image, .case-card image { display: block; width: 100%; height: 100%; }
+.intro-video, .media-retry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 16rpx;
+  color: var(--muted);
+  font: var(--type-compact);
+  text-align: center;
+}
+.intro-video { position: relative; gap: 20rpx; background: #ededed; padding: 0; }
+.intro-video .intro-video-poster { position: absolute; inset: 0; width: 100%; height: 100%; }
+.intro-video-fallback { pointer-events: none; }
+.video-play {
+  position: relative;
+  width: 76rpx;
+  height: 76rpx;
+  border: 2rpx solid #aaa094;
+  border-radius: 50%;
+  background: #fff8;
+}
+.video-play::after {
+  position: absolute;
+  top: 23rpx;
+  left: 30rpx;
+  border-top: 14rpx solid transparent;
+  border-bottom: 14rpx solid transparent;
+  border-left: 21rpx solid #40382f;
+  content: '';
+}
+.slide-count {
+  position: absolute;
+  right: 17rpx;
+  bottom: 15rpx;
+  padding: 5rpx 15rpx;
+  border-radius: 25rpx;
+  background: #27231db8;
+  color: #fff;
+  font: var(--type-caption);
+}
+.intro-dots { display: flex; justify-content: center; margin: 6rpx 0; }
+.intro-dot { display: flex; align-items: center; justify-content: center; flex: 0 0 23rpx; width: 23rpx; max-width: 23rpx; height: 27rpx; margin: 0; }
+.intro-dot view { width: 9rpx; height: 9rpx; border-radius: 50%; background: #e1dbd2; }
+.intro-dot.active view { background: #847768; }
+.company-description {
+  margin: 9rpx 31rpx 33rpx;
+  font: var(--type-prose);
+  color: #4c4944;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.company-section { margin: 9rpx 0 33rpx; }
+.section-heading { display: block; margin: 0 31rpx 21rpx; font: var(--type-section-title); text-align: center; }
+.service-tabs, .case-rail { width: 100%; }
+.service-tabs { width: calc(100% - 62rpx); margin: 0 31rpx 19rpx; }
+.service-tabs-track {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  gap: 15rpx;
+  border-bottom: 2rpx solid #ebe7e0;
+}
+.service-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 0 auto;
+  min-width: 131rpx;
+  height: 62rpx;
+  padding: 0 13rpx 14rpx;
+  border-bottom: 4rpx solid transparent;
+  font: var(--type-control);
+  color: #8a847a;
+}
+.service-tab text { display: block; max-width: 285rpx; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.service-tab.active { border-bottom-color: #1b1a18; font-weight: var(--weight-strong); color: #1b1a18; }
+.service-cover {
+  position: relative;
+  display: block;
+  width: calc(100% - 62rpx);
+  min-height: 96rpx;
+  overflow: hidden;
+  margin: 0 31rpx;
+  padding: 0;
+  border-radius: 13rpx;
+  background: #e9e5de;
+  text-align: left;
+}
+.service-cover image { display: block; width: 100%; height: 213rpx; }
+.service-caption {
+  display: block;
+  overflow: hidden;
+  padding: 18rpx 23rpx;
+  font: var(--type-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.service-cover image + .service-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding-top: 36rpx;
+  background: linear-gradient(transparent, rgba(24, 21, 17, .44));
+  color: #fff;
+}
+.case-track { display: flex; width: max-content; min-width: 100%; gap: 15rpx; padding: 0 31rpx; }
+.case-card { position: relative; display: block; width: 454rpx; flex: none; margin: 0; min-height: 96rpx; border-radius: 13rpx; background: #ededed; text-align: left; overflow: hidden; }
+.case-card.single { width: 688rpx; }
+.case-card image { height: 213rpx; }
+.case-caption {
+  display: block;
+  overflow: hidden;
+  padding: 18rpx 23rpx;
+  font: var(--type-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.case-card image + .case-caption { position: absolute; left: 0; right: 0; bottom: 0; padding-top: 36rpx; background: linear-gradient(transparent, rgba(24, 21, 17, .44)); color: #fff; }
+.company-card-media { position: relative; overflow: hidden; }
+.company-gallery { width: 100%; height: 213rpx; }
+.company-gallery .company-gallery-image, .service-cover .company-gallery-image, .case-card .company-gallery-image { display: block; width: 100%; height: 100%; }
+.company-gallery-placeholder { display: flex; align-items: center; justify-content: center; height: 100%; background: #ededed; color: #777; font: var(--type-caption); }
+.company-card-media > .service-caption, .company-card-media > .case-caption { position: absolute; left: 0; right: 0; bottom: 0; padding-top: 36rpx; background: linear-gradient(transparent, #18151170); color: #fff; pointer-events: none; }
+.company-card-media.without-media > .service-caption, .company-card-media.without-media > .case-caption { background: none; color: #242424; }
+.company-item-description { display: block; padding: 16rpx 20rpx; background: #fff; color: #666; font: var(--type-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.service-description { padding: 16rpx 31rpx 0; }

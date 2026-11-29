@@ -1,0 +1,52 @@
+<import src="./limit.wxml" />
+<view class="shell" style="padding-top: {{statusBarHeight}}px;">
+  <view class="topbar" style="height: {{navigationHeight}}px; padding-inline: {{navigationPadding}}px;">
+    <button id="picker-back" class="back" bindtap="done" aria-label="返回"><view class="back-mark" /></button>
+    <text class="topbar-title">{{category ? '选择' + category.name : '选择内容'}}</text>
+  </view>
+  <scroll-view class="content picker-scroll" scroll-y="{{!limitDialog}}" bindscrolltolower="more" lower-threshold="90">
+    <view wx:if="{{category}}" class="picker-main">
+      <view class="picker-head">
+        <view><text class="heading picker-title">{{category.name}}</text><text class="hint picker-total">共 {{category.total}} 项</text></view>
+        <button id="picker-limit" class="control limit-picker" style="width: 223rpx; margin: 0;" bindtap="openLimit">{{limitLabel}}<view class="limit-chevron" aria-hidden="true" /></button>
+      </view>
+      <view class="picker-search">
+        <view id="picker-search-submit" class="search-trigger" bindtap="search" aria-role="button" aria-label="搜索内容"><view class="search-icon" /></view>
+        <input id="picker-search" class="picker-search-input" type="text" value="{{queryText}}" maxlength="100" bindinput="inputSearch" bindconfirm="search" confirm-type="search" placeholder="搜索名称或编号" />
+      </view>
+      <view class="picker-filters">
+        <view id="picker-tab-all" class="picker-filter {{filter === 'all' ? 'active' : ''}}" data-filter="all" bindtap="selectFilter" aria-role="tab" aria-selected="{{filter === 'all'}}">全部 {{category.total}}</view>
+        <view id="picker-tab-selected" class="picker-filter {{filter === 'selected' ? 'active' : ''}}" data-filter="selected" bindtap="selectFilter" aria-role="tab" aria-selected="{{filter === 'selected'}}">已选 {{selectedCount}}</view>
+        <button id="picker-select-all" class="picker-bulk {{queryText ? 'for-search' : ''}}" style="width: auto; margin: 0;" bindtap="toggleAll" disabled="{{loading || !matches.length}}">{{allSelected ? '取消全选' : '全选'}}{{queryText ? '搜索结果' : ''}}</button>
+      </view>
+      <view wx:if="{{loading}}" class="state">正在读取内容</view>
+      <view wx:elif="{{loadError && !items.length}}" class="state">
+        <text>{{loadError}}</text><view><button class="control" bindtap="search">重新读取</button></view>
+      </view>
+      <view wx:elif="{{!items.length}}" class="state">{{queryText ? '没有匹配内容' : filter === 'selected' ? '还没有选中的内容' : '本分类暂无内容'}}</view>
+      <view wx:else class="picker-tiles">
+        <view wx:for="{{items}}" wx:key="id" id="picker-product-{{item.id}}" class="picker-product" data-id="{{item.id}}" bindtap="toggleItem" aria-role="checkbox" aria-checked="{{item.selected}}" aria-label="{{item.name}}">
+          <view class="picker-photo">
+            <image wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFill" data-id="{{item.id}}" data-index="{{index}}" binderror="imageError" />
+            <text wx:else class="hint">内容图片</text>
+            <text class="selection-check tile-check {{item.selected ? 'checked' : ''}}" aria-hidden="true">{{item.selected ? '✓' : ''}}</text>
+          </view>
+          <text class="heading picker-product-name">{{item.name}}</text>
+          <text wx:if="{{item.sku}}" class="hint picker-sku">编号：{{item.sku}}</text>
+        </view>
+      </view>
+      <text wx:if="{{loadError && items.length}}" class="error" aria-role="alert">{{loadError}}</text>
+      <button wx:if="{{items.length && items.length < total}}" id="picker-more" class="control picker-more" style="width: 100%; margin: 20rpx 0 0;" bindtap="more" loading="{{paging}}" disabled="{{paging}}">加载更多</button>
+    </view>
+    <view wx:elif="{{loading}}" class="state">正在读取分类</view>
+    <view wx:else class="state">{{loadError}}</view>
+  </scroll-view>
+  <view wx:if="{{category}}" class="template-footer">
+    <view id="picker-count" class="selection-footer">
+      <text id="picker-selected-count" class="heading">已选 {{selectedCount}} 项</text>
+      <text id="picker-display-count" class="hint">实际展示 {{displayCount}} 项</text>
+    </view>
+    <button id="picker-done" class="control primary picker-done" style="width: 48%; margin: 0;" bindtap="done">完成</button>
+  </view>
+  <template is="template-limit" data="{{dialog: limitDialog}}" />
+</view>

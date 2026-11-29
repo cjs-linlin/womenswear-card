@@ -1,0 +1,11 @@
+{
+  "sourceFiles": 108,
+  "changed": [
+    "src/miniprogram/pages/enterprise/company-view.wxss"
+  ],
+  "onlyTitleStyleChanged": true,
+  "secondaryTextContrast": 5.08,
+  "states": 20,
+  "allTextKept": true,
+  "buttonGeometryPreserved": true
+}

@@ -1,0 +1,19 @@
+<template name="question-menu">
+  <view wx:if="{{menu}}" id="question-menu" class="question-menu-layer">
+    <view class="question-menu-shade" bindtap="closeQuestionMenu" aria-hidden="true" />
+    <view class="question-menu-sheet" aria-role="dialog" aria-label="{{menu.title}}">
+      <view class="question-menu-grip" aria-hidden="true" />
+      <text class="heading question-menu-title">{{menu.title}}</text>
+      <scroll-view class="question-menu-list" style="height: {{menu.height}}rpx;" scroll-y enhanced show-scrollbar="{{false}}" scroll-into-view="{{menu.scrollTo}}" aria-role="radiogroup" aria-label="{{menu.title}}">
+        <button wx:for="{{menu.options}}" wx:key="value" id="question-menu-row-{{index}}" class="question-menu-row {{menu.selected === index ? 'selected' : ''}}" style="width: 100%; margin: 0;" data-index="{{index}}" bindtap="chooseQuestionOption" aria-role="radio" aria-checked="{{menu.selected === index}}">
+          <text class="question-menu-option">{{item.label}}</text>
+          <view class="question-menu-radio" aria-hidden="true"><view wx:if="{{menu.selected === index}}" class="question-menu-tick" /></view>
+        </button>
+      </scroll-view>
+      <view class="question-menu-actions">
+        <button id="question-menu-cancel" class="control" style="width: 100%; margin: 0;" bindtap="closeQuestionMenu">取消</button>
+        <button id="question-menu-confirm" class="control primary" style="width: 100%; margin: 0;" bindtap="confirmQuestionMenu" disabled="{{menu.selected < 0}}">确定</button>
+      </view>
+    </view>
+  </view>
+</template>

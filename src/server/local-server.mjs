@@ -1,0 +1,455 @@
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { mkdir, readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { MerchantStoreError, openLocalMerchantStore } from './local-merchant-store.mjs';
+import { dispatchLocalContent } from './local-content-routes.mjs';
+import { dispatchLocalCards } from './local-card-routes.mjs';
+import { dispatchLocalLeads } from './local-lead-routes.mjs';
+import { dispatchLocalNotifications } from './local-notification-routes.mjs';
+import { createWechatCodeExchange, readWechatConfiguration, WechatLoginError } from './wechat-login.mjs';
+import { isMerchantAvailable, UiConfigError } from './local-ui-config.mjs';
+
+const LOOPBACK = '127.0.0.1';
+const DEFAULT_PORT = 8787;
+const SESSION_LIFETIME_MS = 60 * 60 * 1000;
+const NOTIFICATION_RECHECK_MS = 3000;
+const MAX_JSON_BYTES = 16 * 1024;
+const DEFAULT_DATABASE = fileURLToPath(new URL('./local-data/merchants.sqlite', import.meta.url));
+const ADMIN_WEB_ROOT = new URL('../admin-web/', import.meta.url);
+const ADMIN_ASSETS = new Map([
+  ['/admin/', { file: 'index.html', contentType: 'text/html; charset=utf-8' }],
+  ['/admin/index.html', { file: 'index.html', contentType: 'text/html; charset=utf-8' }],
+  ['/admin/styles.css', { file: 'styles.css', contentType: 'text/css; charset=utf-8' }],
+  ['/admin/app.js', { file: 'app.js', contentType: 'text/javascript; charset=utf-8' }],
+]);
+
+class HttpError extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function sendJson(response, status, body) {
+  response.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+  response.end(JSON.stringify(body));
+}
+
+async function sendAdminAsset(response, { file, contentType }, localAdminBrowser) {
+  let body = await readFile(new URL(file, ADMIN_WEB_ROOT), 'utf8');
+  if (file === 'index.html' && localAdminBrowser) {
+    body = body.replace('data-local-admin="false"', 'data-local-admin="true"');
+  }
+  response.writeHead(200, {
+    'Content-Type': contentType,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "frame-ancestors 'none'",
+  });
+  response.end(body);
+}
+
+function bearerToken(request) {
+  return /^Bearer ([A-Za-z0-9_-]+)$/i.exec(request.headers.authorization ?? '')?.[1] ?? '';
+}
+
+function isLocalAdminBrowserRequest(request) {
+  const { headers, method, socket } = request;
+  if (socket.remoteAddress !== LOOPBACK || headers['sec-fetch-site'] !== 'same-origin' || headers['x-card-local-admin'] !== '1') {
+    return false;
+  }
+  const proxyHeaders = ['forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto'];
+  if (proxyHeaders.some(name => headers[name] !== undefined)) return false;
+  return headers.origin === `http://${headers.host}` || (method === 'GET' && headers.origin === undefined);
+}
+
+function requireAdmin(request, adminToken, localAdminBrowser) {
+  if (localAdminBrowser && isLocalAdminBrowserRequest(request)) return;
+  const supplied = Buffer.from(bearerToken(request));
+  if (supplied.length !== adminToken.length || !timingSafeEqual(supplied, adminToken)) {
+    throw new HttpError(401, 'admin_required', '请提供有效的本地管理员令牌。');
+  }
+}
+
+async function readJson(request, maxBytes = MAX_JSON_BYTES) {
+  const contentType = request.headers['content-type']?.split(';')[0].trim().toLowerCase();
+  if (contentType !== 'application/json') {
+    request.resume();
+    throw new HttpError(415, 'json_required', '请使用 JSON 请求体。');
+  }
+
+  const chunks = [];
+  let bytes = 0;
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    bytes += chunk.length;
+    if (bytes > maxBytes) {
+      request.resume();
+      throw new HttpError(413, 'body_too_large', '请求内容超过允许大小。');
+    }
+    chunks.push(chunk);
+  }
+
+  let value;
+  try {
+    value = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw new HttpError(400, 'invalid_json', '请求体需要有效的 JSON。');
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new HttpError(400, 'invalid_json', '请求体必须是 JSON 对象。');
+  }
+  return value;
+}
+
+function requireSession(request, sessions, now) {
+  const token = bearerToken(request);
+  const session = sessions.get(token);
+  if (!session || session.expiresAt <= now()) {
+    sessions.delete(token);
+    throw new HttpError(401, 'dev_session_required', '请创建一个有效的本地测试会话。');
+  }
+  return session;
+}
+
+function requireMerchant(request, merchantId, store, sessions, now, wechat) {
+  if (wechat) {
+    const session = store.getWechatSession(wechat.appId, bearerToken(request));
+    if (!session) throw new HttpError(401, 'merchant_session_required', '登录已过期，请重新登录。');
+    if (!session.merchant || session.merchant.id !== merchantId) {
+      throw new HttpError(403, 'merchant_access_denied', '暂无工作台访问权限。');
+    }
+    return session.merchant;
+  }
+  const { openId } = requireSession(request, sessions, now);
+  const merchant = store.findMerchantForIdentity(openId);
+  if (!merchant || !isMerchantAvailable(merchant, now()) || merchant.id !== merchantId) {
+    throw new HttpError(403, 'merchant_access_denied', '当前身份无法访问该账号。');
+  }
+  return merchant;
+}
+
+function requestHandler(store, adminToken, localAdminBrowser, now, sessionTtlMs, wakeNotifications, wechat) {
+  const sessions = new Map();
+  const testCards = new Map();
+  const loginCodes = new Map();
+  const loginWindows = new Map();
+  const inviteWindows = new Map();
+  let activeLogins = 0;
+  const authorizeAdmin = request => requireAdmin(request, adminToken, localAdminBrowser);
+
+  function limit(windows, key, maximum) {
+    const time = now();
+    for (const [id, window] of windows) if (window.until <= time) windows.delete(id);
+    const window = windows.get(key) ?? { until: time + 60_000, count: 0 };
+    if (window.count >= maximum) throw new HttpError(429, 'auth_rate_limited', '操作频繁，请稍后重试。');
+    window.count++;
+    windows.set(key, window);
+  }
+
+  function requireWechatSession(request) {
+    if (!wechat) throw new HttpError(503, 'wechat_not_configured', '登录服务暂不可用，请稍后重试。');
+    const session = store.getWechatSession(wechat.appId, bearerToken(request));
+    if (!session) throw new HttpError(401, 'merchant_session_required', '登录已过期，请重新登录。');
+    return session;
+  }
+
+  async function dispatch(request, response) {
+    const port = request.socket.localPort;
+    const host = request.headers.host;
+    const isLocalHost = host === `${LOOPBACK}:${port}` || host === `localhost:${port}`;
+    const isDefaultPortHost = port === 80 && (host === LOOPBACK || host === 'localhost');
+    if (!isLocalHost && !isDefaultPortHost) {
+      throw new HttpError(400, 'local_host_required', '请通过本机地址访问开发服务。');
+    }
+    const url = new URL(request.url, `http://${LOOPBACK}`);
+    const { pathname } = url;
+    const { method } = request;
+
+    if (wechat && pathname.startsWith('/api/dev/')) {
+      throw new HttpError(404, 'route_not_found', '找不到接口。');
+    }
+
+    if (pathname === '/api/auth/wechat' && method === 'POST') {
+      if (!wechat) throw new HttpError(503, 'wechat_not_configured', '登录服务暂不可用，请稍后重试。');
+      limit(loginWindows, request.socket.remoteAddress, 20);
+      const input = await readJson(request, 2048);
+      if (Object.keys(input).length !== 1 || typeof input.code !== 'string' || !input.code.trim()
+        || input.code.length > 512 || /\s|[\x00-\x1f\x7f]/.test(input.code)) {
+        throw new HttpError(400, 'invalid_login_code', '微信登录未完成，请重试。');
+      }
+      const time = now();
+      for (const [key, until] of loginCodes) if (until <= time) loginCodes.delete(key);
+      const codeKey = createHash('sha256').update(input.code).digest('hex');
+      if (loginCodes.has(codeKey)) throw new HttpError(401, 'login_code_reused', '请重新点击微信登录。');
+      if (activeLogins >= 4) throw new HttpError(429, 'auth_rate_limited', '操作频繁，请稍后重试。');
+      loginCodes.set(codeKey, time + 5 * 60_000);
+      activeLogins++;
+      try {
+        const { openId } = await wechat.exchange(input.code);
+        return sendJson(response, 200, store.createWechatSession(wechat.appId, openId, sessionTtlMs));
+      } finally { activeLogins--; }
+    }
+    if (pathname === '/api/auth/session' && method === 'GET') {
+      const session = requireWechatSession(request);
+      return sendJson(response, 200, { merchant: session.merchant });
+    }
+    if (pathname === '/api/auth/invite' && method === 'POST') {
+      const session = requireWechatSession(request);
+      limit(inviteWindows, session.appId + ':' + session.openId, 10);
+      const input = await readJson(request, 1024);
+      if (Object.keys(input).length !== 1 || typeof input.code !== 'string') {
+        throw new HttpError(400, 'invalid_invite', '请输入有效开通码。');
+      }
+      return sendJson(response, 200, store.redeemWechatInvite(wechat.appId, bearerToken(request), input.code));
+    }
+    if (pathname === '/api/auth/logout' && method === 'POST') {
+      requireWechatSession(request);
+      request.resume();
+      store.revokeWechatSession(wechat.appId, bearerToken(request));
+      response.writeHead(204, { 'Cache-Control': 'no-store' });
+      return response.end();
+    }
+
+    if (pathname === '/admin' && method === 'GET') {
+      response.writeHead(302, { Location: '/admin/', 'Cache-Control': 'no-store' });
+      return response.end();
+    }
+    const adminAsset = ADMIN_ASSETS.get(pathname);
+    if (adminAsset && method === 'GET') {
+      return sendAdminAsset(response, adminAsset, localAdminBrowser);
+    }
+
+    if (pathname === '/api/admin/operations' && method === 'GET') {
+      authorizeAdmin(request);
+      return sendJson(response, 200, store.getAdminOperations());
+    }
+
+    if (pathname === '/api/admin/merchants' && method === 'GET') {
+      authorizeAdmin(request);
+      return sendJson(response, 200, wechat ? store.listWechatMerchants(wechat.appId) : store.listMerchants());
+    }
+    if (pathname === '/api/admin/merchants' && method === 'POST') {
+      authorizeAdmin(request);
+      const input = await readJson(request);
+      return sendJson(response, 201, store.createMerchant(input.name, input));
+    }
+
+    const inviteRoute = /^\/api\/admin\/merchants\/([\w-]+)\/invites$/.exec(pathname);
+    if (inviteRoute && method === 'POST') {
+      authorizeAdmin(request);
+      request.resume();
+      return sendJson(response, 201, store.issueInvite(inviteRoute[1], wechat ? { appId: wechat.appId } : {}));
+    }
+    const adminMerchantRoute = /^\/api\/admin\/merchants\/([\w-]+)$/.exec(pathname);
+    if (adminMerchantRoute && method === 'GET') {
+      authorizeAdmin(request);
+      return sendJson(response, 200, store.getMerchantDetails(adminMerchantRoute[1], wechat ? { appId: wechat.appId } : {}));
+    }
+    if (adminMerchantRoute && method === 'PATCH') {
+      authorizeAdmin(request);
+      const { enabled } = await readJson(request);
+      return sendJson(response, 200, store.setMerchantEnabled(adminMerchantRoute[1], enabled));
+    }
+    const configRoute = /^\/api\/admin\/merchants\/([\w-]+)\/config$/.exec(pathname);
+    if (configRoute && method === 'PATCH') {
+      authorizeAdmin(request);
+      return sendJson(response, 200, store.updateMerchantConfig(configRoute[1], await readJson(request)));
+    }
+
+    // The local administrator supplies a synthetic identity for development.
+    if (pathname === '/api/dev/sessions' && method === 'POST') {
+      authorizeAdmin(request);
+      const input = await readJson(request);
+      const merchant = store.findMerchantForIdentity(input.openId);
+      const openId = input.openId.trim();
+      const time = now();
+      for (const [token, session] of sessions) {
+        if (session.expiresAt <= time) sessions.delete(token);
+      }
+      const token = randomBytes(32).toString('base64url');
+      const expiresAt = time + sessionTtlMs;
+      sessions.set(token, { openId, expiresAt });
+      return sendJson(response, 201, { token, expiresAt: new Date(expiresAt).toISOString(), merchant });
+    }
+    if (pathname === '/api/dev/session' && method === 'GET') {
+      const { openId } = requireSession(request, sessions, now);
+      return sendJson(response, 200, { merchant: store.findMerchantForIdentity(openId) });
+    }
+    if (pathname === '/api/dev/invite/redemptions' && method === 'POST') {
+      const session = requireSession(request, sessions, now);
+      const { code } = await readJson(request);
+      return sendJson(response, 200, store.redeemInvite(session.openId, code));
+    }
+
+    // A local fixture verifies scoping and guest navigation before the M4 sharing engine.
+    if (pathname === '/api/dev/cards' && method === 'POST') {
+      authorizeAdmin(request);
+      const { merchantId } = await readJson(request);
+      const { name, description } = store.getCompany(merchantId);
+      const card = randomBytes(24).toString('base64url');
+      testCards.set(card, { name, description });
+      return sendJson(response, 201, { card });
+    }
+    const testCardRoute = /^\/api\/dev\/cards\/([A-Za-z0-9_-]{32})$/.exec(pathname);
+    if (testCardRoute && method === 'GET') {
+      const card = testCards.get(testCardRoute[1]);
+      if (!card) throw new HttpError(404, 'dev_card_not_found', '本地测试名片已失效。');
+      return sendJson(response, 200, card);
+    }
+
+    const companyRoute = /^\/api\/merchants\/([\w-]+)\/company$/.exec(pathname);
+    if (companyRoute && method === 'GET') {
+      const merchant = requireMerchant(request, companyRoute[1], store, sessions, now, wechat);
+      return sendJson(response, 200, store.getCompany(merchant.id));
+    }
+    if (companyRoute && method === 'PUT') {
+      requireMerchant(request, companyRoute[1], store, sessions, now, wechat);
+      const { name, description } = await readJson(request);
+      const merchant = requireMerchant(request, companyRoute[1], store, sessions, now, wechat);
+      return sendJson(response, 200, store.saveCompany(merchant.id, { name, description }));
+    }
+
+    const handlers = {
+      store,
+      getMerchant: (merchantId) => requireMerchant(request, merchantId, store, sessions, now, wechat),
+      readJson,
+      sendJson,
+    };
+    if (await dispatchLocalNotifications(request, response, url, handlers)) return;
+    if (await dispatchLocalLeads(request, response, url, handlers)) {
+      if (method === 'POST' && pathname.endsWith('/contact')) wakeNotifications();
+      return;
+    }
+    if (await dispatchLocalCards(request, response, url, handlers)) return;
+    if (await dispatchLocalContent(request, response, url, handlers)) return;
+
+    throw new HttpError(404, 'route_not_found', '找不到接口。');
+  }
+
+  return (request, response) => {
+    dispatch(request, response).catch((error) => {
+      request.resume();
+      if (response.destroyed || response.writableEnded) return;
+      if (error instanceof HttpError || error instanceof MerchantStoreError || error instanceof WechatLoginError || error instanceof UiConfigError) {
+        sendJson(response, error.status, { error: { code: error.code, message: error.message } });
+        return;
+      }
+      sendJson(response, 500, { error: { code: 'internal_error', message: '服务暂不可用，请稍后重试。' } });
+    });
+  };
+}
+
+export async function startLocalMerchantServer({
+  filename = DEFAULT_DATABASE,
+  adminToken,
+  localAdminBrowser = false,
+  port = DEFAULT_PORT,
+  now = Date.now,
+  sessionTtlMs = SESSION_LIFETIME_MS,
+  sendNotification,
+  wecomEncryptionKey,
+  wecomFetch,
+  wechatConfiguration,
+  wechatFetch,
+  authMode = 'wechat',
+} = {}) {
+  if (process.env.NODE_ENV === 'production') throw new Error('请在开发环境启动本地测试服务。');
+  if (!['wechat', 'development'].includes(authMode)) throw new Error('登录模式配置无效。');
+  if (authMode === 'development' && wechatConfiguration !== undefined) throw new Error('开发模式不能加载真实登录配置。');
+  if (authMode === 'development' && (typeof filename !== 'string' || !filename.trim() || resolve(filename) === resolve(DEFAULT_DATABASE))) {
+    throw new Error('开发认证必须显式指定独立测试数据库。');
+  }
+  if (!Number.isSafeInteger(sessionTtlMs) || sessionTtlMs < 1 || sessionTtlMs > 86_400_000) throw new Error('登录有效期配置无效。');
+  const wechat = authMode === 'wechat' ? {
+    appId: wechatConfiguration?.appId,
+    exchange: createWechatCodeExchange({ ...wechatConfiguration, fetchImpl: wechatFetch ?? globalThis.fetch }),
+  } : null;
+  const adminCredential = adminToken ?? (localAdminBrowser === true ? randomBytes(32).toString('base64url') : null);
+  if (typeof adminCredential !== 'string' || !/^[A-Za-z0-9_-]{32,128}$/.test(adminCredential)) {
+    throw new Error('请设置 CARD_DEV_ADMIN_TOKEN，使用 32 至 128 位 base64url 字符。');
+  }
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('CARD_DEV_PORT 无效。');
+
+  const databasePath = resolve(filename);
+  await mkdir(dirname(databasePath), { recursive: true });
+  const store = openLocalMerchantStore(databasePath, { now, sendNotification, wecomEncryptionKey, wecomFetch, authMode });
+  let notificationWork;
+  let stopping = false;
+  const wakeNotifications = () => {
+    if (stopping || notificationWork) return;
+    notificationWork = Promise.resolve().then(() => store.drainNotifications()).catch(() => {
+      console.warn('本地通知队列暂时无法处理，将重新检查。');
+    }).finally(() => { notificationWork = undefined; });
+  };
+  const server = createServer(requestHandler(store, Buffer.from(adminCredential), localAdminBrowser === true, now, sessionTtlMs, wakeNotifications, wechat));
+  try {
+    await new Promise((resolveListen, rejectListen) => {
+      server.once('error', rejectListen);
+      server.listen(port, LOOPBACK, resolveListen);
+    });
+  } catch (error) {
+    store.close();
+    throw error;
+  }
+
+  const notificationTimer = setInterval(wakeNotifications, NOTIFICATION_RECHECK_MS);
+  notificationTimer.unref();
+  wakeNotifications();
+  return {
+    url: `http://${LOOPBACK}:${server.address().port}`,
+    close: () => new Promise((resolveClose, rejectClose) => {
+      stopping = true;
+      clearInterval(notificationTimer);
+      server.close(async (error) => {
+        if (error) {
+          rejectClose(error);
+          return;
+        }
+        try {
+          await notificationWork;
+          store.close();
+          resolveClose();
+        } catch (closeError) {
+          rejectClose(closeError);
+        }
+      });
+    }),
+  };
+}
+
+if (import.meta.main) {
+  try {
+    const filename = process.env.CARD_DEV_DB_PATH ?? DEFAULT_DATABASE;
+    const authMode = process.env.CARD_AUTH_MODE ?? 'wechat';
+    const rootConfig = JSON.parse(await readFile(new URL('../../project.config.json', import.meta.url), 'utf8'));
+    const wechatConfiguration = authMode === 'wechat' ? await readWechatConfiguration(
+      process.env.CARD_WECHAT_CONFIG_PATH ?? join(dirname(resolve(filename)), 'wechat-login.json'),
+      { expectedAppId: rootConfig.appid },
+    ) : undefined;
+    const keyPath = join(dirname(resolve(filename)), 'wecom-encryption-key');
+    const wecomEncryptionKey = process.env.CARD_WECOM_ENCRYPTION_KEY
+      ?? await readFile(keyPath, 'utf8').then(value => value.trim(), error => {
+        if (error.code !== 'ENOENT') throw error;
+        return undefined;
+      });
+    const service = await startLocalMerchantServer({
+      filename,
+      adminToken: process.env.CARD_DEV_ADMIN_TOKEN,
+      localAdminBrowser: process.env.CARD_DEV_LOCAL_ADMIN === '1',
+      port: Number(process.env.CARD_DEV_PORT ?? DEFAULT_PORT),
+      wecomEncryptionKey,
+      authMode,
+      wechatConfiguration,
+    });
+    console.log(`本地账号开发服务 ${service.url}`);
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}

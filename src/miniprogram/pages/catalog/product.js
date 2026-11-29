@@ -1,0 +1,292 @@
+const { request } = require('../../lib/api');
+const { navigationMetrics } = require('../../lib/navigation');
+const { createMediaQueue, hydrateMedia } = require('../../lib/media');
+
+const MAX_PHOTOS = 9;
+
+function blankProduct() {
+  return { name: '', sku: '', description: '', categoryId: '', tagIds: [], mediaIds: [] };
+}
+
+function confirm(options) {
+  return new Promise((resolve) => wx.showModal({
+    ...options, success: ({ confirm }) => resolve(confirm), fail: () => resolve(false),
+  }));
+}
+
+Page({
+  data: {
+    statusBarHeight: 0, navigationHeight: 48, navigationPadding: 90,
+    merchantId: '', sessionToken: '',
+    mode: 'edit', pageTitle: '内容', id: '', archived: false, draftPreview: false,
+    loading: true, loadingError: '', error: '', blocked: false,
+    draft: blankProduct(), categories: [], categoryIndex: 0, categoryName: '', categorySheet: null,
+    tags: [], selectedTags: {},
+    photos: [], photoIndex: 0, maxPhotos: MAX_PHOTOS,
+    uploading: false, saving: false,
+    mediaJobs: [], mediaChoosing: false,
+  },
+
+  onLoad() {
+    this.active = true;
+    this.mediaById = {};
+    this.setData(navigationMetrics());
+    this.channel = this.getOpenerEventChannel();
+    if (!this.channel?.once) {
+      this.setData({ loading: false, blocked: true, loadingError: '请从工作台的展示库进入。' });
+      return;
+    }
+    this.channel.once('catalogProduct', ({ merchantId, sessionToken, mode, id }) => {
+      this.merchantId = merchantId;
+      this.sessionToken = sessionToken;
+      this.initialMode = mode === 'view' ? 'view' : 'edit';
+      this.setData({ id: id || '', merchantId, sessionToken });
+      this.reload();
+    });
+  },
+
+  onUnload() { this.active = false; this.mediaQueue?.dispose(); },
+
+  api(path, options) {
+    return request(`/api/merchants/${encodeURIComponent(this.merchantId)}/catalog${path}`, {
+      token: this.sessionToken, ...options,
+    });
+  },
+
+  accessError(error) {
+    if (error.status !== 401 && error.status !== 403) return false;
+    this.mediaQueue?.dispose();
+    this.mediaQueue = null;
+    this.setData({ blocked: true, error: error.message, loadingError: error.message, categorySheet: null, uploading: false, mediaChoosing: false, mediaJobs: [] });
+    this.channel?.emit('catalogAccessError', { status: error.status, message: error.message });
+    return true;
+  },
+
+  async reload() {
+    if (!this.merchantId || !this.sessionToken) return;
+    const { id } = this.data;
+    this.setData({ loading: true, loadingError: '', error: '', blocked: false, categorySheet: null });
+    try {
+      const [categories, tags, stored] = await Promise.all([
+        this.api('/categories'), this.api('/tags'), id ? this.api(`/products/${encodeURIComponent(id)}`) : blankProduct(),
+      ]);
+      if (!this.active) return;
+      const { name, sku, description, categoryId, tagIds, mediaIds } = stored;
+      const draft = { name, sku, description, categoryId: categoryId || '', tagIds, mediaIds };
+      this.mediaById = stored.assets?.length ? await hydrateMedia(this.merchantId, this.sessionToken, stored.assets) : {};
+      if (!this.active) return;
+      this.baseline = JSON.stringify(draft);
+      this.setData({ categories: [{ id: '', name: '未分类' }, ...categories.items], tags: tags.items, archived: Boolean(stored.archived) });
+      this.updateDraft(draft);
+      this.switchMode(this.initialMode);
+    } catch (error) {
+      if (this.active && !this.accessError(error)) this.setData({ loadingError: error.message });
+    } finally {
+      if (this.active) this.setData({ loading: false });
+    }
+  },
+
+  updateDraft(draft) {
+    const photos = draft.mediaIds.map((id) => this.mediaById[id] || { id, src: '' });
+    const categoryIndex = Math.max(0, this.data.categories.findIndex((item) => item.id === draft.categoryId));
+    const categoryName = this.data.categories[categoryIndex]?.name || '';
+    this.setData({
+      draft, photos, categoryIndex, categoryName,
+      selectedTags: Object.fromEntries(draft.tagIds.map((id) => [id, true])),
+      photoIndex: Math.min(this.data.photoIndex, Math.max(0, photos.length - 1)),
+    });
+  },
+
+  inputName(event) { this.setData({ 'draft.name': event.detail.value, error: '' }); },
+  inputSku(event) { this.setData({ 'draft.sku': event.detail.value, error: '' }); },
+  inputDescription(event) { this.setData({ 'draft.description': event.detail.value, error: '' }); },
+
+  openCategorySheet() {
+    const { mode, loading, blocked, saving, categories, categoryIndex, categorySheet } = this.data;
+    if (mode !== 'edit' || loading || blocked || saving || categorySheet || !categories.length) return;
+    wx.hideKeyboard?.();
+    this.setData({
+      categorySheet: {
+        choice: categoryIndex,
+        initialRow: 'product-category-option-' + categoryIndex,
+        height: Math.min(categories.length, 5) * 88,
+      },
+    });
+  },
+
+  chooseCategory(event) {
+    const index = event.currentTarget.dataset.index;
+    if (this.data.categorySheet && Number.isInteger(index) && this.data.categories[index]) {
+      this.setData({ 'categorySheet.choice': index });
+    }
+  },
+
+  closeCategorySheet() {
+    this.setData({ categorySheet: null });
+  },
+
+  confirmCategory() {
+    const { categories, categorySheet, draft } = this.data;
+    if (!categorySheet) return;
+    const category = categories[categorySheet.choice];
+    if (category) this.updateDraft({ ...draft, categoryId: category.id });
+    this.closeCategorySheet();
+  },
+
+  selectTag(event) {
+    const { id } = event.currentTarget.dataset;
+    const { draft } = this.data;
+    const tagIds = draft.tagIds.includes(id) ? draft.tagIds.filter((selected) => selected !== id) : [...draft.tagIds, id];
+    this.updateDraft({ ...draft, tagIds });
+  },
+
+  openTagManager() {
+    if (this.data.saving || this.data.uploading) return;
+    this.selectComponent('#product-taxonomy').showManager('tags');
+  },
+
+  taxonomyUpdated({ detail: { tags } }) {
+    const tagIds = new Set(tags.map(({ id }) => id));
+    const { draft } = this.data;
+    const baseline = JSON.parse(this.baseline);
+    baseline.tagIds = baseline.tagIds.filter((id) => tagIds.has(id));
+    this.baseline = JSON.stringify(baseline);
+    this.setData({ tags });
+    this.updateDraft({ ...draft, tagIds: draft.tagIds.filter((id) => tagIds.has(id)) });
+    this.channel?.emit('catalogUpdated');
+  },
+
+  taxonomyAccessError({ detail }) { this.accessError(detail); },
+
+  addUploaded(media) {
+    if (!media?.length) return;
+    const { draft } = this.data;
+    for (const photo of media) this.mediaById[photo.id] = photo;
+    this.updateDraft({ ...draft, mediaIds: [...new Set([...draft.mediaIds, ...media.map((photo) => photo.id)])].slice(0, MAX_PHOTOS) });
+  },
+
+  async addPhoto() {
+    const { uploading, saving, draft } = this.data;
+    const remaining = MAX_PHOTOS - draft.mediaIds.length - this.data.mediaJobs.length;
+    if (uploading || saving || remaining <= 0) return;
+    this.setData({ error: '' });
+    if (!this.mediaQueue) this.mediaQueue = createMediaQueue({
+      merchantId: this.merchantId, token: this.sessionToken,
+      onChange: state => { if (this.active) this.setData({ uploading: state.choosing || state.uploading, mediaChoosing: state.choosing, mediaJobs: state.jobs }); },
+      onUploaded: asset => { if (this.active) this.addUploaded([asset]); },
+      onError: error => { if (this.active && !this.accessError(error)) this.setData({ error: error.message }); },
+    });
+    return this.mediaQueue.choose('image', remaining);
+  },
+
+  retryMediaUpload(event) { this.setData({ error: '' }); return this.mediaQueue?.retry(event.detail.id); },
+  removeMediaUpload(event) { this.mediaQueue?.remove(event.detail.id); this.setData({ error: '' }); },
+  cancelMediaUpload(event) { this.mediaQueue?.cancel(event.detail.id); },
+  cancelMediaSelection() { this.mediaQueue?.cancelSelection(); },
+
+  removePhoto(event) {
+    const { draft, saving } = this.data;
+    if (saving) return;
+    const { id } = event.currentTarget.dataset;
+    this.updateDraft({ ...draft, mediaIds: draft.mediaIds.filter((value) => value !== id) });
+  },
+
+  slideChanged(event) { this.setData({ photoIndex: event.detail.current }); },
+  selectPhoto(event) { this.setData({ photoIndex: Number(event.currentTarget.dataset.index) }); },
+
+  openPhoto(event) {
+    const { photos, photoIndex } = this.data;
+    const index = event.currentTarget.dataset.index;
+    const current = photos[index === undefined ? photoIndex : Number(index)]?.src;
+    if (current) wx.previewImage({ current, urls: photos.map(({ src }) => src).filter(Boolean) });
+  },
+
+  switchMode(mode) {
+    const pageTitle = mode === 'edit' ? (this.data.id ? '编辑内容' : '新增内容') : '预览名片';
+    this.setData({ mode, pageTitle, draftPreview: false, photoIndex: 0, error: '', categorySheet: null });
+  },
+
+  preview() {
+    if (this.data.uploading || this.data.saving) return;
+    if (this.data.mediaJobs.length) { this.setData({ error: '请先重试或移除未完成的图片。' }); return; }
+    this.switchMode('view');
+    this.setData({ draftPreview: true });
+  },
+
+  edit() { this.switchMode('edit'); },
+
+  async back() {
+    const { mode, saving, uploading, draftPreview, categorySheet } = this.data;
+    if (categorySheet) return this.closeCategorySheet();
+    if (saving || uploading) return;
+    if (mode === 'view' && draftPreview) return this.switchMode('edit');
+    const dirty = mode === 'edit' && this.baseline && JSON.stringify(this.data.draft) !== this.baseline;
+    if (dirty && !(await confirm({ title: '放弃修改？', content: '离开后将保留上次保存的内容资料。', confirmText: '放弃修改' }))) return;
+    wx.navigateBack();
+  },
+
+  save() {
+    if (this.data.mediaJobs.length) { this.setData({ error: '请先重试或移除未完成的图片。' }); return; }
+    return this.persistProduct();
+  },
+
+  async chooseForCard() {
+    const { id, draft, draftPreview, archived, saving, uploading, blocked } = this.data;
+    if (archived || saving || uploading || blocked) return;
+    if (draftPreview && (!id || JSON.stringify(draft) !== this.baseline)) {
+      const accepted = await confirm({
+        title: '先保存内容？', content: '保存后可以在名片模板中选择这项内容。', confirmText: '保存',
+      });
+      if (accepted && this.active) return this.persistProduct(true);
+      return;
+    }
+    this.channel?.emit('catalogCardsRequested');
+    wx.navigateBack();
+  },
+
+  async persistProduct(openCards = false) {
+    if (this.data.mediaJobs.length) { this.setData({ error: '请先重试或移除未完成的图片。' }); return; }
+    const { draft, saving, uploading, id, blocked } = this.data;
+    if (saving || uploading || blocked) return;
+    const name = draft.name.trim();
+    if (!name) return this.setData({ error: '请输入内容名称。' });
+    if (!draft.mediaIds.length) return this.setData({ error: '请至少添加一张内容图片。' });
+    this.setData({ saving: true, error: '' });
+    try {
+      const result = await this.api(`/products${id ? `/${encodeURIComponent(id)}` : ''}`, {
+        method: id ? 'PUT' : 'POST', data: { ...draft, name },
+      });
+      if (!this.active) return;
+      this.baseline = JSON.stringify(this.data.draft);
+      this.setData({ id: result.id });
+      this.channel?.emit(openCards ? 'catalogCardsRequested' : 'catalogUpdated');
+      wx.navigateBack();
+    } catch (error) {
+      if (this.active && !this.accessError(error)) this.setData({ error: error.message });
+    } finally {
+      if (this.active) this.setData({ saving: false });
+    }
+  },
+
+  async toggleArchive() {
+    const { id, draft, blocked, saving, uploading, archived, draftPreview } = this.data;
+    if (!id || blocked || saving || uploading || draftPreview) return;
+    const accepted = await confirm({
+      title: archived ? '恢复内容？' : '归档内容？',
+      content: archived ? `恢复后可在新名片中选择「${draft.name}」。` : `归档后，新名片的可选内容中将隐藏「${draft.name}」。`,
+      confirmText: archived ? '恢复' : '归档', confirmColor: '#242424',
+    });
+    if (!accepted || !this.active || this.data.saving) return;
+    this.setData({ saving: true, error: '' });
+    try {
+      await this.api(`/products/${encodeURIComponent(id)}/status`, { method: 'PATCH', data: { archived: !archived } });
+      if (!this.active) return;
+      this.channel?.emit('catalogUpdated');
+      wx.navigateBack();
+    } catch (error) {
+      if (this.active && !this.accessError(error)) this.setData({ error: error.message });
+    } finally {
+      if (this.active) this.setData({ saving: false });
+    }
+  },
+});

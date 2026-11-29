@@ -1,0 +1,22 @@
+.template-footer { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 19rpx; border-top: 2rpx solid var(--line); padding: 21rpx 31rpx calc(24rpx + env(safe-area-inset-bottom)); background: #fff; }
+.fixed-error { padding: 0 33rpx; margin: 9rpx 0; flex: none; }
+.selection-check { flex: none; width: 44rpx; height: 44rpx; border: 2rpx solid #928e86; background: #fff; color: #242424; border-radius: 10rpx; display: flex; justify-content: center; align-items: center; font-size: 31rpx; font-weight: var(--weight-strong); }
+.selection-check.checked { border-color: #242424; background: #242424; color: #fff; }
+.selection-check.mixed { border-color: #242424; }
+.selection-check[disabled] { border-color: #d5d0c9; background: #fff; }
+.tile-check { position: absolute; top: 12rpx; right: 12rpx; border-color: #fff; box-shadow: 0 0 0 2rpx #1b171930; }
+.tile-check.checked { border-color: #fff; }
+.range-button { display: flex; align-items: center; justify-content: center; gap: 13rpx; white-space: nowrap; font: var(--type-compact); padding: 0 19rpx; border: 2rpx solid #433e39; background: #fff; border-radius: 12rpx; min-height: 62rpx; flex: none; }
+.limit-overlay { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(0, 0, 0, .4); }
+.limit-sheet { padding: 19rpx 35rpx calc(38rpx + env(safe-area-inset-bottom)); border-radius: 31rpx 31rpx 0 0; background: white; }
+.limit-grip { width: 58rpx; height: 6rpx; margin: 0 auto 20rpx; border-radius: 6rpx; background: #dedbd6; }
+.limit-heading { display: flex; align-items: center; justify-content: space-between; gap: 15rpx; }
+.limit-title { display: block; font: var(--type-section-title); }
+.limit-close { flex: none; width: 58rpx; height: 58rpx; font-size: 47rpx; line-height: 58rpx; text-align: center; color: #807b72; }
+.limit-note { display: block; margin: 12rpx 0 17rpx; }
+.limit-row { display: flex; justify-content: flex-start; gap: 15rpx; align-items: center; min-height: 85rpx; width: 100%; font: var(--type-control); }
+.limit-action { display: flex; align-items: center; gap: 12rpx; }
+.limit-radio { flex: none; width: 38rpx; height: 38rpx; border: 2rpx solid #b1aba4; border-radius: 50%; }
+.limit-radio.chosen { border: 11rpx solid #242424; background: #fff; }
+.limit-input { width: 135rpx; min-height: 73rpx; padding: 5rpx 10rpx; text-align: center; }
+.limit-confirm { min-height: 88rpx; }

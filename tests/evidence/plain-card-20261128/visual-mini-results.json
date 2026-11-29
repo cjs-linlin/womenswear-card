@@ -1,0 +1,2207 @@
+{
+  "timestamp": "2026-11-28T03:43:38.466Z",
+  "method": "Current official WCC virtual nodes + actual current WXSS mapped into new temporary-profile headless Chromium; synthetic state data; not native WeChat",
+  "scenes": [
+    {
+      "scene": "login",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-mini-login-390-web-map.png",
+      "text": "登录\n名片工具\n微信登录\n联系管理员",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [
+        {
+          "src": "/assets/login-mark.png",
+          "loaded": true,
+          "width": 68.625,
+          "height": 68.625
+        }
+      ],
+      "controls": [
+        {
+          "text": "微信登录",
+          "left": 35.875,
+          "right": 354.125,
+          "top": 310.265625,
+          "bottom": 359.140625,
+          "height": 48.875
+        },
+        {
+          "text": "联系管理员",
+          "left": 35.875,
+          "right": 354.125,
+          "top": 368.5,
+          "bottom": 414.25,
+          "height": 45.75
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 2
+          }
+        ]
+      }
+    },
+    {
+      "scene": "opening-code",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-mini-opening-code-390-web-map.png",
+      "text": "登录\n名片工具\n微信登录\n联系管理员\n账号尚未开通\n×\n开通码\n绑定并登录\n联系管理员",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [
+        {
+          "src": "/assets/login-mark.png",
+          "loaded": true,
+          "width": 68.625,
+          "height": 68.625
+        }
+      ],
+      "controls": [
+        {
+          "text": "微信登录",
+          "left": 35.875,
+          "right": 354.125,
+          "top": 310.265625,
+          "bottom": 359.140625,
+          "height": 48.875
+        },
+        {
+          "text": "联系管理员",
+          "left": 35.875,
+          "right": 354.125,
+          "top": 368.5,
+          "bottom": 414.25,
+          "height": 45.75
+        },
+        {
+          "text": "×",
+          "left": 337.5,
+          "right": 371.8125,
+          "top": 590.921875,
+          "bottom": 622.109375,
+          "height": 31.1875
+        },
+        {
+          "text": "绑定并登录",
+          "left": 18.1875,
+          "right": 371.8125,
+          "top": 716.109375,
+          "bottom": 764.984375,
+          "height": 48.875
+        },
+        {
+          "text": "联系管理员",
+          "left": 18.1875,
+          "right": 371.8125,
+          "top": 774.34375,
+          "bottom": 820.09375,
+          "height": 45.75
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 2
+          }
+        ]
+      }
+    },
+    {
+      "scene": "intro",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-mini-intro-390-web-map.png",
+      "text": "工作台\n示例账号\nEXAMPLE\n记录生活 · 分享作品\n编辑\n这里用于介绍自己和分享相关信息。所有内容均为独立视觉核验的合成示例。\n相关内容\n个人介绍\n个人介绍\n记录与分享日常的想法。\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [
+        {
+          "src": "/assets/template-edit.png",
+          "loaded": true,
+          "width": 11.4375,
+          "height": 11.4375
+        },
+        {
+          "src": "/assets/guest-copy.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/guest-image.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/phone-muted.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/card-muted.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        }
+      ],
+      "controls": [
+        {
+          "text": "编辑",
+          "left": 298.5,
+          "right": 373.375,
+          "top": 104.625,
+          "bottom": 143.09375,
+          "height": 38.46875
+        },
+        {
+          "text": "介绍",
+          "left": 0,
+          "right": 97.5,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "展示",
+          "left": 97.5,
+          "right": 195,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "联系",
+          "left": 195,
+          "right": 292.5,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "名片",
+          "left": 292.5,
+          "right": 390,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 3
+          }
+        ]
+      }
+    },
+    {
+      "scene": "intro-editor",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-mini-intro-editor-390-web-map.png",
+      "text": "编辑介绍页\n首页内容\n已展示 6 / 6\n名称\n编辑\n✓\n简介\n编辑\n✓\n相关内容\n编辑\n✓\n作品集\n编辑\n✓\n项目展示\n编辑\n✓\n补充资料\n编辑\n预览\n保存修改",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [],
+      "controls": [
+        {
+          "text": "",
+          "left": 5.1875,
+          "right": 42.625,
+          "top": 44,
+          "bottom": 87,
+          "height": 43
+        },
+        {
+          "text": "编辑",
+          "left": 308.421875,
+          "right": 360.9375,
+          "top": 155,
+          "bottom": 184.625,
+          "height": 29.625
+        },
+        {
+          "text": "编辑",
+          "left": 308.421875,
+          "right": 360.9375,
+          "top": 219.359375,
+          "bottom": 248.984375,
+          "height": 29.625
+        },
+        {
+          "text": "编辑",
+          "left": 308.421875,
+          "right": 360.9375,
+          "top": 283.71875,
+          "bottom": 313.34375,
+          "height": 29.625
+        },
+        {
+          "text": "编辑",
+          "left": 308.421875,
+          "right": 360.9375,
+          "top": 348.078125,
+          "bottom": 377.703125,
+          "height": 29.625
+        },
+        {
+          "text": "编辑",
+          "left": 308.421875,
+          "right": 360.9375,
+          "top": 412.4375,
+          "bottom": 442.0625,
+          "height": 29.625
+        },
+        {
+          "text": "编辑",
+          "left": 308.421875,
+          "right": 360.9375,
+          "top": 476.796875,
+          "bottom": 506.421875,
+          "height": 29.625
+        },
+        {
+          "text": "预览",
+          "left": 14.03125,
+          "right": 150.875,
+          "top": 787.859375,
+          "bottom": 832.046875,
+          "height": 44.1875
+        },
+        {
+          "text": "保存修改",
+          "left": 160.75,
+          "right": 375.96875,
+          "top": 787.859375,
+          "bottom": 832.046875,
+          "height": 44.1875
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 5
+          }
+        ]
+      }
+    },
+    {
+      "scene": "showcase-empty",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-mini-showcase-empty-390-web-map.png",
+      "text": "工作台\n展示\n归档\n新增\n全部分类\n日常记录\n全部标签\n精选\n暂无内容\n点击右上角＋新增内容\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [
+        {
+          "src": "/assets/media-image.png",
+          "loaded": true,
+          "width": 212.15625,
+          "height": 161.1875
+        },
+        {
+          "src": "/assets/guest-copy.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/guest-image.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/phone-muted.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/card-muted.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        }
+      ],
+      "controls": [
+        {
+          "text": "归档",
+          "left": 216.359375,
+          "right": 291.234375,
+          "top": 104.625,
+          "bottom": 145.171875,
+          "height": 40.546875
+        },
+        {
+          "text": "新增",
+          "left": 298.5,
+          "right": 373.375,
+          "top": 105.65625,
+          "bottom": 144.125,
+          "height": 38.46875
+        },
+        {
+          "text": "",
+          "left": 348.421875,
+          "right": 373.375,
+          "top": 224.09375,
+          "bottom": 249.046875,
+          "height": 24.953125
+        },
+        {
+          "text": "",
+          "left": 348.421875,
+          "right": 373.375,
+          "top": 272.9375,
+          "bottom": 297.890625,
+          "height": 24.953125
+        },
+        {
+          "text": "介绍",
+          "left": 0,
+          "right": 97.5,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "展示",
+          "left": 97.5,
+          "right": 195,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "联系",
+          "left": 195,
+          "right": 292.5,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "名片",
+          "left": 292.5,
+          "right": 390,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 3
+          }
+        ]
+      }
+    },
+    {
+      "scene": "showcase-items",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-mini-showcase-items-390-web-map.png",
+      "text": "工作台\n展示\n2 项\n归档\n新增\n全部分类\n日常记录\n全部标签\n精选\n示例内容\nEX-001 · 精选\n编辑\n用于检查名称换行与省略的较长示例内容名称\nEX-002 · 日常记录\n编辑\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [
+        {
+          "text": "用于检查名称换行与省略的较长示例内容名称",
+          "class": "product-title",
+          "scrollWidth": 291,
+          "clientWidth": 173,
+          "overflow": "hidden",
+          "textOverflow": "ellipsis"
+        }
+      ],
+      "icons": [
+        {
+          "src": "/assets/media-image.png",
+          "loaded": true,
+          "width": 173.171875,
+          "height": 230.875
+        },
+        {
+          "src": "/assets/media-image.png",
+          "loaded": true,
+          "width": 173.1875,
+          "height": 230.875
+        },
+        {
+          "src": "/assets/guest-copy.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/guest-image.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/phone-muted.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/card-muted.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        }
+      ],
+      "controls": [
+        {
+          "text": "归档",
+          "left": 216.359375,
+          "right": 291.234375,
+          "top": 104.625,
+          "bottom": 145.171875,
+          "height": 40.546875
+        },
+        {
+          "text": "新增",
+          "left": 298.5,
+          "right": 373.375,
+          "top": 105.65625,
+          "bottom": 144.125,
+          "height": 38.46875
+        },
+        {
+          "text": "",
+          "left": 348.421875,
+          "right": 373.375,
+          "top": 224.09375,
+          "bottom": 249.046875,
+          "height": 24.953125
+        },
+        {
+          "text": "",
+          "left": 348.421875,
+          "right": 373.375,
+          "top": 272.9375,
+          "bottom": 297.890625,
+          "height": 24.953125
+        },
+        {
+          "text": "编辑",
+          "left": 151.328125,
+          "right": 189.796875,
+          "top": 580.609375,
+          "bottom": 605.5625,
+          "height": 24.953125
+        },
+        {
+          "text": "编辑",
+          "left": 334.90625,
+          "right": 373.375,
+          "top": 580.609375,
+          "bottom": 605.5625,
+          "height": 24.953125
+        },
+        {
+          "text": "介绍",
+          "left": 0,
+          "right": 97.5,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "展示",
+          "left": 97.5,
+          "right": 195,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "联系",
+          "left": 195,
+          "right": 292.5,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "名片",
+          "left": 292.5,
+          "right": 390,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 3
+          }
+        ]
+      }
+    },
+    {
+      "scene": "contact",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-mini-contact-390-web-map.png",
+      "text": "工作台\n联系方式\n编辑\n示例账号\nEXAMPLE\n联系人\n示例联系人\n联系电话\n13800000000\n示例地址，仅用于视觉核验\n拨打电话\n复制号码\n联系前问卷\n预览\n编辑问卷\n通知设置\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [
+        {
+          "src": "/assets/template-edit.png",
+          "loaded": true,
+          "width": 11.4375,
+          "height": 11.4375
+        },
+        {
+          "src": "/assets/phone-dark.png",
+          "loaded": true,
+          "width": 14.546875,
+          "height": 14.546875
+        },
+        {
+          "src": "/assets/template-eye.png",
+          "loaded": true,
+          "width": 17.15625,
+          "height": 17.15625
+        },
+        {
+          "src": "/assets/guest-copy.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/guest-image.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/phone-dark.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/card-muted.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        }
+      ],
+      "controls": [
+        {
+          "text": "编辑",
+          "left": 298.5,
+          "right": 373.375,
+          "top": 104.625,
+          "bottom": 143.09375,
+          "height": 38.46875
+        },
+        {
+          "text": "拨打电话",
+          "left": 33.21875,
+          "right": 191.625,
+          "top": 422.703125,
+          "bottom": 463.78125,
+          "height": 41.078125
+        },
+        {
+          "text": "复制号码",
+          "left": 198.375,
+          "right": 356.78125,
+          "top": 422.703125,
+          "bottom": 463.78125,
+          "height": 41.078125
+        },
+        {
+          "text": "预览",
+          "left": 31.65625,
+          "right": 136.390625,
+          "top": 544.265625,
+          "bottom": 620.171875,
+          "height": 75.90625
+        },
+        {
+          "text": "编辑问卷",
+          "left": 142.625,
+          "right": 247.359375,
+          "top": 544.265625,
+          "bottom": 620.171875,
+          "height": 75.90625
+        },
+        {
+          "text": "通知设置",
+          "left": 253.59375,
+          "right": 358.34375,
+          "top": 544.265625,
+          "bottom": 620.171875,
+          "height": 75.90625
+        },
+        {
+          "text": "介绍",
+          "left": 0,
+          "right": 97.5,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "展示",
+          "left": 97.5,
+          "right": 195,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "联系",
+          "left": 195,
+          "right": 292.5,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "名片",
+          "left": 292.5,
+          "right": 390,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 3
+          }
+        ]
+      }
+    },
+    {
+      "scene": "cards-empty",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-mini-cards-empty-390-web-map.png",
+      "text": "工作台\n名片模板\n新建\n还没有名片模板\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [
+        {
+          "src": "/assets/template-empty.png",
+          "loaded": true,
+          "width": 136.75,
+          "height": 136.75
+        },
+        {
+          "src": "/assets/guest-copy.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/guest-image.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/phone-muted.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/card-dark.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        }
+      ],
+      "controls": [
+        {
+          "text": "新建",
+          "left": 298.5,
+          "right": 373.375,
+          "top": 104.625,
+          "bottom": 143.09375,
+          "height": 38.46875
+        },
+        {
+          "text": "介绍",
+          "left": 0,
+          "right": 97.5,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "展示",
+          "left": 97.5,
+          "right": 195,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "联系",
+          "left": 195,
+          "right": 292.5,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "名片",
+          "left": 292.5,
+          "right": 390,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 3
+          }
+        ]
+      }
+    },
+    {
+      "scene": "cards-items",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-mini-cards-items-390-web-map.png",
+      "text": "工作台\n名片模板\n新建\n示例账号\n默认名片\n转发\n同步到当前名片\n同步到已发名片\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [
+        {
+          "src": "/assets/template-eye.png",
+          "loaded": true,
+          "width": 16.109375,
+          "height": 16.109375
+        },
+        {
+          "src": "/assets/template-edit.png",
+          "loaded": true,
+          "width": 16.109375,
+          "height": 16.109375
+        },
+        {
+          "src": "/assets/template-share.png",
+          "loaded": true,
+          "width": 16.109375,
+          "height": 16.109375
+        },
+        {
+          "src": "/assets/guest-copy.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/guest-image.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/phone-muted.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        },
+        {
+          "src": "/assets/card-dark.png",
+          "loaded": true,
+          "width": 21.828125,
+          "height": 21.828125
+        }
+      ],
+      "controls": [
+        {
+          "text": "新建",
+          "left": 298.5,
+          "right": 373.375,
+          "top": 104.625,
+          "bottom": 143.09375,
+          "height": 38.46875
+        },
+        {
+          "text": "",
+          "left": 297.53125,
+          "right": 328.71875,
+          "top": 194.515625,
+          "bottom": 225.703125,
+          "height": 31.1875
+        },
+        {
+          "text": "",
+          "left": 330.796875,
+          "right": 361.984375,
+          "top": 194.515625,
+          "bottom": 225.703125,
+          "height": 31.1875
+        },
+        {
+          "text": "转发",
+          "left": 28.015625,
+          "right": 135.875,
+          "top": 264.1875,
+          "bottom": 307.859375,
+          "height": 43.671875
+        },
+        {
+          "text": "同步到当前名片",
+          "left": 141.0625,
+          "right": 248.921875,
+          "top": 264.1875,
+          "bottom": 307.859375,
+          "height": 43.671875
+        },
+        {
+          "text": "同步到已发名片",
+          "left": 254.109375,
+          "right": 361.984375,
+          "top": 264.1875,
+          "bottom": 307.859375,
+          "height": 43.671875
+        },
+        {
+          "text": "介绍",
+          "left": 0,
+          "right": 97.5,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "展示",
+          "left": 97.5,
+          "right": 195,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "联系",
+          "left": 195,
+          "right": 292.5,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        },
+        {
+          "text": "名片",
+          "left": 292.5,
+          "right": 390,
+          "top": 787.8125,
+          "bottom": 834.640625,
+          "height": 46.828125
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 3
+          }
+        ]
+      }
+    },
+    {
+      "scene": "notification-unbound",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-mini-notification-unbound-390-web-map.png",
+      "text": "留言通知\n接收群\n未绑定\n绑定接收群\n通知示例\n展开",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [],
+      "controls": [
+        {
+          "text": "",
+          "left": 5.1875,
+          "right": 42.625,
+          "top": 44,
+          "bottom": 87,
+          "height": 43
+        },
+        {
+          "text": "绑定接收群",
+          "left": 37.421875,
+          "right": 352.578125,
+          "top": 169.921875,
+          "bottom": 213.921875,
+          "height": 44
+        },
+        {
+          "text": "通知示例\n展开",
+          "left": 19.75,
+          "right": 370.25,
+          "top": 260.671875,
+          "bottom": 320.671875,
+          "height": 60
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      }
+    },
+    {
+      "scene": "notification-active",
+      "width": 390,
+      "height": 844,
+      "screenshot": "visual-mini-notification-active-390-web-map.png",
+      "text": "留言通知\n接收群\n已开启\n示例留言接收群\n更换\n刷新\n暂停通知\n发送测试\n6\n已送达\n0\n待发送\n0\n失败或待核对\n通知示例\n收起\n名片工具 · 新留言\n来访目的：了解资料\n留言内容：想进一步了解展示的内容。\n补充信息：希望进一步交流。\n访客联系方式：未填写\n来源：默认名片",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [],
+      "controls": [
+        {
+          "text": "",
+          "left": 5.1875,
+          "right": 42.625,
+          "top": 44,
+          "bottom": 87,
+          "height": 43
+        },
+        {
+          "text": "更换",
+          "left": 308.578125,
+          "right": 352.578125,
+          "top": 160.234375,
+          "bottom": 204.234375,
+          "height": 44
+        },
+        {
+          "text": "刷新",
+          "left": 326.25,
+          "right": 370.25,
+          "top": 244.78125,
+          "bottom": 288.78125,
+          "height": 44
+        },
+        {
+          "text": "暂停通知",
+          "left": 19.75,
+          "right": 370.25,
+          "top": 288.78125,
+          "bottom": 332.78125,
+          "height": 44
+        },
+        {
+          "text": "发送测试",
+          "left": 167.953125,
+          "right": 222.046875,
+          "top": 336.9375,
+          "bottom": 380.9375,
+          "height": 44
+        },
+        {
+          "text": "通知示例\n收起",
+          "left": 19.75,
+          "right": 370.25,
+          "top": 475.671875,
+          "bottom": 535.671875,
+          "height": 60
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      }
+    },
+    {
+      "scene": "login",
+      "width": 430,
+      "height": 844,
+      "screenshot": "visual-mini-login-430-web-map.png",
+      "text": "登录\n名片工具\n微信登录\n联系管理员",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [
+        {
+          "src": "/assets/login-mark.png",
+          "loaded": true,
+          "width": 75.671875,
+          "height": 75.671875
+        }
+      ],
+      "controls": [
+        {
+          "text": "微信登录",
+          "left": 39.546875,
+          "right": 390.453125,
+          "top": 333.0625,
+          "bottom": 386.953125,
+          "height": 53.890625
+        },
+        {
+          "text": "联系管理员",
+          "left": 39.546875,
+          "right": 390.453125,
+          "top": 397.265625,
+          "bottom": 447.71875,
+          "height": 50.453125
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 2
+          }
+        ]
+      }
+    },
+    {
+      "scene": "opening-code",
+      "width": 430,
+      "height": 844,
+      "screenshot": "visual-mini-opening-code-430-web-map.png",
+      "text": "登录\n名片工具\n微信登录\n联系管理员\n账号尚未开通\n×\n开通码\n绑定并登录\n联系管理员",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [
+        {
+          "src": "/assets/login-mark.png",
+          "loaded": true,
+          "width": 75.671875,
+          "height": 75.671875
+        }
+      ],
+      "controls": [
+        {
+          "text": "微信登录",
+          "left": 39.546875,
+          "right": 390.453125,
+          "top": 333.0625,
+          "bottom": 386.953125,
+          "height": 53.890625
+        },
+        {
+          "text": "联系管理员",
+          "left": 39.546875,
+          "right": 390.453125,
+          "top": 397.265625,
+          "bottom": 447.71875,
+          "height": 50.453125
+        },
+        {
+          "text": "×",
+          "left": 372.109375,
+          "right": 409.9375,
+          "top": 564.96875,
+          "bottom": 599.359375,
+          "height": 34.390625
+        },
+        {
+          "text": "绑定并登录",
+          "left": 20.0625,
+          "right": 409.9375,
+          "top": 702.984375,
+          "bottom": 756.875,
+          "height": 53.890625
+        },
+        {
+          "text": "联系管理员",
+          "left": 20.0625,
+          "right": 409.9375,
+          "top": 767.1875,
+          "bottom": 817.640625,
+          "height": 50.453125
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 2
+          }
+        ]
+      }
+    },
+    {
+      "scene": "intro",
+      "width": 430,
+      "height": 844,
+      "screenshot": "visual-mini-intro-430-web-map.png",
+      "text": "工作台\n示例账号\nEXAMPLE\n记录生活 · 分享作品\n编辑\n这里用于介绍自己和分享相关信息。所有内容均为独立视觉核验的合成示例。\n相关内容\n个人介绍\n个人介绍\n记录与分享日常的想法。\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [
+        {
+          "src": "/assets/template-edit.png",
+          "loaded": true,
+          "width": 12.609375,
+          "height": 12.609375
+        },
+        {
+          "src": "/assets/guest-copy.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/guest-image.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/phone-muted.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/card-muted.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        }
+      ],
+      "controls": [
+        {
+          "text": "编辑",
+          "left": 329.109375,
+          "right": 411.65625,
+          "top": 106.34375,
+          "bottom": 148.765625,
+          "height": 42.421875
+        },
+        {
+          "text": "介绍",
+          "left": 0,
+          "right": 107.5,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "展示",
+          "left": 107.5,
+          "right": 215,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "联系",
+          "left": 215,
+          "right": 322.5,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "名片",
+          "left": 322.5,
+          "right": 430,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 3
+          }
+        ]
+      }
+    },
+    {
+      "scene": "intro-editor",
+      "width": 430,
+      "height": 844,
+      "screenshot": "visual-mini-intro-editor-430-web-map.png",
+      "text": "编辑介绍页\n首页内容\n已展示 6 / 6\n名称\n编辑\n✓\n简介\n编辑\n✓\n相关内容\n编辑\n✓\n作品集\n编辑\n✓\n项目展示\n编辑\n✓\n补充资料\n编辑\n预览\n保存修改",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [],
+      "controls": [
+        {
+          "text": "",
+          "left": 5.71875,
+          "right": 46.984375,
+          "top": 44,
+          "bottom": 87,
+          "height": 43
+        },
+        {
+          "text": "编辑",
+          "left": 340.15625,
+          "right": 398.0625,
+          "top": 161.78125,
+          "bottom": 194.453125,
+          "height": 32.671875
+        },
+        {
+          "text": "编辑",
+          "left": 340.15625,
+          "right": 398.0625,
+          "top": 232.53125,
+          "bottom": 265.203125,
+          "height": 32.671875
+        },
+        {
+          "text": "编辑",
+          "left": 340.15625,
+          "right": 398.0625,
+          "top": 303.28125,
+          "bottom": 335.953125,
+          "height": 32.671875
+        },
+        {
+          "text": "编辑",
+          "left": 340.15625,
+          "right": 398.0625,
+          "top": 374.03125,
+          "bottom": 406.703125,
+          "height": 32.671875
+        },
+        {
+          "text": "编辑",
+          "left": 340.15625,
+          "right": 398.0625,
+          "top": 444.78125,
+          "bottom": 477.453125,
+          "height": 32.671875
+        },
+        {
+          "text": "编辑",
+          "left": 340.15625,
+          "right": 398.0625,
+          "top": 515.53125,
+          "bottom": 548.203125,
+          "height": 32.671875
+        },
+        {
+          "text": "预览",
+          "left": 15.46875,
+          "right": 166.296875,
+          "top": 782.109375,
+          "bottom": 830.828125,
+          "height": 48.71875
+        },
+        {
+          "text": "保存修改",
+          "left": 177.1875,
+          "right": 414.53125,
+          "top": 782.109375,
+          "bottom": 830.828125,
+          "height": 48.71875
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 5
+          }
+        ]
+      }
+    },
+    {
+      "scene": "showcase-empty",
+      "width": 430,
+      "height": 844,
+      "screenshot": "visual-mini-showcase-empty-430-web-map.png",
+      "text": "工作台\n展示\n归档\n新增\n全部分类\n日常记录\n全部标签\n精选\n暂无内容\n点击右上角＋新增内容\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [
+        {
+          "src": "/assets/media-image.png",
+          "loaded": true,
+          "width": 233.90625,
+          "height": 177.71875
+        },
+        {
+          "src": "/assets/guest-copy.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/guest-image.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/phone-muted.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/card-muted.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        }
+      ],
+      "controls": [
+        {
+          "text": "归档",
+          "left": 238.546875,
+          "right": 321.09375,
+          "top": 106.34375,
+          "bottom": 151.0625,
+          "height": 44.71875
+        },
+        {
+          "text": "新增",
+          "left": 329.109375,
+          "right": 411.65625,
+          "top": 107.484375,
+          "bottom": 149.90625,
+          "height": 42.421875
+        },
+        {
+          "text": "",
+          "left": 384.140625,
+          "right": 411.65625,
+          "top": 237.875,
+          "bottom": 265.390625,
+          "height": 27.515625
+        },
+        {
+          "text": "",
+          "left": 384.140625,
+          "right": 411.65625,
+          "top": 291.734375,
+          "bottom": 319.25,
+          "height": 27.515625
+        },
+        {
+          "text": "介绍",
+          "left": 0,
+          "right": 107.5,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "展示",
+          "left": 107.5,
+          "right": 215,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "联系",
+          "left": 215,
+          "right": 322.5,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "名片",
+          "left": 322.5,
+          "right": 430,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 3
+          }
+        ]
+      }
+    },
+    {
+      "scene": "showcase-items",
+      "width": 430,
+      "height": 844,
+      "screenshot": "visual-mini-showcase-items-430-web-map.png",
+      "text": "工作台\n展示\n2 项\n归档\n新增\n全部分类\n日常记录\n全部标签\n精选\n示例内容\nEX-001 · 精选\n编辑\n用于检查名称换行与省略的较长示例内容名称\nEX-002 · 日常记录\n编辑\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [
+        {
+          "text": "用于检查名称换行与省略的较长示例内容名称",
+          "class": "product-title",
+          "scrollWidth": 321,
+          "clientWidth": 191,
+          "overflow": "hidden",
+          "textOverflow": "ellipsis"
+        }
+      ],
+      "icons": [
+        {
+          "src": "/assets/media-image.png",
+          "loaded": true,
+          "width": 190.921875,
+          "height": 254.546875
+        },
+        {
+          "src": "/assets/media-image.png",
+          "loaded": true,
+          "width": 190.9375,
+          "height": 254.546875
+        },
+        {
+          "src": "/assets/guest-copy.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/guest-image.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/phone-muted.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/card-muted.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        }
+      ],
+      "controls": [
+        {
+          "text": "归档",
+          "left": 238.546875,
+          "right": 321.09375,
+          "top": 106.34375,
+          "bottom": 151.0625,
+          "height": 44.71875
+        },
+        {
+          "text": "新增",
+          "left": 329.109375,
+          "right": 411.65625,
+          "top": 107.484375,
+          "bottom": 149.90625,
+          "height": 42.421875
+        },
+        {
+          "text": "",
+          "left": 384.140625,
+          "right": 411.65625,
+          "top": 237.875,
+          "bottom": 265.390625,
+          "height": 27.515625
+        },
+        {
+          "text": "",
+          "left": 384.140625,
+          "right": 411.65625,
+          "top": 291.734375,
+          "bottom": 319.25,
+          "height": 27.515625
+        },
+        {
+          "text": "编辑",
+          "left": 166.84375,
+          "right": 209.265625,
+          "top": 630.953125,
+          "bottom": 658.46875,
+          "height": 27.515625
+        },
+        {
+          "text": "编辑",
+          "left": 369.234375,
+          "right": 411.65625,
+          "top": 630.953125,
+          "bottom": 658.46875,
+          "height": 27.515625
+        },
+        {
+          "text": "介绍",
+          "left": 0,
+          "right": 107.5,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "展示",
+          "left": 107.5,
+          "right": 215,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "联系",
+          "left": 215,
+          "right": 322.5,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "名片",
+          "left": 322.5,
+          "right": 430,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 3
+          }
+        ]
+      }
+    },
+    {
+      "scene": "contact",
+      "width": 430,
+      "height": 844,
+      "screenshot": "visual-mini-contact-430-web-map.png",
+      "text": "工作台\n联系方式\n编辑\n示例账号\nEXAMPLE\n联系人\n示例联系人\n联系电话\n13800000000\n示例地址，仅用于视觉核验\n拨打电话\n复制号码\n联系前问卷\n预览\n编辑问卷\n通知设置\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [
+        {
+          "src": "/assets/template-edit.png",
+          "loaded": true,
+          "width": 12.609375,
+          "height": 12.609375
+        },
+        {
+          "src": "/assets/phone-dark.png",
+          "loaded": true,
+          "width": 16.046875,
+          "height": 16.046875
+        },
+        {
+          "src": "/assets/template-eye.png",
+          "loaded": true,
+          "width": 18.90625,
+          "height": 18.90625
+        },
+        {
+          "src": "/assets/guest-copy.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/guest-image.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/phone-dark.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/card-muted.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        }
+      ],
+      "controls": [
+        {
+          "text": "编辑",
+          "left": 329.109375,
+          "right": 411.65625,
+          "top": 106.34375,
+          "bottom": 148.765625,
+          "height": 42.421875
+        },
+        {
+          "text": "拨打电话",
+          "left": 36.53125,
+          "right": 211.265625,
+          "top": 456.84375,
+          "bottom": 502.125,
+          "height": 45.28125
+        },
+        {
+          "text": "复制号码",
+          "left": 218.71875,
+          "right": 393.46875,
+          "top": 456.84375,
+          "bottom": 502.125,
+          "height": 45.28125
+        },
+        {
+          "text": "预览",
+          "left": 34.8125,
+          "right": 150.34375,
+          "top": 590.671875,
+          "bottom": 674.375,
+          "height": 83.703125
+        },
+        {
+          "text": "编辑问卷",
+          "left": 157.21875,
+          "right": 272.765625,
+          "top": 590.671875,
+          "bottom": 674.375,
+          "height": 83.703125
+        },
+        {
+          "text": "通知设置",
+          "left": 279.640625,
+          "right": 395.171875,
+          "top": 590.671875,
+          "bottom": 674.375,
+          "height": 83.703125
+        },
+        {
+          "text": "介绍",
+          "left": 0,
+          "right": 107.5,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "展示",
+          "left": 107.5,
+          "right": 215,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "联系",
+          "left": 215,
+          "right": 322.5,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "名片",
+          "left": 322.5,
+          "right": 430,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 3
+          }
+        ]
+      }
+    },
+    {
+      "scene": "cards-empty",
+      "width": 430,
+      "height": 844,
+      "screenshot": "visual-mini-cards-empty-430-web-map.png",
+      "text": "工作台\n名片模板\n新建\n还没有名片模板\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [
+        {
+          "src": "/assets/template-empty.png",
+          "loaded": true,
+          "width": 150.78125,
+          "height": 150.78125
+        },
+        {
+          "src": "/assets/guest-copy.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/guest-image.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/phone-muted.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/card-dark.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        }
+      ],
+      "controls": [
+        {
+          "text": "新建",
+          "left": 329.109375,
+          "right": 411.65625,
+          "top": 106.34375,
+          "bottom": 148.765625,
+          "height": 42.421875
+        },
+        {
+          "text": "介绍",
+          "left": 0,
+          "right": 107.5,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "展示",
+          "left": 107.5,
+          "right": 215,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "联系",
+          "left": 215,
+          "right": 322.5,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "名片",
+          "left": 322.5,
+          "right": 430,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 3
+          }
+        ]
+      }
+    },
+    {
+      "scene": "cards-items",
+      "width": 430,
+      "height": 844,
+      "screenshot": "visual-mini-cards-items-430-web-map.png",
+      "text": "工作台\n名片模板\n新建\n示例账号\n默认名片\n转发\n同步到当前名片\n同步到已发名片\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [
+        {
+          "src": "/assets/template-eye.png",
+          "loaded": true,
+          "width": 17.765625,
+          "height": 17.765625
+        },
+        {
+          "src": "/assets/template-edit.png",
+          "loaded": true,
+          "width": 17.765625,
+          "height": 17.765625
+        },
+        {
+          "src": "/assets/template-share.png",
+          "loaded": true,
+          "width": 17.765625,
+          "height": 17.765625
+        },
+        {
+          "src": "/assets/guest-copy.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/guest-image.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/phone-muted.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        },
+        {
+          "src": "/assets/card-dark.png",
+          "loaded": true,
+          "width": 24.078125,
+          "height": 24.078125
+        }
+      ],
+      "controls": [
+        {
+          "text": "新建",
+          "left": 329.109375,
+          "right": 411.65625,
+          "top": 106.34375,
+          "bottom": 148.765625,
+          "height": 42.421875
+        },
+        {
+          "text": "",
+          "left": 328.140625,
+          "right": 362.53125,
+          "top": 205.34375,
+          "bottom": 239.734375,
+          "height": 34.390625
+        },
+        {
+          "text": "",
+          "left": 364.8125,
+          "right": 399.203125,
+          "top": 205.34375,
+          "bottom": 239.734375,
+          "height": 34.390625
+        },
+        {
+          "text": "转发",
+          "left": 30.796875,
+          "right": 149.78125,
+          "top": 282.15625,
+          "bottom": 330.3125,
+          "height": 48.15625
+        },
+        {
+          "text": "同步到当前名片",
+          "left": 155.5,
+          "right": 274.484375,
+          "top": 282.15625,
+          "bottom": 330.3125,
+          "height": 48.15625
+        },
+        {
+          "text": "同步到已发名片",
+          "left": 280.203125,
+          "right": 399.203125,
+          "top": 282.15625,
+          "bottom": 330.3125,
+          "height": 48.15625
+        },
+        {
+          "text": "介绍",
+          "left": 0,
+          "right": 107.5,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "展示",
+          "left": 107.5,
+          "right": 215,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "联系",
+          "left": 215,
+          "right": 322.5,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        },
+        {
+          "text": "名片",
+          "left": 322.5,
+          "right": 430,
+          "top": 781.9375,
+          "bottom": 833.6875,
+          "height": 51.75
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 3
+          }
+        ]
+      }
+    },
+    {
+      "scene": "notification-unbound",
+      "width": 430,
+      "height": 844,
+      "screenshot": "visual-mini-notification-unbound-430-web-map.png",
+      "text": "留言通知\n接收群\n未绑定\n绑定接收群\n通知示例\n展开",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [],
+      "controls": [
+        {
+          "text": "",
+          "left": 5.71875,
+          "right": 46.984375,
+          "top": 44,
+          "bottom": 87,
+          "height": 43
+        },
+        {
+          "text": "绑定接收群",
+          "left": 41.265625,
+          "right": 388.734375,
+          "top": 176.515625,
+          "bottom": 220.515625,
+          "height": 44
+        },
+        {
+          "text": "通知示例\n展开",
+          "left": 21.78125,
+          "right": 408.21875,
+          "top": 271.953125,
+          "bottom": 331.953125,
+          "height": 60
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      }
+    },
+    {
+      "scene": "notification-active",
+      "width": 430,
+      "height": 844,
+      "screenshot": "visual-mini-notification-active-430-web-map.png",
+      "text": "留言通知\n接收群\n已开启\n示例留言接收群\n更换\n刷新\n暂停通知\n发送测试\n6\n已送达\n0\n待发送\n0\n失败或待核对\n通知示例\n收起\n名片工具 · 新留言\n来访目的：了解资料\n留言内容：想进一步了解展示的内容。\n补充信息：希望进一步交流。\n访客联系方式：未填写\n来源：默认名片",
+      "overflow": false,
+      "fonts": [
+        "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+      ],
+      "clippedText": [],
+      "icons": [],
+      "controls": [
+        {
+          "text": "",
+          "left": 5.71875,
+          "right": 46.984375,
+          "top": 44,
+          "bottom": 87,
+          "height": 43
+        },
+        {
+          "text": "更换",
+          "left": 344.734375,
+          "right": 388.734375,
+          "top": 167.6875,
+          "bottom": 211.6875,
+          "height": 44
+        },
+        {
+          "text": "刷新",
+          "left": 364.21875,
+          "right": 408.21875,
+          "top": 256.390625,
+          "bottom": 300.390625,
+          "height": 44
+        },
+        {
+          "text": "暂停通知",
+          "left": 21.78125,
+          "right": 408.21875,
+          "top": 300.390625,
+          "bottom": 344.390625,
+          "height": 44
+        },
+        {
+          "text": "发送测试",
+          "left": 185.1875,
+          "right": 244.796875,
+          "top": 348.96875,
+          "bottom": 392.96875,
+          "height": 44
+        },
+        {
+          "text": "通知示例\n收起",
+          "left": 21.78125,
+          "right": 408.21875,
+          "top": 497.21875,
+          "bottom": 557.21875,
+          "height": 60
+        }
+      ],
+      "platformTopbarFonts": {
+        "fonts": [
+          {
+            "familyName": "Microsoft YaHei UI",
+            "postScriptName": "MicrosoftYaHeiUI-Bold",
+            "isCustomFont": false,
+            "glyphCount": 4
+          }
+        ]
+      }
+    }
+  ],
+  "runtimeExceptions": [],
+  "cleanup": {
+    "browser": true,
+    "server": true
+  }
+}

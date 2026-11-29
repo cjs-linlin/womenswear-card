@@ -1,0 +1,29 @@
+{
+  "date": "2026-11-28",
+  "readOnlyVerification": true,
+  "privateBackupCreated": true,
+  "userTablesChecked": 28,
+  "userRowsChecked": 51,
+  "changedTables": [],
+  "schemaUnchanged": true,
+  "privateCredentialsUnchanged": true,
+  "counts": {
+    "accounts": 1,
+    "media": 19,
+    "content": 2,
+    "templates": 2,
+    "sharedCards": 2,
+    "realIdentities": 1
+  },
+  "http": {
+    "admin": 200,
+    "anonymousSession": 401,
+    "developmentRoute": 404,
+    "adminPage": 200
+  },
+  "accountListCount": 1,
+  "adminUsesGenericName": true,
+  "realMessagesSentByThisTask": 0,
+  "automaticNotificationCount": 0,
+  "passed": true
+}

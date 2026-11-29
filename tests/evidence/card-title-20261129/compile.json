@@ -1,0 +1,47 @@
+[
+  {
+    "exe": "wcc.exe",
+    "inputs": [
+      "components/media-uploads/index.wxml",
+      "components/merchant-cards/index.wxml",
+      "components/merchant-catalog/index.wxml",
+      "components/merchant-contact/index.wxml",
+      "components/merchant-notification/index.wxml",
+      "lib/question-menu.wxml",
+      "pages/card/index.wxml",
+      "pages/catalog/product.wxml",
+      "pages/enterprise/company-view.wxml",
+      "pages/index/index.wxml",
+      "pages/media/crop.wxml",
+      "pages/templates/editor.wxml",
+      "pages/templates/limit.wxml",
+      "pages/templates/picker.wxml"
+    ],
+    "exitCode": 0,
+    "stderr": "",
+    "sha256": "80592d6e35f56e954046e9a79ff5ea8fe60937f8e3c0c857af6a80a677fc9971"
+  },
+  {
+    "exe": "wcsc.exe",
+    "inputs": [
+      "app.wxss",
+      "components/media-uploads/index.wxss",
+      "components/merchant-cards/index.wxss",
+      "components/merchant-catalog/index.wxss",
+      "components/merchant-contact/index.wxss",
+      "components/merchant-notification/index.wxss",
+      "lib/question-menu.wxss",
+      "pages/card/index.wxss",
+      "pages/catalog/product.wxss",
+      "pages/enterprise/company-view.wxss",
+      "pages/index/index.wxss",
+      "pages/media/crop.wxss",
+      "pages/templates/editor.wxss",
+      "pages/templates/picker.wxss",
+      "pages/templates/shared.wxss"
+    ],
+    "exitCode": 0,
+    "stderr": "",
+    "sha256": "54cc38def6921d9af5dd8bf58815dbeeaaba148f1416b888c052fd18fe1b9377"
+  }
+]

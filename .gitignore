@@ -1,0 +1,55 @@
+# 依赖与工具缓存
+node_modules/
+.pnpm-store/
+.npm/
+.yarn/cache/
+.cache/
+.vite/
+.turbo/
+.next/
+.nuxt/
+__pycache__/
+.venv/
+
+# 构建、测试及运行产物
+dist/
+build/
+coverage/
+miniprogram_npm/
+.output/
+*.log
+logs/
+test-results/
+playwright-report/
+.tmp/
+tests/evidence/local-history/
+tmp/
+local-data/
+wecom-encryption-key
+uploads-local/
+*.sqlite
+*.sqlite3
+*.db
+
+# 本地环境变量与机密（示例配置可以提交）
+.env
+.env.*
+!.env.example
+!.env.*.example
+secrets/
+credentials/
+*.pem
+*.key
+*.pfx
+*.p12
+project.private.config.json
+
+# 个人编辑器与系统产物
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# 正式设计原型、需求文档及可公开示例素材不应被忽略。

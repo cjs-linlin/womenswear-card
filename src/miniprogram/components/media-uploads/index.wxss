@@ -1,0 +1,13 @@
+.upload-jobs { margin: 20rpx 0; }
+.upload-job { display: flex; gap: 20rpx; padding: 18rpx 0; border-bottom: 1rpx solid #e6e0d8; }
+.upload-preview { flex: none; width: 116rpx; height: 116rpx; border-radius: 10rpx; background: #f1ede7; }
+.upload-video { display: flex; align-items: center; justify-content: center; color: #5b5146; }
+.upload-info { flex: 1; min-width: 0; }
+.upload-label { display: block; font: var(--type-control); color: #37312b; overflow-wrap: anywhere; }
+.upload-error { color: #8c4036; }
+.upload-track { height: 6rpx; margin-top: 14rpx; background: #eae4dc; border-radius: 4rpx; overflow: hidden; }
+.upload-fill { height: 100%; background: #524638; }
+.upload-note { display: block; margin-top: 12rpx; font: var(--type-caption); color: #777067; }
+.upload-actions { display: flex; gap: 18rpx; margin-top: 8rpx; }
+.upload-action { min-width: 80rpx; min-height: 72rpx; width: auto; padding: 12rpx 8rpx; margin: 0; background: transparent; color: #4e4439; font: var(--type-control); }
+.upload-action::after { border: 0; }

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN" data-local-admin="false">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>名片工具 · 后台</title>
+  <link rel="stylesheet" href="/admin/styles.css">
+  <script type="module" src="/admin/app.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <header class="admin-header topbar">
+    <div class="admin-logo brand">名片工具 <small>管理后台</small></div>
+    <nav id="admin-nav" class="topnav" aria-label="后台导航" hidden>
+      <button type="button" class="nav-item" id="toggle-merchants" data-workspace="merchants" aria-controls="merchants" aria-current="page">账号管理</button>
+      <button type="button" class="nav-item" id="toggle-operations" data-workspace="operations" aria-controls="operations">运行状态</button>
+    </nav>
+    <div class="header-actions account">
+      <span id="admin-account-name" class="account-name" hidden></span>
+      <button type="button" class="button subtle" id="logout" hidden>退出</button>
+    </div>
+  </header>
+
+  <main id="login-view" class="login-view" hidden>
+    <section class="admin-box" aria-labelledby="login-title">
+      <h1 id="login-title">管理员登录</h1>
+      <form id="login-form" class="form-stack">
+        <div id="login-fields" class="form-stack" hidden>
+          <label for="admin-account">管理员账号</label>
+          <input id="admin-account" name="username" type="text" required maxlength="100" autocomplete="username" spellcheck="false">
+          <label for="admin-password">密码</label>
+          <input id="admin-password" name="password" type="password" required maxlength="128" autocomplete="current-password">
+          <button type="submit" class="button primary" id="login-submit">登录</button>
+        </div>
+        <p id="login-status" class="status-message" role="status"></p>
+        <button type="button" class="button" id="login-retry" hidden>重新连接</button>
+      </form>
+    </section>
+  </main>
+
+  <main id="admin-view" class="admin-main workspace" hidden>
+    <section id="merchants" class="workspace-panel merchant-workspace" aria-labelledby="admin-title">
+      <div class="page-heading">
+        <div class="title-line"><h1 id="admin-title" tabindex="-1">账号管理</h1><span id="merchant-total" class="total number">—</span></div>
+        <button type="button" class="button primary" id="create-merchant"><span class="plus" aria-hidden="true">＋</span>开通账号</button>
+      </div>
+      <p id="admin-status" class="status-message notice" role="status" hidden></p>
+      <p id="merchant-count" class="sr-only" aria-live="polite"></p>
+      <section class="list-panel merchant-list" aria-label="账号列表">
+        <div class="list-tools">
+          <div class="filters" role="group" aria-label="使用权限筛选">
+            <button type="button" class="filter" data-merchant-filter="all" aria-pressed="true">全部 <span id="count-all">—</span></button>
+            <button type="button" class="filter" data-merchant-filter="enabled" aria-pressed="false">已开通 <span id="count-enabled">—</span></button>
+            <button type="button" class="filter" data-merchant-filter="disabled" aria-pressed="false">已停用 <span id="count-disabled">—</span></button>
+          </div>
+          <div class="search-tools">
+            <input id="merchant-search" type="search" aria-label="搜索账号" placeholder="搜索账号名称" autocomplete="off">
+            <button type="button" class="button subtle" id="refresh-merchants">刷新</button>
+          </div>
+        </div>
+        <div id="merchant-state" class="list-empty" role="status" hidden>
+          <h2 id="merchant-state-title"></h2><p id="merchant-state-detail"></p>
+          <button type="button" class="button" id="merchant-retry" hidden>重试</button>
+          <button type="button" class="button" id="merchant-clear" hidden>清除筛选</button>
+          <button type="button" class="button primary" id="merchant-empty-create" hidden>开通账号</button>
+        </div>
+      <div class="merchant-table-wrapper table-scroll" id="merchant-table-wrapper" hidden>
+        <table class="merchant-table" aria-labelledby="admin-title">
+          <thead>
+            <tr><th class="name-cell" scope="col">名称</th><th class="binding-cell" scope="col">微信绑定</th><th class="scene-cell" scope="col">场景类型</th><th class="expiry-cell" scope="col">有效期</th><th class="permission-cell" scope="col">使用权限</th><th class="action-cell" scope="col">操作</th></tr>
+          </thead>
+          <tbody id="merchant-rows"></tbody>
+        </table>
+      </div>
+        <footer class="list-footer">
+          <span class="number" id="merchant-range" aria-live="polite">—</span>
+          <nav id="merchant-pagination" class="pagination pager" aria-label="账号分页" hidden>
+            <button type="button" class="page-turn" id="merchant-prev">上一页</button>
+            <span id="merchant-pages" class="page-numbers"></span>
+            <span class="sr-only" id="merchant-page-status" aria-live="polite"></span>
+            <button type="button" class="page-turn" id="merchant-next">下一页</button>
+          </nav>
+        </footer>
+      </section>
+    </section>
+
+  <section class="workspace-panel utility-workspace" id="operations" hidden aria-labelledby="operations-title">
+    <div class="page-heading">
+      <h1 id="operations-title" tabindex="-1">运行状态</h1>
+    </div>
+    <div class="utility-body">
+      <div class="utility-toolbar">
+        <div class="dialog-choices" role="group" aria-label="运行状态视图">
+          <button type="button" data-view="operations-overview" aria-controls="operations-overview" aria-pressed="true">概览</button>
+          <button type="button" data-view="operations-history" aria-controls="operations-history" aria-pressed="false">操作记录</button>
+        </div>
+        <div class="utility-refresh">
+          <p class="muted small" id="operations-updated"></p>
+          <button type="button" class="button compact" id="refresh-operations">刷新</button>
+        </div>
+      </div>
+      <p class="status-message" id="operations-status" role="status"></p>
+      <div id="operations-data" hidden>
+        <div id="operations-overview" class="overview">
+          <section aria-labelledby="delivery-title" class="admin-box overview-section">
+            <h3 id="delivery-title">问卷通知</h3>
+            <div class="queue-channels" id="operations-notifications"></div>
+          </section>
+          <section aria-labelledby="storage-title" class="admin-box overview-section">
+            <h3 id="storage-title">存储用量</h3>
+            <dl class="metric-grid storage-metrics" id="operations-storage"></dl>
+          </section>
+        </div>
+        <section class="admin-box operations-audit" id="operations-history" aria-label="近期管理员操作" hidden>
+          <p id="operations-empty-audit" class="empty">暂无管理员操作记录。</p>
+          <div id="operations-audit-table" class="merchant-table-wrapper" hidden>
+            <table class="merchant-table audit-table" aria-label="近期管理员操作">
+              <thead><tr><th scope="col">操作</th><th scope="col">账号</th><th scope="col">时间（北京时间）</th></tr></thead>
+              <tbody id="operations-audit-rows"></tbody>
+            </table>
+          </div>
+          <nav id="audit-pagination" class="pagination" aria-label="操作记录分页" hidden>
+            <button type="button" class="button compact" id="audit-prev">上一页</button>
+            <span class="small muted" id="audit-page-status" aria-live="polite"></span>
+            <button type="button" class="button compact" id="audit-next">下一页</button>
+          </nav>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  </main>
+
+  <dialog id="invite-dialog" aria-labelledby="invite-dialog-title" aria-describedby="invite-merchant-name">
+    <div class="dialog-heading">
+      <h2 id="invite-dialog-title">开通码</h2>
+      <button type="button" class="dialog-close" data-close="invite-dialog" aria-label="关闭开通码" autofocus>×</button>
+    </div>
+    <div class="dialog-body">
+      <p id="invite-merchant-name"></p>
+      <p id="invite-status" class="status-message" role="status"></p>
+      <div class="invite-result" id="invite-result" hidden>
+        <div class="invite-card"><label class="sr-only" for="invite-code">一次性开通码</label><input class="invite-code" id="invite-code" readonly><p class="invite-expiry" id="invite-expiry"></p></div>
+        <div class="dialog-actions"><button type="button" class="button" data-close="invite-dialog">关闭</button><button type="button" class="button primary" data-copy="invite-code">复制开通码</button></div>
+        <p class="status-message small" id="invite-copy-status" role="status"></p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="create-merchant-dialog" aria-labelledby="create-merchant-title">
+    <form id="merchant-create-form" class="form-stack">
+      <h2 id="create-merchant-title">开通账号</h2>
+      <label for="merchant-name">账号名称</label>
+      <input id="merchant-name" name="merchantName" type="text" required maxlength="100" autocomplete="off" autofocus>
+      <fieldset class="scene-options" id="create-scene-options">
+        <legend>场景类型</legend>
+        <div class="scene-cards">
+          <label class="scene-card"><input type="radio" name="sceneType" value="merchant" checked><span><strong>B 端商贸版</strong><small>介绍 / 展示 / 联系<br>需填写问卷</small></span></label>
+          <label class="scene-card"><input type="radio" name="sceneType" value="personal"><span><strong>个人作品版</strong><small>首页 / 作品集 / 联系<br>隐藏编号与问卷</small></span></label>
+        </div>
+      </fieldset>
+      <label for="merchant-expire-at">有效期 <span class="muted">（选填）</span></label>
+      <input id="merchant-expire-at" name="expireAt" type="date" min="0001-01-01" max="9999-12-31" aria-describedby="create-expiry-help">
+      <p id="create-expiry-help" class="muted small">留空永久有效；所选日期按北京时间当日结束时到期。</p>
+      <p id="create-merchant-status" class="status-message" role="status"></p>
+      <div class="dialog-actions">
+        <button type="button" class="button" data-close="create-merchant-dialog">取消</button>
+        <button type="submit" class="button primary" id="confirm-create">确认开通</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="config-dialog" class="config-drawer" aria-labelledby="config-dialog-title" aria-describedby="config-merchant-name">
+    <form id="merchant-config-form" novalidate>
+      <div class="config-heading">
+        <div><h2 id="config-dialog-title">账号配置</h2><p id="config-merchant-name" class="muted small"></p></div>
+        <button type="button" class="dialog-close" data-close="config-dialog" aria-label="关闭账号配置">×</button>
+      </div>
+      <div class="config-scroll">
+        <fieldset id="config-fields" class="config-fields" disabled hidden>
+          <legend class="sr-only">账号配置表单</legend>
+          <section class="config-section" aria-labelledby="config-basics-title">
+            <h3 id="config-basics-title">场景与有效期</h3>
+            <div class="config-grid">
+              <div class="config-field"><label for="config-scene-type">场景类型</label><select id="config-scene-type"><option value="merchant">商贸版</option><option value="personal">个人版</option></select></div>
+              <div class="config-field"><label for="config-expire-at">有效期</label><div class="config-date-row"><input id="config-expire-at" type="date" min="0001-01-01" max="9999-12-31" aria-describedby="config-expiry-help"><button type="button" class="button compact" id="config-permanent">设为永久</button></div></div>
+            </div>
+            <p id="config-expiry-help" class="muted small">留空永久有效；所选日期按北京时间当日结束时到期。</p>
+            <div id="config-scene-confirm" class="config-confirm" hidden>
+              <p id="config-scene-confirm-text"></p><div><button type="button" class="button compact" id="config-keep-scene">保留当前</button><button type="button" class="button primary compact" id="config-switch-scene">切换并重置</button></div>
+            </div>
+          </section>
+          <section class="config-section" aria-labelledby="config-copy-title">
+            <h3 id="config-copy-title">导航与首页文案</h3>
+            <p class="muted small">标题最多 20 字，提示最多 100 字。</p>
+            <div class="config-grid config-tabs-grid">
+              <div class="config-field"><label for="config-tab-company">介绍 Tab</label><input id="config-tab-company" data-config-section="tabs" data-config-key="company" required autocomplete="off"></div>
+              <div class="config-field"><label for="config-tab-products">展示 Tab</label><input id="config-tab-products" data-config-section="tabs" data-config-key="products" required autocomplete="off"></div>
+              <div class="config-field"><label for="config-tab-contact">联系 Tab</label><input id="config-tab-contact" data-config-section="tabs" data-config-key="contact" required autocomplete="off"></div>
+            </div>
+            <div class="config-grid">
+              <div class="config-field"><label for="config-intro">简介</label><input id="config-intro" data-config-section="introModules" data-config-key="intro" required autocomplete="off"></div>
+              <div class="config-field"><label for="config-services">核心业务 / 分栏</label><input id="config-services" data-config-section="introModules" data-config-key="services" required autocomplete="off"></div>
+              <div class="config-field"><label for="config-series">精选展示</label><input id="config-series" data-config-section="introModules" data-config-key="series" required autocomplete="off"></div>
+              <div class="config-field"><label for="config-cases">实力 / 经历</label><input id="config-cases" data-config-section="introModules" data-config-key="cases" required autocomplete="off"></div>
+              <div class="config-field"><label for="config-qualifications">补充须知</label><input id="config-qualifications" data-config-section="introModules" data-config-key="qualifications" required autocomplete="off"></div>
+            </div>
+          </section>
+          <section class="config-section" aria-labelledby="config-rules-title">
+            <h3 id="config-rules-title">展示与联系规则</h3>
+            <label class="config-toggle" for="config-show-code"><span>显示编号 / 款号字段</span><input id="config-show-code" type="checkbox" role="switch"></label>
+            <details id="config-code-details" class="config-code-details" open>
+              <summary id="config-code-hint" hidden>编号已隐藏，展开编辑文案</summary>
+              <fieldset id="config-code-fields" class="config-grid config-code-fields">
+                <legend class="sr-only">编号文案</legend>
+                <div class="config-field"><label for="config-code-label">编号标签</label><input id="config-code-label" data-config-section="showcase" data-config-key="codeLabel" required autocomplete="off"></div>
+                <div class="config-field"><label for="config-code-placeholder">编号输入提示</label><input id="config-code-placeholder" data-config-section="showcase" data-config-key="codePlaceholder" required autocomplete="off"></div>
+              </fieldset>
+            </details>
+            <div class="config-field"><label for="config-search-placeholder">搜索框提示</label><input id="config-search-placeholder" data-config-section="showcase" data-config-key="searchPlaceholder" required autocomplete="off"></div>
+            <div class="config-grid">
+              <div class="config-field"><label for="config-card-style">名片抬头样式</label><select id="config-card-style" required><option value="company">企业名片</option><option value="personal">个人名片</option></select></div>
+              <div class="config-field"><label for="config-questionnaire-mode">联系前问卷</label><select id="config-questionnaire-mode" required><option value="required">强制填写后解锁</option><option value="optional">可选留言</option><option value="off">关闭问卷</option></select></div>
+            </div>
+            <p id="config-contact-preview" class="config-preview" role="status"></p>
+          </section>
+        </fieldset>
+      </div>
+      <div class="config-footer">
+        <p id="config-status" class="status-message" role="status"></p>
+        <button type="button" class="button" id="config-retry" hidden>重新读取</button>
+        <div class="config-footer-actions"><button type="button" class="button subtle" id="config-reset">恢复当前场景默认</button><div><button type="button" class="button" data-close="config-dialog">取消</button><button type="submit" class="button primary" id="config-save">保存配置</button></div></div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="permissions-dialog" aria-labelledby="permissions-dialog-title" aria-describedby="permissions-merchant-name permissions-preview">
+    <form id="permission-change-form" class="form-stack">
+      <h2 id="permissions-dialog-title"></h2>
+      <p id="permissions-merchant-name" class="impact-name"></p><p id="permissions-preview" class="impact"></p>
+      <p id="permission-change-status" class="status-message" role="status"></p>
+      <div class="dialog-actions">
+        <button type="button" class="button" data-close="permissions-dialog" autofocus>取消</button>
+        <button type="submit" class="button primary" id="confirm-permissions"></button>
+      </div>
+    </form>
+  </dialog>
+</div>
+</body>
+</html>

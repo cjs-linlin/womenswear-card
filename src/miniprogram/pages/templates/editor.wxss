@@ -1,0 +1,70 @@
+@import "./shared.wxss";
+.template-editor-content { background: #fff; color: #161616; }
+.template-name-field { margin: 27rpx 31rpx 0; }
+.template-name-field .label { margin: 0 0 10rpx; }
+.template-name-field .field {
+  min-height: 86rpx;
+  padding: 12rpx 21rpx;
+  border-color: #e8e3dd;
+  border-radius: 16rpx;
+  background: #faf8f5;
+  color: #242424;
+}
+.template-name-field.is-focused .field { border-color: #8a8072; background: #fff; }
+.template-name-placeholder { color: #777067; }
+.template-icon { display: block; flex: none; width: 31rpx; height: 31rpx; }
+.edit-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6rpx;
+  margin: 28rpx 31rpx 0;
+  padding: 6rpx;
+  border-radius: 19rpx;
+  background: #f2efeb;
+}
+.edit-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72rpx;
+  border-radius: 14rpx;
+  color: #675f56;
+  font: var(--type-control);
+}
+.edit-tab.current { background: #fff; color: #242424; font-weight: var(--weight-strong); box-shadow: 0 2rpx 9rpx #30281b12; }
+.section-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8rpx 14rpx; padding: 24rpx 31rpx 18rpx; }
+.section-count { color: #625a51; font: var(--type-caption); white-space: nowrap; }
+.section-caption { display: flex; align-items: center; gap: 8rpx; min-width: 0; color: #736b61; font: var(--type-caption); }
+.caption-lock { flex: none; width: 23rpx; height: 23rpx; }
+.editor-rows { margin: 0 31rpx 32rpx; border-top: 2rpx solid #e9e5de; }
+.editor-row { border-bottom: 2rpx solid #e7e4de; }
+.expanded-row { margin: 8rpx 0 15rpx; padding: 0 13rpx; background: #f6f3ef; border: 0; border-radius: 17rpx; }
+.row-head { display: flex; align-items: center; min-height: 116rpx; padding: 17rpx 2rpx; gap: 19rpx; }
+.expanded-row .row-head { min-height: 105rpx; padding: 13rpx 0; }
+.category-row { min-height: 122rpx; }
+.row-name { flex: 1; min-width: 0; text-align: left; }
+.row-name[disabled] { opacity: 1; background: transparent; }
+.row-name[disabled] .row-title { color: #555; }
+.row-title { color: #242424; font: var(--type-label); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-caption { display: block; margin-top: 5rpx; font: var(--type-caption); color: #736b61; overflow-wrap: anywhere; }
+.intro-thumb { width: 250rpx; height: 119rpx; border-radius: 10rpx; flex: none; }
+.arrow-button { flex: none; height: 69rpx; display: flex; align-items: center; justify-content: center; }
+.row-arrow, .range-arrow { flex: none; width: 13rpx; height: 13rpx; border-top: 2rpx solid #514b45; border-right: 2rpx solid #514b45; transform: rotate(45deg); }
+.row-arrow.collapsed, .range-arrow { transform: translateY(-3rpx) rotate(135deg); }
+.row-arrow.expanded { transform: translateY(3rpx) rotate(-45deg); }
+.category-limit { border-color: transparent; padding-left: 0; padding-right: 0; }
+.service-options { display: flex; flex-wrap: wrap; gap: 15rpx; padding: 5rpx 0 19rpx 63rpx; }
+.service-option { padding: 11rpx 19rpx; border: 2rpx solid #ddd8cf; border-radius: 12rpx; color: #777; background: #fff; font: var(--type-compact); }
+.service-option.chosen { border-color: var(--ink); background: var(--ink); color: #fff; }
+.module-tiles { padding: 7rpx 0 13rpx; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15rpx; }
+.module-tile { min-width: 0; border-radius: 12rpx; overflow: hidden; text-align: left; background: #e9e3da; }
+.module-tile-photo { height: 215rpx; background: var(--warm); position: relative; }
+.module-tile-photo image { display: block; width: 100%; height: 100%; }
+.module-choice-label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.module-tile .module-choice-label { padding: 8rpx 15rpx; color: #242424; font: var(--type-label); }
+.editor-footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.editor-footer .control { min-height: 88rpx; gap: 10rpx; }
+@media (max-width: 360px) {
+  .row-head { gap: 15rpx; }
+  .intro-thumb { width: 220rpx; }
+}

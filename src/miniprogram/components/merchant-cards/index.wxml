@@ -1,0 +1,38 @@
+<view class="template-list">
+  <view class="merchant-main-header list-head">
+    <text class="heading merchant-main-heading">名片模板</text>
+    <button id="template-new" class="control primary merchant-main-action" style="margin: 0 0 0 auto;" bindtap="editor" disabled="{{!!syncing || !!publishing}}" aria-label="新建名片模板"><view class="merchant-main-plus" aria-hidden="true" />新建</button>
+  </view>
+  <text wx:if="{{feedback}}" id="template-feedback" class="feedback message" aria-role="status">{{feedback}}</text>
+  <text wx:if="{{formError}}" id="template-error" class="error message" aria-role="alert">{{formError}}</text>
+  <view wx:if="{{loadError}}" class="state">
+    <text>{{loadError}}</text>
+    <view><button class="control" bindtap="load">重新读取</button></view>
+  </view>
+  <view wx:elif="{{!items.length}}" class="list-empty" aria-role="status">
+    <image class="list-illustration" src="/assets/template-empty.png" mode="aspectFit" aria-hidden="true" />
+    <text>{{loading ? '正在读取模板' : '还没有名片模板'}}</text>
+  </view>
+  <view wx:else class="list-items">
+    <view wx:for="{{items}}" wx:key="id" class="template-card">
+      <view class="template-cover">
+        <image wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFill" />
+        <view class="cover-name {{item.cover ? 'over-image' : ''}}">{{item.companyName}}</view>
+      </view>
+      <view class="template-summary">
+        <view class="template-heading">
+          <text class="heading template-title">{{item.name}}</text>
+          <view class="template-actions">
+            <button id="template-view-{{item.id}}" class="template-action-icon" style="width: 60rpx; margin: 0;" data-id="{{item.id}}" bindtap="preview" disabled="{{!!syncing || !!publishing}}" aria-label="查看{{item.name}}"><image class="template-icon" src="/assets/template-eye.png" mode="aspectFit" aria-hidden="true" /></button>
+            <button id="template-edit-{{item.id}}" class="template-action-icon" style="width: 60rpx; margin: 0;" data-id="{{item.id}}" bindtap="editor" disabled="{{!!syncing || !!publishing}}" aria-label="编辑{{item.name}}"><image class="template-icon" src="/assets/template-edit.png" mode="aspectFit" aria-hidden="true" /></button>
+          </view>
+        </view>
+      </view>
+      <view class="template-footer">
+        <button id="template-share-{{item.id}}" class="control primary share-template" style="width: 100%; margin: 0;" data-id="{{item.id}}" open-type="share" loading="{{publishing === item.id}}" disabled="{{!!syncing || !!publishing}}"><image class="template-icon" src="/assets/template-share.png" mode="aspectFit" aria-hidden="true" />转发</button>
+        <button id="template-refresh-{{item.id}}" class="control sync-template" style="width: 100%; margin: 0;" data-id="{{item.id}}" bindtap="refreshCurrent" loading="{{syncing === item.id && syncKind === 'current'}}" disabled="{{!!syncing || !!publishing}}">同步到当前名片</button>
+        <button id="template-sync-{{item.id}}" class="control sync-template" style="width: 100%; margin: 0;" data-id="{{item.id}}" bindtap="sync" loading="{{syncing === item.id && syncKind === 'sent'}}" disabled="{{!!syncing || !!publishing}}">同步到已发名片</button>
+      </view>
+    </view>
+  </view>
+</view>
