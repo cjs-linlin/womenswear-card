@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { adminTestOptions, fetchAsFixtureAdmin } from '../support/admin-fixture.mjs';
 
 const PHOTO = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII=', 'base64');
 const MP4_HEADER_SAMPLE = Buffer.from('000000186674797069736f6d0000020069736f6d6d703432000000086d646174', 'hex');
@@ -37,14 +38,14 @@ test('M3 media, company profile, paginated catalog and questionnaires persist wi
   } finally {
     legacy.close();
   }
-  const start = () => startLocalMerchantServer({ authMode: 'development', adminToken, filename, port: 0 });
+  const start = () => startLocalMerchantServer({ ...adminTestOptions(adminToken), authMode: 'development', adminToken, filename, port: 0 });
   service = await start();
 
   async function request(path, { method = 'GET', token, body, status = 200 } = {}) {
     const headers = {};
     if (token) headers.Authorization = `Bearer ${token}`;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    const response = await fetch(service.url + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const response = await fetchAsFixtureAdmin(service.url + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     assert.equal(response.status, status, `${method} ${path}`);
     if (response.headers.get('content-type').includes('application/json')) return response.json();
     assert.equal(response.headers.get('cache-control'), 'no-store');

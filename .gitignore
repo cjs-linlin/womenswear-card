@@ -36,6 +36,9 @@ uploads-local/
 *.sqlite3-shm
 *.db-wal
 *.db-shm
+*.sqlite-journal
+*.sqlite3-journal
+*.db-journal
 
 # 本地环境变量与机密（示例配置可以提交）
 .env

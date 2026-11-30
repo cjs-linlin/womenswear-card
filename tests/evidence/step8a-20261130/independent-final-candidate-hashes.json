@@ -1,0 +1,30 @@
+[
+  {
+    "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\server\\local-admin-auth.mjs",
+    "Hash": "A0286FC2A298D46381E516A965BE97E04BAAF10A060D85214CDF853E86146688"
+  },
+  {
+    "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\server\\local-server.mjs",
+    "Hash": "9B96C44BF6185CB474CAFC16FB49DA24357F4B8A8D6976E76753F80C98940CFC"
+  },
+  {
+    "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\app.js",
+    "Hash": "9F675BC609D745CE476A2D31B27B34B5F5170EBE27C4BC52A0EE595422D941DD"
+  },
+  {
+    "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\styles.css",
+    "Hash": "40103B8ED59C0B11A16C14D8C1C49CBEF1C2FF218A409675505786A21F56224A"
+  },
+  {
+    "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\index.html",
+    "Hash": "03383EE70AF3A6B052E6655092679079204B754F11C2DC1AE2BFF2C310A76049"
+  },
+  {
+    "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\server\\admin-auth-storage.test.mjs",
+    "Hash": "8E5A7459C2198123561AA0A7BE1BB8A015065164ED511DF86747E3A2042BB072"
+  },
+  {
+    "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\admin-web\\admin-auth-browser.test.mjs",
+    "Hash": "7A59E905C86C2C603AB2775A64A55283E740A8B8C35764DC895852879624A306"
+  }
+]

@@ -16,6 +16,7 @@ Page({
     navigationPadding: 90,
     workspace: false,
     inviteOpen: false,
+    adminContactOpen: false,
     authBusy: false,
     inviteCode: '',
     loginError: '',
@@ -139,6 +140,14 @@ Page({
     }
   },
 
+  openAdminContact() {
+    if (this.live === false || this.data.authBusy) return;
+    wx.hideKeyboard?.();
+    this.setData({ adminContactOpen: true });
+  },
+
+  closeAdminContact() { this.setData({ adminContactOpen: false }); },
+
   contactAdminError() {
     if (this.live === false) return;
     this.setData({ [this.data.inviteOpen ? 'inviteError' : 'loginError']: '暂时无法联系客服，请稍后重试。' });
@@ -185,7 +194,7 @@ Page({
     this.sceneType = merchant?.sceneType;
     const uiConfig = configFor(merchant);
     this.setData({
-      workspace: true, inviteOpen: false, inviteCode: '', inviteError: '', selectedTab: 'company',
+      workspace: true, inviteOpen: false, adminContactOpen: false, inviteCode: '', inviteError: '', selectedTab: 'company',
       activeMerchantId: merchantId, activeSessionToken: this.sessionToken,
       uiConfig, tabs: navigationTabs(uiConfig, true), company: null, companyView: null, companyMedia: {},
       companyLoading: false, companyError: '', editing: false, companyDraft: null, previewView: null,

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-const IMAGE_BYTES = 5 * 1024 * 1024;
+export const IMAGE_BYTES = 5 * 1024 * 1024;
 const VIDEO_BYTES = 16 * 1024 * 1024;
 export const MEDIA_REQUEST_BYTES = Math.ceil(VIDEO_BYTES / 3) * 4 + 2 * 1024 * 1024 + 4096;
 
@@ -96,7 +96,7 @@ export function initializeLocalMerchantContent(database) {
   `);
 }
 
-function detectMedia(data) {
+export function detectMedia(data) {
   const ascii = (start, end) => data.toString('ascii', start, end);
   if (data.length >= 24 && data.subarray(0, 8).equals(PNG_SIGNATURE) && ascii(12, 16) === 'IHDR') return 'image/png';
   if (data.length >= 4 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) return 'image/jpeg';

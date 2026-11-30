@@ -9,6 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { copyLocalDatabase, verifyLocalDatabase } from '../../src/server/local-backup.mjs';
 import { openLocalMerchantStore } from '../../src/server/local-merchant-store.mjs';
 import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { adminTestOptions, fetchAsFixtureAdmin } from '../support/admin-fixture.mjs';
 
 const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII=', 'base64');
 
@@ -30,7 +31,7 @@ async function call(service, route, { method = 'GET', token, body, status = 200 
   const headers = {};
   if (token) headers.Authorization = 'Bearer ' + token;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const response = await fetch(service.url + route, {
+  const response = await fetchAsFixtureAdmin(service.url + route, {
     method, headers, body: body === undefined ? undefined : JSON.stringify(body),
   });
   const value = response.headers.get('content-type')?.includes('application/json')
@@ -62,7 +63,7 @@ test('M6 online WAL backup restores the saved card, protected media and durable 
     await rmdir(directory);
   });
   assert.equal(rootConnection.prepare('PRAGMA journal_mode = WAL').get().journal_mode, 'wal');
-  live = await startLocalMerchantServer({ authMode: 'development',
+  live = await startLocalMerchantServer({ ...adminTestOptions(adminToken), authMode: 'development',
     filename: liveFile, adminToken, port: 0, now: () => clock,
     sendNotification: async () => ({ outcome: 'retry' }),
   });
@@ -129,7 +130,7 @@ test('M6 online WAL backup restores the saved card, protected media and durable 
   } finally {
     inspector.close();
   }
-  restored = await startLocalMerchantServer({ authMode: 'development', filename: restoredFile, adminToken, port: 0, now: () => clock + 30_000 });
+  restored = await startLocalMerchantServer({ ...adminTestOptions(adminToken), authMode: 'development', filename: restoredFile, adminToken, port: 0, now: () => clock + 30_000 });
   const recoveredCard = await call(restored, cardPath);
   assert.equal(recoveredCard.revision, publication.revision);
   assert.equal(recoveredCard.company.name, '备份前资料');

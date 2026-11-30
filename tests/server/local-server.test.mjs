@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { adminTestOptions, fetchAsFixtureAdmin, FIXTURE_ADMIN_USERNAME, FIXTURE_ADMIN_PASSWORD } from '../support/admin-fixture.mjs';
 
 test('local HTTP verifies merchant activation, isolation, persistence and session expiry', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'enterprise-card-http-'));
@@ -12,7 +13,7 @@ test('local HTTP verifies merchant activation, isolation, persistence and sessio
   const adminToken = randomBytes(32).toString('base64url');
   const sessionTtlMs = 60_000;
   let currentTime = Date.now();
-  const start = () => startLocalMerchantServer({ authMode: 'development',
+  const start = () => startLocalMerchantServer({ ...adminTestOptions(adminToken), authMode: 'development',
     filename, adminToken, port: 0, now: () => currentTime, sessionTtlMs,
   });
   let service;
@@ -33,7 +34,7 @@ test('local HTTP verifies merchant activation, isolation, persistence and sessio
     const headers = {};
     if (token) headers.Authorization = `Bearer ${token}`;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    const response = await fetch(service.url + path, {
+    const response = await fetchAsFixtureAdmin(service.url + path, {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body),
     });
     return { status: response.status, data: await response.json() };
@@ -154,7 +155,7 @@ test('local HTTP verifies merchant activation, isolation, persistence and sessio
   });
 });
 
-test('computer-only admin mode opens the local dashboard while keeping browser and merchant boundaries', async t => {
+test('legacy local admin flags and Bearer headers require a real administrator Cookie', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'enterprise-card-local-admin-'));
   const filename = join(directory, 'merchants.sqlite');
   const adminToken = randomBytes(32).toString('base64url');
@@ -167,35 +168,55 @@ test('computer-only admin mode opens the local dashboard while keeping browser a
       await rmdir(directory);
     }
   });
-  service = await startLocalMerchantServer({ authMode: 'development', filename, adminToken, localAdminBrowser: true, port: 0 });
+  service = await startLocalMerchantServer({ ...adminTestOptions(adminToken), authMode: 'development', filename, adminToken, localAdminBrowser: true, port: 0 });
 
   const admin = await fetch(service.url + '/admin/');
   const html = await admin.text();
-  assert.match(html, /data-local-admin="true"/);
+  assert.doesNotMatch(html, /data-local-admin="true"/);
+  assert.match(html, /id="login-form"/);
   assert.ok(!html.includes(adminToken));
   assert.equal(admin.headers.get('content-security-policy'), "frame-ancestors 'none'");
   const browser = { 'X-Card-Local-Admin': '1', 'Sec-Fetch-Site': 'same-origin' };
   const write = { ...browser, Origin: service.url, 'Content-Type': 'application/json' };
   const list = service.url + '/api/admin/merchants';
   assert.equal((await fetch(list)).status, 401);
+  assert.equal((await fetch(list, { headers: browser })).status, 401);
   assert.equal((await fetch(list, { headers: { ...browser, 'Sec-Fetch-Site': 'cross-site' } })).status, 401);
   assert.equal((await fetch(list, { headers: { ...browser, 'X-Forwarded-For': '192.0.2.4' } })).status, 401);
-  assert.equal((await fetch(list, { headers: { Authorization: 'Bearer ' + adminToken } })).status, 200);
+  assert.equal((await fetch(list, { headers: { Authorization: 'Bearer ' + adminToken } })).status, 401);
   const newMerchant = { name: '本机后台测试账号' };
   const create = headers => fetch(list, { method: 'POST', headers, body: JSON.stringify(newMerchant) });
   assert.equal((await create({ ...write, Origin: 'https://example.test' })).status, 401);
-  assert.deepEqual(await (await fetch(list, { headers: browser })).json(), []);
-  const result = await create(write);
-  assert.equal(result.status, 201);
-  const merchant = await result.json();
-  assert.equal((await fetch(list + '/' + merchant.id + '/invites', { method: 'POST', headers: write })).status, 201);
+  assert.equal((await create(write)).status, 401);
   assert.equal((await fetch(service.url + '/api/dev/sessions', {
     method: 'POST', headers: write, body: JSON.stringify({ openId: 'local-admin-test' }),
+  })).status, 401);
+
+  // Authentication regressions use native fetch so the fixture adapter cannot
+  // turn the intentionally rejected legacy headers into an authenticated call.
+  const login = await fetch(service.url + '/api/admin/auth/login', {
+    method: 'POST', headers: { Origin: service.url, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: FIXTURE_ADMIN_USERNAME, password: FIXTURE_ADMIN_PASSWORD }),
+  });
+  assert.equal(login.status, 200);
+  assert.equal((await login.json()).admin.displayName, FIXTURE_ADMIN_USERNAME);
+  const cookie = login.headers.get('set-cookie')?.split(';')[0];
+  assert.ok(cookie);
+  const authenticatedWrite = { ...write, Cookie: cookie };
+  assert.deepEqual(await (await fetch(list, { headers: { Cookie: cookie } })).json(), []);
+  const result = await create(authenticatedWrite);
+  assert.equal(result.status, 201);
+  const merchant = await result.json();
+  assert.equal((await fetch(list + '/' + merchant.id + '/invites', { method: 'POST', headers: authenticatedWrite })).status, 201);
+  assert.equal((await fetch(service.url + '/api/dev/sessions', {
+    method: 'POST', headers: authenticatedWrite, body: JSON.stringify({ openId: 'local-admin-test' }),
   })).status, 201);
   assert.equal((await fetch(service.url + '/api/merchants/' + merchant.id + '/company', { headers: browser })).status, 401);
+  assert.equal((await fetch(service.url + '/api/merchants/' + merchant.id + '/company', { headers: { Cookie: cookie } })).status, 401);
 
   await service.close();
   service = undefined;
-  service = await startLocalMerchantServer({ authMode: 'development', filename, adminToken, port: 0 });
+  service = await startLocalMerchantServer({ ...adminTestOptions(adminToken), authMode: 'development', filename, adminToken, port: 0 });
   assert.equal((await fetch(service.url + '/api/admin/merchants', { headers: browser })).status, 401);
+  assert.equal((await fetch(service.url + '/api/admin/merchants', { headers: { Cookie: cookie } })).status, 401);
 });

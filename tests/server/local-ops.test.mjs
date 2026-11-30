@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { test } from 'node:test';
 import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { adminTestOptions, fetchAsFixtureAdmin } from '../support/admin-fixture.mjs';
 
 const ADMIN_MERCHANTS = '/api/admin/merchants';
 const OPERATIONS = '/api/admin/operations';
@@ -17,7 +18,7 @@ async function localFixture(t, sendNotification) {
   const directory = await mkdtemp(join(tmpdir(), 'enterprise-card-ops-'));
   const filename = join(directory, 'merchants.sqlite');
   const adminToken = randomBytes(32).toString('base64url');
-  const start = () => startLocalMerchantServer({ authMode: 'development', filename, adminToken, port: 0, now: () => TEST_TIME, sendNotification });
+  const start = () => startLocalMerchantServer({ ...adminTestOptions(adminToken), authMode: 'development', filename, adminToken, port: 0, now: () => TEST_TIME, sendNotification });
   let service;
   t.after(async () => {
     try {
@@ -35,7 +36,7 @@ async function localFixture(t, sendNotification) {
     const headers = {};
     if (token) headers.Authorization = 'Bearer ' + token;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    const response = await fetch(service.url + path, {
+    const response = await fetchAsFixtureAdmin(service.url + path, {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body),
     });
     const data = await response.json();

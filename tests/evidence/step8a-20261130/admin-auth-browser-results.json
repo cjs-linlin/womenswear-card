@@ -1,0 +1,133 @@
+{
+  "passed": true,
+  "checks": [
+    "initial unauthorized session shows the form",
+    "wrong password is cleared",
+    "successful login shows the administrator and logout control",
+    "session cookie is same-site and host-scoped",
+    "another tab restores the shared cookie",
+    "configuration saves and reads through real DOM controls",
+    "expired save clears the drawer, rows and sensitive state",
+    "an unauthorized write is not automatically replayed",
+    "expired draft did not modify saved configuration",
+    "a late old 401 cannot remove the new login",
+    "full-page reload restores the server session",
+    "logout clears both tabs",
+    "logged-out cookie cannot be replayed",
+    "external transports were never called",
+    "main page has no runtime exceptions",
+    "peer page has no runtime exceptions"
+  ],
+  "captures": [
+    {
+      "screenshot": "admin-login-1440.png",
+      "width": 1440,
+      "documentWidth": 1440,
+      "controls": [
+        {
+          "left": 530,
+          "right": 910,
+          "top": 236.1875,
+          "bottom": 274.1875
+        },
+        {
+          "left": 530,
+          "right": 910,
+          "top": 312.1875,
+          "bottom": 350.1875
+        },
+        {
+          "left": 530,
+          "right": 586,
+          "top": 360.1875,
+          "bottom": 398.1875
+        }
+      ]
+    },
+    {
+      "screenshot": "admin-login-390.png",
+      "width": 390,
+      "documentWidth": 390,
+      "controls": [
+        {
+          "left": 35,
+          "right": 355,
+          "top": 223.1875,
+          "bottom": 261.1875
+        },
+        {
+          "left": 35,
+          "right": 355,
+          "top": 299.1875,
+          "bottom": 337.1875
+        },
+        {
+          "left": 35,
+          "right": 91,
+          "top": 347.1875,
+          "bottom": 385.1875
+        }
+      ]
+    },
+    {
+      "screenshot": "admin-login-320.png",
+      "width": 320,
+      "documentWidth": 320,
+      "controls": [
+        {
+          "left": 35,
+          "right": 285,
+          "top": 223.1875,
+          "bottom": 261.1875
+        },
+        {
+          "left": 35,
+          "right": 285,
+          "top": 299.1875,
+          "bottom": 337.1875
+        },
+        {
+          "left": 35,
+          "right": 91,
+          "top": 347.1875,
+          "bottom": 385.1875
+        }
+      ]
+    },
+    {
+      "screenshot": "admin-login-error-390.png",
+      "width": 390,
+      "documentWidth": 390,
+      "controls": [
+        {
+          "left": 35,
+          "right": 355,
+          "top": 223.1875,
+          "bottom": 261.1875
+        },
+        {
+          "left": 35,
+          "right": 355,
+          "top": 299.1875,
+          "bottom": 337.1875
+        },
+        {
+          "left": 35,
+          "right": 91,
+          "top": 347.1875,
+          "bottom": 385.1875
+        }
+      ]
+    },
+    {
+      "screenshot": "admin-authenticated-1440.png"
+    }
+  ],
+  "sourceHashes": {
+    "app.js": "9f675bc609d745ce476a2d31b27b34b5f5170ebe27c4bc52a0ee595422d941dd",
+    "styles.css": "40103b8ed59c0b11a16c14d8c1c49cbef1c2ff218a409675505786a21f56224a",
+    "index.html": "03383ee70af3a6b052e6655092679079204b754f11c2dc1ae2bff2c310a76049"
+  },
+  "externalCalls": 0,
+  "exceptions": []
+}

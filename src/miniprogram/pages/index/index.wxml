@@ -40,14 +40,14 @@
     <text class="topbar-title">{{videoPreview ? '视频预览' : ((detail && !detail.sheet) ? '内容详情' : (editing ? (editorMode === 'preview' ? '预览' + uiConfig.tabs.company : (editorMode === 'overview' ? '编辑' + uiConfig.tabs.company : (editorMode === 'name' ? '编辑名称' : '编辑' + editorModule.title))) : (workspace ? (contactTitle || '工作台') : '登录')))}}</text>
   </view>
 
-  <scroll-view class="content {{selectedTab === 'contact' && contactEditing ? 'editor-canvas' : ''}} {{workspace && !videoPreview && !detail && (editorMode === 'preview' || (!editing && selectedTab === 'company')) ? 'company-canvas' : ''}}" scroll-y="{{!inviteOpen && !detail.sheet && !companyMediaMenuOpen}}" scroll-top="{{scrollPosition}}">
+  <scroll-view class="content {{selectedTab === 'contact' && contactEditing ? 'editor-canvas' : ''}} {{workspace && !videoPreview && !detail && (editorMode === 'preview' || (!editing && selectedTab === 'company')) ? 'company-canvas' : ''}}" scroll-y="{{!inviteOpen && !adminContactOpen && !detail.sheet && !companyMediaMenuOpen}}" scroll-top="{{scrollPosition}}">
     <view wx:if="{{!workspace}}" class="login-page">
       <view class="login-logo" aria-hidden="true"><image src="/assets/login-mark.png" mode="aspectFit" /></view>
       <text class="heading login-title">名片工具</text>
       <view class="login-form">
         <text wx:if="{{loginError}}" id="login-error" class="error" aria-role="alert">{{loginError}}</text>
         <button id="wechat-login" class="control primary login-action" style="width: 100%; margin-left: 0; margin-right: 0" bindtap="login" loading="{{authBusy && !inviteOpen}}" disabled="{{authBusy}}">微信登录</button>
-        <button id="contact-admin" class="quiet login-support" open-type="contact" binderror="contactAdminError" disabled="{{authBusy}}">联系管理员</button>
+        <button id="contact-admin" class="quiet login-support" bindtap="openAdminContact" disabled="{{authBusy}}">联系管理员</button>
       </view>
     </view>
 
@@ -235,7 +235,8 @@
       <input id="invite-code" class="field invite-field" aria-label="开通码" maxlength="128" value="{{inviteCode}}" bindinput="inputInvite" bindconfirm="bindInvite" confirm-type="done" disabled="{{authBusy}}" placeholder="请输入开通码" />
       <view wx:if="{{inviteError}}" id="invite-error" class="error" aria-role="alert">{{inviteError}}</view>
       <button id="invite-submit" class="control primary login-action" style="width: 100%; margin-left: 0; margin-right: 0" bindtap="bindInvite" loading="{{authBusy}}" disabled="{{authBusy}}">绑定并登录</button>
-      <button class="quiet login-support" open-type="contact" binderror="contactAdminError" disabled="{{authBusy}}">联系管理员</button>
+      <button id="invite-contact-admin" class="quiet login-support" bindtap="openAdminContact" disabled="{{authBusy}}">联系管理员</button>
     </view>
   </view>
+  <platform-contact wx:if="{{adminContactOpen}}" id="platform-contact" bindclose="closeAdminContact" />
 </view>

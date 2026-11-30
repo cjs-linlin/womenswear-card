@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { adminTestOptions, fetchAsFixtureAdmin } from '../support/admin-fixture.mjs';
 
 const require = createRequire(import.meta.url);
 const PHOTO = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII=';
@@ -14,7 +15,7 @@ test('catalog quick filters, full sheets, management return and archive view sha
   const directory = await mkdtemp(join(tmpdir(), 'enterprise-card-filter-'));
   const filename = join(directory, 'merchants.sqlite');
   const adminToken = randomBytes(32).toString('base64url');
-  const service = await startLocalMerchantServer({ authMode: 'development', filename, adminToken, port: 0 });
+  const service = await startLocalMerchantServer({ ...adminTestOptions(adminToken), authMode: 'development', filename, adminToken, port: 0 });
   let component;
   t.after(async () => {
     if (component) { component.active = false; clearTimeout(component.searchTimer); }
@@ -25,7 +26,7 @@ test('catalog quick filters, full sheets, management return and archive view sha
     await rmdir(directory);
   });
   async function api(path, body, method = 'POST', token = adminToken) {
-    const response = await fetch(service.url + path, {
+    const response = await fetchAsFixtureAdmin(service.url + path, {
       method, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });

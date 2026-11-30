@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { adminTestOptions, fetchAsFixtureAdmin } from '../support/admin-fixture.mjs';
 
 const appA = 'wx1111111111111111', appB = 'wx2222222222222222';
 const fixtureSecret = 'a'.repeat(32);
@@ -30,7 +31,7 @@ async function fixture(t, options = {}) {
     service = undefined;
     currentOptions = { ...currentOptions, ...changes };
     const { appId = appA, authMode = 'wechat', wechatFetch = fakeWechat, ...rest } = currentOptions;
-    service = await startLocalMerchantServer({ filename, adminToken, port: 0, now: () => time,
+    service = await startLocalMerchantServer({ ...adminTestOptions(adminToken), filename, adminToken, port: 0, now: () => time,
       authMode, ...(authMode === 'wechat' ? { wechatConfiguration: { appId, appSecret: fixtureSecret }, wechatFetch } : {}), ...rest });
   };
   t.after(async () => {
@@ -40,7 +41,7 @@ async function fixture(t, options = {}) {
   });
   await restart(options);
   const request = async (path, { method = 'GET', token, body } = {}) => {
-    const response = await fetch(service.url + path, { method,
+    const response = await fetchAsFixtureAdmin(service.url + path, { method,
       headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body) });
     return { status: response.status, data: response.status === 204 ? null : await response.json() };
@@ -61,11 +62,11 @@ async function fixture(t, options = {}) {
 
 test('real authentication fails closed without configuration, while isolated development is explicit', async t => {
   const f = await fixture(t, { authMode: 'development' });
-  await assert.rejects(startLocalMerchantServer({ filename: f.filename, adminToken: f.adminToken, port: 0 }),
+  await assert.rejects(startLocalMerchantServer({ ...adminTestOptions(f.adminToken), filename: f.filename, adminToken: f.adminToken, port: 0 }),
     error => error.status === 503 || /配置/.test(error.message));
-  await assert.rejects(startLocalMerchantServer({ filename: f.filename, adminToken: f.adminToken, port: 0,
+  await assert.rejects(startLocalMerchantServer({ ...adminTestOptions(f.adminToken), filename: f.filename, adminToken: f.adminToken, port: 0,
     authMode: 'development', wechatConfiguration: { appId: appA, appSecret: fixtureSecret } }), /开发模式不能加载真实登录配置/);
-  await assert.rejects(startLocalMerchantServer({ adminToken: f.adminToken, port: 0, authMode: 'development' }), /独立测试数据库/);
+  await assert.rejects(startLocalMerchantServer({ ...adminTestOptions(f.adminToken), adminToken: f.adminToken, port: 0, authMode: 'development' }), /独立测试数据库/);
   await f.expect('/api/auth/wechat', { method: 'POST', body: { code: 'alice_1' } }, 503);
   await f.expect('/api/auth/session', {}, 503);
   assert.equal(f.codes.length, 0);

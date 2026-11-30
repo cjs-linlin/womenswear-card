@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { adminTestOptions, fetchAsFixtureAdmin, FIXTURE_ADMIN_USERNAME, FIXTURE_ADMIN_PASSWORD } from '../support/admin-fixture.mjs';
 import { resolveUiConfig } from '../../src/server/local-ui-config.mjs';
 import { launchHeadlessBrowser } from '../evidence/plain-card-20261128/visual-headless-helper.mjs';
 
@@ -15,7 +16,7 @@ import { launchHeadlessBrowser } from '../evidence/plain-card-20261128/visual-he
 test('admin scene configuration works through real DOM controls and isolated HTTP endpoints', { timeout: 120000 }, async () => {
   const directory = await mkdtemp(join(tmpdir(), 'card-admin-scene-'));
   const filename = join(directory, 'test.sqlite');
-  const output = fileURLToPath(new URL('../evidence/admin-scene-20261129/', import.meta.url));
+  const output = fileURLToPath(new URL('../evidence/step8a-20261130/scene-regression/', import.meta.url));
   await mkdir(output, { recursive: true });
   const sourceHashes = Object.fromEntries(await Promise.all(['app.js', 'styles.css', 'index.html'].map(async file =>
     [file, createHash('sha256').update(await readFile(new URL('../../src/admin-web/' + file, import.meta.url))).digest('hex')])));
@@ -24,7 +25,7 @@ test('admin scene configuration works through real DOM controls and isolated HTT
   let service, browser, page, inspector, externalCalls = 0, passed = false;
   const check = (name, actual, expected) => { assert.deepEqual(actual, expected, name); checks.push(name); };
   async function api(path, { method = 'GET', body } = {}) {
-    const response = await fetch(service.url + path, { method,
+    const response = await fetchAsFixtureAdmin(service.url + path, { method,
       headers: { Authorization: 'Bearer ' + adminToken, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body) });
     const data = await response.json();
@@ -111,7 +112,7 @@ test('admin scene configuration works through real DOM controls and isolated HTT
     await page.screenshot(join(output, screenshot)); captures.push({ screenshot, ...layout });
   }
   try {
-    service = await startLocalMerchantServer({ authMode: 'development', filename, adminToken, port: 0, localAdminBrowser: true,
+    service = await startLocalMerchantServer({ ...adminTestOptions(adminToken), authMode: 'development', filename, adminToken, port: 0,
       now: () => Date.parse('2026-11-29T00:00:00.000Z'),
       sendNotification: async () => { externalCalls += 1; throw new Error('External transport forbidden'); },
       wecomFetch: async () => { externalCalls += 1; throw new Error('External transport forbidden'); },
@@ -126,7 +127,13 @@ test('admin scene configuration works through real DOM controls and isolated HTT
     for (let index = 1; index <= 15; index++) await create({ name: '示例账号 ' + String(index).padStart(2, '0') });
     inspector = new DatabaseSync(filename);
     browser = await launchHeadlessBrowser(); page = await browser.newPage();
-    await page.navigate(service.url + '/admin/'); await idle();
+    await page.navigate(service.url + '/admin/');
+    await page.waitFor("!document.querySelector('#login-fields').hidden && !document.querySelector('#login-submit').disabled");
+    await fill('#admin-account', FIXTURE_ADMIN_USERNAME);
+    await fill('#admin-password', FIXTURE_ADMIN_PASSWORD);
+    await click('#login-submit');
+    await page.waitFor("document.querySelector('#login-view').hidden");
+    await idle();
     check('six list columns', await page.evaluate("[...document.querySelectorAll('#merchants thead th')].map(el=>el.textContent)"), ['名称', '微信绑定', '场景类型', '有效期', '使用权限', '操作']);
     check('pagination retains thirteen rows', await page.evaluate("document.querySelectorAll('#merchant-rows tr').length"), 13);
     await click('#merchant-next'); check('next page works', await page.evaluate("document.querySelector('#merchant-range').textContent"), '14–19 / 19 个');

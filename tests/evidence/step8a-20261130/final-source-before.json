@@ -1,0 +1,330 @@
+[
+  {
+    "path": "src\\admin-web\\app.js",
+    "hash": "9F675BC609D745CE476A2D31B27B34B5F5170EBE27C4BC52A0EE595422D941DD"
+  },
+  {
+    "path": "src\\admin-web\\index.html",
+    "hash": "03383EE70AF3A6B052E6655092679079204B754F11C2DC1AE2BFF2C310A76049"
+  },
+  {
+    "path": "src\\admin-web\\platform-contact.js",
+    "hash": "6B2654AF717E65C8E4A48B3BC547191C8E5E90D709587BE6FCD9258552B046B1"
+  },
+  {
+    "path": "src\\admin-web\\styles.css",
+    "hash": "40103B8ED59C0B11A16C14D8C1C49CBEF1C2FF218A409675505786A21F56224A"
+  },
+  {
+    "path": "src\\miniprogram\\app.js",
+    "hash": "1AB645C73BCEA61604F9CC4805A752AB9BA8FB66813D8C57CAD34328C0CE4109"
+  },
+  {
+    "path": "src\\miniprogram\\app.wxss",
+    "hash": "457FD625024EB943ACDCADF63705DD4C8EDE4DC4ACF455C2C26FD9AFB2903EE1"
+  },
+  {
+    "path": "src\\miniprogram\\components\\media-uploads\\index.js",
+    "hash": "673CDAA366C110272CCDD8335BF552FF64352351C3B616EFC027D4F808AEEC54"
+  },
+  {
+    "path": "src\\miniprogram\\components\\media-uploads\\index.wxml",
+    "hash": "9B2C9D4606CEC48FFDB7CCDFE41C322C42C30DD77F1A140A623042741170E099"
+  },
+  {
+    "path": "src\\miniprogram\\components\\media-uploads\\index.wxss",
+    "hash": "FC001634681D89EEFC472E41F50FBE51BFCE2C9C4E2AFB9A6BAF9E926CD84893"
+  },
+  {
+    "path": "src\\miniprogram\\components\\merchant-cards\\index.js",
+    "hash": "046CB4DDE7A29211AB4816590A6DF4C8B906315A84C1A4AE2BEA75E7B065EE2F"
+  },
+  {
+    "path": "src\\miniprogram\\components\\merchant-cards\\index.wxml",
+    "hash": "A7193F03323AADED9CA9147AC0E657661F9FCF793520989716555BDC5E27517C"
+  },
+  {
+    "path": "src\\miniprogram\\components\\merchant-cards\\index.wxss",
+    "hash": "7B3A9B62B8AD6E21D877FBF167E0976CCF7863EAE6E2798A1671D59935F15EA5"
+  },
+  {
+    "path": "src\\miniprogram\\components\\merchant-catalog\\index.js",
+    "hash": "1BE8EBC48987256861532732D531BC97A21605E525076A76849ECB8551944CA6"
+  },
+  {
+    "path": "src\\miniprogram\\components\\merchant-catalog\\index.wxml",
+    "hash": "503ED2F6BAF59593F67454AC706CCB8E5D3401C646DACAFF4331BC52EAB6D184"
+  },
+  {
+    "path": "src\\miniprogram\\components\\merchant-catalog\\index.wxss",
+    "hash": "8AA8AD17DC25A5D25C56652F0E4438DC77824D02E121FA2089F1E435AB3E6A99"
+  },
+  {
+    "path": "src\\miniprogram\\components\\merchant-contact\\index.js",
+    "hash": "AB82FA32F957215A7344173E4D6D83869C8700F88EC1569A6EEBB323080FBF11"
+  },
+  {
+    "path": "src\\miniprogram\\components\\merchant-contact\\index.wxml",
+    "hash": "5A0EFD16903A5134307449D78F3A563C6BFFD818B573DC2FCB05D5D85BF3E532"
+  },
+  {
+    "path": "src\\miniprogram\\components\\merchant-contact\\index.wxss",
+    "hash": "7ECFCC0E6F5E2629089D46C0BC6D4BE70736E4A3C233D4695888401F9D08FCC1"
+  },
+  {
+    "path": "src\\miniprogram\\components\\merchant-notification\\index.js",
+    "hash": "56F3A2B449619620EB62CACEF438CB9EED1BDE2155AF35845E416472C7961187"
+  },
+  {
+    "path": "src\\miniprogram\\components\\merchant-notification\\index.wxml",
+    "hash": "821D23EDE66F7F560BF699761E2C417E2D36CC842A1F54B502BC6E7DC2B35FCE"
+  },
+  {
+    "path": "src\\miniprogram\\components\\merchant-notification\\index.wxss",
+    "hash": "2E437B637E3BFAD9F3B6A1D58B94C46DB6DAD72540A775015BFB80AF67047859"
+  },
+  {
+    "path": "src\\miniprogram\\components\\platform-contact\\index.js",
+    "hash": "11E8A25E26D7576CABA4DC71E0829DF32C301DFE8FC86150FB11FC64FF0CF063"
+  },
+  {
+    "path": "src\\miniprogram\\components\\platform-contact\\index.wxml",
+    "hash": "D8DACF39EDB5991F577A8320C9BD8A921A4E90DED96D0662EB360DA7D5DB99A3"
+  },
+  {
+    "path": "src\\miniprogram\\components\\platform-contact\\index.wxss",
+    "hash": "3F036AF359B4A0CECE2970619F4E22140DFB57C9F6BFFB82CAE0B42028F9C80B"
+  },
+  {
+    "path": "src\\miniprogram\\lib\\api.js",
+    "hash": "3064680602BCAB82F8B1AD583B10061F9B089810C91E7D5CC52A8353AB40C343"
+  },
+  {
+    "path": "src\\miniprogram\\lib\\auth.js",
+    "hash": "9012C8531B9407055C43AC264F17A79CC60AFA2DBAB5EBFD537079937BF895D6"
+  },
+  {
+    "path": "src\\miniprogram\\lib\\card-share.js",
+    "hash": "A56358DA5A1C1EE6A8C602666DA74571EC156E2B1B8E982661429E31D9AD96C4"
+  },
+  {
+    "path": "src\\miniprogram\\lib\\image-crop.js",
+    "hash": "B473477E6359CD3E61694369870265DA513A68E55AD2CA4C73BE5CF508D6575A"
+  },
+  {
+    "path": "src\\miniprogram\\lib\\media-upload.js",
+    "hash": "2F82A99C77D640CAF37CA0B14CB5C272920FF4A402320652CED74C1EFE243751"
+  },
+  {
+    "path": "src\\miniprogram\\lib\\media.js",
+    "hash": "13FE29EAEEFB81B53D8216E63FDEC719D7E57D840A73A4D063A322149E32F3F0"
+  },
+  {
+    "path": "src\\miniprogram\\lib\\navigation.js",
+    "hash": "7BFA5BFA7BCAE564FF6E0DD107C1235F20EDB98808D4A9C4073512C782BF7605"
+  },
+  {
+    "path": "src\\miniprogram\\lib\\question-menu.wxml",
+    "hash": "0886724C3917D454550D107AA66598F455EE70D9AA10148E7103F9C20BEF0F02"
+  },
+  {
+    "path": "src\\miniprogram\\lib\\question-menu.wxss",
+    "hash": "20C2A0BCEDCF155076145FD8F437F4B599F45093924E3A92EF6CA921ECD6B9DD"
+  },
+  {
+    "path": "src\\miniprogram\\lib\\questionnaire.js",
+    "hash": "A3B874B403FE5135A04209A84E79A9F7D4FD6DA9592FE4336AB9075049860569"
+  },
+  {
+    "path": "src\\miniprogram\\lib\\showcase-view.wxml",
+    "hash": "F737D1D376F01E4644EF0952D783E5C7327D13C3184721DED53C10A9F3DA07E5"
+  },
+  {
+    "path": "src\\miniprogram\\lib\\showcase-view.wxss",
+    "hash": "9AF46A525A98B7DD2024E167E420BCCFA2B52ACD84DE05FD149529431D2D1F8C"
+  },
+  {
+    "path": "src\\miniprogram\\lib\\ui-config.js",
+    "hash": "48A76423932FB3186207ECCD171CDC972F8203279C064A3A620F019EDB5C28EA"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\card\\contact.js",
+    "hash": "F763AA27D6630479CF65FFA4686177F93F6A55AD8B72D8A1053E650EBEDE2E66"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\card\\index.js",
+    "hash": "B43281624286E4FCEF09F635383F9818803C8F456FFF9964C7C79B3DC82307C5"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\card\\index.wxml",
+    "hash": "734B853CED4F6B4DFF29BB7180C4C9826DDFE39D09663C39598D12E72C2CF401"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\card\\index.wxss",
+    "hash": "BA9F2798D6D0FFDCE37A488D99BF67935DB7761B97664D4F0944BFF0D5CFE456"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\catalog\\product.js",
+    "hash": "536C51D7D139811C248C6206DCC3899F466A6CC4AB8CE5BF295ECC2A20D193F2"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\catalog\\product.wxml",
+    "hash": "F2670854A70D3BE4F1E464E50D93E7D3DE9D34DA547D49304F9E79D70184B494"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\catalog\\product.wxss",
+    "hash": "1D9C68DB85BC8AF34A497B972DCE4C9DED6CC6904A6CDD5E2CB7C2A5F0D0CCED"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\enterprise\\company-view.wxml",
+    "hash": "150C5815A114386C6C0872E72C70A47E08F254D557EB484F821517E16CB2F811"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\enterprise\\company-view.wxss",
+    "hash": "B3D1E559C10EEF4A322F56890610444C7E79D15A574B98F3DE9043D1054AB2FF"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\enterprise\\model.js",
+    "hash": "49A3F5F3F289AF0032DD9B10171486E6C3CF301C04A2191C79893CB136977B16"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\index\\index.js",
+    "hash": "B7B19E88E260871B3FD7BCA28C96010A7B72EE105A80088B79B171BC5FA0A448"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\index\\index.wxml",
+    "hash": "8B332509D612DDA8D07D7170E19B2FA8794AB79A17028EE7559658B77135D909"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\index\\index.wxss",
+    "hash": "B17731BA41D301276D0D92F55B9FAA6FF4E59BC94A83689F7557684BD3382AA2"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\media\\crop.js",
+    "hash": "918D2E193E94CAD46F9F3F2D723F1004FB145DC11F0317F2B41F056C0FB13D3D"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\media\\crop.wxml",
+    "hash": "0F95ECEAD748DD3C1B275DF561362691D191310299370C58295D2CD3CD4494F4"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\media\\crop.wxss",
+    "hash": "4CEC2ABF620E521D4F656960DDD51EC952846536C8EF404472F8A6C626D1A893"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\templates\\editor.js",
+    "hash": "24345AA59569CA3C598A52847B6B5C2B658131818E6AD4610940D23F39AC7314"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\templates\\editor.wxml",
+    "hash": "42E8CDCDFB1EB516E41920290E9ECDC765B540A71D99E277F31E080E41AE5C6F"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\templates\\editor.wxss",
+    "hash": "A95938C42C38BE10B4497216E3F304D2DC606AD5BE600D5C2890D146C73C64E2"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\templates\\limit.wxml",
+    "hash": "4E4B5B4026221EA815571EFCDE581F1D71DA7E84AC05C483966952BA5CCDEA87"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\templates\\model.js",
+    "hash": "2ED9242CC9C4A6672D29460C62CE54EF6909A92F4469ED366050FA121697990B"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\templates\\picker.js",
+    "hash": "2970419237AC027D51428DC7F6A4F449843959F3C6502C404BB96E46415263A0"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\templates\\picker.wxml",
+    "hash": "D570C7CEDCD6D52F9E7570A8258782DDCB68AD28707D3D5DD58BCBC4508885AE"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\templates\\picker.wxss",
+    "hash": "F73E50FEE9B1322D903DFC70727D5DC8DEA7C57273003042E8228B231FDB1DF7"
+  },
+  {
+    "path": "src\\miniprogram\\pages\\templates\\shared.wxss",
+    "hash": "3AE8476E66BFF73F2B74C33ABEF63503DCC98CC021D40DDABD887D6555B35522"
+  },
+  {
+    "path": "src\\server\\local-admin-auth.mjs",
+    "hash": "A0286FC2A298D46381E516A965BE97E04BAAF10A060D85214CDF853E86146688"
+  },
+  {
+    "path": "src\\server\\local-backup.mjs",
+    "hash": "50D1BAF555665BD8560DE3C375A5DE04738AFCBF335C1566E27912C3771FBE1E"
+  },
+  {
+    "path": "src\\server\\local-card-routes.mjs",
+    "hash": "A9B510576B7F91305B81AA6A5A007CD53D374DDC4849DC5E1FCB8E580BA55D54"
+  },
+  {
+    "path": "src\\server\\local-cards.mjs",
+    "hash": "82584D7527736F78F7506184A34C92FA5C35064AAAF4D0CEE7424466929D5CBE"
+  },
+  {
+    "path": "src\\server\\local-content-routes.mjs",
+    "hash": "84952355FAD5C60C3D401B554BCBA29D5B5F6D232ACF166F9D5111520B90F228"
+  },
+  {
+    "path": "src\\server\\local-lead-routes.mjs",
+    "hash": "628ADDD6D116E48BDDBEB5BD1E24F0C97E1773037E4812A0E9A730CEED438BA0"
+  },
+  {
+    "path": "src\\server\\local-leads.mjs",
+    "hash": "9CD75F04DD61CB4BF98BC85E9C1E53690DFFEE3A01C3D41F5F01A68175232F76"
+  },
+  {
+    "path": "src\\server\\local-media-upload.mjs",
+    "hash": "75089E580773FD293C69977C648CCD28DC97B947F5F537DDF89A64986BCA365E"
+  },
+  {
+    "path": "src\\server\\local-merchant-content.mjs",
+    "hash": "85C49E6D6646D69394C5F2F78371300C9DAB34FB39145537F682BC15E7B78771"
+  },
+  {
+    "path": "src\\server\\local-merchant-store.mjs",
+    "hash": "41EB797B7CCE948AC3B52F1E48F168EB834715D96054A21064F0225B2AC327D8"
+  },
+  {
+    "path": "src\\server\\local-notification-routes.mjs",
+    "hash": "F4D208FC6CC5383EE910841FD993B38675CBF6EDC64A2FAB226D3BB80E2AF2AF"
+  },
+  {
+    "path": "src\\server\\local-notifications.mjs",
+    "hash": "014EF000D9C260DA4DACB8CDDBDDB528EEB0B41A864F33DE1AD65208E5EAF6BB"
+  },
+  {
+    "path": "src\\server\\local-ops.mjs",
+    "hash": "41EDDFC5B45437B8E1A76EE8B1958A21FEA1760806D1F52F9FB638AD24F1731F"
+  },
+  {
+    "path": "src\\server\\local-platform-contact-routes.mjs",
+    "hash": "505553B1444B2009AA4933B191F7A8BC6FBFE4A29B9968834B156B6A79B2BB3F"
+  },
+  {
+    "path": "src\\server\\local-platform-contact.mjs",
+    "hash": "A3E82CD98978B86C7CD3A27B307BE679F0C298D9BD82ED4ADAEE94E4AA498A82"
+  },
+  {
+    "path": "src\\server\\local-server.mjs",
+    "hash": "9B96C44BF6185CB474CAFC16FB49DA24357F4B8A8D6976E76753F80C98940CFC"
+  },
+  {
+    "path": "src\\server\\local-ui-config.mjs",
+    "hash": "1075753E015A25DE079E411F1FA0B2F5269C1C2C1AF390486A0894C1214221AD"
+  },
+  {
+    "path": "src\\server\\local-wechat-auth.mjs",
+    "hash": "963A3DEF2CAB2D55426932FFC3C0F15AFC0CEC96F43F5B5085DA76A9FE8FE9C2"
+  },
+  {
+    "path": "src\\server\\wechat-login.mjs",
+    "hash": "48936775CBCD05F1747404857C14B402A5E76A1A024CA405696EA2BDD9A97F6D"
+  },
+  {
+    "path": "src\\server\\wecom-webhook.mjs",
+    "hash": "FD1B2253B02C4D42A69E7816A1CD7BBB6ACDFCFF19BE96BB89764D406F013BA4"
+  }
+]

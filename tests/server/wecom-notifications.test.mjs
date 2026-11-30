@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
 import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { adminTestOptions, fetchAsFixtureAdmin } from '../support/admin-fixture.mjs';
 
 const webhook = key => 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=' + key;
 
@@ -26,7 +27,7 @@ test('merchant WeCom settings verify a recipient before sending, persist encrypt
     deliveries.push({ address, content });
     return Response.json({ errcode: allowTest ? 0 : 40014, errmsg: firstAddress });
   };
-  const start = (wecomEncryptionKey = key) => startLocalMerchantServer({ authMode: 'development',
+  const start = (wecomEncryptionKey = key) => startLocalMerchantServer({ ...adminTestOptions(adminToken), authMode: 'development',
     filename, adminToken, port: 0, wecomEncryptionKey, wecomFetch,
   });
   t.after(async () => {
@@ -39,7 +40,7 @@ test('merchant WeCom settings verify a recipient before sending, persist encrypt
   async function request(path, { token, method = 'GET', body, status = 200 } = {}) {
     const headers = token ? { Authorization: 'Bearer ' + token } : {};
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    const response = await fetch(service.url + path, {
+    const response = await fetchAsFixtureAdmin(service.url + path, {
       headers, method, body: body === undefined ? undefined : JSON.stringify(body),
     });
     const result = await response.json();

@@ -1,6 +1,7 @@
 {
   "navigationBarTitleText": "名片工具",
   "usingComponents": {
+    "platform-contact": "/components/platform-contact/index",
     "merchant-catalog": "/components/merchant-catalog/index",
     "merchant-contact": "/components/merchant-contact/index",
     "merchant-cards": "/components/merchant-cards/index",

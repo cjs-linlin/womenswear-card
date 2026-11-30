@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { adminTestOptions, fetchAsFixtureAdmin } from '../support/admin-fixture.mjs';
 
 const QR = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII=', 'base64');
 
@@ -14,7 +15,7 @@ test('M5 validates published questions, atomically grants private contacts and i
   const filename = join(directory, 'test.sqlite');
   const adminToken = randomBytes(32).toString('base64url');
   let time = Date.now();
-  const start = () => startLocalMerchantServer({ authMode: 'development', filename, adminToken, port: 0, now: () => time });
+  const start = () => startLocalMerchantServer({ ...adminTestOptions(adminToken), authMode: 'development', filename, adminToken, port: 0, now: () => time });
   let service = await start();
   const inspector = new DatabaseSync(filename);
   t.after(async () => {
@@ -31,7 +32,7 @@ test('M5 validates published questions, atomically grants private contacts and i
     const headers = {};
     if (token) headers.Authorization = 'Bearer ' + token;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    const response = await fetch(service.url + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const response = await fetchAsFixtureAdmin(service.url + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     assert.equal(response.headers.get('cache-control'), 'no-store');
     const result = response.headers.get('content-type').includes('application/json')
       ? await response.json()

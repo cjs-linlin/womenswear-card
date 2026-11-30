@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { adminTestOptions, fetchAsFixtureAdmin } from '../support/admin-fixture.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -253,7 +254,7 @@ test('page authentication contracts preserve real local invitation, company and 
     }
   });
 
-  service = await startLocalMerchantServer({ authMode: 'development', filename, adminToken, port: 0 });
+  service = await startLocalMerchantServer({ ...adminTestOptions(adminToken), authMode: 'development', filename, adminToken, port: 0 });
   const requests = [];
   let platform = 'devtools';
   let cropOpens = 0;
@@ -321,7 +322,7 @@ test('page authentication contracts preserve real local invitation, company and 
   };
 
   async function admin(path, data, expectedStatus = 201, method = 'POST') {
-    const response = await fetch(service.url + path, {
+    const response = await fetchAsFixtureAdmin(service.url + path, {
       method,
       headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
       body: data === undefined ? undefined : JSON.stringify(data),

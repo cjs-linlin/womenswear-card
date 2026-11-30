@@ -1,0 +1,21 @@
+{
+  "checks": [
+    "contact navigation hidden before login",
+    "empty QR is hidden",
+    "upload remains private until saved",
+    "drawer fits narrow viewport",
+    "public contact saved",
+    "persisted preview",
+    "replaced public QR revoked",
+    "cleared public QR revoked",
+    "saved empty config",
+    "private form cleared after session loss",
+    "no browser exceptions"
+  ],
+  "screenshots": [
+    "admin-contact-filled-1440.png",
+    "admin-contact-filled-390.png"
+  ],
+  "exceptions": [],
+  "method": "Real served Web UI, temporary SQLite and fresh headless browser; no existing service or WeChat"
+}

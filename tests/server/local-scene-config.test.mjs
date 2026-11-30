@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { openLocalMerchantStore } from '../../src/server/local-merchant-store.mjs';
 import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { adminTestOptions, fetchAsFixtureAdmin } from '../support/admin-fixture.mjs';
 import { resolveUiConfig } from '../../src/server/local-ui-config.mjs';
 
 // Step 2 contract: server only; temporary databases, no real identities or transports.
@@ -32,7 +33,7 @@ async function httpFixture(t, authMode = 'development') {
   const filename = join(directory, 'test.sqlite');
   const adminToken = randomBytes(32).toString('base64url');
   let time = Date.parse('2026-11-29T00:00:00.000Z'), service, inspector;
-  const start = () => startLocalMerchantServer({ filename, port: 0, adminToken, authMode, now: () => time,
+  const start = () => startLocalMerchantServer({ ...adminTestOptions(adminToken), filename, port: 0, adminToken, authMode, now: () => time,
     ...(authMode === 'wechat' ? { wechatConfiguration: { appId: APP_ID, appSecret: 'a'.repeat(32) },
       wechatFetch: async url => Response.json({ openid: 'fixture_' + new URL(url).searchParams.get('js_code') }) } : {}),
   });
@@ -46,7 +47,7 @@ async function httpFixture(t, authMode = 'development') {
   inspector = new DatabaseSync(filename);
 
   async function request(path, { method = 'GET', token, body, status = 200 } = {}) {
-    const response = await fetch(service.url + path, { method,
+    const response = await fetchAsFixtureAdmin(service.url + path, { method,
       headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body) });
     const result = response.headers.get('content-type')?.includes('application/json')

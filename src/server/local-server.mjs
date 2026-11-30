@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
@@ -10,6 +10,8 @@ import { dispatchLocalLeads } from './local-lead-routes.mjs';
 import { dispatchLocalNotifications } from './local-notification-routes.mjs';
 import { createWechatCodeExchange, readWechatConfiguration, WechatLoginError } from './wechat-login.mjs';
 import { isMerchantAvailable, UiConfigError } from './local-ui-config.mjs';
+import { AdminAuthError, openLocalAdminAuth, readAdminConfiguration, validateAdminConfiguration } from './local-admin-auth.mjs';
+import { dispatchPlatformContact } from './local-platform-contact-routes.mjs';
 
 const LOOPBACK = '127.0.0.1';
 const DEFAULT_PORT = 8787;
@@ -23,6 +25,7 @@ const ADMIN_ASSETS = new Map([
   ['/admin/index.html', { file: 'index.html', contentType: 'text/html; charset=utf-8' }],
   ['/admin/styles.css', { file: 'styles.css', contentType: 'text/css; charset=utf-8' }],
   ['/admin/app.js', { file: 'app.js', contentType: 'text/javascript; charset=utf-8' }],
+  ['/admin/platform-contact.js', { file: 'platform-contact.js', contentType: 'text/javascript; charset=utf-8' }],
 ]);
 
 class HttpError extends Error {
@@ -41,11 +44,8 @@ function sendJson(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-async function sendAdminAsset(response, { file, contentType }, localAdminBrowser) {
-  let body = await readFile(new URL(file, ADMIN_WEB_ROOT), 'utf8');
-  if (file === 'index.html' && localAdminBrowser) {
-    body = body.replace('data-local-admin="false"', 'data-local-admin="true"');
-  }
+async function sendAdminAsset(response, { file, contentType }) {
+  const body = await readFile(new URL(file, ADMIN_WEB_ROOT), 'utf8');
   response.writeHead(200, {
     'Content-Type': contentType,
     'Cache-Control': 'no-store',
@@ -59,22 +59,18 @@ function bearerToken(request) {
   return /^Bearer ([A-Za-z0-9_-]+)$/i.exec(request.headers.authorization ?? '')?.[1] ?? '';
 }
 
-function isLocalAdminBrowserRequest(request) {
-  const { headers, method, socket } = request;
-  if (socket.remoteAddress !== LOOPBACK || headers['sec-fetch-site'] !== 'same-origin' || headers['x-card-local-admin'] !== '1') {
-    return false;
+function requestPath(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl.startsWith('/') || rawUrl.startsWith('//')) {
+    throw new HttpError(400, 'invalid_path', '请求路径无效。');
   }
-  const proxyHeaders = ['forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto'];
-  if (proxyHeaders.some(name => headers[name] !== undefined)) return false;
-  return headers.origin === `http://${headers.host}` || (method === 'GET' && headers.origin === undefined);
-}
-
-function requireAdmin(request, adminToken, localAdminBrowser) {
-  if (localAdminBrowser && isLocalAdminBrowserRequest(request)) return;
-  const supplied = Buffer.from(bearerToken(request));
-  if (supplied.length !== adminToken.length || !timingSafeEqual(supplied, adminToken)) {
-    throw new HttpError(401, 'admin_required', '请提供有效的本地管理员令牌。');
+  const path = rawUrl.split('?')[0];
+  let decoded;
+  try { decoded = decodeURIComponent(path); } catch { throw new HttpError(400, 'invalid_path', '请求路径无效。'); }
+  if (path.includes('//') || path.includes('#') || /%2e|%2f|%5c|%00/i.test(path) || /[\x00-\x1f\x7f\\]/.test(decoded)
+    || decoded.split('/').some(segment => segment === '.' || segment === '..')) {
+    throw new HttpError(400, 'invalid_path', '请求路径无效。');
   }
+  return path;
 }
 
 async function readJson(request, maxBytes = MAX_JSON_BYTES) {
@@ -134,14 +130,18 @@ function requireMerchant(request, merchantId, store, sessions, now, wechat) {
   return merchant;
 }
 
-function requestHandler(store, adminToken, localAdminBrowser, now, sessionTtlMs, wakeNotifications, wechat) {
+function requestHandler(store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat) {
   const sessions = new Map();
   const testCards = new Map();
   const loginCodes = new Map();
   const loginWindows = new Map();
   const inviteWindows = new Map();
   let activeLogins = 0;
-  const authorizeAdmin = request => requireAdmin(request, adminToken, localAdminBrowser);
+  const authorizeAdmin = request => {
+    const session = adminAuth.requireSession(request);
+    adminAuth.checkOrigin(request);
+    return session;
+  };
 
   function limit(windows, key, maximum) {
     const time = now();
@@ -167,12 +167,33 @@ function requestHandler(store, adminToken, localAdminBrowser, now, sessionTtlMs,
     if (!isLocalHost && !isDefaultPortHost) {
       throw new HttpError(400, 'local_host_required', '请通过本机地址访问开发服务。');
     }
+    const pathname = requestPath(request.url);
     const url = new URL(request.url, `http://${LOOPBACK}`);
-    const { pathname } = url;
     const { method } = request;
 
     if (wechat && pathname.startsWith('/api/dev/')) {
       throw new HttpError(404, 'route_not_found', '找不到接口。');
+    }
+
+    if (pathname === '/api/admin/auth/login' && method === 'POST') {
+      adminAuth.checkLoginAttempt(request);
+      const input = await readJson(request, 2048);
+      const login = await adminAuth.login(input, adminAuth.readToken(request));
+      response.setHeader('Set-Cookie', adminAuth.setCookie(login.token, login.expiresAt, request));
+      return sendJson(response, 200, { admin: login.admin, expiresAt: new Date(login.expiresAt).toISOString() });
+    }
+    let adminSession;
+    if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) adminSession = authorizeAdmin(request);
+    if (await dispatchPlatformContact({ request, response, pathname, store, readJson, sendJson, authorizeAdmin })) return;
+    if (pathname === '/api/admin/auth/session' && method === 'GET') {
+      return sendJson(response, 200, adminSession);
+    }
+    if (pathname === '/api/admin/auth/logout' && method === 'POST') {
+      request.resume();
+      authorizeAdmin(request);
+      adminAuth.revoke(adminAuth.readToken(request));
+      response.writeHead(204, { 'Cache-Control': 'no-store', 'Set-Cookie': adminAuth.clearCookie(request) });
+      return response.end();
     }
 
     if (pathname === '/api/auth/wechat' && method === 'POST') {
@@ -222,7 +243,7 @@ function requestHandler(store, adminToken, localAdminBrowser, now, sessionTtlMs,
     }
     const adminAsset = ADMIN_ASSETS.get(pathname);
     if (adminAsset && method === 'GET') {
-      return sendAdminAsset(response, adminAsset, localAdminBrowser);
+      return sendAdminAsset(response, adminAsset);
     }
 
     if (pathname === '/api/admin/operations' && method === 'GET') {
@@ -237,6 +258,7 @@ function requestHandler(store, adminToken, localAdminBrowser, now, sessionTtlMs,
     if (pathname === '/api/admin/merchants' && method === 'POST') {
       authorizeAdmin(request);
       const input = await readJson(request);
+      authorizeAdmin(request);
       return sendJson(response, 201, store.createMerchant(input.name, input));
     }
 
@@ -254,18 +276,22 @@ function requestHandler(store, adminToken, localAdminBrowser, now, sessionTtlMs,
     if (adminMerchantRoute && method === 'PATCH') {
       authorizeAdmin(request);
       const { enabled } = await readJson(request);
+      authorizeAdmin(request);
       return sendJson(response, 200, store.setMerchantEnabled(adminMerchantRoute[1], enabled));
     }
     const configRoute = /^\/api\/admin\/merchants\/([\w-]+)\/config$/.exec(pathname);
     if (configRoute && method === 'PATCH') {
       authorizeAdmin(request);
-      return sendJson(response, 200, store.updateMerchantConfig(configRoute[1], await readJson(request)));
+      const input = await readJson(request);
+      authorizeAdmin(request);
+      return sendJson(response, 200, store.updateMerchantConfig(configRoute[1], input));
     }
 
     // The local administrator supplies a synthetic identity for development.
     if (pathname === '/api/dev/sessions' && method === 'POST') {
       authorizeAdmin(request);
       const input = await readJson(request);
+      authorizeAdmin(request);
       const merchant = store.findMerchantForIdentity(input.openId);
       const openId = input.openId.trim();
       const time = now();
@@ -291,6 +317,7 @@ function requestHandler(store, adminToken, localAdminBrowser, now, sessionTtlMs,
     if (pathname === '/api/dev/cards' && method === 'POST') {
       authorizeAdmin(request);
       const { merchantId } = await readJson(request);
+      authorizeAdmin(request);
       const { name, description } = store.getCompany(merchantId);
       const card = randomBytes(24).toString('base64url');
       testCards.set(card, { name, description });
@@ -336,7 +363,9 @@ function requestHandler(store, adminToken, localAdminBrowser, now, sessionTtlMs,
     dispatch(request, response).catch((error) => {
       request.resume();
       if (response.destroyed || response.writableEnded) return;
-      if (error instanceof HttpError || error instanceof MerchantStoreError || error instanceof WechatLoginError || error instanceof UiConfigError) {
+      if (error instanceof HttpError || error instanceof MerchantStoreError || error instanceof WechatLoginError
+        || error instanceof UiConfigError || error instanceof AdminAuthError) {
+        if (error.status === 429) response.setHeader('Retry-After', '60');
         sendJson(response, error.status, { error: { code: error.code, message: error.message } });
         return;
       }
@@ -347,8 +376,7 @@ function requestHandler(store, adminToken, localAdminBrowser, now, sessionTtlMs,
 
 export async function startLocalMerchantServer({
   filename = DEFAULT_DATABASE,
-  adminToken,
-  localAdminBrowser = false,
+  adminConfiguration,
   port = DEFAULT_PORT,
   now = Date.now,
   sessionTtlMs = SESSION_LIFETIME_MS,
@@ -358,6 +386,7 @@ export async function startLocalMerchantServer({
   wechatConfiguration,
   wechatFetch,
   authMode = 'wechat',
+  platformContactDefaults,
 } = {}) {
   if (process.env.NODE_ENV === 'production') throw new Error('请在开发环境启动本地测试服务。');
   if (!['wechat', 'development'].includes(authMode)) throw new Error('登录模式配置无效。');
@@ -366,19 +395,24 @@ export async function startLocalMerchantServer({
     throw new Error('开发认证必须显式指定独立测试数据库。');
   }
   if (!Number.isSafeInteger(sessionTtlMs) || sessionTtlMs < 1 || sessionTtlMs > 86_400_000) throw new Error('登录有效期配置无效。');
+  const administrator = adminConfiguration === undefined ? readAdminConfiguration() : adminConfiguration;
+  validateAdminConfiguration(administrator, { businessFilename: filename });
   const wechat = authMode === 'wechat' ? {
     appId: wechatConfiguration?.appId,
     exchange: createWechatCodeExchange({ ...wechatConfiguration, fetchImpl: wechatFetch ?? globalThis.fetch }),
   } : null;
-  const adminCredential = adminToken ?? (localAdminBrowser === true ? randomBytes(32).toString('base64url') : null);
-  if (typeof adminCredential !== 'string' || !/^[A-Za-z0-9_-]{32,128}$/.test(adminCredential)) {
-    throw new Error('请设置 CARD_DEV_ADMIN_TOKEN，使用 32 至 128 位 base64url 字符。');
-  }
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('CARD_DEV_PORT 无效。');
 
   const databasePath = resolve(filename);
   await mkdir(dirname(databasePath), { recursive: true });
-  const store = openLocalMerchantStore(databasePath, { now, sendNotification, wecomEncryptionKey, wecomFetch, authMode });
+  const store = openLocalMerchantStore(databasePath, { now, sendNotification, wecomEncryptionKey, wecomFetch, authMode, platformContactDefaults });
+  let adminAuth;
+  try {
+    adminAuth = await openLocalAdminAuth({ configuration: administrator, businessFilename: databasePath, now });
+  } catch (error) {
+    store.close();
+    throw error;
+  }
   let notificationWork;
   let stopping = false;
   const wakeNotifications = () => {
@@ -387,33 +421,31 @@ export async function startLocalMerchantServer({
       console.warn('本地通知队列暂时无法处理，将重新检查。');
     }).finally(() => { notificationWork = undefined; });
   };
-  const server = createServer(requestHandler(store, Buffer.from(adminCredential), localAdminBrowser === true, now, sessionTtlMs, wakeNotifications, wechat));
+  const server = createServer(requestHandler(store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat));
   try {
     await new Promise((resolveListen, rejectListen) => {
       server.once('error', rejectListen);
       server.listen(port, LOOPBACK, resolveListen);
     });
   } catch (error) {
-    store.close();
+    try { adminAuth.close(); } finally { store.close(); }
     throw error;
   }
 
   const notificationTimer = setInterval(wakeNotifications, NOTIFICATION_RECHECK_MS);
   notificationTimer.unref();
   wakeNotifications();
+  let closePromise;
   return {
     url: `http://${LOOPBACK}:${server.address().port}`,
-    close: () => new Promise((resolveClose, rejectClose) => {
+    close: () => closePromise ??= new Promise((resolveClose, rejectClose) => {
       stopping = true;
       clearInterval(notificationTimer);
       server.close(async (error) => {
-        if (error) {
-          rejectClose(error);
-          return;
-        }
         try {
           await notificationWork;
-          store.close();
+          try { adminAuth.close(); } finally { store.close(); }
+          if (error) throw error;
           resolveClose();
         } catch (closeError) {
           rejectClose(closeError);
@@ -440,8 +472,6 @@ if (import.meta.main) {
       });
     const service = await startLocalMerchantServer({
       filename,
-      adminToken: process.env.CARD_DEV_ADMIN_TOKEN,
-      localAdminBrowser: process.env.CARD_DEV_LOCAL_ADMIN === '1',
       port: Number(process.env.CARD_DEV_PORT ?? DEFAULT_PORT),
       wecomEncryptionKey,
       authMode,

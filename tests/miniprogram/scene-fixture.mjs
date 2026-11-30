@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { adminTestOptions, fetchAsFixtureAdmin } from '../support/admin-fixture.mjs';
 import { installWx } from './scene-harness.mjs';
 
 export async function sceneFixture(t) {
@@ -12,7 +13,7 @@ export async function sceneFixture(t) {
   const filename = join(directory, 'test.sqlite');
   const adminToken = randomBytes(32).toString('base64url');
   let time = Date.now();
-  const service = await startLocalMerchantServer({ filename, port: 0, adminToken, authMode: 'development', now: () => time });
+  const service = await startLocalMerchantServer({ ...adminTestOptions(adminToken), filename, port: 0, adminToken, authMode: 'development', now: () => time });
   const inspector = new DatabaseSync(filename);
   t.after(async () => {
     inspector.close();
@@ -21,7 +22,7 @@ export async function sceneFixture(t) {
     await rmdir(directory);
   });
   async function http(path, { method = 'GET', token, body, status = 200 } = {}) {
-    const response = await fetch(service.url + path, { method,
+    const response = await fetchAsFixtureAdmin(service.url + path, { method,
       headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body) });
     const result = await response.json();

@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import { createWeComWebhookSender } from '../../src/server/local-notifications.mjs';
 import { openLocalMerchantStore } from '../../src/server/local-merchant-store.mjs';
 import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { adminTestOptions, fetchAsFixtureAdmin } from '../support/admin-fixture.mjs';
 
 const endpoints = {
   merchants: '/api/admin/merchants',
@@ -65,7 +66,7 @@ test('merchant group settings and customer notifications reach a local receiver 
   });
   const receiverUrl = 'http://127.0.0.1:' + receiver.address().port + '/wecom-mock';
   const admin = randomBytes(32).toString('base64url');
-  const start = () => startLocalMerchantServer({ authMode: 'development',
+  const start = () => startLocalMerchantServer({ ...adminTestOptions(admin), authMode: 'development',
     filename, adminToken: admin, port: 0, now: () => now,
     async sendNotification({ signal, ...delivery }) {
       const response = await fetch(receiverUrl, {
@@ -80,7 +81,7 @@ test('merchant group settings and customer notifications reach a local receiver 
     const headers = {};
     if (token) headers.Authorization = 'Bearer ' + token;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    const response = await fetch(service.url + path, {
+    const response = await fetchAsFixtureAdmin(service.url + path, {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body),
     });
     const result = await response.json();

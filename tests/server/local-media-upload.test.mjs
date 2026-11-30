@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { adminTestOptions, fetchAsFixtureAdmin } from '../support/admin-fixture.mjs';
 
 const PHOTO = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII=', 'base64');
 
@@ -12,14 +13,14 @@ test('multipart media uploads persist exact bytes and enforce session, tenant, t
   const directory = await mkdtemp(join(tmpdir(), 'enterprise-card-native-upload-'));
   const filename = join(directory, 'merchants.sqlite');
   const adminToken = randomBytes(32).toString('base64url');
-  const service = await startLocalMerchantServer({ authMode: 'development', filename, adminToken, port: 0 });
+  const service = await startLocalMerchantServer({ ...adminTestOptions(adminToken), authMode: 'development', filename, adminToken, port: 0 });
   t.after(async () => {
     await service.close();
     for (const suffix of ['', '-wal', '-shm', '-journal']) await rm(filename + suffix, { force: true });
     await rmdir(directory);
   });
   async function api(path, token = adminToken, body) {
-    const response = await fetch(service.url + path, {
+    const response = await fetchAsFixtureAdmin(service.url + path, {
       method: body === undefined ? 'GET' : 'POST',
       headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),

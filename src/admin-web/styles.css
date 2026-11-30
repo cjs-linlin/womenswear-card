@@ -118,7 +118,16 @@ dialog:not(#invite-dialog) { padding:26px; }dialog h2 { font-size:18px; }.dialog
 .scene-card strong { display:block; font-size:13px; font-weight:500; }
 .scene-card small { display:block; margin-top:5px; color:var(--card-muted); font-size:11px; line-height:1.6; }
 #create-expiry-help { font-size:11px; }
-body:has(#config-dialog[open]) { overflow:hidden; }
+body:has(#config-dialog[open]), body:has(#platform-contact-dialog[open]) { overflow:hidden; }
+dialog#platform-contact-dialog { position:fixed; inset:0 0 0 auto; width:min(520px,100%); max-width:100%; height:100dvh; max-height:100dvh; margin:0; padding:0; border-radius:0; overflow:hidden; }
+#platform-contact-form { display:flex; flex-direction:column; height:100%; min-height:0; }
+.platform-contact-scroll { padding-top:12px; padding-bottom:24px; }
+.platform-contact-fields { display:flex; flex-direction:column; gap:22px; min-width:0; margin:16px 0 0; padding:0; border:0; }
+.platform-contact-footer { display:flex; justify-content:flex-end; gap:12px; padding:18px 28px; }
+.platform-qr-preview { display:flex; justify-content:center; padding:18px; border:1px solid #eeece6; border-radius:12px; background:#f7f7f5; }
+.platform-qr-preview img { display:block; width:200px; max-width:100%; aspect-ratio:1; object-fit:contain; background:#fff; }
+.platform-upload-actions { display:flex; gap:10px; }
+.platform-file { display:none; }
 dialog#config-dialog { position:fixed; inset:0 0 0 auto; width:min(600px,100%); max-width:100%; height:100dvh; max-height:100dvh; margin:0; padding:0; border-radius:0; overflow:hidden; }
 #config-dialog[open] { animation:config-drawer-in 180ms ease-out; }
 #merchant-config-form { display:flex; flex-direction:column; height:100%; min-height:0; }

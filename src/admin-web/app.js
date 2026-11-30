@@ -65,14 +65,13 @@ function configTextError(value, maximum) {
 }
 
 const byId = (id) => document.getElementById(id);
-const localAdmin = document.documentElement.dataset.localAdmin === 'true';
 const MERCHANTS_PER_PAGE = 13;
 const AUDIT_PER_PAGE = 5;
 const workspaces = ['merchants', 'operations'];
 const state = {
   admin: null,
-  authenticated: localAdmin,
-  authAvailability: localAdmin ? 'local' : 'checking',
+  authenticated: false,
+  authAvailability: 'checking',
   merchants: [],
   merchantPage: 0,
   merchantFilter: 'all',
@@ -86,6 +85,11 @@ const state = {
   auditPage: 0,
   pending: false,
 };
+let authGeneration = 0;
+let activeOperation = null;
+let sessionCheckNeeded = false;
+let authChannel;
+try { authChannel = new BroadcastChannel('card-admin-auth'); } catch {}
 
 const expiresFormatter = new Intl.DateTimeFormat('zh-CN', {
   dateStyle: 'short',
@@ -109,27 +113,37 @@ class AdminRequestError extends Error {
   }
 }
 
+class ObsoleteAdminRequest extends Error {}
+
+function requireCurrentGeneration(generation) {
+  if (generation !== authGeneration) throw new ObsoleteAdminRequest();
+}
+
 async function request(path, { method = 'GET', body } = {}) {
-  const headers = localAdmin ? { 'X-Card-Local-Admin': '1' } : {};
+  const generation = authGeneration;
+  const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
   let response;
   try {
     response = await fetch(path, { method, headers, credentials: 'same-origin', body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
+    requireCurrentGeneration(generation);
     throw new AdminRequestError(0, '无法连接服务，请稍后重试。');
   }
 
   const data = await response.json().catch(() => null);
+  requireCurrentGeneration(generation);
   if (!response.ok) {
     if (path.startsWith('/api/admin/auth/')) {
       const message = response.status === 401 && path.endsWith('/login') ? '账号或密码不正确。'
         : response.status === 403 ? '暂无后台访问权限。'
-          : response.status === 429 ? '操作频繁，请稍后重试。' : '登录服务暂不可用，请稍后重试。';
+          : response.status === 429 ? '操作频繁，请稍后重试。'
+            : response.status === 503 ? '登录服务未就绪，请联系管理员检查配置后重试。' : '登录服务暂不可用，请稍后重试。';
       throw new AdminRequestError(response.status, message);
     }
     if (response.status === 401) {
-      throw new AdminRequestError(401, localAdmin ? '管理访问已失效，请重新打开后台。' : '登录已过期，请重新登录。');
+      throw new AdminRequestError(401, '登录已过期，请重新登录。');
     }
     throw new AdminRequestError(response.status, data?.error?.message || '请求失败，请重试。');
   }
@@ -478,18 +492,34 @@ function refreshControls() {
 
 function setView(loggedIn) {
   state.authenticated = loggedIn;
-  byId('login-view').hidden = localAdmin || loggedIn;
+  byId('login-view').hidden = loggedIn;
   byId('admin-view').hidden = !loggedIn;
-  byId('logout').hidden = localAdmin || !loggedIn;
+  byId('logout').hidden = !loggedIn;
   byId('admin-nav').hidden = !loggedIn;
-  const name = !localAdmin && loggedIn ? state.admin?.displayName || '' : '';
+  const name = loggedIn ? state.admin?.displayName || '' : '';
   byId('admin-account-name').textContent = name;
   byId('admin-account-name').hidden = !name;
 }
 
-function logout(message = '') {
+function logout(message = '', broadcast = false) {
+  authGeneration++;
+  activeOperation = null;
+  sessionCheckNeeded = false;
+  state.pending = false;
   state.admin = null;
+  state.authAvailability = 'ready';
+  state.config = null;
+  state.permissionChange = null;
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+  byId('merchant-create-form').reset();
+  byId('merchant-config-form').reset();
+  byId('config-merchant-name').textContent = '';
+  byId('config-fields').hidden = true;
+  byId('config-scene-confirm').hidden = true;
+  byId('config-retry').hidden = true;
+  byId('config-dialog').setAttribute('aria-busy', 'false');
+  byId('permissions-merchant-name').textContent = '';
+  byId('permissions-preview').textContent = '';
   byId('merchant-search').value = '';
   state.merchantPage = 0;
   state.merchantFilter = 'all';
@@ -504,8 +534,12 @@ function logout(message = '') {
     else button.removeAttribute('aria-current');
   }
   clearInvite();
+  byId('invite-merchant-name').textContent = '';
   status('admin-status');
+  for (const id of ['create-merchant-status', 'config-status', 'permission-change-status', 'invite-status']) status(id);
   byId('operations-data').hidden = true;
+  byId('operations-storage').replaceChildren();
+  byId('operations-notifications').replaceChildren();
   state.audit = [];
   state.auditPage = 0;
   renderAudit();
@@ -514,34 +548,52 @@ function logout(message = '') {
   byId('login-form').reset();
   status('login-status', message, message ? 'error' : '');
   setView(false);
+  refreshControls();
+  if (broadcast) {
+    try { authChannel?.postMessage({ type: 'logout' }); } catch {}
+  }
   if (!byId('login-fields').hidden) byId('admin-account').focus();
 }
 
 async function perform(id, progress, action) {
   if (state.pending) return;
+  const operation = {};
+  activeOperation = operation;
   state.pending = true;
   refreshControls();
   status(id, progress);
   try {
     await action();
   } catch (error) {
-    if (error instanceof AdminRequestError && error.status === 401 && state.authenticated && !localAdmin) {
-      logout('登录已过期，请重新登录。');
+    if (activeOperation !== operation || error instanceof ObsoleteAdminRequest) return;
+    if (error instanceof AdminRequestError && error.status === 401 && state.authenticated) {
+      logout('登录已过期，请重新登录。', true);
     } else {
       status(id, error instanceof AdminRequestError ? error.message : '操作失败，请重试。', 'error');
     }
   } finally {
-    state.pending = false;
-    refreshControls();
+    if (activeOperation === operation) {
+      activeOperation = null;
+      state.pending = false;
+      refreshControls();
+      if (sessionCheckNeeded && document.visibilityState !== 'hidden') {
+        sessionCheckNeeded = false;
+        void checkSession();
+      }
+    }
   }
 }
 
 function acceptAdmin(data) {
   if (!data?.admin || typeof data.admin.id !== 'string' || !data.admin.id.trim() ||
       typeof data.admin.displayName !== 'string' || !data.admin.displayName.trim()) {
+    if (state.authenticated) logout();
     state.authAvailability = 'unavailable';
+    status('login-status', '无法确认管理员身份，请稍后重试。', 'error');
+    refreshControls();
     throw new AdminRequestError(502, '无法确认管理员身份，请稍后重试。');
   }
+  authGeneration++;
   state.admin = { id: data.admin.id, displayName: data.admin.displayName };
   state.authAvailability = 'ready';
   status('login-status');
@@ -549,19 +601,26 @@ function acceptAdmin(data) {
 }
 
 async function checkSession() {
-  if (localAdmin || state.pending) return;
+  if (state.pending) { sessionCheckNeeded = true; return; }
+  sessionCheckNeeded = false;
   state.authAvailability = 'checking';
   await perform('login-status', '正在连接…', async () => {
     let data;
     try {
       data = await request('/api/admin/auth/session');
     } catch (error) {
+      if (error instanceof ObsoleteAdminRequest) throw error;
       if (error instanceof AdminRequestError && error.status === 401) {
-        state.authAvailability = 'ready';
-        status('login-status');
+        logout(state.authenticated ? '登录已过期，请重新登录。' : '', state.authenticated);
         return;
       }
       state.authAvailability = 'unavailable';
+      if (state.authenticated) {
+        logout();
+        state.authAvailability = 'unavailable';
+        status('login-status', error instanceof AdminRequestError ? error.message : '无法确认登录状态，请重试。', 'error');
+        refreshControls();
+      }
       throw error;
     }
     acceptAdmin(data);
@@ -574,18 +633,20 @@ byId('login-form').addEventListener('submit', async (event) => {
   if (state.authAvailability !== 'ready' || state.pending) return;
   const account = byId('admin-account').value.trim();
   const password = byId('admin-password').value;
+  const generation = authGeneration;
+  byId('admin-password').value = '';
   if (!account || !password) {
     status('login-status', '请输入账号和密码。', 'error');
     return;
   }
   await perform('login-status', '正在登录…', async () => {
     try {
-      acceptAdmin(await request('/api/admin/auth/login', { method: 'POST', body: { account, password } }));
+      acceptAdmin(await request('/api/admin/auth/login', { method: 'POST', body: { username: account, password } }));
     } catch (error) {
       if ([0, 404, 405, 501, 502, 503, 504].includes(error.status)) state.authAvailability = 'unavailable';
       throw error;
     } finally {
-      byId('admin-password').value = '';
+      if (generation === authGeneration) byId('admin-password').value = '';
     }
     byId('admin-title').focus();
   });
@@ -597,8 +658,15 @@ byId('logout').addEventListener('click', () => {
   const statusId = byId('operations').hidden ? 'admin-status' : 'operations-status';
   void perform(statusId, '正在退出…', async () => {
     await request('/api/admin/auth/logout', { method: 'POST', body: {} });
-    logout();
+    logout('', true);
   });
+});
+
+if (authChannel) authChannel.onmessage = event => {
+  if (event.data?.type === 'logout') logout('已在其他页面退出，请重新登录。');
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') void checkSession();
 });
 
 for (const id of workspaces) {
@@ -654,6 +722,7 @@ function refreshMerchants(initial = false) {
       showMerchants(await request('/api/admin/merchants'));
       status(statusId, initial ? '' : '已刷新。');
     } catch (error) {
+      if (error instanceof ObsoleteAdminRequest) throw error;
       state.merchantLoad = 'error';
       state.merchantError = error instanceof AdminRequestError ? error.message : '读取失败，请重试。';
       state.merchantErrorStatus = error.status || 0;
@@ -728,12 +797,14 @@ function refreshConfigControls() {
 
 async function loadMerchantConfig() {
   const id = state.config?.id;
+  const generation = authGeneration;
   if (!id || state.pending) return;
   byId('config-retry').hidden = true;
   byId('config-dialog').setAttribute('aria-busy', 'true');
   await perform('config-status', '正在读取配置…', async () => {
     let detail;
     try { detail = await request(merchantPath({ id })); } catch (error) {
+      if (error instanceof ObsoleteAdminRequest) throw error;
       byId('config-retry').hidden = false;
       throw error;
     }
@@ -748,6 +819,7 @@ async function loadMerchantConfig() {
     byId('config-fields').hidden = false;
     status('config-status');
   });
+  if (generation !== authGeneration) return;
   byId('config-dialog').setAttribute('aria-busy', 'false');
   if (state.config?.loaded) byId('config-scene-type').focus({ preventScroll: true });
 }
@@ -861,7 +933,7 @@ byId('merchant-config-form').addEventListener('submit', async event => {
     const localRows = state.merchants.map(row => row.id === id ? { ...row, ...updated } : row);
     let rows;
     try { rows = await request('/api/admin/merchants'); } catch (error) {
-      if (error instanceof AdminRequestError && error.status === 401 && !localAdmin) throw error;
+      if (error instanceof ObsoleteAdminRequest || (error instanceof AdminRequestError && error.status === 401)) throw error;
       showMerchants(localRows);
       byId('config-dialog').close();
       status('admin-status', '配置已保存，列表刷新失败，请刷新。', 'error');
@@ -922,6 +994,7 @@ function openPermissionChange(merchant) {
 }
 
 byId('permissions-dialog').addEventListener('close', () => {
+  if (byId('permissions-dialog').open) return;
   state.permissionChange = null;
 });
 
@@ -988,6 +1061,9 @@ for (const button of document.querySelectorAll('[data-copy]')) {
   });
 }
 
-setView(localAdmin);
-if (localAdmin) refreshMerchants(true);
-else void checkSession();
+document.addEventListener('admin-session-expired', () => {
+  if (state.authenticated) logout('登录已过期，请重新登录。', true);
+});
+
+setView(false);
+void checkSession();

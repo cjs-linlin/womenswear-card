@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { initializeLocalMerchantContent, localMerchantContent } from './local-merchant-content.mjs';
+import { initializeLocalPlatformContact, localPlatformContact } from './local-platform-contact.mjs';
 import { initializeLocalCards, localCards } from './local-cards.mjs';
 import { initializeLocalLeads, localLeads } from './local-leads.mjs';
 import { initializeLocalNotifications, localNotifications } from './local-notifications.mjs';
@@ -69,7 +70,7 @@ function initializeMerchantConfiguration(database) {
 }
 
 // Local development and test persistence. The cloud runtime will use a separate adapter.
-export function openLocalMerchantStore(filename, { now = Date.now, sendNotification, wecomEncryptionKey, wecomFetch, authMode = 'development' } = {}) {
+export function openLocalMerchantStore(filename, { now = Date.now, sendNotification, wecomEncryptionKey, wecomFetch, authMode = 'development', platformContactDefaults } = {}) {
   const credentials = createWeComCredentials(wecomEncryptionKey);
   const database = new DatabaseSync(filename);
   try {
@@ -109,6 +110,7 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
     `);
     initializeMerchantConfiguration(database);
     initializeLocalMerchantContent(database);
+    initializeLocalPlatformContact(database);
     initializeLocalCards(database);
     initializeLocalLeads(database);
     initializeLocalNotifications(database);
@@ -294,13 +296,14 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
   const content = localMerchantContent(database, { transaction, getCompany: store.getCompany, getMerchant: store.getMerchant, StoreError: MerchantStoreError, now });
   try {
     const cards = localCards(database, { transaction, content, getMerchant: store.getMerchant, StoreError: MerchantStoreError, now });
+    const platform = localPlatformContact(database, { transaction, StoreError: MerchantStoreError, defaults: platformContactDefaults });
     const notifications = localNotifications(database, {
       transaction, StoreError: MerchantStoreError, now, sendNotification, credentials, wecomFetch,
     });
     const leads = localLeads(database, {
       transaction, cards, content, enqueueLeadNotification: notifications.enqueueLeadNotification, StoreError: MerchantStoreError, now,
     });
-    return { ...store, ...wechatAuth, ...content, ...cards, ...leads, ...notifications, getAdminOperations: operations.getAdminOperations };
+    return { ...store, ...wechatAuth, ...content, ...cards, ...leads, ...notifications, ...platform, getAdminOperations: operations.getAdminOperations };
   } catch (error) {
     // A failed startup backfill must not leave an open database or a partially usable store.
     database.close();

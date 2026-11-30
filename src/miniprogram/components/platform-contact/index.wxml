@@ -1,0 +1,23 @@
+<root-portal>
+  <view class="platform-contact-layer portal-theme">
+    <view class="platform-contact-shade" bindtap="close" aria-hidden="true" />
+    <view id="platform-contact-sheet" class="platform-contact-sheet" aria-role="dialog" aria-label="联系管理员开通" aria-busy="{{loading}}">
+      <view class="platform-contact-grip" aria-hidden="true" />
+      <view class="platform-contact-heading"><text class="heading">联系管理员开通</text><button id="platform-contact-close" class="platform-contact-close" style="width: 58rpx; margin: 0;" bindtap="close" aria-label="关闭联系方式">×</button></view>
+      <text wx:if="{{!loading && !error && hasContact}}" class="platform-contact-note">{{contact.note || '添加微信获取开通码'}}</text>
+      <view wx:if="{{loading}}" class="platform-contact-state" aria-role="status">正在读取联系方式</view>
+      <view wx:elif="{{error}}" class="platform-contact-state"><text>{{error}}</text><button id="platform-contact-retry" class="control" bindtap="load">重新读取</button></view>
+      <view wx:elif="{{!hasContact}}" class="platform-contact-state">管理员暂未填写联系方式，请稍后再试。</view>
+      <block wx:else>
+        <view wx:if="{{contact.qrUrl}}" class="platform-contact-qr">
+          <image wx:if="{{!qrError}}" id="platform-contact-qr" src="{{contact.qrUrl}}" mode="aspectFit" show-menu-by-longpress="{{true}}" binderror="qrFailed" />
+          <view wx:if="{{qrError}}" class="platform-contact-qr-error"><text class="hint">二维码暂时无法显示</text><button class="quiet" bindtap="load">重新读取</button></view>
+          <text wx:else class="hint">长按识别二维码添加微信</text>
+        </view>
+        <view wx:if="{{contact.wechatId}}" class="platform-contact-row"><view class="platform-contact-value"><text class="hint">微信号</text><text id="platform-contact-wechat">{{contact.wechatId}}</text></view><button id="platform-contact-copy-wechat" class="platform-contact-action" style="width: auto; margin: 0;" data-kind="wechatId" bindtap="copy">复制</button></view>
+        <view wx:if="{{contact.phone}}" class="platform-contact-row"><view class="platform-contact-value"><text class="hint">联系电话</text><text id="platform-contact-phone">{{contact.phone}}</text></view><view class="platform-contact-actions"><button id="platform-contact-call" class="platform-contact-action" style="width: auto; margin: 0;" bindtap="call">拨打</button><button id="platform-contact-copy-phone" class="platform-contact-action" style="width: auto; margin: 0;" data-kind="phone" bindtap="copy">复制</button></view></view>
+      </block>
+      <text wx:if="{{actionError}}" class="error platform-contact-error" aria-role="alert">{{actionError}}</text>
+    </view>
+  </view>
+</root-portal>

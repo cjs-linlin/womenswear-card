@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="zh-CN" data-local-admin="false">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>名片工具 · 后台</title>
   <link rel="stylesheet" href="/admin/styles.css">
   <script type="module" src="/admin/app.js"></script>
+  <script type="module" src="/admin/platform-contact.js"></script>
 </head>
 <body>
 <div class="app-shell">
@@ -14,19 +15,20 @@
     <nav id="admin-nav" class="topnav" aria-label="后台导航" hidden>
       <button type="button" class="nav-item" id="toggle-merchants" data-workspace="merchants" aria-controls="merchants" aria-current="page">账号管理</button>
       <button type="button" class="nav-item" id="toggle-operations" data-workspace="operations" aria-controls="operations">运行状态</button>
+      <button type="button" class="nav-item" id="open-platform-contact" aria-controls="platform-contact-dialog">开通联系方式</button>
     </nav>
     <div class="header-actions account">
       <span id="admin-account-name" class="account-name" hidden></span>
-      <button type="button" class="button subtle" id="logout" hidden>退出</button>
+      <button type="button" class="button subtle" id="logout" hidden>退出登录</button>
     </div>
   </header>
 
   <main id="login-view" class="login-view" hidden>
     <section class="admin-box" aria-labelledby="login-title">
-      <h1 id="login-title">管理员登录</h1>
+      <h1 id="login-title">管理后台登录</h1>
       <form id="login-form" class="form-stack">
         <div id="login-fields" class="form-stack" hidden>
-          <label for="admin-account">管理员账号</label>
+          <label for="admin-account">用户名</label>
           <input id="admin-account" name="username" type="text" required maxlength="100" autocomplete="username" spellcheck="false">
           <label for="admin-password">密码</label>
           <input id="admin-password" name="password" type="password" required maxlength="128" autocomplete="current-password">
@@ -243,6 +245,31 @@
         <button type="button" class="button" data-close="permissions-dialog" autofocus>取消</button>
         <button type="submit" class="button primary" id="confirm-permissions"></button>
       </div>
+    </form>
+  </dialog>
+  <dialog id="platform-contact-dialog" aria-labelledby="platform-contact-title">
+    <form id="platform-contact-form">
+      <div class="config-heading">
+        <h2 id="platform-contact-title">开通联系方式</h2>
+        <button type="button" class="dialog-close" data-platform-close aria-label="关闭开通联系方式">×</button>
+      </div>
+      <div class="config-scroll platform-contact-scroll">
+        <p id="platform-contact-status" class="status-message" role="status"></p>
+        <button type="button" class="button" id="platform-contact-retry" hidden>重新读取</button>
+        <fieldset id="platform-contact-fields" class="platform-contact-fields" disabled>
+          <div class="config-field"><label for="platform-contact-note">引导说明</label><input id="platform-contact-note" maxlength="100" placeholder="添加微信获取开通码" autocomplete="off"></div>
+          <div class="config-field"><label for="platform-contact-wechat">管理员微信号</label><input id="platform-contact-wechat" maxlength="64" autocomplete="off" spellcheck="false" placeholder="选填"></div>
+          <div class="config-field"><label for="platform-contact-phone">联系电话</label><input id="platform-contact-phone" type="tel" maxlength="30" autocomplete="off" placeholder="选填"></div>
+          <div class="config-field">
+            <label for="platform-contact-qr">微信二维码</label>
+            <div class="platform-qr-preview" id="platform-qr-preview" hidden><img id="platform-qr-image" alt="管理员微信二维码"></div>
+            <input id="platform-contact-qr" class="platform-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+            <div class="platform-upload-actions"><button type="button" class="button" id="platform-qr-upload">上传图片</button><button type="button" class="button subtle" id="platform-qr-clear" hidden>清空</button></div>
+            <span class="muted small">图片不超过 5 MB，保存后在小程序登录页展示。</span>
+          </div>
+        </fieldset>
+      </div>
+      <div class="config-footer platform-contact-footer"><button type="button" class="button" data-platform-close>取消</button><button type="submit" class="button primary" id="platform-contact-save" disabled>保存</button></div>
     </form>
   </dialog>
 </div>
