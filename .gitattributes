@@ -1,0 +1,3 @@
+# Versioned SQL bytes must remain stable for CloudBase migration checksums.
+cloudbase/migrations/*.sql text eol=lf
+cloudbase/verify/*.sql text eol=lf

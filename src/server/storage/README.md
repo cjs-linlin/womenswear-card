@@ -1,6 +1,6 @@
-# 异步存储接口（8B 第一阶段）
+# 异步存储接口与 CloudBase PG 基础层
 
-本阶段只接通 SQLite。原有 `openLocalMerchantStore` 和 `openLocalAdminAuth` 继续兼容直接调用；SQLite schema、事务、发布指纹、问卷、角色与 Cookie 算法保持。HTTP 入口现在通过异步接口访问持久数据。
+业务存储仍只接通 SQLite。原有 `openLocalMerchantStore` 和 `openLocalAdminAuth` 继续兼容直接调用；SQLite schema、事务、发布指纹、问卷、角色与 Cookie 算法保持。HTTP 入口通过异步接口访问持久数据。8B-3在独立 `cloudbase-pg/` 目录实现传输与错误协议，尚未接入业务store。
 
 ## 调用与切换
 
@@ -46,7 +46,7 @@ node --import ./tests/support/offline-network.mjs --test --test-concurrency=1 @a
 
 ## 下一阶段凭据准备
 
-下一阶段先做本地隔离 RPC 演练，不需要云端凭据。之后若另行授权验证目标环境 HTTP / RPC，再准备以下文件；**取得凭据不等于授权创建表、RPC 或存储桶**。
+下列格式供明确授权的目标环境验证使用。第二阶段最小探针已完成并清理；第三阶段仅实施传输/错误协议和基础schema，不导入业务数据。**持有凭据本身不等于授权创建其他资源或执行正式迁移**。
 
 将 [公开模板](../../../docs/cloudbase-pg-verification.example.json) 复制为项目根目录下 `.private/cloudbase-pg-verification.json`，不要把真实值放进模板或聊天：
 
@@ -59,8 +59,20 @@ node --import ./tests/support/offline-network.mjs --test --test-concurrency=1 @a
 
 只有最后一项是需要从控制台取得的秘密。推荐为隔离验证单独创建有期限、可撤销的服务端 Key，权限较大，仅用于受控 Node 脚本。当前程序不读取这个文件；未来验证脚本只从明确指定路径读取，逐项检查环境/域名一致并脱敏日志。
 
-HTTP 鉴权是 `Authorization: Bearer <CLOUDBASE_APIKEY>`；RPC URL 为 `<BASE_URL>/v1/rdb/rest/rpc/<rpcName>`，POST JSON。`rpcName` 需对应后续另行授权创建/选定的**隔离验证函数**，不能随意填业务函数名；目前未创建测试 RPC，不应预期立刻调用成功。
+HTTP 鉴权是 `Authorization: Bearer <CLOUDBASE_APIKEY>`；RPC URL 为 `<BASE_URL>/v1/rdb/rest/rpc/<rpcName>`，POST JSON。第二阶段探针已删除，第三阶段仅部署private辅助函数，不应通过HTTP调用已删除探针或尚未实现的业务RPC。
 
 不需要数据库 Host、5432 端口、数据库账号密码、`DATABASE_URL`、腾讯云 SecretId/SecretKey 或小程序 AppSecret。API Key 授权使用前还要验证 JWT 角色为预期 `service_role`，并检查 RPC 内显式拒绝匿名/缺失角色，不能仅靠 `GRANT EXECUTE`。
 
 官方依据：[HTTP/RPC 与权限限制](https://docs.cloudbase.net/database/postgresql/rpc)、[API Key 类型](https://docs.cloudbase.net/api-reference/webv3/api-key)、[PG 接入](https://docs.cloudbase.net/database/postgresql/initialization)。
+
+## 8B-3 传输与错误协议边界
+
+`cloudbase-pg/client.mjs` 接收显式配置、fetch实现及可信RPC描述符；导入/创建均不联网、不读取文件。生产业务registry本步为空，`createStore/createAdminAuth({backend:'cloudbase-pg'})`继续拒启。私有JSON只有主控明确执行的验证脚本读取，应用启动不自动加载。
+
+错误协议为SQLSTATE `PT<HTTP状态>`，MESSAGE `CARD_ERROR_V1:{"code":"现有业务码","messageKey":"已登记静态变体"}`。SQL只接受固定tuple；客户端同时验证HTTP状态、`DATABASE_PTxxx`（或精确原始PTxxx）和tuple，才用现有 `MerchantStoreError` 构造器恢复原code/status/中文。DETAIL/HINT不参与解码，数据库原文不透传。媒体413/415、历史校验500保留；动态题目文案仍由现有Node校验产生，问卷切片需另补协议，不能先开放自由文本参数。
+
+网关凭据401、缺失RPC404、原生约束235xx、未知/损坏协议、网络与超时统一为受控 `storage_backend_unavailable`/503，不能伪装成终端用户会话失效。仅保留格式合格的requestId及受控内部reason，不保留raw cause、响应、请求体、头或密钥。
+
+单个总期限覆盖fetch、完整body、重试等待和解析；实际计数响应字节，描述符明确成功返回上限与结构。所有write只发1次；只有已证明无副作用并在可信registry登记的safe-read最多2次。业务错误、凭据错、metadata404、坏协议及超限不重试；operation_requests建表不代表写幂等已实现，提交后丢响应不能盲重发。
+
+当前SHARED schema唯一迁移来源为 [cloudbase/migrations](../../../cloudbase/migrations/)；21应用表（card_app19、card_admin2）与card_meta迁移记录表分开计数。旧 `src/server/cloud/001-card-stage.sql` 是保留的历史TCP原型，不能用于当前部署。基础结构/权限核验和业务RPC/有效低权限JWT联调分别验收，见 [CloudBase基础层说明](../../../cloudbase/README.md)。

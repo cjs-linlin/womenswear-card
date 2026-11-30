@@ -1,0 +1,64 @@
+{
+  "envId": "ethnic-takin-d0ggi8k3n6caca438",
+  "instance": "postgres-nunj91fm",
+  "serverVersion": "17.11",
+  "taskId": "task-2e712ab5f97f4656",
+  "taskStatus": "Succeed",
+  "appliedAt": "2026-11-30 18:54:33.012337+08",
+  "version": "20261130093226",
+  "name": "card_foundation",
+  "catalogFailures": [],
+  "normalizedCatalogEqual": true,
+  "differences": [],
+  "applicationTableCount": 21,
+  "rowCountsNamesMatch": true,
+  "allApplicationRowsZero": true,
+  "ownedTableCount": 22,
+  "ownedColumnCount": 142,
+  "constraintCount": 105,
+  "indexCount": 52,
+  "rlsTableCount": 22,
+  "sequenceCount": 2,
+  "helperCount": 2,
+  "ledgerMatches": true,
+  "platformHistoryMatches": true,
+  "publicRpcCount": 0,
+  "unexpectedApplicationObjects": 0,
+  "localSqlSha256": "e734375e771a7c35abe4da46a9b85fc4bf99cd93a349adf55400214ff4edb580",
+  "remoteQueryPresent": true,
+  "remoteSqlSha256": "81b2122c43744dd498dbb8fe4e30a8f6ae7fa5fde7633c177acdb5df0edad4b7",
+  "remoteSqlByteIdentical": false,
+  "remoteSqlOnlyFinalLfOmitted": true,
+  "remoteDetailVersionMatches": true,
+  "remoteSqlAccepted": true,
+  "nativeClientCases": [
+    {
+      "name": "valid_key_missing_rpc",
+      "http": [
+        404
+      ],
+      "decoded": {
+        "controlled": true,
+        "codeMatches": true,
+        "statusMatches": true,
+        "reason": "protocol",
+        "requestId": "2a302f8c-c934-4b66-bc15-56a637b9d960"
+      },
+      "pass": true
+    },
+    {
+      "name": "invalid_signature",
+      "http": [
+        401
+      ],
+      "decoded": {
+        "controlled": true,
+        "codeMatches": true,
+        "statusMatches": true,
+        "reason": "protocol",
+        "requestId": "ff4ec9f0-b9f0-43b0-9814-44d56cfe94e9"
+      },
+      "pass": true
+    }
+  ]
+}

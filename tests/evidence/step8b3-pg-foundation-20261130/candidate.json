@@ -1,0 +1,98 @@
+{
+  "baselineCommit": "5b0897f14716ca1196777c7d9ebaa345ec10445b",
+  "branch": "chore/cloudbase-pg-foundation",
+  "tests": {
+    "files": 42,
+    "total": 264,
+    "pass": 263,
+    "fail": 0,
+    "skipped": 1,
+    "durationMs": 193257.9638,
+    "skipReason": "Existing Windows file symlink privilege condition",
+    "originalApplicablePass": 221,
+    "newPass": 42
+  },
+  "originalBusinessAndTestsUnchanged": true,
+  "legacySqlOnlyDeprecationComment": true,
+  "cloudMigrationVersion": "20261130093226",
+  "files": [
+    {
+      "path": "src/server/storage/cloudbase-pg/config.mjs",
+      "sha256": "f40d8bc384898d63772cd6c35b6fe8509fb708dc83c0a1463310b23f39254719"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/error-protocol.mjs",
+      "sha256": "c6c4c6e6f1c0af6acabc183f0a68fa34b0c9ec6c351c1dfbd307c5dd2f3a36b9"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/rpc-registry.mjs",
+      "sha256": "f627c075b16f8a6f1f6751c7d4335b0b7aa53a9a7b27f7753720bd5cac3a0646"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/client.mjs",
+      "sha256": "79529abdfab42b6006cf4a0a061581b6367893a3664fc5fe786cd519b77d8fe3"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/schema-contract.mjs",
+      "sha256": "e46082f0ccf60d738d4b489b838606b97bc186da444a6bc6b49f7a612b7b35e3"
+    },
+    {
+      "path": "cloudbase/migrations/20261130093226_card_foundation.sql",
+      "sha256": "e734375e771a7c35abe4da46a9b85fc4bf99cd93a349adf55400214ff4edb580"
+    },
+    {
+      "path": "cloudbase/verify/foundation.sql",
+      "sha256": "f8e9b186cada060ccfe1267d25c65c8a767f17f11c9969c8aca664bab7dc13e0"
+    },
+    {
+      "path": "src/server/cloud/001-card-stage.sql",
+      "sha256": "75101d337208f2e821c8ccd14499715985adef12192b3cd37bb1a879b5bf8e53"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-errors.test.mjs",
+      "sha256": "f4c665558f6c92f8996ef519af5384ba19192ce53fd69fec851fde49c796f245"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-client.test.mjs",
+      "sha256": "e7abbd62b327d36fe276e5e3235a8deefb07f3f8a997ace9fefae8bdf3ffd745"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-foundation.test.mjs",
+      "sha256": "3fc78f5ca6675159fd87e4c94afad7cc2b7f13e6f6af9bcb11f9d758efe1bd2b"
+    }
+  ],
+  "changeInventory": {
+    "modified": [
+      "README.md",
+      "docs/cloudbase-pg-plan.md",
+      "docs/里程碑.md",
+      "docs/项目记忆.md",
+      "src/server/cloud/001-card-stage.sql",
+      "src/server/cloud/README.md",
+      "src/server/storage/README.md"
+    ],
+    "added": [
+      ".gitattributes",
+      "cloudbase/README.md",
+      "cloudbase/migrations/20261130093226_card_foundation.sql",
+      "cloudbase/verify/foundation.sql",
+      "docs/cloudbase-pg-rpc-verification.md",
+      "src/server/storage/cloudbase-pg/client.mjs",
+      "src/server/storage/cloudbase-pg/config.mjs",
+      "src/server/storage/cloudbase-pg/error-protocol.mjs",
+      "src/server/storage/cloudbase-pg/rpc-registry.mjs",
+      "src/server/storage/cloudbase-pg/schema-contract.mjs",
+      "tests/evidence/step8b3-pg-foundation-20261130/candidate.json",
+      "tests/evidence/step8b3-pg-foundation-20261130/cloud-verification.json",
+      "tests/evidence/step8b3-pg-foundation-20261130/delivery.md",
+      "tests/evidence/step8b3-pg-foundation-20261130/task-brief.md",
+      "tests/evidence/step8b3-pg-foundation-20261130/test-files.txt",
+      "tests/server/cloudbase-pg-client.test.mjs",
+      "tests/server/cloudbase-pg-errors.test.mjs",
+      "tests/server/cloudbase-pg-foundation.test.mjs"
+    ],
+    "deprecated": [
+      "src/server/cloud/001-card-stage.sql"
+    ]
+  }
+}

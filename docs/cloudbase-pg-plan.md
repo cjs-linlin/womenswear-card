@@ -1,6 +1,6 @@
 # 第 8 步 B-1：CloudBase SHARED PostgreSQL 架构与迁移方案
 
-版本：2026-11-30 / V1 已确认。用户已明确接受服务端高权限 Key 与双重校验、21 表与 JSONB 合并范围，以及正式迁移短暂停写并重置有效会话/临时解锁、保留历史记录与旧分享链接。该确认不授权云端建表、真实数据迁移、部署或通知发送；当前仅启动统一异步存储接口与 SQLite 适配器的本地重构。
+版本：2026-11-30 / V1 已确认。用户已明确接受服务端高权限 Key 与双重校验、21 表与 JSONB 合并范围，以及正式迁移短暂停写并重置有效会话/临时解锁、保留历史记录与旧分享链接。本地异步接口基线为 `5b0897f14716ca1196777c7d9ebaa345ec10445b`；B-2探针已清理。按用户追加授权，B-3传输/错误协议及版本 `20261130093226_card_foundation` 的21应用表基础层已在目标SHARED落库并核验，另有1张独立迁移元数据表、2个私有helper。业务RPC/云业务store、真实数据迁移、媒体桶、云托管和通知发送仍未启动。见[本步交付](../tests/evidence/step8b3-pg-foundation-20261130/delivery.md)。
 
 ## 1. 基线与结论
 
@@ -34,13 +34,24 @@ flowchart LR
 | SDK 备选 | `@cloudbase/js-sdk` v3.1 起内置 Node.js 适配器，使用 `cloudbase.init({env, region, accessKey})`、`app.rdb().rpc(name,args)`。若实施时选择 SDK，需锁定并验证具体稳定版本；本步未安装依赖。官方旧 `@cloudbase/node-sdk` 初始化文档已标注停止维护，不作为新适配器首选。[S3][S4][S5] |
 | 服务端鉴权 | 推荐独立的本环境服务端 **API Key**，通过 `CLOUDBASE_APIKEY` 注入；其 PG 权限为 `service_role`，可绕过 RLS。Publishable Key 为 `anon`，不能承担后端权限。腾讯云 `secretId + secretKey` 是另一套凭证，SDK 可配合 `@cloudbase/signature-nodejs` 签名，不能把 SecretKey 直接当作 HTTP Bearer。运行时不复用 MCP OAuth 凭据。[S2][S4][S6] |
 | RPC 与事务 | 官方支持 PostgreSQL 自定义函数，单次 POST 内的多表操作在同一数据库事务提交或回滚；不把多次 HTTP 请求伪装为一个事务。[S3] |
-| 本步验证深度 | 环境形态来自实时管控元数据；URL、鉴权和 RPC 行为来自官方文档。**未验证本环境运行时 Key、RPC 权限、限额、函数发布后的可见性或往返时延。** OpenAPI 工具指向的 YAML 本轮未能取得正文；不据此宣称已完成目标环境联调。 |
+| 验证深度 | B-2真实临时RPC通过并清理。B-3在云PG17.11完成21应用表+1元数据表、105约束/52索引/22RLS及2私有helper的完整catalog与离线候选比较，21业务表全0行、双迁移账一致。201静态tuple经真实内存SQL→网关封装→客户端离线解码；真实客户端另验缺失RPC404/合成无效签名401均映射受控503。**新helper未live逐状态回放，业务RPC、有效低权限JWT、大报文和正式数据迁移仍未验收**；见[基础层说明](../cloudbase/README.md)。 |
 
 访问边界：小程序继续现有微信 code2Session 和摘要会话，后台继续独立管理员 Cookie；CloudBase 的服务端身份不替代终端用户身份。后端从已验证会话确定账号，不能采用客户端提交的 `merchantId/openId/admin=true` 作为授权依据。
 
 业务表拟放 `card_app`，管理员表放 `card_admin`，仅在 `public` 暴露具名 RPC。应用表撤销 `anon/authenticated/PUBLIC` 的直接访问，启用 RLS，服务端角色按实际平台能力授权；私有 schema 只是减少暴露面，不能单独作为权限边界。默认用 `SECURITY INVOKER`；确需 DEFINER 时固定可信 `search_path`、全限定对象名、禁止动态 SQL，并在函数体首先执行 **`auth.role() IS DISTINCT FROM 'service_role'` 则拒绝**，缺失角色也拒绝。所有业务 RPC 均需同样的服务端角色检查。[S3]
 
 原因：CloudBase 官方明确网关目前不强制检查 `GRANT EXECUTE`，不能照搬旧 SQL 的“只给专用角色 EXECUTE 即安全”。RPC 还要校验业务会话、账号归属与操作权限；Worker / 迁移 RPC 单独区分，不挂成公开业务接口。管理员表在同一环境中只有逻辑隔离，持有 service_role 的服务仍有高权限。
+
+### 2.1 隔离实测补充
+
+- 本环境 `PT409` 实际映射 HTTP 409，错误体为 `{code:"DATABASE_PT409",message:"CARD_PROBE_ROLLBACK",requestId}`；本次设置的 DETAIL/HINT 未返回。适配器按HTTP状态、受控DATABASE码及业务消息白名单还原原有错误；保留requestId，不依赖原始SQLSTATE/details/hint或透传任意数据库信息。
+- 缺失/错误Key分别是HTTP401的MISSING_CREDENTIALS/INVALID_CREDENTIALS，这是网关拒绝，**不证明有效anon/authenticated调用已被函数体拒绝**。所有RPC仍必须显式检查角色，后续用真实低权限凭据补验。
+- 一个请求中成功写入的控制标记为1，指定业务异常前后的另一标记均0，证实探针事务回滚。PG内建SHA256与Node对相同UTF8 canonical字符串字节一致；不改用JSONB::text，超安全整数仍用字符串/显式校验。
+- 首次正常请求307.22ms；8次顺序p50/p95为75.15/103.05ms，2轮4并发8次均成功、p50/p95为75.31/179.48ms。仅短小样本，无容量承诺；新函数本次首调即成功，仍保留metadata未刷新时404的处理。读操作可有限重试，写操作必须依靠幂等请求核对，不能盲重试。
+
+B-3协议现已固定为 `CARD_ERROR_V1:{code,messageKey}` MESSAGE和对应 `PT<status>`；客户端仅在HTTP状态、DATABASE_PT码与冻结tuple一致时恢复现有MerchantStoreError，不依赖DETAIL/HINT。201个静态文案变体覆盖413/415及历史500；动态题目文案仍由Node原校验产生，问卷切片另行扩展。所有write仅1次尝试，已证明无副作用的可信safe-read最多2次，共用总期限；生产registry本步为空，尚未允许幂等写重试。
+
+迁移核验还发现：平台回读Query仅省略本地文件最后1个LF，其他字节相同；只读plan为applied/version_matched且Checksum为空，不能声称checksum_matched。保留本地文件SHA与回读SHA、仅允许这一精确末尾LF差异，任何其他变化停查，不修改已应用文件。当前对象权限均显式REVOKE/最小GRANT；schema级默认REVOKE不能撤回全局默认函数EXECUTE，因此不改全局默认权限，后续每次迁移仍须显式处理ACL，详见基础层说明。
 
 ## 3. 精简表结构与 JSONB
 
@@ -79,7 +90,7 @@ JSONB 使用边界：
 1. `profile` 保留英文名、slogan、模块 `enabled/title/items`、条目 ID、媒体数组与顺序；`contact` 保留私有二维码；`questionnaire` 保留完整问题及选项顺序。缺字段、空标题、空数组与 NULL 不相互替换。原生 JSON 对象入库，不二次编码成 JSON 字符串。
 2. 草稿 `ui_config` 保存稀疏覆盖；SQL NULL 表示恢复预设。PATCH 的省略字段保持旧值。只有发布版冻结完整有效 `sceneType/uiConfig`，显式模块标题继续优先于预设。
 3. JSONB 数组没有普通元素 FK。产品写入、标签删除、资料/模板引用变更必须走 RPC，在同账号锁内校验归属、重复 ID、长度和媒体 ready 状态。删除仍被任何产品（含归档产品）使用的分类返回 `category_in_use`；删除标签同步清理当前产品的 tag_ids，旧快照不变。
-4. 分类/标签唯一名采用 SQLite `NOCASE` 的 ASCII 大小写折叠；排序采用与 SQLite BINARY 对齐的确定性规则，不能直接换成地区排序或 Unicode `lower()`。产品列表仍按 `created_at DESC,id DESC`，tagIds 仍按标签名称/ID 排序；搜索 `%/_` 仍当普通子串。
+4. 分类/标签唯一名采用 SQLite `NOCASE` 的 ASCII 大小写折叠；其名称排序同样按ASCII折叠键再按ID，不能误用原始大小写名称的C排序。其他原SQLite BINARY文本用C确定排序，不能换成地区排序或Unicode `lower()`。产品列表仍按 `created_at DESC,id DESC`，tagIds 仍按标签名称/ID 排序；搜索 `%/_` 仍当普通子串。
 5. 到期时间用带时区时间，`expire_at <= 当前时刻` 到期；旧毫秒时间精确转换，返回值保持原 ISO/数值契约。网关 bigint 转安全整数需显式校验。NUL、损坏 JSON、无效日期、无法证明归属的数据应停迁报告，不自动“修正”。
 
 首批索引保留产品 `(merchant_id,archived,created_at DESC,id DESC)`、模板 `(merchant_id,updated_at DESC,id)`、会话到期、待处理队列及接收端尝试时间；tag_ids 用 JSONB 包含查询并配置适用的 GIN。聚合读取和计数在一次 RPC 内完成，避免逐产品发 HTTP；列表、筛选和勾选 ID 读取明确分页/完整性，不接受网关默认条数截断。
@@ -143,20 +154,21 @@ JSONB 使用边界：
 
 ## 6. 后续实施顺序与迁移门槛
 
-当前只按用户追加授权实施 **B-2a 本地接口抽离**；后续 RPC、云适配、媒体迁移与正式切换仍未实施。任何目标环境 DDL、Key 配置、桶创建、真实数据读取/导出、停机切换和真实发送都不包含在当前授权中。
+当前B-2a本地接口已存档、B-2b最小探针已实测清理；用户随后另行授权B-3传输/错误协议与21表基础迁移，现已完成并核验。私有凭据只供明确执行的验证脚本读取；业务云工厂继续拒启。业务RPC切片、桶创建、真实数据读取/导出、正式切换、云托管和真实发送仍未实施，不能从基础表已存在推导为业务已迁移。
 
 B-2a本地交付：66业务命令异步门面、SQLite及独立管理员会话适配完成，原同步实现与断言保留。当前离线全量222项221过0失败1Windows权限跳过，独立复审通过；见[交付](../tests/evidence/step8b-storage-20261130/delivery.md)。cloudbase-pg仍明确拒启，未向目标环境建表或执行RPC。
 
 | 顺序 | 产出与依赖 | 必须通过的验收 |
 | --- | --- | --- |
 | B-2a 固定基线与异步接口 | 纳入第 8A/联系方式完整候选；先包装 SQLite 门面，再逐路由 await | 既有适用测试全部离线通过；包括管理员 epoch/退出/Origin、平台当前 QR、场景与快照。不能通过改断言掩盖差异。 |
-| B-2b 隔离 RPC 与传输验证 | 业务基线之后，用合成数据编写新迁移及 RPC；离线数据库 + 假网关 | 并发核销只能成功一次；角色缺失/anon/authenticated 越权全部拒绝；跨账号 FK、提交丢响应重试、发布/同步/问卷竞态全部验证。 |
+| B-2b 隔离 RPC 与传输验证 | 最小真实探针已通过并清理；业务新迁移/RPC仍先在离线数据库与假网关演练 | 本次不替代业务验收：并发核销只能成功一次；角色缺失/anon/authenticated 越权全部拒绝；跨账号 FK、提交丢响应重试、发布/同步/问卷竞态全部验证。 |
+| B-3 传输与21表基础层 | 已完成：版本20261130093226、21应用表+独立meta表、2private helper、201静态错误tuple、原生fetch客户端 | 独立全量264项263通过0失败1Windows权限跳过；目标完整规范catalog与离线一致、21业务表全0、双迁移账一致。仅基础层，不替代业务RPC验收。 |
 | B-2c 逐业务切片接入 | 依次覆盖开通/登录 → 资料目录/媒体 → 发布同步 → 联系与 outbox → 后台/平台设置 | 与 SQLite 对照同输入、同错误码、同返回投影、同 v2 指纹；无网络初始化副作用；通知只模拟。 |
 | B-2d 媒体与恢复演练 | 完成 BlobStore 与迁移工具，仅操作隔离副本及合成对象 | 原图/裁剪/封面/平台 QR 校验一致，旧 URL 仍按权限读取；失败上传不可引用；备份/恢复及重跑不产生重复数据。 |
 | 授权后的环境验收 | 独立确认运行 Key、DDL 与测试资源授权，先使用测试环境或明确隔离测试资源 | SHARED 下私有 schema/RPC/角色 claim、SHA-256、JSONB/时间/大报文、网关错误及权限拒绝实测；包括现有最多 20000 项选择的输入与最大快照尺寸。若超出网关限额，先调整方案，不擅自降低业务上限或拆成部分提交；不以通用文档替代目标环境证据。 |
 | 授权后的正式迁移 | 候选固定、恢复演练通过、维护窗口确认 | 先完整备份，再维护窗口单写切换；核对导入清单、旧分享与媒体，人工验收后恢复写入。 |
 
-**替代旧迁移**：未来在 `cloudbase/migrations/<14位时间戳>_<snake_case>.sql` 建立新的版本化 schema / RPC 迁移，独立测试并通过 CloudBase 迁移机制应用，覆盖本方案全部业务。`src/server/cloud/001-card-stage.sql` 保留为历史原型，本轮不修改；后续更新其 README 标明禁作当前上线脚本，既有 role/TCP、bytea 指纹及旧表范围不得沿用。
+**替代旧迁移**：当前SHARED唯一基础迁移是 `cloudbase/migrations/20261130093226_card_foundation.sql`，已通过applyMigration落库；后续业务RPC继续以新版本迁移交付，不重写已应用SQL。`src/server/cloud/001-card-stage.sql` 已在文件头及README标记废弃，执行正文逐字节保留供旧离线回归；其专用TCP角色、bytea分享摘要、JSONB::text指纹和旧表范围不得用于当前环境。
 
 正式迁移建议采用短维护窗口、不双写，流程限定为：
 
@@ -194,4 +206,6 @@ B-2a本地交付：66业务命令异步门面、SQLite及独立管理员会话�
 
 独立方案复核：审查者只读对照现有源码及关键测试，发现“可选封面/source 被误写为必需”一项兼容问题，已修正并复核关闭；新增的复合 FK、发布输入一致视图和分享锁定规则复核未发现明确新矛盾。这是方案静态复核，不是实现验收。
 
-B-1 交付只包括本方案文档；当时 120 份现有源码文件哈希核对无变化，未执行应用回归、隔离建表或云端数据面测试。当前用户已确认 V1 并另行启动 B-2a 的本地接口抽离；云端数据面及真实迁移仍受前述授权和验证门槛约束，不把规划写成已实现能力。
+B-1 交付只包括本方案文档；当时 120 份现有源码文件哈希核对无变化，未执行应用回归、隔离建表或云端数据面测试。用户随后确认V1，B-2a完成本地重构并存档；B-2b完成最小云端探针并清理，见[实测记录](cloudbase-pg-rpc-verification.md)。这不替代业务RPC、权限/限额、媒体或正式迁移验收。
+
+B-3当前结果与后续B-4建议见[交付记录](../tests/evidence/step8b3-pg-foundation-20261130/delivery.md)。以上历史“未建表/未读运行Key”是各阶段当时边界，当前以B-3本节及版本化迁移记录为准；未读取真实SQLite或导入真实资料。

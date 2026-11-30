@@ -44,15 +44,18 @@ CloudBase SHARED PG [方案 V1 已确认](docs/cloudbase-pg-plan.md)。本次接
 & 'D:\AI-Workspace\.archive\wechat-login-20261128\start-wechat.ps1'
 ```
 
-凭据、数据库、微信配置和通知密钥存于项目外，不复制进工程。真实认证数据拒绝降级；隔离测试必须显式使用开发模式及独立临时库。
+凭据、数据库、微信配置和通知密钥仅保存在被Git忽略的私有位置或项目外，不纳入版本控制。真实认证数据拒绝降级；隔离测试必须显式使用开发模式及独立临时库。
 
 ## 验证与接续
 
 ```powershell
+$env:CARD_PGLITE_MODULE = (Resolve-Path '.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/index.js').Path
 $allTests = @(rg --files tests -g '*.test.mjs')
-node --test @allTests
+node --import ./tests/support/offline-network.mjs --test --test-concurrency=1 @allTests
 ```
 
-自动回归不写日常资料或调用真实群消息。UI 修改还需官方离线编译与隔离运行；网页映射仅用于布局自查，原生和真机分别验证。
+PG基础迁移测试需事先预置PGlite（本机0.5.17，路径可替换为其他已验证预置位置），测试时不下载；关键PG测试缺依赖会明确失败。自动回归不写日常资料或调用真实群消息，预加载器拒绝非回环TCP。UI 修改还需官方离线编译与隔离运行；网页映射仅用于布局自查，原生和真机分别验证。
+
+CloudBase SHARED PG基础层见 [迁移与核验说明](cloudbase/README.md)和[存储接口](src/server/storage/README.md)。传输/错误协议与21表基础schema独立于业务接入；当前云业务store仍拒启，SQLite路径不读取云端私有Key或联网。正式数据迁移、媒体桶、云托管和业务部署另行启动。
 
 接续见[项目索引](docs/项目索引.md)、[项目记忆](docs/项目记忆.md)、[质量审查](docs/quality-review.md)和[通知说明](docs/通知功能说明.md)。公众平台的名称、简介和提审描述需在该平台单独更新，工程修改不会自动同步平台资料。

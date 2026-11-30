@@ -1,3 +1,6 @@
+-- DEPRECATED historical isolated prototype. Do not deploy to the current CloudBase SHARED target.
+-- Use cloudbase/migrations/20261130093226_card_foundation.sql through applyMigration instead.
+-- Only this warning was added; the historical executable body is retained unchanged.
 -- PostgreSQL staging foundation. Apply once while connected as the migration owner.
 BEGIN;
 
