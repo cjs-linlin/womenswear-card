@@ -5,16 +5,16 @@ page {
 
 page, .portal-theme {
   color: #161616;
-  --body: system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
+  --body: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   --heading: var(--body);
   --brand: var(--body);
   --size-caption: 23rpx;
   --size-control: 26rpx;
   --size-body: 28rpx;
   --size-card-title: 34rpx;
-  --size-section-title: 40rpx;
-  --size-page-title: 50rpx;
-  --size-brand-title: 62rpx;
+  --size-section-title: 34rpx;
+  --size-page-title: 46rpx;
+  --size-brand-title: 54rpx;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-strong: 600;
@@ -36,12 +36,15 @@ page, .portal-theme {
   --type-contact-value: var(--weight-strong) var(--size-card-title)/var(--leading-title) var(--body);
   --tracking-brand-english: .24em;
   font: var(--type-body);
+  -webkit-font-smoothing: antialiased;
   --ink: #161616;
   --text: #242424;
-  --muted: #817c73;
-  --line: #e6e2dc;
-  --paper: #f5f5f3;
-  --warm: #f3efe8;
+  --secondary: #595959;
+  --muted: #767676;
+  --line: #e6e6e6;
+  --paper: #f5f5f5;
+  --surface: #fff;
+  --warm: #f1f1f1;
 }
 
 view, text, button, input, textarea, scroll-view { box-sizing: border-box; }
@@ -134,7 +137,9 @@ button[disabled] { opacity: .54; color: var(--muted); background: var(--paper); 
 .state { padding: 66rpx 35rpx; color: var(--muted); text-align: center; }
 .state .control { display: inline-flex; margin: 24rpx auto 0; }
 .tabbar { display: flex; flex: none; justify-content: space-around; min-height: 132rpx; padding: 22rpx 0 calc(18rpx + env(safe-area-inset-bottom)); border-top: 2rpx solid var(--line); background: #fff; }
-.tabbar-item { flex: 1; color: #7b7b7b; font: var(--type-caption); display: flex; flex-direction: column; align-items: center; gap: 8rpx; }
+.tabbar-item { flex: 1; min-width: 0; color: #7b7b7b; font: var(--type-caption); display: flex; flex-direction: column; align-items: center; gap: 8rpx; }
+.tab-label { display: block; width: 100%; min-width: 0; padding: 0 8rpx; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.merchant-main-heading, .label { overflow-wrap: anywhere; }
 .tabbar-item.active { color: #171717; font-weight: var(--weight-strong); }
 .tab-icon { width: 44rpx; height: 44rpx; display: flex; align-items: center; justify-content: center; }
 .tab-icon image { width: 42rpx; height: 42rpx; display: block; }

@@ -1,3 +1,5 @@
+const INTRO_MEDIA_RATIO = 3 / 2;
+
 function clamp(value, minimum, maximum) { return Math.max(minimum, Math.min(maximum, value)); }
 
 function fitFrame(imageWidth, imageHeight, width, height) {
@@ -24,7 +26,7 @@ function sourceRect(frame) {
   return { x: -frame.x / scale, y: -frame.y / scale, width: frame.width / scale, height: frame.height / scale };
 }
 
-function requestImageCrop(file, control, { ratio = 688 / 213, title = '裁剪服务展示图' } = {}) {
+function requestImageCrop(file, control, { ratio = INTRO_MEDIA_RATIO, title = '调整展示区域' } = {}) {
   return new Promise((resolve, reject) => {
     let settled = false;
     let stop = () => {};
@@ -44,4 +46,4 @@ function requestImageCrop(file, control, { ratio = 688 / 213, title = '裁剪服
   });
 }
 
-module.exports = { fitFrame, panFrame, zoomFrame, sourceRect, requestImageCrop };
+module.exports = { INTRO_MEDIA_RATIO, fitFrame, panFrame, zoomFrame, sourceRect, requestImageCrop };

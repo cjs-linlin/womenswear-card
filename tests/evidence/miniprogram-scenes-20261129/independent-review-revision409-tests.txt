@@ -1,0 +1,19 @@
+✔ mini defaults and per-field validation match the server schema, including legacy and malformed configurations (2.22ms)
+✔ section titles survive a full profile draft, including explicit blanks, and all views share title precedence (1.0558ms)
+✔ workbench ignores late profile responses across accounts and clears configuration on access loss (7.9526ms)
+✔ same-revision configuration refresh keeps browsing state and invalidates old unlocked contact and QR (4.6956ms)
+✔ late media success, 401 and 403 cannot replace or sign out another workbench or clear its busy state (7.1042ms)
+✔ optional questionnaire retains voluntary draft while direct contact is unlocked; off guards direct submission (1.3296ms)
+✔ a submission rejected after publication sync keeps the draft and asks the guest to review updated questions (1.4394ms)
+✔ waiting for a visitor must not send an off-mode POST or store a token under another card (1.1162ms)
+✔ late contact, expired visitor retry and QR downloads cannot cross a card generation (0.9059ms)
+✔ preview requires owner event-channel context and uses three tabs; off preview does not fetch a questionnaire (1.191ms)
+✔ catalog context, product editor and template picker receive one configuration without dropping SKU (5.7743ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 114.14

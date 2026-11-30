@@ -192,7 +192,7 @@ test('five optional module titles survive profile storage and publication while 
   assert.equal((await f.request('/api/cards/' + card.card)).company.intro.title, '标题0', 'profile edits do not change old publications');
 });
 
-test('questionnaire modes change existing cards immediately without changing revision, contact snapshot or QR scope', async t => {
+test('questionnaire modes stay frozen until explicit sync and enforce the synchronized version without reusing old QR grants', async t => {
   const f = await httpFixture(t);
   const account = await f.create({ name: '三档模式资料' });
   const owner = await f.bind(account.id);
@@ -207,10 +207,17 @@ test('questionnaire modes change existing cards immediately without changing rev
   const leadCount = () => f.inspector.prepare('SELECT count(*) AS n FROM card_leads').get().n;
   const visitor = async () => (await f.request(path + '/visitor', { method: 'POST', status: 201 })).token;
   const submit = (token, options = {}) => f.request(contactPath, { method: 'POST', token,
-    body: { revision: card.revision, submissionKey: 'synthetic_submission_123', answers: ANSWERS }, ...options });
-  const mode = questionnaireMode => f.admin(`${ADMIN}/${account.id}/config`, {
-    method: 'PATCH', body: { uiConfig: { contact: { questionnaireMode } } },
-  });
+    body: { revision: currentRevision, submissionKey: 'synthetic_submission_123', answers: ANSWERS }, ...options });
+  let currentRevision = card.revision;
+  const mode = async questionnaireMode => {
+    const previous = await f.request(path);
+    await f.admin(`${ADMIN}/${account.id}/config`, { method: 'PATCH', body: { uiConfig: { contact: { questionnaireMode } } } });
+    assert.deepEqual(await f.request(path), previous, 'unsynchronized mode and contact changes leave the full publication intact');
+    const synced = await owner.request(`/cards/templates/${template.id}/sync`, { method: 'POST' });
+    assert.equal(synced.updated, 1);
+    assert.notEqual(synced.revision, currentRevision);
+    currentRevision = synced.revision;
+  };
   const locked = { maskedPhone: '101****6789', locked: true };
   assert.deepEqual((await f.request(path)).contact, locked);
   assert.deepEqual((await f.request(contactPath)).contact, locked);
@@ -224,8 +231,9 @@ test('questionnaire modes change existing cards immediately without changing rev
   await submit(requiredVisitor);
   assert.equal(leadCount(), 1);
   assert.deepEqual(await f.request(contactPath + '/qr', { token: requiredVisitor }), PNG);
-  await owner.request('/company/contact', { method: 'PUT', body: { ...privateContact, phone: '10987654321', name: '未发布联系人' } });
-  const fullContact = { ...privateContact, maskedPhone: '101****6789', locked: false };
+  const updatedContact = { ...privateContact, phone: '10987654321', name: '新联系人' };
+  await owner.request('/company/contact', { method: 'PUT', body: updatedContact });
+  const fullContact = { ...updatedContact, maskedPhone: '109****4321', locked: false };
   await mode('optional');
   assert.deepEqual((await f.request(path)).contact, fullContact);
   assert.deepEqual((await f.request(contactPath)).contact, fullContact);
@@ -244,14 +252,15 @@ test('questionnaire modes change existing cards immediately without changing rev
   assert.equal(leadCount(), 2);
   const noGrant = await visitor();
   await mode('required');
-  assert.deepEqual((await f.request(contactPath, { token: noGrant })).contact, locked);
+  assert.deepEqual((await f.request(contactPath, { token: noGrant })).contact, { locked: true, maskedPhone: '109****4321' });
   await f.request(contactPath + '/qr', { token: noGrant, status: 403 });
-  assert.equal((await f.request(contactPath, { token: requiredVisitor })).contact.locked, false);
+  assert.equal((await f.request(contactPath, { token: requiredVisitor })).contact.locked, true, 'old grants cannot unlock a changed required revision');
+  await f.request(contactPath + '/qr', { token: requiredVisitor, status: 403 });
   await f.request(path + '/media/' + qr.id, { status: 404 });
-  assert.equal((await f.request(path)).revision, card.revision);
+  assert.equal((await f.request(path)).revision, currentRevision);
   assert.deepEqual(f.inspector.prepare('SELECT * FROM card_publications WHERE id = ?').get(card.revision), snapshot);
-  assert.equal((await owner.request(`/cards/templates/${template.id}/publish`, { method: 'POST' })).revision === card.revision, false,
-    'explicit republish can capture the changed private contact');
+  assert.equal((await owner.request(`/cards/templates/${template.id}/publish`, { method: 'POST' })).revision, currentRevision,
+    'republishing the unchanged synchronized content and configuration reuses its revision');
 });
 
 for (const authMode of ['development', 'wechat']) {

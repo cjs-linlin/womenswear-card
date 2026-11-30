@@ -3,15 +3,11 @@ const { loginWithWeChat, restoreMerchantSession, redeemMerchantInvite, clearMerc
 const { navigationMetrics } = require('../../lib/navigation');
 const { createMediaQueue, createMediaControl, downloadMedia, hydrateMedia } = require('../../lib/media');
 const { cardShareMessage } = require('../../lib/card-share');
-const { makeCompanyView, makeDraft, mediaList, modules } = require('../enterprise/model');
-const { requestImageCrop } = require('../../lib/image-crop');
+const { makeCompanyView, makeDraft, mediaList, configuredModules } = require('../enterprise/model');
+const { INTRO_MEDIA_RATIO, requestImageCrop } = require('../../lib/image-crop');
+const { configFor, navigationTabs } = require('../../lib/ui-config');
 
-const tabs = [
-  { id: 'company', label: '介绍', icon: 'guest-copy', staticIcon: true },
-  { id: 'products', label: '展示', icon: 'guest-image', staticIcon: true },
-  { id: 'contact', label: '联系', icon: 'phone' },
-  { id: 'cards', label: '名片', icon: 'card' },
-];
+const tabs = navigationTabs(null, true);
 
 Page({
   data: {
@@ -25,6 +21,7 @@ Page({
     loginError: '',
     inviteError: '',
     tabs,
+    uiConfig: configFor(null),
     selectedTab: 'company',
     company: null,
     companyView: null,
@@ -120,13 +117,12 @@ Page({
 
   async acceptSession(session) {
     const { merchant } = session;
-    if (merchant?.enabled === false) {
-      clearMerchantSession();
-      this.setData({ loginError: '工作台已停用，请联系管理员。' });
+    if (merchant?.enabled === false || merchant?.isExpired === true) {
+      this.resetLogin(merchant.isExpired ? '工作台已到期，请联系管理员。' : '工作台已停用，请联系管理员。');
       return;
     }
     this.sessionToken = session.token;
-    if (merchant) await this.enterWorkspace(merchant.id);
+    if (merchant) await this.enterWorkspace(merchant.id, merchant);
     else this.setData({ inviteOpen: true, inviteCode: '', inviteError: '' });
   },
 
@@ -182,11 +178,18 @@ Page({
     if (!this.data.authBusy) this.resetLogin();
   },
 
-  async enterWorkspace(merchantId) {
+  async enterWorkspace(merchantId, merchant) {
+    this.workspaceEpoch = Symbol();
+    this.cancelCompanyMediaSelection();
     this.merchantId = merchantId;
+    this.sceneType = merchant?.sceneType;
+    const uiConfig = configFor(merchant);
     this.setData({
       workspace: true, inviteOpen: false, inviteCode: '', inviteError: '', selectedTab: 'company',
       activeMerchantId: merchantId, activeSessionToken: this.sessionToken,
+      uiConfig, tabs: navigationTabs(uiConfig, true), company: null, companyView: null, companyMedia: {},
+      companyLoading: false, companyError: '', editing: false, companyDraft: null, previewView: null,
+      detail: null, videoPreview: null, saveBusy: false, contactEditing: false, contactTitle: '', openingMedia: false, mediaError: '',
     });
     await this.loadCompany();
   },
@@ -197,28 +200,37 @@ Page({
 
   async loadCompany() {
     if (!this.data.workspace || this.data.companyLoading) return;
+    const epoch = this.workspaceEpoch;
+    const { merchantId, sessionToken } = this;
     this.setData({ companyLoading: true, companyError: '' });
     try {
-      const company = await request(this.profilePath(), { token: this.sessionToken });
-      await this.applyCompany(company);
+      const company = await request(this.profilePath(), { token: sessionToken });
+      if (this.currentWorkspace(epoch, merchantId, sessionToken)) await this.applyCompany(company, epoch);
     } catch (error) {
-      if (!this.handleAccessError(error)) this.setData({ companyError: error.message });
+      if (this.currentWorkspace(epoch, merchantId, sessionToken) && !this.handleAccessError(error)) this.setData({ companyError: error.message });
     } finally {
-      this.setData({ companyLoading: false });
+      if (this.currentWorkspace(epoch, merchantId, sessionToken)) this.setData({ companyLoading: false });
     }
   },
 
-  async applyCompany(company) {
+  currentWorkspace(epoch, merchantId = this.merchantId, sessionToken = this.sessionToken) {
+    return this.live !== false && this.workspaceEpoch === epoch && this.merchantId === merchantId && this.sessionToken === sessionToken;
+  },
+
+  async applyCompany(company, epoch = this.workspaceEpoch) {
+    const { merchantId, sessionToken } = this;
     const { companyMedia, selectedService, browseMediaIndex } = this.data;
     const assets = company.assets || [];
     const current = {};
     assets.forEach(asset => { current[asset.id] = companyMedia[asset.id] || asset; });
     const missing = assets.filter(asset => asset.kind === 'image' ? !current[asset.id].src : asset.hasPoster && !current[asset.id].posterSrc);
-    const downloaded = missing.length ? await hydrateMedia(this.merchantId, this.sessionToken, missing) : {};
+    const downloaded = missing.length ? await hydrateMedia(merchantId, sessionToken, missing) : {};
+    if (!this.currentWorkspace(epoch, merchantId, sessionToken)) return;
     const media = { ...current, ...downloaded };
-    const companyView = makeCompanyView(company, media);
+    const uiConfig = configFor(company, this.sceneType);
+    const companyView = makeCompanyView(company, media, uiConfig);
     this.setData({
-      company, companyView, companyMedia: media,
+      company, companyView, companyMedia: media, uiConfig, tabs: navigationTabs(uiConfig, true),
       selectedService: selectedService < companyView.services.length ? selectedService : 0,
       browseMediaIndex: browseMediaIndex < companyView.introMedia.length ? browseMediaIndex : 0,
     });
@@ -237,6 +249,8 @@ Page({
   },
 
   resetLogin(message = '') {
+    this.workspaceEpoch = Symbol();
+    this.sceneType = undefined;
     clearMerchantSession();
     this.cancelCompanyMediaSelection();
     this.sessionToken = '';
@@ -248,9 +262,11 @@ Page({
       activeMerchantId: '', activeSessionToken: '',
       contactEditing: false, contactTitle: '',
       company: null, companyView: null, companyMedia: {}, companyError: '',
+      companyLoading: false, uiConfig: configFor(null), tabs: navigationTabs(null, true),
       companyDraft: null, previewView: null, editorMode: '', detail: null, videoPreview: null, videoPlaying: false,
+      openingMedia: false,
       selectedService: 0, browseMediaIndex: 0, companyMediaMenuOpen: false, choosingMedia: false, uploadBusy: false,
-      saveError: '', mediaError: '', feedback: '',
+      saveBusy: false, saveError: '', mediaError: '', feedback: '',
     });
   },
 
@@ -310,9 +326,11 @@ Page({
     const editingItem = items[editorItemIndex] || null;
     const introMedia = mediaList(draft.intro.mediaIds, companyMedia);
     const editingMedia = editorMode === 'intro' ? introMedia : mediaList(editingItem?.mediaIds || [], companyMedia);
-    const editorRows = modules.map(({ key, title }) => ({ key, title, enabled: draft[key].enabled }));
+    const configured = configuredModules(draft, this.data.uiConfig);
+    const editorRows = configured.map(({ key, title }) => ({ key, title, enabled: draft[key].enabled }));
     this.setData({
       companyDraft: draft, editorRows, editingItem, editorItems: items, editorTabs: this.makeEditorTabs(items),
+      editorModule: configured.find(module => module.key === editorMode) || null,
       enabledModuleCount: 1 + editorRows.filter(row => row.enabled).length,
       editingMedia,
       canAddEditorMedia: Boolean(editorModule?.mediaLimit && (editorModule.mediaLimit === 1 || editingMedia.length < editorModule.mediaLimit)),
@@ -341,7 +359,7 @@ Page({
   enterCompanyModule(event) {
     if (this.data.saveBusy) return;
     const { key } = event.currentTarget.dataset;
-    const editorModule = modules.find(module => module.key === key);
+    const editorModule = configuredModules(this.data.companyDraft, this.data.uiConfig).find(module => module.key === key);
     this.setData({ editorMode: key, editorModule, editorItemIndex: 0, saveError: '', mediaError: '' });
     this.syncEditor();
     this.resetScroll();
@@ -363,7 +381,7 @@ Page({
       return;
     }
     this.setData({
-      editorMode: 'preview', previewView: makeCompanyView(companyDraft, companyMedia),
+      editorMode: 'preview', previewView: makeCompanyView(companyDraft, companyMedia, this.data.uiConfig),
       browseMediaIndex: 0, selectedService: 0, saveError: '', mediaError: '',
     });
     this.resetScroll();
@@ -528,8 +546,7 @@ Page({
     const sourceId = asset.sourceMediaId || asset.id;
     const mode = this.data.editorMode;
     const itemIndex = this.data.editorItemIndex;
-    const ratio = mode === 'intro' ? (this.data.editingMedia.length > 1 ? 634 : 688) / 354
-      : (mode === 'services' || this.data.editorItems.length === 1 ? 688 : 454) / 213;
+    const ratio = INTRO_MEDIA_RATIO;
     try {
       const src = sourceId === asset.id && asset.src ? asset.src : await downloadMedia(this.merchantId, this.sessionToken, sourceId);
       if (control.cancelled) return;
@@ -602,14 +619,16 @@ Page({
     const asset = (previewView || companyView)?.introMedia[index];
     if (!asset || asset.kind !== 'video' || asset.posterSrc || asset.src) return;
     const token = this.sessionToken;
+    const merchantId = this.merchantId;
+    const epoch = this.workspaceEpoch;
     try {
-      const src = await downloadMedia(this.merchantId, token, asset.id);
-      if (token !== this.sessionToken) return;
+      const src = await downloadMedia(merchantId, token, asset.id);
+      if (!this.currentWorkspace(epoch, merchantId, token)) return;
       const media = { ...this.data.companyMedia, [asset.id]: { ...asset, src } };
-      const update = { companyMedia: media, companyView: makeCompanyView(this.data.company, media) };
-      if (this.data.previewView) update.previewView = makeCompanyView(this.data.companyDraft, media);
+      const update = { companyMedia: media, companyView: makeCompanyView(this.data.company, media, this.data.uiConfig) };
+      if (this.data.previewView) update.previewView = makeCompanyView(this.data.companyDraft, media, this.data.uiConfig);
       this.setData(update);
-    } catch (error) { this.handleAccessError(error); }
+    } catch (error) { if (this.currentWorkspace(epoch, merchantId, token)) this.handleAccessError(error); }
   },
 
   selectService(event) {
@@ -626,14 +645,17 @@ Page({
     const asset = view?.[section]?.[Number(index)]?.media[Number(event.detail.current)];
     if (!asset || asset.src || asset.kind !== 'image') return;
     const token = this.sessionToken;
+    const merchantId = this.merchantId;
+    const epoch = this.workspaceEpoch;
     try {
-      const src = await downloadMedia(this.merchantId, token, asset.id);
-      if (token !== this.sessionToken) return;
+      const src = await downloadMedia(merchantId, token, asset.id);
+      if (!this.currentWorkspace(epoch, merchantId, token)) return;
       const media = { ...this.data.companyMedia, [asset.id]: { ...asset, src } };
-      const update = { companyMedia: media, companyView: makeCompanyView(this.data.company, media) };
-      if (this.data.previewView) update.previewView = makeCompanyView(this.data.companyDraft, media);
+      const update = { companyMedia: media, companyView: makeCompanyView(this.data.company, media, this.data.uiConfig) };
+      if (this.data.previewView) update.previewView = makeCompanyView(this.data.companyDraft, media, this.data.uiConfig);
       this.setData(update);
     } catch (error) {
+      if (!this.currentWorkspace(epoch, merchantId, token)) return;
       if (!this.handleAccessError(error)) this.setData({ mediaError: '图片暂时无法读取，请稍后再试。' });
     }
   },
@@ -644,15 +666,17 @@ Page({
     if (current?.kind === 'image' && context === 'intro') return;
     if (!current || this.data.openingMedia) return;
     const token = this.sessionToken;
+    const merchantId = this.merchantId;
+    const epoch = this.workspaceEpoch;
     this.setData({ openingMedia: true, mediaError: '' });
     try {
-      const src = current.src || await downloadMedia(this.merchantId, token, id);
-      if (this.sessionToken !== token) return;
+      const src = current.src || await downloadMedia(merchantId, token, id);
+      if (!this.currentWorkspace(epoch, merchantId, token)) return;
       if (!current.src) {
         const { company, companyDraft, companyMedia, detail } = this.data;
         const updated = { ...companyMedia, [id]: { ...current, src } };
-        const changes = { companyMedia: updated, companyView: makeCompanyView(company, updated) };
-        if (this.data.editorMode === 'preview') changes.previewView = makeCompanyView(companyDraft, updated);
+        const changes = { companyMedia: updated, companyView: makeCompanyView(company, updated, this.data.uiConfig) };
+        if (this.data.editorMode === 'preview') changes.previewView = makeCompanyView(companyDraft, updated, this.data.uiConfig);
         if (detail) {
           const media = mediaList(detail.mediaIds, updated);
           changes.detail = { ...detail, media, cover: media[0] || null };
@@ -674,12 +698,13 @@ Page({
       const urls = gallery.filter(asset => asset.kind === 'image' && asset.src).map(asset => asset.src);
       wx.previewImage({
         current: src, urls: urls.includes(src) ? urls : [...urls, src],
-        fail: () => this.setData({ mediaError: '无法放大这张图片，请重新打开。' }),
+        fail: () => { if (this.currentWorkspace(epoch, merchantId, token)) this.setData({ mediaError: '无法放大这张图片，请重新打开。' }); },
       });
     } catch (error) {
+      if (!this.currentWorkspace(epoch, merchantId, token)) return;
       if (!this.handleAccessError(error)) this.setData({ mediaError: error.message });
     } finally {
-      this.setData({ openingMedia: false });
+      if (this.currentWorkspace(epoch, merchantId, token)) this.setData({ openingMedia: false });
     }
   },
 
@@ -748,24 +773,28 @@ Page({
       this.setData({ saveError: '请输入名称。' });
       return;
     }
-    const missingTitle = modules.slice(1).find(({ key }) => draft[key].items.some(item => !item.title.trim()));
+    const missingTitle = configuredModules(draft, this.data.uiConfig).slice(1).find(({ key }) => draft[key].items.some(item => !item.title.trim()));
     if (missingTitle) {
       this.setData({ saveError: '请填写' + missingTitle.title + '中新增条目的名称。' });
       return;
     }
     this.setData({ saveBusy: true, saveError: '' });
+    const epoch = this.workspaceEpoch;
+    const { merchantId, sessionToken } = this;
     try {
       const company = await request(this.profilePath(), {
-        method: 'PUT', token: this.sessionToken, data: draft,
+        method: 'PUT', token: sessionToken, data: draft,
       });
-      await this.applyCompany(company);
+      if (!this.currentWorkspace(epoch, merchantId, sessionToken)) return;
+      await this.applyCompany(company, epoch);
+      if (!this.currentWorkspace(epoch, merchantId, sessionToken)) return;
       this.closeCompanyEditor();
       this.setData({ feedback: '' });
       wx.showToast?.({ title: '已保存', icon: 'success' });
     } catch (error) {
-      if (!this.handleAccessError(error)) this.setData({ saveError: error.message });
+      if (this.currentWorkspace(epoch, merchantId, sessionToken) && !this.handleAccessError(error)) this.setData({ saveError: error.message });
     } finally {
-      this.setData({ saveBusy: false });
+      if (this.currentWorkspace(epoch, merchantId, sessionToken)) this.setData({ saveBusy: false });
     }
   },
 

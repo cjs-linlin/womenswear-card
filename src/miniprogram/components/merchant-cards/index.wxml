@@ -1,4 +1,4 @@
-<view class="template-list">
+<view class="template-list" aria-hidden="{{!!syncMenu}}">
   <view class="merchant-main-header list-head">
     <text class="heading merchant-main-heading">名片模板</text>
     <button id="template-new" class="control primary merchant-main-action" style="margin: 0 0 0 auto;" bindtap="editor" disabled="{{!!syncing || !!publishing}}" aria-label="新建名片模板"><view class="merchant-main-plus" aria-hidden="true" />新建</button>
@@ -30,9 +30,29 @@
       </view>
       <view class="template-footer">
         <button id="template-share-{{item.id}}" class="control primary share-template" style="width: 100%; margin: 0;" data-id="{{item.id}}" open-type="share" loading="{{publishing === item.id}}" disabled="{{!!syncing || !!publishing}}"><image class="template-icon" src="/assets/template-share.png" mode="aspectFit" aria-hidden="true" />转发</button>
-        <button id="template-refresh-{{item.id}}" class="control sync-template" style="width: 100%; margin: 0;" data-id="{{item.id}}" bindtap="refreshCurrent" loading="{{syncing === item.id && syncKind === 'current'}}" disabled="{{!!syncing || !!publishing}}">同步到当前名片</button>
-        <button id="template-sync-{{item.id}}" class="control sync-template" style="width: 100%; margin: 0;" data-id="{{item.id}}" bindtap="sync" loading="{{syncing === item.id && syncKind === 'sent'}}" disabled="{{!!syncing || !!publishing}}">同步到已发名片</button>
+        <button id="template-update-{{item.id}}" class="control sync-template" style="width: 100%; margin: 0;" data-id="{{item.id}}" bindtap="openSyncMenu" loading="{{syncing === item.id}}" disabled="{{!!syncing || !!publishing}}">更新同步</button>
       </view>
     </view>
   </view>
 </view>
+<root-portal wx:if="{{syncMenu}}">
+  <view class="sync-menu-layer portal-theme">
+    <view class="sync-menu-shade" bindtap="closeSyncMenu" aria-hidden="true" />
+    <view class="sync-menu-sheet" aria-role="dialog" aria-label="更新同步">
+      <view class="sync-menu-grip" aria-hidden="true" />
+      <view class="sync-menu-options">
+        <button id="template-sync-{{syncMenu.id}}" class="sync-menu-option" style="width: 100%; margin: 0;" data-kind="sent" bindtap="chooseSyncAction" disabled="{{!!syncing || !!publishing}}">
+          <text class="sync-option-title">更新已发名片</text>
+          <text class="sync-option-description">已转发给客户的旧链接将同步显示最新内容</text>
+        </button>
+        <button id="template-refresh-{{syncMenu.id}}" class="sync-menu-option" style="width: 100%; margin: 0;" data-kind="current" bindtap="chooseSyncAction" disabled="{{!!syncing || !!publishing}}">
+          <text class="sync-option-title">仅更新当前模板</text>
+          <text class="sync-option-description">仅刷新待发模板范围，不影响已发出的旧名片</text>
+        </button>
+      </view>
+      <view class="sync-menu-cancel-area">
+        <button id="template-sync-menu-cancel" class="sync-menu-cancel" style="width: 100%; margin: 0;" bindtap="closeSyncMenu">取消</button>
+      </view>
+    </view>
+  </view>
+</root-portal>

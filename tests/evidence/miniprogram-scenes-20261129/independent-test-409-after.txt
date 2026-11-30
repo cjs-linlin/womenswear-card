@@ -1,0 +1,10 @@
+{"revisionChanged":true,"questionnaireOpen":true,"draftRetained":true,"questionnaireError":"名片信息已更新，请确认答案后重新提交。","contactError":"","contactPostCount":1,"leads":0}
+✔ independent observation: an open required form submitted after publication sync must request answer reconfirmation (353.472ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 455.5073

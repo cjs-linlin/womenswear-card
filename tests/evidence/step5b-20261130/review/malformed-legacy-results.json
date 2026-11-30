@@ -1,0 +1,25 @@
+{
+  "observations": [
+    {
+      "label": "array",
+      "startupAccepted": true,
+      "snapshotChanged": true,
+      "startupError": "",
+      "publicReadError": "Cannot read properties of undefined (reading 'name')"
+    },
+    {
+      "label": "object-without-content",
+      "startupAccepted": true,
+      "snapshotChanged": true,
+      "startupError": "",
+      "publicReadError": "Cannot read properties of undefined (reading 'name')"
+    },
+    {
+      "label": "string",
+      "startupAccepted": true,
+      "snapshotChanged": true,
+      "startupError": "",
+      "publicReadError": "Cannot read properties of undefined (reading 'name')"
+    }
+  ]
+}

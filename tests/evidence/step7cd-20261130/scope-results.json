@@ -1,0 +1,9 @@
+{
+  "candidateHash": "26f25840d0ba9e11ba3be177c4a0543e3b50cbbf2d8345fa701884e346faa314",
+  "sourceFiles": 111,
+  "changedSourceFiles": 21,
+  "originalUnchangedFiles": 90,
+  "backendAndAdminUnchanged": true,
+  "snapshotsQuestionnaireApiAndTemplateDataRulesUnchanged": true,
+  "compileMatchesCandidate": true
+}

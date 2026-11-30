@@ -1,0 +1,41 @@
+{
+  "scope": "New isolated SQLite only; no HTTP listener, existing service, GUI, WeChat or notification delivery.",
+  "checks": {
+    "liveConfigMissingSnapshot": {
+      "reproduced": true,
+      "before": "required",
+      "after": "off",
+      "sameRevision": true,
+      "sameCard": true
+    },
+    "naiveCanonicalRehashCollision": {
+      "reproduced": true,
+      "sameSemanticHash": true,
+      "error": "UNIQUE constraint failed: card_publications.template_id, card_publications.fingerprint",
+      "bothLegacyIdsRetainedAfterRollback": true
+    },
+    "proposedBackfillModel": {
+      "modelOnly": true,
+      "firstRunWrites": 2,
+      "repeatedRunWrites": 0,
+      "sameRowsAfterAccountChanges": true,
+      "legacyFingerprintsAndIdsPreserved": true,
+      "bodyUnchanged": true,
+      "newPublications": 0,
+      "equivalentLegacyCandidatesFound": 2,
+      "faultInjectionRollback": true
+    },
+    "staleForegroundOffMode": {
+      "reproduced": true,
+      "staleMode": "off",
+      "serverContactLocked": true,
+      "visibleQuestions": 0
+    },
+    "existingDraftPreservationBuildingBlock": {
+      "reproduced": true,
+      "compatibleAnswerRetained": true,
+      "questionnaireStillOpen": true
+    }
+  },
+  "completed": true
+}

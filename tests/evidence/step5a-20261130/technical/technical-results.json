@@ -1,0 +1,3114 @@
+{
+  "baseline": "5377924 + accepted Step 4 working changes",
+  "date": "2026-11-29T16:32:38.294Z",
+  "environment": {
+    "node": "v24.19.0",
+    "port": 0,
+    "realDatabase": false,
+    "realProvider": false,
+    "realNotifications": false
+  },
+  "checks": [
+    {
+      "name": "migration 0: old row remains readable",
+      "passed": true
+    },
+    {
+      "name": "migration 0: disabled preserved",
+      "passed": true
+    },
+    {
+      "name": "migration 0: reopen idempotent",
+      "passed": true
+    },
+    {
+      "name": "migration 0: merchant 0.id bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 0: merchant 0.name bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 0: merchant 0.enabled bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 0: merchant 1.id bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 0: merchant 1.name bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 0: merchant 1.enabled bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 0: profile bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 0: invite code_digest",
+      "passed": true
+    },
+    {
+      "name": "migration 0: invite merchant_id",
+      "passed": true
+    },
+    {
+      "name": "migration 0: invite expires_at",
+      "passed": true
+    },
+    {
+      "name": "migration 0: invite used_at",
+      "passed": true
+    },
+    {
+      "name": "migration 0: foreign key consistency",
+      "passed": true
+    },
+    {
+      "name": "migration 1: old row remains readable",
+      "passed": true
+    },
+    {
+      "name": "migration 1: disabled preserved",
+      "passed": true
+    },
+    {
+      "name": "migration 1: reopen idempotent",
+      "passed": true
+    },
+    {
+      "name": "migration 1: merchant 0.id bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 1: merchant 0.name bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 1: merchant 0.enabled bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 1: merchant 0.scene_type bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 1: merchant 1.id bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 1: merchant 1.name bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 1: merchant 1.enabled bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 1: merchant 1.scene_type bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 1: profile bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 1: invite code_digest",
+      "passed": true
+    },
+    {
+      "name": "migration 1: invite merchant_id",
+      "passed": true
+    },
+    {
+      "name": "migration 1: invite expires_at",
+      "passed": true
+    },
+    {
+      "name": "migration 1: invite used_at",
+      "passed": true
+    },
+    {
+      "name": "migration 1: invite auth_kind",
+      "passed": true
+    },
+    {
+      "name": "migration 1: foreign key consistency",
+      "passed": true
+    },
+    {
+      "name": "migration 2: old row remains readable",
+      "passed": true
+    },
+    {
+      "name": "migration 2: disabled preserved",
+      "passed": true
+    },
+    {
+      "name": "migration 2: reopen idempotent",
+      "passed": true
+    },
+    {
+      "name": "migration 2: merchant 0.id bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 2: merchant 0.name bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 2: merchant 0.enabled bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 2: merchant 0.expire_at bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 2: merchant 1.id bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 2: merchant 1.name bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 2: merchant 1.enabled bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 2: merchant 1.expire_at bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 2: profile bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 2: invite code_digest",
+      "passed": true
+    },
+    {
+      "name": "migration 2: invite merchant_id",
+      "passed": true
+    },
+    {
+      "name": "migration 2: invite expires_at",
+      "passed": true
+    },
+    {
+      "name": "migration 2: invite used_at",
+      "passed": true
+    },
+    {
+      "name": "migration 2: invite app_id",
+      "passed": true
+    },
+    {
+      "name": "migration 2: foreign key consistency",
+      "passed": true
+    },
+    {
+      "name": "migration 3: old row remains readable",
+      "passed": true
+    },
+    {
+      "name": "migration 3: disabled preserved",
+      "passed": true
+    },
+    {
+      "name": "migration 3: reopen idempotent",
+      "passed": true
+    },
+    {
+      "name": "migration 3: merchant 0.id bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 3: merchant 0.name bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 3: merchant 0.enabled bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 3: merchant 0.scene_type bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 3: merchant 0.expire_at bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 3: merchant 1.id bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 3: merchant 1.name bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 3: merchant 1.enabled bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 3: merchant 1.scene_type bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 3: merchant 1.expire_at bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 3: profile bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 3: invite code_digest",
+      "passed": true
+    },
+    {
+      "name": "migration 3: invite merchant_id",
+      "passed": true
+    },
+    {
+      "name": "migration 3: invite expires_at",
+      "passed": true
+    },
+    {
+      "name": "migration 3: invite used_at",
+      "passed": true
+    },
+    {
+      "name": "migration 3: invite auth_kind",
+      "passed": true
+    },
+    {
+      "name": "migration 3: invite app_id",
+      "passed": true
+    },
+    {
+      "name": "migration 3: foreign key consistency",
+      "passed": true
+    },
+    {
+      "name": "migration 4: old row remains readable",
+      "passed": true
+    },
+    {
+      "name": "migration 4: disabled preserved",
+      "passed": true
+    },
+    {
+      "name": "migration 4: reopen idempotent",
+      "passed": true
+    },
+    {
+      "name": "migration 4: merchant 0.id bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 4: merchant 0.name bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 4: merchant 0.enabled bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 4: merchant 0.ui_config bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 4: merchant 1.id bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 4: merchant 1.name bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 4: merchant 1.enabled bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 4: merchant 1.ui_config bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 4: profile bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 4: invite code_digest",
+      "passed": true
+    },
+    {
+      "name": "migration 4: invite merchant_id",
+      "passed": true
+    },
+    {
+      "name": "migration 4: invite expires_at",
+      "passed": true
+    },
+    {
+      "name": "migration 4: invite used_at",
+      "passed": true
+    },
+    {
+      "name": "migration 4: foreign key consistency",
+      "passed": true
+    },
+    {
+      "name": "migration 5: old row remains readable",
+      "passed": true
+    },
+    {
+      "name": "migration 5: disabled preserved",
+      "passed": true
+    },
+    {
+      "name": "migration 5: reopen idempotent",
+      "passed": true
+    },
+    {
+      "name": "migration 5: merchant 0.id bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 5: merchant 0.name bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 5: merchant 0.enabled bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 5: merchant 0.scene_type bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 5: merchant 0.ui_config bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 5: merchant 1.id bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 5: merchant 1.name bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 5: merchant 1.enabled bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 5: merchant 1.scene_type bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 5: merchant 1.ui_config bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 5: profile bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 5: invite code_digest",
+      "passed": true
+    },
+    {
+      "name": "migration 5: invite merchant_id",
+      "passed": true
+    },
+    {
+      "name": "migration 5: invite expires_at",
+      "passed": true
+    },
+    {
+      "name": "migration 5: invite used_at",
+      "passed": true
+    },
+    {
+      "name": "migration 5: invite auth_kind",
+      "passed": true
+    },
+    {
+      "name": "migration 5: foreign key consistency",
+      "passed": true
+    },
+    {
+      "name": "migration 6: old row remains readable",
+      "passed": true
+    },
+    {
+      "name": "migration 6: disabled preserved",
+      "passed": true
+    },
+    {
+      "name": "migration 6: reopen idempotent",
+      "passed": true
+    },
+    {
+      "name": "migration 6: merchant 0.id bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 6: merchant 0.name bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 6: merchant 0.enabled bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 6: merchant 0.expire_at bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 6: merchant 0.ui_config bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 6: merchant 1.id bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 6: merchant 1.name bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 6: merchant 1.enabled bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 6: merchant 1.expire_at bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 6: merchant 1.ui_config bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 6: profile bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 6: invite code_digest",
+      "passed": true
+    },
+    {
+      "name": "migration 6: invite merchant_id",
+      "passed": true
+    },
+    {
+      "name": "migration 6: invite expires_at",
+      "passed": true
+    },
+    {
+      "name": "migration 6: invite used_at",
+      "passed": true
+    },
+    {
+      "name": "migration 6: invite app_id",
+      "passed": true
+    },
+    {
+      "name": "migration 6: foreign key consistency",
+      "passed": true
+    },
+    {
+      "name": "migration 7: old row remains readable",
+      "passed": true
+    },
+    {
+      "name": "migration 7: disabled preserved",
+      "passed": true
+    },
+    {
+      "name": "migration 7: reopen idempotent",
+      "passed": true
+    },
+    {
+      "name": "migration 7: merchant 0.id bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 7: merchant 0.name bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 7: merchant 0.enabled bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 7: merchant 0.scene_type bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 7: merchant 0.expire_at bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 7: merchant 0.ui_config bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 7: merchant 1.id bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 7: merchant 1.name bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 7: merchant 1.enabled bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 7: merchant 1.scene_type bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 7: merchant 1.expire_at bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 7: merchant 1.ui_config bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 7: profile bytes",
+      "passed": true
+    },
+    {
+      "name": "migration 7: invite code_digest",
+      "passed": true
+    },
+    {
+      "name": "migration 7: invite merchant_id",
+      "passed": true
+    },
+    {
+      "name": "migration 7: invite expires_at",
+      "passed": true
+    },
+    {
+      "name": "migration 7: invite used_at",
+      "passed": true
+    },
+    {
+      "name": "migration 7: invite auth_kind",
+      "passed": true
+    },
+    {
+      "name": "migration 7: invite app_id",
+      "passed": true
+    },
+    {
+      "name": "migration 7: foreign key consistency",
+      "passed": true
+    },
+    {
+      "name": "guest admin",
+      "passed": true
+    },
+    {
+      "name": "owner admin",
+      "passed": true
+    },
+    {
+      "name": "guest config",
+      "passed": true
+    },
+    {
+      "name": "guest owner profile",
+      "passed": true
+    },
+    {
+      "name": "A owner B profile",
+      "passed": true
+    },
+    {
+      "name": "A owner B template",
+      "passed": true
+    },
+    {
+      "name": "A public B media",
+      "passed": true
+    },
+    {
+      "name": "A public hidden media",
+      "passed": true
+    },
+    {
+      "name": "A public hidden product",
+      "passed": true
+    },
+    {
+      "name": "A public QR through normal media",
+      "passed": true
+    },
+    {
+      "name": "A ungranted QR",
+      "passed": true
+    },
+    {
+      "name": "cross card visitor",
+      "passed": true
+    },
+    {
+      "name": "required public projection does not return private fields",
+      "passed": true
+    },
+    {
+      "name": "A cannot persist B media",
+      "passed": true
+    },
+    {
+      "name": "account B configuration remains isolated",
+      "passed": true
+    },
+    {
+      "name": "config PATCH leaves all source business data byte-equivalent",
+      "passed": true
+    },
+    {
+      "name": "scene switch/reset preserves title/body/SKU/contacts/media/templates",
+      "passed": true
+    },
+    {
+      "name": "reset back to merchant preserves source data",
+      "passed": true
+    },
+    {
+      "name": "config rejects prototype/unknown property",
+      "passed": true
+    },
+    {
+      "name": "config rejects prototype/unknown property",
+      "passed": true
+    },
+    {
+      "name": "owner profile cannot inject privileged account config",
+      "passed": true
+    },
+    {
+      "name": "required submission unlocks contact",
+      "passed": true
+    },
+    {
+      "name": "required B rejects A visitor",
+      "passed": true
+    },
+    {
+      "name": "ordinary profile save preserves old published body",
+      "passed": true
+    },
+    {
+      "name": "ordinary contact save preserves old published contact",
+      "passed": true
+    },
+    {
+      "name": "refresh preserves old revision",
+      "passed": true
+    },
+    {
+      "name": "content sync updates target template only",
+      "passed": true
+    },
+    {
+      "name": "other template old card content revision unchanged",
+      "passed": true
+    },
+    {
+      "name": "old revision cannot submit after sync",
+      "passed": true
+    },
+    {
+      "name": "old revision grant does not unlock new revision",
+      "passed": true
+    },
+    {
+      "name": "development/required: frontend config matches backend",
+      "passed": true
+    },
+    {
+      "name": "development/required: invalid submit creates no lead",
+      "passed": true
+    },
+    {
+      "name": "development/required: persisted lead count matches mode",
+      "passed": true
+    },
+    {
+      "name": "development/required: empty required answers rejected",
+      "passed": true
+    },
+    {
+      "name": "development/required: valid submit mode guard",
+      "passed": true
+    },
+    {
+      "name": "development/required: contact locked only when required",
+      "passed": true
+    },
+    {
+      "name": "development/required: QR mode guard",
+      "passed": true
+    },
+    {
+      "name": "development/required: normal media never exposes QR",
+      "passed": true
+    },
+    {
+      "name": "development/optional: frontend config matches backend",
+      "passed": true
+    },
+    {
+      "name": "development/optional: invalid submit creates no lead",
+      "passed": true
+    },
+    {
+      "name": "development/optional: persisted lead count matches mode",
+      "passed": true
+    },
+    {
+      "name": "development/optional: empty required answers rejected",
+      "passed": true
+    },
+    {
+      "name": "development/optional: valid submit mode guard",
+      "passed": true
+    },
+    {
+      "name": "development/optional: contact locked only when required",
+      "passed": true
+    },
+    {
+      "name": "development/optional: QR mode guard",
+      "passed": true
+    },
+    {
+      "name": "development/optional: normal media never exposes QR",
+      "passed": true
+    },
+    {
+      "name": "development/off: frontend config matches backend",
+      "passed": true
+    },
+    {
+      "name": "development/off: invalid submit creates no lead",
+      "passed": true
+    },
+    {
+      "name": "development/off: persisted lead count matches mode",
+      "passed": true
+    },
+    {
+      "name": "development/off: empty required answers rejected",
+      "passed": true
+    },
+    {
+      "name": "development/off: valid submit mode guard",
+      "passed": true
+    },
+    {
+      "name": "development/off: contact locked only when required",
+      "passed": true
+    },
+    {
+      "name": "development/off: QR mode guard",
+      "passed": true
+    },
+    {
+      "name": "development/off: normal media never exposes QR",
+      "passed": true
+    },
+    {
+      "name": "development/required: frontend config matches backend",
+      "passed": true
+    },
+    {
+      "name": "development/required: invalid submit creates no lead",
+      "passed": true
+    },
+    {
+      "name": "development/required: persisted lead count matches mode",
+      "passed": true
+    },
+    {
+      "name": "development/required: empty required answers rejected",
+      "passed": true
+    },
+    {
+      "name": "development/required: valid submit mode guard",
+      "passed": true
+    },
+    {
+      "name": "development/required: contact locked only when required",
+      "passed": true
+    },
+    {
+      "name": "development/required: QR mode guard",
+      "passed": true
+    },
+    {
+      "name": "development/required: normal media never exposes QR",
+      "passed": true
+    },
+    {
+      "name": "development: old off visitor has no required grant",
+      "passed": true
+    },
+    {
+      "name": "development: old off visitor cannot get required QR",
+      "passed": true
+    },
+    {
+      "name": "development/enabled/owner profile",
+      "passed": true
+    },
+    {
+      "name": "development/enabled/owner contact",
+      "passed": true
+    },
+    {
+      "name": "development/enabled/owner questionnaire",
+      "passed": true
+    },
+    {
+      "name": "development/enabled/owner catalogue",
+      "passed": true
+    },
+    {
+      "name": "development/enabled/owner media",
+      "passed": true
+    },
+    {
+      "name": "development/enabled/owner notification",
+      "passed": true
+    },
+    {
+      "name": "development/enabled/owner templates",
+      "passed": true
+    },
+    {
+      "name": "development/enabled/owner publish",
+      "passed": true
+    },
+    {
+      "name": "development/enabled/owner save profile",
+      "passed": true
+    },
+    {
+      "name": "development/enabled/owner save contact",
+      "passed": true
+    },
+    {
+      "name": "development/enabled/owner save questionnaire",
+      "passed": true
+    },
+    {
+      "name": "development/enabled/owner save product",
+      "passed": true
+    },
+    {
+      "name": "development/enabled/owner sync",
+      "passed": true
+    },
+    {
+      "name": "development/expired/owner profile",
+      "passed": true
+    },
+    {
+      "name": "development/expired/owner contact",
+      "passed": true
+    },
+    {
+      "name": "development/expired/owner questionnaire",
+      "passed": true
+    },
+    {
+      "name": "development/expired/owner catalogue",
+      "passed": true
+    },
+    {
+      "name": "development/expired/owner media",
+      "passed": true
+    },
+    {
+      "name": "development/expired/owner notification",
+      "passed": true
+    },
+    {
+      "name": "development/expired/owner templates",
+      "passed": true
+    },
+    {
+      "name": "development/expired/owner publish",
+      "passed": true
+    },
+    {
+      "name": "development/expired/owner save profile",
+      "passed": true
+    },
+    {
+      "name": "development/expired/owner save contact",
+      "passed": true
+    },
+    {
+      "name": "development/expired/owner save questionnaire",
+      "passed": true
+    },
+    {
+      "name": "development/expired/owner save product",
+      "passed": true
+    },
+    {
+      "name": "development/expired/owner sync",
+      "passed": true
+    },
+    {
+      "name": "development/expired/optional: anonymous contact open",
+      "passed": true
+    },
+    {
+      "name": "development/expired/optional: QR open",
+      "passed": true
+    },
+    {
+      "name": "development/expired/optional: submit policy",
+      "passed": true
+    },
+    {
+      "name": "development/expired/off: anonymous contact open",
+      "passed": true
+    },
+    {
+      "name": "development/expired/off: QR open",
+      "passed": true
+    },
+    {
+      "name": "development/expired/off: submit policy",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/owner profile",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/owner contact",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/owner questionnaire",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/owner catalogue",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/owner media",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/owner notification",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/owner templates",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/owner publish",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/owner save profile",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/owner save contact",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/owner save questionnaire",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/owner save product",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/owner sync",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/optional: anonymous contact open",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/optional: QR open",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/optional: submit policy",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/off: anonymous contact open",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/off: QR open",
+      "passed": true
+    },
+    {
+      "name": "development/disabled/off: submit policy",
+      "passed": true
+    },
+    {
+      "name": "development/card inactive/owner profile",
+      "passed": true
+    },
+    {
+      "name": "development/card inactive/owner contact",
+      "passed": true
+    },
+    {
+      "name": "development/card inactive/owner questionnaire",
+      "passed": true
+    },
+    {
+      "name": "development/card inactive/owner catalogue",
+      "passed": true
+    },
+    {
+      "name": "development/card inactive/owner media",
+      "passed": true
+    },
+    {
+      "name": "development/card inactive/owner notification",
+      "passed": true
+    },
+    {
+      "name": "development/card inactive/owner templates",
+      "passed": true
+    },
+    {
+      "name": "development/card inactive/owner publish",
+      "passed": true
+    },
+    {
+      "name": "development/card inactive/owner save profile",
+      "passed": true
+    },
+    {
+      "name": "development/card inactive/owner save contact",
+      "passed": true
+    },
+    {
+      "name": "development/card inactive/owner save questionnaire",
+      "passed": true
+    },
+    {
+      "name": "development/card inactive/owner save product",
+      "passed": true
+    },
+    {
+      "name": "development/card inactive/owner sync",
+      "passed": true
+    },
+    {
+      "name": "development/inactive/public projection",
+      "passed": true
+    },
+    {
+      "name": "development/inactive/public product",
+      "passed": true
+    },
+    {
+      "name": "development/inactive/public module",
+      "passed": true
+    },
+    {
+      "name": "development/inactive/public image",
+      "passed": true
+    },
+    {
+      "name": "development/inactive/public video",
+      "passed": true
+    },
+    {
+      "name": "development/inactive/public video poster",
+      "passed": true
+    },
+    {
+      "name": "development/inactive/contact anonymous",
+      "passed": true
+    },
+    {
+      "name": "development/inactive/contact granted",
+      "passed": true
+    },
+    {
+      "name": "development/inactive/QR anonymous",
+      "passed": true
+    },
+    {
+      "name": "development/inactive/QR granted",
+      "passed": true
+    },
+    {
+      "name": "development/inactive/QR via public media",
+      "passed": true
+    },
+    {
+      "name": "development/inactive/new visitor",
+      "passed": true
+    },
+    {
+      "name": "development/inactive/new contact submission",
+      "passed": true
+    },
+    {
+      "name": "development: no notification sends",
+      "passed": true
+    },
+    {
+      "name": "wechat/required: frontend config matches backend",
+      "passed": true
+    },
+    {
+      "name": "wechat/required: invalid submit creates no lead",
+      "passed": true
+    },
+    {
+      "name": "wechat/required: persisted lead count matches mode",
+      "passed": true
+    },
+    {
+      "name": "wechat/required: empty required answers rejected",
+      "passed": true
+    },
+    {
+      "name": "wechat/required: valid submit mode guard",
+      "passed": true
+    },
+    {
+      "name": "wechat/required: contact locked only when required",
+      "passed": true
+    },
+    {
+      "name": "wechat/required: QR mode guard",
+      "passed": true
+    },
+    {
+      "name": "wechat/required: normal media never exposes QR",
+      "passed": true
+    },
+    {
+      "name": "wechat/optional: frontend config matches backend",
+      "passed": true
+    },
+    {
+      "name": "wechat/optional: invalid submit creates no lead",
+      "passed": true
+    },
+    {
+      "name": "wechat/optional: persisted lead count matches mode",
+      "passed": true
+    },
+    {
+      "name": "wechat/optional: empty required answers rejected",
+      "passed": true
+    },
+    {
+      "name": "wechat/optional: valid submit mode guard",
+      "passed": true
+    },
+    {
+      "name": "wechat/optional: contact locked only when required",
+      "passed": true
+    },
+    {
+      "name": "wechat/optional: QR mode guard",
+      "passed": true
+    },
+    {
+      "name": "wechat/optional: normal media never exposes QR",
+      "passed": true
+    },
+    {
+      "name": "wechat/off: frontend config matches backend",
+      "passed": true
+    },
+    {
+      "name": "wechat/off: invalid submit creates no lead",
+      "passed": true
+    },
+    {
+      "name": "wechat/off: persisted lead count matches mode",
+      "passed": true
+    },
+    {
+      "name": "wechat/off: empty required answers rejected",
+      "passed": true
+    },
+    {
+      "name": "wechat/off: valid submit mode guard",
+      "passed": true
+    },
+    {
+      "name": "wechat/off: contact locked only when required",
+      "passed": true
+    },
+    {
+      "name": "wechat/off: QR mode guard",
+      "passed": true
+    },
+    {
+      "name": "wechat/off: normal media never exposes QR",
+      "passed": true
+    },
+    {
+      "name": "wechat/required: frontend config matches backend",
+      "passed": true
+    },
+    {
+      "name": "wechat/required: invalid submit creates no lead",
+      "passed": true
+    },
+    {
+      "name": "wechat/required: persisted lead count matches mode",
+      "passed": true
+    },
+    {
+      "name": "wechat/required: empty required answers rejected",
+      "passed": true
+    },
+    {
+      "name": "wechat/required: valid submit mode guard",
+      "passed": true
+    },
+    {
+      "name": "wechat/required: contact locked only when required",
+      "passed": true
+    },
+    {
+      "name": "wechat/required: QR mode guard",
+      "passed": true
+    },
+    {
+      "name": "wechat/required: normal media never exposes QR",
+      "passed": true
+    },
+    {
+      "name": "wechat: old off visitor has no required grant",
+      "passed": true
+    },
+    {
+      "name": "wechat: old off visitor cannot get required QR",
+      "passed": true
+    },
+    {
+      "name": "wechat/enabled/owner profile",
+      "passed": true
+    },
+    {
+      "name": "wechat/enabled/owner contact",
+      "passed": true
+    },
+    {
+      "name": "wechat/enabled/owner questionnaire",
+      "passed": true
+    },
+    {
+      "name": "wechat/enabled/owner catalogue",
+      "passed": true
+    },
+    {
+      "name": "wechat/enabled/owner media",
+      "passed": true
+    },
+    {
+      "name": "wechat/enabled/owner notification",
+      "passed": true
+    },
+    {
+      "name": "wechat/enabled/owner templates",
+      "passed": true
+    },
+    {
+      "name": "wechat/enabled/owner publish",
+      "passed": true
+    },
+    {
+      "name": "wechat/enabled/owner save profile",
+      "passed": true
+    },
+    {
+      "name": "wechat/enabled/owner save contact",
+      "passed": true
+    },
+    {
+      "name": "wechat/enabled/owner save questionnaire",
+      "passed": true
+    },
+    {
+      "name": "wechat/enabled/owner save product",
+      "passed": true
+    },
+    {
+      "name": "wechat/enabled/owner sync",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/owner profile",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/owner contact",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/owner questionnaire",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/owner catalogue",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/owner media",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/owner notification",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/owner templates",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/owner publish",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/owner save profile",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/owner save contact",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/owner save questionnaire",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/owner save product",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/owner sync",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/optional: anonymous contact open",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/optional: QR open",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/optional: submit policy",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/off: anonymous contact open",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/off: QR open",
+      "passed": true
+    },
+    {
+      "name": "wechat/expired/off: submit policy",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/owner profile",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/owner contact",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/owner questionnaire",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/owner catalogue",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/owner media",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/owner notification",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/owner templates",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/owner publish",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/owner save profile",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/owner save contact",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/owner save questionnaire",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/owner save product",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/owner sync",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/optional: anonymous contact open",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/optional: QR open",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/optional: submit policy",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/off: anonymous contact open",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/off: QR open",
+      "passed": true
+    },
+    {
+      "name": "wechat/disabled/off: submit policy",
+      "passed": true
+    },
+    {
+      "name": "wechat/card inactive/owner profile",
+      "passed": true
+    },
+    {
+      "name": "wechat/card inactive/owner contact",
+      "passed": true
+    },
+    {
+      "name": "wechat/card inactive/owner questionnaire",
+      "passed": true
+    },
+    {
+      "name": "wechat/card inactive/owner catalogue",
+      "passed": true
+    },
+    {
+      "name": "wechat/card inactive/owner media",
+      "passed": true
+    },
+    {
+      "name": "wechat/card inactive/owner notification",
+      "passed": true
+    },
+    {
+      "name": "wechat/card inactive/owner templates",
+      "passed": true
+    },
+    {
+      "name": "wechat/card inactive/owner publish",
+      "passed": true
+    },
+    {
+      "name": "wechat/card inactive/owner save profile",
+      "passed": true
+    },
+    {
+      "name": "wechat/card inactive/owner save contact",
+      "passed": true
+    },
+    {
+      "name": "wechat/card inactive/owner save questionnaire",
+      "passed": true
+    },
+    {
+      "name": "wechat/card inactive/owner save product",
+      "passed": true
+    },
+    {
+      "name": "wechat/card inactive/owner sync",
+      "passed": true
+    },
+    {
+      "name": "wechat/inactive/public projection",
+      "passed": true
+    },
+    {
+      "name": "wechat/inactive/public product",
+      "passed": true
+    },
+    {
+      "name": "wechat/inactive/public module",
+      "passed": true
+    },
+    {
+      "name": "wechat/inactive/public image",
+      "passed": true
+    },
+    {
+      "name": "wechat/inactive/public video",
+      "passed": true
+    },
+    {
+      "name": "wechat/inactive/public video poster",
+      "passed": true
+    },
+    {
+      "name": "wechat/inactive/contact anonymous",
+      "passed": true
+    },
+    {
+      "name": "wechat/inactive/contact granted",
+      "passed": true
+    },
+    {
+      "name": "wechat/inactive/QR anonymous",
+      "passed": true
+    },
+    {
+      "name": "wechat/inactive/QR granted",
+      "passed": true
+    },
+    {
+      "name": "wechat/inactive/QR via public media",
+      "passed": true
+    },
+    {
+      "name": "wechat/inactive/new visitor",
+      "passed": true
+    },
+    {
+      "name": "wechat/inactive/new contact submission",
+      "passed": true
+    },
+    {
+      "name": "wechat: no notification sends",
+      "passed": true
+    },
+    {
+      "name": "admin boundary no headers",
+      "passed": true
+    },
+    {
+      "name": "admin boundary browser marker only",
+      "passed": true
+    },
+    {
+      "name": "admin boundary cross site",
+      "passed": true
+    },
+    {
+      "name": "admin boundary wrong origin",
+      "passed": true
+    },
+    {
+      "name": "admin boundary forwarded",
+      "passed": true
+    },
+    {
+      "name": "admin boundary forwarded-for",
+      "passed": true
+    },
+    {
+      "name": "admin boundary forwarded-host",
+      "passed": true
+    },
+    {
+      "name": "admin boundary forwarded-proto",
+      "passed": true
+    },
+    {
+      "name": "admin boundary local same-origin marker",
+      "passed": true
+    },
+    {
+      "name": "computer-only HTML marker",
+      "passed": true
+    },
+    {
+      "name": "admin secret not injected in HTML",
+      "passed": true
+    },
+    {
+      "name": "admin secret not in /admin/app.js",
+      "passed": true
+    },
+    {
+      "name": "admin secret not in /admin/styles.css",
+      "passed": true
+    },
+    {
+      "name": "local write requires origin",
+      "passed": true
+    },
+    {
+      "name": "marker does not grant merchant access",
+      "passed": true
+    },
+    {
+      "name": "computer-only marker disabled by default",
+      "passed": true
+    },
+    {
+      "name": "foreground fixture begins in off mode",
+      "passed": true
+    },
+    {
+      "name": "foreground off-to-required client stays off",
+      "passed": true
+    },
+    {
+      "name": "foreground server correctly locks contact",
+      "passed": true
+    },
+    {
+      "name": "foreground reveal handler cannot open questionnaire",
+      "passed": true
+    },
+    {
+      "name": "onShow restores required-mode interaction",
+      "passed": true
+    },
+    {
+      "name": "legacy card credential and revision preserved",
+      "passed": true
+    },
+    {
+      "name": "legacy card default mode is required",
+      "passed": true
+    },
+    {
+      "name": "legacy card private fields remain locked",
+      "passed": true
+    },
+    {
+      "name": "legacy reconstructed questionnaire supports valid submit",
+      "passed": true
+    },
+    {
+      "name": "legacy card second reopen remains readable",
+      "passed": true
+    },
+    {
+      "name": "legacy public snapshot bytes preserved",
+      "passed": true
+    },
+    {
+      "name": "legacy share rows preserved",
+      "passed": true
+    },
+    {
+      "name": "legacy original content/media/templates preserved",
+      "passed": true
+    },
+    {
+      "name": "legacy missing private revision backfilled once",
+      "passed": true
+    }
+  ],
+  "observations": {
+    "migrations": [
+      {
+        "mask": 0,
+        "presentBefore": [],
+        "oldValuesPreserved": true,
+        "reopened": true
+      },
+      {
+        "mask": 1,
+        "presentBefore": [
+          "scene_type"
+        ],
+        "oldValuesPreserved": true,
+        "reopened": true
+      },
+      {
+        "mask": 2,
+        "presentBefore": [
+          "expire_at"
+        ],
+        "oldValuesPreserved": true,
+        "reopened": true
+      },
+      {
+        "mask": 3,
+        "presentBefore": [
+          "scene_type",
+          "expire_at"
+        ],
+        "oldValuesPreserved": true,
+        "reopened": true
+      },
+      {
+        "mask": 4,
+        "presentBefore": [
+          "ui_config"
+        ],
+        "oldValuesPreserved": true,
+        "reopened": true
+      },
+      {
+        "mask": 5,
+        "presentBefore": [
+          "scene_type",
+          "ui_config"
+        ],
+        "oldValuesPreserved": true,
+        "reopened": true
+      },
+      {
+        "mask": 6,
+        "presentBefore": [
+          "expire_at",
+          "ui_config"
+        ],
+        "oldValuesPreserved": true,
+        "reopened": true
+      },
+      {
+        "mask": 7,
+        "presentBefore": [
+          "scene_type",
+          "expire_at",
+          "ui_config"
+        ],
+        "oldValuesPreserved": true,
+        "reopened": true
+      }
+    ],
+    "liveConfiguration": {
+      "sameRevision": true,
+      "oldTab": "介绍",
+      "newTab": "本轮新导航",
+      "oldMode": "required",
+      "newMode": "off",
+      "oldLocked": true,
+      "newLocked": false,
+      "contactGetStatus": 200,
+      "contactUnlocked": true,
+      "anonymousQrStatus": 200,
+      "siblingOldCardAlsoChanged": true,
+      "publicationRowDoesNotContainUiConfig": true
+    },
+    "configurationOnlyPublishAndSync": {
+      "republishedSameRevision": true,
+      "reusedSameCard": true,
+      "syncUpdated": 0,
+      "syncSameRevision": true
+    },
+    "transportCounts": {
+      "notifications": 0,
+      "providerCalls": 0
+    },
+    "adminBoundary": {
+      "entries": [
+        {
+          "name": "no headers",
+          "status": 401
+        },
+        {
+          "name": "browser marker only",
+          "status": 401
+        },
+        {
+          "name": "cross site",
+          "status": 401
+        },
+        {
+          "name": "wrong origin",
+          "status": 401
+        },
+        {
+          "name": "forwarded",
+          "status": 401
+        },
+        {
+          "name": "forwarded-for",
+          "status": 401
+        },
+        {
+          "name": "forwarded-host",
+          "status": 401
+        },
+        {
+          "name": "forwarded-proto",
+          "status": 401
+        },
+        {
+          "name": "local same-origin marker",
+          "status": 200
+        }
+      ],
+      "tokenNeverInjected": true,
+      "scope": "Loopback computer authorization; not a production administrator identity"
+    },
+    "foregroundModeChange": {
+      "clientMode": "off",
+      "serverMode": "required",
+      "contactLocked": true,
+      "contactError": "",
+      "revealOpenedQuestionnaire": false,
+      "visibleRequiredButton": false,
+      "visibleOptionalButton": false,
+      "onShowRecovers": true
+    },
+    "legacyPublications": {
+      "schemaModeled": "old merchants without new columns; publication without card_contact_revisions",
+      "publicSnapshotUnchanged": true,
+      "cardCredentialAndRevisionUnchanged": true,
+      "privateRevisionCount": 1,
+      "limitation": "Missing historical private revision is reconstructed from current saved contacts/questions; no absent historical values can be recovered."
+    }
+  },
+  "matrix": {
+    "development": {
+      "modes": [
+        {
+          "mode": "required",
+          "locked": true,
+          "questions": 2,
+          "qr": 401,
+          "empty": 400,
+          "submit": 200
+        },
+        {
+          "mode": "optional",
+          "locked": false,
+          "questions": 2,
+          "qr": 200,
+          "empty": 400,
+          "submit": 200
+        },
+        {
+          "mode": "off",
+          "locked": false,
+          "questions": 0,
+          "qr": 200,
+          "empty": 409,
+          "submit": 409
+        },
+        {
+          "mode": "required",
+          "locked": true,
+          "questions": 2,
+          "qr": 401,
+          "empty": 400,
+          "submit": 200
+        }
+      ],
+      "lifecycle": [
+        {
+          "state": "enabled",
+          "entries": [
+            {
+              "endpoint": "owner profile",
+              "status": 200
+            },
+            {
+              "endpoint": "owner contact",
+              "status": 200
+            },
+            {
+              "endpoint": "owner questionnaire",
+              "status": 200
+            },
+            {
+              "endpoint": "owner catalogue",
+              "status": 200
+            },
+            {
+              "endpoint": "owner media",
+              "status": 200
+            },
+            {
+              "endpoint": "owner notification",
+              "status": 200
+            },
+            {
+              "endpoint": "owner templates",
+              "status": 200
+            },
+            {
+              "endpoint": "owner publish",
+              "status": 200
+            },
+            {
+              "endpoint": "owner save profile",
+              "status": 200
+            },
+            {
+              "endpoint": "owner save contact",
+              "status": 200
+            },
+            {
+              "endpoint": "owner save questionnaire",
+              "status": 200
+            },
+            {
+              "endpoint": "owner save product",
+              "status": 200
+            },
+            {
+              "endpoint": "owner sync",
+              "status": 200
+            },
+            {
+              "endpoint": "session",
+              "status": 200
+            },
+            {
+              "endpoint": "public projection",
+              "status": 200
+            },
+            {
+              "endpoint": "public product",
+              "status": 200
+            },
+            {
+              "endpoint": "public module",
+              "status": 200
+            },
+            {
+              "endpoint": "public image",
+              "status": 200
+            },
+            {
+              "endpoint": "public video",
+              "status": 200
+            },
+            {
+              "endpoint": "public video poster",
+              "status": 200
+            },
+            {
+              "endpoint": "contact anonymous",
+              "status": 200,
+              "locked": true
+            },
+            {
+              "endpoint": "contact granted",
+              "status": 200,
+              "locked": false
+            },
+            {
+              "endpoint": "QR anonymous",
+              "status": 401,
+              "error": "card_visitor_required"
+            },
+            {
+              "endpoint": "QR granted",
+              "status": 200
+            },
+            {
+              "endpoint": "QR via public media",
+              "status": 404,
+              "error": "media_not_found"
+            },
+            {
+              "endpoint": "new visitor",
+              "status": 201
+            },
+            {
+              "endpoint": "new contact submission",
+              "status": 200,
+              "locked": false
+            }
+          ],
+          "openModes": []
+        },
+        {
+          "state": "expired",
+          "entries": [
+            {
+              "endpoint": "owner profile",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner contact",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner questionnaire",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner catalogue",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner media",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner notification",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner templates",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner publish",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner save profile",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner save contact",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner save questionnaire",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner save product",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner sync",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "session",
+              "status": 200
+            },
+            {
+              "endpoint": "public projection",
+              "status": 200
+            },
+            {
+              "endpoint": "public product",
+              "status": 200
+            },
+            {
+              "endpoint": "public module",
+              "status": 200
+            },
+            {
+              "endpoint": "public image",
+              "status": 200
+            },
+            {
+              "endpoint": "public video",
+              "status": 200
+            },
+            {
+              "endpoint": "public video poster",
+              "status": 200
+            },
+            {
+              "endpoint": "contact anonymous",
+              "status": 200,
+              "locked": true
+            },
+            {
+              "endpoint": "contact granted",
+              "status": 200,
+              "locked": false
+            },
+            {
+              "endpoint": "QR anonymous",
+              "status": 401,
+              "error": "card_visitor_required"
+            },
+            {
+              "endpoint": "QR granted",
+              "status": 200
+            },
+            {
+              "endpoint": "QR via public media",
+              "status": 404,
+              "error": "media_not_found"
+            },
+            {
+              "endpoint": "new visitor",
+              "status": 201
+            },
+            {
+              "endpoint": "new contact submission",
+              "status": 200,
+              "locked": false
+            }
+          ],
+          "openModes": [
+            {
+              "mode": "optional",
+              "public": 200,
+              "contact": 200,
+              "locked": false,
+              "qr": 200,
+              "submit": 200
+            },
+            {
+              "mode": "off",
+              "public": 200,
+              "contact": 200,
+              "locked": false,
+              "qr": 200,
+              "submit": 409
+            }
+          ]
+        },
+        {
+          "state": "disabled",
+          "entries": [
+            {
+              "endpoint": "owner profile",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner contact",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner questionnaire",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner catalogue",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner media",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner notification",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner templates",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner publish",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner save profile",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner save contact",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner save questionnaire",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner save product",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner sync",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "session",
+              "status": 200
+            },
+            {
+              "endpoint": "public projection",
+              "status": 200
+            },
+            {
+              "endpoint": "public product",
+              "status": 200
+            },
+            {
+              "endpoint": "public module",
+              "status": 200
+            },
+            {
+              "endpoint": "public image",
+              "status": 200
+            },
+            {
+              "endpoint": "public video",
+              "status": 200
+            },
+            {
+              "endpoint": "public video poster",
+              "status": 200
+            },
+            {
+              "endpoint": "contact anonymous",
+              "status": 200,
+              "locked": true
+            },
+            {
+              "endpoint": "contact granted",
+              "status": 200,
+              "locked": false
+            },
+            {
+              "endpoint": "QR anonymous",
+              "status": 401,
+              "error": "card_visitor_required"
+            },
+            {
+              "endpoint": "QR granted",
+              "status": 200
+            },
+            {
+              "endpoint": "QR via public media",
+              "status": 404,
+              "error": "media_not_found"
+            },
+            {
+              "endpoint": "new visitor",
+              "status": 201
+            },
+            {
+              "endpoint": "new contact submission",
+              "status": 200,
+              "locked": false
+            }
+          ],
+          "openModes": [
+            {
+              "mode": "optional",
+              "public": 200,
+              "contact": 200,
+              "locked": false,
+              "qr": 200,
+              "submit": 200
+            },
+            {
+              "mode": "off",
+              "public": 200,
+              "contact": 200,
+              "locked": false,
+              "qr": 200,
+              "submit": 409
+            }
+          ]
+        },
+        {
+          "state": "card inactive",
+          "entries": [
+            {
+              "endpoint": "owner profile",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner contact",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner questionnaire",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner catalogue",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner media",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner notification",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner templates",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner publish",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner save profile",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner save contact",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner save questionnaire",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner save product",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "owner sync",
+              "status": 403,
+              "error": "merchant_access_denied"
+            },
+            {
+              "endpoint": "session",
+              "status": 200
+            },
+            {
+              "endpoint": "public projection",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "public product",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "public module",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "public image",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "public video",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "public video poster",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "contact anonymous",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "contact granted",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "QR anonymous",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "QR granted",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "QR via public media",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "new visitor",
+              "status": 404
+            },
+            {
+              "endpoint": "new contact submission",
+              "status": 404
+            }
+          ],
+          "openModes": []
+        }
+      ],
+      "transportCounts": {
+        "notifications": 0,
+        "providerCalls": 0
+      }
+    },
+    "wechat": {
+      "modes": [
+        {
+          "mode": "required",
+          "locked": true,
+          "questions": 2,
+          "qr": 401,
+          "empty": 400,
+          "submit": 200
+        },
+        {
+          "mode": "optional",
+          "locked": false,
+          "questions": 2,
+          "qr": 200,
+          "empty": 400,
+          "submit": 200
+        },
+        {
+          "mode": "off",
+          "locked": false,
+          "questions": 0,
+          "qr": 200,
+          "empty": 409,
+          "submit": 409
+        },
+        {
+          "mode": "required",
+          "locked": true,
+          "questions": 2,
+          "qr": 401,
+          "empty": 400,
+          "submit": 200
+        }
+      ],
+      "lifecycle": [
+        {
+          "state": "enabled",
+          "entries": [
+            {
+              "endpoint": "owner profile",
+              "status": 200
+            },
+            {
+              "endpoint": "owner contact",
+              "status": 200
+            },
+            {
+              "endpoint": "owner questionnaire",
+              "status": 200
+            },
+            {
+              "endpoint": "owner catalogue",
+              "status": 200
+            },
+            {
+              "endpoint": "owner media",
+              "status": 200
+            },
+            {
+              "endpoint": "owner notification",
+              "status": 200
+            },
+            {
+              "endpoint": "owner templates",
+              "status": 200
+            },
+            {
+              "endpoint": "owner publish",
+              "status": 200
+            },
+            {
+              "endpoint": "owner save profile",
+              "status": 200
+            },
+            {
+              "endpoint": "owner save contact",
+              "status": 200
+            },
+            {
+              "endpoint": "owner save questionnaire",
+              "status": 200
+            },
+            {
+              "endpoint": "owner save product",
+              "status": 200
+            },
+            {
+              "endpoint": "owner sync",
+              "status": 200
+            },
+            {
+              "endpoint": "session",
+              "status": 200
+            },
+            {
+              "endpoint": "public projection",
+              "status": 200
+            },
+            {
+              "endpoint": "public product",
+              "status": 200
+            },
+            {
+              "endpoint": "public module",
+              "status": 200
+            },
+            {
+              "endpoint": "public image",
+              "status": 200
+            },
+            {
+              "endpoint": "public video",
+              "status": 200
+            },
+            {
+              "endpoint": "public video poster",
+              "status": 200
+            },
+            {
+              "endpoint": "contact anonymous",
+              "status": 200,
+              "locked": true
+            },
+            {
+              "endpoint": "contact granted",
+              "status": 200,
+              "locked": false
+            },
+            {
+              "endpoint": "QR anonymous",
+              "status": 401,
+              "error": "card_visitor_required"
+            },
+            {
+              "endpoint": "QR granted",
+              "status": 200
+            },
+            {
+              "endpoint": "QR via public media",
+              "status": 404,
+              "error": "media_not_found"
+            },
+            {
+              "endpoint": "new visitor",
+              "status": 201
+            },
+            {
+              "endpoint": "new contact submission",
+              "status": 200,
+              "locked": false
+            }
+          ],
+          "openModes": []
+        },
+        {
+          "state": "expired",
+          "entries": [
+            {
+              "endpoint": "owner profile",
+              "status": 403,
+              "error": "merchant_expired"
+            },
+            {
+              "endpoint": "owner contact",
+              "status": 403,
+              "error": "merchant_expired"
+            },
+            {
+              "endpoint": "owner questionnaire",
+              "status": 403,
+              "error": "merchant_expired"
+            },
+            {
+              "endpoint": "owner catalogue",
+              "status": 403,
+              "error": "merchant_expired"
+            },
+            {
+              "endpoint": "owner media",
+              "status": 403,
+              "error": "merchant_expired"
+            },
+            {
+              "endpoint": "owner notification",
+              "status": 403,
+              "error": "merchant_expired"
+            },
+            {
+              "endpoint": "owner templates",
+              "status": 403,
+              "error": "merchant_expired"
+            },
+            {
+              "endpoint": "owner publish",
+              "status": 403,
+              "error": "merchant_expired"
+            },
+            {
+              "endpoint": "owner save profile",
+              "status": 403,
+              "error": "merchant_expired"
+            },
+            {
+              "endpoint": "owner save contact",
+              "status": 403,
+              "error": "merchant_expired"
+            },
+            {
+              "endpoint": "owner save questionnaire",
+              "status": 403,
+              "error": "merchant_expired"
+            },
+            {
+              "endpoint": "owner save product",
+              "status": 403,
+              "error": "merchant_expired"
+            },
+            {
+              "endpoint": "owner sync",
+              "status": 403,
+              "error": "merchant_expired"
+            },
+            {
+              "endpoint": "session",
+              "status": 403,
+              "error": "merchant_expired"
+            },
+            {
+              "endpoint": "public projection",
+              "status": 200
+            },
+            {
+              "endpoint": "public product",
+              "status": 200
+            },
+            {
+              "endpoint": "public module",
+              "status": 200
+            },
+            {
+              "endpoint": "public image",
+              "status": 200
+            },
+            {
+              "endpoint": "public video",
+              "status": 200
+            },
+            {
+              "endpoint": "public video poster",
+              "status": 200
+            },
+            {
+              "endpoint": "contact anonymous",
+              "status": 200,
+              "locked": true
+            },
+            {
+              "endpoint": "contact granted",
+              "status": 200,
+              "locked": false
+            },
+            {
+              "endpoint": "QR anonymous",
+              "status": 401,
+              "error": "card_visitor_required"
+            },
+            {
+              "endpoint": "QR granted",
+              "status": 200
+            },
+            {
+              "endpoint": "QR via public media",
+              "status": 404,
+              "error": "media_not_found"
+            },
+            {
+              "endpoint": "new visitor",
+              "status": 201
+            },
+            {
+              "endpoint": "new contact submission",
+              "status": 200,
+              "locked": false
+            }
+          ],
+          "openModes": [
+            {
+              "mode": "optional",
+              "public": 200,
+              "contact": 200,
+              "locked": false,
+              "qr": 200,
+              "submit": 200
+            },
+            {
+              "mode": "off",
+              "public": 200,
+              "contact": 200,
+              "locked": false,
+              "qr": 200,
+              "submit": 409
+            }
+          ]
+        },
+        {
+          "state": "disabled",
+          "entries": [
+            {
+              "endpoint": "owner profile",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner contact",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner questionnaire",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner catalogue",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner media",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner notification",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner templates",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner publish",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner save profile",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner save contact",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner save questionnaire",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner save product",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner sync",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "session",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "public projection",
+              "status": 200
+            },
+            {
+              "endpoint": "public product",
+              "status": 200
+            },
+            {
+              "endpoint": "public module",
+              "status": 200
+            },
+            {
+              "endpoint": "public image",
+              "status": 200
+            },
+            {
+              "endpoint": "public video",
+              "status": 200
+            },
+            {
+              "endpoint": "public video poster",
+              "status": 200
+            },
+            {
+              "endpoint": "contact anonymous",
+              "status": 200,
+              "locked": true
+            },
+            {
+              "endpoint": "contact granted",
+              "status": 200,
+              "locked": false
+            },
+            {
+              "endpoint": "QR anonymous",
+              "status": 401,
+              "error": "card_visitor_required"
+            },
+            {
+              "endpoint": "QR granted",
+              "status": 200
+            },
+            {
+              "endpoint": "QR via public media",
+              "status": 404,
+              "error": "media_not_found"
+            },
+            {
+              "endpoint": "new visitor",
+              "status": 201
+            },
+            {
+              "endpoint": "new contact submission",
+              "status": 200,
+              "locked": false
+            }
+          ],
+          "openModes": [
+            {
+              "mode": "optional",
+              "public": 200,
+              "contact": 200,
+              "locked": false,
+              "qr": 200,
+              "submit": 200
+            },
+            {
+              "mode": "off",
+              "public": 200,
+              "contact": 200,
+              "locked": false,
+              "qr": 200,
+              "submit": 409
+            }
+          ]
+        },
+        {
+          "state": "card inactive",
+          "entries": [
+            {
+              "endpoint": "owner profile",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner contact",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner questionnaire",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner catalogue",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner media",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner notification",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner templates",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner publish",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner save profile",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner save contact",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner save questionnaire",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner save product",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "owner sync",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "session",
+              "status": 401,
+              "error": "merchant_session_required"
+            },
+            {
+              "endpoint": "public projection",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "public product",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "public module",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "public image",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "public video",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "public video poster",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "contact anonymous",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "contact granted",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "QR anonymous",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "QR granted",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "QR via public media",
+              "status": 404,
+              "error": "card_not_found"
+            },
+            {
+              "endpoint": "new visitor",
+              "status": 404
+            },
+            {
+              "endpoint": "new contact submission",
+              "status": 404
+            }
+          ],
+          "openModes": []
+        }
+      ],
+      "transportCounts": {
+        "notifications": 0,
+        "providerCalls": 1
+      }
+    }
+  },
+  "summary": {
+    "checks": 436,
+    "failed": 0
+  }
+}

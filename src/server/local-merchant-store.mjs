@@ -292,12 +292,18 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
     },
   };
   const content = localMerchantContent(database, { transaction, getCompany: store.getCompany, getMerchant: store.getMerchant, StoreError: MerchantStoreError, now });
-  const cards = localCards(database, { transaction, content, getMerchant: store.getMerchant, StoreError: MerchantStoreError, now });
-  const notifications = localNotifications(database, {
-    transaction, StoreError: MerchantStoreError, now, sendNotification, credentials, wecomFetch,
-  });
-  const leads = localLeads(database, {
-    transaction, cards, content, enqueueLeadNotification: notifications.enqueueLeadNotification, StoreError: MerchantStoreError, now,
-  });
-  return { ...store, ...wechatAuth, ...content, ...cards, ...leads, ...notifications, getAdminOperations: operations.getAdminOperations };
+  try {
+    const cards = localCards(database, { transaction, content, getMerchant: store.getMerchant, StoreError: MerchantStoreError, now });
+    const notifications = localNotifications(database, {
+      transaction, StoreError: MerchantStoreError, now, sendNotification, credentials, wecomFetch,
+    });
+    const leads = localLeads(database, {
+      transaction, cards, content, enqueueLeadNotification: notifications.enqueueLeadNotification, StoreError: MerchantStoreError, now,
+    });
+    return { ...store, ...wechatAuth, ...content, ...cards, ...leads, ...notifications, getAdminOperations: operations.getAdminOperations };
+  } catch (error) {
+    // A failed startup backfill must not leave an open database or a partially usable store.
+    database.close();
+    throw error;
+  }
 }

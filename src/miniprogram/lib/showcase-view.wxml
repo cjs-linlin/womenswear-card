@@ -1,0 +1,29 @@
+<template name="showcase-card-info">
+  <view class="showcase-card-info">
+    <text class="showcase-card-title">{{product.name}}</text>
+    <text wx:if="{{(uiConfig.showcase.showCode && product.sku) || product.categoryName}}" class="showcase-card-meta">{{uiConfig.showcase.showCode && product.sku ? uiConfig.showcase.codeLabel + ' ' + product.sku : product.categoryName}}</text>
+    <view wx:if="{{product.tagNames.length}}" class="showcase-card-tags">
+      <block wx:for="{{product.tagNames}}" wx:for-item="tag" wx:key="*this">
+        <text wx:if="{{index < 2}}" class="showcase-card-tag">{{tag}}</text>
+      </block>
+    </view>
+  </view>
+</template>
+
+<template name="showcase-detail-info">
+  <view class="showcase-detail-info">
+    <text id="{{titleId}}" class="heading showcase-detail-title">{{product.name || fallbackTitle}}</text>
+    <view wx:if="{{(uiConfig.showcase.showCode && product.sku) || (product.categoryName && product.categoryName !== '未分类') || product.tagNames.length}}" class="showcase-attributes">
+      <view wx:if="{{uiConfig.showcase.showCode && product.sku}}" class="showcase-attribute showcase-code">
+        <text>{{uiConfig.showcase.codeLabel}} {{product.sku}}</text>
+        <button wx:if="{{copyCode}}" id="guest-copy-sku" class="showcase-copy" bindtap="copySku" aria-label="复制{{uiConfig.showcase.codeLabel}}"><image src="/assets/guest-copy.png" mode="aspectFit" aria-hidden="true" /></button>
+      </view>
+      <text wx:if="{{product.categoryName && product.categoryName !== '未分类'}}" class="showcase-attribute">{{product.categoryName}}</text>
+      <text wx:for="{{product.tagNames}}" wx:for-item="tag" wx:key="*this" class="showcase-attribute">{{tag}}</text>
+    </view>
+    <view wx:if="{{product.description}}" class="showcase-description">
+      <text class="showcase-description-label">内容说明</text>
+      <text class="showcase-description-text">{{product.description}}</text>
+    </view>
+  </view>
+</template>

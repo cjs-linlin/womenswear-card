@@ -1,0 +1,25 @@
+{
+  "checks": [
+    {
+      "name": "Late contact GET cannot restore an old unlocked contact or loading state",
+      "passed": true
+    },
+    {
+      "name": "Late QR success cannot restore an old QR image",
+      "passed": true
+    },
+    {
+      "name": "Late detail response cannot reopen or populate old content after publication replacement",
+      "passed": true
+    },
+    {
+      "name": "Late gallery image failure cannot display an error in the replacement publication",
+      "passed": true,
+      "observedMediaError": ""
+    },
+    {
+      "name": "Single-content view and draft preview prefer trimmed content names, and edit remains distinct",
+      "passed": true
+    }
+  ]
+}

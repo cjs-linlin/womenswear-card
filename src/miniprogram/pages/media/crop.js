@@ -55,8 +55,8 @@ Page({
     try {
       const canvas = await new Promise(resolve => this.createSelectorQuery().select('#crop-canvas').fields({ node: true }).exec(result => resolve(result[0]?.node)));
       if (!canvas) throw new Error('无法完成裁剪，请重试。');
-      canvas.width = 1376;
-      canvas.height = Math.round(1376 / this.ratio);
+      canvas.width = 1536;
+      canvas.height = Math.round(1536 / this.ratio);
       const image = canvas.createImage();
       await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; image.src = this.data.src; });
       const rect = sourceRect(this.frame);

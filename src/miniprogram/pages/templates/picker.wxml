@@ -8,16 +8,16 @@
     <view wx:if="{{category}}" class="picker-main">
       <view class="picker-head">
         <view><text class="heading picker-title">{{category.name}}</text><text class="hint picker-total">共 {{category.total}} 项</text></view>
-        <button id="picker-limit" class="control limit-picker" style="width: 223rpx; margin: 0;" bindtap="openLimit">{{limitLabel}}<view class="limit-chevron" aria-hidden="true" /></button>
+        <button id="picker-limit" class="limit-picker" style="width: auto; margin: 0;" bindtap="openLimit" aria-label="展示数量，{{limitLabel}}"><text>{{limitLabel}}</text><view class="limit-chevron" aria-hidden="true" /></button>
       </view>
       <view class="picker-search">
         <view id="picker-search-submit" class="search-trigger" bindtap="search" aria-role="button" aria-label="搜索内容"><view class="search-icon" /></view>
-        <input id="picker-search" class="picker-search-input" type="text" value="{{queryText}}" maxlength="100" bindinput="inputSearch" bindconfirm="search" confirm-type="search" placeholder="搜索名称或编号" />
+        <input id="picker-search" class="picker-search-input" type="text" value="{{queryText}}" maxlength="100" bindinput="inputSearch" bindconfirm="search" confirm-type="search" placeholder="{{uiConfig.showcase.searchPlaceholder}}" />
       </view>
       <view class="picker-filters">
         <view id="picker-tab-all" class="picker-filter {{filter === 'all' ? 'active' : ''}}" data-filter="all" bindtap="selectFilter" aria-role="tab" aria-selected="{{filter === 'all'}}">全部 {{category.total}}</view>
         <view id="picker-tab-selected" class="picker-filter {{filter === 'selected' ? 'active' : ''}}" data-filter="selected" bindtap="selectFilter" aria-role="tab" aria-selected="{{filter === 'selected'}}">已选 {{selectedCount}}</view>
-        <button id="picker-select-all" class="picker-bulk {{queryText ? 'for-search' : ''}}" style="width: auto; margin: 0;" bindtap="toggleAll" disabled="{{loading || !matches.length}}">{{allSelected ? '取消全选' : '全选'}}{{queryText ? '搜索结果' : ''}}</button>
+        <button id="picker-select-all" class="picker-bulk" style="width: auto; margin: 0 0 0 auto;" bindtap="toggleAll" disabled="{{loading || !matches.length}}">{{allSelected ? '取消全选' : '全选'}}{{queryText ? '搜索结果' : ''}}</button>
       </view>
       <view wx:if="{{loading}}" class="state">正在读取内容</view>
       <view wx:elif="{{loadError && !items.length}}" class="state">
@@ -32,7 +32,7 @@
             <text class="selection-check tile-check {{item.selected ? 'checked' : ''}}" aria-hidden="true">{{item.selected ? '✓' : ''}}</text>
           </view>
           <text class="heading picker-product-name">{{item.name}}</text>
-          <text wx:if="{{item.sku}}" class="hint picker-sku">编号：{{item.sku}}</text>
+          <text wx:if="{{uiConfig.showcase.showCode && item.sku}}" class="hint picker-sku">{{uiConfig.showcase.codeLabel}}：{{item.sku}}</text>
         </view>
       </view>
       <text wx:if="{{loadError && items.length}}" class="error" aria-role="alert">{{loadError}}</text>

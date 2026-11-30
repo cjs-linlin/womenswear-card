@@ -1,0 +1,616 @@
+{
+  "pid": 29784,
+  "command": [
+    "D:\\install\\node.js\\node.exe",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\server\\local-cards.test.mjs"
+  ],
+  "endpoints": [
+    {
+      "host": "127.0.0.1",
+      "requestedPort": 0,
+      "actualPort": 64715
+    },
+    {
+      "host": "127.0.0.1",
+      "requestedPort": 0,
+      "actualPort": 64718
+    }
+  ],
+  "requestCount": 117,
+  "requests": [
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/admin/merchants"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/admin/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/invites"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/dev/sessions"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/dev/invite/redemptions"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/admin/merchants"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/admin/merchants/1c387686-66a5-4bb8-86b6-1031726ba021/invites"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/dev/sessions"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/dev/invite/redemptions"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/media"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/media"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/media"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/media"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/media"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/media"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/1c387686-66a5-4bb8-86b6-1031726ba021/media"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/1c387686-66a5-4bb8-86b6-1031726ba021/catalog/products"
+    },
+    {
+      "method": "PUT",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/company/profile"
+    },
+    {
+      "method": "PUT",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/company/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/categories"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/tags"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/products"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/products"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/products"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/products"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/products"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/products"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/products"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/products"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/products"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/products"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/products"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/products"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/products"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/products"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/options/categories"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/options/product-ids"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/options/products"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/options/products"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/options/product-ids"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/preview"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b/sync"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/merchants/1c387686-66a5-4bb8-86b6-1031726ba021/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/preview"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b/publish"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b/publish"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/products/e9a7c403-c6d1-4334-a532-db7ed108ff54"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/modules/cases/148fe082-88a0-4cd8-8ed8-5b16ff16fd4f"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/media/afa11376-82ba-4efd-9a72-686677dd3078"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/products/08a3654c-1060-4438-983e-2dd0ae2f1e6d"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/products/77f65fac-3998-437e-b89e-31949944725b"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/products/4ce753f2-b13a-4607-9a6d-8b205636cca8"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/modules/cases/9e82c70a-f8d3-4d5f-b9ab-249b7d16ed0b"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/media/381710d0-3049-4710-99ba-dcfabed168d2"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/media/140df8b0-eeb3-4160-b554-5bc522939588"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/media/b1fa5c45-391a-44e6-8d70-da63b6e1a44e"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/media/bc9bc0e3-09e0-445c-9d40-9abf7348b1fc"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/media/bc8214b1-6fca-4328-84d7-74401043290d"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/2FLWC_YTydnm5aTJj1U3poRK8RTcj3yb1e9nLGw2aJ0"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/ae995313-2cab-4b0d-80be-82c1778c3ba7/publish"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/xLuESoUlHuKLxc3EmqkhMzg-7A7X0ImLIEXjChWp3Mc"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/xLuESoUlHuKLxc3EmqkhMzg-7A7X0ImLIEXjChWp3Mc/media/381710d0-3049-4710-99ba-dcfabed168d2"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/xLuESoUlHuKLxc3EmqkhMzg-7A7X0ImLIEXjChWp3Mc/modules/services/0530e1f0-e890-4b29-964c-8cd761c13997"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/xLuESoUlHuKLxc3EmqkhMzg-7A7X0ImLIEXjChWp3Mc/media/140df8b0-eeb3-4160-b554-5bc522939588"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/xLuESoUlHuKLxc3EmqkhMzg-7A7X0ImLIEXjChWp3Mc/media/afa11376-82ba-4efd-9a72-686677dd3078"
+    },
+    {
+      "method": "PUT",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/company/profile"
+    },
+    {
+      "method": "PUT",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/products/e9a7c403-c6d1-4334-a532-db7ed108ff54"
+    },
+    {
+      "method": "PUT",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b/refresh"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b/refresh"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/1c387686-66a5-4bb8-86b6-1031726ba021/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b/refresh"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b/publish"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/QetcDYdIJzElf1VwTCP3pyv4O-fYSsEYvEQxMaKKzvg"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/QetcDYdIJzElf1VwTCP3pyv4O-fYSsEYvEQxMaKKzvg/media/afa11376-82ba-4efd-9a72-686677dd3078"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/QetcDYdIJzElf1VwTCP3pyv4O-fYSsEYvEQxMaKKzvg/media/bc8214b1-6fca-4328-84d7-74401043290d"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/media/bc8214b1-6fca-4328-84d7-74401043290d"
+    },
+    {
+      "method": "PUT",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/company/profile"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b/publish"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/AhwgvNoERG9xnBblr-H5LnVC2MqEKzyqLeiT0EMhWd0"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/AhwgvNoERG9xnBblr-H5LnVC2MqEKzyqLeiT0EMhWd0/media/bc8214b1-6fca-4328-84d7-74401043290d"
+    },
+    {
+      "method": "PATCH",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/catalog/products/e9a7c403-c6d1-4334-a532-db7ed108ff54/status"
+    },
+    {
+      "method": "PUT",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/company/profile"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b/sync"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/QetcDYdIJzElf1VwTCP3pyv4O-fYSsEYvEQxMaKKzvg"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/xLuESoUlHuKLxc3EmqkhMzg-7A7X0ImLIEXjChWp3Mc"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b/sync"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/products/e9a7c403-c6d1-4334-a532-db7ed108ff54"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/media/afa11376-82ba-4efd-9a72-686677dd3078"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/media/bc8214b1-6fca-4328-84d7-74401043290d"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU/media/bc8214b1-6fca-4328-84d7-74401043290d"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/QetcDYdIJzElf1VwTCP3pyv4O-fYSsEYvEQxMaKKzvg"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/QetcDYdIJzElf1VwTCP3pyv4O-fYSsEYvEQxMaKKzvg/products/e9a7c403-c6d1-4334-a532-db7ed108ff54"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/QetcDYdIJzElf1VwTCP3pyv4O-fYSsEYvEQxMaKKzvg/media/afa11376-82ba-4efd-9a72-686677dd3078"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/QetcDYdIJzElf1VwTCP3pyv4O-fYSsEYvEQxMaKKzvg/media/bc8214b1-6fca-4328-84d7-74401043290d"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/QetcDYdIJzElf1VwTCP3pyv4O-fYSsEYvEQxMaKKzvg/media/bc8214b1-6fca-4328-84d7-74401043290d"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b/sync"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/xLuESoUlHuKLxc3EmqkhMzg-7A7X0ImLIEXjChWp3Mc"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/AhwgvNoERG9xnBblr-H5LnVC2MqEKzyqLeiT0EMhWd0"
+    },
+    {
+      "method": "PATCH",
+      "port": 64715,
+      "path": "/api/admin/merchants/a7b93031-4ca1-474d-b486-d646fc506d38"
+    },
+    {
+      "method": "POST",
+      "port": 64715,
+      "path": "/api/merchants/a7b93031-4ca1-474d-b486-d646fc506d38/cards/templates/95bc1226-7103-47e2-a1d4-15d8d6e4154b/publish"
+    },
+    {
+      "method": "GET",
+      "port": 64715,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU"
+    },
+    {
+      "method": "GET",
+      "port": 64718,
+      "path": "/api/cards/oPbb16hfWba-Cxka3aRsAWa80eYIy40PfNM0IioQllU"
+    },
+    {
+      "method": "GET",
+      "port": 64718,
+      "path": "/api/cards/xLuESoUlHuKLxc3EmqkhMzg-7A7X0ImLIEXjChWp3Mc"
+    }
+  ],
+  "connectionCount": 4,
+  "directories": [
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\enterprise-card-shares-F6tnft",
+      "existsAtExit": false
+    }
+  ],
+  "openPortsAtExit": [],
+  "violations": []
+}

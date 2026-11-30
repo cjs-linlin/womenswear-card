@@ -1,0 +1,97 @@
+{
+  "candidateHash": "ba9149a2029bfe936801c1c39206cb079bc71002e52dc49dea83ce079c742680",
+  "backupRoot": ".tmp/step7f-preview-backup-20261130-a2f25c08",
+  "files": [
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/components/merchant-cards/index.js",
+      "before": "3eadf23a13e2ba711eb6fde3a31265ba167103896adb6a798a9ec24caa44ae23",
+      "after": "046cb4dde7a29211ab4816590a6df4c8b906315a84c1a4ae2bea75e7b065ee2f"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/components/merchant-cards/index.wxml",
+      "before": "13fe6d3a008b60e7d3edf90824bf20a65c0eb9d585be6b293d9fef19c08227a6",
+      "after": "e192165895fd4d1c6197604613185f751618dd72c60b34dcc33b3df44d18ce5f"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/components/merchant-cards/index.wxss",
+      "before": "67bcf837a64a81cb0fd878c17c7ca1bf14c06199cd7b7e52e8fc23ffe7c64ec4",
+      "after": "911dba36257e3f74f6838276d7632c05b1955efebd5b710591bffac8bda30a5f"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/card/index.wxml",
+      "before": "b94591251ff97f3f21ae2fb7c2c25fcf785696b6bafe360f100b9a684a420c40",
+      "after": "5f173c78e2e984b4beff344dbaa45a1da2e1560691dada8e067d061e037fafd0"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/enterprise/company-view.wxml",
+      "before": "eb38f8102cc22bc70f61f32f2cc2003a798457dedefda1e90c1115e4a2373ebb",
+      "after": "150c5815a114386c6c0872e72c70a47e08f254d557eb484f821517e16cb2f811"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/enterprise/company-view.wxss",
+      "before": "e7736f4e4c4c294f0f98af188a67c0d56b76b83cc413d9299e68646f74fba891",
+      "after": "34bd057b7e3546c53cfc5f003dc1d166e49bbafeab4ca023c89431c64a26e420"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/index/index.wxml",
+      "before": "40fd7be49c7c26264d1b27808c5037b8abae618cad5ea471e78a9f9ce6db4bf0",
+      "after": "2ac7cdab2cd8b15d21b88032b7280976294f75f86505f8a5543a08350eaeb7c3"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/components/merchant-cards/index.js",
+      "before": "3eadf23a13e2ba711eb6fde3a31265ba167103896adb6a798a9ec24caa44ae23",
+      "after": "046cb4dde7a29211ab4816590a6df4c8b906315a84c1a4ae2bea75e7b065ee2f"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/components/merchant-cards/index.wxml",
+      "before": "13fe6d3a008b60e7d3edf90824bf20a65c0eb9d585be6b293d9fef19c08227a6",
+      "after": "e192165895fd4d1c6197604613185f751618dd72c60b34dcc33b3df44d18ce5f"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/components/merchant-cards/index.wxss",
+      "before": "67bcf837a64a81cb0fd878c17c7ca1bf14c06199cd7b7e52e8fc23ffe7c64ec4",
+      "after": "911dba36257e3f74f6838276d7632c05b1955efebd5b710591bffac8bda30a5f"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/card/index.wxml",
+      "before": "b94591251ff97f3f21ae2fb7c2c25fcf785696b6bafe360f100b9a684a420c40",
+      "after": "5f173c78e2e984b4beff344dbaa45a1da2e1560691dada8e067d061e037fafd0"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/enterprise/company-view.wxml",
+      "before": "eb38f8102cc22bc70f61f32f2cc2003a798457dedefda1e90c1115e4a2373ebb",
+      "after": "150c5815a114386c6c0872e72c70a47e08f254d557eb484f821517e16cb2f811"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/enterprise/company-view.wxss",
+      "before": "e7736f4e4c4c294f0f98af188a67c0d56b76b83cc413d9299e68646f74fba891",
+      "after": "34bd057b7e3546c53cfc5f003dc1d166e49bbafeab4ca023c89431c64a26e420"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/index/index.wxml",
+      "before": "40fd7be49c7c26264d1b27808c5037b8abae618cad5ea471e78a9f9ce6db4bf0",
+      "after": "2ac7cdab2cd8b15d21b88032b7280976294f75f86505f8a5543a08350eaeb7c3"
+    }
+  ],
+  "checks": {
+    "noConflicts": true,
+    "apiAppIdsAndOtherSourcesUnchanged": true,
+    "databasesNotOpened": true,
+    "servicesNotRestarted": true,
+    "wechatNotControlled": true
+  }
+}

@@ -1,6 +1,6 @@
+@import "../../lib/showcase-view.wxss";
 .product-back { max-width: 72rpx; min-width: 0; margin: 0; }
 .product-editor { min-height: 100%; padding: 31rpx 31rpx 50rpx; background: var(--paper); }
-.product-editor-title { margin-bottom: 18rpx; font: var(--type-page-title); }
 .form-heading { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; margin-bottom: 16rpx; }
 .product-editor .block-label { margin: 0; }
 .product-editor .field { border-radius: 13rpx; border-color: #dcd6cd; }
@@ -26,19 +26,16 @@
 .product-error { flex: none; display: block; margin: 12rpx 31rpx; }
 .product-preview-panel { min-height: 100%; padding-bottom: 32rpx; background: #fff; }
 .preview-banner { padding: 18rpx 16rpx; margin-bottom: 23rpx; background: #eee9e0; color: #6d675e; font: var(--type-caption); text-align: center; }
-.product-gallery-frame { position: relative; }
-.product-gallery { width: 100%; height: 750rpx; background: var(--warm); }
+.product-gallery-frame { position: relative; margin: 0 32rpx; }
+.product-gallery { width: 100%; height: 686rpx; border-radius: 14rpx; overflow: hidden; background: var(--warm); }
 .gallery-count { position: absolute; right: 25rpx; bottom: 21rpx; padding: 5rpx 19rpx; border-radius: 40rpx; background: rgba(22, 22, 22, .58); color: #fff; font: var(--type-caption); pointer-events: none; }
 .product-thumbnails { width: 100%; margin-top: 15rpx; white-space: nowrap; }
-.thumbnails-inner { display: inline-flex; align-items: center; gap: 12rpx; padding: 4rpx 34rpx; }
+.thumbnails-inner { display: inline-flex; align-items: center; gap: 12rpx; padding: 4rpx 32rpx; }
 .thumbnail { display: flex; justify-content: center; align-items: center; flex: none; width: 94rpx; height: 94rpx; padding: 3rpx; border: 2rpx solid transparent; border-radius: 10rpx; background: var(--warm); color: var(--muted); overflow: hidden; }
 .thumbnail.active { border-color: #242424; background: #fff; }
 .thumbnail image { width: 100%; height: 100%; border-radius: 5rpx; }
 .preview-no-photo { height: 270rpx; margin: 0 35rpx; border-radius: 12rpx; }
-.product-preview-text { display: flex; flex-direction: column; gap: 12rpx; padding: 35rpx 38rpx 24rpx; }
-.preview-title { font: var(--type-page-title); overflow-wrap: anywhere; }
-.preview-description { margin-top: 10rpx; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--type-prose); color: #4e4944; }
-.preview-detail-photo, .preview-detail-photo image { display: block; width: 100%; height: 690rpx; background: var(--warm); }
+.product-preview-text { padding: 0 32rpx 24rpx; }
 .product-archive { width: 185rpx; min-width: 0; margin: 14rpx auto 0; padding: 8rpx; }
 .catalog-footer { display: flex; flex: none; gap: 15rpx; border-top: 2rpx solid var(--line); padding: 17rpx 30rpx calc(18rpx + env(safe-area-inset-bottom)); background: #fff; }
 .catalog-footer .control { flex: 1; width: 0; min-width: 0; min-height: 80rpx; margin: 0; padding: 9rpx; white-space: nowrap; }
@@ -48,7 +45,12 @@
 .category-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .37); }
 .category-sheet { position: relative; width: 100%; padding-top: 18rpx; overflow: hidden; border-radius: 30rpx 30rpx 0 0; background: #fff; }
 .category-handle { width: 58rpx; height: 6rpx; margin: 0 auto 23rpx; border-radius: 10rpx; background: #dedbd6; }
-.category-title { display: block; margin: 0 34rpx 21rpx; font: var(--type-section-title); }
+.category-heading { display: flex; align-items: center; justify-content: space-between; width: calc(100% - 68rpx); gap: 16rpx; margin: 0 34rpx 21rpx; padding: 0; }
+.category-title { display: block; min-width: 0; font: var(--type-section-title); }
+.category-heading .category-add { flex: none; width: auto; min-width: 0; min-height: 64rpx; padding: 8rpx 0 8rpx 16rpx; border: 0; color: var(--secondary); font: var(--type-compact); white-space: nowrap; text-align: right; }
+.category-create-form { margin: 22rpx 34rpx 28rpx; }
+.category-error { display: block; margin: 14rpx 0 0; }
+.category-sheet { max-height: 88vh; overflow-y: auto; }
 .category-options { width: calc(100% - 68rpx); max-height: 48vh; margin: 0 34rpx 16rpx; }
 .category-option { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; width: 100%; min-height: 88rpx; margin: 0; padding: 14rpx 19rpx; border-bottom: 2rpx solid var(--line); font: var(--type-control); text-align: left; }
 .category-option.selected { border-color: transparent; border-radius: 10rpx; background: var(--warm); color: var(--ink); font-weight: var(--weight-strong); }

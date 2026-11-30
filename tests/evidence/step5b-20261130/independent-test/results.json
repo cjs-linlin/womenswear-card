@@ -1,0 +1,81 @@
+{
+  "completedAt": "2026-11-29T17:30:20.712Z",
+  "independentRole": "tester; no implementation, analysis, or review participation",
+  "candidate": {
+    "sha256": "b5544849178c8e9ba3bd7ab886b6a58c47eef4d8ffcf6c8dbd519c4914762620",
+    "head": "5377924f9763c24d02db00a92715a71c493a90c1",
+    "branch": "feat/miniprogram-scenes",
+    "sourceCount": 109,
+    "sourceMismatches": []
+  },
+  "independentTests": {
+    "files": 6,
+    "total": 39,
+    "passed": 39,
+    "failed": 0,
+    "skipped": 0,
+    "command": "node --import ./tests/evidence/step5b-20261130/independent-test/isolation-preload.mjs --test --test-concurrency=1 tests/server/card-config-snapshots.test.mjs tests/server/local-ui-config.test.mjs tests/server/local-cards.test.mjs tests/server/local-leads.test.mjs tests/miniprogram/scene-flows.test.mjs tests/miniprogram/card-version-consistency.test.mjs",
+    "log": "targeted-independent.log",
+    "sandboxAttempt": {
+      "total": 39,
+      "passed": 26,
+      "EACCESBlocked": 13,
+      "log": "targeted-sandbox.log"
+    }
+  },
+  "successfulRunResources": {
+    "runtimeFiles": [
+      "isolation-runtime-29720.json",
+      "isolation-runtime-29784.json",
+      "isolation-runtime-30964.json",
+      "isolation-runtime-36268.json",
+      "isolation-runtime-38256.json",
+      "isolation-runtime-40352.json"
+    ],
+    "sqliteDirectoriesCreatedAndRemoved": 28,
+    "serviceListenersStartedAndClosed": 15,
+    "httpRequests": 440,
+    "guardViolations": 0,
+    "openPortsAtExit": 0,
+    "residualDirectories": 0
+  },
+  "compile": {
+    "command": "node tests/evidence/step5b-20261130/compile.mjs",
+    "wxml": 14,
+    "wxss": 15,
+    "javascript": 24,
+    "failed": 0,
+    "sourceHashesMatched": 53
+  },
+  "visual": {
+    "command": "node --import ./tests/evidence/step5b-20261130/independent-test/visual-runtime-audit.mjs tests/evidence/step5b-20261130/visual-check.mjs",
+    "screenshots": [
+      "detail-320-web-map.png",
+      "long-detail-320-web-map.png",
+      "empty-detail-320-web-map.png",
+      "whole-card-320-web-map.png",
+      "detail-390-web-map.png",
+      "long-detail-390-web-map.png",
+      "empty-detail-390-web-map.png",
+      "whole-card-390-web-map.png"
+    ],
+    "widths": [
+      320,
+      390
+    ],
+    "runtimeExceptions": 0,
+    "horizontalOverflow": 0,
+    "inspectedEachScreenshot": true,
+    "nativeWeChat": false,
+    "browserProcessExited": true,
+    "temporaryProfileRemoved": true
+  },
+  "untested": [
+    "independent full 26-file/140-test suite",
+    "native WeChat/real device",
+    "real WeChat login/binding/sharing/notifications",
+    "real database migration",
+    "CloudBase/PostgreSQL",
+    "production deployment"
+  ]
+}

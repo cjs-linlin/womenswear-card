@@ -1,11 +1,13 @@
 const { navigationMetrics } = require('../../lib/navigation');
 const { downloadMedia } = require('../../lib/media');
 const { merchantCards, limitForm, submitLimit } = require('./model');
+const { resolveUiConfig } = require('../../lib/ui-config');
 
 const pageSize = 20;
 
 Page({
   data: {
+    uiConfig: resolveUiConfig(),
     statusBarHeight: 0, navigationHeight: 48, navigationPadding: 90,
     category: null, items: [], matches: [], selectedCount: 0, displayCount: 0, total: 0, page: 1,
     loading: true, paging: false, loadError: '', queryText: '', filter: 'all', allSelected: false,
@@ -17,12 +19,12 @@ Page({
     this.version = 0;
     this.setData(navigationMetrics());
     this.channel = this.getOpenerEventChannel();
-    this.channel?.once?.('chooseProducts', ({ merchantId, sessionToken, category, config }) => {
+    this.channel?.once?.('chooseProducts', ({ merchantId, sessionToken, category, config, uiConfig }) => {
       this.merchantId = merchantId;
       this.sessionToken = sessionToken;
       this.categoryId = category.id;
       this.selected = new Set(config.productIds);
-      this.setData({ category });
+      this.setData({ category, uiConfig: resolveUiConfig(undefined, uiConfig) });
       this.updateCounts(config.limit);
       this.load();
     });

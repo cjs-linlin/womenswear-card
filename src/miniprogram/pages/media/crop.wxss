@@ -16,4 +16,4 @@
 .crop-actions .crop-action { display: flex; align-items: center; justify-content: center; width: 100%; min-width: 0; min-height: 84rpx; margin: 0; padding: 0 16rpx; border: 1rpx solid #777; background: transparent; color: #fff; font: var(--type-control); }
 .crop-actions .crop-confirm { background: #fff; color: #171717; border-color: #fff; }
 .crop-error { display: block; margin-bottom: 20rpx; color: #ffb7ab; font: var(--type-caption); }
-.crop-canvas { position: fixed; left: -10000px; width: 1376px; height: 426px; pointer-events: none; }
+.crop-canvas { position: fixed; left: -10000px; width: 1536px; height: 1024px; pointer-events: none; }

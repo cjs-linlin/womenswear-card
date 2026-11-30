@@ -1,0 +1,81 @@
+{
+  "kind": "Independent analysis B; current-source reproduction, not fixed implementation acceptance",
+  "sourceHashes": {
+    "src/server/local-cards.mjs": "1dff17d1806090b91b13c5e75f49edfd03d861c4d0459e626ceeb01ca652e151",
+    "src/server/local-leads.mjs": "05139a871020264b8e5d76d50adc3195abca35afc3fcfa77421e1f50992d839a",
+    "src/server/local-lead-routes.mjs": "ce35f3377070273c97a77ab84ffdbc489e719aebcde82e85457618d12e1e6452",
+    "src/server/local-ui-config.mjs": "1075753e015a25de079e411f1fa0b2f5269c1c2c1af390486a0894c1214221ad",
+    "src/miniprogram/pages/card/index.js": "cf3f87fdd78b802a54ec01d4ccb98b2891b9711c1042910a8e433cced0b06594",
+    "src/miniprogram/pages/card/contact.js": "d6dcea036bff15f89dd398a2942a67d40ac52591cd3ade0ffd476e6b754daffc",
+    "src/miniprogram/pages/card/index.wxml": "699185e5e8427ffef2f90b8180c99d64cde31301564f33516e281cb69f965192",
+    "src/miniprogram/pages/catalog/product.js": "4bb1033e3ed22e1976618bc2850252473e69c5f51adaddf183f6fd36df662a88"
+  },
+  "isolation": {
+    "temporaryDatabaseParent": "tests/evidence/step5b-20261130/analysis-b/temporary-y2G9aR",
+    "portRequested": 0,
+    "auth": "development synthetic identities",
+    "providerCalls": 0,
+    "notificationCalls": 0,
+    "guiCalls": 0,
+    "allocatedPort": 22464,
+    "notificationCallsMustBeZero": true,
+    "temporaryDatabasesCleaned": true
+  },
+  "observations": {
+    "liveConfig": {
+      "snapshotHasUiConfig": false,
+      "snapshotHasSceneType": false,
+      "oldRevisionUnchanged": true,
+      "oldModeBefore": "required",
+      "oldModeAfter": "off",
+      "oldTabAfter": "新首页 B",
+      "cfgOnlyPublishReusedCard": true,
+      "cfgOnlyPublishReusedRevision": true,
+      "cfgOnlySyncUpdated": 0,
+      "explicitTitlePreserved": true
+    },
+    "foregroundSync": {
+      "projectionStillOld": true,
+      "contactAlreadyNew": true,
+      "clientMode": "off",
+      "serverContactLocked": true,
+      "questionnaireOpenAfterReveal": false,
+      "questionsLength": 0
+    },
+    "staleSubmission": {
+      "compatibleTextKept": true,
+      "removedOptionDropped": true,
+      "reconfirmationPrompt": "名片信息已更新，请确认答案后重新提交。",
+      "automaticResubmissionCount": 0,
+      "oldLeadRowsRewritten": false
+    },
+    "unpinnedContactRoutes": {
+      "requestedOldVersion": true,
+      "contactReturnedLatestVersion": true,
+      "contactAcceptedStaleVersion": true,
+      "qrAcceptedStaleVersion": true
+    },
+    "singleContentTitle": {
+      "actual": "预览名片",
+      "availableName": "合成作品名称"
+    },
+    "migrationExperiment": {
+      "semanticallyEqualRawFingerprintsDiffer": true,
+      "existingEquivalentRows": 2,
+      "firstMigrationWrites": 2,
+      "secondMigrationWrites": 0,
+      "frozenAfterAccountSceneChange": true,
+      "existingIdsLinksAndPrivateRowsPreserved": true,
+      "publicContentSemanticsPreserved": true,
+      "naiveCanonicalRehashUniqueFailure": "UNIQUE constraint failed: card_publications.template_id, card_publications.fingerprint",
+      "naiveRehashRollbackPreservedAllRows": true,
+      "compatibilityMatchCanReuseExistingRevisionWithoutRehash": true,
+      "cfgOnlyIdentityChanges": true,
+      "arrayOrderRemainsMeaningful": true,
+      "foreignKeyViolations": 0,
+      "limitation": "Candidate capture function models one-time fallback only; reliable-history selection and production rollout are design recommendations, not implemented fixes."
+    }
+  },
+  "completed": true,
+  "formalSourcesUnchanged": true
+}

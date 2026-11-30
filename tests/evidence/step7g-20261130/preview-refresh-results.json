@@ -1,0 +1,131 @@
+{
+  "candidateHash": "6ba897897a97b263cd85d947e6c7ebaf0ca27d8ad10e6b14dd99668edfc40ef0",
+  "backupRoot": ".tmp/step7g-preview-backup-20261130-b85e382c",
+  "updates": [
+    {
+      "environment": "merchant",
+      "file": "src/miniprogram/components/merchant-cards/index.wxml",
+      "before": "e192165895fd4d1c6197604613185f751618dd72c60b34dcc33b3df44d18ce5f",
+      "after": "a7193f03323aaded9ca9147ac0e657661f9fcf793520989716555bdc5e27517c"
+    },
+    {
+      "environment": "merchant",
+      "file": "src/miniprogram/components/merchant-cards/index.wxss",
+      "before": "911dba36257e3f74f6838276d7632c05b1955efebd5b710591bffac8bda30a5f",
+      "after": "7b3a9b62b8ad6e21d877fbf167e0976ccf7863eae6e2798a1671d59935f15ea5"
+    },
+    {
+      "environment": "merchant",
+      "file": "src/miniprogram/components/merchant-contact/index.wxml",
+      "before": "3619c6e1822fbe3810e85ecb9c4f7fdebd84539366c375623719ceba79731b66",
+      "after": "5a0efd16903a5134307449d78f3a563c6bffd818b573dc2fcb05d5d85bf3e532"
+    },
+    {
+      "environment": "merchant",
+      "file": "src/miniprogram/components/merchant-contact/index.wxss",
+      "before": "fa2d3734898636e2c189fa3c88e7486cd5ecc74db3e639b7f27815a30ff3383f",
+      "after": "7ecfcc0e6f5e2629089d46c0bc6d4be70736e4a3c233d4695888401f9d08fcc1"
+    },
+    {
+      "environment": "merchant",
+      "file": "src/miniprogram/lib/showcase-view.wxss",
+      "before": "2fd64a87ff388e3b3283ea1d806f18e722af456d3481d66ec8a695e8e61c1447",
+      "after": "9af46a525a98b7dd2024e167e420bccfa2b52acd84de05fd149529431d2d1f8c"
+    },
+    {
+      "environment": "merchant",
+      "file": "src/miniprogram/pages/card/index.wxml",
+      "before": "5f173c78e2e984b4beff344dbaa45a1da2e1560691dada8e067d061e037fafd0",
+      "after": "734b853ced4f6b4dff29bb7180c4c9826ddfe39d09663c39598d12e72c2cf401"
+    },
+    {
+      "environment": "merchant",
+      "file": "src/miniprogram/pages/card/index.wxss",
+      "before": "1ed12c6f5ab538a60c39e48ed20d63a1ad75722bc231941c30b310633b47f02b",
+      "after": "ba9f2798d6d0ffdce37a488d99bf67935db7761b97664d4f0944bff0d5cfe456"
+    },
+    {
+      "environment": "merchant",
+      "file": "src/miniprogram/pages/catalog/product.wxml",
+      "before": "34228ea2aef4cb9fbf8de8add7a82f75a1437c8a2af4547ee4930b501c40457b",
+      "after": "f2670854a70d3be4f1e464e50d93e7d3de9d34da547d49304f9e79d70184b494"
+    },
+    {
+      "environment": "merchant",
+      "file": "src/miniprogram/pages/catalog/product.wxss",
+      "before": "4d6784be49f9f4f1f29d6b1dab28a8447cea8c8b5f93e609ee98fe255fc8bcb6",
+      "after": "1d9c68db85bc8af34a497b972dce4c9ded6cc6904a6cdd5e2cb7c2a5f0d0cced"
+    },
+    {
+      "environment": "merchant",
+      "file": "src/miniprogram/pages/enterprise/company-view.wxss",
+      "before": "34bd057b7e3546c53cfc5f003dc1d166e49bbafeab4ca023c89431c64a26e420",
+      "after": "b3d1e559c10eef4a322f56890610444c7e79d15a574b98f3de9043d1054ab2ff"
+    },
+    {
+      "environment": "personal",
+      "file": "src/miniprogram/components/merchant-cards/index.wxml",
+      "before": "e192165895fd4d1c6197604613185f751618dd72c60b34dcc33b3df44d18ce5f",
+      "after": "a7193f03323aaded9ca9147ac0e657661f9fcf793520989716555bdc5e27517c"
+    },
+    {
+      "environment": "personal",
+      "file": "src/miniprogram/components/merchant-cards/index.wxss",
+      "before": "911dba36257e3f74f6838276d7632c05b1955efebd5b710591bffac8bda30a5f",
+      "after": "7b3a9b62b8ad6e21d877fbf167e0976ccf7863eae6e2798a1671d59935f15ea5"
+    },
+    {
+      "environment": "personal",
+      "file": "src/miniprogram/components/merchant-contact/index.wxml",
+      "before": "3619c6e1822fbe3810e85ecb9c4f7fdebd84539366c375623719ceba79731b66",
+      "after": "5a0efd16903a5134307449d78f3a563c6bffd818b573dc2fcb05d5d85bf3e532"
+    },
+    {
+      "environment": "personal",
+      "file": "src/miniprogram/components/merchant-contact/index.wxss",
+      "before": "fa2d3734898636e2c189fa3c88e7486cd5ecc74db3e639b7f27815a30ff3383f",
+      "after": "7ecfcc0e6f5e2629089d46c0bc6d4be70736e4a3c233d4695888401f9d08fcc1"
+    },
+    {
+      "environment": "personal",
+      "file": "src/miniprogram/lib/showcase-view.wxss",
+      "before": "2fd64a87ff388e3b3283ea1d806f18e722af456d3481d66ec8a695e8e61c1447",
+      "after": "9af46a525a98b7dd2024e167e420bccfa2b52acd84de05fd149529431d2d1f8c"
+    },
+    {
+      "environment": "personal",
+      "file": "src/miniprogram/pages/card/index.wxml",
+      "before": "5f173c78e2e984b4beff344dbaa45a1da2e1560691dada8e067d061e037fafd0",
+      "after": "734b853ced4f6b4dff29bb7180c4c9826ddfe39d09663c39598d12e72c2cf401"
+    },
+    {
+      "environment": "personal",
+      "file": "src/miniprogram/pages/card/index.wxss",
+      "before": "1ed12c6f5ab538a60c39e48ed20d63a1ad75722bc231941c30b310633b47f02b",
+      "after": "ba9f2798d6d0ffdce37a488d99bf67935db7761b97664d4f0944bff0d5cfe456"
+    },
+    {
+      "environment": "personal",
+      "file": "src/miniprogram/pages/catalog/product.wxml",
+      "before": "34228ea2aef4cb9fbf8de8add7a82f75a1437c8a2af4547ee4930b501c40457b",
+      "after": "f2670854a70d3be4f1e464e50d93e7d3de9d34da547d49304f9e79d70184b494"
+    },
+    {
+      "environment": "personal",
+      "file": "src/miniprogram/pages/catalog/product.wxss",
+      "before": "4d6784be49f9f4f1f29d6b1dab28a8447cea8c8b5f93e609ee98fe255fc8bcb6",
+      "after": "1d9c68db85bc8af34a497b972dce4c9ded6cc6904a6cdd5e2cb7c2a5f0d0cced"
+    },
+    {
+      "environment": "personal",
+      "file": "src/miniprogram/pages/enterprise/company-view.wxss",
+      "before": "34bd057b7e3546c53cfc5f003dc1d166e49bbafeab4ca023c89431c64a26e420",
+      "after": "b3d1e559c10eef4a322f56890610444c7e79d15a574b98f3de9043d1054ab2ff"
+    }
+  ],
+  "protectedPublicFilesUnchanged": true,
+  "privateDirectoriesRead": false,
+  "databasesAccessed": false,
+  "servicesContacted": false,
+  "ideControlled": false
+}

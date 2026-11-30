@@ -16,7 +16,7 @@ export async function dispatchLocalLeads(request, response, url, { store, readJs
     return true;
   }
   if (operation === 'contact' && request.method === 'GET') {
-    sendJson(response, 200, store.getCardContact(card, visitorBearer(request)));
+    sendJson(response, 200, store.getCardContact(card, visitorBearer(request), url.searchParams.get('v')));
     return true;
   }
   if (operation === 'contact' && request.method === 'POST') {
@@ -25,7 +25,7 @@ export async function dispatchLocalLeads(request, response, url, { store, readJs
     return true;
   }
   if (operation === 'contact/qr' && request.method === 'GET') {
-    const media = store.readCardContactQr(card, visitorBearer(request));
+    const media = store.readCardContactQr(card, visitorBearer(request), url.searchParams.get('v'));
     response.writeHead(200, {
       'Content-Type': media.contentType,
       'Content-Length': media.bytes,

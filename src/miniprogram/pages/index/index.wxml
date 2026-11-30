@@ -1,10 +1,10 @@
 <import src="../enterprise/company-view.wxml" />
 <template name="company-editor-media">
-  <scroll-view class="company-media-frame" scroll-y="{{media.length + (canAdd ? 1 : 0) > 6}}" enhanced show-scrollbar="{{true}}">
+  <scroll-view class="company-media-frame {{media.length + (canAdd ? 1 : 0) <= 2 ? 'single-row' : ''}}" scroll-y="{{media.length + (canAdd ? 1 : 0) > 4}}" enhanced show-scrollbar="{{true}}">
     <view class="company-media-grid">
       <view wx:for="{{media}}" wx:key="id" class="editor-media-tile">
         <button class="editor-media-preview" data-id="{{item.id}}" data-context="editor" bindtap="previewCompanyMedia" aria-label="{{item.kind === 'video' ? '预览视频' : '放大图片'}}">
-          <image wx:if="{{item.kind === 'image' && item.src}}" src="{{item.src}}" mode="{{mode === 'services' ? 'aspectFit' : 'aspectFill'}}" />
+          <image wx:if="{{item.kind === 'image' && item.src}}" src="{{item.src}}" mode="aspectFill" />
           <block wx:elif="{{item.kind === 'video'}}">
             <image wx:if="{{item.posterSrc}}" src="{{item.posterSrc}}" mode="aspectFill" />
             <video wx:elif="{{item.src}}" class="editor-video-poster" src="{{item.src}}" muted controls="{{false}}" show-center-play-btn="{{false}}" object-fit="cover" />
@@ -37,10 +37,10 @@
   <view class="topbar" style="height: {{navigationHeight}}px; padding-inline: {{navigationPadding}}px;">
     <button wx:if="{{editing || (detail && !detail.sheet) || videoPreview}}" class="back" bindtap="goCompanyBack" aria-label="返回"><view class="back-mark" /></button>
     <button wx:elif="{{contactEditing}}" id="contact-back" class="back" bindtap="goContactBack" aria-label="返回"><view class="back-mark" /></button>
-    <text class="topbar-title">{{videoPreview ? '视频预览' : ((detail && !detail.sheet) ? '内容详情' : (editing ? (editorMode === 'preview' ? '预览介绍页' : (editorMode === 'overview' ? '编辑介绍页' : (editorMode === 'name' ? '编辑名称' : '编辑' + editorModule.title))) : (workspace ? (contactTitle || '工作台') : '登录')))}}</text>
+    <text class="topbar-title">{{videoPreview ? '视频预览' : ((detail && !detail.sheet) ? '内容详情' : (editing ? (editorMode === 'preview' ? '预览' + uiConfig.tabs.company : (editorMode === 'overview' ? '编辑' + uiConfig.tabs.company : (editorMode === 'name' ? '编辑名称' : '编辑' + editorModule.title))) : (workspace ? (contactTitle || '工作台') : '登录')))}}</text>
   </view>
 
-  <scroll-view class="content" scroll-y="{{!inviteOpen && !detail.sheet && !companyMediaMenuOpen}}" scroll-top="{{scrollPosition}}">
+  <scroll-view class="content {{selectedTab === 'contact' && contactEditing ? 'editor-canvas' : ''}} {{workspace && !videoPreview && !detail && (editorMode === 'preview' || (!editing && selectedTab === 'company')) ? 'company-canvas' : ''}}" scroll-y="{{!inviteOpen && !detail.sheet && !companyMediaMenuOpen}}" scroll-top="{{scrollPosition}}">
     <view wx:if="{{!workspace}}" class="login-page">
       <view class="login-logo" aria-hidden="true"><image src="/assets/login-mark.png" mode="aspectFit" /></view>
       <text class="heading login-title">名片工具</text>
@@ -90,7 +90,7 @@
         <view class="module-list">
           <view class="module-row">
             <view class="module-check fixed" aria-label="名称固定展示"><view class="module-lock" /></view>
-            <text class="module-title">名称</text>
+            <text class="module-title">{{uiConfig.contact.cardStyle === 'personal' ? '个人信息' : '名称'}}</text>
             <button id="edit-module-name" class="control compact" data-key="name" bindtap="enterCompanyModule" aria-label="编辑名称">编辑</button>
           </view>
           <view wx:for="{{editorRows}}" wx:key="key" class="module-row">
@@ -118,7 +118,7 @@
           <template is="company-editor-media" data="{{media: editingMedia, jobs: visibleMediaJobs, mode: editorMode, canAdd: canAddEditorMedia, busy: uploadBusy, choosing: choosingMedia}}" />
         </view>
         <view class="edit-block">
-          <label class="label" for="company-description">简介（选填）</label>
+          <label class="label" for="company-description">{{editorModule.title}}（选填）</label>
           <textarea id="company-description" class="field multiline" maxlength="{{descriptionLimit}}" value="{{companyDraft.description}}" bindinput="inputDescription" placeholder="介绍自己或分享相关信息。" />
           <view class="character-count hint">{{companyDraft.description.length}} / {{descriptionLimit}}</view>
         </view>
@@ -126,7 +126,6 @@
 
       <block wx:else>
         <view class="editor-heading item-heading">
-          <text class="edit-subheading">{{editorModule.editorHeading}}</text>
           <button id="add-company-item" class="control primary item-add-button" style="width: 166rpx; margin: 0 0 0 auto;" bindtap="addEditorItem" disabled="{{uploadBusy}}"><view class="merchant-main-plus" aria-hidden="true" /><text>添加{{editorMode === 'services' ? '内容' : editorModule.noun}}</text></button>
         </view>
         <text wx:if="{{editingItem && editorModule.editorHint}}" class="hint field-note">{{editorModule.editorHint}}</text>
@@ -166,8 +165,8 @@
       </view>
     </view>
 
-    <merchant-catalog wx:elif="{{selectedTab === 'products'}}" id="merchant-catalog" merchant-id="{{activeMerchantId}}" session-token="{{activeSessionToken}}" bindaccesserror="onMerchantAccessError" bindopencards="openCardsFromCatalog" />
-    <merchant-contact wx:elif="{{selectedTab === 'contact'}}" id="merchant-contact" merchant-id="{{activeMerchantId}}" session-token="{{activeSessionToken}}" company="{{company}}" bindaccesserror="onMerchantAccessError" bindeditstate="onContactEditState" />
+    <merchant-catalog wx:elif="{{selectedTab === 'products'}}" id="merchant-catalog" merchant-id="{{activeMerchantId}}" session-token="{{activeSessionToken}}" ui-config="{{uiConfig}}" bindaccesserror="onMerchantAccessError" bindopencards="openCardsFromCatalog" />
+    <merchant-contact wx:elif="{{selectedTab === 'contact'}}" id="merchant-contact" merchant-id="{{activeMerchantId}}" session-token="{{activeSessionToken}}" company="{{company}}" ui-config="{{uiConfig}}" bindaccesserror="onMerchantAccessError" bindeditstate="onContactEditState" />
 
     <merchant-cards wx:elif="{{selectedTab === 'cards'}}" id="merchant-cards" merchant-id="{{activeMerchantId}}" session-token="{{activeSessionToken}}" bindaccesserror="onMerchantAccessError" />
   </scroll-view>
@@ -183,7 +182,7 @@
   <view wx:elif="{{workspace && (!detail || detail.sheet) && !videoPreview && !contactEditing}}" class="tabbar">
     <button wx:for="{{tabs}}" wx:key="id" id="tab-{{item.id}}" data-tab="{{item.id}}" class="tabbar-item {{selectedTab === item.id ? 'active' : ''}}" bindtap="selectTab" aria-label="{{item.label}}" aria-selected="{{selectedTab === item.id}}">
       <view class="tab-icon"><image class="{{item.staticIcon && selectedTab !== item.id ? 'tab-icon-muted' : ''}}" src="/assets/{{item.icon}}{{item.staticIcon ? '' : (selectedTab === item.id ? '-dark' : '-muted')}}.png" mode="aspectFit" /></view>
-      <text>{{item.label}}</text>
+      <text class="tab-label">{{item.label}}</text>
     </button>
   </view>
 
@@ -226,14 +225,14 @@
   </view>
 
   <view wx:if="{{inviteOpen}}" class="overlay" bindtap="closeInvite">
-    <view class="sheet" catchtap="keepSheetOpen">
+    <view class="sheet invite-sheet" catchtap="keepSheetOpen" aria-role="dialog" aria-label="绑定开通码">
       <view class="handle" />
       <view class="sheet-header">
-        <text class="heading sheet-title">账号尚未开通</text>
+        <text class="heading sheet-title">绑定开通码</text>
         <button class="sheet-close" style="width: 66rpx; margin: 0" aria-label="关闭绑定" bindtap="closeInvite" disabled="{{authBusy}}">×</button>
       </view>
-      <label class="label invite-label" for="invite-code">开通码</label>
-      <input id="invite-code" class="field invite-field" maxlength="128" value="{{inviteCode}}" bindinput="inputInvite" bindconfirm="bindInvite" confirm-type="done" disabled="{{authBusy}}" placeholder="请输入开通码" />
+      <text class="hint invite-note">当前微信号尚未开通，请输入管理员提供的开通码。</text>
+      <input id="invite-code" class="field invite-field" aria-label="开通码" maxlength="128" value="{{inviteCode}}" bindinput="inputInvite" bindconfirm="bindInvite" confirm-type="done" disabled="{{authBusy}}" placeholder="请输入开通码" />
       <view wx:if="{{inviteError}}" id="invite-error" class="error" aria-role="alert">{{inviteError}}</view>
       <button id="invite-submit" class="control primary login-action" style="width: 100%; margin-left: 0; margin-right: 0" bindtap="bindInvite" loading="{{authBusy}}" disabled="{{authBusy}}">绑定并登录</button>
       <button class="quiet login-support" open-type="contact" binderror="contactAdminError" disabled="{{authBusy}}">联系管理员</button>

@@ -1,0 +1,17 @@
+{
+  "sourceCount": 109,
+  "candidateSha256": "b5544849178c8e9ba3bd7ab886b6a58c47eef4d8ffcf6c8dbd519c4914762620",
+  "mismatches": [],
+  "changedSinceStep5b": [
+    "src/server/local-merchant-store.mjs",
+    "src/server/local-leads.mjs",
+    "src/server/local-lead-routes.mjs",
+    "src/server/local-cards.mjs",
+    "src/miniprogram/pages/card/index.wxml",
+    "src/miniprogram/pages/card/index.js",
+    "src/miniprogram/pages/card/contact.js",
+    "src/miniprogram/pages/catalog/product.js"
+  ],
+  "realDatabaseOperated": false,
+  "existingServicesRestarted": false
+}

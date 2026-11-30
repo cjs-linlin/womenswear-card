@@ -1,0 +1,1 @@
+{ mappedScreenshots: 30, horizontalOverflow: 0, runtimeExceptions: 0 }

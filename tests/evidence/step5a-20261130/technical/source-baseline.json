@@ -1,0 +1,129 @@
+{
+  "capturedAt": "2026-11-29T16:33:12.029Z",
+  "head": "5377924f9763c24d02db00a92715a71c493a90c1",
+  "branch": "feat/miniprogram-scenes",
+  "changedSourcePaths": [
+    "src/miniprogram/app.wxss",
+    "src/miniprogram/components/merchant-catalog/index.js",
+    "src/miniprogram/components/merchant-catalog/index.wxml",
+    "src/miniprogram/components/merchant-catalog/index.wxss",
+    "src/miniprogram/components/merchant-contact/index.js",
+    "src/miniprogram/components/merchant-contact/index.wxml",
+    "src/miniprogram/components/merchant-contact/index.wxss",
+    "src/miniprogram/pages/card/contact.js",
+    "src/miniprogram/pages/card/index.js",
+    "src/miniprogram/pages/card/index.wxml",
+    "src/miniprogram/pages/card/index.wxss",
+    "src/miniprogram/pages/catalog/product.js",
+    "src/miniprogram/pages/catalog/product.wxml",
+    "src/miniprogram/pages/enterprise/company-view.wxml",
+    "src/miniprogram/pages/enterprise/company-view.wxss",
+    "src/miniprogram/pages/enterprise/model.js",
+    "src/miniprogram/pages/index/index.js",
+    "src/miniprogram/pages/index/index.wxml",
+    "src/miniprogram/pages/index/index.wxss",
+    "src/miniprogram/pages/templates/editor.js",
+    "src/miniprogram/pages/templates/editor.wxml",
+    "src/miniprogram/pages/templates/editor.wxss",
+    "src/miniprogram/pages/templates/model.js",
+    "src/miniprogram/pages/templates/picker.js",
+    "src/miniprogram/pages/templates/picker.wxml"
+  ],
+  "files": [
+    {
+      "path": "src/server/local-ui-config.mjs",
+      "bytes": 5015,
+      "sha256": "1075753e015a25de079e411f1fa0b2f5269c1c2c1af390486a0894c1214221ad"
+    },
+    {
+      "path": "src/server/local-merchant-store.mjs",
+      "bytes": 13823,
+      "sha256": "157d4db140b715c7993225d3a10704b63c89fe388f9ef758eb092dbd0b8c5b67"
+    },
+    {
+      "path": "src/server/local-cards.mjs",
+      "bytes": 21987,
+      "sha256": "1dff17d1806090b91b13c5e75f49edfd03d861c4d0459e626ceeb01ca652e151"
+    },
+    {
+      "path": "src/server/local-leads.mjs",
+      "bytes": 8852,
+      "sha256": "05139a871020264b8e5d76d50adc3195abca35afc3fcfa77421e1f50992d839a"
+    },
+    {
+      "path": "src/server/local-server.mjs",
+      "bytes": 20377,
+      "sha256": "8237b681147301b3e4c167a23ac9c0d37b3acb7b480acbdfe074269a6b90d49b"
+    },
+    {
+      "path": "src/server/local-wechat-auth.mjs",
+      "bytes": 8113,
+      "sha256": "963a3def2cab2d55426932ffc3c0f15afc0cec96f43f5b5085da76a9fe8fe9c2"
+    },
+    {
+      "path": "src/server/local-content-routes.mjs",
+      "bytes": 3943,
+      "sha256": "84952355fad5c60c3d401b554bcba29d5b5f6d232acf166f9d5111520b90f228"
+    },
+    {
+      "path": "src/server/local-card-routes.mjs",
+      "bytes": 3667,
+      "sha256": "a9b510576b7f91305b81aa6a5a007cd53d374ddc4849dc5e1fcb8e580ba55d54"
+    },
+    {
+      "path": "src/server/local-lead-routes.mjs",
+      "bytes": 1470,
+      "sha256": "ce35f3377070273c97a77ab84ffdbc489e719aebcde82e85457618d12e1e6452"
+    },
+    {
+      "path": "src/server/local-merchant-content.mjs",
+      "bytes": 28236,
+      "sha256": "fe9600ec5bdcb04e329757fc6bc1d03f36fb9ed88ac517bff398f78c1f653718"
+    },
+    {
+      "path": "src/server/local-notifications.mjs",
+      "bytes": 21814,
+      "sha256": "014ef000d9c260da4dacb8cddbddb528eeb0b41a864f33de1ad65208e5eaf6bb"
+    },
+    {
+      "path": "src/admin-web/app.js",
+      "bytes": 41903,
+      "sha256": "f40b781a55fb1f7939eff1b526c12499cae344efe0c1eb0f04e9e4bb3d58a538"
+    },
+    {
+      "path": "src/admin-web/index.html",
+      "bytes": 18328,
+      "sha256": "7a52be8542feb3f8d00ac1edf9722c7afa81d0d93de70143cdc9c9162e0a3822"
+    },
+    {
+      "path": "src/miniprogram/lib/ui-config.js",
+      "bytes": 3623,
+      "sha256": "48a76423932fb3186207eccd171cdc972f8203279c064a3a620f019edb5c28ea"
+    },
+    {
+      "path": "src/miniprogram/pages/card/index.js",
+      "bytes": 23885,
+      "sha256": "cf3f87fdd78b802a54ec01d4ccb98b2891b9711c1042910a8e433cced0b06594"
+    },
+    {
+      "path": "src/miniprogram/pages/card/contact.js",
+      "bytes": 14312,
+      "sha256": "d6dcea036bff15f89dd398a2942a67d40ac52591cd3ade0ffd476e6b754daffc"
+    },
+    {
+      "path": "src/miniprogram/pages/card/index.wxml",
+      "bytes": 24286,
+      "sha256": "699185e5e8427ffef2f90b8180c99d64cde31301564f33516e281cb69f965192"
+    },
+    {
+      "path": "tests/server/local-scene-config.test.mjs",
+      "bytes": 21578,
+      "sha256": "a52e78367199fd37a14e4d56eafe15fd7f26d6b379e71ca022d04c96521dca61"
+    },
+    {
+      "path": "tests/miniprogram/scene-harness.mjs",
+      "bytes": 3619,
+      "sha256": "aface9e896b0259d27a9391a76664793bb3c2ee26fd32fd80d331d896feb0375"
+    }
+  ]
+}

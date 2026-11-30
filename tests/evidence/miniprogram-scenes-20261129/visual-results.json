@@ -1,0 +1,902 @@
+{
+  "method": "Current official WCC nodes and current WXSS, synthetic state, new temporary headless Chromium profile; NOT native WeChat",
+  "scenes": [
+    {
+      "scene": "merchant-intro",
+      "width": 320,
+      "screenshot": "merchant-intro-320-web-map.png",
+      "text": "工作台\n合成商贸资料\nSAMPLE\n设计与样式展示\n编辑\n1/1\n合成简介，仅用于隔离布局检查。\n主营业务\n样式设计\n样式设计\n合成内容说明\n主打款式\n合成作品\n合成作品说明\n介绍\n展示\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "介绍",
+          "right": 80,
+          "left": 0,
+          "width": 80
+        },
+        {
+          "text": "展示",
+          "right": 160,
+          "left": 80,
+          "width": 80
+        },
+        {
+          "text": "联系",
+          "right": 240,
+          "left": 160,
+          "width": 80
+        },
+        {
+          "text": "名片",
+          "right": 320,
+          "left": 240,
+          "width": 80
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "merchant-catalog",
+      "width": 320,
+      "screenshot": "merchant-catalog-320-web-map.png",
+      "text": "工作台\n展示\n1 项\n归档\n新增\n全部分类\n合成分类\n全部标签\n合成展示内容\n款号 SAMPLE-001 · 精选\n编辑\n介绍\n展示\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "介绍",
+          "right": 80,
+          "left": 0,
+          "width": 80
+        },
+        {
+          "text": "展示",
+          "right": 160,
+          "left": 80,
+          "width": 80
+        },
+        {
+          "text": "联系",
+          "right": 240,
+          "left": 160,
+          "width": 80
+        },
+        {
+          "text": "名片",
+          "right": 320,
+          "left": 240,
+          "width": 80
+        }
+      ],
+      "skuVisible": true
+    },
+    {
+      "scene": "merchant-contact",
+      "width": 320,
+      "screenshot": "merchant-contact-320-web-map.png",
+      "text": "工作台\n联系\n编辑\n合成商贸资料\nSAMPLE\n联系人\n合成联系人\n联系电话\n13800000000\n合成联系地址\n拨打电话\n复制号码\n联系前问卷\n预览\n编辑问卷\n通知设置\n介绍\n展示\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "介绍",
+          "right": 80,
+          "left": 0,
+          "width": 80
+        },
+        {
+          "text": "展示",
+          "right": 160,
+          "left": 80,
+          "width": 80
+        },
+        {
+          "text": "联系",
+          "right": 240,
+          "left": 160,
+          "width": 80
+        },
+        {
+          "text": "名片",
+          "right": 320,
+          "left": 240,
+          "width": 80
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "personal-intro",
+      "width": 320,
+      "screenshot": "personal-intro-320-web-map.png",
+      "text": "工作台\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n编辑\n1/1\n合成简介，仅用于隔离布局检查。\n擅长领域\n界面设计\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n首页\n作品集\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 80,
+          "left": 0,
+          "width": 80
+        },
+        {
+          "text": "作品集",
+          "right": 160,
+          "left": 80,
+          "width": 80
+        },
+        {
+          "text": "联系",
+          "right": 240,
+          "left": 160,
+          "width": 80
+        },
+        {
+          "text": "名片",
+          "right": 320,
+          "left": 240,
+          "width": 80
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "personal-catalog",
+      "width": 320,
+      "screenshot": "personal-catalog-320-web-map.png",
+      "text": "工作台\n作品集\n1 项\n归档\n新增\n全部分类\n合成分类\n全部标签\n合成展示内容\n精选\n编辑\n首页\n作品集\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 80,
+          "left": 0,
+          "width": 80
+        },
+        {
+          "text": "作品集",
+          "right": 160,
+          "left": 80,
+          "width": 80
+        },
+        {
+          "text": "联系",
+          "right": 240,
+          "left": 160,
+          "width": 80
+        },
+        {
+          "text": "名片",
+          "right": 320,
+          "left": 240,
+          "width": 80
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "personal-contact",
+      "width": 320,
+      "screenshot": "personal-contact-320-web-map.png",
+      "text": "工作台\n联系\n编辑\n合成作品作者\nSAMPLE\n姓名\n合成联系人\n联系电话\n13800000000\n合成联系地址\n拨打电话\n复制号码\n联系前问卷\n访客问卷已关闭\n预览\n编辑问卷\n通知设置\n首页\n作品集\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 80,
+          "left": 0,
+          "width": 80
+        },
+        {
+          "text": "作品集",
+          "right": 160,
+          "left": 80,
+          "width": 80
+        },
+        {
+          "text": "联系",
+          "right": 240,
+          "left": 160,
+          "width": 80
+        },
+        {
+          "text": "名片",
+          "right": 320,
+          "left": 240,
+          "width": 80
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "personal-editor",
+      "width": 320,
+      "screenshot": "personal-editor-320-web-map.png",
+      "text": "编辑首页\n首页内容\n已展示 6 / 6\n个人信息\n编辑\n✓\n关于我\n编辑\n✓\n擅长领域\n编辑\n✓\n精选作品\n编辑\n✓\n项目经历\n编辑\n✓\n合作流程\n编辑\n预览\n保存修改\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false
+    },
+    {
+      "scene": "template",
+      "width": 320,
+      "screenshot": "template-320-web-map.png",
+      "text": "编辑名片模板\n模板名称\n首页\n作品集\n名称和联系入口固定展示\n已选 5 个模块\n✓\n关于我\n整组展示\n✓\n擅长领域\n已选 1 / 1 项\n✓\n精选作品\n全部\n✓\n合成作品\n项目经历\n未填写或未启用，请到「首页」维护\n合作流程\n未填写或未启用，请到「首页」维护\n预览\n保存模板\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false
+    },
+    {
+      "scene": "preview",
+      "width": 320,
+      "screenshot": "preview-320-web-map.png",
+      "text": "合成名片预览\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n1/1\n合成简介，仅用于隔离布局检查。\n擅长领域\n界面设计\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n首页\n作品集\n联系\n编辑\n转发名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 106.65625,
+          "left": 0,
+          "width": 106.65625
+        },
+        {
+          "text": "作品集",
+          "right": 213.328125,
+          "left": 106.65625,
+          "width": 106.671875
+        },
+        {
+          "text": "联系",
+          "right": 320,
+          "left": 213.328125,
+          "width": 106.671875
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "guest-intro",
+      "width": 320,
+      "screenshot": "guest-intro-320-web-map.png",
+      "text": "名片工具\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n1/1\n合成简介，仅用于隔离布局检查。\n擅长领域\n界面设计\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n首页\n作品集\n联系\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 106.65625,
+          "left": 0,
+          "width": 106.65625
+        },
+        {
+          "text": "作品集",
+          "right": 213.328125,
+          "left": 106.65625,
+          "width": 106.671875
+        },
+        {
+          "text": "联系",
+          "right": 320,
+          "left": 213.328125,
+          "width": 106.671875
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "guest-contact",
+      "width": 320,
+      "screenshot": "guest-contact-320-web-map.png",
+      "text": "联系方式\n联系\n合成作品作者\nSAMPLE\n合成联系人\n个人联系\n13800000000\n合成联系地址\n拨打电话\n复制号码\n首页\n作品集\n联系\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 106.65625,
+          "left": 0,
+          "width": 106.65625
+        },
+        {
+          "text": "作品集",
+          "right": 213.328125,
+          "left": 106.65625,
+          "width": 106.671875
+        },
+        {
+          "text": "联系",
+          "right": 320,
+          "left": 213.328125,
+          "width": 106.671875
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "long-labels",
+      "width": 320,
+      "screenshot": "long-labels-320-web-map.png",
+      "text": "工作台\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n编辑\n1/1\n合成简介，仅用于隔离布局检查。\n这是很长的模块标题用于检查自然换行\n界面设计\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n导航文案导航文案导航文案导航文案导航文案\n作品导航作品导航作品导航作品导航作品导航\n联系导航联系导航联系导航联系导航联系导航\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "导航文案导航文案导航文案导航文案导航文案",
+          "right": 80,
+          "left": 0,
+          "width": 80
+        },
+        {
+          "text": "作品导航作品导航作品导航作品导航作品导航",
+          "right": 160,
+          "left": 80,
+          "width": 80
+        },
+        {
+          "text": "联系导航联系导航联系导航联系导航联系导航",
+          "right": 240,
+          "left": 160,
+          "width": 80
+        },
+        {
+          "text": "名片",
+          "right": 320,
+          "left": 240,
+          "width": 80
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "long-catalog",
+      "width": 320,
+      "screenshot": "long-catalog-320-web-map.png",
+      "text": "工作台\n作品导航作品导航作品导航作品导航作品导航\n1 项\n归档\n新增\n全部分类\n合成分类\n全部标签\n合成展示内容\n自定义编号标签自定义编号标签 SAMPLE-001 · 精选\n编辑\n导航文案导航文案导航文案导航文案导航文案\n作品导航作品导航作品导航作品导航作品导航\n联系导航联系导航联系导航联系导航联系导航\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "导航文案导航文案导航文案导航文案导航文案",
+          "right": 80,
+          "left": 0,
+          "width": 80
+        },
+        {
+          "text": "作品导航作品导航作品导航作品导航作品导航",
+          "right": 160,
+          "left": 80,
+          "width": 80
+        },
+        {
+          "text": "联系导航联系导航联系导航联系导航联系导航",
+          "right": 240,
+          "left": 160,
+          "width": 80
+        },
+        {
+          "text": "名片",
+          "right": 320,
+          "left": 240,
+          "width": 80
+        }
+      ],
+      "skuVisible": true
+    },
+    {
+      "scene": "long-contact",
+      "width": 320,
+      "screenshot": "long-contact-320-web-map.png",
+      "text": "工作台\n联系导航联系导航联系导航联系导航联系导航\n编辑\n合成作品作者\nSAMPLE\n姓名\n合成联系人\n联系电话\n13800000000\n合成联系地址\n拨打电话\n复制号码\n联系前问卷\n访客问卷已关闭\n预览\n编辑问卷\n通知设置\n导航文案导航文案导航文案导航文案导航文案\n作品导航作品导航作品导航作品导航作品导航\n联系导航联系导航联系导航联系导航联系导航\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "导航文案导航文案导航文案导航文案导航文案",
+          "right": 80,
+          "left": 0,
+          "width": 80
+        },
+        {
+          "text": "作品导航作品导航作品导航作品导航作品导航",
+          "right": 160,
+          "left": 80,
+          "width": 80
+        },
+        {
+          "text": "联系导航联系导航联系导航联系导航联系导航",
+          "right": 240,
+          "left": 160,
+          "width": 80
+        },
+        {
+          "text": "名片",
+          "right": 320,
+          "left": 240,
+          "width": 80
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "long-template",
+      "width": 320,
+      "screenshot": "long-template-320-web-map.png",
+      "text": "编辑名片模板\n模板名称\n导航文案导航文案导航文案导航文案导航文案\n作品导航作品导航作品导航作品导航作品导航\n名称和联系入口固定展示\n已选 5 个模块\n✓\n关于我\n整组展示\n✓\n这是很长的模块标题用于检查自然换行\n已选 1 / 1 项\n✓\n精选作品\n全部\n✓\n合成作品\n项目经历\n未填写或未启用，请到「导航文案导航文案导航文案导航文案导航文案」维护\n合作流程\n未填写或未启用，请到「导航文案导航文案导航文案导航文案导航文案」维护\n预览\n保存模板\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false
+    },
+    {
+      "scene": "merchant-intro",
+      "width": 390,
+      "screenshot": "merchant-intro-390-web-map.png",
+      "text": "工作台\n合成商贸资料\nSAMPLE\n设计与样式展示\n编辑\n1/1\n合成简介，仅用于隔离布局检查。\n主营业务\n样式设计\n样式设计\n合成内容说明\n主打款式\n合成作品\n合成作品说明\n介绍\n展示\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "介绍",
+          "right": 97.5,
+          "left": 0,
+          "width": 97.5
+        },
+        {
+          "text": "展示",
+          "right": 195,
+          "left": 97.5,
+          "width": 97.5
+        },
+        {
+          "text": "联系",
+          "right": 292.5,
+          "left": 195,
+          "width": 97.5
+        },
+        {
+          "text": "名片",
+          "right": 390,
+          "left": 292.5,
+          "width": 97.5
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "merchant-catalog",
+      "width": 390,
+      "screenshot": "merchant-catalog-390-web-map.png",
+      "text": "工作台\n展示\n1 项\n归档\n新增\n全部分类\n合成分类\n全部标签\n合成展示内容\n款号 SAMPLE-001 · 精选\n编辑\n介绍\n展示\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "介绍",
+          "right": 97.5,
+          "left": 0,
+          "width": 97.5
+        },
+        {
+          "text": "展示",
+          "right": 195,
+          "left": 97.5,
+          "width": 97.5
+        },
+        {
+          "text": "联系",
+          "right": 292.5,
+          "left": 195,
+          "width": 97.5
+        },
+        {
+          "text": "名片",
+          "right": 390,
+          "left": 292.5,
+          "width": 97.5
+        }
+      ],
+      "skuVisible": true
+    },
+    {
+      "scene": "merchant-contact",
+      "width": 390,
+      "screenshot": "merchant-contact-390-web-map.png",
+      "text": "工作台\n联系\n编辑\n合成商贸资料\nSAMPLE\n联系人\n合成联系人\n联系电话\n13800000000\n合成联系地址\n拨打电话\n复制号码\n联系前问卷\n预览\n编辑问卷\n通知设置\n介绍\n展示\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "介绍",
+          "right": 97.5,
+          "left": 0,
+          "width": 97.5
+        },
+        {
+          "text": "展示",
+          "right": 195,
+          "left": 97.5,
+          "width": 97.5
+        },
+        {
+          "text": "联系",
+          "right": 292.5,
+          "left": 195,
+          "width": 97.5
+        },
+        {
+          "text": "名片",
+          "right": 390,
+          "left": 292.5,
+          "width": 97.5
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "personal-intro",
+      "width": 390,
+      "screenshot": "personal-intro-390-web-map.png",
+      "text": "工作台\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n编辑\n1/1\n合成简介，仅用于隔离布局检查。\n擅长领域\n界面设计\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n首页\n作品集\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 97.5,
+          "left": 0,
+          "width": 97.5
+        },
+        {
+          "text": "作品集",
+          "right": 195,
+          "left": 97.5,
+          "width": 97.5
+        },
+        {
+          "text": "联系",
+          "right": 292.5,
+          "left": 195,
+          "width": 97.5
+        },
+        {
+          "text": "名片",
+          "right": 390,
+          "left": 292.5,
+          "width": 97.5
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "personal-catalog",
+      "width": 390,
+      "screenshot": "personal-catalog-390-web-map.png",
+      "text": "工作台\n作品集\n1 项\n归档\n新增\n全部分类\n合成分类\n全部标签\n合成展示内容\n精选\n编辑\n首页\n作品集\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 97.5,
+          "left": 0,
+          "width": 97.5
+        },
+        {
+          "text": "作品集",
+          "right": 195,
+          "left": 97.5,
+          "width": 97.5
+        },
+        {
+          "text": "联系",
+          "right": 292.5,
+          "left": 195,
+          "width": 97.5
+        },
+        {
+          "text": "名片",
+          "right": 390,
+          "left": 292.5,
+          "width": 97.5
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "personal-contact",
+      "width": 390,
+      "screenshot": "personal-contact-390-web-map.png",
+      "text": "工作台\n联系\n编辑\n合成作品作者\nSAMPLE\n姓名\n合成联系人\n联系电话\n13800000000\n合成联系地址\n拨打电话\n复制号码\n联系前问卷\n访客问卷已关闭\n预览\n编辑问卷\n通知设置\n首页\n作品集\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 97.5,
+          "left": 0,
+          "width": 97.5
+        },
+        {
+          "text": "作品集",
+          "right": 195,
+          "left": 97.5,
+          "width": 97.5
+        },
+        {
+          "text": "联系",
+          "right": 292.5,
+          "left": 195,
+          "width": 97.5
+        },
+        {
+          "text": "名片",
+          "right": 390,
+          "left": 292.5,
+          "width": 97.5
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "personal-editor",
+      "width": 390,
+      "screenshot": "personal-editor-390-web-map.png",
+      "text": "编辑首页\n首页内容\n已展示 6 / 6\n个人信息\n编辑\n✓\n关于我\n编辑\n✓\n擅长领域\n编辑\n✓\n精选作品\n编辑\n✓\n项目经历\n编辑\n✓\n合作流程\n编辑\n预览\n保存修改\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false
+    },
+    {
+      "scene": "template",
+      "width": 390,
+      "screenshot": "template-390-web-map.png",
+      "text": "编辑名片模板\n模板名称\n首页\n作品集\n名称和联系入口固定展示\n已选 5 个模块\n✓\n关于我\n整组展示\n✓\n擅长领域\n已选 1 / 1 项\n✓\n精选作品\n全部\n✓\n合成作品\n项目经历\n未填写或未启用，请到「首页」维护\n合作流程\n未填写或未启用，请到「首页」维护\n预览\n保存模板\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false
+    },
+    {
+      "scene": "preview",
+      "width": 390,
+      "screenshot": "preview-390-web-map.png",
+      "text": "合成名片预览\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n1/1\n合成简介，仅用于隔离布局检查。\n擅长领域\n界面设计\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n首页\n作品集\n联系\n编辑\n转发名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 130,
+          "left": 0,
+          "width": 130
+        },
+        {
+          "text": "作品集",
+          "right": 260,
+          "left": 130,
+          "width": 130
+        },
+        {
+          "text": "联系",
+          "right": 390,
+          "left": 260,
+          "width": 130
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "guest-intro",
+      "width": 390,
+      "screenshot": "guest-intro-390-web-map.png",
+      "text": "名片工具\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n1/1\n合成简介，仅用于隔离布局检查。\n擅长领域\n界面设计\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n首页\n作品集\n联系\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 130,
+          "left": 0,
+          "width": 130
+        },
+        {
+          "text": "作品集",
+          "right": 260,
+          "left": 130,
+          "width": 130
+        },
+        {
+          "text": "联系",
+          "right": 390,
+          "left": 260,
+          "width": 130
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "guest-contact",
+      "width": 390,
+      "screenshot": "guest-contact-390-web-map.png",
+      "text": "联系方式\n联系\n合成作品作者\nSAMPLE\n合成联系人\n个人联系\n13800000000\n合成联系地址\n拨打电话\n复制号码\n首页\n作品集\n联系\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 130,
+          "left": 0,
+          "width": 130
+        },
+        {
+          "text": "作品集",
+          "right": 260,
+          "left": 130,
+          "width": 130
+        },
+        {
+          "text": "联系",
+          "right": 390,
+          "left": 260,
+          "width": 130
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "long-labels",
+      "width": 390,
+      "screenshot": "long-labels-390-web-map.png",
+      "text": "工作台\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n编辑\n1/1\n合成简介，仅用于隔离布局检查。\n这是很长的模块标题用于检查自然换行\n界面设计\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n导航文案导航文案导航文案导航文案导航文案\n作品导航作品导航作品导航作品导航作品导航\n联系导航联系导航联系导航联系导航联系导航\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "导航文案导航文案导航文案导航文案导航文案",
+          "right": 97.5,
+          "left": 0,
+          "width": 97.5
+        },
+        {
+          "text": "作品导航作品导航作品导航作品导航作品导航",
+          "right": 195,
+          "left": 97.5,
+          "width": 97.5
+        },
+        {
+          "text": "联系导航联系导航联系导航联系导航联系导航",
+          "right": 292.5,
+          "left": 195,
+          "width": 97.5
+        },
+        {
+          "text": "名片",
+          "right": 390,
+          "left": 292.5,
+          "width": 97.5
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "long-catalog",
+      "width": 390,
+      "screenshot": "long-catalog-390-web-map.png",
+      "text": "工作台\n作品导航作品导航作品导航作品导航作品导航\n1 项\n归档\n新增\n全部分类\n合成分类\n全部标签\n合成展示内容\n自定义编号标签自定义编号标签 SAMPLE-001 · 精选\n编辑\n导航文案导航文案导航文案导航文案导航文案\n作品导航作品导航作品导航作品导航作品导航\n联系导航联系导航联系导航联系导航联系导航\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "导航文案导航文案导航文案导航文案导航文案",
+          "right": 97.5,
+          "left": 0,
+          "width": 97.5
+        },
+        {
+          "text": "作品导航作品导航作品导航作品导航作品导航",
+          "right": 195,
+          "left": 97.5,
+          "width": 97.5
+        },
+        {
+          "text": "联系导航联系导航联系导航联系导航联系导航",
+          "right": 292.5,
+          "left": 195,
+          "width": 97.5
+        },
+        {
+          "text": "名片",
+          "right": 390,
+          "left": 292.5,
+          "width": 97.5
+        }
+      ],
+      "skuVisible": true
+    },
+    {
+      "scene": "long-contact",
+      "width": 390,
+      "screenshot": "long-contact-390-web-map.png",
+      "text": "工作台\n联系导航联系导航联系导航联系导航联系导航\n编辑\n合成作品作者\nSAMPLE\n姓名\n合成联系人\n联系电话\n13800000000\n合成联系地址\n拨打电话\n复制号码\n联系前问卷\n访客问卷已关闭\n预览\n编辑问卷\n通知设置\n导航文案导航文案导航文案导航文案导航文案\n作品导航作品导航作品导航作品导航作品导航\n联系导航联系导航联系导航联系导航联系导航\n名片\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "导航文案导航文案导航文案导航文案导航文案",
+          "right": 97.5,
+          "left": 0,
+          "width": 97.5
+        },
+        {
+          "text": "作品导航作品导航作品导航作品导航作品导航",
+          "right": 195,
+          "left": 97.5,
+          "width": 97.5
+        },
+        {
+          "text": "联系导航联系导航联系导航联系导航联系导航",
+          "right": 292.5,
+          "left": 195,
+          "width": 97.5
+        },
+        {
+          "text": "名片",
+          "right": 390,
+          "left": 292.5,
+          "width": 97.5
+        }
+      ],
+      "skuVisible": false
+    },
+    {
+      "scene": "long-template",
+      "width": 390,
+      "screenshot": "long-template-390-web-map.png",
+      "text": "编辑名片模板\n模板名称\n导航文案导航文案导航文案导航文案导航文案\n作品导航作品导航作品导航作品导航作品导航\n名称和联系入口固定展示\n已选 5 个模块\n✓\n关于我\n整组展示\n✓\n这是很长的模块标题用于检查自然换行\n已选 1 / 1 项\n✓\n精选作品\n全部\n✓\n合成作品\n项目经历\n未填写或未启用，请到「导航文案导航文案导航文案导航文案导航文案」维护\n合作流程\n未填写或未启用，请到「导航文案导航文案导航文案导航文案导航文案」维护\n预览\n保存模板\n网页映射 · 非微信原生",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false
+    }
+  ],
+  "runtimeExceptions": [],
+  "browserClosed": true,
+  "serverClosed": true
+}

@@ -1,0 +1,2254 @@
+{
+  "method": "Current official WCC nodes and current WXSS, synthetic state, new temporary headless Chromium profile; NOT native WeChat",
+  "scenes": [
+    {
+      "scene": "merchant-intro",
+      "width": 320,
+      "screenshot": "merchant-intro-320-web-map.png",
+      "text": "工作台\n合成商贸资料\nSAMPLE\n设计与样式展示\n编辑\n1/1\n合成简介，仅用于隔离布局检查。\n主营业务\n样式设计\n图像与排版\n样式设计\n合成内容说明\n主打款式\n合成作品\n合成作品说明\n介绍\n展示\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "介绍",
+          "right": 80,
+          "left": 0,
+          "width": 80
+        },
+        {
+          "text": "展示",
+          "right": 160,
+          "left": 80,
+          "width": 80
+        },
+        {
+          "text": "联系",
+          "right": 240,
+          "left": 160,
+          "width": 80
+        },
+        {
+          "text": "名片",
+          "right": 320,
+          "left": 240,
+          "width": 80
+        }
+      ],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "intro-frame ",
+          "width": 293.5625,
+          "height": 195.6875,
+          "ratio": 1.5001596933886938
+        },
+        {
+          "selector": "company-gallery",
+          "width": 293.53125,
+          "height": 195.6875,
+          "ratio": 1.5
+        },
+        {
+          "selector": "company-gallery",
+          "width": 293.53125,
+          "height": 195.6875,
+          "ratio": 1.5
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "personal-intro",
+      "width": 320,
+      "screenshot": "personal-intro-320-web-map.png",
+      "text": "工作台\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n编辑\n1/1\n合成简介，仅用于隔离布局检查。\n擅长领域\n界面设计\n图像与排版\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n首页\n作品集\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 80,
+          "left": 0,
+          "width": 80
+        },
+        {
+          "text": "作品集",
+          "right": 160,
+          "left": 80,
+          "width": 80
+        },
+        {
+          "text": "联系",
+          "right": 240,
+          "left": 160,
+          "width": 80
+        },
+        {
+          "text": "名片",
+          "right": 320,
+          "left": 240,
+          "width": 80
+        }
+      ],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "intro-frame ",
+          "width": 293.5625,
+          "height": 195.6875,
+          "ratio": 1.5001596933886938
+        },
+        {
+          "selector": "company-gallery",
+          "width": 293.53125,
+          "height": 195.6875,
+          "ratio": 1.5
+        },
+        {
+          "selector": "company-gallery",
+          "width": 293.53125,
+          "height": 195.6875,
+          "ratio": 1.5
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "peek-intro",
+      "width": 320,
+      "screenshot": "peek-intro-320-web-map.png",
+      "text": "工作台\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n编辑\n1/2\n合成简介，仅用于隔离布局检查。\n擅长领域\n界面设计\n图像与排版\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n首页\n作品集\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 80,
+          "left": 0,
+          "width": 80
+        },
+        {
+          "text": "作品集",
+          "right": 160,
+          "left": 80,
+          "width": 80
+        },
+        {
+          "text": "联系",
+          "right": 240,
+          "left": 160,
+          "width": 80
+        },
+        {
+          "text": "名片",
+          "right": 320,
+          "left": 240,
+          "width": 80
+        }
+      ],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "intro-frame with-peek",
+          "width": 270.515625,
+          "height": 180.328125,
+          "ratio": 1.5001299714062906
+        },
+        {
+          "selector": "company-gallery",
+          "width": 293.53125,
+          "height": 195.6875,
+          "ratio": 1.5
+        },
+        {
+          "selector": "company-gallery",
+          "width": 293.53125,
+          "height": 195.6875,
+          "ratio": 1.5
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "long-intro",
+      "width": 320,
+      "screenshot": "long-intro-320-web-map.png",
+      "text": "工作台\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n编辑\n1/1\n合成简介，仅用于隔离布局检查。\n这是很长的模块标题用于检查自然换行\n界面设计\n图像与排版\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n导航文案导航文案导航文案导航文案导航文案\n作品导航作品导航作品导航作品导航作品导航\n联系导航联系导航联系导航联系导航联系导航\n名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "导航文案导航文案导航文案导航文案导航文案",
+          "right": 80,
+          "left": 0,
+          "width": 80
+        },
+        {
+          "text": "作品导航作品导航作品导航作品导航作品导航",
+          "right": 160,
+          "left": 80,
+          "width": 80
+        },
+        {
+          "text": "联系导航联系导航联系导航联系导航联系导航",
+          "right": 240,
+          "left": 160,
+          "width": 80
+        },
+        {
+          "text": "名片",
+          "right": 320,
+          "left": 240,
+          "width": 80
+        }
+      ],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "intro-frame ",
+          "width": 293.5625,
+          "height": 195.6875,
+          "ratio": 1.5001596933886938
+        },
+        {
+          "selector": "company-gallery",
+          "width": 293.53125,
+          "height": 195.6875,
+          "ratio": 1.5
+        },
+        {
+          "selector": "company-gallery",
+          "width": 293.53125,
+          "height": 195.6875,
+          "ratio": 1.5
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "services-editor",
+      "width": 320,
+      "screenshot": "services-editor-320-web-map.png",
+      "text": "编辑擅长领域\n添加内容\n界面设计\n图像与排版\n内容名称\n展示图片\n×\n添加图片\n内容说明（选填）\n移除内容\n完成\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "editor-media-tile",
+          "width": 137.6875,
+          "height": 91.78125,
+          "ratio": 1.5001702417432754
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "series-editor",
+      "width": 320,
+      "screenshot": "series-editor-320-web-map.png",
+      "text": "编辑精选作品\n添加作品\n合成作品\n作品名称\n封面与作品图片\n封面\n×\n添加图片\n作品说明（选填）\n移除作品\n完成\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "editor-media-tile",
+          "width": 137.6875,
+          "height": 91.78125,
+          "ratio": 1.5001702417432754
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "intro-editor",
+      "width": 320,
+      "screenshot": "intro-editor-320-web-map.png",
+      "text": "编辑关于我\n图片与视频\n×\n添加\n关于我（选填）\n15 / 300\n完成\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "editor-media-tile",
+          "width": 137.6875,
+          "height": 91.78125,
+          "ratio": 1.5001702417432754
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "product-category",
+      "width": 320,
+      "screenshot": "product-category-320-web-map.png",
+      "text": "新增内容\n内容图片\n2 / 9 张\n封面\n×\n×\n＋\n添加照片\n首图为内容封面，可从相册添加多张图片。\n内容名称 *\n主分类\n设计作品\n内容标签（可多选）\n标签\n精选\n设计\n更多标签\n内容说明（选填）\n预览内容\n保存内容\n选择主分类\n+ 新增分类\n未分类\n设计作品\n取消\n确定\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": {
+        "left": 14.5,
+        "right": 305.484375,
+        "list": {
+          "x": 14.5,
+          "y": 712.0625,
+          "width": 290.984375,
+          "height": 75.078125,
+          "top": 712.0625,
+          "right": 305.484375,
+          "bottom": 787.140625,
+          "left": 14.5
+        }
+      },
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "product-category-add",
+      "width": 320,
+      "screenshot": "product-category-add-320-web-map.png",
+      "text": "新增内容\n内容图片\n2 / 9 张\n封面\n×\n×\n＋\n添加照片\n首图为内容封面，可从相册添加多张图片。\n内容名称 *\n主分类\n设计作品\n内容标签（可多选）\n标签\n精选\n设计\n更多标签\n内容说明（选填）\n预览内容\n保存内容\n选择主分类\n未分类\n设计作品\n取消\n创建并选中\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": {
+        "left": 14.5,
+        "list": {
+          "x": 14.5,
+          "y": 661.734375,
+          "width": 290.984375,
+          "height": 75.078125,
+          "top": 661.734375,
+          "right": 305.484375,
+          "bottom": 736.8125,
+          "left": 14.5
+        }
+      },
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "merchant-catalog",
+      "width": 320,
+      "screenshot": "merchant-catalog-320-web-map.png",
+      "text": "工作台\n展示\n2 项\n归档\n新增\n全部分类\n合成分类\n全部标签\n编辑\n合成展示内容\n款号 SAMPLE-001\n精选\n设计\n编辑\n另一个合成作品\n合成分类\n简约\n介绍\n展示\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "介绍",
+          "right": 80,
+          "left": 0,
+          "width": 80
+        },
+        {
+          "text": "展示",
+          "right": 160,
+          "left": 80,
+          "width": 80
+        },
+        {
+          "text": "联系",
+          "right": 240,
+          "left": 160,
+          "width": 80
+        },
+        {
+          "text": "名片",
+          "right": 320,
+          "left": 240,
+          "width": 80
+        }
+      ],
+      "skuVisible": true,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [
+        2,
+        1
+      ],
+      "cardTitleWeights": [
+        "500",
+        "500"
+      ],
+      "editBadges": 2,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "personal-catalog",
+      "width": 320,
+      "screenshot": "personal-catalog-320-web-map.png",
+      "text": "工作台\n作品集\n2 项\n归档\n新增\n全部分类\n合成分类\n全部标签\n编辑\n合成展示内容\n合成分类\n精选\n设计\n编辑\n另一个合成作品\n合成分类\n简约\n首页\n作品集\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 80,
+          "left": 0,
+          "width": 80
+        },
+        {
+          "text": "作品集",
+          "right": 160,
+          "left": 80,
+          "width": 80
+        },
+        {
+          "text": "联系",
+          "right": 240,
+          "left": 160,
+          "width": 80
+        },
+        {
+          "text": "名片",
+          "right": 320,
+          "left": 240,
+          "width": 80
+        }
+      ],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [
+        2,
+        1
+      ],
+      "cardTitleWeights": [
+        "500",
+        "500"
+      ],
+      "editBadges": 2,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "long-catalog",
+      "width": 320,
+      "screenshot": "long-catalog-320-web-map.png",
+      "text": "工作台\n作品导航作品导航作品导航作品导航作品导航\n2 项\n归档\n新增\n全部分类\n合成分类\n全部标签\n编辑\n用于检查换行和省略的很长很长的作品名称用于检查换行和省略的很长很长的作品名称用于检查换行和省略的很长很长的作品名称\n自定义编号标签自定义编号标签 SAMPLE-001\n精选\n设计\n编辑\n另一个合成作品\n合成分类\n简约\n导航文案导航文案导航文案导航文案导航文案\n作品导航作品导航作品导航作品导航作品导航\n联系导航联系导航联系导航联系导航联系导航\n名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "导航文案导航文案导航文案导航文案导航文案",
+          "right": 80,
+          "left": 0,
+          "width": 80
+        },
+        {
+          "text": "作品导航作品导航作品导航作品导航作品导航",
+          "right": 160,
+          "left": 80,
+          "width": 80
+        },
+        {
+          "text": "联系导航联系导航联系导航联系导航联系导航",
+          "right": 240,
+          "left": 160,
+          "width": 80
+        },
+        {
+          "text": "名片",
+          "right": 320,
+          "left": 240,
+          "width": 80
+        }
+      ],
+      "skuVisible": true,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [
+        2,
+        1
+      ],
+      "cardTitleWeights": [
+        "500",
+        "500"
+      ],
+      "editBadges": 2,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "guest-catalog",
+      "width": 320,
+      "screenshot": "guest-catalog-320-web-map.png",
+      "text": "名片工具\n作品集\n全部 1\n合成分类 1\n合成展示内容\n合成分类\n精选\n设计\n另一个合成作品\n合成分类\n简约\n首页\n作品集\n联系\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 106.65625,
+          "left": 0,
+          "width": 106.65625
+        },
+        {
+          "text": "作品集",
+          "right": 213.328125,
+          "left": 106.65625,
+          "width": 106.671875
+        },
+        {
+          "text": "联系",
+          "right": 320,
+          "left": 213.328125,
+          "width": 106.671875
+        }
+      ],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [
+        2,
+        1
+      ],
+      "cardTitleWeights": [
+        "500",
+        "500"
+      ],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "merchant-guest-catalog",
+      "width": 320,
+      "screenshot": "merchant-guest-catalog-320-web-map.png",
+      "text": "名片工具\n展示\n全部 1\n合成分类 1\n合成展示内容\n款号 SAMPLE-001\n精选\n设计\n另一个合成作品\n合成分类\n简约\n介绍\n展示\n联系\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "介绍",
+          "right": 106.65625,
+          "left": 0,
+          "width": 106.65625
+        },
+        {
+          "text": "展示",
+          "right": 213.328125,
+          "left": 106.65625,
+          "width": 106.671875
+        },
+        {
+          "text": "联系",
+          "right": 320,
+          "left": 213.328125,
+          "width": 106.671875
+        }
+      ],
+      "skuVisible": true,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [
+        2,
+        1
+      ],
+      "cardTitleWeights": [
+        "500",
+        "500"
+      ],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "product-detail",
+      "width": 320,
+      "screenshot": "product-detail-320-web-map.png",
+      "text": "合成展示内容\n已保存版本，下滑查看图片细节\n1 / 2\n合成展示内容\n设计作品\n精选\n设计\n更多标签\n内容说明\n以克制的排版呈现作品与细节。\n这里是合成的内容说明，仅用于隔离布局检查。\n返回修改\n选入名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailTitle": "合成展示内容",
+      "detailPills": [
+        "设计作品",
+        "精选",
+        "设计",
+        "更多标签"
+      ],
+      "descriptionPresent": true,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "merchant-product-detail",
+      "width": 320,
+      "screenshot": "merchant-product-detail-320-web-map.png",
+      "text": "合成展示内容\n已保存版本，下滑查看图片细节\n1 / 2\n合成展示内容\n款号 SAMPLE-001\n设计作品\n精选\n设计\n更多标签\n内容说明\n以克制的排版呈现作品与细节。\n这里是合成的内容说明，仅用于隔离布局检查。\n返回修改\n选入名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": true,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailTitle": "合成展示内容",
+      "detailPills": [
+        "款号 SAMPLE-001",
+        "设计作品",
+        "精选",
+        "设计",
+        "更多标签"
+      ],
+      "descriptionPresent": true,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "long-product-detail",
+      "width": 320,
+      "screenshot": "long-product-detail-320-web-map.png",
+      "text": "用于检查换行和省略的很长很长的作品名称用于检查换行和省略的很长很长的作品名称用于检查换行和省略的很长很长的作品名称\n已保存版本，下滑查看图片细节\n1 / 2\n用于检查换行和省略的很长很长的作品名称用于检查换行和省略的很长很长的作品名称用于检查换行和省略的很长很长的作品名称\n自定义编号标签自定义编号标签 SAMPLE-001\n设计作品\n精选\n设计\n更多标签\n内容说明\n以克制的排版呈现作品与细节。\n这里是合成的内容说明，仅用于隔离布局检查。\n返回修改\n选入名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": true,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailTitle": "用于检查换行和省略的很长很长的作品名称用于检查换行和省略的很长很长的作品名称用于检查换行和省略的很长很长的作品名称",
+      "detailPills": [
+        "自定义编号标签自定义编号标签 SAMPLE-001",
+        "设计作品",
+        "精选",
+        "设计",
+        "更多标签"
+      ],
+      "descriptionPresent": true,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "guest-product-detail",
+      "width": 320,
+      "screenshot": "guest-product-detail-320-web-map.png",
+      "text": "合成展示内容\n1/2\n合成展示内容\n合成分类\n精选\n设计\n更多标签\n内容说明\n以克制的排版呈现作品与细节。\n这里是合成的内容说明，仅用于隔离布局检查。\n以发布者提供的资料为准\n保存图片\n感兴趣\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailTitle": "合成展示内容",
+      "detailPills": [
+        "合成分类",
+        "精选",
+        "设计",
+        "更多标签"
+      ],
+      "descriptionPresent": true,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "merchant-guest-product-detail",
+      "width": 320,
+      "screenshot": "merchant-guest-product-detail-320-web-map.png",
+      "text": "合成展示内容\n1/2\n合成展示内容\n款号 SAMPLE-001\n合成分类\n精选\n设计\n更多标签\n内容说明\n以克制的排版呈现作品与细节。\n这里是合成的内容说明，仅用于隔离布局检查。\n以发布者提供的资料为准\n保存图片\n感兴趣\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": true,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailTitle": "合成展示内容",
+      "detailPills": [
+        "款号 SAMPLE-001",
+        "合成分类",
+        "精选",
+        "设计",
+        "更多标签"
+      ],
+      "descriptionPresent": true,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "collapsed-template",
+      "width": 320,
+      "screenshot": "collapsed-template-320-web-map.png",
+      "text": "编辑名片模板\n模板名称\n首页\n作品集\n名称和联系入口固定展示\n已选 5 个模块\n✓\n关于我\n整组展示\n✓\n擅长领域\n已选 2 / 2 项\n✓\n精选作品\n已选 1 / 1 项\n预览\n保存模板\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": {
+        "columns": 2,
+        "lastButtonRight": 306.78125
+      },
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "template",
+      "width": 320,
+      "screenshot": "template-320-web-map.png",
+      "text": "编辑名片模板\n模板名称\n首页\n作品集\n名称和联系入口固定展示\n已选 5 个模块\n✓\n关于我\n整组展示\n✓\n擅长领域\n已选 2 / 2 项\n取消全选\n展示数量\n✓\n界面设计\n✓\n图像与排版\n✓\n精选作品\n已选 1 / 1 项\n取消全选\n展示数量\n✓\n合成作品\n预览\n保存模板\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": {
+        "columns": 2,
+        "lastButtonRight": 306.78125
+      },
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": {
+        "images": 0,
+        "underlines": [
+          "none",
+          "none",
+          "none",
+          "none"
+        ],
+        "dropdowns": 0
+      }
+    },
+    {
+      "scene": "limited-template",
+      "width": 320,
+      "screenshot": "limited-template-320-web-map.png",
+      "text": "编辑名片模板\n模板名称\n首页\n作品集\n名称和联系入口固定展示\n已选 5 个模块\n✓\n关于我\n整组展示\n✓\n擅长领域\n已选 2 / 2 项\n最多展示 1 项\n取消全选\n展示数量\n✓\n界面设计\n✓\n图像与排版\n✓\n精选作品\n已选 1 / 1 项\n取消全选\n展示数量\n✓\n合成作品\n预览\n保存模板\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": {
+        "columns": 2,
+        "lastButtonRight": 306.78125
+      },
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": {
+        "images": 0,
+        "underlines": [
+          "none",
+          "none",
+          "none",
+          "none"
+        ],
+        "dropdowns": 0
+      }
+    },
+    {
+      "scene": "picker-all",
+      "width": 320,
+      "screenshot": "picker-all-320-web-map.png",
+      "text": "选择未分类\n未分类\n共 2 项\n全部\n全部 2\n已选 2\n取消全选\n✓\n合成展示内容\n✓\n另一个合成作品\n已选 2 项\n实际展示 2 项\n完成\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": {
+        "centers": [
+          196.359375,
+          196.359375,
+          196.359375
+        ],
+        "limitBorder": "0px",
+        "limitBackground": "rgb(244, 243, 239)",
+        "photoCount": 2
+      },
+      "introChoices": null
+    },
+    {
+      "scene": "picker-limited",
+      "width": 320,
+      "screenshot": "picker-limited-320-web-map.png",
+      "text": "选择未分类\n未分类\n共 2 项\n最多 1 项\n全部 2\n已选 2\n取消全选\n✓\n合成展示内容\n✓\n另一个合成作品\n已选 2 项\n实际展示 1 项\n完成\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": {
+        "centers": [
+          196.359375,
+          196.359375,
+          196.359375
+        ],
+        "limitBorder": "0px",
+        "limitBackground": "rgb(244, 243, 239)",
+        "photoCount": 2
+      },
+      "introChoices": null
+    },
+    {
+      "scene": "picker-dialog",
+      "width": 320,
+      "screenshot": "picker-dialog-320-web-map.png",
+      "text": "选择未分类\n未分类\n共 2 项\n全部\n全部 2\n已选 2\n取消全选\n✓\n合成展示内容\n✓\n另一个合成作品\n已选 2 项\n实际展示 2 项\n完成\n展示数量\n×\n已勾选的内容按列表顺序展示。\n全部展示\n最多展示\n项\n确定\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": {
+        "centers": [
+          196.359375,
+          196.359375,
+          196.359375
+        ],
+        "limitBorder": "0px",
+        "limitBackground": "rgb(244, 243, 239)",
+        "photoCount": 2
+      },
+      "introChoices": null
+    },
+    {
+      "scene": "crop-portrait",
+      "width": 320,
+      "screenshot": "crop-portrait-320-web-map.png",
+      "text": "调整展示区域\n拖动图片调整位置，双指缩放\n取消\n完成裁剪\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "crop-viewport",
+          "width": 272,
+          "height": 181.328125,
+          "ratio": 1.5000430848772082
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "preview",
+      "width": 320,
+      "screenshot": "preview-320-web-map.png",
+      "text": "合成名片预览\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n1/1\n合成简介，仅用于隔离布局检查。\n擅长领域\n界面设计\n图像与排版\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n首页\n作品集\n联系\n编辑\n转发名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 106.65625,
+          "left": 0,
+          "width": 106.65625
+        },
+        {
+          "text": "作品集",
+          "right": 213.328125,
+          "left": 106.65625,
+          "width": 106.671875
+        },
+        {
+          "text": "联系",
+          "right": 320,
+          "left": 213.328125,
+          "width": 106.671875
+        }
+      ],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "intro-frame ",
+          "width": 293.5625,
+          "height": 195.6875,
+          "ratio": 1.5001596933886938
+        },
+        {
+          "selector": "company-gallery",
+          "width": 293.53125,
+          "height": 195.6875,
+          "ratio": 1.5
+        },
+        {
+          "selector": "company-gallery",
+          "width": 293.53125,
+          "height": 195.6875,
+          "ratio": 1.5
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "guest-intro",
+      "width": 320,
+      "screenshot": "guest-intro-320-web-map.png",
+      "text": "名片工具\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n1/1\n合成简介，仅用于隔离布局检查。\n擅长领域\n界面设计\n图像与排版\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n首页\n作品集\n联系\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 106.65625,
+          "left": 0,
+          "width": 106.65625
+        },
+        {
+          "text": "作品集",
+          "right": 213.328125,
+          "left": 106.65625,
+          "width": 106.671875
+        },
+        {
+          "text": "联系",
+          "right": 320,
+          "left": 213.328125,
+          "width": 106.671875
+        }
+      ],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "intro-frame ",
+          "width": 293.5625,
+          "height": 195.6875,
+          "ratio": 1.5001596933886938
+        },
+        {
+          "selector": "company-gallery",
+          "width": 293.53125,
+          "height": 195.6875,
+          "ratio": 1.5
+        },
+        {
+          "selector": "company-gallery",
+          "width": 293.53125,
+          "height": 195.6875,
+          "ratio": 1.5
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "merchant-intro",
+      "width": 390,
+      "screenshot": "merchant-intro-390-web-map.png",
+      "text": "工作台\n合成商贸资料\nSAMPLE\n设计与样式展示\n编辑\n1/1\n合成简介，仅用于隔离布局检查。\n主营业务\n样式设计\n图像与排版\n样式设计\n合成内容说明\n主打款式\n合成作品\n合成作品说明\n介绍\n展示\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "介绍",
+          "right": 97.5,
+          "left": 0,
+          "width": 97.5
+        },
+        {
+          "text": "展示",
+          "right": 195,
+          "left": 97.5,
+          "width": 97.5
+        },
+        {
+          "text": "联系",
+          "right": 292.5,
+          "left": 195,
+          "width": 97.5
+        },
+        {
+          "text": "名片",
+          "right": 390,
+          "left": 292.5,
+          "width": 97.5
+        }
+      ],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "intro-frame ",
+          "width": 357.78125,
+          "height": 238.5,
+          "ratio": 1.5001310272536688
+        },
+        {
+          "selector": "company-gallery",
+          "width": 357.75,
+          "height": 238.5,
+          "ratio": 1.5
+        },
+        {
+          "selector": "company-gallery",
+          "width": 357.75,
+          "height": 238.5,
+          "ratio": 1.5
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "personal-intro",
+      "width": 390,
+      "screenshot": "personal-intro-390-web-map.png",
+      "text": "工作台\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n编辑\n1/1\n合成简介，仅用于隔离布局检查。\n擅长领域\n界面设计\n图像与排版\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n首页\n作品集\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 97.5,
+          "left": 0,
+          "width": 97.5
+        },
+        {
+          "text": "作品集",
+          "right": 195,
+          "left": 97.5,
+          "width": 97.5
+        },
+        {
+          "text": "联系",
+          "right": 292.5,
+          "left": 195,
+          "width": 97.5
+        },
+        {
+          "text": "名片",
+          "right": 390,
+          "left": 292.5,
+          "width": 97.5
+        }
+      ],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "intro-frame ",
+          "width": 357.78125,
+          "height": 238.5,
+          "ratio": 1.5001310272536688
+        },
+        {
+          "selector": "company-gallery",
+          "width": 357.75,
+          "height": 238.5,
+          "ratio": 1.5
+        },
+        {
+          "selector": "company-gallery",
+          "width": 357.75,
+          "height": 238.5,
+          "ratio": 1.5
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "peek-intro",
+      "width": 390,
+      "screenshot": "peek-intro-390-web-map.png",
+      "text": "工作台\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n编辑\n1/2\n合成简介，仅用于隔离布局检查。\n擅长领域\n界面设计\n图像与排版\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n首页\n作品集\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 97.5,
+          "left": 0,
+          "width": 97.5
+        },
+        {
+          "text": "作品集",
+          "right": 195,
+          "left": 97.5,
+          "width": 97.5
+        },
+        {
+          "text": "联系",
+          "right": 292.5,
+          "left": 195,
+          "width": 97.5
+        },
+        {
+          "text": "名片",
+          "right": 390,
+          "left": 292.5,
+          "width": 97.5
+        }
+      ],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "intro-frame with-peek",
+          "width": 329.6875,
+          "height": 219.78125,
+          "ratio": 1.5000710934167496
+        },
+        {
+          "selector": "company-gallery",
+          "width": 357.75,
+          "height": 238.5,
+          "ratio": 1.5
+        },
+        {
+          "selector": "company-gallery",
+          "width": 357.75,
+          "height": 238.5,
+          "ratio": 1.5
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "long-intro",
+      "width": 390,
+      "screenshot": "long-intro-390-web-map.png",
+      "text": "工作台\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n编辑\n1/1\n合成简介，仅用于隔离布局检查。\n这是很长的模块标题用于检查自然换行\n界面设计\n图像与排版\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n导航文案导航文案导航文案导航文案导航文案\n作品导航作品导航作品导航作品导航作品导航\n联系导航联系导航联系导航联系导航联系导航\n名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "导航文案导航文案导航文案导航文案导航文案",
+          "right": 97.5,
+          "left": 0,
+          "width": 97.5
+        },
+        {
+          "text": "作品导航作品导航作品导航作品导航作品导航",
+          "right": 195,
+          "left": 97.5,
+          "width": 97.5
+        },
+        {
+          "text": "联系导航联系导航联系导航联系导航联系导航",
+          "right": 292.5,
+          "left": 195,
+          "width": 97.5
+        },
+        {
+          "text": "名片",
+          "right": 390,
+          "left": 292.5,
+          "width": 97.5
+        }
+      ],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "intro-frame ",
+          "width": 357.78125,
+          "height": 238.5,
+          "ratio": 1.5001310272536688
+        },
+        {
+          "selector": "company-gallery",
+          "width": 357.75,
+          "height": 238.5,
+          "ratio": 1.5
+        },
+        {
+          "selector": "company-gallery",
+          "width": 357.75,
+          "height": 238.5,
+          "ratio": 1.5
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "services-editor",
+      "width": 390,
+      "screenshot": "services-editor-390-web-map.png",
+      "text": "编辑擅长领域\n添加内容\n界面设计\n图像与排版\n内容名称\n展示图片\n×\n添加图片\n内容说明（选填）\n移除内容\n完成\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "editor-media-tile",
+          "width": 168.015625,
+          "height": 112,
+          "ratio": 1.5001395089285714
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "series-editor",
+      "width": 390,
+      "screenshot": "series-editor-390-web-map.png",
+      "text": "编辑精选作品\n添加作品\n合成作品\n作品名称\n封面与作品图片\n封面\n×\n添加图片\n作品说明（选填）\n移除作品\n完成\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "editor-media-tile",
+          "width": 168.015625,
+          "height": 112,
+          "ratio": 1.5001395089285714
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "intro-editor",
+      "width": 390,
+      "screenshot": "intro-editor-390-web-map.png",
+      "text": "编辑关于我\n图片与视频\n×\n添加\n关于我（选填）\n15 / 300\n完成\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "editor-media-tile",
+          "width": 168.015625,
+          "height": 112,
+          "ratio": 1.5001395089285714
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "product-category",
+      "width": 390,
+      "screenshot": "product-category-390-web-map.png",
+      "text": "新增内容\n内容图片\n2 / 9 张\n封面\n×\n×\n＋\n添加照片\n首图为内容封面，可从相册添加多张图片。\n内容名称 *\n主分类\n设计作品\n内容标签（可多选）\n标签\n精选\n设计\n更多标签\n内容说明（选填）\n预览内容\n保存内容\n选择主分类\n+ 新增分类\n未分类\n设计作品\n取消\n确定\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": {
+        "left": 17.671875,
+        "right": 372.296875,
+        "list": {
+          "x": 17.671875,
+          "y": 683.390625,
+          "width": 354.625,
+          "height": 91.515625,
+          "top": 683.390625,
+          "right": 372.296875,
+          "bottom": 774.90625,
+          "left": 17.671875
+        }
+      },
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "product-category-add",
+      "width": 390,
+      "screenshot": "product-category-add-390-web-map.png",
+      "text": "新增内容\n内容图片\n2 / 9 张\n封面\n×\n×\n＋\n添加照片\n首图为内容封面，可从相册添加多张图片。\n内容名称 *\n主分类\n设计作品\n内容标签（可多选）\n标签\n精选\n设计\n更多标签\n内容说明（选填）\n预览内容\n保存内容\n选择主分类\n未分类\n设计作品\n取消\n创建并选中\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": {
+        "left": 17.671875,
+        "list": {
+          "x": 17.671875,
+          "y": 622.046875,
+          "width": 354.625,
+          "height": 91.515625,
+          "top": 622.046875,
+          "right": 372.296875,
+          "bottom": 713.5625,
+          "left": 17.671875
+        }
+      },
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "merchant-catalog",
+      "width": 390,
+      "screenshot": "merchant-catalog-390-web-map.png",
+      "text": "工作台\n展示\n2 项\n归档\n新增\n全部分类\n合成分类\n全部标签\n编辑\n合成展示内容\n款号 SAMPLE-001\n精选\n设计\n编辑\n另一个合成作品\n合成分类\n简约\n介绍\n展示\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "介绍",
+          "right": 97.5,
+          "left": 0,
+          "width": 97.5
+        },
+        {
+          "text": "展示",
+          "right": 195,
+          "left": 97.5,
+          "width": 97.5
+        },
+        {
+          "text": "联系",
+          "right": 292.5,
+          "left": 195,
+          "width": 97.5
+        },
+        {
+          "text": "名片",
+          "right": 390,
+          "left": 292.5,
+          "width": 97.5
+        }
+      ],
+      "skuVisible": true,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [
+        2,
+        1
+      ],
+      "cardTitleWeights": [
+        "500",
+        "500"
+      ],
+      "editBadges": 2,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "personal-catalog",
+      "width": 390,
+      "screenshot": "personal-catalog-390-web-map.png",
+      "text": "工作台\n作品集\n2 项\n归档\n新增\n全部分类\n合成分类\n全部标签\n编辑\n合成展示内容\n合成分类\n精选\n设计\n编辑\n另一个合成作品\n合成分类\n简约\n首页\n作品集\n联系\n名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 97.5,
+          "left": 0,
+          "width": 97.5
+        },
+        {
+          "text": "作品集",
+          "right": 195,
+          "left": 97.5,
+          "width": 97.5
+        },
+        {
+          "text": "联系",
+          "right": 292.5,
+          "left": 195,
+          "width": 97.5
+        },
+        {
+          "text": "名片",
+          "right": 390,
+          "left": 292.5,
+          "width": 97.5
+        }
+      ],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [
+        2,
+        1
+      ],
+      "cardTitleWeights": [
+        "500",
+        "500"
+      ],
+      "editBadges": 2,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "long-catalog",
+      "width": 390,
+      "screenshot": "long-catalog-390-web-map.png",
+      "text": "工作台\n作品导航作品导航作品导航作品导航作品导航\n2 项\n归档\n新增\n全部分类\n合成分类\n全部标签\n编辑\n用于检查换行和省略的很长很长的作品名称用于检查换行和省略的很长很长的作品名称用于检查换行和省略的很长很长的作品名称\n自定义编号标签自定义编号标签 SAMPLE-001\n精选\n设计\n编辑\n另一个合成作品\n合成分类\n简约\n导航文案导航文案导航文案导航文案导航文案\n作品导航作品导航作品导航作品导航作品导航\n联系导航联系导航联系导航联系导航联系导航\n名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "导航文案导航文案导航文案导航文案导航文案",
+          "right": 97.5,
+          "left": 0,
+          "width": 97.5
+        },
+        {
+          "text": "作品导航作品导航作品导航作品导航作品导航",
+          "right": 195,
+          "left": 97.5,
+          "width": 97.5
+        },
+        {
+          "text": "联系导航联系导航联系导航联系导航联系导航",
+          "right": 292.5,
+          "left": 195,
+          "width": 97.5
+        },
+        {
+          "text": "名片",
+          "right": 390,
+          "left": 292.5,
+          "width": 97.5
+        }
+      ],
+      "skuVisible": true,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [
+        2,
+        1
+      ],
+      "cardTitleWeights": [
+        "500",
+        "500"
+      ],
+      "editBadges": 2,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "guest-catalog",
+      "width": 390,
+      "screenshot": "guest-catalog-390-web-map.png",
+      "text": "名片工具\n作品集\n全部 1\n合成分类 1\n合成展示内容\n合成分类\n精选\n设计\n另一个合成作品\n合成分类\n简约\n首页\n作品集\n联系\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 130,
+          "left": 0,
+          "width": 130
+        },
+        {
+          "text": "作品集",
+          "right": 260,
+          "left": 130,
+          "width": 130
+        },
+        {
+          "text": "联系",
+          "right": 390,
+          "left": 260,
+          "width": 130
+        }
+      ],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [
+        2,
+        1
+      ],
+      "cardTitleWeights": [
+        "500",
+        "500"
+      ],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "merchant-guest-catalog",
+      "width": 390,
+      "screenshot": "merchant-guest-catalog-390-web-map.png",
+      "text": "名片工具\n展示\n全部 1\n合成分类 1\n合成展示内容\n款号 SAMPLE-001\n精选\n设计\n另一个合成作品\n合成分类\n简约\n介绍\n展示\n联系\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "介绍",
+          "right": 130,
+          "left": 0,
+          "width": 130
+        },
+        {
+          "text": "展示",
+          "right": 260,
+          "left": 130,
+          "width": 130
+        },
+        {
+          "text": "联系",
+          "right": 390,
+          "left": 260,
+          "width": 130
+        }
+      ],
+      "skuVisible": true,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [
+        2,
+        1
+      ],
+      "cardTitleWeights": [
+        "500",
+        "500"
+      ],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "product-detail",
+      "width": 390,
+      "screenshot": "product-detail-390-web-map.png",
+      "text": "合成展示内容\n已保存版本，下滑查看图片细节\n1 / 2\n合成展示内容\n设计作品\n精选\n设计\n更多标签\n内容说明\n以克制的排版呈现作品与细节。\n这里是合成的内容说明，仅用于隔离布局检查。\n返回修改\n选入名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailTitle": "合成展示内容",
+      "detailPills": [
+        "设计作品",
+        "精选",
+        "设计",
+        "更多标签"
+      ],
+      "descriptionPresent": true,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "merchant-product-detail",
+      "width": 390,
+      "screenshot": "merchant-product-detail-390-web-map.png",
+      "text": "合成展示内容\n已保存版本，下滑查看图片细节\n1 / 2\n合成展示内容\n款号 SAMPLE-001\n设计作品\n精选\n设计\n更多标签\n内容说明\n以克制的排版呈现作品与细节。\n这里是合成的内容说明，仅用于隔离布局检查。\n返回修改\n选入名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": true,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailTitle": "合成展示内容",
+      "detailPills": [
+        "款号 SAMPLE-001",
+        "设计作品",
+        "精选",
+        "设计",
+        "更多标签"
+      ],
+      "descriptionPresent": true,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "long-product-detail",
+      "width": 390,
+      "screenshot": "long-product-detail-390-web-map.png",
+      "text": "用于检查换行和省略的很长很长的作品名称用于检查换行和省略的很长很长的作品名称用于检查换行和省略的很长很长的作品名称\n已保存版本，下滑查看图片细节\n1 / 2\n用于检查换行和省略的很长很长的作品名称用于检查换行和省略的很长很长的作品名称用于检查换行和省略的很长很长的作品名称\n自定义编号标签自定义编号标签 SAMPLE-001\n设计作品\n精选\n设计\n更多标签\n内容说明\n以克制的排版呈现作品与细节。\n这里是合成的内容说明，仅用于隔离布局检查。\n返回修改\n选入名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": true,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailTitle": "用于检查换行和省略的很长很长的作品名称用于检查换行和省略的很长很长的作品名称用于检查换行和省略的很长很长的作品名称",
+      "detailPills": [
+        "自定义编号标签自定义编号标签 SAMPLE-001",
+        "设计作品",
+        "精选",
+        "设计",
+        "更多标签"
+      ],
+      "descriptionPresent": true,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "guest-product-detail",
+      "width": 390,
+      "screenshot": "guest-product-detail-390-web-map.png",
+      "text": "合成展示内容\n1/2\n合成展示内容\n合成分类\n精选\n设计\n更多标签\n内容说明\n以克制的排版呈现作品与细节。\n这里是合成的内容说明，仅用于隔离布局检查。\n以发布者提供的资料为准\n保存图片\n感兴趣\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailTitle": "合成展示内容",
+      "detailPills": [
+        "合成分类",
+        "精选",
+        "设计",
+        "更多标签"
+      ],
+      "descriptionPresent": true,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "merchant-guest-product-detail",
+      "width": 390,
+      "screenshot": "merchant-guest-product-detail-390-web-map.png",
+      "text": "合成展示内容\n1/2\n合成展示内容\n款号 SAMPLE-001\n合成分类\n精选\n设计\n更多标签\n内容说明\n以克制的排版呈现作品与细节。\n这里是合成的内容说明，仅用于隔离布局检查。\n以发布者提供的资料为准\n保存图片\n感兴趣\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": true,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailTitle": "合成展示内容",
+      "detailPills": [
+        "款号 SAMPLE-001",
+        "合成分类",
+        "精选",
+        "设计",
+        "更多标签"
+      ],
+      "descriptionPresent": true,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "collapsed-template",
+      "width": 390,
+      "screenshot": "collapsed-template-390-web-map.png",
+      "text": "编辑名片模板\n模板名称\n首页\n作品集\n名称和联系入口固定展示\n已选 5 个模块\n✓\n关于我\n整组展示\n✓\n擅长领域\n已选 2 / 2 项\n✓\n精选作品\n已选 1 / 1 项\n预览\n保存模板\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": {
+        "columns": 2,
+        "lastButtonRight": 373.890625
+      },
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "template",
+      "width": 390,
+      "screenshot": "template-390-web-map.png",
+      "text": "编辑名片模板\n模板名称\n首页\n作品集\n名称和联系入口固定展示\n已选 5 个模块\n✓\n关于我\n整组展示\n✓\n擅长领域\n已选 2 / 2 项\n取消全选\n展示数量\n✓\n界面设计\n✓\n图像与排版\n✓\n精选作品\n已选 1 / 1 项\n取消全选\n展示数量\n✓\n合成作品\n预览\n保存模板\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": {
+        "columns": 2,
+        "lastButtonRight": 373.890625
+      },
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": {
+        "images": 0,
+        "underlines": [
+          "none",
+          "none",
+          "none",
+          "none"
+        ],
+        "dropdowns": 0
+      }
+    },
+    {
+      "scene": "limited-template",
+      "width": 390,
+      "screenshot": "limited-template-390-web-map.png",
+      "text": "编辑名片模板\n模板名称\n首页\n作品集\n名称和联系入口固定展示\n已选 5 个模块\n✓\n关于我\n整组展示\n✓\n擅长领域\n已选 2 / 2 项\n最多展示 1 项\n取消全选\n展示数量\n✓\n界面设计\n✓\n图像与排版\n✓\n精选作品\n已选 1 / 1 项\n取消全选\n展示数量\n✓\n合成作品\n预览\n保存模板\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": {
+        "columns": 2,
+        "lastButtonRight": 373.890625
+      },
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": {
+        "images": 0,
+        "underlines": [
+          "none",
+          "none",
+          "none",
+          "none"
+        ],
+        "dropdowns": 0
+      }
+    },
+    {
+      "scene": "picker-all",
+      "width": 390,
+      "screenshot": "picker-all-390-web-map.png",
+      "text": "选择未分类\n未分类\n共 2 项\n全部\n全部 2\n已选 2\n取消全选\n✓\n合成展示内容\n✓\n另一个合成作品\n已选 2 项\n实际展示 2 项\n完成\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": {
+        "centers": [
+          222.25,
+          222.25,
+          222.25
+        ],
+        "limitBorder": "0px",
+        "limitBackground": "rgb(244, 243, 239)",
+        "photoCount": 2
+      },
+      "introChoices": null
+    },
+    {
+      "scene": "picker-limited",
+      "width": 390,
+      "screenshot": "picker-limited-390-web-map.png",
+      "text": "选择未分类\n未分类\n共 2 项\n最多 1 项\n全部 2\n已选 2\n取消全选\n✓\n合成展示内容\n✓\n另一个合成作品\n已选 2 项\n实际展示 1 项\n完成\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": {
+        "centers": [
+          222.25,
+          222.25,
+          222.25
+        ],
+        "limitBorder": "0px",
+        "limitBackground": "rgb(244, 243, 239)",
+        "photoCount": 2
+      },
+      "introChoices": null
+    },
+    {
+      "scene": "picker-dialog",
+      "width": 390,
+      "screenshot": "picker-dialog-390-web-map.png",
+      "text": "选择未分类\n未分类\n共 2 项\n全部\n全部 2\n已选 2\n取消全选\n✓\n合成展示内容\n✓\n另一个合成作品\n已选 2 项\n实际展示 2 项\n完成\n展示数量\n×\n已勾选的内容按列表顺序展示。\n全部展示\n最多展示\n项\n确定\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": {
+        "centers": [
+          222.25,
+          222.25,
+          222.25
+        ],
+        "limitBorder": "0px",
+        "limitBackground": "rgb(244, 243, 239)",
+        "photoCount": 2
+      },
+      "introChoices": null
+    },
+    {
+      "scene": "crop-portrait",
+      "width": 390,
+      "screenshot": "crop-portrait-390-web-map.png",
+      "text": "调整展示区域\n拖动图片调整位置，双指缩放\n取消\n完成裁剪\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "crop-viewport",
+          "width": 342,
+          "height": 228,
+          "ratio": 1.5
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "preview",
+      "width": 390,
+      "screenshot": "preview-390-web-map.png",
+      "text": "合成名片预览\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n1/1\n合成简介，仅用于隔离布局检查。\n擅长领域\n界面设计\n图像与排版\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n首页\n作品集\n联系\n编辑\n转发名片\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 130,
+          "left": 0,
+          "width": 130
+        },
+        {
+          "text": "作品集",
+          "right": 260,
+          "left": 130,
+          "width": 130
+        },
+        {
+          "text": "联系",
+          "right": 390,
+          "left": 260,
+          "width": 130
+        }
+      ],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "intro-frame ",
+          "width": 357.78125,
+          "height": 238.5,
+          "ratio": 1.5001310272536688
+        },
+        {
+          "selector": "company-gallery",
+          "width": 357.75,
+          "height": 238.5,
+          "ratio": 1.5
+        },
+        {
+          "selector": "company-gallery",
+          "width": 357.75,
+          "height": 238.5,
+          "ratio": 1.5
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    },
+    {
+      "scene": "guest-intro",
+      "width": 390,
+      "screenshot": "guest-intro-390-web-map.png",
+      "text": "名片工具\n合成作品作者\nSAMPLE\n设计 · 开发 · 记录\n1/1\n合成简介，仅用于隔离布局检查。\n擅长领域\n界面设计\n图像与排版\n界面设计\n合成内容说明\n精选作品\n合成作品\n合成作品说明\n首页\n作品集\n联系\n网页映射 · 非微信原生",
+      "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif",
+      "overflow": false,
+      "missingImages": [],
+      "tabs": [
+        {
+          "text": "首页",
+          "right": 130,
+          "left": 0,
+          "width": 130
+        },
+        {
+          "text": "作品集",
+          "right": 260,
+          "left": 130,
+          "width": 130
+        },
+        {
+          "text": "联系",
+          "right": 390,
+          "left": 260,
+          "width": 130
+        }
+      ],
+      "skuVisible": false,
+      "ratios": [
+        {
+          "selector": "intro-frame ",
+          "width": 357.78125,
+          "height": 238.5,
+          "ratio": 1.5001310272536688
+        },
+        {
+          "selector": "company-gallery",
+          "width": 357.75,
+          "height": 238.5,
+          "ratio": 1.5
+        },
+        {
+          "selector": "company-gallery",
+          "width": 357.75,
+          "height": 238.5,
+          "ratio": 1.5
+        }
+      ],
+      "templateFooter": null,
+      "cardTagCounts": [],
+      "cardTitleWeights": [],
+      "editBadges": 0,
+      "detailPills": [],
+      "descriptionPresent": false,
+      "categoryHeader": null,
+      "picker": null,
+      "introChoices": null
+    }
+  ],
+  "runtimeExceptions": [],
+  "browserClosed": true,
+  "serverClosed": true
+}

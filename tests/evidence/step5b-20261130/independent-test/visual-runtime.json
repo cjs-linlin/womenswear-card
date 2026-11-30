@@ -1,0 +1,43 @@
+{
+  "listeners": [
+    {
+      "requestedPort": 0,
+      "host": "127.0.0.1",
+      "actualPort": 13672
+    }
+  ],
+  "requests": [
+    {
+      "protocol": "ws:",
+      "port": 13673,
+      "path": "/devtools/browser/8e3661f8-acf4-4623-8b29-5d23a5979ffe"
+    },
+    {
+      "protocol": "http:",
+      "port": 13673,
+      "path": "/json/new"
+    },
+    {
+      "protocol": "ws:",
+      "port": 13673,
+      "path": "/devtools/page/828A1A093A8E6AE6472FAA68AC6D2960"
+    }
+  ],
+  "violations": [],
+  "browsers": [
+    {
+      "pid": 40400,
+      "executable": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+      "profile": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\codex-plain-card-visual-vmdoGp",
+      "exitCode": 0,
+      "signalCode": null,
+      "aliveAtExit": false
+    }
+  ],
+  "directories": [
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\codex-plain-card-visual-vmdoGp",
+      "existsAtExit": false
+    }
+  ]
+}

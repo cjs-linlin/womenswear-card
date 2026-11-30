@@ -1,0 +1,195 @@
+{
+  "purpose": "Refresh the reviewed 15 frontend files only; preflight conflict detection and byte backups",
+  "sourceCandidate": "0a4c66bd6eed974140e3e8972cb769bc14b5be83dcf7276d2ff891ee18943eb6",
+  "backupRoot": ".tmp/step7b-preview-backup-20261130-8f4130a6",
+  "files": [
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/app.wxss",
+      "before": "d7bb3bd373609a31d4c689e4e71f9a31c0e230f99bd4b6144bcc53031c152f86",
+      "after": "457fd625024eb943acdcadf63705dd4c8ede4dc4acf455c2c26fd9afb2903ee1"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/components/merchant-notification/index.wxml",
+      "before": "35936a3d83084671c8a81bc024f16027066a097f7a6714c1019f834de842871a",
+      "after": "821d23ede66f7f560bf699761e2c417e2d36cc842a1f54b502bc6e7dc2b35fce"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/components/merchant-notification/index.wxss",
+      "before": "bbaca800946b1c38f928882746e0abf1e95e147e69b8859c9c2d4a8f9df3dce7",
+      "after": "2e437b637e3bfad9f3b6a1d58b94c46db6dad72540a775015bfb80af67047859"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/card/index.wxss",
+      "before": "ad2e5b9699bda1801d988198e256ddcb814986319863c429f190e9f984aab4b0",
+      "after": "c9adbde65750262f88310892311881c44fd59bd1cb1959dc2dd294f8f4b9d187"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/catalog/product.js",
+      "before": "49b2c3b00a63c41bc2d5993b6682eb0edfcb3e3eb8c57b4e0af05c5ef0863a6f",
+      "after": "33aa6a8447ba64aea33a8b70c564b7d0a653a3cfdb9b16cf426f59a45eac5362"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/catalog/product.wxml",
+      "before": "a1a7ea7046d6cf7318669dbbc38f3dc94ccdcdded43cc640969e5333c228532b",
+      "after": "1ef7ec537dfe54efc882189078f6ac1c68a724efc6f571a60b106141380403d2"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/catalog/product.wxss",
+      "before": "5ddbbaf4b354fea3641d6d9312e9ec1f2d49a51b6b6ee533bfae9402b52035ce",
+      "after": "7a8474b2484db148a074d17cf4c99b2f204358e4dd648cc21a0858ad0ba0b8c5"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/enterprise/company-view.wxml",
+      "before": "d2742ece01a7de67190c430b2b12a3cce819942613f261eba722e884169fccc2",
+      "after": "e901afc7e27b72f4c82b45e5fe5bd1bbae11c1871c4a7bd6c0d2e42b00d5610b"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/enterprise/company-view.wxss",
+      "before": "6f24155f085fb462c1b9a0b0189709a56b0b297e04aaec4171acaf30f59fa243",
+      "after": "b884a078fc8218ab732d7a20e822924484a6de44b172507950d5edbc2f1966e1"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/index/index.js",
+      "before": "083f17acfebb02c99d789423d2ff5f7bb57628272314984dec747b2278400914",
+      "after": "98ba5b3f4e8b58b6a7f8ad85ccbf8c72aea4f5e9b69318bcd1ce511b07e964f6"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/index/index.wxml",
+      "before": "b1613f896e973e2aaece8e2aabe33b295868e999753ba2632fa6f2750e39265c",
+      "after": "40fd7be49c7c26264d1b27808c5037b8abae618cad5ea471e78a9f9ce6db4bf0"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/index/index.wxss",
+      "before": "e3a24e2bd0f7890b0bb92e0fcaecca4e543078354ad7b5e661c7eebd0c5e606b",
+      "after": "70134c6d087e7d0cad8f4f4f0a6bfe0a244a968152b510ecc0174e2ebf8d16dc"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/templates/editor.js",
+      "before": "4e5065ca916ccd3cacb64b8d43d23875982c903c668899db9d29f3979d7b093e",
+      "after": "251c3dfd18a457f4923a5e251bce2b35a09587b75eb997e5c72da7211652d0f2"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/templates/editor.wxml",
+      "before": "bd443e19d6f61e0e65e96ad7ab56ba6124d4a920f5e431d64cb9b9064d4abaac",
+      "after": "62a87bc630e1b4273ccc35336cbeb3dab0886a77e29b865c53d8cc2be1f00f41"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/templates/editor.wxss",
+      "before": "cddbb3f1538b06f3b841b1938b955ea46a2da0e091ddfe9b6b197989eb8adb68",
+      "after": "61f350933227b76870be8b3270412f4069e3c79073cb7c9798deb6a862f9e84d"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/app.wxss",
+      "before": "d7bb3bd373609a31d4c689e4e71f9a31c0e230f99bd4b6144bcc53031c152f86",
+      "after": "457fd625024eb943acdcadf63705dd4c8ede4dc4acf455c2c26fd9afb2903ee1"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/components/merchant-notification/index.wxml",
+      "before": "35936a3d83084671c8a81bc024f16027066a097f7a6714c1019f834de842871a",
+      "after": "821d23ede66f7f560bf699761e2c417e2d36cc842a1f54b502bc6e7dc2b35fce"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/components/merchant-notification/index.wxss",
+      "before": "bbaca800946b1c38f928882746e0abf1e95e147e69b8859c9c2d4a8f9df3dce7",
+      "after": "2e437b637e3bfad9f3b6a1d58b94c46db6dad72540a775015bfb80af67047859"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/card/index.wxss",
+      "before": "ad2e5b9699bda1801d988198e256ddcb814986319863c429f190e9f984aab4b0",
+      "after": "c9adbde65750262f88310892311881c44fd59bd1cb1959dc2dd294f8f4b9d187"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/catalog/product.js",
+      "before": "49b2c3b00a63c41bc2d5993b6682eb0edfcb3e3eb8c57b4e0af05c5ef0863a6f",
+      "after": "33aa6a8447ba64aea33a8b70c564b7d0a653a3cfdb9b16cf426f59a45eac5362"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/catalog/product.wxml",
+      "before": "a1a7ea7046d6cf7318669dbbc38f3dc94ccdcdded43cc640969e5333c228532b",
+      "after": "1ef7ec537dfe54efc882189078f6ac1c68a724efc6f571a60b106141380403d2"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/catalog/product.wxss",
+      "before": "5ddbbaf4b354fea3641d6d9312e9ec1f2d49a51b6b6ee533bfae9402b52035ce",
+      "after": "7a8474b2484db148a074d17cf4c99b2f204358e4dd648cc21a0858ad0ba0b8c5"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/enterprise/company-view.wxml",
+      "before": "d2742ece01a7de67190c430b2b12a3cce819942613f261eba722e884169fccc2",
+      "after": "e901afc7e27b72f4c82b45e5fe5bd1bbae11c1871c4a7bd6c0d2e42b00d5610b"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/enterprise/company-view.wxss",
+      "before": "6f24155f085fb462c1b9a0b0189709a56b0b297e04aaec4171acaf30f59fa243",
+      "after": "b884a078fc8218ab732d7a20e822924484a6de44b172507950d5edbc2f1966e1"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/index/index.js",
+      "before": "083f17acfebb02c99d789423d2ff5f7bb57628272314984dec747b2278400914",
+      "after": "98ba5b3f4e8b58b6a7f8ad85ccbf8c72aea4f5e9b69318bcd1ce511b07e964f6"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/index/index.wxml",
+      "before": "b1613f896e973e2aaece8e2aabe33b295868e999753ba2632fa6f2750e39265c",
+      "after": "40fd7be49c7c26264d1b27808c5037b8abae618cad5ea471e78a9f9ce6db4bf0"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/index/index.wxss",
+      "before": "e3a24e2bd0f7890b0bb92e0fcaecca4e543078354ad7b5e661c7eebd0c5e606b",
+      "after": "70134c6d087e7d0cad8f4f4f0a6bfe0a244a968152b510ecc0174e2ebf8d16dc"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/templates/editor.js",
+      "before": "4e5065ca916ccd3cacb64b8d43d23875982c903c668899db9d29f3979d7b093e",
+      "after": "251c3dfd18a457f4923a5e251bce2b35a09587b75eb997e5c72da7211652d0f2"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/templates/editor.wxml",
+      "before": "bd443e19d6f61e0e65e96ad7ab56ba6124d4a920f5e431d64cb9b9064d4abaac",
+      "after": "62a87bc630e1b4273ccc35336cbeb3dab0886a77e29b865c53d8cc2be1f00f41"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/templates/editor.wxss",
+      "before": "cddbb3f1538b06f3b841b1938b955ea46a2da0e091ddfe9b6b197989eb8adb68",
+      "after": "61f350933227b76870be8b3270412f4069e3c79073cb7c9798deb6a862f9e84d"
+    }
+  ],
+  "checks": {
+    "sourceUnchanged": true,
+    "previewServerAndAdminUnchanged": true,
+    "apiAndAppIdsUnchanged": true,
+    "databaseFilesNotOpened": true,
+    "existingServicesNotRestarted": true,
+    "wechatIdeNotControlled": true
+  }
+}

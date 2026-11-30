@@ -1,0 +1,75 @@
+{
+  "pid": 40352,
+  "command": [
+    "D:\\install\\node.js\\node.exe",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\server\\card-config-snapshots.test.mjs"
+  ],
+  "endpoints": [],
+  "requestCount": 0,
+  "requests": [],
+  "connectionCount": 0,
+  "directories": [
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\card-snapshots-el2Gd1",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\card-snapshots-6HPZtg",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\card-snapshots-KZGe76",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\card-snapshots-dg0exP",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\card-snapshots-aeKj5Y",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\card-snapshots-aKb9Vv",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\card-snapshots-vS8Ogi",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\card-snapshots-YU06TC",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\card-snapshots-jPMPQd",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\card-snapshots-t16gHf",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\card-snapshots-v5wG6d",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\card-snapshots-NuxoQF",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\card-snapshots-L5TZOV",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\card-snapshots-w65ZIO",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\card-snapshots-1UgAuA",
+      "existsAtExit": false
+    }
+  ],
+  "openPortsAtExit": [],
+  "violations": []
+}

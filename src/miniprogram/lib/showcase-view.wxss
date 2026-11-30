@@ -1,0 +1,17 @@
+.showcase-card-info { min-width: 0; padding: 18rpx 0 6rpx; }
+.showcase-card-title, .showcase-card-meta { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.showcase-card-title { color: #18181b; font: 500 29rpx/1.45 var(--body); }
+.showcase-card-meta { margin-top: 8rpx; color: #8c8c8c; font: 400 22rpx/1.5 var(--body); }
+.showcase-card-tags { display: flex; flex-wrap: nowrap; gap: 8rpx; margin-top: 14rpx; min-width: 0; }
+.showcase-card-tag { min-width: 0; max-width: 100%; padding: 5rpx 12rpx; border-radius: 8rpx; background: #f4f3ef; color: #77746f; font: 400 20rpx/1.4 var(--body); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.showcase-detail-info { padding: 38rpx 0 34rpx; }
+.showcase-detail-title { display: block; color: #18181b; font: 600 40rpx/1.4 var(--body); overflow-wrap: anywhere; }
+.showcase-attributes { display: flex; flex-wrap: wrap; align-items: center; gap: 12rpx; margin-top: 22rpx; }
+.showcase-attribute { display: inline-flex; align-items: center; gap: 10rpx; min-width: 0; max-width: 100%; min-height: 53rpx; padding: 9rpx 16rpx; border: 1rpx solid #e5e3dc; border-radius: 10rpx; color: #74716b; background: #fff; font: 400 22rpx/1.5 var(--body); overflow-wrap: anywhere; }
+.showcase-code { display: inline-flex; width: fit-content; align-items: center; gap: 10rpx; border-color: transparent; background: #f3f2ee; }
+.showcase-code > text { min-width: 0; overflow-wrap: anywhere; }
+.showcase-code .showcase-copy { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 34rpx; width: 34rpx; min-width: 34rpx; height: 33rpx; min-height: 0; margin: 0; padding: 0; line-height: 1; }
+.showcase-copy image { display: block; width: 26rpx; height: 26rpx; }
+.showcase-description { margin-top: 32rpx; padding-top: 28rpx; border-top: 1rpx solid #efece6; }
+.showcase-description-label { display: block; margin-bottom: 14rpx; color: #999; font: 400 22rpx/1.5 var(--body); }
+.showcase-description-text { display: block; color: #444; font: 400 28rpx/1.75 var(--body); white-space: pre-wrap; overflow-wrap: anywhere; }

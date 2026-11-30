@@ -1,0 +1,22 @@
+{
+  "checks": [
+    {
+      "mode": "optional",
+      "passed": true,
+      "staleRevisionRejectedBeforeTokenOrMode": true,
+      "currentVersionConsistent": true
+    },
+    {
+      "mode": "off",
+      "passed": true,
+      "staleRevisionRejectedBeforeTokenOrMode": true,
+      "currentVersionConsistent": true
+    },
+    {
+      "mode": "required",
+      "passed": true,
+      "staleRevisionRejectedBeforeTokenOrMode": true,
+      "currentVersionConsistent": true
+    }
+  ]
+}

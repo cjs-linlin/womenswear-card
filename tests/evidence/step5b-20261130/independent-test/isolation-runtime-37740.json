@@ -1,0 +1,14 @@
+{
+  "pid": 37740,
+  "command": [
+    "D:\\install\\node.js\\node.exe",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\server\\local-ui-config.test.mjs"
+  ],
+  "endpoints": [],
+  "requestCount": 0,
+  "requests": [],
+  "connectionCount": 0,
+  "directories": [],
+  "openPortsAtExit": [],
+  "violations": []
+}

@@ -1,6 +1,7 @@
 const { request } = require('../../lib/api');
 const { navigationMetrics } = require('../../lib/navigation');
 const { createMediaQueue, hydrateMedia } = require('../../lib/media');
+const { resolveUiConfig } = require('../../lib/ui-config');
 
 const MAX_PHOTOS = 9;
 
@@ -16,14 +17,15 @@ function confirm(options) {
 
 Page({
   data: {
+    uiConfig: resolveUiConfig(),
     statusBarHeight: 0, navigationHeight: 48, navigationPadding: 90,
     merchantId: '', sessionToken: '',
     mode: 'edit', pageTitle: '内容', id: '', archived: false, draftPreview: false,
     loading: true, loadingError: '', error: '', blocked: false,
     draft: blankProduct(), categories: [], categoryIndex: 0, categoryName: '', categorySheet: null,
-    tags: [], selectedTags: {},
+    tags: [], selectedTags: {}, previewTagNames: [],
     photos: [], photoIndex: 0, maxPhotos: MAX_PHOTOS,
-    uploading: false, saving: false,
+    uploading: false, saving: false, categoryCreating: false,
     mediaJobs: [], mediaChoosing: false,
   },
 
@@ -36,11 +38,11 @@ Page({
       this.setData({ loading: false, blocked: true, loadingError: '请从工作台的展示库进入。' });
       return;
     }
-    this.channel.once('catalogProduct', ({ merchantId, sessionToken, mode, id }) => {
+    this.channel.once('catalogProduct', ({ merchantId, sessionToken, mode, id, uiConfig }) => {
       this.merchantId = merchantId;
       this.sessionToken = sessionToken;
       this.initialMode = mode === 'view' ? 'view' : 'edit';
-      this.setData({ id: id || '', merchantId, sessionToken });
+      this.setData({ id: id || '', merchantId, sessionToken, uiConfig: resolveUiConfig(undefined, uiConfig) });
       this.reload();
     });
   },
@@ -93,6 +95,7 @@ Page({
     this.setData({
       draft, photos, categoryIndex, categoryName,
       selectedTags: Object.fromEntries(draft.tagIds.map((id) => [id, true])),
+      previewTagNames: this.data.tags.filter(tag => draft.tagIds.includes(tag.id)).map(tag => tag.name),
       photoIndex: Math.min(this.data.photoIndex, Math.max(0, photos.length - 1)),
     });
   },
@@ -110,22 +113,75 @@ Page({
         choice: categoryIndex,
         initialRow: 'product-category-option-' + categoryIndex,
         height: Math.min(categories.length, 5) * 88,
+        adding: false, name: '', error: '',
       },
     });
   },
 
   chooseCategory(event) {
+    if (this.data.categoryCreating) return;
     const index = event.currentTarget.dataset.index;
     if (this.data.categorySheet && Number.isInteger(index) && this.data.categories[index]) {
-      this.setData({ 'categorySheet.choice': index });
+      this.setData({ 'categorySheet.choice': index, 'categorySheet.adding': false, 'categorySheet.name': '', 'categorySheet.error': '' });
     }
   },
 
   closeCategorySheet() {
+    if (this.data.categoryCreating) return;
     this.setData({ categorySheet: null });
   },
 
+  addCategory() {
+    if (!this.data.categorySheet || this.data.categoryCreating) return;
+    this.setData({ 'categorySheet.adding': true, 'categorySheet.name': '', 'categorySheet.error': '' });
+  },
+
+  inputCategoryName(event) {
+    if (!this.data.categorySheet || this.data.categoryCreating) return;
+    this.setData({ 'categorySheet.name': event.detail.value, 'categorySheet.error': '' });
+  },
+
+  async createCategory() {
+    const { categorySheet, categoryCreating, blocked, saving, mode } = this.data;
+    if (!categorySheet?.adding || categoryCreating || blocked || saving || mode !== 'edit') return;
+    const name = categorySheet.name.trim();
+    if (!name) return this.setData({ 'categorySheet.error': '请输入分类名称。' });
+    if (name.length > 40) return this.setData({ 'categorySheet.error': '分类名称不能超过 40 字。' });
+    if (this.data.categories.some(item => item.id && item.name === name)) {
+      return this.setData({ 'categorySheet.error': '已有同名分类。' });
+    }
+    this.setData({ categoryCreating: true, 'categorySheet.error': '' });
+    try {
+      const category = await this.api('/categories', { method: 'POST', data: { name } });
+      if (!this.active) return;
+      const categories = [...this.data.categories.filter(item => item.id !== category.id), category];
+      this.setData({ categories, categorySheet: null });
+      this.updateDraft({ ...this.data.draft, categoryId: category.id });
+      this.channel?.emit('catalogUpdated');
+    } catch (error) {
+      if (!this.active || this.accessError(error)) return;
+      // 其他编辑者可能刚创建了同名分类；保留输入，并刷新可选列表。
+      if (error.status === 409) {
+        try {
+          const result = await this.api('/categories');
+          if (!this.active) return;
+          const previousId = this.data.categories[this.data.categorySheet.choice]?.id || '';
+          const categories = [{ id: '', name: '未分类' }, ...result.items];
+          this.setData({ categories, 'categorySheet.choice': Math.max(0, categories.findIndex(item => item.id === previousId)),
+            'categorySheet.height': Math.min(categories.length, 5) * 88 });
+          this.updateDraft(this.data.draft);
+        } catch (refreshError) {
+          if (!this.active || this.accessError(refreshError)) return;
+        }
+      }
+      this.setData({ 'categorySheet.error': error.message });
+    } finally {
+      if (this.active) this.setData({ categoryCreating: false });
+    }
+  },
+
   confirmCategory() {
+    if (this.data.categoryCreating) return;
     const { categories, categorySheet, draft } = this.data;
     if (!categorySheet) return;
     const category = categories[categorySheet.choice];
@@ -202,7 +258,8 @@ Page({
   },
 
   switchMode(mode) {
-    const pageTitle = mode === 'edit' ? (this.data.id ? '编辑内容' : '新增内容') : '预览名片';
+    const name = typeof this.data.draft.name === 'string' ? this.data.draft.name.trim() : '';
+    const pageTitle = mode === 'edit' ? (this.data.id ? '编辑内容' : '新增内容') : (name || '内容详情');
     this.setData({ mode, pageTitle, draftPreview: false, photoIndex: 0, error: '', categorySheet: null });
   },
 

@@ -1,0 +1,20 @@
+{
+  results: [
+    {
+      binary: 'wcc.exe',
+      count: 14,
+      exitCode: 0,
+      error: undefined,
+      stderr: ''
+    },
+    {
+      binary: 'wcsc.exe',
+      count: 15,
+      exitCode: 0,
+      error: undefined,
+      stderr: ''
+    }
+  ],
+  javascriptFiles: 24,
+  syntaxFailures: 0
+}

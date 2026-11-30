@@ -1,0 +1,39 @@
+{
+  "method": "actual CJS share callback and Page handler; synthetic device metadata; no HTTP or native WeChat",
+  "failedPublish": {
+    "path": "/pages/card/index",
+    "hasCard": false,
+    "errorReported": true,
+    "recipientRouteError": "请从微信收到的名片链接打开。"
+  },
+  "apiBranches": [
+    {
+      "platform": "devtools",
+      "envVersion": "develop",
+      "apiOrigin": "http://127.0.0.1:8787"
+    },
+    {
+      "platform": "ios",
+      "envVersion": "develop",
+      "apiOrigin": ""
+    },
+    {
+      "platform": "android",
+      "envVersion": "develop",
+      "apiOrigin": ""
+    },
+    {
+      "platform": "devtools",
+      "envVersion": "trial",
+      "apiOrigin": ""
+    },
+    {
+      "platform": "ios",
+      "envVersion": "release",
+      "apiOrigin": ""
+    }
+  ],
+  "requests": 0,
+  "realShare": "NOT_TESTED",
+  "realPhone": "NOT_TESTED"
+}

@@ -10,6 +10,7 @@
   </view>
 </template>
 <template name="company-view">
+  <view class="company-album">
   <view class="brand-head {{editable ? 'merchant-main-header' : ''}}">
     <view class="brand-identity">
       <text wx:if="{{editable}}" id="company-title" class="heading merchant-main-heading company-brand-name">{{view.name}}</text>
@@ -21,7 +22,7 @@
   </view>
 
   <view wx:if="{{view.introMedia.length}}" class="intro-section">
-    <swiper id="company-media-swiper" class="intro-swiper" current="{{mediaIndex}}" next-margin="{{view.introMedia.length > 1 ? '42rpx' : '0rpx'}}" bindchange="changeCompanySlide">
+    <swiper id="company-media-swiper" class="intro-swiper {{view.introMedia.length > 1 ? 'has-peek' : ''}}" current="{{mediaIndex}}" next-margin="{{view.introMedia.length > 1 ? '42rpx' : '0rpx'}}" bindchange="changeCompanySlide">
       <swiper-item wx:for="{{view.introMedia}}" wx:key="id">
         <view class="intro-frame {{view.introMedia.length > 1 ? 'with-peek' : ''}}">
           <video wx:if="{{item.kind === 'video' && inlineVideoId === item.id}}" id="company-inline-video" class="intro-player" src="{{inlineVideoSrc}}" poster="{{item.posterSrc}}" controls autoplay object-fit="contain" bindplay="inlineVideoPlay" binderror="inlineVideoError" />
@@ -45,7 +46,9 @@
   <view wx:if="{{view.description}}" id="{{editable ? 'company-intro' : 'preview-company-intro'}}" class="company-description">{{view.description}}</view>
 
   <view wx:if="{{view.services.length}}" id="company-services" class="company-section">
-    <text class="heading section-heading">相关内容</text>
+    <view class="section-heading">
+      <view class="section-rule" aria-hidden="true" /><text class="heading section-title">{{view.titles.services}}</text><view class="section-rule" aria-hidden="true" />
+    </view>
     <scroll-view scroll-x class="service-tabs" show-scrollbar="{{false}}">
       <view class="service-tabs-track" aria-role="tablist">
         <view wx:for="{{view.services}}" wx:key="id" id="company-service-tab-{{index}}" class="service-tab {{index === serviceIndex ? 'active' : ''}}" data-index="{{index}}" bindtap="selectService" aria-role="tab" aria-selected="{{index === serviceIndex}}">
@@ -53,27 +56,36 @@
         </view>
       </view>
     </scroll-view>
-    <view wx:if="{{view.services[serviceIndex]}}" id="company-service-detail" class="service-cover company-card-media {{!view.services[serviceIndex].media.length ? 'without-media' : ''}}">
-      <template is="company-gallery" data="{{media: view.services[serviceIndex].media, section: 'services', itemIndex: serviceIndex}}" />
-      <text class="service-caption">{{view.services[serviceIndex].title}}</text>
+    <view wx:if="{{view.services[serviceIndex]}}" id="company-service-detail" class="service-cover">
+      <view class="company-card-media {{!view.services[serviceIndex].media.length ? 'without-media' : ''}}">
+        <template is="company-gallery" data="{{media: view.services[serviceIndex].media, section: 'services', itemIndex: serviceIndex}}" />
+      </view>
+      <view wx:if="{{view.services[serviceIndex].title || view.services[serviceIndex].description}}" class="company-card-copy">
+        <text wx:if="{{view.services[serviceIndex].title}}" class="company-item-title">{{view.services[serviceIndex].title}}</text>
+        <text wx:if="{{view.services[serviceIndex].description}}" class="company-item-description">{{view.services[serviceIndex].description}}</text>
+      </view>
     </view>
-    <text wx:if="{{view.services[serviceIndex].description}}" class="company-item-description service-description">{{view.services[serviceIndex].description}}</text>
   </view>
 
   <block wx:for="{{view.groups}}" wx:for-item="group" wx:key="key">
     <view wx:if="{{group.items.length}}" id="company-{{group.key}}" class="company-section">
-      <text class="heading section-heading">{{group.title}}</text>
+      <view class="section-heading">
+        <view class="section-rule" aria-hidden="true" /><text class="heading section-title">{{group.title}}</text><view class="section-rule" aria-hidden="true" />
+      </view>
       <scroll-view scroll-x class="case-rail" show-scrollbar="{{false}}">
         <view class="case-track">
           <view wx:for="{{group.items}}" wx:key="id" id="company-{{group.key}}-{{index}}" class="case-card {{group.items.length === 1 ? 'single' : ''}}">
             <view class="company-card-media {{!item.media.length ? 'without-media' : ''}}">
               <template is="company-gallery" data="{{media: item.media, section: group.key, itemIndex: index}}" />
-              <text class="heading case-caption">{{item.title}}</text>
             </view>
-            <text wx:if="{{item.description}}" class="company-item-description">{{item.description}}</text>
+            <view wx:if="{{item.title || item.description}}" class="company-card-copy">
+              <text wx:if="{{item.title}}" class="company-item-title">{{item.title}}</text>
+              <text wx:if="{{item.description}}" class="company-item-description">{{item.description}}</text>
+            </view>
           </view>
         </view>
       </scroll-view>
     </view>
   </block>
+  </view>
 </template>

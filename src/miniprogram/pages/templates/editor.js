@@ -1,8 +1,8 @@
 const { request } = require('../../lib/api');
-const { downloadMedia } = require('../../lib/media');
 const { navigationMetrics } = require('../../lib/navigation');
+const { configFor } = require('../../lib/ui-config');
 const {
-  modules, merchantCards, cleanDraft, changeCategory, categoryConfig, selectorKey, selectionState,
+  templateModules, merchantCards, cleanDraft, changeCategory, categoryConfig, selectorKey, selectionState,
   confirmModal, openCardPreview, limitForm, submitLimit,
 } = require('./model');
 
@@ -20,6 +20,7 @@ function countVisible(selected, limit) {
 
 Page({
   data: {
+    uiConfig: configFor(null),
     statusBarHeight: 0, navigationHeight: 48, navigationPadding: 90,
     loading: true, canReload: false, loadError: '', formError: '', busy: false, saving: false,
     tab: 'home', draft: null, moduleRows: [], categoryRows: [], moduleCount: 2, selectionCount: 0, displayCount: 0,
@@ -28,8 +29,6 @@ Page({
 
   onLoad() {
     this.active = true;
-    this.assets = {};
-    this.coverPending = new Set();
     this.expanded = new Set(['series']);
     this.setData(navigationMetrics());
     this.channel = this.getOpenerEventChannel();
@@ -68,6 +67,7 @@ Page({
       ]);
       if (!this.active) return;
       this.company = company;
+      this.setData({ uiConfig: configFor(company) });
       this.categories = categories.items;
       const draft = saved ? cleanDraft(saved) : blankDraft(company);
       this.baseline = JSON.stringify(draft);
@@ -79,12 +79,10 @@ Page({
     }
   },
 
-  renderDraft(draft = this.data.draft, hydrate = true) {
+  renderDraft(draft = this.data.draft) {
     const { company } = this;
-    const imageIds = new Set(company.assets.filter(asset => asset.kind === 'image').map(asset => asset.id));
-    const needed = new Set();
     let moduleCount = 2;
-    const moduleRows = modules.map(({ key, label }) => {
+    const moduleRows = templateModules(company, this.data.uiConfig).map(({ key, label }) => {
       const config = draft.sections[key] || { itemIds: [], limit: null };
       const section = company[key];
       const intro = key === 'intro';
@@ -93,20 +91,14 @@ Page({
       const expanded = available && !intro && this.expanded.has(key);
       const selectedIds = new Set(config.itemIds || []);
       const selectedCount = available ? (intro ? Number(Boolean(config.selected)) : items.filter(item => selectedIds.has(item.id)).length) : 0;
-      const coverId = available && intro ? section.mediaIds.find(id => imageIds.has(id)) : '';
-      if (coverId) needed.add(coverId);
       if (selectedCount) moduleCount += 1;
       return {
         key, label, available, expanded, intro, selectedCount, total: intro ? 1 : items.length,
-        state: selectionState(selectedCount, intro ? 1 : items.length), cover: this.assets[coverId] || '',
+        state: selectionState(selectedCount, intro ? 1 : items.length),
         limit: config.limit ?? null, limitLabel: config.limit == null ? '全部' : '最多 ' + config.limit + ' 个',
-        items: expanded ? items.map(item => {
-          const imageId = item.mediaIds.find(id => imageIds.has(id));
-          if (key !== 'services' && imageId) needed.add(imageId);
-          return { id: item.id, title: item.title, cover: this.assets[imageId] || '', selected: selectedIds.has(item.id) };
-        }) : [],
+        items: expanded ? items.map(item => ({ id: item.id, title: item.title, selected: selectedIds.has(item.id) })) : [],
       };
-    });
+    }).filter(row => row.available);
     let selectionCount = 0;
     let displayCount = 0;
     const categoryRows = this.categories.map(category => {
@@ -121,25 +113,6 @@ Page({
       };
     });
     this.setData({ draft, moduleRows, categoryRows, moduleCount, selectionCount, displayCount });
-    if (hydrate) this.loadCovers([...needed]);
-  },
-
-  async loadCovers(ids) {
-    const missing = ids.filter(id => !(id in this.assets) && !this.coverPending.has(id));
-    missing.forEach(id => this.coverPending.add(id));
-    for (let offset = 0; this.active && offset < missing.length; offset += 4) {
-      await Promise.all(missing.slice(offset, offset + 4).map(async id => {
-        try {
-          this.assets[id] = await downloadMedia(this.merchantId, this.sessionToken, id);
-        } catch (error) {
-          if (this.active) this.accessError(error);
-          this.assets[id] = '';
-        } finally {
-          this.coverPending.delete(id);
-        }
-      }));
-      if (this.active) this.renderDraft(this.data.draft, false);
-    }
   },
 
   nameInput(event) { this.setData({ 'draft.name': event.detail.value, formError: '' }); },
@@ -222,7 +195,7 @@ Page({
         pickerAccessError: error => { if (this.active) this.accessError(error); },
       },
       success: ({ eventChannel }) => eventChannel.emit('chooseProducts', {
-        merchantId: this.merchantId, sessionToken: this.sessionToken, category, config: categoryConfig(this.data.draft, id),
+        merchantId: this.merchantId, sessionToken: this.sessionToken, category, config: categoryConfig(this.data.draft, id), uiConfig: this.data.uiConfig,
       }),
       fail: () => this.setData({ formError: '无法打开选项页，请重试。' }),
       complete: () => { this.navigating = false; },

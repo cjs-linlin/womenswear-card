@@ -1,0 +1,194 @@
+{
+  "method": "Official offline WCC/WCSC and Node syntax checks; no IDE or native runtime",
+  "results": [
+    {
+      "binary": "wcc.exe",
+      "count": 14,
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "binary": "wcsc.exe",
+      "count": 15,
+      "exitCode": 0,
+      "stderr": ""
+    }
+  ],
+  "syntax": [
+    {
+      "file": "app.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/media-uploads/index.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/merchant-cards/index.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/merchant-catalog/index.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/merchant-contact/index.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/merchant-notification/index.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/api.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/auth.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/card-share.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/image-crop.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/media-upload.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/media.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/navigation.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/questionnaire.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/ui-config.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/card/contact.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/card/index.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/catalog/product.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/enterprise/model.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/index/index.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/media/crop.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/templates/editor.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/templates/model.js",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/templates/picker.js",
+      "exitCode": 0,
+      "stderr": ""
+    }
+  ],
+  "sourceHashes": {
+    "app.js": "1ab645c73bcea61604f9cc4805a752ab9ba8fb66813d8c57cad34328c0ce4109",
+    "app.wxss": "d7bb3bd373609a31d4c689e4e71f9a31c0e230f99bd4b6144bcc53031c152f86",
+    "components/media-uploads/index.js": "673cdaa366c110272ccdd8335bf552ff64352351c3b616efc027d4f808aeec54",
+    "components/media-uploads/index.wxml": "9b2c9d4606cec48ffdb7ccdfe41c322c42c30dd77f1a140a623042741170e099",
+    "components/media-uploads/index.wxss": "fc001634681d89eefc472e41f50fbe51bfce2c9c4e2afb9a6baf9e926cd84893",
+    "components/merchant-cards/index.js": "3eadf23a13e2ba711eb6fde3a31265ba167103896adb6a798a9ec24caa44ae23",
+    "components/merchant-cards/index.wxml": "13fe6d3a008b60e7d3edf90824bf20a65c0eb9d585be6b293d9fef19c08227a6",
+    "components/merchant-cards/index.wxss": "67bcf837a64a81cb0fd878c17c7ca1bf14c06199cd7b7e52e8fc23ffe7c64ec4",
+    "components/merchant-catalog/index.js": "1e47dc0cf722284c4d3994567104a668e4e35e2c3975b51b5b0249cbd1c46fb9",
+    "components/merchant-catalog/index.wxml": "650bc114ad3baba87cde9315aa6265ed8c7ea3afdf995d964f34dd88c99a6fdf",
+    "components/merchant-catalog/index.wxss": "41cf887af01d3bc44e8baf495e1b3e46aeced964afb55ddd4ba3fc15fb800791",
+    "components/merchant-contact/index.js": "ab82fa32f957215a7344173e4d6d83869c8700f88ec1569a6eebb323080fbf11",
+    "components/merchant-contact/index.wxml": "3619c6e1822fbe3810e85ecb9c4f7fdebd84539366c375623719ceba79731b66",
+    "components/merchant-contact/index.wxss": "fa2d3734898636e2c189fa3c88e7486cd5ecc74db3e639b7f27815a30ff3383f",
+    "components/merchant-notification/index.js": "56f3a2b449619620eb62cacef438cb9eed1bde2155af35845e416472c7961187",
+    "components/merchant-notification/index.wxml": "35936a3d83084671c8a81bc024f16027066a097f7a6714c1019f834de842871a",
+    "components/merchant-notification/index.wxss": "bbaca800946b1c38f928882746e0abf1e95e147e69b8859c9c2d4a8f9df3dce7",
+    "lib/api.js": "3064680602bcab82f8b1ad583b10061f9b089810c91e7d5cc52a8353ab40c343",
+    "lib/auth.js": "9012c8531b9407055c43ac264f17a79cc60afa2dbab5ebfd537079937bf895d6",
+    "lib/card-share.js": "a56358da5a1c1ee6a8c602666da74571ec156e2b1b8e982661429e31d9ad96c4",
+    "lib/image-crop.js": "fdeaab209ecfe291ecdd816035c17ac743b85642d6ffdbec8df8921996af61af",
+    "lib/media-upload.js": "2f82a99c77d640caf37ca0b14cb5c272920ff4a402320652ced74c1efe243751",
+    "lib/media.js": "13fe29eaeefb81b53d8216e63fdec719d7e57d840a73a4d063a322149e32f3f0",
+    "lib/navigation.js": "7bfa5bfa7bcae564ff6e0dd107c1235f20edb98808d4a9c4073512c782bf7605",
+    "lib/question-menu.wxml": "0886724c3917d454550d107aa66598f455ee70d9aa10148e7103f9c20bef0f02",
+    "lib/question-menu.wxss": "20c2a0bcedcf155076145fd8f437f4b599f45093924e3a92ef6ca921ecd6b9dd",
+    "lib/questionnaire.js": "a3b874b403fe5135a04209a84e79a9f7d4fd6da9592fe4336ab9075049860569",
+    "lib/ui-config.js": "48a76423932fb3186207eccd171cdc972f8203279c064a3a620f019edb5c28ea",
+    "pages/card/contact.js": "f763aa27d6630479cf65ffa4686177f93f6a55ad8b72d8a1053e650ebede2e66",
+    "pages/card/index.js": "b43281624286e4fcef09f635383f9818803c8f456fff9964c7c79b3dc82307c5",
+    "pages/card/index.wxml": "3d96d7827619f6fbaac40145856a43f0d64f7633975251160b241aa1b1504ae4",
+    "pages/card/index.wxss": "ad2e5b9699bda1801d988198e256ddcb814986319863c429f190e9f984aab4b0",
+    "pages/catalog/product.js": "49b2c3b00a63c41bc2d5993b6682eb0edfcb3e3eb8c57b4e0af05c5ef0863a6f",
+    "pages/catalog/product.wxml": "a1a7ea7046d6cf7318669dbbc38f3dc94ccdcdded43cc640969e5333c228532b",
+    "pages/catalog/product.wxss": "5ddbbaf4b354fea3641d6d9312e9ec1f2d49a51b6b6ee533bfae9402b52035ce",
+    "pages/enterprise/company-view.wxml": "d2742ece01a7de67190c430b2b12a3cce819942613f261eba722e884169fccc2",
+    "pages/enterprise/company-view.wxss": "6f24155f085fb462c1b9a0b0189709a56b0b297e04aaec4171acaf30f59fa243",
+    "pages/enterprise/model.js": "49a3f5f3f289af0032dd9b10171486e6c3cf301c04a2191c79893cb136977b16",
+    "pages/index/index.js": "083f17acfebb02c99d789423d2ff5f7bb57628272314984dec747b2278400914",
+    "pages/index/index.wxml": "b1613f896e973e2aaece8e2aabe33b295868e999753ba2632fa6f2750e39265c",
+    "pages/index/index.wxss": "e3a24e2bd0f7890b0bb92e0fcaecca4e543078354ad7b5e661c7eebd0c5e606b",
+    "pages/media/crop.js": "29b05e25bf882cc441f0afd184022d3fb6abc371553bdf2e2d4296eaa9158bd6",
+    "pages/media/crop.wxml": "0f95ecead748dd3c1b275df561362691d191310299370c58295d2cd3cd4494f4",
+    "pages/media/crop.wxss": "b952cdbc2f942a803db3f22ea58e71d14b92126f4085b9f7af72c4c319757bb1",
+    "pages/templates/editor.js": "4e5065ca916ccd3cacb64b8d43d23875982c903c668899db9d29f3979d7b093e",
+    "pages/templates/editor.wxml": "bd443e19d6f61e0e65e96ad7ab56ba6124d4a920f5e431d64cb9b9064d4abaac",
+    "pages/templates/editor.wxss": "cddbb3f1538b06f3b841b1938b955ea46a2da0e091ddfe9b6b197989eb8adb68",
+    "pages/templates/limit.wxml": "4e4b5b4026221ea815571efcde581f1d71da7e84ac05c483966952ba5ccdea87",
+    "pages/templates/model.js": "2ed9242cc9c4a6672d29460c62ce54ef6909a92f4469ed366050fa121697990b",
+    "pages/templates/picker.js": "2970419237ac027d51428dc7f6a4f449843959f3c6502c404bb96e46415263a0",
+    "pages/templates/picker.wxml": "83d208333502cf614021c21f4e949beabc7d9e3f88cf18e52a4cc0537e941f14",
+    "pages/templates/picker.wxss": "43438cb94e373df5b2b0f699c6ae2d2d9dde0c2facc069bbb67573f95272db8a",
+    "pages/templates/shared.wxss": "3ae8476e66bff73f2b74c33abef63503dcc98cc021d40ddabd887d6555b35522"
+  }
+}

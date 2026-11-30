@@ -1,0 +1,44 @@
+{
+  "candidateHash": "26f25840d0ba9e11ba3be177c4a0543e3b50cbbf2d8345fa701884e346faa314",
+  "baselineHead": "5377924f9763c24d02db00a92715a71c493a90c1",
+  "method": "Independent in-process assertions, wx mock, new SQLite :memory: library; no listening ports or browser or real data",
+  "results": [
+    {
+      "name": "independent source and baseline byte integrity",
+      "status": "PASS"
+    },
+    {
+      "name": "module limits null/1/5 survive individual and bulk changes, preview and save without downloading covers",
+      "status": "PASS"
+    },
+    {
+      "name": "picker quantity crosses editor event channel independently from all/selected filter and selection count",
+      "status": "PASS"
+    },
+    {
+      "name": "new in-memory library verifies limit preview/save/publish/sync and guest category/tag/SKU/copy/like/back",
+      "status": "PASS",
+      "harnessCorrection": {
+        "originalMessage": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    '合成标签一',\n+   '合成标签三',\n    '合成标签二',\n-   '合成标签三'\n  ]\n",
+        "explanation": "Initial assertion assumed insertion order. Existing store canonically orders taxonomy; requirement is no lost tags. Corrected independent assertion compares all tag names as sets. No application or existing test change."
+      }
+    },
+    {
+      "name": "owner unsaved category/tag/taxonomy changes are reflected in detail preview without altering source fields",
+      "status": "PASS"
+    },
+    {
+      "name": "normal crop entry and default preserve source identity, enforce 3:2 viewport and export exact 1536x1024 pixels",
+      "status": "PASS"
+    },
+    {
+      "name": "WXML contracts retain shared templates, two-tag display cap, edit catchtap and visitor like catchtap",
+      "status": "PASS"
+    },
+    {
+      "name": "in-memory mutation of new selected-tag predicate is rejected by independent preview assertion; disk files untouched",
+      "status": "PASS"
+    }
+  ],
+  "sourceMismatchesAfter": []
+}

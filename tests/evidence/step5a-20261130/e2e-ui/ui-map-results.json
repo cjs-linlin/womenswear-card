@@ -1,0 +1,1153 @@
+{
+  "compiledSha256": "ff06d85d54e6e22200942fdc0076cb2436b3b25e307fc20a491c6acffd269c89",
+  "method": "Current WCC nodes/WXSS + actual captured E2E state; static browser mapping; no IDE or native runtime",
+  "results": [
+    {
+      "name": "personal-home",
+      "file": "mini-personal-home-390-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "buttons": [
+        {
+          "text": "编辑",
+          "width": 74.875,
+          "height": 38.46875
+        },
+        {
+          "text": "首页",
+          "width": 97.5,
+          "height": 46.828125
+        },
+        {
+          "text": "作品集",
+          "width": 97.5,
+          "height": 46.828125
+        },
+        {
+          "text": "联系",
+          "width": 97.5,
+          "height": 46.828125
+        },
+        {
+          "text": "名片",
+          "width": 97.5,
+          "height": 46.828125
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "personal-home",
+      "file": "mini-personal-home-430-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 430,
+      "scrollWidth": 430,
+      "bodyWidth": 430,
+      "buttons": [
+        {
+          "text": "编辑",
+          "width": 82.546875,
+          "height": 42.421875
+        },
+        {
+          "text": "首页",
+          "width": 107.5,
+          "height": 51.75
+        },
+        {
+          "text": "作品集",
+          "width": 107.5,
+          "height": 51.75
+        },
+        {
+          "text": "联系",
+          "width": 107.5,
+          "height": 51.75
+        },
+        {
+          "text": "名片",
+          "width": 107.5,
+          "height": 51.75
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "intro-module-editor",
+      "file": "mini-intro-module-editor-390-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "buttons": [
+        {
+          "text": "",
+          "width": 37.4375,
+          "height": 39
+        },
+        {
+          "text": "添加内容",
+          "width": 86.3125,
+          "height": 32.234375
+        },
+        {
+          "text": "合成服务内容",
+          "width": 115.09375,
+          "height": 32.234375
+        },
+        {
+          "text": "添加图片",
+          "width": 109.59375,
+          "height": 111.796875
+        },
+        {
+          "text": "移除内容",
+          "width": 136.84375,
+          "height": 44.1875
+        },
+        {
+          "text": "完成",
+          "width": 215.21875,
+          "height": 44.1875
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "intro-module-editor",
+      "file": "mini-intro-module-editor-430-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 430,
+      "scrollWidth": 430,
+      "bodyWidth": 430,
+      "buttons": [
+        {
+          "text": "",
+          "width": 41.265625,
+          "height": 39
+        },
+        {
+          "text": "添加内容",
+          "width": 95.171875,
+          "height": 35.53125
+        },
+        {
+          "text": "合成服务内容",
+          "width": 121.90625,
+          "height": 35.53125
+        },
+        {
+          "text": "添加图片",
+          "width": 115.890625,
+          "height": 123.265625
+        },
+        {
+          "text": "移除内容",
+          "width": 150.828125,
+          "height": 48.71875
+        },
+        {
+          "text": "完成",
+          "width": 237.34375,
+          "height": 48.71875
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "intro-editor",
+      "file": "mini-intro-editor-390-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "buttons": [
+        {
+          "text": "",
+          "width": 37.4375,
+          "height": 39
+        },
+        {
+          "text": "编辑",
+          "width": 52.515625,
+          "height": 29.625
+        },
+        {
+          "text": "编辑",
+          "width": 52.515625,
+          "height": 29.625
+        },
+        {
+          "text": "编辑",
+          "width": 52.515625,
+          "height": 29.625
+        },
+        {
+          "text": "编辑",
+          "width": 52.515625,
+          "height": 29.625
+        },
+        {
+          "text": "编辑",
+          "width": 52.515625,
+          "height": 29.625
+        },
+        {
+          "text": "编辑",
+          "width": 52.515625,
+          "height": 29.625
+        },
+        {
+          "text": "预览",
+          "width": 136.84375,
+          "height": 44.1875
+        },
+        {
+          "text": "保存修改",
+          "width": 215.21875,
+          "height": 44.1875
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "intro-editor",
+      "file": "mini-intro-editor-430-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 430,
+      "scrollWidth": 430,
+      "bodyWidth": 430,
+      "buttons": [
+        {
+          "text": "",
+          "width": 41.265625,
+          "height": 39
+        },
+        {
+          "text": "编辑",
+          "width": 57.90625,
+          "height": 32.671875
+        },
+        {
+          "text": "编辑",
+          "width": 57.90625,
+          "height": 32.671875
+        },
+        {
+          "text": "编辑",
+          "width": 57.90625,
+          "height": 32.671875
+        },
+        {
+          "text": "编辑",
+          "width": 57.90625,
+          "height": 32.671875
+        },
+        {
+          "text": "编辑",
+          "width": 57.90625,
+          "height": 32.671875
+        },
+        {
+          "text": "编辑",
+          "width": 57.90625,
+          "height": 32.671875
+        },
+        {
+          "text": "预览",
+          "width": 150.828125,
+          "height": 48.71875
+        },
+        {
+          "text": "保存修改",
+          "width": 237.34375,
+          "height": 48.71875
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "merchant-home",
+      "file": "mini-merchant-home-390-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "buttons": [
+        {
+          "text": "编辑",
+          "width": 74.875,
+          "height": 38.46875
+        },
+        {
+          "text": "介绍",
+          "width": 97.5,
+          "height": 46.828125
+        },
+        {
+          "text": "展示",
+          "width": 97.5,
+          "height": 46.828125
+        },
+        {
+          "text": "联系",
+          "width": 97.5,
+          "height": 46.828125
+        },
+        {
+          "text": "名片",
+          "width": 97.5,
+          "height": 46.828125
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "merchant-home",
+      "file": "mini-merchant-home-430-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 430,
+      "scrollWidth": 430,
+      "bodyWidth": 430,
+      "buttons": [
+        {
+          "text": "编辑",
+          "width": 82.546875,
+          "height": 42.421875
+        },
+        {
+          "text": "介绍",
+          "width": 107.5,
+          "height": 51.75
+        },
+        {
+          "text": "展示",
+          "width": 107.5,
+          "height": 51.75
+        },
+        {
+          "text": "联系",
+          "width": 107.5,
+          "height": 51.75
+        },
+        {
+          "text": "名片",
+          "width": 107.5,
+          "height": 51.75
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "merchant-contact",
+      "file": "mini-merchant-contact-390-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "buttons": [
+        {
+          "text": "编辑",
+          "width": 74.875,
+          "height": 38.46875
+        },
+        {
+          "text": "拨打电话",
+          "width": 158.40625,
+          "height": 41.078125
+        },
+        {
+          "text": "复制号码",
+          "width": 158.40625,
+          "height": 41.078125
+        },
+        {
+          "text": "预览",
+          "width": 104.734375,
+          "height": 75.90625
+        },
+        {
+          "text": "编辑问卷",
+          "width": 104.734375,
+          "height": 75.90625
+        },
+        {
+          "text": "通知设置",
+          "width": 104.75,
+          "height": 75.90625
+        },
+        {
+          "text": "介绍",
+          "width": 97.5,
+          "height": 46.828125
+        },
+        {
+          "text": "展示",
+          "width": 97.5,
+          "height": 46.828125
+        },
+        {
+          "text": "联系",
+          "width": 97.5,
+          "height": 46.828125
+        },
+        {
+          "text": "名片",
+          "width": 97.5,
+          "height": 46.828125
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "merchant-contact",
+      "file": "mini-merchant-contact-430-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 430,
+      "scrollWidth": 430,
+      "bodyWidth": 430,
+      "buttons": [
+        {
+          "text": "编辑",
+          "width": 82.546875,
+          "height": 42.421875
+        },
+        {
+          "text": "拨打电话",
+          "width": 174.734375,
+          "height": 45.28125
+        },
+        {
+          "text": "复制号码",
+          "width": 174.75,
+          "height": 45.28125
+        },
+        {
+          "text": "预览",
+          "width": 115.53125,
+          "height": 83.703125
+        },
+        {
+          "text": "编辑问卷",
+          "width": 115.546875,
+          "height": 83.703125
+        },
+        {
+          "text": "通知设置",
+          "width": 115.53125,
+          "height": 83.703125
+        },
+        {
+          "text": "介绍",
+          "width": 107.5,
+          "height": 51.75
+        },
+        {
+          "text": "展示",
+          "width": 107.5,
+          "height": 51.75
+        },
+        {
+          "text": "联系",
+          "width": 107.5,
+          "height": 51.75
+        },
+        {
+          "text": "名片",
+          "width": 107.5,
+          "height": 51.75
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "showcase-list",
+      "file": "mini-showcase-list-390-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "buttons": [
+        {
+          "text": "归档",
+          "width": 74.875,
+          "height": 40.546875
+        },
+        {
+          "text": "新增",
+          "width": 74.875,
+          "height": 38.46875
+        },
+        {
+          "text": "",
+          "width": 24.953125,
+          "height": 24.953125
+        },
+        {
+          "text": "",
+          "width": 24.953125,
+          "height": 24.953125
+        },
+        {
+          "text": "编辑",
+          "width": 38.46875,
+          "height": 24.953125
+        },
+        {
+          "text": "介绍",
+          "width": 97.5,
+          "height": 46.828125
+        },
+        {
+          "text": "展示",
+          "width": 97.5,
+          "height": 46.828125
+        },
+        {
+          "text": "联系",
+          "width": 97.5,
+          "height": 46.828125
+        },
+        {
+          "text": "名片",
+          "width": 97.5,
+          "height": 46.828125
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "showcase-list",
+      "file": "mini-showcase-list-430-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 430,
+      "scrollWidth": 430,
+      "bodyWidth": 430,
+      "buttons": [
+        {
+          "text": "归档",
+          "width": 82.546875,
+          "height": 44.71875
+        },
+        {
+          "text": "新增",
+          "width": 82.546875,
+          "height": 42.421875
+        },
+        {
+          "text": "",
+          "width": 27.515625,
+          "height": 27.515625
+        },
+        {
+          "text": "",
+          "width": 27.515625,
+          "height": 27.515625
+        },
+        {
+          "text": "编辑",
+          "width": 42.421875,
+          "height": 27.515625
+        },
+        {
+          "text": "介绍",
+          "width": 107.5,
+          "height": 51.75
+        },
+        {
+          "text": "展示",
+          "width": 107.5,
+          "height": 51.75
+        },
+        {
+          "text": "联系",
+          "width": 107.5,
+          "height": 51.75
+        },
+        {
+          "text": "名片",
+          "width": 107.5,
+          "height": 51.75
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "showcase-detail",
+      "file": "mini-showcase-detail-390-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "buttons": [
+        {
+          "text": "",
+          "width": 37.4375,
+          "height": 39
+        },
+        {
+          "text": "归档内容",
+          "width": 96.1875,
+          "height": 26.546875
+        },
+        {
+          "text": "返回修改",
+          "width": 132.953125,
+          "height": 41.59375
+        },
+        {
+          "text": "选入名片",
+          "width": 218.0625,
+          "height": 41.59375
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "showcase-detail",
+      "file": "mini-showcase-detail-430-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 430,
+      "scrollWidth": 430,
+      "bodyWidth": 430,
+      "buttons": [
+        {
+          "text": "",
+          "width": 41.265625,
+          "height": 39
+        },
+        {
+          "text": "归档内容",
+          "width": 106.0625,
+          "height": 29.265625
+        },
+        {
+          "text": "返回修改",
+          "width": 146.53125,
+          "height": 45.859375
+        },
+        {
+          "text": "选入名片",
+          "width": 240.5,
+          "height": 45.859375
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "template-editor",
+      "file": "mini-template-editor-390-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "buttons": [
+        {
+          "text": "",
+          "width": 37.4375,
+          "height": 39
+        },
+        {
+          "text": "✓",
+          "width": 22.875,
+          "height": 22.875
+        },
+        {
+          "text": "关于我们整组展示",
+          "width": 322.96875,
+          "height": 38.375
+        },
+        {
+          "text": "✓",
+          "width": 22.875,
+          "height": 22.875
+        },
+        {
+          "text": "主营业务已选 1 / 1 项",
+          "width": 288.140625,
+          "height": 38.375
+        },
+        {
+          "text": "",
+          "width": 24.953125,
+          "height": 35.875
+        },
+        {
+          "text": "",
+          "width": 22.875,
+          "height": 22.875
+        },
+        {
+          "text": "主打款式未填写或未启用，请到「介绍」维护",
+          "width": 322.96875,
+          "height": 38.375
+        },
+        {
+          "text": "",
+          "width": 22.875,
+          "height": 22.875
+        },
+        {
+          "text": "工厂实力未填写或未启用，请到「介绍」维护",
+          "width": 322.96875,
+          "height": 38.375
+        },
+        {
+          "text": "",
+          "width": 22.875,
+          "height": 22.875
+        },
+        {
+          "text": "合作须知未填写或未启用，请到「介绍」维护",
+          "width": 322.96875,
+          "height": 38.375
+        },
+        {
+          "text": "预览",
+          "width": 115.796875,
+          "height": 45.75
+        },
+        {
+          "text": "保存模板",
+          "width": 115.796875,
+          "height": 45.75
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "template-editor",
+      "file": "mini-template-editor-430-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 430,
+      "scrollWidth": 430,
+      "bodyWidth": 430,
+      "buttons": [
+        {
+          "text": "",
+          "width": 41.265625,
+          "height": 39
+        },
+        {
+          "text": "✓",
+          "width": 25.21875,
+          "height": 25.21875
+        },
+        {
+          "text": "关于我们整组展示",
+          "width": 356.078125,
+          "height": 42.3125
+        },
+        {
+          "text": "✓",
+          "width": 25.21875,
+          "height": 25.21875
+        },
+        {
+          "text": "主营业务已选 1 / 1 项",
+          "width": 317.671875,
+          "height": 42.3125
+        },
+        {
+          "text": "",
+          "width": 27.515625,
+          "height": 39.546875
+        },
+        {
+          "text": "",
+          "width": 25.21875,
+          "height": 25.21875
+        },
+        {
+          "text": "主打款式未填写或未启用，请到「介绍」维护",
+          "width": 356.078125,
+          "height": 42.3125
+        },
+        {
+          "text": "",
+          "width": 25.21875,
+          "height": 25.21875
+        },
+        {
+          "text": "工厂实力未填写或未启用，请到「介绍」维护",
+          "width": 356.078125,
+          "height": 42.3125
+        },
+        {
+          "text": "",
+          "width": 25.21875,
+          "height": 25.21875
+        },
+        {
+          "text": "合作须知未填写或未启用，请到「介绍」维护",
+          "width": 356.078125,
+          "height": 42.3125
+        },
+        {
+          "text": "预览",
+          "width": 127.671875,
+          "height": 50.453125
+        },
+        {
+          "text": "保存模板",
+          "width": 127.671875,
+          "height": 50.453125
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "template-list",
+      "file": "mini-template-list-390-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "buttons": [
+        {
+          "text": "新建",
+          "width": 74.875,
+          "height": 38.46875
+        },
+        {
+          "text": "",
+          "width": 31.1875,
+          "height": 31.1875
+        },
+        {
+          "text": "",
+          "width": 31.1875,
+          "height": 31.1875
+        },
+        {
+          "text": "转发",
+          "width": 107.859375,
+          "height": 43.671875
+        },
+        {
+          "text": "同步到当前名片",
+          "width": 107.859375,
+          "height": 43.671875
+        },
+        {
+          "text": "同步到已发名片",
+          "width": 107.875,
+          "height": 43.671875
+        },
+        {
+          "text": "介绍",
+          "width": 97.5,
+          "height": 46.828125
+        },
+        {
+          "text": "展示",
+          "width": 97.5,
+          "height": 46.828125
+        },
+        {
+          "text": "联系",
+          "width": 97.5,
+          "height": 46.828125
+        },
+        {
+          "text": "名片",
+          "width": 97.5,
+          "height": 46.828125
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "template-list",
+      "file": "mini-template-list-430-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 430,
+      "scrollWidth": 430,
+      "bodyWidth": 430,
+      "buttons": [
+        {
+          "text": "新建",
+          "width": 82.546875,
+          "height": 42.421875
+        },
+        {
+          "text": "",
+          "width": 34.390625,
+          "height": 34.390625
+        },
+        {
+          "text": "",
+          "width": 34.390625,
+          "height": 34.390625
+        },
+        {
+          "text": "转发",
+          "width": 118.984375,
+          "height": 48.15625
+        },
+        {
+          "text": "同步到当前名片",
+          "width": 118.984375,
+          "height": 48.15625
+        },
+        {
+          "text": "同步到已发名片",
+          "width": 119,
+          "height": 48.15625
+        },
+        {
+          "text": "介绍",
+          "width": 107.5,
+          "height": 51.75
+        },
+        {
+          "text": "展示",
+          "width": 107.5,
+          "height": 51.75
+        },
+        {
+          "text": "联系",
+          "width": 107.5,
+          "height": 51.75
+        },
+        {
+          "text": "名片",
+          "width": 107.5,
+          "height": 51.75
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "template-preview",
+      "file": "mini-template-preview-390-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "buttons": [
+        {
+          "text": "",
+          "width": 37.4375,
+          "height": 39
+        },
+        {
+          "text": "编辑",
+          "width": 115.96875,
+          "height": 43.15625
+        },
+        {
+          "text": "转发名片",
+          "width": 231.9375,
+          "height": 43.15625
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "template-preview",
+      "file": "mini-template-preview-430-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 430,
+      "scrollWidth": 430,
+      "bodyWidth": 430,
+      "buttons": [
+        {
+          "text": "",
+          "width": 41.265625,
+          "height": 39
+        },
+        {
+          "text": "编辑",
+          "width": 127.859375,
+          "height": 47.578125
+        },
+        {
+          "text": "转发名片",
+          "width": 255.71875,
+          "height": 47.578125
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "guest-home",
+      "file": "mini-guest-home-390-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "buttons": [],
+      "overflow": []
+    },
+    {
+      "name": "guest-home",
+      "file": "mini-guest-home-430-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 430,
+      "scrollWidth": 430,
+      "bodyWidth": 430,
+      "buttons": [],
+      "overflow": []
+    },
+    {
+      "name": "guest-showcase",
+      "file": "mini-guest-showcase-390-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "buttons": [],
+      "overflow": []
+    },
+    {
+      "name": "guest-showcase",
+      "file": "mini-guest-showcase-430-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 430,
+      "scrollWidth": 430,
+      "bodyWidth": 430,
+      "buttons": [],
+      "overflow": []
+    },
+    {
+      "name": "guest-showcase-detail",
+      "file": "mini-guest-showcase-detail-390-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "buttons": [
+        {
+          "text": "",
+          "width": 37.4375,
+          "height": 39
+        },
+        {
+          "text": "",
+          "width": 30.15625,
+          "height": 30.15625
+        },
+        {
+          "text": "保存图片",
+          "width": 173.953125,
+          "height": 43.15625
+        },
+        {
+          "text": "感兴趣",
+          "width": 173.953125,
+          "height": 43.15625
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "guest-showcase-detail",
+      "file": "mini-guest-showcase-detail-430-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 430,
+      "scrollWidth": 430,
+      "bodyWidth": 430,
+      "buttons": [
+        {
+          "text": "",
+          "width": 41.265625,
+          "height": 39
+        },
+        {
+          "text": "",
+          "width": 33.25,
+          "height": 33.25
+        },
+        {
+          "text": "保存图片",
+          "width": 191.78125,
+          "height": 47.578125
+        },
+        {
+          "text": "感兴趣",
+          "width": 191.796875,
+          "height": 47.578125
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "guest-contact-required",
+      "file": "mini-guest-contact-required-390-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "buttons": [
+        {
+          "text": "查看联系方式",
+          "width": 357.78125,
+          "height": 47.828125
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "guest-contact-required",
+      "file": "mini-guest-contact-required-430-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 430,
+      "scrollWidth": 430,
+      "bodyWidth": 430,
+      "buttons": [
+        {
+          "text": "查看联系方式",
+          "width": 394.46875,
+          "height": 52.734375
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "guest-contact-unlocked",
+      "file": "mini-guest-contact-unlocked-390-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "buttons": [
+        {
+          "text": "拨打电话",
+          "width": 173.953125,
+          "height": 41.078125
+        },
+        {
+          "text": "复制号码",
+          "width": 173.953125,
+          "height": 41.078125
+        }
+      ],
+      "overflow": []
+    },
+    {
+      "name": "guest-contact-unlocked",
+      "file": "mini-guest-contact-unlocked-430-web-map.png",
+      "kind": "E2E actual runtime state + WCC/WXSS webpage mapping, NOT native WeChat",
+      "width": 430,
+      "scrollWidth": 430,
+      "bodyWidth": 430,
+      "buttons": [
+        {
+          "text": "拨打电话",
+          "width": 191.78125,
+          "height": 45.28125
+        },
+        {
+          "text": "复制号码",
+          "width": 191.796875,
+          "height": 45.28125
+        }
+      ],
+      "overflow": []
+    }
+  ],
+  "exceptions": []
+}

@@ -4,12 +4,9 @@ const { downloadMedia } = require('../../lib/media');
 const { cardShareMessage, pendingCardShare } = require('../../lib/card-share');
 const { contactData, contactMethods } = require('./contact');
 const { makeCompanyView } = require('../enterprise/model');
+const { configFor, navigationTabs } = require('../../lib/ui-config');
 
-const tabs = [
-  { id: 'company', label: '介绍', icon: 'guest-copy', staticIcon: true },
-  { id: 'products', label: '展示', icon: 'guest-image', staticIcon: true, message: '暂无内容。' },
-  { id: 'contact', label: '联系', icon: 'phone', message: '暂无联系方式。' },
-];
+const tabs = navigationTabs();
 const pageSize = 12;
 
 function publicMedia(path, token) {
@@ -48,6 +45,7 @@ Page({
   data: {
     statusBarHeight: 0, navigationHeight: 48, navigationPadding: 90,
     tabs, selectedTab: 'company', mode: 'legacy',
+    uiConfig: configFor(null),
     card: null, companyView: null, introIndex: 0, selectedService: 0, scrollTop: 0,
     loading: false, error: '', retryable: false, mediaError: '',
     previewName: '', draftPreview: false, canShare: false, shareFeedback: '',
@@ -62,6 +60,8 @@ Page({
 
   onLoad(options = {}) {
     this.live = true;
+    this.publicationEpoch = Symbol();
+    this.resetContactView();
     this.setData(navigationMetrics());
     if (options.mode === 'preview') return this.waitForPreview();
     const card = typeof options.card === 'string' ? options.card.trim() : '';
@@ -76,22 +76,31 @@ Page({
   },
 
   async onShow() {
+    if (this.data.mode === 'preview' && this.previewContext && this.data.card && !this.data.loading && !this.checkingPublication) {
+      this.checkingPublication = true;
+      try { await this.loadCard(); } finally { this.checkingPublication = false; }
+      return;
+    }
     const revision = this.data.card?.revision;
     if (this.data.mode !== 'guest' || !revision || this.checkingPublication || this.data.loading) return;
     this.checkingPublication = true;
+    const epoch = this.publicationEpoch;
+    const cardToken = this.cardToken;
     if (this.data.selectedTab === 'contact') this.hideUnlockedContact();
     try {
       const latest = await this.getProjection();
-      if (!this.live || this.data.card?.revision !== revision) return;
+      if (!this.live || this.publicationEpoch !== epoch || this.cardToken !== cardToken || this.data.card?.revision !== revision) return;
       if (latest.revision === revision) {
+        this.applyLiveConfig(latest);
         if (this.data.selectedTab === 'contact') await this.refreshContact();
         return;
       }
-      this.resetCardView();
-      this.applyProjection(latest);
-      this.resetScroll();
+      this.applyUpdatedPublication(latest);
+      const updatedScope = this.contactScope();
+      if (this.data.selectedTab === 'contact') await this.refreshContact();
+      if (this.currentContact(updatedScope) && !this.data.contactError) this.notifyPublicationChange();
     } catch (error) {
-      if (this.live && this.data.card?.revision === revision && error.status === 404) {
+      if (this.live && this.publicationEpoch === epoch && this.cardToken === cardToken && this.data.card?.revision === revision && error.status === 404) {
         this.resetCardView();
         this.showCardError(error);
       }
@@ -102,6 +111,8 @@ Page({
 
   onUnload() {
     this.live = false;
+    this.publicationEpoch = Symbol();
+    this.contactEpoch = Symbol();
     clearTimeout(this.previewTimer);
   },
 
@@ -157,16 +168,19 @@ Page({
     this.resetContactView();
     const unavailable = error.status === 404;
     const expired = '名片已失效，请联系分享者。';
-    this.setData({ card: null, companyView: null, error: unavailable ? expired : error.message, retryable: !unavailable });
+    this.setData({ card: null, companyView: null, uiConfig: configFor(null), tabs: navigationTabs(), error: unavailable ? expired : error.message, retryable: !unavailable });
     if (this.data.mode !== 'legacy') wx.hideShareMenu?.({ menus: ['shareAppMessage'] });
   },
 
-  applyProjection(card) {
+  applyProjection(card, { refreshContact = true } = {}) {
+    const uiConfig = configFor(card);
+    card = { ...card, assets: Array.isArray(card.assets) ? card.assets : [], products: Array.isArray(card.products) ? card.products : [], uiConfig };
     this.media = new Map(card.assets.map(asset => [asset.id, asset]));
     this.downloads = new Map();
-    this.resetContactView({ preserveDraft: this.data.selectedTab === 'contact' });
+    const sameCard = !this.data.card?.card || !card.card || this.data.card.card === card.card;
+    this.resetContactView({ preserveDraft: sameCard && uiConfig.contact.questionnaireMode !== 'off' && this.data.selectedTab === 'contact' });
     this.setData({
-      card, companyView: this.buildCompany(card), categories: categoryRows(card.products),
+      card, uiConfig, tabs: navigationTabs(uiConfig), companyView: this.buildCompany(card), categories: categoryRows(card.products),
       categoryId: null, limit: pageSize, introIndex: 0, selectedService: 0,
       previewName: card.previewName || '', query: '',
     });
@@ -174,30 +188,50 @@ Page({
     else wx.hideShareMenu?.({ menus: ['shareAppMessage'] });
     this.filterProducts();
     this.loadCompanyCovers();
-    if (this.data.selectedTab === 'contact') this.refreshContact();
+    if (refreshContact && this.data.selectedTab === 'contact') this.refreshContact();
+  },
+
+  applyUpdatedPublication(projection, options) {
+    this.resetCardView();
+    this.applyProjection(projection, options);
+    this.resetScroll();
+  },
+
+  applyLiveConfig(projection) {
+    // A guest revision is immutable. Only a new publication may replace its configuration.
+    const uiConfig = configFor(this.data.mode === 'guest' ? this.data.card : projection);
+    const previousMode = this.data.uiConfig.contact.questionnaireMode;
+    const changedMode = previousMode !== uiConfig.contact.questionnaireMode;
+    // 同版刷新保留浏览状态；owner 预览依然读取实时配置。
+    if (changedMode) this.resetContactView();
+    const card = { ...this.data.card, uiConfig, contact: projection.contact };
+    const changes = { card, uiConfig, tabs: navigationTabs(uiConfig), companyView: this.buildCompany(card) };
+    this.setData(changes);
   },
 
   async loadCard() {
     if (this.data.loading) return;
     this.resetCardView();
     this.setData({ loading: true });
+    const epoch = this.publicationEpoch;
+    const cardToken = this.cardToken;
     try {
       const card = await this.getProjection();
-      if (!this.live) return;
+      if (!this.live || this.publicationEpoch !== epoch || this.cardToken !== cardToken) return;
       if (this.data.mode === 'legacy') {
         this.setData({ card });
         return;
       }
       this.applyProjection(card);
     } catch (error) {
-      if (this.live) this.showCardError(error);
+      if (this.live && this.publicationEpoch === epoch && this.cardToken === cardToken) this.showCardError(error);
     } finally {
-      if (this.live) this.setData({ loading: false });
+      if (this.live && this.publicationEpoch === epoch && this.cardToken === cardToken) this.setData({ loading: false });
     }
   },
 
   buildCompany(card = this.data.card) {
-    return makeCompanyView(card.company, Object.fromEntries(this.media));
+    return makeCompanyView(card.company, Object.fromEntries(this.media || []), configFor(card));
   },
 
   downloadGuestMedia(path, token) {
@@ -307,7 +341,7 @@ Page({
     const { card, categoryId, query, limit } = this.data;
     const keyword = query.trim().toLowerCase();
     const matches = card.products.filter(product => (categoryId === null || product.categoryId === categoryId)
-      && (!keyword || [product.name, product.sku, ...product.tagNames].some(label => label.toLowerCase().includes(keyword))));
+      && (!keyword || [product.name, product.sku, ...(product.tagNames || [])].some(label => (label || '').toLowerCase().includes(keyword))));
     const shown = matches.slice(0, limit);
     this.setData({ products: this.productRows(shown), filterCount: matches.length });
     if (this.data.selectedTab !== 'products') return;
@@ -353,7 +387,7 @@ Page({
       await this.ensureMedia(asset.id);
       if (this.live && current === this.media) this.setData({ companyView: this.buildCompany() });
     } catch {
-      if (this.live) this.setData({ mediaError: '图片暂时无法读取，请稍后再试。' });
+      if (this.live && current === this.media) this.setData({ mediaError: '图片暂时无法读取，请稍后再试。' });
     }
   },
 
@@ -361,7 +395,9 @@ Page({
     const { id } = event.currentTarget.dataset;
     const product = this.data.card?.products?.find(item => item.id === id);
     if (!product) return;
-    return this.loadDetail('product', '内容详情', product, '/products/' + encodeURIComponent(id));
+    const title = typeof product.name === 'string' && product.name.trim()
+      ? product.name.trim() : (this.data.card.sceneType === 'personal' ? '作品详情' : '内容详情');
+    return this.loadDetail('product', title, product, '/products/' + encodeURIComponent(id));
   },
 
   async loadDetail(kind, title, item, suffix) {
@@ -375,7 +411,8 @@ Page({
       const detail = this.data.mode === 'guest' ? await request(this.guestPath(suffix, this.data.card.revision)) : item;
       if (!this.live || token !== this.detailView) return;
       const ids = detail.mediaIds;
-      const update = () => this.setData({ detail, photos: ids.map(id => this.media.get(id)).filter(Boolean) });
+      const detailTitle = kind === 'product' && typeof detail.name === 'string' && detail.name.trim() ? detail.name.trim() : title;
+      const update = () => this.setData({ detail, detailTitle, photos: ids.map(id => this.media.get(id)).filter(Boolean) });
       update();
       await this.loadImages(ids);
       if (this.live && token === this.detailView) update();
@@ -456,6 +493,7 @@ Page({
   },
 
   copySku() {
+    if (!this.data.uiConfig.showcase.showCode) return;
     const value = this.data.detail?.sku;
     if (value) wx.setClipboardData({ data: value });
   },

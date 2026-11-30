@@ -1,7 +1,8 @@
+<import src="../../lib/showcase-view.wxml" />
 <view class="{{taxonomiesOnly ? '' : 'catalog'}}">
   <block wx:if="{{!taxonomiesOnly}}">
     <view class="merchant-main-header catalog-heading">
-      <view class="catalog-title"><text class="heading merchant-main-heading">展示</text><text wx:if="{{listState === 'ready' && total > 0}}" class="catalog-count">{{total}} 项</text></view>
+      <view class="catalog-title"><text class="heading merchant-main-heading">{{resolvedUiConfig.tabs.products}}</text><text wx:if="{{listState === 'ready' && total > 0}}" class="catalog-count">{{total}} 项</text></view>
       <view class="catalog-heading-actions">
         <button id="catalog-archived" class="control catalog-archive {{archived ? 'selected' : ''}}" style="margin: 0;" bindtap="toggleArchived" aria-label="{{archived ? '返回展示库' : '查看归档内容'}}"><view class="catalog-archive-icon" aria-hidden="true" /><text>{{archived ? '展示库' : '归档'}}</text></button>
         <button id="catalog-new" class="control primary merchant-main-action" style="margin: 0;" data-mode="edit" bindtap="openProduct" aria-label="新增内容"><view class="merchant-main-plus" aria-hidden="true" />新增</button>
@@ -10,7 +11,7 @@
     <view class="catalog-tools">
       <view class="catalog-search-box">
         <view id="catalog-search-submit" class="search-trigger" bindtap="searchNow" aria-role="button" aria-label="搜索内容"><view class="search-icon" /></view>
-        <input id="catalog-search" class="catalog-search-field" placeholder="搜索内容名称或编号" value="{{query}}" maxlength="100" bindinput="inputSearch" bindconfirm="searchConfirm" confirm-type="search" aria-label="搜索内容名称或编号" />
+        <input id="catalog-search" class="catalog-search-field" placeholder="{{resolvedUiConfig.showcase.searchPlaceholder}}" value="{{query}}" maxlength="100" bindinput="inputSearch" bindconfirm="searchConfirm" confirm-type="search" aria-label="{{resolvedUiConfig.showcase.searchPlaceholder}}" />
         <button wx:if="{{query}}" class="search-clear" bindtap="clearQuery" aria-label="清除搜索词">×</button>
       </view>
     </view>
@@ -56,15 +57,12 @@
         <view wx:else class="catalog-grid">
           <view wx:for="{{products}}" wx:key="id" class="catalog-card">
             <view id="catalog-view-{{item.id}}" class="product-open" data-mode="view" data-id="{{item.id}}" bindtap="openProduct" aria-role="button" aria-label="预览{{item.name}}">
-              <image wx:if="{{item.cover}}" class="catalog-cover" src="{{item.cover}}" mode="aspectFill" lazy-load />
-              <view wx:else class="catalog-cover fallback"><text>{{item.coverError ? '加载失败' : (item.coverId ? '读取中' : '暂无图片')}}</text></view>
-              <view class="catalog-row-info">
-                <text class="product-title">{{item.name}}</text>
+              <view class="catalog-card-cover">
+                <image wx:if="{{item.cover}}" class="catalog-cover" src="{{item.cover}}" mode="aspectFill" lazy-load />
+                <view wx:else class="catalog-cover fallback"><text>{{item.coverError ? '加载失败' : (item.coverId ? '读取中' : '暂无图片')}}</text></view>
+                <button id="catalog-edit-{{item.id}}" class="catalog-edit-overlay" style="width: auto; margin: 0;" data-mode="edit" data-id="{{item.id}}" catchtap="openProduct" aria-label="编辑{{item.name}}"><image src="/assets/template-edit.png" mode="aspectFit" aria-hidden="true" /><text>编辑</text></button>
               </view>
-            </view>
-            <view class="catalog-card-footer">
-              <text wx:if="{{item.sku || item.labels}}" class="product-meta">{{item.sku}}{{item.sku && item.labels ? ' · ' : ''}}{{item.labels}}</text>
-              <button id="catalog-edit-{{item.id}}" class="control row-edit" style="width: 74rpx; min-width: 74rpx; max-width: 74rpx; margin: 0 0 0 auto;" data-mode="edit" data-id="{{item.id}}" bindtap="openProduct" aria-label="编辑{{item.name}}">编辑</button>
+              <template is="showcase-card-info" data="{{product: item, uiConfig: resolvedUiConfig}}" />
             </view>
           </view>
         </view>

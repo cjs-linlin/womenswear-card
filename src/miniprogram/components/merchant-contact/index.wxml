@@ -7,10 +7,10 @@
 </view>
 <view wx:elif="{{mode === 'browse'}}" class="contact-page">
   <view class="merchant-main-header contact-page-heading">
-    <text class="heading merchant-main-heading">联系方式</text>
+    <text class="heading merchant-main-heading">{{resolvedUiConfig.tabs.contact}}</text>
     <button id="contact-edit" class="control primary merchant-main-action" style="margin: 0 0 0 auto;" bindtap="editContact" aria-label="编辑联系方式"><image class="merchant-main-edit" src="/assets/template-edit.png" mode="aspectFit" aria-hidden="true" />编辑</button>
   </view>
-  <view class="business-card">
+  <view class="business-card {{resolvedUiConfig.contact.cardStyle === 'personal' ? 'personal-contact-card' : ''}}">
     <view class="business-brand">
       <text class="business-name">{{company.name}}</text>
       <text wx:if="{{company.englishName}}" class="business-english">{{company.englishName}}</text>
@@ -18,7 +18,7 @@
     <view class="business-body">
       <view class="business-row">
         <view class="business-details">
-          <text class="business-label">联系人</text>
+          <text class="business-label">{{resolvedUiConfig.contact.cardStyle === 'personal' ? '姓名' : '联系人'}}</text>
           <text wx:if="{{contact.name}}" class="contact-person">{{contact.name}}</text>
           <text wx:else class="business-caption">未填写</text>
           <text class="business-label business-phone-label">联系电话</text>
@@ -45,6 +45,8 @@
   <view id="contact-questionnaire" class="survey-card">
     <view class="contact-heading survey-heading">
       <text class="heading survey-title">联系前问卷</text>
+      <text wx:if="{{resolvedUiConfig.contact.questionnaireMode === 'off'}}" class="hint">访客问卷已关闭</text>
+      <text wx:elif="{{resolvedUiConfig.contact.questionnaireMode === 'optional'}}" class="hint">访客可选填写</text>
     </view>
     <view class="survey-actions">
       <button id="questionnaire-preview" class="control survey-action" style="width: 100%; max-width: 100%; margin: 0;" bindtap="previewQuestions" aria-label="预览问卷"><image class="survey-icon" src="/assets/template-eye.png" mode="aspectFit" aria-hidden="true" /><text>预览</text></button>
@@ -72,7 +74,7 @@
       <text>{{mediaChoosing ? '等待选择' : (uploading ? '正在上传' : '上传二维码')}}</text>
     </button>
     <view class="qr-edit-content">
-      <text class="hint">访客提交问卷后，可查看此二维码。</text>
+      <text class="hint">{{resolvedUiConfig.contact.questionnaireMode === 'required' ? '访客提交问卷后查看。' : '访客可直接查看。'}}</text>
       <view wx:if="{{draft.qrMediaId}}" class="qr-edit-actions">
         <button id="contact-add-qr" class="control" style="width: 100%; min-width: 0; margin: 0;" bindtap="selectQr" loading="{{uploading}}" disabled="{{saving || uploading}}">更换</button>
         <button id="contact-remove-qr" class="control" style="width: 100%; min-width: 0; margin: 0;" bindtap="removeQr" disabled="{{saving || uploading}}">移除</button>
@@ -136,11 +138,14 @@
 <root-portal wx:if="{{previewOpen}}">
   <view class="question-preview-layer portal-theme">
     <view class="question-preview-shade" bindtap="closeQuestionPreview" />
-    <view class="question-preview-sheet" aria-role="dialog" aria-label="留言内容" aria-hidden="{{!!questionMenu}}">
+    <view class="question-preview-sheet" aria-role="dialog" aria-label="联系信息" aria-hidden="{{!!questionMenu}}">
       <view class="question-preview-header">
         <view class="question-preview-grip" />
         <view class="question-preview-heading">
-          <text class="heading">留言内容</text>
+          <view class="question-preview-title-group">
+            <text class="heading">联系信息</text>
+            <text class="question-preview-intro">{{resolvedUiConfig.contact.questionnaireMode === 'optional' ? '可选择留言沟通' : '填写后查看联系方式'}}</text>
+          </view>
           <view class="question-preview-close" bindtap="closeQuestionPreview" aria-role="button" aria-label="关闭预览">×</view>
         </view>
       </view>

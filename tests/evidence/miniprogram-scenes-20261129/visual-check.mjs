@@ -1,0 +1,164 @@
+// 当前 WCC 节点和 WXSS 的网页映射；合成状态，非微信原生运行截图。
+// 仅复用项目已有的全新临时 profile 无头浏览器，不连接用户浏览器或 IDE。
+import assert from 'node:assert/strict';
+import { readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { dirname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import { launchHeadlessBrowser } from '../plain-card-20261128/visual-headless-helper.mjs';
+import { mountPage, mountComponent } from '../../miniprogram/scene-harness.mjs';
+
+const project = fileURLToPath(new URL('../../../', import.meta.url));
+const mini = join(project, 'src/miniprogram');
+const output = fileURLToPath(new URL('./', import.meta.url));
+const context = { window: { __webview_engine_version__: 0.02 }, console };
+vm.createContext(context);
+vm.runInContext(await readFile(join(project, '.tmp/miniprogram-scenes-20261129/build/wxml.js'), 'utf8'), context);
+const require = createRequire(import.meta.url);
+const { resolveUiConfig, navigationTabs } = require(join(mini, 'lib/ui-config.js'));
+const { makeCompanyView } = require(join(mini, 'pages/enterprise/model.js'));
+globalThis.wx = { showShareMenu() {}, hideShareMenu() {}, getWindowInfo: () => ({ windowWidth: 390 }) };
+const clone = value => structuredClone(value);
+const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const rpx = (text, width) => text.replace(/(-?[\d.]+)rpx/g, (_, value) => Number(value) * width / 750 + 'px');
+const components = Object.fromEntries(['merchant-catalog', 'merchant-contact', 'merchant-cards', 'merchant-notification', 'media-uploads'].map(key =>
+  ['wx-' + key, { key, path: `components/${key}/index.wxml`, instance: mountComponent(`components/${key}/index.js`) }]));
+
+async function stylesheet(filename, seen = new Set()) {
+  const absolute = resolve(filename);
+  if (seen.has(absolute)) return '';
+  seen.add(absolute);
+  let css = await readFile(absolute, 'utf8');
+  for (const match of [...css.matchAll(/@import\s+['"]([^'"]+)['"];?/g)]) css = css.replace(match[0], await stylesheet(join(dirname(absolute), match[1]), seen));
+  return css;
+}
+const styles = {};
+for (const page of ['pages/index/index', 'pages/card/index', 'pages/templates/editor']) {
+  const files = ['app.wxss', page + '.wxss', ...Object.values(components).map(component => component.path.replace('.wxml', '.wxss'))];
+  styles[page] = (await Promise.all(files.map(file => stylesheet(join(mini, file))))).join('\n')
+    .replace(/(^|[\s,}])page(?=[\s,{:.>\[])/g, '$1.mini-page')
+    .replace(/(^|[\s,}])text(?=[\s,{:.>\[])/g, '$1span')
+    .replace(/(^|[\s,}])image(?=[\s,{:.>\[])/g, '$1img');
+}
+function html(node, data, width) {
+  if (node === undefined || node === null) return '';
+  if (typeof node !== 'object') return escape(node);
+  if (node.tag === 'virtual') return (node.children || []).map(child => html(child, data, width)).join('');
+  const component = components[node.tag];
+  if (component) return context.$gwx(component.path)(data[component.key], {}, {}).children.map(child => html(child, data, width)).join('');
+  const name = node.tag?.replace(/^wx-/, '') || 'view';
+  const tag = name === 'page' ? 'div' : name === 'image' ? 'img' : name === 'text' ? 'span' : name;
+  const attrs = { ...node.attr };
+  if (name === 'page') attrs.class = 'mini-page';
+  let attributes = '';
+  const inline = [];
+  if (name === 'scroll-view') inline.push(attrs['scroll-x'] || attrs.scrollX ? 'overflow-x:auto;overflow-y:hidden' : 'overflow-y:auto;overflow-x:hidden');
+  for (let [key, value] of Object.entries(attrs)) {
+    if (/^(bind|catch|session|merchant|uiConfig)/i.test(key) || value == null || value === false) continue;
+    if (key === 'ariaRole') key = 'role'; else key = key.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
+    if (key === 'style') { inline.push(rpx(String(value), width)); continue; }
+    if (key === 'mode') { if (value === 'aspectFit') inline.push('object-fit:contain'); continue; }
+    if (name === 'textarea' && key === 'value') continue;
+    if (value === true && ['disabled', 'checked', 'hidden'].includes(key)) attributes += ' ' + key;
+    else if (typeof value !== 'object') attributes += ` ${key}="${escape(value)}"`;
+  }
+  if (inline.length) attributes += ` style="${escape(inline.join(';'))}"`;
+  let children = (node.children || []).map(child => html(child, data, width)).join('');
+  if (name === 'textarea') children = escape(attrs.value || '');
+  return ['img', 'input'].includes(tag) ? `<${tag}${attributes}>` : `<${tag}${attributes}>${children}</${tag}>`;
+}
+function state(scene) {
+  const personal = !scene.startsWith('merchant-');
+  const uiConfig = resolveUiConfig(personal ? 'personal' : 'merchant', scene.startsWith('long-') ? {
+    tabs: { company: '导航文案'.repeat(5), products: '作品导航'.repeat(5), contact: '联系导航'.repeat(5) },
+    introModules: { services: '这是很长的模块标题用于检查自然换行' },
+    showcase: { showCode: true, codeLabel: '自定义编号标签'.repeat(2), codePlaceholder: '提示'.repeat(50), searchPlaceholder: '搜索提示'.repeat(25) },
+  } : undefined);
+  const company = { name: personal ? '合成作品作者' : '合成商贸资料', englishName: 'SAMPLE', slogan: personal ? '设计 · 开发 · 记录' : '设计与样式展示', description: '合成简介，仅用于隔离布局检查。',
+    intro: { enabled: true, mediaIds: ['sample-image'] }, services: { enabled: true, items: [{ id: 'service', title: personal ? '界面设计' : '样式设计', description: '合成内容说明', mediaIds: [] }] },
+    series: { enabled: true, items: [{ id: 'series', title: '合成作品', description: '合成作品说明', mediaIds: ['sample-image'] }] },
+    cases: { enabled: true, items: [] }, qualifications: { enabled: true, items: [] },
+    assets: [{ id: 'sample-image', kind: 'image', src: '/sample.svg' }], uiConfig };
+  const contact = { locked: false, name: '合成联系人', phone: '13800000000', address: '合成联系地址', qrMediaId: '' };
+  const product = { id: 'product', name: '合成展示内容', sku: 'SAMPLE-001', labels: '精选', categoryId: 'category', categoryName: '合成分类', tagNames: ['精选'], mediaIds: ['sample-image'], cover: '/sample.svg' };
+  const data = Object.fromEntries(Object.values(components).map(component => [component.key, clone(component.instance.data)]));
+  const workspace = mountPage('pages/index/index.js');
+  workspace.setData({ statusBarHeight: 34, navigationHeight: 44, navigationPadding: 80, workspace: true, company, companyView: makeCompanyView(company, { 'sample-image': company.assets[0] }), companyMedia: { 'sample-image': company.assets[0] }, uiConfig, tabs: navigationTabs(uiConfig, true) });
+  let pagePath = 'pages/index/index', page = workspace;
+  if (scene.endsWith('-catalog')) {
+    workspace.data.selectedTab = 'products';
+    Object.assign(data['merchant-catalog'], { uiConfig, resolvedUiConfig: uiConfig, listState: 'ready', taxonomyLoading: false, products: [product], categories: [{ id: 'category', name: '合成分类' }], total: 1 });
+  } else if (scene.endsWith('-contact') && !scene.startsWith('guest-')) {
+    workspace.data.selectedTab = 'contact';
+    Object.assign(data['merchant-contact'], { loading: false, uiConfig, resolvedUiConfig: uiConfig, company, contact });
+  } else if (scene === 'personal-editor') workspace.editCompany();
+  else if (scene.endsWith('template')) {
+    pagePath = 'pages/templates/editor'; page = mountPage(pagePath + '.js');
+    page.company = company; page.categories = [{ id: 'category', name: '合成分类', total: 1 }]; page.assets = { 'sample-image': '/sample.svg' }; page.expanded = new Set(['series']);
+    page.setData({ uiConfig, loading: false });
+    page.renderDraft({ name: '合成名片模板', sections: { intro: { selected: true }, services: { itemIds: ['service'], limit: null }, series: { itemIds: ['series'], limit: null } }, categories: [] }, false);
+  } else if (scene === 'preview' || scene.startsWith('guest-')) {
+    pagePath = 'pages/card/index'; page = mountPage(pagePath + '.js');
+    page.setData({ mode: scene === 'preview' ? 'preview' : 'guest', statusBarHeight: 34, navigationHeight: 44, navigationPadding: 80, canShare: scene === 'preview' });
+    page.applyProjection({ company, products: [product], assets: company.assets, contact, uiConfig, revision: 'synthetic', productCount: 1, previewName: '合成名片预览' });
+    if (scene === 'guest-contact') { page.data.selectedTab = 'contact'; page.applyContactResult({ revision: 'synthetic', questions: [], contact }); }
+  }
+  return { data: { ...data, root: page.data }, pagePath, uiConfig };
+}
+const scenes = ['merchant-intro', 'merchant-catalog', 'merchant-contact', 'personal-intro', 'personal-catalog', 'personal-contact', 'personal-editor', 'template', 'preview', 'guest-intro', 'guest-contact', 'long-labels', 'long-catalog', 'long-contact', 'long-template'];
+let browser, tab;
+const results = [];
+const server = createServer(async (request, response) => {
+  try {
+    const url = new URL(request.url, 'http://127.0.0.1');
+    if (url.pathname === '/favicon.ico') { response.writeHead(204); return response.end(); }
+    if (url.pathname === '/sample.svg') { response.setHeader('Content-Type', 'image/svg+xml'); return response.end('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600"><rect width="1000" height="600" fill="#e5e5e3"/><path d="M0 500L280 170L500 380L760 100L1000 360V600H0Z" fill="#bcbdb9"/></svg>'); }
+    if (url.pathname.startsWith('/scene/')) {
+      const name = url.pathname.slice(7), width = Number(url.searchParams.get('width') || 390);
+      const { data, pagePath } = state(name);
+      const tree = context.$gwx(pagePath + '.wxml')(data.root, {}, {});
+      response.setHeader('Content-Type', 'text/html;charset=utf-8');
+      return response.end(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>网页映射 · 非微信原生</title><style>html,body{margin:0;height:100%}view,scroll-view,root-portal{display:block}img{display:inline-block;object-fit:cover}button,input,textarea{font:inherit}input,textarea{padding:0}swiper{display:block;overflow:hidden}swiper-item{display:block;width:100%;height:100%}swiper-item:not(:first-child){display:none}${rpx(styles[pagePath], width)}</style><body class="mini-page">${html(tree, data, width)}<div style="position:fixed;right:4px;top:4px;font:10px sans-serif;color:#777;pointer-events:none">网页映射 · 非微信原生</div></body></html>`);
+    }
+    const filename = resolve(mini, '.' + url.pathname);
+    if (!filename.startsWith(resolve(mini) + sep)) { response.writeHead(403); return response.end(); }
+    response.setHeader('Content-Type', 'image/png'); response.end(await readFile(filename));
+  } catch (error) { response.writeHead(500); response.end(String(error)); }
+});
+try {
+  await new Promise((yes, no) => { server.once('error', no); server.listen(0, '127.0.0.1', yes); });
+  browser = await launchHeadlessBrowser({ width: 390, height: 844 });
+  tab = await browser.newPage();
+  for (const width of [320, 390]) for (const scene of scenes) {
+    await tab.setViewport(width, 844);
+    await tab.navigate(`http://127.0.0.1:${server.address().port}/scene/${scene}?width=${width}`);
+    await tab.waitFor('Array.from(document.images).every(image => image.complete)');
+    const observation = await tab.evaluate(() => ({ text: document.body.innerText,
+      font: getComputedStyle(document.querySelector('.topbar-title')).fontFamily,
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      missingImages: Array.from(document.images).filter(image => !image.naturalWidth).map(image => image.getAttribute('src')),
+      tabs: Array.from(document.querySelectorAll('.tab-label')).map(element => ({ text: element.textContent, right: element.getBoundingClientRect().right, left: element.getBoundingClientRect().left, width: element.getBoundingClientRect().width })),
+      skuVisible: document.body.innerText.includes('SAMPLE-001'),
+    }));
+    assert.equal(observation.overflow, false, `${scene}/${width} horizontal overflow`);
+    assert.match(observation.font, /system-ui/, `${scene}/${width} current font tokens`);
+    assert.deepEqual(observation.missingImages, [], `${scene}/${width} missing images`);
+    assert.ok(!observation.text.includes('undefined'), `${scene}/${width} undefined label`);
+    assert.ok(observation.tabs.every(item => item.left >= 0 && item.right <= width + 1), `${scene}/${width} tab out of bounds`);
+    if (scene.endsWith('-catalog')) assert.equal(observation.skuVisible, scene.startsWith('merchant-') || scene.startsWith('long-'));
+    if (scene.startsWith('guest-') || scene === 'preview') assert.equal(observation.tabs.length, 3);
+    else if (scene !== 'personal-editor' && !scene.endsWith('template')) assert.equal(observation.tabs.length, 4);
+    const screenshot = `${scene}-${width}-web-map.png`;
+    await tab.screenshot(join(output, screenshot));
+    results.push({ scene, width, screenshot, ...observation });
+  }
+  assert.deepEqual(tab.exceptions, []);
+} finally {
+  await browser?.close();
+  await new Promise(yes => server.close(yes));
+  delete globalThis.wx; delete globalThis.Page; delete globalThis.Component;
+  await writeFile(join(output, 'visual-results.json'), JSON.stringify({ method: 'Current official WCC nodes and current WXSS, synthetic state, new temporary headless Chromium profile; NOT native WeChat', scenes: results, runtimeExceptions: tab?.exceptions || [], browserClosed: true, serverClosed: true }, null, 2));
+}
+console.log({ mappedScreenshots: results.length, horizontalOverflow: results.filter(result => result.overflow).length, runtimeExceptions: tab.exceptions.length });

@@ -1,0 +1,101 @@
+{
+  "pid": 39244,
+  "command": [
+    "D:\\install\\node.js\\node.exe",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\miniprogram\\scene-flows.test.mjs"
+  ],
+  "endpoints": [
+    {
+      "host": "127.0.0.1",
+      "requestedPort": 0,
+      "actualPort": 40080
+    },
+    {
+      "host": "127.0.0.1",
+      "requestedPort": 0,
+      "actualPort": 40082
+    },
+    {
+      "host": "127.0.0.1",
+      "requestedPort": 0,
+      "actualPort": 40084
+    },
+    {
+      "host": "127.0.0.1",
+      "requestedPort": 0,
+      "actualPort": 40086
+    },
+    {
+      "host": "127.0.0.1",
+      "requestedPort": 0,
+      "actualPort": 40088
+    },
+    {
+      "host": "127.0.0.1",
+      "requestedPort": 0,
+      "actualPort": 40090
+    }
+  ],
+  "requestCount": 6,
+  "requests": [
+    {
+      "method": "POST",
+      "port": 40080,
+      "path": "/api/admin/merchants"
+    },
+    {
+      "method": "POST",
+      "port": 40082,
+      "path": "/api/admin/merchants"
+    },
+    {
+      "method": "POST",
+      "port": 40084,
+      "path": "/api/admin/merchants"
+    },
+    {
+      "method": "POST",
+      "port": 40086,
+      "path": "/api/admin/merchants"
+    },
+    {
+      "method": "POST",
+      "port": 40088,
+      "path": "/api/admin/merchants"
+    },
+    {
+      "method": "POST",
+      "port": 40090,
+      "path": "/api/admin/merchants"
+    }
+  ],
+  "connectionCount": 6,
+  "directories": [
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\mini-scenes-DP3LyB",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\mini-scenes-2VRupq",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\mini-scenes-DVvAWJ",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\mini-scenes-Bag3Sk",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\mini-scenes-c2XbA0",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\mini-scenes-dg0CMj",
+      "existsAtExit": false
+    }
+  ],
+  "openPortsAtExit": [],
+  "violations": []
+}

@@ -1,5 +1,6 @@
 const { request } = require('../../lib/api');
 const { hydrateMedia } = require('../../lib/media');
+const { resolveUiConfig } = require('../../lib/ui-config');
 
 const PAGE_SIZE = 20;
 
@@ -15,8 +16,10 @@ Component({
     merchantId: String,
     sessionToken: String,
     taxonomiesOnly: Boolean,
+    uiConfig: Object,
   },
   data: {
+    resolvedUiConfig: resolveUiConfig(),
     products: [], categories: [], tags: [], total: 0, page: 0,
     query: '', categoryId: '', tagId: '', archived: false, listState: 'loading', listError: '', paging: false,
     taxonomyError: '', manager: '', managerTitle: '', managerItems: [], managerId: '', managerName: '',
@@ -24,6 +27,10 @@ Component({
     filterKind: '', filterTitle: '', filterItems: [], filterId: '',
     categoryFocusId: '', tagFocusId: '',
     taxonomyLoading: true,
+  },
+
+  observers: {
+    uiConfig(value) { this.setData({ resolvedUiConfig: resolveUiConfig(undefined, value) }); },
   },
 
   lifetimes: {
@@ -114,8 +121,9 @@ Component({
           const coverId = item.mediaIds[0] || '';
           const cover = item.assets.find((asset) => asset.id === coverId);
           if (cover) covers.set(cover.id, cover);
-          const labels = [categoryNames.get(item.categoryId), ...item.tagIds.map((id) => tagNames.get(id))].filter(Boolean);
-          return { id: item.id, name: item.name, sku: item.sku, labels: [...new Set(labels)].join(' / '), coverId, cover: '' };
+          return { id: item.id, name: item.name, sku: item.sku,
+            categoryName: categoryNames.get(item.categoryId) || '未分类',
+            tagNames: [...new Set(item.tagIds.map(id => tagNames.get(id)).filter(Boolean))], coverId, cover: '' };
         });
         this.setData({ products: append ? [...products, ...rows] : rows, total: results.total, page, listState: 'ready' });
         if (covers.size) {
@@ -214,7 +222,7 @@ Component({
           catalogCardsRequested: () => { if (this.active) this.triggerEvent('opencards'); },
           catalogAccessError: (error) => { if (this.active) this.accessError(error); },
         },
-        success: ({ eventChannel }) => eventChannel.emit('catalogProduct', { merchantId, sessionToken, mode, id: id || '' }),
+        success: ({ eventChannel }) => eventChannel.emit('catalogProduct', { merchantId, sessionToken, mode, id: id || '', uiConfig: this.data.resolvedUiConfig }),
         fail: () => this.setData({ listError: '内容页面暂时无法打开，请重试。' }),
         complete: () => { this.navigating = false; },
       });

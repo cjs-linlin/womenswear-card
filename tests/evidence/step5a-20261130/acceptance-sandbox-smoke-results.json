@@ -1,0 +1,11 @@
+{
+  "steps": [
+    "development启动/独立端口/副本API/两场景创建/Web资产/微信登录诚实拒绝通过",
+    "wechat启动分支/独立数据库/开发认证关闭通过；未调用真实provider，非真实登录验收"
+  ],
+  "realWechatLogin": "not_tested",
+  "realSend": 0,
+  "sourceApiAndAppIdsUnchanged": true,
+  "isolatedServicesClosed": true,
+  "smokeDirectoryRemoved": true
+}

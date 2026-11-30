@@ -1,0 +1,75 @@
+{
+  "pid": 22536,
+  "command": [
+    "D:\\install\\node.js\\node.exe",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\server\\card-config-snapshots.test.mjs"
+  ],
+  "endpoints": [],
+  "requestCount": 0,
+  "requests": [],
+  "connectionCount": 0,
+  "directories": [
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\card-snapshots-zB1HOr",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\card-snapshots-RKlj79",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\card-snapshots-lZ1oqJ",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\card-snapshots-56LFLx",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\card-snapshots-MbM9ju",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\card-snapshots-DZqn5O",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\card-snapshots-H7iZNR",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\card-snapshots-YRXLBH",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\card-snapshots-1qafdQ",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\card-snapshots-yu1bYY",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\card-snapshots-otssmz",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\card-snapshots-zjIZGb",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\card-snapshots-VpSBMD",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\card-snapshots-gBeVKJ",
+      "existsAtExit": false
+    },
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\card-snapshots-FoYTWN",
+      "existsAtExit": false
+    }
+  ],
+  "openPortsAtExit": [],
+  "violations": []
+}

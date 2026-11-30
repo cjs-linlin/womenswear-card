@@ -1,0 +1,17 @@
+{
+  "method": "Official offline compilation only; does not establish native runtime acceptance",
+  "results": [
+    {
+      "binary": "wcc.exe",
+      "count": 14,
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "binary": "wcsc.exe",
+      "count": 15,
+      "exitCode": 0,
+      "stderr": ""
+    }
+  ]
+}

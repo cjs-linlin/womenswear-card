@@ -1,0 +1,90 @@
+{
+  "scope": "Local Git archive only; not production release approval",
+  "baseHead": "5377924f9763c24d02db00a92715a71c493a90c1",
+  "branch": "feat/miniprogram-scenes",
+  "branches": [
+    "feat/miniprogram-scenes 5377924f9763c24d02db00a92715a71c493a90c1",
+    "main 5377924f9763c24d02db00a92715a71c493a90c1"
+  ],
+  "otherUnmergedBranches": [],
+  "remotes": [],
+  "candidateFiles": 993,
+  "textFiles": 367,
+  "totalBytes": 28829557,
+  "ignoreChecks": [
+    {
+      "path": ".tmp/isolation/wechat-login.json",
+      "ignored": true
+    },
+    {
+      "path": ".private/wechat-login.json",
+      "ignored": true
+    },
+    {
+      "path": "wechat-login.json",
+      "ignored": true
+    },
+    {
+      "path": "src/server/wechat-login.local.json",
+      "ignored": true
+    },
+    {
+      "path": "project.private.config.json",
+      "ignored": true
+    },
+    {
+      "path": "src/miniprogram/project.private.config.json",
+      "ignored": true
+    },
+    {
+      "path": "local.sqlite",
+      "ignored": true
+    },
+    {
+      "path": "local.sqlite-wal",
+      "ignored": true
+    },
+    {
+      "path": "local.sqlite-shm",
+      "ignored": true
+    },
+    {
+      "path": "local.sqlite3-wal",
+      "ignored": true
+    },
+    {
+      "path": "archive.db-wal",
+      "ignored": true
+    },
+    {
+      "path": "archive.db-shm",
+      "ignored": true
+    },
+    {
+      "path": "wechat-login.example.json",
+      "ignored": false
+    },
+    {
+      "path": "src/server/wechat-login.example.json",
+      "ignored": false
+    }
+  ],
+  "sensitiveEligiblePaths": [],
+  "secretFindings": [],
+  "knownSyntheticFixtures": [
+    {
+      "file": "tests/server/wechat-login-provider.test.mjs",
+      "line": 11,
+      "category": "wechat-secret-literal",
+      "reason": "Unchanged baseline provider test, repeated synthetic fixture and mock fetch"
+    }
+  ],
+  "activeHooks": [],
+  "businessSourceFilesVerified": 111,
+  "businessSourceCandidate": "6ba897897a97b263cd85d947e6c7ebaf0ca27d8ad10e6b14dd99668edfc40ef0",
+  "businessSourceMatchesVerifiedStep7G": true,
+  "ignoredDirectoriesTraversed": false,
+  "realDatabasesAccessed": false,
+  "servicesRestarted": false,
+  "pushOrMergePerformed": false
+}

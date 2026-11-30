@@ -82,9 +82,9 @@ export function localLeads(database, { transaction, cards, content, enqueueLeadN
     });
   }
 
-  function getCardContact(card, token) {
+  function getCardContact(card, token, expectedRevision = null) {
     return transaction(() => {
-      const context = cards.getPublishedLeadContext(card);
+      const context = cards.getPublishedLeadContext(card, expectedRevision);
       if (context.uiConfig.contact.questionnaireMode !== 'required') return contactProjection(context, true);
       if (token === undefined) return contactProjection(context, false);
       const time = now();
@@ -133,15 +133,16 @@ export function localLeads(database, { transaction, cards, content, enqueueLeadN
 
   function submitCardContact(card, token, { revision, submissionKey, answers }) {
     return transaction(() => {
-      const context = cards.getPublishedLeadContext(card);
+      // Check the submitted publication before mode checks, including a new off version.
+      const context = cards.getPublishedLeadContext(card, revision);
+      if (context.revision !== revision) {
+        throw new StoreError('card_revision_changed', 409, '问卷已更新，请核对后再提交。');
+      }
       if (context.uiConfig.contact.questionnaireMode === 'off') {
         throw new StoreError('card_questionnaire_disabled', 409, '问卷已关闭。');
       }
       const time = now();
       const tokenDigest = requireVisitor(card, token, time);
-      if (context.revision !== revision) {
-        throw new StoreError('card_revision_changed', 409, '问卷已更新，请核对后再提交。');
-      }
       if (typeof submissionKey !== 'string' || !/^[\w-]{16,128}$/.test(submissionKey)) {
         throw new StoreError('invalid_submission_key', 400, '当前提交无效，请重新打开问卷。');
       }
@@ -178,9 +179,9 @@ export function localLeads(database, { transaction, cards, content, enqueueLeadN
     });
   }
 
-  function readCardContactQr(card, token) {
+  function readCardContactQr(card, token, expectedRevision = null) {
     return transaction(() => {
-      const { merchantId, revision, contact, uiConfig } = cards.getPublishedLeadContext(card);
+      const { merchantId, revision, contact, uiConfig } = cards.getPublishedLeadContext(card, expectedRevision);
       if (uiConfig.contact.questionnaireMode === 'required') {
         const time = now();
         const tokenDigest = requireVisitor(card, token, time);

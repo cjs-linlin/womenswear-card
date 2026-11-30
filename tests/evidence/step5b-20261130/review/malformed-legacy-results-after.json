@@ -1,0 +1,25 @@
+{
+  "observations": [
+    {
+      "label": "array",
+      "startupAccepted": false,
+      "snapshotChanged": false,
+      "startupError": "名片历史版本数据不完整，配置迁移已停止。",
+      "publicReadError": ""
+    },
+    {
+      "label": "object-without-content",
+      "startupAccepted": false,
+      "snapshotChanged": false,
+      "startupError": "名片历史版本数据不完整，配置迁移已停止。",
+      "publicReadError": ""
+    },
+    {
+      "label": "string",
+      "startupAccepted": false,
+      "snapshotChanged": false,
+      "startupError": "名片历史版本数据不完整，配置迁移已停止。",
+      "publicReadError": ""
+    }
+  ]
+}

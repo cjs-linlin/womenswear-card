@@ -1,15 +1,17 @@
-<view class="notification-page">
+<view class="notification-page {{bindingOpen ? 'is-binding' : ''}}">
+  <text class="notification-purpose">将新留言发送到指定接收群。</text>
   <view wx:if="{{!config && busy}}" class="state">读取中…</view>
   <block wx:if="{{config}}">
     <view class="notification-panel">
       <block wx:if="{{bindingOpen}}">
         <text class="label">{{config.mode === 'wecom' ? '更换接收群' : '绑定接收群'}}</text>
         <text wx:if="{{config.mode === 'wecom'}}" class="notification-warning">更换将暂停通知，并取消旧群待发任务。</text>
-        <label class="label binding-label" for="wecom-address">机器人地址</label>
+        <view class="binding-heading">
+          <label class="label" for="wecom-address">机器人地址</label>
+          <button id="wecom-binding-help" class="quiet binding-help-button" bindtap="toggleBindingHelp" aria-expanded="{{bindingHelpOpen}}">获取地址</button>
+        </view>
         <input id="wecom-address" class="field" value="{{webhookUrl}}" password="{{true}}" maxlength="512"
           bindinput="editAddress" disabled="{{!!busy}}" placeholder="粘贴地址" />
-        <button id="wecom-binding-help" class="quiet binding-help-button" bindtap="toggleBindingHelp"
-          aria-expanded="{{bindingHelpOpen}}">获取地址</button>
         <view wx:if="{{bindingHelpOpen}}" class="binding-help">
           <text>1. 在 WeCom 电脑端打开群聊。</text>
           <text>2. 管理聊天信息 → 消息推送 → 自定义消息推送。</text>
@@ -18,11 +20,6 @@
         <label class="label binding-label" for="notification-group">群名称（选填）</label>
         <input id="notification-group" class="field" value="{{groupName}}" bindinput="editGroup"
           maxlength="80" disabled="{{!!busy}}" placeholder="留言接收群" />
-        <view class="notification-buttons binding-buttons">
-          <button id="wecom-cancel-binding" class="control" bindtap="closeBinding" disabled="{{!!busy}}">取消</button>
-          <button id="wecom-save-binding" class="control primary" bindtap="saveBinding"
-            loading="{{busy === 'bind'}}" disabled="{{!!busy || !hasAddress}}">保存绑定</button>
-        </view>
       </block>
       <block wx:else>
         <view class="notification-section-heading">
@@ -94,5 +91,8 @@
         <text>来源：默认名片</text>
       </view>
     </view>
+  </view>
+  <view wx:if="{{config && bindingOpen}}" class="notification-footer">
+    <button id="wecom-save-binding" class="control primary notification-wide" bindtap="saveBinding" loading="{{busy === 'bind'}}" disabled="{{!!busy || !hasAddress}}">保存绑定</button>
   </view>
 </view>

@@ -1,0 +1,49 @@
+{
+  "candidateHash": "c4852d84383a874db6be75c5afb95e8cce647662054f72ad80ffe5cc7c33489b",
+  "backupRoot": ".tmp/step7e-preview-backup-20261130-2c3ad6ab",
+  "files": [
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/card/index.wxss",
+      "before": "9bda7701650430725689cc84337c53a316ae54c85ec1e60282e2ed36a621ab99",
+      "after": "1ed12c6f5ab538a60c39e48ed20d63a1ad75722bc231941c30b310633b47f02b"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/enterprise/company-view.wxml",
+      "before": "e901afc7e27b72f4c82b45e5fe5bd1bbae11c1871c4a7bd6c0d2e42b00d5610b",
+      "after": "eb38f8102cc22bc70f61f32f2cc2003a798457dedefda1e90c1115e4a2373ebb"
+    },
+    {
+      "environment": "s7a-merchant",
+      "file": "src/miniprogram/pages/enterprise/company-view.wxss",
+      "before": "c23b5b6c75a8fd74438ddedfd9736dcd082b49401d9a5bb8d705644a8d3bc518",
+      "after": "e7736f4e4c4c294f0f98af188a67c0d56b76b83cc413d9299e68646f74fba891"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/card/index.wxss",
+      "before": "9bda7701650430725689cc84337c53a316ae54c85ec1e60282e2ed36a621ab99",
+      "after": "1ed12c6f5ab538a60c39e48ed20d63a1ad75722bc231941c30b310633b47f02b"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/enterprise/company-view.wxml",
+      "before": "e901afc7e27b72f4c82b45e5fe5bd1bbae11c1871c4a7bd6c0d2e42b00d5610b",
+      "after": "eb38f8102cc22bc70f61f32f2cc2003a798457dedefda1e90c1115e4a2373ebb"
+    },
+    {
+      "environment": "s7a-personal",
+      "file": "src/miniprogram/pages/enterprise/company-view.wxss",
+      "before": "c23b5b6c75a8fd74438ddedfd9736dcd082b49401d9a5bb8d705644a8d3bc518",
+      "after": "e7736f4e4c4c294f0f98af188a67c0d56b76b83cc413d9299e68646f74fba891"
+    }
+  ],
+  "checks": {
+    "noConflicts": true,
+    "javaScriptApiAppIdsAndServerUnchanged": true,
+    "databasesNotOpened": true,
+    "servicesNotRestarted": true,
+    "wechatNotControlled": true
+  }
+}

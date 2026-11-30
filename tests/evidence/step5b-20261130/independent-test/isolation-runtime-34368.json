@@ -1,0 +1,31 @@
+{
+  "pid": 34368,
+  "command": [
+    "D:\\install\\node.js\\node.exe",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\server\\local-leads.test.mjs"
+  ],
+  "endpoints": [
+    {
+      "host": "127.0.0.1",
+      "requestedPort": 0,
+      "actualPort": 40095
+    }
+  ],
+  "requestCount": 1,
+  "requests": [
+    {
+      "method": "POST",
+      "port": 40095,
+      "path": "/api/admin/merchants"
+    }
+  ],
+  "connectionCount": 1,
+  "directories": [
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{06a21305-dda4-4fbf-8157-d5acc4ee002e}\\Temp\\enterprise-card-leads-hxtDfE",
+      "existsAtExit": false
+    }
+  ],
+  "openPortsAtExit": [],
+  "violations": []
+}

@@ -1,0 +1,3855 @@
+{
+  "personal-home": {
+    "pagePath": "pages/index/index",
+    "root": {
+      "statusBarHeight": 34,
+      "navigationHeight": 40,
+      "navigationPadding": 116,
+      "workspace": true,
+      "inviteOpen": false,
+      "authBusy": false,
+      "inviteCode": "",
+      "loginError": "",
+      "inviteError": "",
+      "tabs": [
+        {
+          "id": "company",
+          "label": "首页",
+          "icon": "guest-copy",
+          "staticIcon": true
+        },
+        {
+          "id": "products",
+          "label": "作品集",
+          "icon": "guest-image",
+          "staticIcon": true,
+          "message": "暂无内容。"
+        },
+        {
+          "id": "contact",
+          "label": "联系",
+          "icon": "phone",
+          "message": "暂无联系方式。"
+        },
+        {
+          "id": "cards",
+          "label": "名片",
+          "icon": "card"
+        }
+      ],
+      "uiConfig": {
+        "tabs": {
+          "company": "首页",
+          "products": "作品集",
+          "contact": "联系"
+        },
+        "introModules": {
+          "intro": "关于我",
+          "services": "擅长领域",
+          "series": "精选作品",
+          "cases": "项目经历",
+          "qualifications": "合作流程"
+        },
+        "showcase": {
+          "showCode": false,
+          "codeLabel": "编号",
+          "codePlaceholder": "选填",
+          "searchPlaceholder": "搜索作品名称或标签"
+        },
+        "contact": {
+          "cardStyle": "personal",
+          "questionnaireMode": "off"
+        }
+      },
+      "selectedTab": "company",
+      "company": {
+        "merchantId": "c6d72786-c4e9-4640-8ffd-749c1f47efb7",
+        "name": "E2E合成个人作品账号",
+        "description": "",
+        "englishName": "",
+        "slogan": "",
+        "intro": {
+          "enabled": true,
+          "mediaIds": []
+        },
+        "services": {
+          "enabled": true,
+          "items": []
+        },
+        "series": {
+          "enabled": true,
+          "items": []
+        },
+        "cases": {
+          "enabled": false,
+          "items": []
+        },
+        "qualifications": {
+          "enabled": false,
+          "items": []
+        },
+        "assets": [],
+        "uiConfig": {
+          "tabs": {
+            "company": "首页",
+            "products": "作品集",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我",
+            "services": "擅长领域",
+            "series": "精选作品",
+            "cases": "项目经历",
+            "qualifications": "合作流程"
+          },
+          "showcase": {
+            "showCode": false,
+            "codeLabel": "编号",
+            "codePlaceholder": "选填",
+            "searchPlaceholder": "搜索作品名称或标签"
+          },
+          "contact": {
+            "cardStyle": "personal",
+            "questionnaireMode": "off"
+          }
+        }
+      },
+      "companyView": {
+        "name": "E2E合成个人作品账号",
+        "englishName": "",
+        "slogan": "",
+        "introMedia": [],
+        "titles": {
+          "intro": "关于我",
+          "services": "擅长领域",
+          "series": "精选作品",
+          "cases": "项目经历",
+          "qualifications": "合作流程"
+        },
+        "description": "",
+        "services": [],
+        "series": [],
+        "cases": [],
+        "qualifications": [],
+        "groups": [
+          {
+            "key": "series",
+            "title": "精选作品",
+            "items": []
+          },
+          {
+            "key": "cases",
+            "title": "项目经历",
+            "items": []
+          },
+          {
+            "key": "qualifications",
+            "title": "合作流程",
+            "items": []
+          }
+        ],
+        "hasContent": false
+      },
+      "companyMedia": {},
+      "activeMerchantId": "c6d72786-c4e9-4640-8ffd-749c1f47efb7",
+      "contactEditing": false,
+      "contactTitle": "",
+      "companyLoading": false,
+      "companyError": "",
+      "editing": false,
+      "editorMode": "",
+      "editorModule": null,
+      "companyDraft": null,
+      "editorRows": [],
+      "enabledModuleCount": 1,
+      "editorItems": [],
+      "editorTabs": [],
+      "editingItem": null,
+      "editingMedia": [],
+      "canAddEditorMedia": false,
+      "companyMediaMenuOpen": false,
+      "editorItemIndex": 0,
+      "descriptionLimit": 300,
+      "previewView": null,
+      "detail": null,
+      "videoPreview": null,
+      "videoPlaying": false,
+      "browseMediaIndex": 0,
+      "selectedService": 0,
+      "scrollPosition": 0,
+      "choosingMedia": false,
+      "uploadBusy": false,
+      "mediaJobs": [],
+      "visibleMediaJobs": [],
+      "inlineVideoId": "",
+      "inlineVideoSrc": "",
+      "openingMedia": false,
+      "mediaError": "",
+      "saveBusy": false,
+      "saveError": "",
+      "feedback": ""
+    },
+    "components": {}
+  },
+  "intro-module-editor": {
+    "pagePath": "pages/index/index",
+    "root": {
+      "statusBarHeight": 34,
+      "navigationHeight": 40,
+      "navigationPadding": 116,
+      "workspace": true,
+      "inviteOpen": false,
+      "authBusy": false,
+      "inviteCode": "",
+      "loginError": "",
+      "inviteError": "",
+      "tabs": [
+        {
+          "id": "company",
+          "label": "介绍",
+          "icon": "guest-copy",
+          "staticIcon": true
+        },
+        {
+          "id": "products",
+          "label": "展示",
+          "icon": "guest-image",
+          "staticIcon": true,
+          "message": "暂无内容。"
+        },
+        {
+          "id": "contact",
+          "label": "联系",
+          "icon": "phone",
+          "message": "暂无联系方式。"
+        },
+        {
+          "id": "cards",
+          "label": "名片",
+          "icon": "card"
+        }
+      ],
+      "uiConfig": {
+        "tabs": {
+          "company": "介绍",
+          "products": "展示",
+          "contact": "联系"
+        },
+        "introModules": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "showcase": {
+          "showCode": true,
+          "codeLabel": "款号",
+          "codePlaceholder": "例如：C123",
+          "searchPlaceholder": "搜索款式名称或款号"
+        },
+        "contact": {
+          "cardStyle": "company",
+          "questionnaireMode": "required"
+        }
+      },
+      "selectedTab": "company",
+      "company": {
+        "merchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+        "name": "E2E合成商贸账号",
+        "description": "",
+        "englishName": "",
+        "slogan": "",
+        "intro": {
+          "enabled": true,
+          "mediaIds": []
+        },
+        "services": {
+          "enabled": true,
+          "items": []
+        },
+        "series": {
+          "enabled": true,
+          "items": []
+        },
+        "cases": {
+          "enabled": false,
+          "items": []
+        },
+        "qualifications": {
+          "enabled": false,
+          "items": []
+        },
+        "assets": [],
+        "uiConfig": {
+          "tabs": {
+            "company": "介绍",
+            "products": "展示",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我们",
+            "services": "主营业务",
+            "series": "主打款式",
+            "cases": "工厂实力",
+            "qualifications": "合作须知"
+          },
+          "showcase": {
+            "showCode": true,
+            "codeLabel": "款号",
+            "codePlaceholder": "例如：C123",
+            "searchPlaceholder": "搜索款式名称或款号"
+          },
+          "contact": {
+            "cardStyle": "company",
+            "questionnaireMode": "required"
+          }
+        }
+      },
+      "companyView": {
+        "name": "E2E合成商贸账号",
+        "englishName": "",
+        "slogan": "",
+        "introMedia": [],
+        "titles": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "description": "",
+        "services": [],
+        "series": [],
+        "cases": [],
+        "qualifications": [],
+        "groups": [
+          {
+            "key": "series",
+            "title": "主打款式",
+            "items": []
+          },
+          {
+            "key": "cases",
+            "title": "工厂实力",
+            "items": []
+          },
+          {
+            "key": "qualifications",
+            "title": "合作须知",
+            "items": []
+          }
+        ],
+        "hasContent": false
+      },
+      "companyMedia": {},
+      "activeMerchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+      "contactEditing": false,
+      "contactTitle": "",
+      "companyLoading": false,
+      "companyError": "",
+      "editing": true,
+      "editorMode": "services",
+      "editorModule": {
+        "key": "services",
+        "noun": "内容",
+        "unit": "项内容",
+        "mediaLabel": "展示图片",
+        "mediaLimit": 9,
+        "titlePlaceholder": "请输入内容名称",
+        "descriptionLabel": "内容说明（选填）",
+        "descriptionPlaceholder": "填写具体内容或补充说明。",
+        "title": "主营业务",
+        "editorHeading": "主营业务"
+      },
+      "companyDraft": {
+        "name": "E2E合成商贸账号",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "description": "E2E发布版简介",
+        "intro": {
+          "enabled": true,
+          "mediaIds": []
+        },
+        "services": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "",
+              "title": "合成服务内容",
+              "description": "用于独立链路验证的合成介绍。",
+              "mediaIds": []
+            }
+          ]
+        },
+        "series": {
+          "enabled": true,
+          "items": []
+        },
+        "cases": {
+          "enabled": false,
+          "items": []
+        },
+        "qualifications": {
+          "enabled": false,
+          "items": []
+        }
+      },
+      "editorRows": [
+        {
+          "key": "intro",
+          "title": "关于我们",
+          "enabled": true
+        },
+        {
+          "key": "services",
+          "title": "主营业务",
+          "enabled": true
+        },
+        {
+          "key": "series",
+          "title": "主打款式",
+          "enabled": true
+        },
+        {
+          "key": "cases",
+          "title": "工厂实力",
+          "enabled": false
+        },
+        {
+          "key": "qualifications",
+          "title": "合作须知",
+          "enabled": false
+        }
+      ],
+      "enabledModuleCount": 4,
+      "editorItems": [
+        {
+          "id": "",
+          "title": "合成服务内容",
+          "description": "用于独立链路验证的合成介绍。",
+          "mediaIds": []
+        }
+      ],
+      "editorTabs": [
+        {
+          "key": "draft-0",
+          "title": "合成服务内容"
+        }
+      ],
+      "editingItem": {
+        "id": "",
+        "title": "合成服务内容",
+        "description": "用于独立链路验证的合成介绍。",
+        "mediaIds": []
+      },
+      "editingMedia": [],
+      "canAddEditorMedia": true,
+      "companyMediaMenuOpen": false,
+      "editorItemIndex": 0,
+      "descriptionLimit": 300,
+      "previewView": null,
+      "detail": null,
+      "videoPreview": null,
+      "videoPlaying": false,
+      "browseMediaIndex": 0,
+      "selectedService": 0,
+      "scrollPosition": 0,
+      "choosingMedia": false,
+      "uploadBusy": false,
+      "mediaJobs": [],
+      "visibleMediaJobs": [],
+      "inlineVideoId": "",
+      "inlineVideoSrc": "",
+      "openingMedia": false,
+      "mediaError": "",
+      "saveBusy": false,
+      "saveError": "",
+      "feedback": ""
+    },
+    "components": {}
+  },
+  "intro-editor": {
+    "pagePath": "pages/index/index",
+    "root": {
+      "statusBarHeight": 34,
+      "navigationHeight": 40,
+      "navigationPadding": 116,
+      "workspace": true,
+      "inviteOpen": false,
+      "authBusy": false,
+      "inviteCode": "",
+      "loginError": "",
+      "inviteError": "",
+      "tabs": [
+        {
+          "id": "company",
+          "label": "介绍",
+          "icon": "guest-copy",
+          "staticIcon": true
+        },
+        {
+          "id": "products",
+          "label": "展示",
+          "icon": "guest-image",
+          "staticIcon": true,
+          "message": "暂无内容。"
+        },
+        {
+          "id": "contact",
+          "label": "联系",
+          "icon": "phone",
+          "message": "暂无联系方式。"
+        },
+        {
+          "id": "cards",
+          "label": "名片",
+          "icon": "card"
+        }
+      ],
+      "uiConfig": {
+        "tabs": {
+          "company": "介绍",
+          "products": "展示",
+          "contact": "联系"
+        },
+        "introModules": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "showcase": {
+          "showCode": true,
+          "codeLabel": "款号",
+          "codePlaceholder": "例如：C123",
+          "searchPlaceholder": "搜索款式名称或款号"
+        },
+        "contact": {
+          "cardStyle": "company",
+          "questionnaireMode": "required"
+        }
+      },
+      "selectedTab": "company",
+      "company": {
+        "merchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+        "name": "E2E合成商贸账号",
+        "description": "E2E发布版简介",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "intro": {
+          "enabled": true,
+          "mediaIds": []
+        },
+        "services": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "94c09303-2067-431d-aced-486af9a050bb",
+              "title": "合成服务内容",
+              "description": "用于独立链路验证的合成介绍。",
+              "mediaIds": []
+            }
+          ]
+        },
+        "series": {
+          "enabled": true,
+          "items": []
+        },
+        "cases": {
+          "enabled": false,
+          "items": []
+        },
+        "qualifications": {
+          "enabled": false,
+          "items": []
+        },
+        "assets": [],
+        "uiConfig": {
+          "tabs": {
+            "company": "介绍",
+            "products": "展示",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我们",
+            "services": "主营业务",
+            "series": "主打款式",
+            "cases": "工厂实力",
+            "qualifications": "合作须知"
+          },
+          "showcase": {
+            "showCode": true,
+            "codeLabel": "款号",
+            "codePlaceholder": "例如：C123",
+            "searchPlaceholder": "搜索款式名称或款号"
+          },
+          "contact": {
+            "cardStyle": "company",
+            "questionnaireMode": "required"
+          }
+        }
+      },
+      "companyView": {
+        "name": "E2E合成商贸账号",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "introMedia": [],
+        "titles": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "description": "E2E发布版简介",
+        "services": [
+          {
+            "id": "94c09303-2067-431d-aced-486af9a050bb",
+            "title": "合成服务内容",
+            "description": "用于独立链路验证的合成介绍。",
+            "mediaIds": [],
+            "media": [],
+            "cover": null
+          }
+        ],
+        "series": [],
+        "cases": [],
+        "qualifications": [],
+        "groups": [
+          {
+            "key": "series",
+            "title": "主打款式",
+            "items": []
+          },
+          {
+            "key": "cases",
+            "title": "工厂实力",
+            "items": []
+          },
+          {
+            "key": "qualifications",
+            "title": "合作须知",
+            "items": []
+          }
+        ],
+        "hasContent": true
+      },
+      "companyMedia": {},
+      "activeMerchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+      "contactEditing": false,
+      "contactTitle": "",
+      "companyLoading": false,
+      "companyError": "",
+      "editing": true,
+      "editorMode": "overview",
+      "editorModule": null,
+      "companyDraft": {
+        "name": "E2E合成商贸账号",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "description": "E2E发布版简介",
+        "intro": {
+          "enabled": true,
+          "mediaIds": []
+        },
+        "services": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "94c09303-2067-431d-aced-486af9a050bb",
+              "title": "合成服务内容",
+              "description": "用于独立链路验证的合成介绍。",
+              "mediaIds": []
+            }
+          ]
+        },
+        "series": {
+          "enabled": true,
+          "items": []
+        },
+        "cases": {
+          "enabled": false,
+          "items": []
+        },
+        "qualifications": {
+          "enabled": false,
+          "items": []
+        }
+      },
+      "editorRows": [
+        {
+          "key": "intro",
+          "title": "关于我们",
+          "enabled": true
+        },
+        {
+          "key": "services",
+          "title": "主营业务",
+          "enabled": true
+        },
+        {
+          "key": "series",
+          "title": "主打款式",
+          "enabled": true
+        },
+        {
+          "key": "cases",
+          "title": "工厂实力",
+          "enabled": false
+        },
+        {
+          "key": "qualifications",
+          "title": "合作须知",
+          "enabled": false
+        }
+      ],
+      "enabledModuleCount": 4,
+      "editorItems": [],
+      "editorTabs": [],
+      "editingItem": null,
+      "editingMedia": [],
+      "canAddEditorMedia": false,
+      "companyMediaMenuOpen": false,
+      "editorItemIndex": 0,
+      "descriptionLimit": 300,
+      "previewView": null,
+      "detail": null,
+      "videoPreview": null,
+      "videoPlaying": false,
+      "browseMediaIndex": 0,
+      "selectedService": 0,
+      "scrollPosition": 0,
+      "choosingMedia": false,
+      "uploadBusy": false,
+      "mediaJobs": [],
+      "visibleMediaJobs": [],
+      "inlineVideoId": "",
+      "inlineVideoSrc": "",
+      "openingMedia": false,
+      "mediaError": "",
+      "saveBusy": false,
+      "saveError": "",
+      "feedback": ""
+    },
+    "components": {}
+  },
+  "merchant-home": {
+    "pagePath": "pages/index/index",
+    "root": {
+      "statusBarHeight": 34,
+      "navigationHeight": 40,
+      "navigationPadding": 116,
+      "workspace": true,
+      "inviteOpen": false,
+      "authBusy": false,
+      "inviteCode": "",
+      "loginError": "",
+      "inviteError": "",
+      "tabs": [
+        {
+          "id": "company",
+          "label": "介绍",
+          "icon": "guest-copy",
+          "staticIcon": true
+        },
+        {
+          "id": "products",
+          "label": "展示",
+          "icon": "guest-image",
+          "staticIcon": true,
+          "message": "暂无内容。"
+        },
+        {
+          "id": "contact",
+          "label": "联系",
+          "icon": "phone",
+          "message": "暂无联系方式。"
+        },
+        {
+          "id": "cards",
+          "label": "名片",
+          "icon": "card"
+        }
+      ],
+      "uiConfig": {
+        "tabs": {
+          "company": "介绍",
+          "products": "展示",
+          "contact": "联系"
+        },
+        "introModules": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "showcase": {
+          "showCode": true,
+          "codeLabel": "款号",
+          "codePlaceholder": "例如：C123",
+          "searchPlaceholder": "搜索款式名称或款号"
+        },
+        "contact": {
+          "cardStyle": "company",
+          "questionnaireMode": "required"
+        }
+      },
+      "selectedTab": "company",
+      "company": {
+        "merchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+        "name": "E2E合成商贸账号",
+        "description": "E2E发布版简介",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "intro": {
+          "enabled": true,
+          "mediaIds": []
+        },
+        "services": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "94c09303-2067-431d-aced-486af9a050bb",
+              "title": "合成服务内容",
+              "description": "用于独立链路验证的合成介绍。",
+              "mediaIds": []
+            }
+          ]
+        },
+        "series": {
+          "enabled": true,
+          "items": []
+        },
+        "cases": {
+          "enabled": false,
+          "items": []
+        },
+        "qualifications": {
+          "enabled": false,
+          "items": []
+        },
+        "assets": [],
+        "uiConfig": {
+          "tabs": {
+            "company": "介绍",
+            "products": "展示",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我们",
+            "services": "主营业务",
+            "series": "主打款式",
+            "cases": "工厂实力",
+            "qualifications": "合作须知"
+          },
+          "showcase": {
+            "showCode": true,
+            "codeLabel": "款号",
+            "codePlaceholder": "例如：C123",
+            "searchPlaceholder": "搜索款式名称或款号"
+          },
+          "contact": {
+            "cardStyle": "company",
+            "questionnaireMode": "required"
+          }
+        }
+      },
+      "companyView": {
+        "name": "E2E合成商贸账号",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "introMedia": [],
+        "titles": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "description": "E2E发布版简介",
+        "services": [
+          {
+            "id": "94c09303-2067-431d-aced-486af9a050bb",
+            "title": "合成服务内容",
+            "description": "用于独立链路验证的合成介绍。",
+            "mediaIds": [],
+            "media": [],
+            "cover": null
+          }
+        ],
+        "series": [],
+        "cases": [],
+        "qualifications": [],
+        "groups": [
+          {
+            "key": "series",
+            "title": "主打款式",
+            "items": []
+          },
+          {
+            "key": "cases",
+            "title": "工厂实力",
+            "items": []
+          },
+          {
+            "key": "qualifications",
+            "title": "合作须知",
+            "items": []
+          }
+        ],
+        "hasContent": true
+      },
+      "companyMedia": {},
+      "activeMerchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+      "contactEditing": false,
+      "contactTitle": "",
+      "companyLoading": false,
+      "companyError": "",
+      "editing": false,
+      "editorMode": "",
+      "editorModule": null,
+      "companyDraft": null,
+      "editorRows": [
+        {
+          "key": "intro",
+          "title": "关于我们",
+          "enabled": true
+        },
+        {
+          "key": "services",
+          "title": "主营业务",
+          "enabled": true
+        },
+        {
+          "key": "series",
+          "title": "主打款式",
+          "enabled": true
+        },
+        {
+          "key": "cases",
+          "title": "工厂实力",
+          "enabled": false
+        },
+        {
+          "key": "qualifications",
+          "title": "合作须知",
+          "enabled": false
+        }
+      ],
+      "enabledModuleCount": 4,
+      "editorItems": [],
+      "editorTabs": [],
+      "editingItem": null,
+      "editingMedia": [],
+      "canAddEditorMedia": false,
+      "companyMediaMenuOpen": false,
+      "editorItemIndex": 0,
+      "descriptionLimit": 300,
+      "previewView": null,
+      "detail": null,
+      "videoPreview": null,
+      "videoPlaying": false,
+      "browseMediaIndex": 0,
+      "selectedService": 0,
+      "scrollPosition": 0.1,
+      "choosingMedia": false,
+      "uploadBusy": false,
+      "mediaJobs": [],
+      "visibleMediaJobs": [],
+      "inlineVideoId": "",
+      "inlineVideoSrc": "",
+      "openingMedia": false,
+      "mediaError": "",
+      "saveBusy": false,
+      "saveError": "",
+      "feedback": ""
+    },
+    "components": {}
+  },
+  "merchant-contact": {
+    "pagePath": "pages/index/index",
+    "root": {
+      "statusBarHeight": 34,
+      "navigationHeight": 40,
+      "navigationPadding": 116,
+      "workspace": true,
+      "inviteOpen": false,
+      "authBusy": false,
+      "inviteCode": "",
+      "loginError": "",
+      "inviteError": "",
+      "tabs": [
+        {
+          "id": "company",
+          "label": "介绍",
+          "icon": "guest-copy",
+          "staticIcon": true
+        },
+        {
+          "id": "products",
+          "label": "展示",
+          "icon": "guest-image",
+          "staticIcon": true,
+          "message": "暂无内容。"
+        },
+        {
+          "id": "contact",
+          "label": "联系",
+          "icon": "phone",
+          "message": "暂无联系方式。"
+        },
+        {
+          "id": "cards",
+          "label": "名片",
+          "icon": "card"
+        }
+      ],
+      "uiConfig": {
+        "tabs": {
+          "company": "介绍",
+          "products": "展示",
+          "contact": "联系"
+        },
+        "introModules": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "showcase": {
+          "showCode": true,
+          "codeLabel": "款号",
+          "codePlaceholder": "例如：C123",
+          "searchPlaceholder": "搜索款式名称或款号"
+        },
+        "contact": {
+          "cardStyle": "company",
+          "questionnaireMode": "required"
+        }
+      },
+      "selectedTab": "contact",
+      "company": {
+        "merchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+        "name": "E2E合成商贸账号",
+        "description": "E2E发布版简介",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "intro": {
+          "enabled": true,
+          "mediaIds": []
+        },
+        "services": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "94c09303-2067-431d-aced-486af9a050bb",
+              "title": "合成服务内容",
+              "description": "用于独立链路验证的合成介绍。",
+              "mediaIds": []
+            }
+          ]
+        },
+        "series": {
+          "enabled": true,
+          "items": []
+        },
+        "cases": {
+          "enabled": false,
+          "items": []
+        },
+        "qualifications": {
+          "enabled": false,
+          "items": []
+        },
+        "assets": [],
+        "uiConfig": {
+          "tabs": {
+            "company": "介绍",
+            "products": "展示",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我们",
+            "services": "主营业务",
+            "series": "主打款式",
+            "cases": "工厂实力",
+            "qualifications": "合作须知"
+          },
+          "showcase": {
+            "showCode": true,
+            "codeLabel": "款号",
+            "codePlaceholder": "例如：C123",
+            "searchPlaceholder": "搜索款式名称或款号"
+          },
+          "contact": {
+            "cardStyle": "company",
+            "questionnaireMode": "required"
+          }
+        }
+      },
+      "companyView": {
+        "name": "E2E合成商贸账号",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "introMedia": [],
+        "titles": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "description": "E2E发布版简介",
+        "services": [
+          {
+            "id": "94c09303-2067-431d-aced-486af9a050bb",
+            "title": "合成服务内容",
+            "description": "用于独立链路验证的合成介绍。",
+            "mediaIds": [],
+            "media": [],
+            "cover": null
+          }
+        ],
+        "series": [],
+        "cases": [],
+        "qualifications": [],
+        "groups": [
+          {
+            "key": "series",
+            "title": "主打款式",
+            "items": []
+          },
+          {
+            "key": "cases",
+            "title": "工厂实力",
+            "items": []
+          },
+          {
+            "key": "qualifications",
+            "title": "合作须知",
+            "items": []
+          }
+        ],
+        "hasContent": true
+      },
+      "companyMedia": {},
+      "activeMerchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+      "contactEditing": false,
+      "contactTitle": "",
+      "companyLoading": false,
+      "companyError": "",
+      "editing": false,
+      "editorMode": "",
+      "editorModule": null,
+      "companyDraft": null,
+      "editorRows": [
+        {
+          "key": "intro",
+          "title": "关于我们",
+          "enabled": true
+        },
+        {
+          "key": "services",
+          "title": "主营业务",
+          "enabled": true
+        },
+        {
+          "key": "series",
+          "title": "主打款式",
+          "enabled": true
+        },
+        {
+          "key": "cases",
+          "title": "工厂实力",
+          "enabled": false
+        },
+        {
+          "key": "qualifications",
+          "title": "合作须知",
+          "enabled": false
+        }
+      ],
+      "enabledModuleCount": 4,
+      "editorItems": [],
+      "editorTabs": [],
+      "editingItem": null,
+      "editingMedia": [],
+      "canAddEditorMedia": false,
+      "companyMediaMenuOpen": false,
+      "editorItemIndex": 0,
+      "descriptionLimit": 300,
+      "previewView": null,
+      "detail": null,
+      "videoPreview": null,
+      "videoPlaying": false,
+      "browseMediaIndex": 0,
+      "selectedService": 0,
+      "scrollPosition": 0,
+      "choosingMedia": false,
+      "uploadBusy": false,
+      "mediaJobs": [],
+      "visibleMediaJobs": [],
+      "inlineVideoId": "",
+      "inlineVideoSrc": "",
+      "openingMedia": false,
+      "mediaError": "",
+      "saveBusy": false,
+      "saveError": "",
+      "feedback": ""
+    },
+    "components": {
+      "merchant-contact": {
+        "merchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+        "company": {
+          "merchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+          "name": "E2E合成商贸账号",
+          "description": "E2E发布版简介",
+          "englishName": "SYNTHETIC STUDIO",
+          "slogan": "",
+          "intro": {
+            "enabled": true,
+            "mediaIds": []
+          },
+          "services": {
+            "enabled": true,
+            "items": [
+              {
+                "id": "94c09303-2067-431d-aced-486af9a050bb",
+                "title": "合成服务内容",
+                "description": "用于独立链路验证的合成介绍。",
+                "mediaIds": []
+              }
+            ]
+          },
+          "series": {
+            "enabled": true,
+            "items": []
+          },
+          "cases": {
+            "enabled": false,
+            "items": []
+          },
+          "qualifications": {
+            "enabled": false,
+            "items": []
+          },
+          "assets": [],
+          "uiConfig": {
+            "tabs": {
+              "company": "介绍",
+              "products": "展示",
+              "contact": "联系"
+            },
+            "introModules": {
+              "intro": "关于我们",
+              "services": "主营业务",
+              "series": "主打款式",
+              "cases": "工厂实力",
+              "qualifications": "合作须知"
+            },
+            "showcase": {
+              "showCode": true,
+              "codeLabel": "款号",
+              "codePlaceholder": "例如：C123",
+              "searchPlaceholder": "搜索款式名称或款号"
+            },
+            "contact": {
+              "cardStyle": "company",
+              "questionnaireMode": "required"
+            }
+          }
+        },
+        "uiConfig": {
+          "tabs": {
+            "company": "介绍",
+            "products": "展示",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我们",
+            "services": "主营业务",
+            "series": "主打款式",
+            "cases": "工厂实力",
+            "qualifications": "合作须知"
+          },
+          "showcase": {
+            "showCode": true,
+            "codeLabel": "款号",
+            "codePlaceholder": "例如：C123",
+            "searchPlaceholder": "搜索款式名称或款号"
+          },
+          "contact": {
+            "cardStyle": "company",
+            "questionnaireMode": "required"
+          }
+        },
+        "resolvedUiConfig": {
+          "tabs": {
+            "company": "介绍",
+            "products": "展示",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我们",
+            "services": "主营业务",
+            "series": "主打款式",
+            "cases": "工厂实力",
+            "qualifications": "合作须知"
+          },
+          "showcase": {
+            "showCode": true,
+            "codeLabel": "款号",
+            "codePlaceholder": "例如：C123",
+            "searchPlaceholder": "搜索款式名称或款号"
+          },
+          "contact": {
+            "cardStyle": "company",
+            "questionnaireMode": "required"
+          }
+        },
+        "mode": "browse",
+        "loading": false,
+        "saving": false,
+        "uploading": false,
+        "mediaJobs": [],
+        "mediaChoosing": false,
+        "error": "",
+        "draftError": "",
+        "feedback": "联系资料已保存。",
+        "qrSrc": "",
+        "draftQrSrc": "",
+        "qrError": "",
+        "contact": {
+          "name": "合成联系人",
+          "phone": "13800000000",
+          "address": "合成联系地址，仅供测试",
+          "qrMediaId": ""
+        },
+        "draft": {
+          "name": "合成联系人",
+          "phone": "13800000000",
+          "address": "合成联系地址，仅供测试",
+          "qrMediaId": ""
+        },
+        "questions": [
+          {
+            "id": "businessType",
+            "title": "来访目的",
+            "type": "select",
+            "required": true,
+            "placeholder": "请选择来访目的",
+            "options": [
+              "了解资料",
+              "交流沟通",
+              "分享建议",
+              "其他"
+            ]
+          },
+          {
+            "id": "requirement",
+            "title": "留言内容",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "写下想交流的内容",
+            "options": []
+          },
+          {
+            "id": "quantity",
+            "title": "补充信息",
+            "type": "text",
+            "required": false,
+            "placeholder": "选填",
+            "options": []
+          },
+          {
+            "id": "contact",
+            "title": "联系方式",
+            "type": "text",
+            "required": false,
+            "placeholder": "手机号或微信号",
+            "options": []
+          }
+        ],
+        "draftQuestions": [],
+        "questionTypes": [
+          {
+            "id": "select",
+            "label": "单选"
+          },
+          {
+            "id": "multiple",
+            "label": "多选"
+          },
+          {
+            "id": "text",
+            "label": "填空"
+          }
+        ],
+        "maxQuestions": 20,
+        "maxOptions": 30,
+        "activeQuestion": 0,
+        "previewValues": {},
+        "previewSubmitted": false,
+        "previewQuestionsList": [],
+        "previewOpen": false,
+        "previewError": "",
+        "questionMenu": null
+      }
+    }
+  },
+  "showcase-list": {
+    "pagePath": "pages/index/index",
+    "root": {
+      "statusBarHeight": 34,
+      "navigationHeight": 40,
+      "navigationPadding": 116,
+      "workspace": true,
+      "inviteOpen": false,
+      "authBusy": false,
+      "inviteCode": "",
+      "loginError": "",
+      "inviteError": "",
+      "tabs": [
+        {
+          "id": "company",
+          "label": "介绍",
+          "icon": "guest-copy",
+          "staticIcon": true
+        },
+        {
+          "id": "products",
+          "label": "展示",
+          "icon": "guest-image",
+          "staticIcon": true,
+          "message": "暂无内容。"
+        },
+        {
+          "id": "contact",
+          "label": "联系",
+          "icon": "phone",
+          "message": "暂无联系方式。"
+        },
+        {
+          "id": "cards",
+          "label": "名片",
+          "icon": "card"
+        }
+      ],
+      "uiConfig": {
+        "tabs": {
+          "company": "介绍",
+          "products": "展示",
+          "contact": "联系"
+        },
+        "introModules": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "showcase": {
+          "showCode": true,
+          "codeLabel": "款号",
+          "codePlaceholder": "例如：C123",
+          "searchPlaceholder": "搜索款式名称或款号"
+        },
+        "contact": {
+          "cardStyle": "company",
+          "questionnaireMode": "required"
+        }
+      },
+      "selectedTab": "products",
+      "company": {
+        "merchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+        "name": "E2E合成商贸账号",
+        "description": "E2E发布版简介",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "intro": {
+          "enabled": true,
+          "mediaIds": []
+        },
+        "services": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "94c09303-2067-431d-aced-486af9a050bb",
+              "title": "合成服务内容",
+              "description": "用于独立链路验证的合成介绍。",
+              "mediaIds": []
+            }
+          ]
+        },
+        "series": {
+          "enabled": true,
+          "items": []
+        },
+        "cases": {
+          "enabled": false,
+          "items": []
+        },
+        "qualifications": {
+          "enabled": false,
+          "items": []
+        },
+        "assets": [],
+        "uiConfig": {
+          "tabs": {
+            "company": "介绍",
+            "products": "展示",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我们",
+            "services": "主营业务",
+            "series": "主打款式",
+            "cases": "工厂实力",
+            "qualifications": "合作须知"
+          },
+          "showcase": {
+            "showCode": true,
+            "codeLabel": "款号",
+            "codePlaceholder": "例如：C123",
+            "searchPlaceholder": "搜索款式名称或款号"
+          },
+          "contact": {
+            "cardStyle": "company",
+            "questionnaireMode": "required"
+          }
+        }
+      },
+      "companyView": {
+        "name": "E2E合成商贸账号",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "introMedia": [],
+        "titles": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "description": "E2E发布版简介",
+        "services": [
+          {
+            "id": "94c09303-2067-431d-aced-486af9a050bb",
+            "title": "合成服务内容",
+            "description": "用于独立链路验证的合成介绍。",
+            "mediaIds": [],
+            "media": [],
+            "cover": null
+          }
+        ],
+        "series": [],
+        "cases": [],
+        "qualifications": [],
+        "groups": [
+          {
+            "key": "series",
+            "title": "主打款式",
+            "items": []
+          },
+          {
+            "key": "cases",
+            "title": "工厂实力",
+            "items": []
+          },
+          {
+            "key": "qualifications",
+            "title": "合作须知",
+            "items": []
+          }
+        ],
+        "hasContent": true
+      },
+      "companyMedia": {},
+      "activeMerchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+      "contactEditing": false,
+      "contactTitle": "",
+      "companyLoading": false,
+      "companyError": "",
+      "editing": false,
+      "editorMode": "",
+      "editorModule": null,
+      "companyDraft": null,
+      "editorRows": [
+        {
+          "key": "intro",
+          "title": "关于我们",
+          "enabled": true
+        },
+        {
+          "key": "services",
+          "title": "主营业务",
+          "enabled": true
+        },
+        {
+          "key": "series",
+          "title": "主打款式",
+          "enabled": true
+        },
+        {
+          "key": "cases",
+          "title": "工厂实力",
+          "enabled": false
+        },
+        {
+          "key": "qualifications",
+          "title": "合作须知",
+          "enabled": false
+        }
+      ],
+      "enabledModuleCount": 4,
+      "editorItems": [],
+      "editorTabs": [],
+      "editingItem": null,
+      "editingMedia": [],
+      "canAddEditorMedia": false,
+      "companyMediaMenuOpen": false,
+      "editorItemIndex": 0,
+      "descriptionLimit": 300,
+      "previewView": null,
+      "detail": null,
+      "videoPreview": null,
+      "videoPlaying": false,
+      "browseMediaIndex": 0,
+      "selectedService": 0,
+      "scrollPosition": 0,
+      "choosingMedia": false,
+      "uploadBusy": false,
+      "mediaJobs": [],
+      "visibleMediaJobs": [],
+      "inlineVideoId": "",
+      "inlineVideoSrc": "",
+      "openingMedia": false,
+      "mediaError": "",
+      "saveBusy": false,
+      "saveError": "",
+      "feedback": ""
+    },
+    "components": {
+      "merchant-catalog": {
+        "merchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+        "taxonomiesOnly": false,
+        "uiConfig": {
+          "tabs": {
+            "company": "介绍",
+            "products": "展示",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我们",
+            "services": "主营业务",
+            "series": "主打款式",
+            "cases": "工厂实力",
+            "qualifications": "合作须知"
+          },
+          "showcase": {
+            "showCode": true,
+            "codeLabel": "款号",
+            "codePlaceholder": "例如：C123",
+            "searchPlaceholder": "搜索款式名称或款号"
+          },
+          "contact": {
+            "cardStyle": "company",
+            "questionnaireMode": "required"
+          }
+        },
+        "resolvedUiConfig": {
+          "tabs": {
+            "company": "介绍",
+            "products": "展示",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我们",
+            "services": "主营业务",
+            "series": "主打款式",
+            "cases": "工厂实力",
+            "qualifications": "合作须知"
+          },
+          "showcase": {
+            "showCode": true,
+            "codeLabel": "款号",
+            "codePlaceholder": "例如：C123",
+            "searchPlaceholder": "搜索款式名称或款号"
+          },
+          "contact": {
+            "cardStyle": "company",
+            "questionnaireMode": "required"
+          }
+        },
+        "products": [
+          {
+            "id": "f4d2df9a-e5d7-4e52-861e-7ccd6dd8a9ae",
+            "name": "E2E已编辑作品",
+            "sku": "E2E-001",
+            "labels": "合成分类",
+            "coverId": "26ec4929-2163-4730-90fa-c1dfd65c4f94",
+            "cover": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII=",
+            "coverError": false
+          }
+        ],
+        "categories": [
+          {
+            "id": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+            "name": "合成分类"
+          }
+        ],
+        "tags": [],
+        "total": 1,
+        "page": 1,
+        "query": "",
+        "categoryId": "",
+        "tagId": "",
+        "archived": false,
+        "listState": "ready",
+        "listError": "",
+        "paging": false,
+        "taxonomyError": "",
+        "manager": "",
+        "managerTitle": "",
+        "managerItems": [],
+        "managerId": "",
+        "managerName": "",
+        "managerError": "",
+        "managerBusy": false,
+        "filterKind": "",
+        "filterTitle": "",
+        "filterItems": [],
+        "filterId": "",
+        "categoryFocusId": "quick-category-all",
+        "tagFocusId": "quick-tag-all",
+        "taxonomyLoading": false
+      }
+    }
+  },
+  "showcase-detail": {
+    "pagePath": "pages/catalog/product",
+    "root": {
+      "uiConfig": {
+        "tabs": {
+          "company": "介绍",
+          "products": "展示",
+          "contact": "联系"
+        },
+        "introModules": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "showcase": {
+          "showCode": true,
+          "codeLabel": "款号",
+          "codePlaceholder": "例如：C123",
+          "searchPlaceholder": "搜索款式名称或款号"
+        },
+        "contact": {
+          "cardStyle": "company",
+          "questionnaireMode": "required"
+        }
+      },
+      "statusBarHeight": 34,
+      "navigationHeight": 40,
+      "navigationPadding": 116,
+      "merchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+      "mode": "view",
+      "pageTitle": "预览名片",
+      "id": "f4d2df9a-e5d7-4e52-861e-7ccd6dd8a9ae",
+      "archived": false,
+      "draftPreview": false,
+      "loading": false,
+      "loadingError": "",
+      "error": "",
+      "blocked": false,
+      "draft": {
+        "name": "E2E已编辑作品",
+        "sku": "E2E-001",
+        "description": "合成作品的说明内容。",
+        "categoryId": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+        "tagIds": [],
+        "mediaIds": [
+          "26ec4929-2163-4730-90fa-c1dfd65c4f94"
+        ]
+      },
+      "categories": [
+        {
+          "id": "",
+          "name": "未分类"
+        },
+        {
+          "id": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+          "name": "合成分类"
+        }
+      ],
+      "categoryIndex": 1,
+      "categoryName": "合成分类",
+      "categorySheet": null,
+      "tags": [],
+      "selectedTags": {},
+      "photos": [
+        {
+          "id": "26ec4929-2163-4730-90fa-c1dfd65c4f94",
+          "kind": "image",
+          "contentType": "image/png",
+          "bytes": 68,
+          "hasPoster": false,
+          "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII="
+        }
+      ],
+      "photoIndex": 0,
+      "maxPhotos": 9,
+      "uploading": false,
+      "saving": false,
+      "mediaJobs": [],
+      "mediaChoosing": false
+    },
+    "components": {}
+  },
+  "template-editor": {
+    "pagePath": "pages/templates/editor",
+    "root": {
+      "uiConfig": {
+        "tabs": {
+          "company": "介绍",
+          "products": "展示",
+          "contact": "联系"
+        },
+        "introModules": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "showcase": {
+          "showCode": true,
+          "codeLabel": "款号",
+          "codePlaceholder": "例如：C123",
+          "searchPlaceholder": "搜索款式名称或款号"
+        },
+        "contact": {
+          "cardStyle": "company",
+          "questionnaireMode": "required"
+        }
+      },
+      "statusBarHeight": 34,
+      "navigationHeight": 40,
+      "navigationPadding": 116,
+      "loading": false,
+      "canReload": true,
+      "loadError": "",
+      "formError": "",
+      "busy": false,
+      "saving": false,
+      "tab": "home",
+      "draft": {
+        "name": "E2E合成名片",
+        "sections": {
+          "intro": {
+            "selected": true
+          },
+          "services": {
+            "itemIds": [
+              "94c09303-2067-431d-aced-486af9a050bb"
+            ],
+            "limit": null
+          }
+        },
+        "categories": [
+          {
+            "categoryId": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+            "productIds": [
+              "f4d2df9a-e5d7-4e52-861e-7ccd6dd8a9ae"
+            ],
+            "limit": null
+          }
+        ]
+      },
+      "moduleRows": [
+        {
+          "key": "intro",
+          "label": "关于我们",
+          "available": true,
+          "expanded": false,
+          "intro": true,
+          "selectedCount": 1,
+          "total": 1,
+          "state": "checked",
+          "cover": "",
+          "limit": null,
+          "limitLabel": "全部",
+          "items": []
+        },
+        {
+          "key": "services",
+          "label": "主营业务",
+          "available": true,
+          "expanded": false,
+          "intro": false,
+          "selectedCount": 1,
+          "total": 1,
+          "state": "checked",
+          "cover": "",
+          "limit": null,
+          "limitLabel": "全部",
+          "items": []
+        },
+        {
+          "key": "series",
+          "label": "主打款式",
+          "available": false,
+          "expanded": false,
+          "intro": false,
+          "selectedCount": 0,
+          "total": 0,
+          "state": "",
+          "cover": "",
+          "limit": null,
+          "limitLabel": "全部",
+          "items": []
+        },
+        {
+          "key": "cases",
+          "label": "工厂实力",
+          "available": false,
+          "expanded": false,
+          "intro": false,
+          "selectedCount": 0,
+          "total": 0,
+          "state": "",
+          "cover": "",
+          "limit": null,
+          "limitLabel": "全部",
+          "items": []
+        },
+        {
+          "key": "qualifications",
+          "label": "合作须知",
+          "available": false,
+          "expanded": false,
+          "intro": false,
+          "selectedCount": 0,
+          "total": 0,
+          "state": "",
+          "cover": "",
+          "limit": null,
+          "limitLabel": "全部",
+          "items": []
+        }
+      ],
+      "categoryRows": [
+        {
+          "id": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+          "name": "合成分类",
+          "total": 1,
+          "selector": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+          "state": "checked",
+          "selectedCount": 1,
+          "visibleCount": 1,
+          "limitLabel": "全部"
+        }
+      ],
+      "moduleCount": 4,
+      "selectionCount": 1,
+      "displayCount": 1,
+      "limitDialog": null,
+      "nameFocused": false
+    },
+    "components": {}
+  },
+  "template-list": {
+    "pagePath": "pages/index/index",
+    "root": {
+      "statusBarHeight": 34,
+      "navigationHeight": 40,
+      "navigationPadding": 116,
+      "workspace": true,
+      "inviteOpen": false,
+      "authBusy": false,
+      "inviteCode": "",
+      "loginError": "",
+      "inviteError": "",
+      "tabs": [
+        {
+          "id": "company",
+          "label": "介绍",
+          "icon": "guest-copy",
+          "staticIcon": true
+        },
+        {
+          "id": "products",
+          "label": "展示",
+          "icon": "guest-image",
+          "staticIcon": true,
+          "message": "暂无内容。"
+        },
+        {
+          "id": "contact",
+          "label": "联系",
+          "icon": "phone",
+          "message": "暂无联系方式。"
+        },
+        {
+          "id": "cards",
+          "label": "名片",
+          "icon": "card"
+        }
+      ],
+      "uiConfig": {
+        "tabs": {
+          "company": "介绍",
+          "products": "展示",
+          "contact": "联系"
+        },
+        "introModules": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "showcase": {
+          "showCode": true,
+          "codeLabel": "款号",
+          "codePlaceholder": "例如：C123",
+          "searchPlaceholder": "搜索款式名称或款号"
+        },
+        "contact": {
+          "cardStyle": "company",
+          "questionnaireMode": "required"
+        }
+      },
+      "selectedTab": "cards",
+      "company": {
+        "merchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+        "name": "E2E合成商贸账号",
+        "description": "E2E发布版简介",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "intro": {
+          "enabled": true,
+          "mediaIds": []
+        },
+        "services": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "94c09303-2067-431d-aced-486af9a050bb",
+              "title": "合成服务内容",
+              "description": "用于独立链路验证的合成介绍。",
+              "mediaIds": []
+            }
+          ]
+        },
+        "series": {
+          "enabled": true,
+          "items": []
+        },
+        "cases": {
+          "enabled": false,
+          "items": []
+        },
+        "qualifications": {
+          "enabled": false,
+          "items": []
+        },
+        "assets": [],
+        "uiConfig": {
+          "tabs": {
+            "company": "介绍",
+            "products": "展示",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我们",
+            "services": "主营业务",
+            "series": "主打款式",
+            "cases": "工厂实力",
+            "qualifications": "合作须知"
+          },
+          "showcase": {
+            "showCode": true,
+            "codeLabel": "款号",
+            "codePlaceholder": "例如：C123",
+            "searchPlaceholder": "搜索款式名称或款号"
+          },
+          "contact": {
+            "cardStyle": "company",
+            "questionnaireMode": "required"
+          }
+        }
+      },
+      "companyView": {
+        "name": "E2E合成商贸账号",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "introMedia": [],
+        "titles": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "description": "E2E发布版简介",
+        "services": [
+          {
+            "id": "94c09303-2067-431d-aced-486af9a050bb",
+            "title": "合成服务内容",
+            "description": "用于独立链路验证的合成介绍。",
+            "mediaIds": [],
+            "media": [],
+            "cover": null
+          }
+        ],
+        "series": [],
+        "cases": [],
+        "qualifications": [],
+        "groups": [
+          {
+            "key": "series",
+            "title": "主打款式",
+            "items": []
+          },
+          {
+            "key": "cases",
+            "title": "工厂实力",
+            "items": []
+          },
+          {
+            "key": "qualifications",
+            "title": "合作须知",
+            "items": []
+          }
+        ],
+        "hasContent": true
+      },
+      "companyMedia": {},
+      "activeMerchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+      "contactEditing": false,
+      "contactTitle": "",
+      "companyLoading": false,
+      "companyError": "",
+      "editing": false,
+      "editorMode": "",
+      "editorModule": null,
+      "companyDraft": null,
+      "editorRows": [
+        {
+          "key": "intro",
+          "title": "关于我们",
+          "enabled": true
+        },
+        {
+          "key": "services",
+          "title": "主营业务",
+          "enabled": true
+        },
+        {
+          "key": "series",
+          "title": "主打款式",
+          "enabled": true
+        },
+        {
+          "key": "cases",
+          "title": "工厂实力",
+          "enabled": false
+        },
+        {
+          "key": "qualifications",
+          "title": "合作须知",
+          "enabled": false
+        }
+      ],
+      "enabledModuleCount": 4,
+      "editorItems": [],
+      "editorTabs": [],
+      "editingItem": null,
+      "editingMedia": [],
+      "canAddEditorMedia": false,
+      "companyMediaMenuOpen": false,
+      "editorItemIndex": 0,
+      "descriptionLimit": 300,
+      "previewView": null,
+      "detail": null,
+      "videoPreview": null,
+      "videoPlaying": false,
+      "browseMediaIndex": 0,
+      "selectedService": 0,
+      "scrollPosition": 0,
+      "choosingMedia": false,
+      "uploadBusy": false,
+      "mediaJobs": [],
+      "visibleMediaJobs": [],
+      "inlineVideoId": "",
+      "inlineVideoSrc": "",
+      "openingMedia": false,
+      "mediaError": "",
+      "saveBusy": false,
+      "saveError": "",
+      "feedback": ""
+    },
+    "components": {
+      "merchant-cards": {
+        "merchantId": "2d8b1534-7581-49c4-a054-dec3ece301fb",
+        "items": [
+          {
+            "id": "eb75ec2a-9806-42ae-8519-3ab52618f078",
+            "name": "E2E合成名片",
+            "companyName": "E2E合成商贸账号",
+            "productCount": 1,
+            "moduleCount": 4,
+            "coverMediaId": "26ec4929-2163-4730-90fa-c1dfd65c4f94",
+            "sentCount": 0,
+            "cover": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII="
+          }
+        ],
+        "loading": false,
+        "loadError": "",
+        "formError": "",
+        "feedback": "",
+        "syncing": "",
+        "syncKind": "",
+        "publishing": ""
+      }
+    }
+  },
+  "template-preview": {
+    "pagePath": "pages/card/index",
+    "root": {
+      "statusBarHeight": 34,
+      "navigationHeight": 40,
+      "navigationPadding": 116,
+      "tabs": [
+        {
+          "id": "company",
+          "label": "介绍",
+          "icon": "guest-copy",
+          "staticIcon": true
+        },
+        {
+          "id": "products",
+          "label": "展示",
+          "icon": "guest-image",
+          "staticIcon": true,
+          "message": "暂无内容。"
+        },
+        {
+          "id": "contact",
+          "label": "联系",
+          "icon": "phone",
+          "message": "暂无联系方式。"
+        }
+      ],
+      "selectedTab": "company",
+      "mode": "preview",
+      "uiConfig": {
+        "tabs": {
+          "company": "介绍",
+          "products": "展示",
+          "contact": "联系"
+        },
+        "introModules": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "showcase": {
+          "showCode": true,
+          "codeLabel": "款号",
+          "codePlaceholder": "例如：C123",
+          "searchPlaceholder": "搜索款式名称或款号"
+        },
+        "contact": {
+          "cardStyle": "company",
+          "questionnaireMode": "required"
+        }
+      },
+      "card": {
+        "company": {
+          "name": "E2E合成商贸账号",
+          "englishName": "SYNTHETIC STUDIO",
+          "slogan": "",
+          "description": "E2E发布版简介",
+          "intro": {
+            "enabled": true,
+            "mediaIds": []
+          },
+          "services": {
+            "enabled": true,
+            "items": [
+              {
+                "id": "94c09303-2067-431d-aced-486af9a050bb",
+                "title": "合成服务内容",
+                "description": "用于独立链路验证的合成介绍。",
+                "mediaIds": []
+              }
+            ]
+          },
+          "series": {
+            "enabled": false,
+            "items": []
+          },
+          "cases": {
+            "enabled": false,
+            "items": []
+          },
+          "qualifications": {
+            "enabled": false,
+            "items": []
+          }
+        },
+        "products": [
+          {
+            "id": "f4d2df9a-e5d7-4e52-861e-7ccd6dd8a9ae",
+            "name": "E2E已编辑作品",
+            "sku": "E2E-001",
+            "description": "合成作品的说明内容。",
+            "categoryId": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+            "categoryName": "合成分类",
+            "mediaIds": [
+              "26ec4929-2163-4730-90fa-c1dfd65c4f94"
+            ],
+            "tagNames": []
+          }
+        ],
+        "contact": {
+          "maskedPhone": "138****0000",
+          "locked": true
+        },
+        "assets": [
+          {
+            "id": "26ec4929-2163-4730-90fa-c1dfd65c4f94",
+            "kind": "image",
+            "contentType": "image/png",
+            "bytes": 68,
+            "hasPoster": false
+          }
+        ],
+        "productCount": 1,
+        "moduleCount": 4,
+        "uiConfig": {
+          "tabs": {
+            "company": "介绍",
+            "products": "展示",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我们",
+            "services": "主营业务",
+            "series": "主打款式",
+            "cases": "工厂实力",
+            "qualifications": "合作须知"
+          },
+          "showcase": {
+            "showCode": true,
+            "codeLabel": "款号",
+            "codePlaceholder": "例如：C123",
+            "searchPlaceholder": "搜索款式名称或款号"
+          },
+          "contact": {
+            "cardStyle": "company",
+            "questionnaireMode": "required"
+          }
+        },
+        "previewName": "E2E合成名片"
+      },
+      "companyView": {
+        "name": "E2E合成商贸账号",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "introMedia": [],
+        "titles": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "description": "E2E发布版简介",
+        "services": [
+          {
+            "id": "94c09303-2067-431d-aced-486af9a050bb",
+            "title": "合成服务内容",
+            "description": "用于独立链路验证的合成介绍。",
+            "mediaIds": [],
+            "media": [],
+            "cover": null
+          }
+        ],
+        "series": [],
+        "cases": [],
+        "qualifications": [],
+        "groups": [
+          {
+            "key": "series",
+            "title": "主打款式",
+            "items": []
+          },
+          {
+            "key": "cases",
+            "title": "工厂实力",
+            "items": []
+          },
+          {
+            "key": "qualifications",
+            "title": "合作须知",
+            "items": []
+          }
+        ],
+        "hasContent": true
+      },
+      "introIndex": 0,
+      "selectedService": 0,
+      "scrollTop": 0,
+      "loading": false,
+      "error": "",
+      "retryable": false,
+      "mediaError": "",
+      "previewName": "E2E合成名片",
+      "draftPreview": false,
+      "canShare": true,
+      "shareFeedback": "",
+      "inlineVideoId": "",
+      "inlineVideoSrc": "",
+      "categories": [
+        {
+          "id": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+          "name": "合成分类",
+          "count": 1
+        }
+      ],
+      "categoryId": null,
+      "products": [
+        {
+          "id": "f4d2df9a-e5d7-4e52-861e-7ccd6dd8a9ae",
+          "name": "E2E已编辑作品",
+          "sku": "E2E-001",
+          "description": "合成作品的说明内容。",
+          "categoryId": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+          "categoryName": "合成分类",
+          "mediaIds": [
+            "26ec4929-2163-4730-90fa-c1dfd65c4f94"
+          ],
+          "tagNames": [],
+          "cover": ""
+        }
+      ],
+      "filterCount": 1,
+      "query": "",
+      "limit": 12,
+      "likes": {},
+      "detail": null,
+      "detailKind": "",
+      "detailTitle": "",
+      "detailError": "",
+      "detailLoading": false,
+      "photos": [],
+      "activePhoto": 0,
+      "video": null,
+      "videoPlaying": false,
+      "savingPhoto": false,
+      "contact": null,
+      "contactRevision": "",
+      "contactLoading": false,
+      "contactError": "",
+      "contactQrSrc": "",
+      "contactQrError": "",
+      "contactSubmitting": false,
+      "questionnaireOpen": false,
+      "questions": [],
+      "answers": {},
+      "questionnaireError": "",
+      "questionMenu": null,
+      "contactSubmitted": false
+    },
+    "components": {}
+  },
+  "guest-home": {
+    "pagePath": "pages/card/index",
+    "root": {
+      "statusBarHeight": 34,
+      "navigationHeight": 40,
+      "navigationPadding": 116,
+      "tabs": [
+        {
+          "id": "company",
+          "label": "介绍",
+          "icon": "guest-copy",
+          "staticIcon": true
+        },
+        {
+          "id": "products",
+          "label": "展示",
+          "icon": "guest-image",
+          "staticIcon": true,
+          "message": "暂无内容。"
+        },
+        {
+          "id": "contact",
+          "label": "联系",
+          "icon": "phone",
+          "message": "暂无联系方式。"
+        }
+      ],
+      "selectedTab": "company",
+      "mode": "guest",
+      "uiConfig": {
+        "tabs": {
+          "company": "介绍",
+          "products": "展示",
+          "contact": "联系"
+        },
+        "introModules": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "showcase": {
+          "showCode": true,
+          "codeLabel": "款号",
+          "codePlaceholder": "例如：C123",
+          "searchPlaceholder": "搜索款式名称或款号"
+        },
+        "contact": {
+          "cardStyle": "company",
+          "questionnaireMode": "required"
+        }
+      },
+      "card": {
+        "card": "u_C1n0GTPMfjs8Q6WRqyGkG6apZz-K9CzpMazhb5mB4",
+        "revision": "1a2a9951-e9b3-4928-9373-7b87d3e1fddb",
+        "company": {
+          "name": "E2E合成商贸账号",
+          "englishName": "SYNTHETIC STUDIO",
+          "slogan": "",
+          "description": "E2E发布版简介",
+          "intro": {
+            "enabled": true,
+            "mediaIds": []
+          },
+          "services": {
+            "enabled": true,
+            "items": [
+              {
+                "id": "94c09303-2067-431d-aced-486af9a050bb",
+                "title": "合成服务内容",
+                "description": "用于独立链路验证的合成介绍。",
+                "mediaIds": []
+              }
+            ]
+          },
+          "series": {
+            "enabled": false,
+            "items": []
+          },
+          "cases": {
+            "enabled": false,
+            "items": []
+          },
+          "qualifications": {
+            "enabled": false,
+            "items": []
+          }
+        },
+        "products": [
+          {
+            "id": "f4d2df9a-e5d7-4e52-861e-7ccd6dd8a9ae",
+            "name": "E2E已编辑作品",
+            "sku": "E2E-001",
+            "description": "合成作品的说明内容。",
+            "categoryId": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+            "categoryName": "合成分类",
+            "mediaIds": [
+              "26ec4929-2163-4730-90fa-c1dfd65c4f94"
+            ],
+            "tagNames": []
+          }
+        ],
+        "contact": {
+          "maskedPhone": "138****0000",
+          "locked": true
+        },
+        "assets": [
+          {
+            "id": "26ec4929-2163-4730-90fa-c1dfd65c4f94",
+            "kind": "image",
+            "contentType": "image/png",
+            "bytes": 68,
+            "hasPoster": false
+          }
+        ],
+        "productCount": 1,
+        "moduleCount": 4,
+        "uiConfig": {
+          "tabs": {
+            "company": "介绍",
+            "products": "展示",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我们",
+            "services": "主营业务",
+            "series": "主打款式",
+            "cases": "工厂实力",
+            "qualifications": "合作须知"
+          },
+          "showcase": {
+            "showCode": true,
+            "codeLabel": "款号",
+            "codePlaceholder": "例如：C123",
+            "searchPlaceholder": "搜索款式名称或款号"
+          },
+          "contact": {
+            "cardStyle": "company",
+            "questionnaireMode": "required"
+          }
+        }
+      },
+      "companyView": {
+        "name": "E2E合成商贸账号",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "introMedia": [],
+        "titles": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "description": "E2E发布版简介",
+        "services": [
+          {
+            "id": "94c09303-2067-431d-aced-486af9a050bb",
+            "title": "合成服务内容",
+            "description": "用于独立链路验证的合成介绍。",
+            "mediaIds": [],
+            "media": [],
+            "cover": null
+          }
+        ],
+        "series": [],
+        "cases": [],
+        "qualifications": [],
+        "groups": [
+          {
+            "key": "series",
+            "title": "主打款式",
+            "items": []
+          },
+          {
+            "key": "cases",
+            "title": "工厂实力",
+            "items": []
+          },
+          {
+            "key": "qualifications",
+            "title": "合作须知",
+            "items": []
+          }
+        ],
+        "hasContent": true
+      },
+      "introIndex": 0,
+      "selectedService": 0,
+      "scrollTop": 0,
+      "loading": false,
+      "error": "",
+      "retryable": false,
+      "mediaError": "",
+      "previewName": "",
+      "draftPreview": false,
+      "canShare": false,
+      "shareFeedback": "",
+      "inlineVideoId": "",
+      "inlineVideoSrc": "",
+      "categories": [
+        {
+          "id": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+          "name": "合成分类",
+          "count": 1
+        }
+      ],
+      "categoryId": null,
+      "products": [
+        {
+          "id": "f4d2df9a-e5d7-4e52-861e-7ccd6dd8a9ae",
+          "name": "E2E已编辑作品",
+          "sku": "E2E-001",
+          "description": "合成作品的说明内容。",
+          "categoryId": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+          "categoryName": "合成分类",
+          "mediaIds": [
+            "26ec4929-2163-4730-90fa-c1dfd65c4f94"
+          ],
+          "tagNames": [],
+          "cover": ""
+        }
+      ],
+      "filterCount": 1,
+      "query": "",
+      "limit": 12,
+      "likes": {},
+      "detail": null,
+      "detailKind": "",
+      "detailTitle": "",
+      "detailError": "",
+      "detailLoading": false,
+      "photos": [],
+      "activePhoto": 0,
+      "video": null,
+      "videoPlaying": false,
+      "savingPhoto": false,
+      "contact": null,
+      "contactRevision": "",
+      "contactLoading": false,
+      "contactError": "",
+      "contactQrSrc": "",
+      "contactQrError": "",
+      "contactSubmitting": false,
+      "questionnaireOpen": false,
+      "questions": [],
+      "answers": {},
+      "questionnaireError": "",
+      "questionMenu": null,
+      "contactSubmitted": false
+    },
+    "components": {}
+  },
+  "guest-showcase": {
+    "pagePath": "pages/card/index",
+    "root": {
+      "statusBarHeight": 34,
+      "navigationHeight": 40,
+      "navigationPadding": 116,
+      "tabs": [
+        {
+          "id": "company",
+          "label": "介绍",
+          "icon": "guest-copy",
+          "staticIcon": true
+        },
+        {
+          "id": "products",
+          "label": "展示",
+          "icon": "guest-image",
+          "staticIcon": true,
+          "message": "暂无内容。"
+        },
+        {
+          "id": "contact",
+          "label": "联系",
+          "icon": "phone",
+          "message": "暂无联系方式。"
+        }
+      ],
+      "selectedTab": "products",
+      "mode": "guest",
+      "uiConfig": {
+        "tabs": {
+          "company": "介绍",
+          "products": "展示",
+          "contact": "联系"
+        },
+        "introModules": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "showcase": {
+          "showCode": true,
+          "codeLabel": "款号",
+          "codePlaceholder": "例如：C123",
+          "searchPlaceholder": "搜索款式名称或款号"
+        },
+        "contact": {
+          "cardStyle": "company",
+          "questionnaireMode": "required"
+        }
+      },
+      "card": {
+        "card": "u_C1n0GTPMfjs8Q6WRqyGkG6apZz-K9CzpMazhb5mB4",
+        "revision": "1a2a9951-e9b3-4928-9373-7b87d3e1fddb",
+        "company": {
+          "name": "E2E合成商贸账号",
+          "englishName": "SYNTHETIC STUDIO",
+          "slogan": "",
+          "description": "E2E发布版简介",
+          "intro": {
+            "enabled": true,
+            "mediaIds": []
+          },
+          "services": {
+            "enabled": true,
+            "items": [
+              {
+                "id": "94c09303-2067-431d-aced-486af9a050bb",
+                "title": "合成服务内容",
+                "description": "用于独立链路验证的合成介绍。",
+                "mediaIds": []
+              }
+            ]
+          },
+          "series": {
+            "enabled": false,
+            "items": []
+          },
+          "cases": {
+            "enabled": false,
+            "items": []
+          },
+          "qualifications": {
+            "enabled": false,
+            "items": []
+          }
+        },
+        "products": [
+          {
+            "id": "f4d2df9a-e5d7-4e52-861e-7ccd6dd8a9ae",
+            "name": "E2E已编辑作品",
+            "sku": "E2E-001",
+            "description": "合成作品的说明内容。",
+            "categoryId": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+            "categoryName": "合成分类",
+            "mediaIds": [
+              "26ec4929-2163-4730-90fa-c1dfd65c4f94"
+            ],
+            "tagNames": []
+          }
+        ],
+        "contact": {
+          "maskedPhone": "138****0000",
+          "locked": true
+        },
+        "assets": [
+          {
+            "id": "26ec4929-2163-4730-90fa-c1dfd65c4f94",
+            "kind": "image",
+            "contentType": "image/png",
+            "bytes": 68,
+            "hasPoster": false
+          }
+        ],
+        "productCount": 1,
+        "moduleCount": 4,
+        "uiConfig": {
+          "tabs": {
+            "company": "介绍",
+            "products": "展示",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我们",
+            "services": "主营业务",
+            "series": "主打款式",
+            "cases": "工厂实力",
+            "qualifications": "合作须知"
+          },
+          "showcase": {
+            "showCode": true,
+            "codeLabel": "款号",
+            "codePlaceholder": "例如：C123",
+            "searchPlaceholder": "搜索款式名称或款号"
+          },
+          "contact": {
+            "cardStyle": "company",
+            "questionnaireMode": "required"
+          }
+        }
+      },
+      "companyView": {
+        "name": "E2E合成商贸账号",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "introMedia": [],
+        "titles": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "description": "E2E发布版简介",
+        "services": [
+          {
+            "id": "94c09303-2067-431d-aced-486af9a050bb",
+            "title": "合成服务内容",
+            "description": "用于独立链路验证的合成介绍。",
+            "mediaIds": [],
+            "media": [],
+            "cover": null
+          }
+        ],
+        "series": [],
+        "cases": [],
+        "qualifications": [],
+        "groups": [
+          {
+            "key": "series",
+            "title": "主打款式",
+            "items": []
+          },
+          {
+            "key": "cases",
+            "title": "工厂实力",
+            "items": []
+          },
+          {
+            "key": "qualifications",
+            "title": "合作须知",
+            "items": []
+          }
+        ],
+        "hasContent": true
+      },
+      "introIndex": 0,
+      "selectedService": 0,
+      "scrollTop": 0.1,
+      "loading": false,
+      "error": "",
+      "retryable": false,
+      "mediaError": "",
+      "previewName": "",
+      "draftPreview": false,
+      "canShare": false,
+      "shareFeedback": "",
+      "inlineVideoId": "",
+      "inlineVideoSrc": "",
+      "categories": [
+        {
+          "id": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+          "name": "合成分类",
+          "count": 1
+        }
+      ],
+      "categoryId": null,
+      "products": [
+        {
+          "id": "f4d2df9a-e5d7-4e52-861e-7ccd6dd8a9ae",
+          "name": "E2E已编辑作品",
+          "sku": "E2E-001",
+          "description": "合成作品的说明内容。",
+          "categoryId": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+          "categoryName": "合成分类",
+          "mediaIds": [
+            "26ec4929-2163-4730-90fa-c1dfd65c4f94"
+          ],
+          "tagNames": [],
+          "cover": ""
+        }
+      ],
+      "filterCount": 1,
+      "query": "",
+      "limit": 12,
+      "likes": {},
+      "detail": null,
+      "detailKind": "",
+      "detailTitle": "",
+      "detailError": "",
+      "detailLoading": false,
+      "photos": [],
+      "activePhoto": 0,
+      "video": null,
+      "videoPlaying": false,
+      "savingPhoto": false,
+      "contact": null,
+      "contactRevision": "",
+      "contactLoading": false,
+      "contactError": "",
+      "contactQrSrc": "",
+      "contactQrError": "",
+      "contactSubmitting": false,
+      "questionnaireOpen": false,
+      "questions": [],
+      "answers": {},
+      "questionnaireError": "",
+      "questionMenu": null,
+      "contactSubmitted": false
+    },
+    "components": {}
+  },
+  "guest-showcase-detail": {
+    "pagePath": "pages/card/index",
+    "root": {
+      "statusBarHeight": 34,
+      "navigationHeight": 40,
+      "navigationPadding": 116,
+      "tabs": [
+        {
+          "id": "company",
+          "label": "介绍",
+          "icon": "guest-copy",
+          "staticIcon": true
+        },
+        {
+          "id": "products",
+          "label": "展示",
+          "icon": "guest-image",
+          "staticIcon": true,
+          "message": "暂无内容。"
+        },
+        {
+          "id": "contact",
+          "label": "联系",
+          "icon": "phone",
+          "message": "暂无联系方式。"
+        }
+      ],
+      "selectedTab": "products",
+      "mode": "guest",
+      "uiConfig": {
+        "tabs": {
+          "company": "介绍",
+          "products": "展示",
+          "contact": "联系"
+        },
+        "introModules": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "showcase": {
+          "showCode": true,
+          "codeLabel": "款号",
+          "codePlaceholder": "例如：C123",
+          "searchPlaceholder": "搜索款式名称或款号"
+        },
+        "contact": {
+          "cardStyle": "company",
+          "questionnaireMode": "required"
+        }
+      },
+      "card": {
+        "card": "u_C1n0GTPMfjs8Q6WRqyGkG6apZz-K9CzpMazhb5mB4",
+        "revision": "1a2a9951-e9b3-4928-9373-7b87d3e1fddb",
+        "company": {
+          "name": "E2E合成商贸账号",
+          "englishName": "SYNTHETIC STUDIO",
+          "slogan": "",
+          "description": "E2E发布版简介",
+          "intro": {
+            "enabled": true,
+            "mediaIds": []
+          },
+          "services": {
+            "enabled": true,
+            "items": [
+              {
+                "id": "94c09303-2067-431d-aced-486af9a050bb",
+                "title": "合成服务内容",
+                "description": "用于独立链路验证的合成介绍。",
+                "mediaIds": []
+              }
+            ]
+          },
+          "series": {
+            "enabled": false,
+            "items": []
+          },
+          "cases": {
+            "enabled": false,
+            "items": []
+          },
+          "qualifications": {
+            "enabled": false,
+            "items": []
+          }
+        },
+        "products": [
+          {
+            "id": "f4d2df9a-e5d7-4e52-861e-7ccd6dd8a9ae",
+            "name": "E2E已编辑作品",
+            "sku": "E2E-001",
+            "description": "合成作品的说明内容。",
+            "categoryId": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+            "categoryName": "合成分类",
+            "mediaIds": [
+              "26ec4929-2163-4730-90fa-c1dfd65c4f94"
+            ],
+            "tagNames": []
+          }
+        ],
+        "contact": {
+          "maskedPhone": "138****0000",
+          "locked": true
+        },
+        "assets": [
+          {
+            "id": "26ec4929-2163-4730-90fa-c1dfd65c4f94",
+            "kind": "image",
+            "contentType": "image/png",
+            "bytes": 68,
+            "hasPoster": false
+          }
+        ],
+        "productCount": 1,
+        "moduleCount": 4,
+        "uiConfig": {
+          "tabs": {
+            "company": "介绍",
+            "products": "展示",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我们",
+            "services": "主营业务",
+            "series": "主打款式",
+            "cases": "工厂实力",
+            "qualifications": "合作须知"
+          },
+          "showcase": {
+            "showCode": true,
+            "codeLabel": "款号",
+            "codePlaceholder": "例如：C123",
+            "searchPlaceholder": "搜索款式名称或款号"
+          },
+          "contact": {
+            "cardStyle": "company",
+            "questionnaireMode": "required"
+          }
+        }
+      },
+      "companyView": {
+        "name": "E2E合成商贸账号",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "introMedia": [],
+        "titles": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "description": "E2E发布版简介",
+        "services": [
+          {
+            "id": "94c09303-2067-431d-aced-486af9a050bb",
+            "title": "合成服务内容",
+            "description": "用于独立链路验证的合成介绍。",
+            "mediaIds": [],
+            "media": [],
+            "cover": null
+          }
+        ],
+        "series": [],
+        "cases": [],
+        "qualifications": [],
+        "groups": [
+          {
+            "key": "series",
+            "title": "主打款式",
+            "items": []
+          },
+          {
+            "key": "cases",
+            "title": "工厂实力",
+            "items": []
+          },
+          {
+            "key": "qualifications",
+            "title": "合作须知",
+            "items": []
+          }
+        ],
+        "hasContent": true
+      },
+      "introIndex": 0,
+      "selectedService": 0,
+      "scrollTop": 0,
+      "loading": false,
+      "error": "",
+      "retryable": false,
+      "mediaError": "",
+      "previewName": "",
+      "draftPreview": false,
+      "canShare": false,
+      "shareFeedback": "",
+      "inlineVideoId": "",
+      "inlineVideoSrc": "",
+      "categories": [
+        {
+          "id": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+          "name": "合成分类",
+          "count": 1
+        }
+      ],
+      "categoryId": null,
+      "products": [
+        {
+          "id": "f4d2df9a-e5d7-4e52-861e-7ccd6dd8a9ae",
+          "name": "E2E已编辑作品",
+          "sku": "E2E-001",
+          "description": "合成作品的说明内容。",
+          "categoryId": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+          "categoryName": "合成分类",
+          "mediaIds": [
+            "26ec4929-2163-4730-90fa-c1dfd65c4f94"
+          ],
+          "tagNames": [],
+          "cover": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII="
+        }
+      ],
+      "filterCount": 1,
+      "query": "",
+      "limit": 12,
+      "likes": {},
+      "detail": {
+        "id": "f4d2df9a-e5d7-4e52-861e-7ccd6dd8a9ae",
+        "name": "E2E已编辑作品",
+        "sku": "E2E-001",
+        "description": "合成作品的说明内容。",
+        "categoryId": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+        "categoryName": "合成分类",
+        "mediaIds": [
+          "26ec4929-2163-4730-90fa-c1dfd65c4f94"
+        ],
+        "tagNames": []
+      },
+      "detailKind": "product",
+      "detailTitle": "E2E已编辑作品",
+      "detailError": "",
+      "detailLoading": false,
+      "photos": [
+        {
+          "id": "26ec4929-2163-4730-90fa-c1dfd65c4f94",
+          "kind": "image",
+          "contentType": "image/png",
+          "bytes": 68,
+          "hasPoster": false,
+          "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII="
+        }
+      ],
+      "activePhoto": 0,
+      "video": null,
+      "videoPlaying": false,
+      "savingPhoto": false,
+      "contact": null,
+      "contactRevision": "",
+      "contactLoading": false,
+      "contactError": "",
+      "contactQrSrc": "",
+      "contactQrError": "",
+      "contactSubmitting": false,
+      "questionnaireOpen": false,
+      "questions": [],
+      "answers": {},
+      "questionnaireError": "",
+      "questionMenu": null,
+      "contactSubmitted": false
+    },
+    "components": {}
+  },
+  "guest-contact-required": {
+    "pagePath": "pages/card/index",
+    "root": {
+      "statusBarHeight": 34,
+      "navigationHeight": 40,
+      "navigationPadding": 116,
+      "tabs": [
+        {
+          "id": "company",
+          "label": "介绍",
+          "icon": "guest-copy",
+          "staticIcon": true
+        },
+        {
+          "id": "products",
+          "label": "展示",
+          "icon": "guest-image",
+          "staticIcon": true,
+          "message": "暂无内容。"
+        },
+        {
+          "id": "contact",
+          "label": "联系",
+          "icon": "phone",
+          "message": "暂无联系方式。"
+        }
+      ],
+      "selectedTab": "contact",
+      "mode": "guest",
+      "uiConfig": {
+        "tabs": {
+          "company": "介绍",
+          "products": "展示",
+          "contact": "联系"
+        },
+        "introModules": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "showcase": {
+          "showCode": true,
+          "codeLabel": "款号",
+          "codePlaceholder": "例如：C123",
+          "searchPlaceholder": "搜索款式名称或款号"
+        },
+        "contact": {
+          "cardStyle": "company",
+          "questionnaireMode": "required"
+        }
+      },
+      "card": {
+        "card": "u_C1n0GTPMfjs8Q6WRqyGkG6apZz-K9CzpMazhb5mB4",
+        "revision": "1a2a9951-e9b3-4928-9373-7b87d3e1fddb",
+        "company": {
+          "name": "E2E合成商贸账号",
+          "englishName": "SYNTHETIC STUDIO",
+          "slogan": "",
+          "description": "E2E发布版简介",
+          "intro": {
+            "enabled": true,
+            "mediaIds": []
+          },
+          "services": {
+            "enabled": true,
+            "items": [
+              {
+                "id": "94c09303-2067-431d-aced-486af9a050bb",
+                "title": "合成服务内容",
+                "description": "用于独立链路验证的合成介绍。",
+                "mediaIds": []
+              }
+            ]
+          },
+          "series": {
+            "enabled": false,
+            "items": []
+          },
+          "cases": {
+            "enabled": false,
+            "items": []
+          },
+          "qualifications": {
+            "enabled": false,
+            "items": []
+          }
+        },
+        "products": [
+          {
+            "id": "f4d2df9a-e5d7-4e52-861e-7ccd6dd8a9ae",
+            "name": "E2E已编辑作品",
+            "sku": "E2E-001",
+            "description": "合成作品的说明内容。",
+            "categoryId": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+            "categoryName": "合成分类",
+            "mediaIds": [
+              "26ec4929-2163-4730-90fa-c1dfd65c4f94"
+            ],
+            "tagNames": []
+          }
+        ],
+        "contact": {
+          "maskedPhone": "138****0000",
+          "locked": true
+        },
+        "assets": [
+          {
+            "id": "26ec4929-2163-4730-90fa-c1dfd65c4f94",
+            "kind": "image",
+            "contentType": "image/png",
+            "bytes": 68,
+            "hasPoster": false
+          }
+        ],
+        "productCount": 1,
+        "moduleCount": 4,
+        "uiConfig": {
+          "tabs": {
+            "company": "介绍",
+            "products": "展示",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我们",
+            "services": "主营业务",
+            "series": "主打款式",
+            "cases": "工厂实力",
+            "qualifications": "合作须知"
+          },
+          "showcase": {
+            "showCode": true,
+            "codeLabel": "款号",
+            "codePlaceholder": "例如：C123",
+            "searchPlaceholder": "搜索款式名称或款号"
+          },
+          "contact": {
+            "cardStyle": "company",
+            "questionnaireMode": "required"
+          }
+        }
+      },
+      "companyView": {
+        "name": "E2E合成商贸账号",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "introMedia": [],
+        "titles": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "description": "E2E发布版简介",
+        "services": [
+          {
+            "id": "94c09303-2067-431d-aced-486af9a050bb",
+            "title": "合成服务内容",
+            "description": "用于独立链路验证的合成介绍。",
+            "mediaIds": [],
+            "media": [],
+            "cover": null
+          }
+        ],
+        "series": [],
+        "cases": [],
+        "qualifications": [],
+        "groups": [
+          {
+            "key": "series",
+            "title": "主打款式",
+            "items": []
+          },
+          {
+            "key": "cases",
+            "title": "工厂实力",
+            "items": []
+          },
+          {
+            "key": "qualifications",
+            "title": "合作须知",
+            "items": []
+          }
+        ],
+        "hasContent": true
+      },
+      "introIndex": 0,
+      "selectedService": 0,
+      "scrollTop": 0,
+      "loading": false,
+      "error": "",
+      "retryable": false,
+      "mediaError": "",
+      "previewName": "",
+      "draftPreview": false,
+      "canShare": false,
+      "shareFeedback": "",
+      "inlineVideoId": "",
+      "inlineVideoSrc": "",
+      "categories": [
+        {
+          "id": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+          "name": "合成分类",
+          "count": 1
+        }
+      ],
+      "categoryId": null,
+      "products": [
+        {
+          "id": "f4d2df9a-e5d7-4e52-861e-7ccd6dd8a9ae",
+          "name": "E2E已编辑作品",
+          "sku": "E2E-001",
+          "description": "合成作品的说明内容。",
+          "categoryId": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+          "categoryName": "合成分类",
+          "mediaIds": [
+            "26ec4929-2163-4730-90fa-c1dfd65c4f94"
+          ],
+          "tagNames": [],
+          "cover": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII="
+        }
+      ],
+      "filterCount": 1,
+      "query": "",
+      "limit": 12,
+      "likes": {},
+      "detail": null,
+      "detailKind": "",
+      "detailTitle": "E2E已编辑作品",
+      "detailError": "",
+      "detailLoading": false,
+      "photos": [],
+      "activePhoto": 0,
+      "video": null,
+      "videoPlaying": false,
+      "savingPhoto": false,
+      "contact": {
+        "locked": true,
+        "maskedPhone": "138****0000"
+      },
+      "contactRevision": "1a2a9951-e9b3-4928-9373-7b87d3e1fddb",
+      "contactLoading": false,
+      "contactError": "",
+      "contactQrSrc": "",
+      "contactQrError": "",
+      "contactSubmitting": false,
+      "questionnaireOpen": false,
+      "questions": [
+        {
+          "id": "businessType",
+          "title": "来访目的",
+          "type": "select",
+          "required": true,
+          "placeholder": "请选择来访目的",
+          "options": [
+            "了解资料",
+            "交流沟通",
+            "分享建议",
+            "其他"
+          ]
+        },
+        {
+          "id": "requirement",
+          "title": "留言内容",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "写下想交流的内容",
+          "options": []
+        },
+        {
+          "id": "quantity",
+          "title": "补充信息",
+          "type": "text",
+          "required": false,
+          "placeholder": "选填",
+          "options": []
+        },
+        {
+          "id": "contact",
+          "title": "联系方式",
+          "type": "text",
+          "required": false,
+          "placeholder": "手机号或微信号",
+          "options": []
+        }
+      ],
+      "answers": {},
+      "questionnaireError": "",
+      "questionMenu": null,
+      "contactSubmitted": false
+    },
+    "components": {}
+  },
+  "guest-contact-unlocked": {
+    "pagePath": "pages/card/index",
+    "root": {
+      "statusBarHeight": 34,
+      "navigationHeight": 40,
+      "navigationPadding": 116,
+      "tabs": [
+        {
+          "id": "company",
+          "label": "介绍",
+          "icon": "guest-copy",
+          "staticIcon": true
+        },
+        {
+          "id": "products",
+          "label": "展示",
+          "icon": "guest-image",
+          "staticIcon": true,
+          "message": "暂无内容。"
+        },
+        {
+          "id": "contact",
+          "label": "联系",
+          "icon": "phone",
+          "message": "暂无联系方式。"
+        }
+      ],
+      "selectedTab": "contact",
+      "mode": "guest",
+      "uiConfig": {
+        "tabs": {
+          "company": "介绍",
+          "products": "展示",
+          "contact": "联系"
+        },
+        "introModules": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "showcase": {
+          "showCode": true,
+          "codeLabel": "款号",
+          "codePlaceholder": "例如：C123",
+          "searchPlaceholder": "搜索款式名称或款号"
+        },
+        "contact": {
+          "cardStyle": "company",
+          "questionnaireMode": "required"
+        }
+      },
+      "card": {
+        "card": "u_C1n0GTPMfjs8Q6WRqyGkG6apZz-K9CzpMazhb5mB4",
+        "revision": "1a2a9951-e9b3-4928-9373-7b87d3e1fddb",
+        "company": {
+          "name": "E2E合成商贸账号",
+          "englishName": "SYNTHETIC STUDIO",
+          "slogan": "",
+          "description": "E2E发布版简介",
+          "intro": {
+            "enabled": true,
+            "mediaIds": []
+          },
+          "services": {
+            "enabled": true,
+            "items": [
+              {
+                "id": "94c09303-2067-431d-aced-486af9a050bb",
+                "title": "合成服务内容",
+                "description": "用于独立链路验证的合成介绍。",
+                "mediaIds": []
+              }
+            ]
+          },
+          "series": {
+            "enabled": false,
+            "items": []
+          },
+          "cases": {
+            "enabled": false,
+            "items": []
+          },
+          "qualifications": {
+            "enabled": false,
+            "items": []
+          }
+        },
+        "products": [
+          {
+            "id": "f4d2df9a-e5d7-4e52-861e-7ccd6dd8a9ae",
+            "name": "E2E已编辑作品",
+            "sku": "E2E-001",
+            "description": "合成作品的说明内容。",
+            "categoryId": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+            "categoryName": "合成分类",
+            "mediaIds": [
+              "26ec4929-2163-4730-90fa-c1dfd65c4f94"
+            ],
+            "tagNames": []
+          }
+        ],
+        "contact": {
+          "maskedPhone": "138****0000",
+          "locked": true
+        },
+        "assets": [
+          {
+            "id": "26ec4929-2163-4730-90fa-c1dfd65c4f94",
+            "kind": "image",
+            "contentType": "image/png",
+            "bytes": 68,
+            "hasPoster": false
+          }
+        ],
+        "productCount": 1,
+        "moduleCount": 4,
+        "uiConfig": {
+          "tabs": {
+            "company": "介绍",
+            "products": "展示",
+            "contact": "联系"
+          },
+          "introModules": {
+            "intro": "关于我们",
+            "services": "主营业务",
+            "series": "主打款式",
+            "cases": "工厂实力",
+            "qualifications": "合作须知"
+          },
+          "showcase": {
+            "showCode": true,
+            "codeLabel": "款号",
+            "codePlaceholder": "例如：C123",
+            "searchPlaceholder": "搜索款式名称或款号"
+          },
+          "contact": {
+            "cardStyle": "company",
+            "questionnaireMode": "required"
+          }
+        }
+      },
+      "companyView": {
+        "name": "E2E合成商贸账号",
+        "englishName": "SYNTHETIC STUDIO",
+        "slogan": "",
+        "introMedia": [],
+        "titles": {
+          "intro": "关于我们",
+          "services": "主营业务",
+          "series": "主打款式",
+          "cases": "工厂实力",
+          "qualifications": "合作须知"
+        },
+        "description": "E2E发布版简介",
+        "services": [
+          {
+            "id": "94c09303-2067-431d-aced-486af9a050bb",
+            "title": "合成服务内容",
+            "description": "用于独立链路验证的合成介绍。",
+            "mediaIds": [],
+            "media": [],
+            "cover": null
+          }
+        ],
+        "series": [],
+        "cases": [],
+        "qualifications": [],
+        "groups": [
+          {
+            "key": "series",
+            "title": "主打款式",
+            "items": []
+          },
+          {
+            "key": "cases",
+            "title": "工厂实力",
+            "items": []
+          },
+          {
+            "key": "qualifications",
+            "title": "合作须知",
+            "items": []
+          }
+        ],
+        "hasContent": true
+      },
+      "introIndex": 0,
+      "selectedService": 0,
+      "scrollTop": 0,
+      "loading": false,
+      "error": "",
+      "retryable": false,
+      "mediaError": "",
+      "previewName": "",
+      "draftPreview": false,
+      "canShare": false,
+      "shareFeedback": "",
+      "inlineVideoId": "",
+      "inlineVideoSrc": "",
+      "categories": [
+        {
+          "id": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+          "name": "合成分类",
+          "count": 1
+        }
+      ],
+      "categoryId": null,
+      "products": [
+        {
+          "id": "f4d2df9a-e5d7-4e52-861e-7ccd6dd8a9ae",
+          "name": "E2E已编辑作品",
+          "sku": "E2E-001",
+          "description": "合成作品的说明内容。",
+          "categoryId": "589d8833-78a5-4233-a4e6-a99f48e0f137",
+          "categoryName": "合成分类",
+          "mediaIds": [
+            "26ec4929-2163-4730-90fa-c1dfd65c4f94"
+          ],
+          "tagNames": [],
+          "cover": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII="
+        }
+      ],
+      "filterCount": 1,
+      "query": "",
+      "limit": 12,
+      "likes": {},
+      "detail": null,
+      "detailKind": "",
+      "detailTitle": "E2E已编辑作品",
+      "detailError": "",
+      "detailLoading": false,
+      "photos": [],
+      "activePhoto": 0,
+      "video": null,
+      "videoPlaying": false,
+      "savingPhoto": false,
+      "contact": {
+        "locked": false,
+        "maskedPhone": "138****0000",
+        "name": "合成联系人",
+        "phone": "13800000000",
+        "address": "合成联系地址，仅供测试",
+        "qrMediaId": ""
+      },
+      "contactRevision": "1a2a9951-e9b3-4928-9373-7b87d3e1fddb",
+      "contactLoading": false,
+      "contactError": "",
+      "contactQrSrc": "",
+      "contactQrError": "",
+      "contactSubmitting": false,
+      "questionnaireOpen": false,
+      "questions": [
+        {
+          "id": "businessType",
+          "title": "来访目的",
+          "type": "select",
+          "required": true,
+          "placeholder": "请选择来访目的",
+          "options": [
+            "了解资料",
+            "交流沟通",
+            "分享建议",
+            "其他"
+          ]
+        },
+        {
+          "id": "requirement",
+          "title": "留言内容",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "写下想交流的内容",
+          "options": []
+        },
+        {
+          "id": "quantity",
+          "title": "补充信息",
+          "type": "text",
+          "required": false,
+          "placeholder": "选填",
+          "options": []
+        },
+        {
+          "id": "contact",
+          "title": "联系方式",
+          "type": "text",
+          "required": false,
+          "placeholder": "手机号或微信号",
+          "options": []
+        }
+      ],
+      "answers": {},
+      "questionnaireError": "",
+      "questionMenu": null,
+      "contactSubmitted": true
+    },
+    "components": {}
+  }
+}

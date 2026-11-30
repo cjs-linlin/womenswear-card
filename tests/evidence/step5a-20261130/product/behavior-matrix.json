@@ -1,0 +1,3772 @@
+{
+  "version": 1,
+  "totalCompletedHttpRequestsPerSuccessfulRun": 85,
+  "independentSuccessfulRuns": 2,
+  "sourceEvidence": "source-evidence.json",
+  "allRequests": "http-log.json",
+  "states": "snapshot-results.json",
+  "counts": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 0,
+    "P3": 0,
+    "policyDecisions": 2
+  },
+  "findings": [
+    {
+      "id": "PRODUCT-SNAPSHOT-01",
+      "priority": "P1",
+      "status": "已确认/待用户安排修复",
+      "observed": "仅修改账号配置后，旧A在revision不变且未sync时改变导航、默认模块标题、编号开关及问卷模式；required转optional后匿名得到发布时完整联系方式和二维码。",
+      "evidenceSequences": [
+        16,
+        17,
+        22,
+        26,
+        27,
+        28,
+        29,
+        32
+      ],
+      "coreCause": [
+        "uiConfig excluded from publication snapshot and fingerprint",
+        "read-time uiConfig taken from current merchant"
+      ],
+      "minimalFix": "Publication snapshots include resolved UI configuration and schema version; shared-card display, contact and submission resolve the same per-card configuration plus explicitly separated live safety restrictions."
+    }
+  ],
+  "policyDecisions": [
+    {
+      "id": "POLICY-01",
+      "state": "待确认",
+      "observed": "停用/到期即时阻止工作台；已发名片仍可读，符合旧兼容规则。",
+      "question": "新实时安全原则是否要求停用/到期同时撤销旧分享、已解锁联系及媒体？"
+    },
+    {
+      "id": "POLICY-02",
+      "state": "待确认",
+      "observed": "模板只保存选择范围，预览/新发布自动取最新内容；refresh只执行updated_at更新。",
+      "question": "是否继续现有PRD“新转发当前可发布内容”，或另要求模板内容也冻结直到refresh？"
+    }
+  ],
+  "matrix": [
+    {
+      "id": "workbench",
+      "name": "工作台（账号配置V2、资料V1）",
+      "configuration": {
+        "tabs": {
+          "company": "新首页",
+          "products": "新作品",
+          "contact": "新联系"
+        },
+        "introModules": {
+          "intro": "新简介默认",
+          "services": "新服务默认",
+          "series": "新系列默认",
+          "cases": "新案例默认",
+          "qualifications": "新资料默认"
+        },
+        "showcase": {
+          "showCode": false,
+          "codeLabel": "新编号",
+          "codePlaceholder": "选填",
+          "searchPlaceholder": "搜索新版作品"
+        },
+        "contact": {
+          "cardStyle": "personal",
+          "questionnaireMode": "optional"
+        }
+      },
+      "company": {
+        "merchantId": "f09d2544-aba1-47b0-9e7c-587aed3e33e0",
+        "name": "合成名片V1",
+        "description": "简介V1",
+        "englishName": "SYNTHETIC",
+        "slogan": "隔离审查",
+        "intro": {
+          "enabled": true,
+          "mediaIds": [
+            "86cd90db-763c-4563-91e0-9ba13bd00223"
+          ],
+          "title": ""
+        },
+        "services": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "service",
+              "title": "条目V1",
+              "description": "条目正文V1",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ]
+            }
+          ],
+          "title": "显式模块V1"
+        },
+        "series": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "series",
+              "title": "系列V1",
+              "description": "系列正文V1",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ]
+            }
+          ]
+        },
+        "cases": {
+          "enabled": true,
+          "items": []
+        },
+        "qualifications": {
+          "enabled": true,
+          "items": []
+        },
+        "assets": [
+          {
+            "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+            "kind": "image",
+            "contentType": "image/png",
+            "bytes": 68,
+            "hasPoster": false
+          }
+        ],
+        "uiConfig": {
+          "tabs": {
+            "company": "新首页",
+            "products": "新作品",
+            "contact": "新联系"
+          },
+          "introModules": {
+            "intro": "新简介默认",
+            "services": "新服务默认",
+            "series": "新系列默认",
+            "cases": "新案例默认",
+            "qualifications": "新资料默认"
+          },
+          "showcase": {
+            "showCode": false,
+            "codeLabel": "新编号",
+            "codePlaceholder": "选填",
+            "searchPlaceholder": "搜索新版作品"
+          },
+          "contact": {
+            "cardStyle": "personal",
+            "questionnaireMode": "optional"
+          }
+        }
+      },
+      "revision": null
+    },
+    {
+      "id": "template",
+      "name": "模板（仅保存选择范围）",
+      "row": {
+        "id": "c0d6ad7b-1268-4b23-84c6-6344cd436d41",
+        "merchant_id": "f09d2544-aba1-47b0-9e7c-587aed3e33e0",
+        "name": "合成模板",
+        "selection": "{\"sections\":{\"intro\":{\"selected\":true},\"services\":{\"itemIds\":[\"service\"],\"limit\":null},\"series\":{\"itemIds\":[\"series\"],\"limit\":null},\"cases\":{\"itemIds\":[],\"limit\":null},\"qualifications\":{\"itemIds\":[],\"limit\":null}},\"categories\":[{\"categoryId\":\"9dc12b54-240d-4e21-a0f1-dee1d0567298\",\"productIds\":[\"d583621b-069f-465d-af13-fddf44e1f998\"],\"limit\":null}]}",
+        "updated_at": 1796011200000
+      },
+      "storesContentSnapshot": false,
+      "storesConfigurationSnapshot": false
+    },
+    {
+      "id": "preview",
+      "name": "模板预览（资料V2，未refresh）",
+      "configuration": {
+        "tabs": {
+          "company": "新首页",
+          "products": "新作品",
+          "contact": "新联系"
+        },
+        "introModules": {
+          "intro": "新简介默认",
+          "services": "新服务默认",
+          "series": "新系列默认",
+          "cases": "新案例默认",
+          "qualifications": "新资料默认"
+        },
+        "showcase": {
+          "showCode": false,
+          "codeLabel": "新编号",
+          "codePlaceholder": "选填",
+          "searchPlaceholder": "搜索新版作品"
+        },
+        "contact": {
+          "cardStyle": "personal",
+          "questionnaireMode": "required"
+        }
+      },
+      "company": {
+        "name": "合成名片V2",
+        "englishName": "SYNTHETIC",
+        "slogan": "隔离审查",
+        "description": "简介V2",
+        "intro": {
+          "enabled": true,
+          "mediaIds": [
+            "86cd90db-763c-4563-91e0-9ba13bd00223"
+          ],
+          "title": ""
+        },
+        "services": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "service",
+              "title": "条目V2",
+              "description": "条目正文V2",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ]
+            }
+          ],
+          "title": "显式模块V2"
+        },
+        "series": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "series",
+              "title": "系列V2",
+              "description": "系列正文V2",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ]
+            }
+          ]
+        },
+        "cases": {
+          "enabled": false,
+          "items": []
+        },
+        "qualifications": {
+          "enabled": false,
+          "items": []
+        }
+      },
+      "products": [
+        {
+          "id": "d583621b-069f-465d-af13-fddf44e1f998",
+          "name": "作品V2",
+          "sku": "SKU-V2",
+          "description": "作品正文V2",
+          "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+          "categoryName": "合成分类",
+          "mediaIds": [
+            "86cd90db-763c-4563-91e0-9ba13bd00223"
+          ],
+          "tagNames": []
+        }
+      ],
+      "contact": {
+        "maskedPhone": "109****4321",
+        "locked": true
+      },
+      "revision": null
+    },
+    {
+      "id": "new-publish",
+      "name": "新发布C（资料V2，未refresh）",
+      "configuration": {
+        "tabs": {
+          "company": "新首页",
+          "products": "新作品",
+          "contact": "新联系"
+        },
+        "introModules": {
+          "intro": "新简介默认",
+          "services": "新服务默认",
+          "series": "新系列默认",
+          "cases": "新案例默认",
+          "qualifications": "新资料默认"
+        },
+        "showcase": {
+          "showCode": false,
+          "codeLabel": "新编号",
+          "codePlaceholder": "选填",
+          "searchPlaceholder": "搜索新版作品"
+        },
+        "contact": {
+          "cardStyle": "personal",
+          "questionnaireMode": "required"
+        }
+      },
+      "company": {
+        "name": "合成名片V2",
+        "englishName": "SYNTHETIC",
+        "slogan": "隔离审查",
+        "description": "简介V2",
+        "intro": {
+          "enabled": true,
+          "mediaIds": [
+            "86cd90db-763c-4563-91e0-9ba13bd00223"
+          ],
+          "title": ""
+        },
+        "services": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "service",
+              "title": "条目V2",
+              "description": "条目正文V2",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ]
+            }
+          ],
+          "title": "显式模块V2"
+        },
+        "series": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "series",
+              "title": "系列V2",
+              "description": "系列正文V2",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ]
+            }
+          ]
+        },
+        "cases": {
+          "enabled": false,
+          "items": []
+        },
+        "qualifications": {
+          "enabled": false,
+          "items": []
+        }
+      },
+      "products": [
+        {
+          "id": "d583621b-069f-465d-af13-fddf44e1f998",
+          "name": "作品V2",
+          "sku": "SKU-V2",
+          "description": "作品正文V2",
+          "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+          "categoryName": "合成分类",
+          "mediaIds": [
+            "86cd90db-763c-4563-91e0-9ba13bd00223"
+          ],
+          "tagNames": []
+        }
+      ],
+      "contact": {
+        "maskedPhone": "109****4321",
+        "locked": true
+      },
+      "revision": "f8c84434-4311-462c-9ab4-353bcefb32ca",
+      "questions": [
+        {
+          "id": "q2",
+          "title": "必答题V2",
+          "type": "text",
+          "required": true,
+          "placeholder": "",
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "old-A-no-sync",
+      "name": "旧A（资料V2、未sync）",
+      "configuration": {
+        "tabs": {
+          "company": "新首页",
+          "products": "新作品",
+          "contact": "新联系"
+        },
+        "introModules": {
+          "intro": "新简介默认",
+          "services": "新服务默认",
+          "series": "新系列默认",
+          "cases": "新案例默认",
+          "qualifications": "新资料默认"
+        },
+        "showcase": {
+          "showCode": false,
+          "codeLabel": "新编号",
+          "codePlaceholder": "选填",
+          "searchPlaceholder": "搜索新版作品"
+        },
+        "contact": {
+          "cardStyle": "personal",
+          "questionnaireMode": "required"
+        }
+      },
+      "company": {
+        "name": "合成名片V1",
+        "englishName": "SYNTHETIC",
+        "slogan": "隔离审查",
+        "description": "简介V1",
+        "intro": {
+          "enabled": true,
+          "mediaIds": [
+            "86cd90db-763c-4563-91e0-9ba13bd00223"
+          ],
+          "title": ""
+        },
+        "services": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "service",
+              "title": "条目V1",
+              "description": "条目正文V1",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ]
+            }
+          ],
+          "title": "显式模块V1"
+        },
+        "series": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "series",
+              "title": "系列V1",
+              "description": "系列正文V1",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ]
+            }
+          ]
+        },
+        "cases": {
+          "enabled": false,
+          "items": []
+        },
+        "qualifications": {
+          "enabled": false,
+          "items": []
+        }
+      },
+      "products": [
+        {
+          "id": "d583621b-069f-465d-af13-fddf44e1f998",
+          "name": "作品V1",
+          "sku": "SKU-V1",
+          "description": "作品正文V1",
+          "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+          "categoryName": "合成分类",
+          "mediaIds": [
+            "86cd90db-763c-4563-91e0-9ba13bd00223"
+          ],
+          "tagNames": []
+        }
+      ],
+      "contact": {
+        "maskedPhone": "101****6789",
+        "locked": true
+      },
+      "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+      "questions": [
+        {
+          "id": "q1",
+          "title": "必答题V1",
+          "type": "text",
+          "required": true,
+          "placeholder": "",
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "refresh",
+      "name": "同步到当前名片后旧A",
+      "configuration": {
+        "tabs": {
+          "company": "新首页",
+          "products": "新作品",
+          "contact": "新联系"
+        },
+        "introModules": {
+          "intro": "新简介默认",
+          "services": "新服务默认",
+          "series": "新系列默认",
+          "cases": "新案例默认",
+          "qualifications": "新资料默认"
+        },
+        "showcase": {
+          "showCode": false,
+          "codeLabel": "新编号",
+          "codePlaceholder": "选填",
+          "searchPlaceholder": "搜索新版作品"
+        },
+        "contact": {
+          "cardStyle": "personal",
+          "questionnaireMode": "required"
+        }
+      },
+      "company": {
+        "name": "合成名片V1",
+        "englishName": "SYNTHETIC",
+        "slogan": "隔离审查",
+        "description": "简介V1",
+        "intro": {
+          "enabled": true,
+          "mediaIds": [
+            "86cd90db-763c-4563-91e0-9ba13bd00223"
+          ],
+          "title": ""
+        },
+        "services": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "service",
+              "title": "条目V1",
+              "description": "条目正文V1",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ]
+            }
+          ],
+          "title": "显式模块V1"
+        },
+        "series": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "series",
+              "title": "系列V1",
+              "description": "系列正文V1",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ]
+            }
+          ]
+        },
+        "cases": {
+          "enabled": false,
+          "items": []
+        },
+        "qualifications": {
+          "enabled": false,
+          "items": []
+        }
+      },
+      "products": [
+        {
+          "id": "d583621b-069f-465d-af13-fddf44e1f998",
+          "name": "作品V1",
+          "sku": "SKU-V1",
+          "description": "作品正文V1",
+          "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+          "categoryName": "合成分类",
+          "mediaIds": [
+            "86cd90db-763c-4563-91e0-9ba13bd00223"
+          ],
+          "tagNames": []
+        }
+      ],
+      "contact": {
+        "maskedPhone": "101****6789",
+        "locked": true
+      },
+      "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+      "refresh": {
+        "id": "c0d6ad7b-1268-4b23-84c6-6344cd436d41",
+        "name": "合成模板",
+        "companyName": "合成名片V2",
+        "productCount": 1,
+        "moduleCount": 5,
+        "coverMediaId": "86cd90db-763c-4563-91e0-9ba13bd00223",
+        "sentCount": 2,
+        "sections": {
+          "intro": {
+            "selected": true
+          },
+          "services": {
+            "itemIds": [
+              "service"
+            ],
+            "limit": null
+          },
+          "series": {
+            "itemIds": [
+              "series"
+            ],
+            "limit": null
+          },
+          "cases": {
+            "itemIds": [],
+            "limit": null
+          },
+          "qualifications": {
+            "itemIds": [],
+            "limit": null
+          }
+        },
+        "categories": [
+          {
+            "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+            "productIds": [
+              "d583621b-069f-465d-af13-fddf44e1f998"
+            ],
+            "limit": null
+          }
+        ]
+      },
+      "templateRow": {
+        "id": "c0d6ad7b-1268-4b23-84c6-6344cd436d41",
+        "merchant_id": "f09d2544-aba1-47b0-9e7c-587aed3e33e0",
+        "name": "合成模板",
+        "selection": "{\"sections\":{\"intro\":{\"selected\":true},\"services\":{\"itemIds\":[\"service\"],\"limit\":null},\"series\":{\"itemIds\":[\"series\"],\"limit\":null},\"cases\":{\"itemIds\":[],\"limit\":null},\"qualifications\":{\"itemIds\":[],\"limit\":null}},\"categories\":[{\"categoryId\":\"9dc12b54-240d-4e21-a0f1-dee1d0567298\",\"productIds\":[\"d583621b-069f-465d-af13-fddf44e1f998\"],\"limit\":null}]}",
+        "updated_at": 1796011200000
+      }
+    },
+    {
+      "id": "sync",
+      "name": "同步到已发名片后旧A",
+      "configuration": {
+        "tabs": {
+          "company": "新首页",
+          "products": "新作品",
+          "contact": "新联系"
+        },
+        "introModules": {
+          "intro": "新简介默认",
+          "services": "新服务默认",
+          "series": "新系列默认",
+          "cases": "新案例默认",
+          "qualifications": "新资料默认"
+        },
+        "showcase": {
+          "showCode": false,
+          "codeLabel": "新编号",
+          "codePlaceholder": "选填",
+          "searchPlaceholder": "搜索新版作品"
+        },
+        "contact": {
+          "cardStyle": "personal",
+          "questionnaireMode": "required"
+        }
+      },
+      "company": {
+        "name": "合成名片V2",
+        "englishName": "SYNTHETIC",
+        "slogan": "隔离审查",
+        "description": "简介V2",
+        "intro": {
+          "enabled": true,
+          "mediaIds": [
+            "86cd90db-763c-4563-91e0-9ba13bd00223"
+          ],
+          "title": ""
+        },
+        "services": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "service",
+              "title": "条目V2",
+              "description": "条目正文V2",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ]
+            }
+          ],
+          "title": "显式模块V2"
+        },
+        "series": {
+          "enabled": true,
+          "items": [
+            {
+              "id": "series",
+              "title": "系列V2",
+              "description": "系列正文V2",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ]
+            }
+          ]
+        },
+        "cases": {
+          "enabled": false,
+          "items": []
+        },
+        "qualifications": {
+          "enabled": false,
+          "items": []
+        }
+      },
+      "products": [
+        {
+          "id": "d583621b-069f-465d-af13-fddf44e1f998",
+          "name": "作品V2",
+          "sku": "SKU-V2",
+          "description": "作品正文V2",
+          "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+          "categoryName": "合成分类",
+          "mediaIds": [
+            "86cd90db-763c-4563-91e0-9ba13bd00223"
+          ],
+          "tagNames": []
+        }
+      ],
+      "contact": {
+        "maskedPhone": "109****4321",
+        "locked": true
+      },
+      "revision": "f8c84434-4311-462c-9ab4-353bcefb32ca",
+      "sync": {
+        "updated": 1,
+        "revision": "f8c84434-4311-462c-9ab4-353bcefb32ca"
+      },
+      "questions": [
+        {
+          "id": "q2",
+          "title": "必答题V2",
+          "type": "text",
+          "required": true,
+          "placeholder": "",
+          "options": []
+        }
+      ]
+    }
+  ],
+  "mainRequests": [
+    {
+      "sequence": 14,
+      "label": "publish-A-v1",
+      "request": {
+        "method": "POST",
+        "path": "/api/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/cards/templates/c0d6ad7b-1268-4b23-84c6-6344cd436d41/publish",
+        "authorization": "synthetic-owner"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "card": "u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "path": "/pages/card/index?card=u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+          "title": "合成名片V1"
+        }
+      },
+      "durationMs": 13
+    },
+    {
+      "sequence": 16,
+      "label": "A-initial-read",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "card": "u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "company": {
+            "name": "合成名片V1",
+            "englishName": "SYNTHETIC",
+            "slogan": "隔离审查",
+            "description": "简介V1",
+            "intro": {
+              "enabled": true,
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "title": ""
+            },
+            "services": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "service",
+                  "title": "条目V1",
+                  "description": "条目正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ],
+              "title": "显式模块V1"
+            },
+            "series": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "series",
+                  "title": "系列V1",
+                  "description": "系列正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ]
+            },
+            "cases": {
+              "enabled": false,
+              "items": []
+            },
+            "qualifications": {
+              "enabled": false,
+              "items": []
+            }
+          },
+          "products": [
+            {
+              "id": "d583621b-069f-465d-af13-fddf44e1f998",
+              "name": "作品V1",
+              "sku": "SKU-V1",
+              "description": "作品正文V1",
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "categoryName": "合成分类",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "tagNames": []
+            }
+          ],
+          "contact": {
+            "maskedPhone": "101****6789",
+            "locked": true
+          },
+          "assets": [
+            {
+              "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+              "kind": "image",
+              "contentType": "image/png",
+              "bytes": 68,
+              "hasPoster": false
+            }
+          ],
+          "productCount": 1,
+          "moduleCount": 5,
+          "uiConfig": {
+            "tabs": {
+              "company": "介绍",
+              "products": "展示",
+              "contact": "联系"
+            },
+            "introModules": {
+              "intro": "关于我们",
+              "services": "主营业务",
+              "series": "主打款式",
+              "cases": "工厂实力",
+              "qualifications": "合作须知"
+            },
+            "showcase": {
+              "showCode": true,
+              "codeLabel": "款号",
+              "codePlaceholder": "例如：C123",
+              "searchPlaceholder": "搜索款式名称或款号"
+            },
+            "contact": {
+              "cardStyle": "company",
+              "questionnaireMode": "required"
+            }
+          }
+        }
+      },
+      "durationMs": 13
+    },
+    {
+      "sequence": 17,
+      "label": "A-initial-contact",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8/contact",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "questions": [
+            {
+              "id": "q1",
+              "title": "必答题V1",
+              "type": "text",
+              "required": true,
+              "placeholder": "",
+              "options": []
+            }
+          ],
+          "contact": {
+            "locked": true,
+            "maskedPhone": "101****6789"
+          }
+        }
+      },
+      "durationMs": 14
+    },
+    {
+      "sequence": 22,
+      "label": "admin-config",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/admin/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/config",
+        "authorization": "synthetic-admin",
+        "body": {
+          "sceneType": "personal",
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "optional"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "f09d2544-aba1-47b0-9e7c-587aed3e33e0",
+          "name": "第5步A合成账号",
+          "enabled": true,
+          "sceneType": "personal",
+          "expireAt": null,
+          "isExpired": false,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "optional"
+            }
+          }
+        }
+      },
+      "durationMs": 22
+    },
+    {
+      "sequence": 23,
+      "label": "workbench-config-v2",
+      "request": {
+        "method": "GET",
+        "path": "/api/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/company/profile",
+        "authorization": "synthetic-owner"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "merchantId": "f09d2544-aba1-47b0-9e7c-587aed3e33e0",
+          "name": "合成名片V1",
+          "description": "简介V1",
+          "englishName": "SYNTHETIC",
+          "slogan": "隔离审查",
+          "intro": {
+            "enabled": true,
+            "mediaIds": [
+              "86cd90db-763c-4563-91e0-9ba13bd00223"
+            ],
+            "title": ""
+          },
+          "services": {
+            "enabled": true,
+            "items": [
+              {
+                "id": "service",
+                "title": "条目V1",
+                "description": "条目正文V1",
+                "mediaIds": [
+                  "86cd90db-763c-4563-91e0-9ba13bd00223"
+                ]
+              }
+            ],
+            "title": "显式模块V1"
+          },
+          "series": {
+            "enabled": true,
+            "items": [
+              {
+                "id": "series",
+                "title": "系列V1",
+                "description": "系列正文V1",
+                "mediaIds": [
+                  "86cd90db-763c-4563-91e0-9ba13bd00223"
+                ]
+              }
+            ]
+          },
+          "cases": {
+            "enabled": true,
+            "items": []
+          },
+          "qualifications": {
+            "enabled": true,
+            "items": []
+          },
+          "assets": [
+            {
+              "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+              "kind": "image",
+              "contentType": "image/png",
+              "bytes": 68,
+              "hasPoster": false
+            }
+          ],
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "optional"
+            }
+          }
+        }
+      },
+      "durationMs": 10
+    },
+    {
+      "sequence": 25,
+      "label": "template-config-only-preview",
+      "request": {
+        "method": "POST",
+        "path": "/api/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/cards/preview",
+        "authorization": "synthetic-owner",
+        "body": {
+          "name": "合成模板",
+          "sections": {
+            "intro": {
+              "selected": true
+            },
+            "services": {
+              "itemIds": [
+                "service"
+              ],
+              "limit": null
+            },
+            "series": {
+              "itemIds": [
+                "series"
+              ],
+              "limit": null
+            }
+          },
+          "categories": [
+            {
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "productIds": [
+                "d583621b-069f-465d-af13-fddf44e1f998"
+              ],
+              "limit": null
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "company": {
+            "name": "合成名片V1",
+            "englishName": "SYNTHETIC",
+            "slogan": "隔离审查",
+            "description": "简介V1",
+            "intro": {
+              "enabled": true,
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "title": ""
+            },
+            "services": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "service",
+                  "title": "条目V1",
+                  "description": "条目正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ],
+              "title": "显式模块V1"
+            },
+            "series": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "series",
+                  "title": "系列V1",
+                  "description": "系列正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ]
+            },
+            "cases": {
+              "enabled": false,
+              "items": []
+            },
+            "qualifications": {
+              "enabled": false,
+              "items": []
+            }
+          },
+          "products": [
+            {
+              "id": "d583621b-069f-465d-af13-fddf44e1f998",
+              "name": "作品V1",
+              "sku": "SKU-V1",
+              "description": "作品正文V1",
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "categoryName": "合成分类",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "tagNames": []
+            }
+          ],
+          "contact": {
+            "name": "联系人V1",
+            "phone": "10123456789",
+            "address": "地址V1",
+            "qrMediaId": "34600a65-6a93-43f2-b166-bce013f379f1",
+            "maskedPhone": "101****6789",
+            "locked": false
+          },
+          "assets": [
+            {
+              "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+              "kind": "image",
+              "contentType": "image/png",
+              "bytes": 68,
+              "hasPoster": false
+            }
+          ],
+          "productCount": 1,
+          "moduleCount": 5,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "optional"
+            }
+          }
+        }
+      },
+      "durationMs": 14
+    },
+    {
+      "sequence": 26,
+      "label": "A-after-config-no-sync",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "card": "u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "company": {
+            "name": "合成名片V1",
+            "englishName": "SYNTHETIC",
+            "slogan": "隔离审查",
+            "description": "简介V1",
+            "intro": {
+              "enabled": true,
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "title": ""
+            },
+            "services": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "service",
+                  "title": "条目V1",
+                  "description": "条目正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ],
+              "title": "显式模块V1"
+            },
+            "series": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "series",
+                  "title": "系列V1",
+                  "description": "系列正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ]
+            },
+            "cases": {
+              "enabled": false,
+              "items": []
+            },
+            "qualifications": {
+              "enabled": false,
+              "items": []
+            }
+          },
+          "products": [
+            {
+              "id": "d583621b-069f-465d-af13-fddf44e1f998",
+              "name": "作品V1",
+              "sku": "SKU-V1",
+              "description": "作品正文V1",
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "categoryName": "合成分类",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "tagNames": []
+            }
+          ],
+          "contact": {
+            "name": "联系人V1",
+            "phone": "10123456789",
+            "address": "地址V1",
+            "qrMediaId": "34600a65-6a93-43f2-b166-bce013f379f1",
+            "maskedPhone": "101****6789",
+            "locked": false
+          },
+          "assets": [
+            {
+              "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+              "kind": "image",
+              "contentType": "image/png",
+              "bytes": 68,
+              "hasPoster": false
+            }
+          ],
+          "productCount": 1,
+          "moduleCount": 5,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "optional"
+            }
+          }
+        }
+      },
+      "durationMs": 13
+    },
+    {
+      "sequence": 27,
+      "label": "A-config-optional-contact-anonymous",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8/contact",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "questions": [
+            {
+              "id": "q1",
+              "title": "必答题V1",
+              "type": "text",
+              "required": true,
+              "placeholder": "",
+              "options": []
+            }
+          ],
+          "contact": {
+            "locked": false,
+            "maskedPhone": "101****6789",
+            "name": "联系人V1",
+            "phone": "10123456789",
+            "address": "地址V1",
+            "qrMediaId": "34600a65-6a93-43f2-b166-bce013f379f1"
+          }
+        }
+      },
+      "durationMs": 16
+    },
+    {
+      "sequence": 28,
+      "label": "A-config-optional-QR-anonymous",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8/contact/qr",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "bytes": 68,
+          "sha256": "98610f333bf598c5b5db18e3fe6d43f844ff72d44d1be695c3bc3c78376b6787"
+        }
+      },
+      "durationMs": 16
+    },
+    {
+      "sequence": 29,
+      "label": "publish-after-config-only",
+      "request": {
+        "method": "POST",
+        "path": "/api/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/cards/templates/c0d6ad7b-1268-4b23-84c6-6344cd436d41/publish",
+        "authorization": "synthetic-owner"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "card": "u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "path": "/pages/card/index?card=u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+          "title": "合成名片V1"
+        }
+      },
+      "durationMs": 17
+    },
+    {
+      "sequence": 30,
+      "label": "refresh-config-only",
+      "request": {
+        "method": "POST",
+        "path": "/api/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/cards/templates/c0d6ad7b-1268-4b23-84c6-6344cd436d41/refresh",
+        "authorization": "synthetic-owner"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "c0d6ad7b-1268-4b23-84c6-6344cd436d41",
+          "name": "合成模板",
+          "companyName": "合成名片V1",
+          "productCount": 1,
+          "moduleCount": 5,
+          "coverMediaId": "86cd90db-763c-4563-91e0-9ba13bd00223",
+          "sentCount": 1,
+          "sections": {
+            "intro": {
+              "selected": true
+            },
+            "services": {
+              "itemIds": [
+                "service"
+              ],
+              "limit": null
+            },
+            "series": {
+              "itemIds": [
+                "series"
+              ],
+              "limit": null
+            },
+            "cases": {
+              "itemIds": [],
+              "limit": null
+            },
+            "qualifications": {
+              "itemIds": [],
+              "limit": null
+            }
+          },
+          "categories": [
+            {
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "productIds": [
+                "d583621b-069f-465d-af13-fddf44e1f998"
+              ],
+              "limit": null
+            }
+          ]
+        }
+      },
+      "durationMs": 7
+    },
+    {
+      "sequence": 31,
+      "label": "A-after-config-only-refresh",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "card": "u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "company": {
+            "name": "合成名片V1",
+            "englishName": "SYNTHETIC",
+            "slogan": "隔离审查",
+            "description": "简介V1",
+            "intro": {
+              "enabled": true,
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "title": ""
+            },
+            "services": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "service",
+                  "title": "条目V1",
+                  "description": "条目正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ],
+              "title": "显式模块V1"
+            },
+            "series": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "series",
+                  "title": "系列V1",
+                  "description": "系列正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ]
+            },
+            "cases": {
+              "enabled": false,
+              "items": []
+            },
+            "qualifications": {
+              "enabled": false,
+              "items": []
+            }
+          },
+          "products": [
+            {
+              "id": "d583621b-069f-465d-af13-fddf44e1f998",
+              "name": "作品V1",
+              "sku": "SKU-V1",
+              "description": "作品正文V1",
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "categoryName": "合成分类",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "tagNames": []
+            }
+          ],
+          "contact": {
+            "name": "联系人V1",
+            "phone": "10123456789",
+            "address": "地址V1",
+            "qrMediaId": "34600a65-6a93-43f2-b166-bce013f379f1",
+            "maskedPhone": "101****6789",
+            "locked": false
+          },
+          "assets": [
+            {
+              "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+              "kind": "image",
+              "contentType": "image/png",
+              "bytes": 68,
+              "hasPoster": false
+            }
+          ],
+          "productCount": 1,
+          "moduleCount": 5,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "optional"
+            }
+          }
+        }
+      },
+      "durationMs": 6
+    },
+    {
+      "sequence": 32,
+      "label": "sync-config-only",
+      "request": {
+        "method": "POST",
+        "path": "/api/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/cards/templates/c0d6ad7b-1268-4b23-84c6-6344cd436d41/sync",
+        "authorization": "synthetic-owner"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "updated": 0,
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6"
+        }
+      },
+      "durationMs": 18
+    },
+    {
+      "sequence": 33,
+      "label": "A-after-config-only-sync",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "card": "u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "company": {
+            "name": "合成名片V1",
+            "englishName": "SYNTHETIC",
+            "slogan": "隔离审查",
+            "description": "简介V1",
+            "intro": {
+              "enabled": true,
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "title": ""
+            },
+            "services": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "service",
+                  "title": "条目V1",
+                  "description": "条目正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ],
+              "title": "显式模块V1"
+            },
+            "series": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "series",
+                  "title": "系列V1",
+                  "description": "系列正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ]
+            },
+            "cases": {
+              "enabled": false,
+              "items": []
+            },
+            "qualifications": {
+              "enabled": false,
+              "items": []
+            }
+          },
+          "products": [
+            {
+              "id": "d583621b-069f-465d-af13-fddf44e1f998",
+              "name": "作品V1",
+              "sku": "SKU-V1",
+              "description": "作品正文V1",
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "categoryName": "合成分类",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "tagNames": []
+            }
+          ],
+          "contact": {
+            "name": "联系人V1",
+            "phone": "10123456789",
+            "address": "地址V1",
+            "qrMediaId": "34600a65-6a93-43f2-b166-bce013f379f1",
+            "maskedPhone": "101****6789",
+            "locked": false
+          },
+          "assets": [
+            {
+              "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+              "kind": "image",
+              "contentType": "image/png",
+              "bytes": 68,
+              "hasPoster": false
+            }
+          ],
+          "productCount": 1,
+          "moduleCount": 5,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "optional"
+            }
+          }
+        }
+      },
+      "durationMs": 16
+    },
+    {
+      "sequence": 34,
+      "label": "admin-config",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/admin/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/config",
+        "authorization": "synthetic-admin",
+        "body": {
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "off"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "f09d2544-aba1-47b0-9e7c-587aed3e33e0",
+          "name": "第5步A合成账号",
+          "enabled": true,
+          "sceneType": "personal",
+          "expireAt": null,
+          "isExpired": false,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "off"
+            }
+          }
+        }
+      },
+      "durationMs": 6
+    },
+    {
+      "sequence": 35,
+      "label": "A-off-card",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "card": "u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "company": {
+            "name": "合成名片V1",
+            "englishName": "SYNTHETIC",
+            "slogan": "隔离审查",
+            "description": "简介V1",
+            "intro": {
+              "enabled": true,
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "title": ""
+            },
+            "services": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "service",
+                  "title": "条目V1",
+                  "description": "条目正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ],
+              "title": "显式模块V1"
+            },
+            "series": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "series",
+                  "title": "系列V1",
+                  "description": "系列正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ]
+            },
+            "cases": {
+              "enabled": false,
+              "items": []
+            },
+            "qualifications": {
+              "enabled": false,
+              "items": []
+            }
+          },
+          "products": [
+            {
+              "id": "d583621b-069f-465d-af13-fddf44e1f998",
+              "name": "作品V1",
+              "sku": "SKU-V1",
+              "description": "作品正文V1",
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "categoryName": "合成分类",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "tagNames": []
+            }
+          ],
+          "contact": {
+            "name": "联系人V1",
+            "phone": "10123456789",
+            "address": "地址V1",
+            "qrMediaId": "34600a65-6a93-43f2-b166-bce013f379f1",
+            "maskedPhone": "101****6789",
+            "locked": false
+          },
+          "assets": [
+            {
+              "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+              "kind": "image",
+              "contentType": "image/png",
+              "bytes": 68,
+              "hasPoster": false
+            }
+          ],
+          "productCount": 1,
+          "moduleCount": 5,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "off"
+            }
+          }
+        }
+      },
+      "durationMs": 7
+    },
+    {
+      "sequence": 36,
+      "label": "A-off-contact",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8/contact",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "questions": [],
+          "contact": {
+            "locked": false,
+            "maskedPhone": "101****6789",
+            "name": "联系人V1",
+            "phone": "10123456789",
+            "address": "地址V1",
+            "qrMediaId": "34600a65-6a93-43f2-b166-bce013f379f1"
+          }
+        }
+      },
+      "durationMs": 16
+    },
+    {
+      "sequence": 37,
+      "label": "A-off-submit-rejected",
+      "request": {
+        "method": "POST",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8/contact",
+        "authorization": "synthetic-visitor",
+        "body": {
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "submissionKey": "step5a_synthetic_submit_36",
+          "answers": {
+            "q1": "原问题答案"
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "card_questionnaire_disabled",
+            "message": "问卷已关闭。"
+          }
+        }
+      },
+      "durationMs": 2
+    },
+    {
+      "sequence": 38,
+      "label": "admin-config",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/admin/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/config",
+        "authorization": "synthetic-admin",
+        "body": {
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "required"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "f09d2544-aba1-47b0-9e7c-587aed3e33e0",
+          "name": "第5步A合成账号",
+          "enabled": true,
+          "sceneType": "personal",
+          "expireAt": null,
+          "isExpired": false,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "required"
+            }
+          }
+        }
+      },
+      "durationMs": 19
+    },
+    {
+      "sequence": 39,
+      "label": "A-required-again-card",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "card": "u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "company": {
+            "name": "合成名片V1",
+            "englishName": "SYNTHETIC",
+            "slogan": "隔离审查",
+            "description": "简介V1",
+            "intro": {
+              "enabled": true,
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "title": ""
+            },
+            "services": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "service",
+                  "title": "条目V1",
+                  "description": "条目正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ],
+              "title": "显式模块V1"
+            },
+            "series": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "series",
+                  "title": "系列V1",
+                  "description": "系列正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ]
+            },
+            "cases": {
+              "enabled": false,
+              "items": []
+            },
+            "qualifications": {
+              "enabled": false,
+              "items": []
+            }
+          },
+          "products": [
+            {
+              "id": "d583621b-069f-465d-af13-fddf44e1f998",
+              "name": "作品V1",
+              "sku": "SKU-V1",
+              "description": "作品正文V1",
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "categoryName": "合成分类",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "tagNames": []
+            }
+          ],
+          "contact": {
+            "maskedPhone": "101****6789",
+            "locked": true
+          },
+          "assets": [
+            {
+              "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+              "kind": "image",
+              "contentType": "image/png",
+              "bytes": 68,
+              "hasPoster": false
+            }
+          ],
+          "productCount": 1,
+          "moduleCount": 5,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "required"
+            }
+          }
+        }
+      },
+      "durationMs": 12
+    },
+    {
+      "sequence": 40,
+      "label": "A-required-again-anonymous-contact",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8/contact",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "questions": [
+            {
+              "id": "q1",
+              "title": "必答题V1",
+              "type": "text",
+              "required": true,
+              "placeholder": "",
+              "options": []
+            }
+          ],
+          "contact": {
+            "locked": true,
+            "maskedPhone": "101****6789"
+          }
+        }
+      },
+      "durationMs": 14
+    },
+    {
+      "sequence": 45,
+      "label": "template-after-content-edit-no-refresh",
+      "request": {
+        "method": "GET",
+        "path": "/api/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/cards/templates/c0d6ad7b-1268-4b23-84c6-6344cd436d41",
+        "authorization": "synthetic-owner"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "c0d6ad7b-1268-4b23-84c6-6344cd436d41",
+          "name": "合成模板",
+          "companyName": "合成名片V2",
+          "productCount": 1,
+          "moduleCount": 5,
+          "coverMediaId": "86cd90db-763c-4563-91e0-9ba13bd00223",
+          "sentCount": 1,
+          "sections": {
+            "intro": {
+              "selected": true
+            },
+            "services": {
+              "itemIds": [
+                "service"
+              ],
+              "limit": null
+            },
+            "series": {
+              "itemIds": [
+                "series"
+              ],
+              "limit": null
+            },
+            "cases": {
+              "itemIds": [],
+              "limit": null
+            },
+            "qualifications": {
+              "itemIds": [],
+              "limit": null
+            }
+          },
+          "categories": [
+            {
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "productIds": [
+                "d583621b-069f-465d-af13-fddf44e1f998"
+              ],
+              "limit": null
+            }
+          ]
+        }
+      },
+      "durationMs": 15
+    },
+    {
+      "sequence": 46,
+      "label": "template-preview-after-content-edit-no-refresh",
+      "request": {
+        "method": "POST",
+        "path": "/api/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/cards/preview",
+        "authorization": "synthetic-owner",
+        "body": {
+          "name": "合成模板",
+          "sections": {
+            "intro": {
+              "selected": true
+            },
+            "services": {
+              "itemIds": [
+                "service"
+              ],
+              "limit": null
+            },
+            "series": {
+              "itemIds": [
+                "series"
+              ],
+              "limit": null
+            }
+          },
+          "categories": [
+            {
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "productIds": [
+                "d583621b-069f-465d-af13-fddf44e1f998"
+              ],
+              "limit": null
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "company": {
+            "name": "合成名片V2",
+            "englishName": "SYNTHETIC",
+            "slogan": "隔离审查",
+            "description": "简介V2",
+            "intro": {
+              "enabled": true,
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "title": ""
+            },
+            "services": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "service",
+                  "title": "条目V2",
+                  "description": "条目正文V2",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ],
+              "title": "显式模块V2"
+            },
+            "series": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "series",
+                  "title": "系列V2",
+                  "description": "系列正文V2",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ]
+            },
+            "cases": {
+              "enabled": false,
+              "items": []
+            },
+            "qualifications": {
+              "enabled": false,
+              "items": []
+            }
+          },
+          "products": [
+            {
+              "id": "d583621b-069f-465d-af13-fddf44e1f998",
+              "name": "作品V2",
+              "sku": "SKU-V2",
+              "description": "作品正文V2",
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "categoryName": "合成分类",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "tagNames": []
+            }
+          ],
+          "contact": {
+            "maskedPhone": "109****4321",
+            "locked": true
+          },
+          "assets": [
+            {
+              "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+              "kind": "image",
+              "contentType": "image/png",
+              "bytes": 68,
+              "hasPoster": false
+            }
+          ],
+          "productCount": 1,
+          "moduleCount": 5,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "required"
+            }
+          }
+        }
+      },
+      "durationMs": 18
+    },
+    {
+      "sequence": 47,
+      "label": "A-content-edit-no-sync",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "card": "u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "company": {
+            "name": "合成名片V1",
+            "englishName": "SYNTHETIC",
+            "slogan": "隔离审查",
+            "description": "简介V1",
+            "intro": {
+              "enabled": true,
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "title": ""
+            },
+            "services": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "service",
+                  "title": "条目V1",
+                  "description": "条目正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ],
+              "title": "显式模块V1"
+            },
+            "series": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "series",
+                  "title": "系列V1",
+                  "description": "系列正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ]
+            },
+            "cases": {
+              "enabled": false,
+              "items": []
+            },
+            "qualifications": {
+              "enabled": false,
+              "items": []
+            }
+          },
+          "products": [
+            {
+              "id": "d583621b-069f-465d-af13-fddf44e1f998",
+              "name": "作品V1",
+              "sku": "SKU-V1",
+              "description": "作品正文V1",
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "categoryName": "合成分类",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "tagNames": []
+            }
+          ],
+          "contact": {
+            "maskedPhone": "101****6789",
+            "locked": true
+          },
+          "assets": [
+            {
+              "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+              "kind": "image",
+              "contentType": "image/png",
+              "bytes": 68,
+              "hasPoster": false
+            }
+          ],
+          "productCount": 1,
+          "moduleCount": 5,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "required"
+            }
+          }
+        }
+      },
+      "durationMs": 11
+    },
+    {
+      "sequence": 48,
+      "label": "A-content-edit-no-sync-contact",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8/contact",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "questions": [
+            {
+              "id": "q1",
+              "title": "必答题V1",
+              "type": "text",
+              "required": true,
+              "placeholder": "",
+              "options": []
+            }
+          ],
+          "contact": {
+            "locked": true,
+            "maskedPhone": "101****6789"
+          }
+        }
+      },
+      "durationMs": 14
+    },
+    {
+      "sequence": 49,
+      "label": "publish-C-before-refresh",
+      "request": {
+        "method": "POST",
+        "path": "/api/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/cards/templates/c0d6ad7b-1268-4b23-84c6-6344cd436d41/publish",
+        "authorization": "synthetic-owner"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "card": "hVETZnZj1j_RKTW0UXQtMhxDEJ5HT7VxTLxk9w_ks8U",
+          "revision": "f8c84434-4311-462c-9ab4-353bcefb32ca",
+          "path": "/pages/card/index?card=hVETZnZj1j_RKTW0UXQtMhxDEJ5HT7VxTLxk9w_ks8U",
+          "title": "合成名片V2"
+        }
+      },
+      "durationMs": 24
+    },
+    {
+      "sequence": 50,
+      "label": "C-read-before-refresh",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/hVETZnZj1j_RKTW0UXQtMhxDEJ5HT7VxTLxk9w_ks8U",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "card": "hVETZnZj1j_RKTW0UXQtMhxDEJ5HT7VxTLxk9w_ks8U",
+          "revision": "f8c84434-4311-462c-9ab4-353bcefb32ca",
+          "company": {
+            "name": "合成名片V2",
+            "englishName": "SYNTHETIC",
+            "slogan": "隔离审查",
+            "description": "简介V2",
+            "intro": {
+              "enabled": true,
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "title": ""
+            },
+            "services": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "service",
+                  "title": "条目V2",
+                  "description": "条目正文V2",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ],
+              "title": "显式模块V2"
+            },
+            "series": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "series",
+                  "title": "系列V2",
+                  "description": "系列正文V2",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ]
+            },
+            "cases": {
+              "enabled": false,
+              "items": []
+            },
+            "qualifications": {
+              "enabled": false,
+              "items": []
+            }
+          },
+          "products": [
+            {
+              "id": "d583621b-069f-465d-af13-fddf44e1f998",
+              "name": "作品V2",
+              "sku": "SKU-V2",
+              "description": "作品正文V2",
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "categoryName": "合成分类",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "tagNames": []
+            }
+          ],
+          "contact": {
+            "maskedPhone": "109****4321",
+            "locked": true
+          },
+          "assets": [
+            {
+              "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+              "kind": "image",
+              "contentType": "image/png",
+              "bytes": 68,
+              "hasPoster": false
+            }
+          ],
+          "productCount": 1,
+          "moduleCount": 5,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "required"
+            }
+          }
+        }
+      },
+      "durationMs": 6
+    },
+    {
+      "sequence": 51,
+      "label": "C-contact-before-refresh",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/hVETZnZj1j_RKTW0UXQtMhxDEJ5HT7VxTLxk9w_ks8U/contact",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "revision": "f8c84434-4311-462c-9ab4-353bcefb32ca",
+          "questions": [
+            {
+              "id": "q2",
+              "title": "必答题V2",
+              "type": "text",
+              "required": true,
+              "placeholder": "",
+              "options": []
+            }
+          ],
+          "contact": {
+            "locked": true,
+            "maskedPhone": "109****4321"
+          }
+        }
+      },
+      "durationMs": 15
+    },
+    {
+      "sequence": 54,
+      "label": "A-still-rejects-q2-before-sync",
+      "request": {
+        "method": "POST",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8/contact",
+        "authorization": "synthetic-visitor",
+        "body": {
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "submissionKey": "step5a_synthetic_submit_53",
+          "answers": {
+            "q2": "V2答案"
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "invalid_card_answers",
+            "message": "答案中有当前问卷未包含的题目。"
+          }
+        }
+      },
+      "durationMs": 4
+    },
+    {
+      "sequence": 55,
+      "label": "A-still-accepts-q1-before-sync",
+      "request": {
+        "method": "POST",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8/contact",
+        "authorization": "synthetic-visitor",
+        "body": {
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "submissionKey": "step5a_synthetic_submit_54",
+          "answers": {
+            "q1": "V1答案仍生效"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "questions": [
+            {
+              "id": "q1",
+              "title": "必答题V1",
+              "type": "text",
+              "required": true,
+              "placeholder": "",
+              "options": []
+            }
+          ],
+          "contact": {
+            "locked": false,
+            "maskedPhone": "101****6789",
+            "name": "联系人V1",
+            "phone": "10123456789",
+            "address": "地址V1",
+            "qrMediaId": "34600a65-6a93-43f2-b166-bce013f379f1"
+          }
+        }
+      },
+      "durationMs": 18
+    },
+    {
+      "sequence": 58,
+      "label": "refresh-content-v2",
+      "request": {
+        "method": "POST",
+        "path": "/api/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/cards/templates/c0d6ad7b-1268-4b23-84c6-6344cd436d41/refresh",
+        "authorization": "synthetic-owner"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "c0d6ad7b-1268-4b23-84c6-6344cd436d41",
+          "name": "合成模板",
+          "companyName": "合成名片V2",
+          "productCount": 1,
+          "moduleCount": 5,
+          "coverMediaId": "86cd90db-763c-4563-91e0-9ba13bd00223",
+          "sentCount": 2,
+          "sections": {
+            "intro": {
+              "selected": true
+            },
+            "services": {
+              "itemIds": [
+                "service"
+              ],
+              "limit": null
+            },
+            "series": {
+              "itemIds": [
+                "series"
+              ],
+              "limit": null
+            },
+            "cases": {
+              "itemIds": [],
+              "limit": null
+            },
+            "qualifications": {
+              "itemIds": [],
+              "limit": null
+            }
+          },
+          "categories": [
+            {
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "productIds": [
+                "d583621b-069f-465d-af13-fddf44e1f998"
+              ],
+              "limit": null
+            }
+          ]
+        }
+      },
+      "durationMs": 17
+    },
+    {
+      "sequence": 59,
+      "label": "A-after-content-refresh",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "card": "u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "company": {
+            "name": "合成名片V1",
+            "englishName": "SYNTHETIC",
+            "slogan": "隔离审查",
+            "description": "简介V1",
+            "intro": {
+              "enabled": true,
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "title": ""
+            },
+            "services": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "service",
+                  "title": "条目V1",
+                  "description": "条目正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ],
+              "title": "显式模块V1"
+            },
+            "series": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "series",
+                  "title": "系列V1",
+                  "description": "系列正文V1",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ]
+            },
+            "cases": {
+              "enabled": false,
+              "items": []
+            },
+            "qualifications": {
+              "enabled": false,
+              "items": []
+            }
+          },
+          "products": [
+            {
+              "id": "d583621b-069f-465d-af13-fddf44e1f998",
+              "name": "作品V1",
+              "sku": "SKU-V1",
+              "description": "作品正文V1",
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "categoryName": "合成分类",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "tagNames": []
+            }
+          ],
+          "contact": {
+            "maskedPhone": "101****6789",
+            "locked": true
+          },
+          "assets": [
+            {
+              "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+              "kind": "image",
+              "contentType": "image/png",
+              "bytes": 68,
+              "hasPoster": false
+            }
+          ],
+          "productCount": 1,
+          "moduleCount": 5,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "required"
+            }
+          }
+        }
+      },
+      "durationMs": 12
+    },
+    {
+      "sequence": 60,
+      "label": "preview-after-content-refresh",
+      "request": {
+        "method": "POST",
+        "path": "/api/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/cards/preview",
+        "authorization": "synthetic-owner",
+        "body": {
+          "name": "合成模板",
+          "sections": {
+            "intro": {
+              "selected": true
+            },
+            "services": {
+              "itemIds": [
+                "service"
+              ],
+              "limit": null
+            },
+            "series": {
+              "itemIds": [
+                "series"
+              ],
+              "limit": null
+            }
+          },
+          "categories": [
+            {
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "productIds": [
+                "d583621b-069f-465d-af13-fddf44e1f998"
+              ],
+              "limit": null
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "company": {
+            "name": "合成名片V2",
+            "englishName": "SYNTHETIC",
+            "slogan": "隔离审查",
+            "description": "简介V2",
+            "intro": {
+              "enabled": true,
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "title": ""
+            },
+            "services": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "service",
+                  "title": "条目V2",
+                  "description": "条目正文V2",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ],
+              "title": "显式模块V2"
+            },
+            "series": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "series",
+                  "title": "系列V2",
+                  "description": "系列正文V2",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ]
+            },
+            "cases": {
+              "enabled": false,
+              "items": []
+            },
+            "qualifications": {
+              "enabled": false,
+              "items": []
+            }
+          },
+          "products": [
+            {
+              "id": "d583621b-069f-465d-af13-fddf44e1f998",
+              "name": "作品V2",
+              "sku": "SKU-V2",
+              "description": "作品正文V2",
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "categoryName": "合成分类",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "tagNames": []
+            }
+          ],
+          "contact": {
+            "maskedPhone": "109****4321",
+            "locked": true
+          },
+          "assets": [
+            {
+              "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+              "kind": "image",
+              "contentType": "image/png",
+              "bytes": 68,
+              "hasPoster": false
+            }
+          ],
+          "productCount": 1,
+          "moduleCount": 5,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "required"
+            }
+          }
+        }
+      },
+      "durationMs": 18
+    },
+    {
+      "sequence": 61,
+      "label": "sync-content-v2",
+      "request": {
+        "method": "POST",
+        "path": "/api/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/cards/templates/c0d6ad7b-1268-4b23-84c6-6344cd436d41/sync",
+        "authorization": "synthetic-owner"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "updated": 1,
+          "revision": "f8c84434-4311-462c-9ab4-353bcefb32ca"
+        }
+      },
+      "durationMs": 18
+    },
+    {
+      "sequence": 62,
+      "label": "A-after-content-sync",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "card": "u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+          "revision": "f8c84434-4311-462c-9ab4-353bcefb32ca",
+          "company": {
+            "name": "合成名片V2",
+            "englishName": "SYNTHETIC",
+            "slogan": "隔离审查",
+            "description": "简介V2",
+            "intro": {
+              "enabled": true,
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "title": ""
+            },
+            "services": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "service",
+                  "title": "条目V2",
+                  "description": "条目正文V2",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ],
+              "title": "显式模块V2"
+            },
+            "series": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "series",
+                  "title": "系列V2",
+                  "description": "系列正文V2",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ]
+            },
+            "cases": {
+              "enabled": false,
+              "items": []
+            },
+            "qualifications": {
+              "enabled": false,
+              "items": []
+            }
+          },
+          "products": [
+            {
+              "id": "d583621b-069f-465d-af13-fddf44e1f998",
+              "name": "作品V2",
+              "sku": "SKU-V2",
+              "description": "作品正文V2",
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "categoryName": "合成分类",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "tagNames": []
+            }
+          ],
+          "contact": {
+            "maskedPhone": "109****4321",
+            "locked": true
+          },
+          "assets": [
+            {
+              "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+              "kind": "image",
+              "contentType": "image/png",
+              "bytes": 68,
+              "hasPoster": false
+            }
+          ],
+          "productCount": 1,
+          "moduleCount": 5,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "required"
+            }
+          }
+        }
+      },
+      "durationMs": 12
+    },
+    {
+      "sequence": 63,
+      "label": "A-after-content-sync-contact",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8/contact",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "revision": "f8c84434-4311-462c-9ab4-353bcefb32ca",
+          "questions": [
+            {
+              "id": "q2",
+              "title": "必答题V2",
+              "type": "text",
+              "required": true,
+              "placeholder": "",
+              "options": []
+            }
+          ],
+          "contact": {
+            "locked": true,
+            "maskedPhone": "109****4321"
+          }
+        }
+      },
+      "durationMs": 15
+    },
+    {
+      "sequence": 64,
+      "label": "A-old-revision-submit-rejected-after-sync",
+      "request": {
+        "method": "POST",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8/contact",
+        "authorization": "synthetic-visitor",
+        "body": {
+          "revision": "0d951944-a218-400a-a25f-6487d0b1ccb6",
+          "submissionKey": "step5a_synthetic_submit_63",
+          "answers": {
+            "q1": "旧答案"
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "card_revision_changed",
+            "message": "问卷已更新，请核对后再提交。"
+          }
+        }
+      },
+      "durationMs": 16
+    },
+    {
+      "sequence": 65,
+      "label": "A-old-grant-does-not-unlock-new-revision",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8/contact",
+        "authorization": "synthetic-visitor"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "revision": "f8c84434-4311-462c-9ab4-353bcefb32ca",
+          "questions": [
+            {
+              "id": "q2",
+              "title": "必答题V2",
+              "type": "text",
+              "required": true,
+              "placeholder": "",
+              "options": []
+            }
+          ],
+          "contact": {
+            "locked": true,
+            "maskedPhone": "109****4321"
+          }
+        }
+      },
+      "durationMs": 1
+    },
+    {
+      "sequence": 66,
+      "label": "A-old-grant-QR-rejected-after-sync",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8/contact/qr",
+        "authorization": "synthetic-visitor"
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "card_contact_locked",
+            "message": "提交问卷后可查看联系二维码。"
+          }
+        }
+      },
+      "durationMs": 15
+    },
+    {
+      "sequence": 67,
+      "label": "A-old-version-read-rejected",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8?v=0d951944-a218-400a-a25f-6487d0b1ccb6",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "card_not_found",
+            "message": "这张名片已失效或已更新，请重新打开。"
+          }
+        }
+      },
+      "durationMs": 1
+    },
+    {
+      "sequence": 68,
+      "label": "A-new-revision-submit-valid",
+      "request": {
+        "method": "POST",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8/contact",
+        "authorization": "synthetic-visitor",
+        "body": {
+          "revision": "f8c84434-4311-462c-9ab4-353bcefb32ca",
+          "submissionKey": "step5a_synthetic_submit_67",
+          "answers": {
+            "q2": "V2答案"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "revision": "f8c84434-4311-462c-9ab4-353bcefb32ca",
+          "questions": [
+            {
+              "id": "q2",
+              "title": "必答题V2",
+              "type": "text",
+              "required": true,
+              "placeholder": "",
+              "options": []
+            }
+          ],
+          "contact": {
+            "locked": false,
+            "maskedPhone": "109****4321",
+            "name": "联系人V2",
+            "phone": "10987654321",
+            "address": "地址V2",
+            "qrMediaId": "eef1784a-f066-4efb-944e-edb25017b3ab"
+          }
+        }
+      },
+      "durationMs": 18
+    },
+    {
+      "sequence": 73,
+      "label": "wrong-owner-template-not-found",
+      "request": {
+        "method": "GET",
+        "path": "/api/merchants/09fe274e-12a5-4247-baa4-d0f90bceed13/cards/templates/c0d6ad7b-1268-4b23-84c6-6344cd436d41",
+        "authorization": "synthetic-owner"
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "template_not_found",
+            "message": "该名片模板不存在。"
+          }
+        }
+      },
+      "durationMs": 12
+    },
+    {
+      "sequence": 76,
+      "label": "wrong-card-visitor-rejected",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/jPG_jlhYV6D3BY-d42XIW3I3cd9rXWvzIlMZi9fv8HU/contact",
+        "authorization": "synthetic-visitor"
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "error": {
+            "code": "card_visitor_required",
+            "message": "访客会话无效或已过期，请重新提交。"
+          }
+        }
+      },
+      "durationMs": 2
+    },
+    {
+      "sequence": 78,
+      "label": "disabled-workbench-blocked",
+      "request": {
+        "method": "GET",
+        "path": "/api/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/company/profile",
+        "authorization": "synthetic-owner"
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "merchant_access_denied",
+            "message": "当前身份无法访问该账号。"
+          }
+        }
+      },
+      "durationMs": 13
+    },
+    {
+      "sequence": 79,
+      "label": "disabled-existing-card-readable",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "card": "u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+          "revision": "f8c84434-4311-462c-9ab4-353bcefb32ca",
+          "company": {
+            "name": "合成名片V2",
+            "englishName": "SYNTHETIC",
+            "slogan": "隔离审查",
+            "description": "简介V2",
+            "intro": {
+              "enabled": true,
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "title": ""
+            },
+            "services": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "service",
+                  "title": "条目V2",
+                  "description": "条目正文V2",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ],
+              "title": "显式模块V2"
+            },
+            "series": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "series",
+                  "title": "系列V2",
+                  "description": "系列正文V2",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ]
+            },
+            "cases": {
+              "enabled": false,
+              "items": []
+            },
+            "qualifications": {
+              "enabled": false,
+              "items": []
+            }
+          },
+          "products": [
+            {
+              "id": "d583621b-069f-465d-af13-fddf44e1f998",
+              "name": "作品V2",
+              "sku": "SKU-V2",
+              "description": "作品正文V2",
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "categoryName": "合成分类",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "tagNames": []
+            }
+          ],
+          "contact": {
+            "maskedPhone": "109****4321",
+            "locked": true
+          },
+          "assets": [
+            {
+              "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+              "kind": "image",
+              "contentType": "image/png",
+              "bytes": 68,
+              "hasPoster": false
+            }
+          ],
+          "productCount": 1,
+          "moduleCount": 5,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "required"
+            }
+          }
+        }
+      },
+      "durationMs": 17
+    },
+    {
+      "sequence": 80,
+      "label": "disabled-existing-contact-state",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8/contact",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "revision": "f8c84434-4311-462c-9ab4-353bcefb32ca",
+          "questions": [
+            {
+              "id": "q2",
+              "title": "必答题V2",
+              "type": "text",
+              "required": true,
+              "placeholder": "",
+              "options": []
+            }
+          ],
+          "contact": {
+            "locked": true,
+            "maskedPhone": "109****4321"
+          }
+        }
+      },
+      "durationMs": 2
+    },
+    {
+      "sequence": 83,
+      "label": "expired-workbench-blocked",
+      "request": {
+        "method": "GET",
+        "path": "/api/merchants/f09d2544-aba1-47b0-9e7c-587aed3e33e0/company/profile",
+        "authorization": "synthetic-owner"
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "merchant_access_denied",
+            "message": "当前身份无法访问该账号。"
+          }
+        }
+      },
+      "durationMs": 11
+    },
+    {
+      "sequence": 84,
+      "label": "expired-existing-card-readable",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "card": "u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8",
+          "revision": "f8c84434-4311-462c-9ab4-353bcefb32ca",
+          "company": {
+            "name": "合成名片V2",
+            "englishName": "SYNTHETIC",
+            "slogan": "隔离审查",
+            "description": "简介V2",
+            "intro": {
+              "enabled": true,
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "title": ""
+            },
+            "services": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "service",
+                  "title": "条目V2",
+                  "description": "条目正文V2",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ],
+              "title": "显式模块V2"
+            },
+            "series": {
+              "enabled": true,
+              "items": [
+                {
+                  "id": "series",
+                  "title": "系列V2",
+                  "description": "系列正文V2",
+                  "mediaIds": [
+                    "86cd90db-763c-4563-91e0-9ba13bd00223"
+                  ]
+                }
+              ]
+            },
+            "cases": {
+              "enabled": false,
+              "items": []
+            },
+            "qualifications": {
+              "enabled": false,
+              "items": []
+            }
+          },
+          "products": [
+            {
+              "id": "d583621b-069f-465d-af13-fddf44e1f998",
+              "name": "作品V2",
+              "sku": "SKU-V2",
+              "description": "作品正文V2",
+              "categoryId": "9dc12b54-240d-4e21-a0f1-dee1d0567298",
+              "categoryName": "合成分类",
+              "mediaIds": [
+                "86cd90db-763c-4563-91e0-9ba13bd00223"
+              ],
+              "tagNames": []
+            }
+          ],
+          "contact": {
+            "maskedPhone": "109****4321",
+            "locked": true
+          },
+          "assets": [
+            {
+              "id": "86cd90db-763c-4563-91e0-9ba13bd00223",
+              "kind": "image",
+              "contentType": "image/png",
+              "bytes": 68,
+              "hasPoster": false
+            }
+          ],
+          "productCount": 1,
+          "moduleCount": 5,
+          "uiConfig": {
+            "tabs": {
+              "company": "新首页",
+              "products": "新作品",
+              "contact": "新联系"
+            },
+            "introModules": {
+              "intro": "新简介默认",
+              "services": "新服务默认",
+              "series": "新系列默认",
+              "cases": "新案例默认",
+              "qualifications": "新资料默认"
+            },
+            "showcase": {
+              "showCode": false,
+              "codeLabel": "新编号",
+              "codePlaceholder": "选填",
+              "searchPlaceholder": "搜索新版作品"
+            },
+            "contact": {
+              "cardStyle": "personal",
+              "questionnaireMode": "required"
+            }
+          }
+        }
+      },
+      "durationMs": 16
+    },
+    {
+      "sequence": 85,
+      "label": "expired-existing-contact-state",
+      "request": {
+        "method": "GET",
+        "path": "/api/cards/u_AGjJKVXQlu7RMjzdm2J6SLmXmNR1vz5PRC1dXWuG8/contact",
+        "authorization": "anonymous"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "revision": "f8c84434-4311-462c-9ab4-353bcefb32ca",
+          "questions": [
+            {
+              "id": "q2",
+              "title": "必答题V2",
+              "type": "text",
+              "required": true,
+              "placeholder": "",
+              "options": []
+            }
+          ],
+          "contact": {
+            "locked": true,
+            "maskedPhone": "109****4321"
+          }
+        }
+      },
+      "durationMs": 17
+    }
+  ],
+  "limitations": [
+    "API/DB与实际小程序纯数据解析函数取证，无原生或真机UI验证",
+    "真实旧库与真实分享未访问",
+    "兼容无配置的发布快照已用本轮实际无uiConfig发布行验证；历史配置无法从现有表重建",
+    "问卷严格实时安全策略需用户确认后方能定稿",
+    "固定业务时钟下refresh的updated_at数值相同；仅更新时间的结论由实际SQL和不存在快照列共同确认"
+  ]
+}

@@ -1,6 +1,7 @@
 const { request } = require('../../lib/api');
 const { createMediaQueue, downloadMedia } = require('../../lib/media');
 const { isChoiceQuestion, selectedOptions, checkboxOptions, hasAnswer, questionMenuMethods } = require('../../lib/questionnaire');
+const { resolveUiConfig } = require('../../lib/ui-config');
 
 const questionTypes = [
   { id: 'select', label: '单选' },
@@ -35,9 +36,11 @@ Component({
     merchantId: String,
     sessionToken: String,
     company: Object,
+    uiConfig: Object,
   },
 
   data: {
+    resolvedUiConfig: resolveUiConfig(),
     mode: 'browse', loading: true, saving: false, uploading: false,
     mediaJobs: [], mediaChoosing: false,
     error: '', draftError: '', feedback: '', qrSrc: '', draftQrSrc: '', qrError: '',
@@ -56,6 +59,7 @@ Component({
   },
 
   observers: {
+    uiConfig(value) { this.setData({ resolvedUiConfig: resolveUiConfig(undefined, value) }); },
     mode(value) {
       if (value === 'browse') {
         this.mediaQueue?.dispose();

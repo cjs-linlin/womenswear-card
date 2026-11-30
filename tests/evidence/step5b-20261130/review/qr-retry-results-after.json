@@ -1,0 +1,36 @@
+{
+  "qrRequests": 2,
+  "projections": 1,
+  "contacts": 2,
+  "finalRevision": "r1",
+  "live": true,
+  "contactLoading": false,
+  "contactError": "名片更新频繁，请重试。",
+  "observed": [
+    {
+      "type": "contact",
+      "requested": "r0",
+      "currentRevision": "r0"
+    },
+    {
+      "type": "qr",
+      "path": "/api/cards/qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq/contact/qr?v=r0",
+      "attempt": 1
+    },
+    {
+      "type": "projection",
+      "revision": "r1"
+    },
+    {
+      "type": "contact",
+      "requested": "r1",
+      "currentRevision": "r1"
+    },
+    {
+      "type": "qr",
+      "path": "/api/cards/qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq/contact/qr?v=r1",
+      "attempt": 2
+    }
+  ],
+  "conclusion": "Automatic QR recovery stopped before the test-only six-request cap."
+}

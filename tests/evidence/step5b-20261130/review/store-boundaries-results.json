@@ -1,0 +1,28 @@
+{
+  "checks": [
+    {
+      "name": "Migration of disabled/expired legacy cards retains history and allows only public schema fields",
+      "passed": true
+    },
+    {
+      "name": "Repeated startup plus repeated public GET perform zero publication updates or new revisions",
+      "passed": true
+    },
+    {
+      "name": "Disabled owner operations remain blocked while legacy public reads stay available",
+      "passed": true
+    },
+    {
+      "name": "Refresh preserves unavailable selection IDs and caps, without touching publication or card rows",
+      "passed": true
+    },
+    {
+      "name": "Canonical legacy match prefers the earliest active link and preserves all legacy keys/IDs",
+      "passed": true
+    },
+    {
+      "name": "An existing v2 key with a different payload fails explicitly and does not create a replacement link",
+      "passed": true
+    }
+  ]
+}

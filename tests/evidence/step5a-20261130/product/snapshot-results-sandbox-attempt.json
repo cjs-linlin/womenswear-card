@@ -1,0 +1,13 @@
+{
+  "runtime": "v24.19.0",
+  "synthetic": true,
+  "serverUrl": "http://127.0.0.1:10953",
+  "temporaryDirectory": "C:\\Users\\陈俊森\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{f34cd6de-4c78-4ae3-8446-c63926f597d0}\\Temp\\step5a-product-snapshot-yXmBBx",
+  "cleanupComplete": true,
+  "notificationCalls": 0,
+  "runError": {
+    "name": "TypeError",
+    "message": "fetch failed",
+    "stack": "TypeError: fetch failed"
+  }
+}

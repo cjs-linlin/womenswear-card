@@ -1,0 +1,341 @@
+{
+  "pid": 29720,
+  "command": [
+    "D:\\install\\node.js\\node.exe",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\server\\local-leads.test.mjs"
+  ],
+  "endpoints": [
+    {
+      "host": "127.0.0.1",
+      "requestedPort": 0,
+      "actualPort": 64721
+    },
+    {
+      "host": "127.0.0.1",
+      "requestedPort": 0,
+      "actualPort": 64725
+    }
+  ],
+  "requestCount": 62,
+  "requests": [
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/admin/merchants"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/admin/merchants/a6a819d6-b642-46cb-9196-93e1c7be2cc1/invites"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/dev/sessions"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/dev/invite/redemptions"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/admin/merchants"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/admin/merchants/ac0cf241-02c8-43d9-8329-aa266145741a/invites"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/dev/sessions"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/dev/invite/redemptions"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/merchants/a6a819d6-b642-46cb-9196-93e1c7be2cc1/media"
+    },
+    {
+      "method": "PUT",
+      "port": 64721,
+      "path": "/api/merchants/a6a819d6-b642-46cb-9196-93e1c7be2cc1/company/contact"
+    },
+    {
+      "method": "PUT",
+      "port": 64721,
+      "path": "/api/merchants/a6a819d6-b642-46cb-9196-93e1c7be2cc1/company/profile"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/merchants/a6a819d6-b642-46cb-9196-93e1c7be2cc1/company/questionnaire"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/merchants/a6a819d6-b642-46cb-9196-93e1c7be2cc1/cards/templates"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/merchants/a6a819d6-b642-46cb-9196-93e1c7be2cc1/cards/templates/bf1553eb-c062-4beb-831a-549dbef4ef7e/publish"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/merchants/ac0cf241-02c8-43d9-8329-aa266145741a/cards/templates"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/merchants/ac0cf241-02c8-43d9-8329-aa266145741a/cards/templates/5a1dba24-bb86-44ce-9c0e-417a2b9b5d79/publish"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact/qr"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/media/94ae3bf7-ea43-44bc-a959-aacb590ff9f3"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/visitor"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/visitor"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact/qr"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/cards/Yl6IXfepemKqqErNa5jeIbqzMEbx1bSl5BTOTELBVMo/contact"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact/qr"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact/qr"
+    },
+    {
+      "method": "PUT",
+      "port": 64721,
+      "path": "/api/merchants/a6a819d6-b642-46cb-9196-93e1c7be2cc1/company/questionnaire"
+    },
+    {
+      "method": "PUT",
+      "port": 64721,
+      "path": "/api/merchants/a6a819d6-b642-46cb-9196-93e1c7be2cc1/company/questionnaire"
+    },
+    {
+      "method": "PUT",
+      "port": 64721,
+      "path": "/api/merchants/a6a819d6-b642-46cb-9196-93e1c7be2cc1/company/contact"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/merchants/a6a819d6-b642-46cb-9196-93e1c7be2cc1/cards/templates/bf1553eb-c062-4beb-831a-549dbef4ef7e/sync"
+    },
+    {
+      "method": "GET",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "POST",
+      "port": 64721,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "GET",
+      "port": 64725,
+      "path": "/api/cards/Yl6IXfepemKqqErNa5jeIbqzMEbx1bSl5BTOTELBVMo/contact"
+    },
+    {
+      "method": "GET",
+      "port": 64725,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "GET",
+      "port": 64725,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact/qr"
+    },
+    {
+      "method": "GET",
+      "port": 64725,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    },
+    {
+      "method": "GET",
+      "port": 64725,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact/qr"
+    },
+    {
+      "method": "GET",
+      "port": 64725,
+      "path": "/api/cards/y2zdjIeloOXmzHEXUkVwukkh_Oh1Evybe7mV084tBnI/contact"
+    }
+  ],
+  "connectionCount": 5,
+  "directories": [
+    {
+      "path": "C:\\Users\\陈俊森\\AppData\\Local\\Temp\\enterprise-card-leads-D0wn7D",
+      "existsAtExit": false
+    }
+  ],
+  "openPortsAtExit": [],
+  "violations": []
+}

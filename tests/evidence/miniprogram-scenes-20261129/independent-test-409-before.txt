@@ -1,0 +1,30 @@
+{"revisionChanged":true,"questionnaireOpen":true,"draftRetained":true,"questionnaireError":"","contactError":"","contactPostCount":1,"leads":0}
+✖ independent observation: an open required form submitted after publication sync must request answer reconfirmation (363.7528ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 500.0545
+
+✖ failing tests:
+
+test at tests\evidence\miniprogram-scenes-20261129\independent-test-409-repro.mjs:7:1
+✖ independent observation: an open required form submitted after publication sync must request answer reconfirmation (363.7528ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /名片信息已更新.*确认答案/. Input:
+  
+  ''
+  
+      at TestContext.<anonymous> (file:///D:/AI-Workspace/Projects/%E6%9C%8D%E8%A3%85%E5%B9%B3%E5%8F%B0/tests/evidence/miniprogram-scenes-20261129/independent-test-409-repro.mjs:37:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /名片信息已更新.*确认答案/,
+    operator: 'match',
+    diff: 'simple'
+  }

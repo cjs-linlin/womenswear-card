@@ -1,15 +1,19 @@
 const { request } = require('../../lib/api');
 const { downloadMedia } = require('../../lib/media');
 const { isChoiceQuestion, selectedOptions, checkboxOptions, questionMenuMethods } = require('../../lib/questionnaire');
+const { resolveUiConfig } = require('../../lib/ui-config');
 
 const visitorKey = (card) => 'contact-visitor:' + card;
 const tokenPattern = /^[A-Za-z0-9_-]{20,128}$/;
 const answerFor = (answers, id) => Object.prototype.hasOwnProperty.call(answers, id) ? answers[id] : '';
+const RECOVERY_BUDGET = Symbol();
+const recoveryBudget = value => value?.[RECOVERY_BUDGET] ? value : { [RECOVERY_BUDGET]: true, remaining: 1 };
 
-function prepareQuestions(questions, previous) {
+function prepareQuestions(questions, previous, previousTypes) {
   const answers = [];
   const controls = questions.map(question => {
-    const old = answerFor(previous, question.id);
+    const old = previousTypes?.has(question.id) && previousTypes.get(question.id) !== question.type
+      ? '' : answerFor(previous, question.id);
     if (question.type === 'multiple') {
       const selected = selectedOptions(question.options, old);
       if (selected.length) answers.push([question.id, selected]);
@@ -28,10 +32,47 @@ const contactData = {
   contact: null, contactRevision: '', contactLoading: false, contactError: '',
   contactQrSrc: '', contactQrError: '', contactSubmitting: false,
   questionnaireOpen: false, questions: [], answers: {}, questionnaireError: '', questionMenu: null,
+  contactSubmitted: false,
 };
 
 const contactMethods = {
   ...questionMenuMethods,
+  questionnaireMode() { return resolveUiConfig(undefined, this.data.uiConfig).contact.questionnaireMode; },
+
+  contactScope() { return { epoch: this.contactEpoch, card: this.cardToken, revision: this.data.card?.revision }; },
+  currentContact(scope) { return this.live && this.contactEpoch === scope.epoch && this.cardToken === scope.card
+    && this.data.card?.revision === scope.revision; },
+  assertContactVersion(result) {
+    if (this.data.mode === 'guest' && result.revision !== this.data.card?.revision) {
+      const error = new Error('名片已更新，请重新查看。');
+      error.status = 409;
+      throw error;
+    }
+  },
+  notifyPublicationChange() {
+    if (this.data.questionnaireOpen && this.questionnaireMode() !== 'off') {
+      this.setData({ questionnaireError: '名片信息已更新，请确认答案后重新提交。' });
+    } else {
+      wx.showToast?.({ title: '名片已更新', icon: 'none' });
+    }
+  },
+  async reconcileContactPublication(scope) {
+    // Never query owner data. Discard old unlocked data before requesting the current public version.
+    this.hideUnlockedContact();
+    const projection = await this.getProjection();
+    if (!this.currentContact(scope)) return null;
+    if (projection.revision !== this.data.card.revision) this.applyUpdatedPublication(projection, { refreshContact: false });
+    else this.applyLiveConfig(projection);
+    return this.contactScope();
+  },
+  requireSubmissionScope(scope) {
+    if (!this.currentContact(scope)) throw new Error('名片已更新，请重新打开。');
+    if (this.questionnaireMode() === 'off') {
+      const error = new Error('问卷已关闭。');
+      error.status = 409;
+      throw error;
+    }
+  },
   restoreVisitor() {
     try {
       const saved = wx.getStorageSync?.(visitorKey(this.cardToken));
@@ -55,7 +96,9 @@ const contactMethods = {
     this.contactEpoch = Symbol();
     this.contactRead = null;
     this.pendingSubmission = null;
-    const { questionnaireOpen, answers } = this.data;
+    const { questionnaireOpen, answers, questions } = this.data;
+    if (!preserveDraft) this.draftQuestionTypes = null;
+    else if (questions.length) this.draftQuestionTypes = new Map(questions.map(question => [question.id, question.type]));
     this.setData({
       ...contactData,
       questionnaireOpen: preserveDraft && questionnaireOpen,
@@ -69,59 +112,96 @@ const contactMethods = {
     }
   },
 
-  async readContact() {
+  async readContact(scope = this.contactScope()) {
     if (this.data.mode === 'preview') {
       const { merchantId, sessionToken } = this.previewContext;
-      const { questions } = await request('/api/merchants/' + encodeURIComponent(merchantId) + '/company/questionnaire', { token: sessionToken });
-      return { revision: 'preview', questions, contact: { locked: true } };
+      const mode = this.questionnaireMode();
+      const { questions } = mode === 'off' ? { questions: [] }
+        : await request('/api/merchants/' + encodeURIComponent(merchantId) + '/company/questionnaire', { token: sessionToken });
+      return { revision: 'preview', questions, contact: mode === 'required' ? { locked: true, maskedPhone: this.data.card.contact?.maskedPhone }
+        : { ...this.data.card.contact, locked: false } };
     }
-    const path = this.guestPath('/contact');
+    const path = this.guestPath('/contact', scope.revision);
     const token = this.visitorToken;
     try {
       return await request(path, { token });
     } catch (error) {
       if (error.status !== 401 || !token) throw error;
+      if (!this.currentContact(scope)) throw error;
       if (this.visitorToken === token) this.saveVisitor('');
       return request(path);
     }
   },
 
-  refreshContact() {
+  refreshContact(recovery) {
     if (this.data.mode === 'legacy' || !this.data.card || this.data.contactSubmitting) return;
-    if (this.data.mode === 'preview' && this.data.contact?.locked === false) return;
+    if (this.data.mode === 'preview' && this.data.contact?.locked === false && this.questionnaireMode() === 'required') return;
     if (this.contactRead) return this.contactRead;
-    const epoch = this.contactEpoch;
+    const budget = recoveryBudget(recovery);
+    let scope = this.contactScope();
     this.setData({ contactLoading: true, contactError: '', questionMenu: null });
-    const work = this.readContact().then(result => {
-      if (this.live && this.contactEpoch === epoch) this.applyContactResult(result);
-    }).catch(error => {
-      if (this.live && this.contactEpoch === epoch) {
-        this.setData({ contact: null, contactQrSrc: '', contactQrError: '', contactError: error.message });
+    const work = (async () => {
+      let changed = false;
+      try {
+        let result;
+        try {
+          result = await this.readContact(scope);
+          if (!this.currentContact(scope)) return;
+          this.assertContactVersion(result);
+        } catch (error) {
+          if (!this.currentContact(scope)) return;
+          if (error.status !== 409 || this.data.mode !== 'guest') throw error;
+          if (!budget.remaining) throw new Error('名片更新频繁，请重试。');
+          budget.remaining -= 1;
+          const refreshed = await this.reconcileContactPublication(scope);
+          if (!refreshed) return;
+          scope = refreshed;
+          changed = true;
+          this.contactRead = work;
+          this.setData({ contactLoading: true });
+          // One bounded retry. A second simultaneous sync becomes a visible, retryable error.
+          result = await this.readContact(scope);
+          if (!this.currentContact(scope)) return;
+          this.assertContactVersion(result);
+        }
+        this.applyContactResult(result, false, budget);
+        if (changed) this.notifyPublicationChange();
+      } catch (error) {
+        if (this.currentContact(scope)) {
+          this.setData({ contact: null, contactQrSrc: '', contactQrError: '', contactError: error.message });
+        }
       }
-    }).finally(() => {
+    })().finally(() => {
       if (this.contactRead === work) this.contactRead = null;
-      if (this.live && this.contactEpoch === epoch) this.setData({ contactLoading: false });
+      if (this.currentContact(scope)) this.setData({ contactLoading: false });
     });
     this.contactRead = work;
     return work;
   },
 
-  applyContactResult({ revision, questions, contact }) {
+  applyContactResult({ revision, questions, contact }, submitted = false, recovery) {
+    this.assertContactVersion({ revision });
     const current = this.data.contact;
+    const mode = this.questionnaireMode();
     const unlocked = contact.locked === false;
     const sameQr = unlocked && this.data.contactRevision === revision && current?.qrMediaId === contact.qrMediaId;
-    const draft = prepareQuestions(questions, unlocked ? {} : this.data.answers);
-    if (unlocked || this.data.contactRevision !== revision) this.pendingSubmission = null;
+    const closed = mode === 'off' || submitted || (mode === 'required' && unlocked);
+    const previousTypes = this.draftQuestionTypes || new Map(this.data.questions.map(question => [question.id, question.type]));
+    const draft = prepareQuestions(mode === 'off' ? [] : questions, closed ? {} : this.data.answers, previousTypes);
+    this.draftQuestionTypes = null;
+    if (closed || this.data.contactRevision !== revision) this.pendingSubmission = null;
     this.setData({
       ...draft, contact, contactRevision: revision, contactError: '', questionnaireError: '', questionMenu: null,
       contactQrSrc: sameQr ? this.data.contactQrSrc : '', contactQrError: '',
-      questionnaireOpen: !unlocked && this.data.questionnaireOpen,
+      questionnaireOpen: !closed && this.data.questionnaireOpen,
+      contactSubmitted: submitted || (this.data.contactRevision === revision && this.data.contactSubmitted),
     });
-    if (unlocked && contact.qrMediaId && !this.data.contactQrSrc) this.loadContactQr();
+    if (unlocked && contact.qrMediaId && !this.data.contactQrSrc) this.loadContactQr(recoveryBudget(recovery));
   },
 
   revealContact() {
-    if (this.data.contactSubmitting || this.data.contact?.locked === false) return;
+    const mode = this.questionnaireMode();
+    if (mode === 'off' || this.data.contactSubmitting || (mode === 'required' && this.data.contact?.locked === false)) return;
     this.setData({ questionnaireOpen: true, questionnaireError: '' });
     if (!this.data.contactRevision || this.data.contactError) return this.refreshContact();
   },
@@ -160,29 +240,35 @@ const contactMethods = {
     this.setData({ answers: { ...this.data.answers, [id]: value }, questionnaireError: '' });
   },
 
-  async createVisitor() {
+  async createVisitor(scope = this.contactScope()) {
+    this.requireSubmissionScope(scope);
     const { token } = await request(this.guestPath('/visitor'), { method: 'POST' });
     if (typeof token !== 'string' || !tokenPattern.test(token)) throw new Error('暂时无法建立访客会话，请重试。');
-    if (!this.live) throw new Error('页面已关闭。');
+    this.requireSubmissionScope(scope);
     this.saveVisitor(token);
     return token;
   },
 
-  async submitGuestContact(data) {
+  async submitGuestContact(data, scope = this.contactScope()) {
+    this.requireSubmissionScope(scope);
     const path = this.guestPath('/contact');
-    const token = this.visitorToken || await this.createVisitor();
+    const token = this.visitorToken || await this.createVisitor(scope);
+    this.requireSubmissionScope(scope);
     try {
       return await request(path, { method: 'POST', token, data });
     } catch (error) {
       if (error.status !== 401) throw error;
+      this.requireSubmissionScope(scope);
       if (this.visitorToken === token) this.saveVisitor('');
-      return request(path, { method: 'POST', token: await this.createVisitor(), data });
+      const renewed = await this.createVisitor(scope);
+      this.requireSubmissionScope(scope);
+      return request(path, { method: 'POST', token: renewed, data });
     }
   },
 
   async submitQuestionnaire() {
     const { contactSubmitting, questionnaireOpen, contactLoading, contactError, contactRevision, questions, questionMenu } = this.data;
-    if (contactSubmitting || !questionnaireOpen || contactLoading || contactError || !contactRevision || !questions.length || questionMenu) return;
+    if (this.questionnaireMode() === 'off' || contactSubmitting || !questionnaireOpen || contactLoading || contactError || !contactRevision || !questions.length || questionMenu) return;
     const answers = [];
     for (const { id, required, title } of questions) {
       const answer = answerFor(this.data.answers, id);
@@ -193,15 +279,16 @@ const contactMethods = {
       }
       if (value.length) answers.push([id, value]);
     }
-    const epoch = this.contactEpoch;
+    const scope = this.contactScope();
+    const budget = recoveryBudget();
     this.setData({ contactSubmitting: true, questionnaireError: '' });
     let stale = false;
     try {
       if (this.data.mode === 'preview') {
         const { merchantId, sessionToken } = this.previewContext;
         const contact = await request('/api/merchants/' + encodeURIComponent(merchantId) + '/company/contact', { token: sessionToken });
-        if (this.live && this.contactEpoch === epoch) {
-          this.applyContactResult({ revision: contactRevision, questions, contact: { ...contact, locked: false } });
+        if (this.currentContact(scope)) {
+          this.applyContactResult({ revision: contactRevision, questions, contact: { ...contact, locked: false } }, true);
         }
         return;
       }
@@ -211,40 +298,65 @@ const contactMethods = {
           + Math.random().toString(36).slice(2, 12).padEnd(10, '0'),
         answers: Object.fromEntries(answers),
       };
-      const result = await this.submitGuestContact(this.pendingSubmission);
-      if (this.live && this.contactEpoch === epoch) this.applyContactResult(result);
+      const result = await this.submitGuestContact(this.pendingSubmission, scope);
+      if (this.currentContact(scope)) this.applyContactResult(result, true, budget);
     } catch (error) {
-      if (this.live && this.contactEpoch === epoch) {
+      if (this.currentContact(scope)) {
         stale = error.status === 409;
         this.setData({ questionnaireError: error.message });
       }
     } finally {
-      if (this.live && this.contactEpoch === epoch) this.setData({ contactSubmitting: false });
+      if (this.currentContact(scope)) this.setData({ contactSubmitting: false });
     }
     if (stale) {
-      await this.refreshContact();
-      if (this.live && this.contactEpoch === epoch && this.data.questionnaireOpen && !this.data.contactError) {
-        this.setData({ questionnaireError: '名片信息已更新，请确认答案后重新提交。' });
+      let refreshedScope;
+      try {
+        budget.remaining -= 1;
+        refreshedScope = await this.reconcileContactPublication(scope);
+        if (!refreshedScope) return;
+      } catch (error) {
+        if (this.currentContact(scope)) this.setData({ contactError: error.message });
+        return;
       }
+      await this.refreshContact(budget);
+      if (this.currentContact(refreshedScope) && !this.data.contactError) this.notifyPublicationChange();
     }
   },
 
-  async loadContactQr() {
+  async loadContactQr(recovery) {
     const { contact, contactRevision } = this.data;
     if (contact?.locked !== false || !contact.qrMediaId) return;
-    const epoch = this.contactEpoch;
+    const scope = this.contactScope();
+    const budget = recoveryBudget(recovery);
     this.setData({ contactQrError: '' });
     try {
       const src = this.data.mode === 'guest'
-        ? await this.downloadGuestMedia(this.guestPath('/contact/qr'), this.visitorToken)
+        ? await this.downloadGuestMedia(this.guestPath('/contact/qr', contactRevision), this.visitorToken)
         : await downloadMedia(this.previewContext.merchantId, this.previewContext.sessionToken, contact.qrMediaId);
-      if (this.live && epoch === this.contactEpoch && this.data.contactRevision === contactRevision
+      if (this.currentContact(scope) && this.data.contactRevision === contactRevision
         && this.data.contact?.locked === false && this.data.contact.qrMediaId === contact.qrMediaId) {
         this.setData({ contactQrSrc: src });
       }
     } catch (error) {
-      if (this.live && epoch === this.contactEpoch && this.data.contactRevision === contactRevision && this.data.contact?.locked === false) {
-        if (this.data.mode === 'guest' && (error.status === 401 || error.status === 403)) {
+      if (this.currentContact(scope) && this.data.contactRevision === contactRevision && this.data.contact?.locked === false) {
+        if (this.data.mode === 'guest' && error.status === 409) {
+          this.hideUnlockedContact();
+          if (!budget.remaining) {
+            this.setData({ contactError: '名片更新频繁，请重试。' });
+            return;
+          }
+          budget.remaining -= 1;
+          try {
+            await this.contactRead;
+            if (!this.currentContact(scope)) return;
+            const refreshed = await this.reconcileContactPublication(scope);
+            if (!refreshed) return;
+            await this.refreshContact(budget);
+            if (this.currentContact(refreshed) && !this.data.contactError) this.notifyPublicationChange();
+          } catch (failure) {
+            if (this.currentContact(scope)) this.setData({ contactError: failure.message });
+          }
+        } else if (this.data.mode === 'guest' && (error.status === 401 || error.status === 403)) {
           this.hideUnlockedContact();
           this.setData({ contactError: '解锁状态已失效，请重新查看联系方式。' });
         } else {

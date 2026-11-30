@@ -1,0 +1,283 @@
+{
+  "method": "Official offline compile of refreshed frontend copies, no IDE or service operations",
+  "results": [
+    {
+      "environment": "s7a-merchant",
+      "checks": [
+        {
+          "binary": "wcc.exe",
+          "count": 15,
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "binary": "wcsc.exe",
+          "count": 16,
+          "status": 0,
+          "stderr": ""
+        }
+      ],
+      "javascript": [
+        {
+          "file": "app.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "components/media-uploads/index.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "components/merchant-cards/index.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "components/merchant-catalog/index.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "components/merchant-contact/index.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "components/merchant-notification/index.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/api.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/auth.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/card-share.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/image-crop.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/media-upload.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/media.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/navigation.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/questionnaire.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/ui-config.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/card/contact.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/card/index.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/catalog/product.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/enterprise/model.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/index/index.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/media/crop.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/templates/editor.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/templates/model.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/templates/picker.js",
+          "status": 0,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "environment": "s7a-personal",
+      "checks": [
+        {
+          "binary": "wcc.exe",
+          "count": 15,
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "binary": "wcsc.exe",
+          "count": 16,
+          "status": 0,
+          "stderr": ""
+        }
+      ],
+      "javascript": [
+        {
+          "file": "app.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "components/media-uploads/index.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "components/merchant-cards/index.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "components/merchant-catalog/index.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "components/merchant-contact/index.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "components/merchant-notification/index.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/api.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/auth.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/card-share.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/image-crop.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/media-upload.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/media.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/navigation.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/questionnaire.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "lib/ui-config.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/card/contact.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/card/index.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/catalog/product.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/enterprise/model.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/index/index.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/media/crop.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/templates/editor.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/templates/model.js",
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "file": "pages/templates/picker.js",
+          "status": 0,
+          "stderr": ""
+        }
+      ]
+    }
+  ]
+}

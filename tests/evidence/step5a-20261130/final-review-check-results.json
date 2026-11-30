@@ -1,0 +1,47 @@
+{
+  "method": "Independent final reviewer; synthetic in-memory SQLite + current Page/CJS; no HTTP, provider, browser or IDE",
+  "candidate": {
+    "head": "5377924f9763c24d02db00a92715a71c493a90c1",
+    "branch": "feat/miniprogram-scenes",
+    "sourceFiles": 109,
+    "sourceDrift": [],
+    "e2eHashSetExtra": [
+      "src/miniprogram/project.private.config.json"
+    ],
+    "extraIsGitIgnored": true,
+    "privateFileRead": false
+  },
+  "evidenceCounts": {
+    "technicalBehaviorAssertions": 436,
+    "e2eContractChecks": 62,
+    "e2eHttpCalls": 94
+  },
+  "snapshot": {
+    "sameRevision": true,
+    "changedWithoutSync": [
+      "scene",
+      "tabs",
+      "showCode",
+      "questionnaireMode"
+    ],
+    "originalContentPreserved": true,
+    "anonymousContactOpened": true,
+    "configOnlyRepublishReusesCard": true,
+    "configOnlySyncUpdated": 0
+  },
+  "foreground": {
+    "serverLocked": true,
+    "clientMode": "off",
+    "questionnaireOpened": false,
+    "onShowRecovers": true
+  },
+  "shareFailure": {
+    "path": "/pages/card/index",
+    "cardParameter": false,
+    "errorReported": true,
+    "recipientRouteError": "请从微信收到的名片链接打开。",
+    "actualWechatSend": "NOT_TESTED"
+  },
+  "notifications": 0,
+  "completed": true
+}

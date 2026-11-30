@@ -1,0 +1,305 @@
+Admin browser: 69 checks passed; 14 screenshots; no external sends.
+✔ admin scene configuration works through real DOM controls and isolated HTTP endpoints (11611.7704ms)
+✔ admin presets exactly match both backend presets and return independent drafts (3.1359ms)
+✔ every browser text limit agrees with backend Unicode validation at both boundaries (1.6008ms)
+✔ date input expires at the end of the chosen Beijing day and round-trips independently of host timezone (3.2965ms)
+✔ saving a full draft replaces all sparse overrides and restoring defaults sends null (0.7046ms)
+✔ catalog quick filters, full sheets, management return and archive view share the same server filters (746.1741ms)
+✔ lifting one finger after pinching preserves the crop scale and continues panning from the current position (8.0992ms)
+✔ portrait and landscape crops cover the full banner and clamp dragging to real image pixels (0.5415ms)
+✔ registered WeChat pages and components include valid configuration (25.5849ms)
+✔ share parameters use the stable guest route and a packaged image (5.8015ms)
+✔ a retained guest page refreshes its publication when shown again (27.6162ms)
+✔ guest videos hydrate the authorized poster and play in the existing company region (4.4025ms)
+✔ the company editor recovers from cancelled or stalled media operations (17.0845ms)
+✔ company upload errors use a concise dialog and clear the failed item after dismissal (2.4884ms)
+✔ page authentication contracts preserve real local invitation, company and guest operations with an isolated identity adapter (910.9681ms)
+✔ native uploads show local previews and real progress, retain successes and retry only the failed file (14.6398ms)
+✔ video upload carries its thumbnail and returns a poster for immediate display (5.3615ms)
+✔ cropping cancellation uploads nothing and a confirmed crop uploads the resulting file (1.6524ms)
+✔ explicit image editing carries the original image and replacement identity through the queue (1.7776ms)
+✔ cancelling an active or queued file releases busy state and late responses cannot add media (1.7596ms)
+✔ upload timeout aborts the native task and permits retry or removal (4.3451ms)
+✔ cancelled selection cannot interfere with the next picker or upload a late selected file (1.8122ms)
+✔ merchant login exchanges only the WeChat code and enters only a verified enabled merchant (27.3554ms)
+✔ unimplemented authentication returns an honest error with no development-session fallback (3.9515ms)
+✔ malformed or expired authentication replies never cache a session or open the workspace (6.4063ms)
+✔ WeChat cancellation and missing code issue no server request (3.8057ms)
+✔ repeated login taps share one active exchange and unloaded pages do not enter a workspace (2.1891ms)
+✔ a saved session is validated by the service before the workspace is restored (2.4875ms)
+✔ expired cache and server-rejected sessions are removed without silently creating an identity (3.0458ms)
+✔ an unbound verified account uses the opening code contract, while disabled accounts stay signed out (5.1273ms)
+✔ contact failure is visible in the active login or opening-code surface (1.5913ms)
+✔ opening-code completion after leaving the page cannot start company requests (1.9592ms)
+✔ malformed opening-code replies show a short service error without internal exceptions (4.7368ms)
+✔ an enabled receiver stays enabled when its latest test fails or is unknown (10.7879ms)
+✔ unverified, failed and unknown receivers cannot enable notifications (2.6348ms)
+✔ successful verification enables and pauses the same binding revision (3.8907ms)
+✔ binding clears the address and help without losing the request contract (2.5748ms)
+✔ unavailable or unsupported environments do not expose writable actions (1.4446ms)
+✔ legacy simulation receipts never appear as real group delivery or writable page actions (1.1809ms)
+✔ nonzero delivery data remains visible while an empty history stays quiet (2.926ms)
+✔ A–D/G: old merchant, new merchant and personal workbenches use server configuration and preserve titles on save/reset (1028.9255ms)
+✔ E: hidden SKU survives actual product editing, remains searchable and reappears when enabled (425.0467ms)
+✔ F/K: guest required/optional/off modes follow real server enforcement, retain questionnaires and never use owner endpoints (1125.8531ms)
+✔ H: live UI changes do not replace published contents; refresh, publish and sync keep their distinct behavior (436.186ms)
+✔ template editor and authenticated preview use current titles/config; preview never creates guest leads (424.5071ms)
+✔ I/J/K: two merchants/cards stay isolated, failure is recoverable, disabled/expired owners clear state while old shares remain readable (553.6681ms)
+✔ mini defaults and per-field validation match the server schema, including legacy and malformed configurations (7.4412ms)
+✔ section titles survive a full profile draft, including explicit blanks, and all views share title precedence (2.989ms)
+✔ workbench ignores late profile responses across accounts and clears configuration on access loss (18.524ms)
+✔ same-revision configuration refresh keeps browsing state and invalidates old unlocked contact and QR (12.076ms)
+✔ late media success, 401 and 403 cannot replace or sign out another workbench or clear its busy state (24.6225ms)
+✔ optional questionnaire retains voluntary draft while direct contact is unlocked; off guards direct submission (6.8749ms)
+✔ waiting for a visitor must not send an off-mode POST or store a token under another card (4.8271ms)
+✔ late contact, expired visitor retry and QR downloads cannot cross a card generation (3.4369ms)
+✔ preview requires owner event-channel context and uses three tabs; off preview does not fetch a questionnaire (4.2928ms)
+✔ catalog context, product editor and template picker receive one configuration without dropping SKU (12.848ms)
+﹣ PostgreSQL bootstrap isolates roles and tests critical staging transactions (1.6959ms) # Install PGlite or set CARD_PGLITE_MODULE to run the PostgreSQL stage test.
+✔ M6 online WAL backup restores the saved card, protected media and durable notification (956.4842ms)
+ℹ 合成库备份 77 ms，恢复至 HTTP 回读和投递 311 ms。
+✔ M6 backup rejects existing directories, symlink paths and damaged or inconsistent data (237.5282ms)
+✔ M4 publishes scoped immutable snapshots and atomically syncs only active cards for the chosen template (2622.202ms)
+✔ M3 media, company profile, paginated catalog and questionnaires persist with tenant isolation (2935.0583ms)
+✔ M5 validates published questions, atomically grants private contacts and isolates replay, revisions and visitors (1418.7021ms)
+✔ multipart media uploads persist exact bytes and enforce session, tenant, type and size limits (1057.2369ms)
+✔ merchant group settings and customer notifications reach a local receiver without leaking credentials or duplicating submissions (1976.8668ms)
+✔ notification worker caps actual attempts per configuration window and shares expiry across reopen (369.536ms)
+✔ optional WeCom adapter sends only to the fixed webhook and suppresses ambiguous retries (2.3171ms)
+✔ admin operations overview reports only storage, lead counts and successful actions (1034.9448ms)
+✔ admin action audit is bounded and atomic with the operation (309.8898ms)
+▶ old and partly migrated databases acquire account columns idempotently without rewriting existing data
+  ✔ legacy three-column table (325.0049ms)
+  ✔ scene_type (378.0186ms)
+  ✔ expire_at (195.8452ms)
+  ✔ ui_config (226.3921ms)
+✔ old and partly migrated databases acquire account columns idempotently without rewriting existing data (1129.2213ms)
+✔ admin creates and updates personal configuration with stable PATCH, reset and authorization semantics (1011.0736ms)
+✔ five optional module titles survive profile storage and publication while old title-less payloads still work (588.4854ms)
+✔ questionnaire modes change existing cards immediately without changing revision, contact snapshot or QR scope (764.7694ms)
+✔ account expiry preserves enabled, blocks owner authorization and invitation redemption, and permits admin renewal (development) (415.5368ms)
+✔ account expiry preserves enabled, blocks owner authorization and invitation redemption, and permits admin renewal (wechat) (464.1969ms)
+✔ expired accounts cancel queued notification retries and cannot enqueue or send a new notification (180.0948ms)
+▶ local HTTP verifies merchant activation, isolation, persistence and session expiry
+  ✔ admin assets use scoped, same-origin paths (62.8122ms)
+✔ local HTTP verifies merchant activation, isolation, persistence and session expiry (1091.64ms)
+✔ computer-only admin mode opens the local dashboard while keeping browser and merchant boundaries (776.3901ms)
+✔ scene presets match the mini-program keys and safely resolve legacy and partial configuration (8.3121ms)
+✔ configuration writes reject unknown keys, invalid enums, types and excessive labels (2.2321ms)
+✔ expiry uses strict timezone-aware calendar dates and the injected inclusive boundary (3.3302ms)
+✔ real authentication fails closed without configuration, while isolated development is explicit (501.7396ms)
+✔ a database enabled for real WeChat cannot downgrade to developer authentication or mutate on refusal (267.612ms)
+✔ verified code creates only an unbound identity; namespace, secrets and raw tokens stay private (240.194ms)
+✔ opening codes authorize the existing merchant, and the resulting session survives service restart (847.7199ms)
+✔ legacy synthetic bindings, developer codes and all developer routes are rejected in real mode (322.1303ms)
+✔ the same provider openid cannot reuse a session or invitation across AppIDs (189.9891ms)
+✔ concurrent code redemption is single use, and a bound identity cannot consume another invitation (203.68ms)
+✔ expired invitations and merchant disable revoke access without resurrecting old tokens (304.7523ms)
+✔ real merchant tokens cannot access another tenant or administrator actions (356.2579ms)
+✔ forged identity fields and bad codes cannot create identities or leak provider errors (175.4664ms)
+✔ parallel reuse exchanges a login code once and login attempts are bounded (385.7042ms)
+✔ the actual mini-program handlers use the real HTTP auth routes and read existing company data (237.1047ms)
+✔ code exchange uses only the fixed official endpoint and returns only the validated openId (93.6584ms)
+✔ code is encoded as one query value and untrusted endpoint options cannot change the destination (2.6056ms)
+✔ invalid code types, whitespace, controls and overlong values are refused before fetching (11.8214ms)
+✔ provider business errors use controlled authentication, configuration, rate and unavailable mappings (11.5689ms)
+✔ HTTP failures and redirect responses are rejected before trusting any response identity (18.9185ms)
+✔ malformed JSON, error codes, missing or malformed openIds and empty response bodies fail closed (27.2909ms)
+✔ fetch and body read failures cannot disclose exception messages, request URL or provider payload (2.5837ms)
+✔ response size is checked from declared length and actual streamed bytes (4.8685ms)
+✔ one bounded deadline also rejects fetch implementations that ignore abort without retries (50.0132ms)
+✔ the same deadline covers the whole body and cancels a stalled response stream (39.6195ms)
+✔ fetch and body do not receive separate timeout windows (78.383ms)
+✔ configuration and deadline validation errors expose only controlled service errors (4.7961ms)
+✔ private JSON configuration is read with exact AppID matching and never leaks missing, malformed or invalid content (304.0842ms)
+✔ merchant WeCom settings verify a recipient before sending, persist encrypted, and isolate versions and merchants (1721.6453ms)
+ℹ tests 111
+ℹ suites 0
+ℹ pass 110
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 11776.4996
+{
+  results: [
+    {
+      binary: 'wcc.exe',
+      count: 14,
+      exitCode: 0,
+      error: undefined,
+      stderr: ''
+    },
+    {
+      binary: 'wcsc.exe',
+      count: 15,
+      exitCode: 0,
+      error: undefined,
+      stderr: ''
+    }
+  ],
+  javascriptFiles: 24,
+  syntaxFailures: 0
+}
+{ mappedScreenshots: 30, horizontalOverflow: 0, runtimeExceptions: 0 }
+✔ independent: off still permits owner question editing, management preview and notification entry without a lead or notification (263.887ms)
+✔ independent: required owner preview simulates submission, preserves editor context and publishes only through the share handler (289.7847ms)
+✔ independent: WCC renders configured SKU and placeholders in catalog, product editor/detail, picker and guest list/detail; guest has no owner controls (13.2314ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 707.9654
+✔ independent: off still permits owner question editing, management preview and notification entry without a lead or notification (303.0145ms)
+✔ independent: required owner preview simulates submission, preserves editor context and publishes only through the share handler (288.9216ms)
+✔ independent: WCC renders configured SKU and placeholders in catalog, product editor/detail, picker and guest list/detail; guest has no owner controls (13.7462ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 725.7487
+Final full-suite rerun after reviewed 409 fix: 2026-11-30T00:10:42.2991892+08:00
+Admin browser: 69 checks passed; 14 screenshots; no external sends.
+✔ admin scene configuration works through real DOM controls and isolated HTTP endpoints (11498.2797ms)
+✔ admin presets exactly match both backend presets and return independent drafts (4.4076ms)
+✔ every browser text limit agrees with backend Unicode validation at both boundaries (2.9657ms)
+✔ date input expires at the end of the chosen Beijing day and round-trips independently of host timezone (5.368ms)
+✔ saving a full draft replaces all sparse overrides and restoring defaults sends null (1.0011ms)
+✔ catalog quick filters, full sheets, management return and archive view share the same server filters (847.5798ms)
+✔ lifting one finger after pinching preserves the crop scale and continues panning from the current position (9.1581ms)
+✔ portrait and landscape crops cover the full banner and clamp dragging to real image pixels (0.7073ms)
+✔ registered WeChat pages and components include valid configuration (38.5165ms)
+✔ share parameters use the stable guest route and a packaged image (5.6139ms)
+✔ a retained guest page refreshes its publication when shown again (28.2785ms)
+✔ guest videos hydrate the authorized poster and play in the existing company region (4.7701ms)
+✔ the company editor recovers from cancelled or stalled media operations (18.0947ms)
+✔ company upload errors use a concise dialog and clear the failed item after dismissal (5.324ms)
+✔ page authentication contracts preserve real local invitation, company and guest operations with an isolated identity adapter (1116.3599ms)
+✔ native uploads show local previews and real progress, retain successes and retry only the failed file (15.2137ms)
+✔ video upload carries its thumbnail and returns a poster for immediate display (5.3055ms)
+✔ cropping cancellation uploads nothing and a confirmed crop uploads the resulting file (2.8612ms)
+✔ explicit image editing carries the original image and replacement identity through the queue (2.0803ms)
+✔ cancelling an active or queued file releases busy state and late responses cannot add media (6.0749ms)
+✔ upload timeout aborts the native task and permits retry or removal (4.9659ms)
+✔ cancelled selection cannot interfere with the next picker or upload a late selected file (1.6302ms)
+✔ merchant login exchanges only the WeChat code and enters only a verified enabled merchant (28.7509ms)
+✔ unimplemented authentication returns an honest error with no development-session fallback (6.9048ms)
+✔ malformed or expired authentication replies never cache a session or open the workspace (8.9859ms)
+✔ WeChat cancellation and missing code issue no server request (3.9662ms)
+✔ repeated login taps share one active exchange and unloaded pages do not enter a workspace (2.248ms)
+✔ a saved session is validated by the service before the workspace is restored (2.6174ms)
+✔ expired cache and server-rejected sessions are removed without silently creating an identity (3.6593ms)
+✔ an unbound verified account uses the opening code contract, while disabled accounts stay signed out (5.0851ms)
+✔ contact failure is visible in the active login or opening-code surface (2.7184ms)
+✔ opening-code completion after leaving the page cannot start company requests (3.0119ms)
+✔ malformed opening-code replies show a short service error without internal exceptions (4.461ms)
+✔ an enabled receiver stays enabled when its latest test fails or is unknown (12.7254ms)
+✔ unverified, failed and unknown receivers cannot enable notifications (2.7332ms)
+✔ successful verification enables and pauses the same binding revision (4.1113ms)
+✔ binding clears the address and help without losing the request contract (2.7109ms)
+✔ unavailable or unsupported environments do not expose writable actions (3.1489ms)
+✔ legacy simulation receipts never appear as real group delivery or writable page actions (1.9138ms)
+✔ nonzero delivery data remains visible while an empty history stays quiet (4.0323ms)
+✔ A–D/G: old merchant, new merchant and personal workbenches use server configuration and preserve titles on save/reset (1202.8221ms)
+✔ E: hidden SKU survives actual product editing, remains searchable and reappears when enabled (503.3819ms)
+✔ F/K: guest required/optional/off modes follow real server enforcement, retain questionnaires and never use owner endpoints (600.8557ms)
+✔ H: live UI changes do not replace published contents; refresh, publish and sync keep their distinct behavior (420.0295ms)
+✔ template editor and authenticated preview use current titles/config; preview never creates guest leads (386.9276ms)
+✔ I/J/K: two merchants/cards stay isolated, failure is recoverable, disabled/expired owners clear state while old shares remain readable (662.0691ms)
+✔ mini defaults and per-field validation match the server schema, including legacy and malformed configurations (7.9302ms)
+✔ section titles survive a full profile draft, including explicit blanks, and all views share title precedence (3.7774ms)
+✔ workbench ignores late profile responses across accounts and clears configuration on access loss (28.5979ms)
+✔ same-revision configuration refresh keeps browsing state and invalidates old unlocked contact and QR (12.3128ms)
+✔ late media success, 401 and 403 cannot replace or sign out another workbench or clear its busy state (25.6803ms)
+✔ optional questionnaire retains voluntary draft while direct contact is unlocked; off guards direct submission (4.0709ms)
+✔ a submission rejected after publication sync keeps the draft and asks the guest to review updated questions (7.737ms)
+✔ waiting for a visitor must not send an off-mode POST or store a token under another card (5.0279ms)
+✔ late contact, expired visitor retry and QR downloads cannot cross a card generation (3.3633ms)
+✔ preview requires owner event-channel context and uses three tabs; off preview does not fetch a questionnaire (4.2564ms)
+✔ catalog context, product editor and template picker receive one configuration without dropping SKU (15.5459ms)
+﹣ PostgreSQL bootstrap isolates roles and tests critical staging transactions (1.677ms) # Install PGlite or set CARD_PGLITE_MODULE to run the PostgreSQL stage test.
+✔ M6 online WAL backup restores the saved card, protected media and durable notification (1188.8524ms)
+ℹ 合成库备份 83 ms，恢复至 HTTP 回读和投递 533 ms。
+✔ M6 backup rejects existing directories, symlink paths and damaged or inconsistent data (271.832ms)
+✔ M4 publishes scoped immutable snapshots and atomically syncs only active cards for the chosen template (2378.4343ms)
+✔ M3 media, company profile, paginated catalog and questionnaires persist with tenant isolation (2684.9827ms)
+✔ M5 validates published questions, atomically grants private contacts and isolates replay, revisions and visitors (1631.2116ms)
+✔ multipart media uploads persist exact bytes and enforce session, tenant, type and size limits (1158.462ms)
+✔ merchant group settings and customer notifications reach a local receiver without leaking credentials or duplicating submissions (1756.5106ms)
+✔ notification worker caps actual attempts per configuration window and shares expiry across reopen (399.8298ms)
+✔ optional WeCom adapter sends only to the fixed webhook and suppresses ambiguous retries (3.7738ms)
+✔ admin operations overview reports only storage, lead counts and successful actions (1195.6085ms)
+✔ admin action audit is bounded and atomic with the operation (311.601ms)
+▶ old and partly migrated databases acquire account columns idempotently without rewriting existing data
+  ✔ legacy three-column table (403.114ms)
+  ✔ scene_type (574.9637ms)
+  ✔ expire_at (231.7186ms)
+  ✔ ui_config (271.5018ms)
+✔ old and partly migrated databases acquire account columns idempotently without rewriting existing data (1485.4644ms)
+✔ admin creates and updates personal configuration with stable PATCH, reset and authorization semantics (590.7895ms)
+✔ five optional module titles survive profile storage and publication while old title-less payloads still work (613.8218ms)
+✔ questionnaire modes change existing cards immediately without changing revision, contact snapshot or QR scope (721.4076ms)
+✔ account expiry preserves enabled, blocks owner authorization and invitation redemption, and permits admin renewal (development) (350.8618ms)
+✔ account expiry preserves enabled, blocks owner authorization and invitation redemption, and permits admin renewal (wechat) (354.9262ms)
+✔ expired accounts cancel queued notification retries and cannot enqueue or send a new notification (131.3726ms)
+▶ local HTTP verifies merchant activation, isolation, persistence and session expiry
+  ✔ admin assets use scoped, same-origin paths (76.6083ms)
+✔ local HTTP verifies merchant activation, isolation, persistence and session expiry (1297.6819ms)
+✔ computer-only admin mode opens the local dashboard while keeping browser and merchant boundaries (411.7194ms)
+✔ scene presets match the mini-program keys and safely resolve legacy and partial configuration (8.4537ms)
+✔ configuration writes reject unknown keys, invalid enums, types and excessive labels (4.2054ms)
+✔ expiry uses strict timezone-aware calendar dates and the injected inclusive boundary (3.7497ms)
+✔ real authentication fails closed without configuration, while isolated development is explicit (764.6332ms)
+✔ a database enabled for real WeChat cannot downgrade to developer authentication or mutate on refusal (302.0768ms)
+✔ verified code creates only an unbound identity; namespace, secrets and raw tokens stay private (283.6368ms)
+✔ opening codes authorize the existing merchant, and the resulting session survives service restart (291.7952ms)
+✔ legacy synthetic bindings, developer codes and all developer routes are rejected in real mode (309.0541ms)
+✔ the same provider openid cannot reuse a session or invitation across AppIDs (217.4392ms)
+✔ concurrent code redemption is single use, and a bound identity cannot consume another invitation (231.515ms)
+✔ expired invitations and merchant disable revoke access without resurrecting old tokens (321.1435ms)
+✔ real merchant tokens cannot access another tenant or administrator actions (357.1874ms)
+✔ forged identity fields and bad codes cannot create identities or leak provider errors (142.2597ms)
+✔ parallel reuse exchanges a login code once and login attempts are bounded (306.2749ms)
+✔ the actual mini-program handlers use the real HTTP auth routes and read existing company data (126.4639ms)
+✔ code exchange uses only the fixed official endpoint and returns only the validated openId (101.6709ms)
+✔ code is encoded as one query value and untrusted endpoint options cannot change the destination (12.069ms)
+✔ invalid code types, whitespace, controls and overlong values are refused before fetching (27.8532ms)
+✔ provider business errors use controlled authentication, configuration, rate and unavailable mappings (10.1281ms)
+✔ HTTP failures and redirect responses are rejected before trusting any response identity (6.3912ms)
+✔ malformed JSON, error codes, missing or malformed openIds and empty response bodies fail closed (12.0294ms)
+✔ fetch and body read failures cannot disclose exception messages, request URL or provider payload (2.2835ms)
+✔ response size is checked from declared length and actual streamed bytes (3.4367ms)
+✔ one bounded deadline also rejects fetch implementations that ignore abort without retries (53.0888ms)
+✔ the same deadline covers the whole body and cancels a stalled response stream (45.1915ms)
+✔ fetch and body do not receive separate timeout windows (102.2295ms)
+✔ configuration and deadline validation errors expose only controlled service errors (6.2815ms)
+✔ private JSON configuration is read with exact AppID matching and never leaks missing, malformed or invalid content (369.5762ms)
+✔ merchant WeCom settings verify a recipient before sending, persist encrypted, and isolate versions and merchants (1367.407ms)
+ℹ tests 112
+ℹ suites 0
+ℹ pass 111
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 11706.9162
+Final independent supplements after reviewed 409 fix: 2026-11-30T00:11:35.1183956+08:00
+{"revisionChanged":true,"questionnaireOpen":true,"draftRetained":true,"questionnaireError":"名片信息已更新，请确认答案后重新提交。","contactError":"","contactPostCount":1,"leads":0}
+✔ independent observation: an open required form submitted after publication sync must request answer reconfirmation (448.5372ms)
+✔ independent: off still permits owner question editing, management preview and notification entry without a lead or notification (365.7491ms)
+✔ independent: required owner preview simulates submission, preserves editor context and publishes only through the share handler (319.9246ms)
+✔ independent: WCC renders configured SKU and placeholders in catalog, product editor/detail, picker and guest list/detail; guest has no owner controls (15.643ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 847.7583

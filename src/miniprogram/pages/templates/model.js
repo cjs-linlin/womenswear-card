@@ -1,12 +1,9 @@
 const { request } = require('../../lib/api');
+const { configuredModules } = require('../enterprise/model');
 
-const modules = [
-  { key: 'intro', label: '简介' },
-  { key: 'services', label: '相关内容' },
-  { key: 'series', label: '作品集' },
-  { key: 'cases', label: '项目展示' },
-  { key: 'qualifications', label: '补充资料' },
-];
+function templateModules(company, uiConfig) {
+  return configuredModules(company, uiConfig).map(({ key, title }) => ({ key, label: title }));
+}
 
 function merchantCards(merchantId, token, path, options = {}) {
   return request('/api/merchants/' + encodeURIComponent(merchantId) + '/cards' + path, { ...options, token });
@@ -71,5 +68,5 @@ function submitLimit(form) {
   return limit;
 }
 
-module.exports = { modules, merchantCards, cleanDraft, changeCategory, categoryConfig, selectorKey, selectionState,
+module.exports = { templateModules, merchantCards, cleanDraft, changeCategory, categoryConfig, selectorKey, selectionState,
   confirmModal, openCardPreview, limitForm, submitLimit };

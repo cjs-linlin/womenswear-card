@@ -1,0 +1,29 @@
+{
+  "checkedAt": "2026-11-29T17:20:18.990Z",
+  "head": "5377924f9763c24d02db00a92715a71c493a90c1",
+  "branch": "feat/miniprogram-scenes",
+  "candidateManifestSha256": "b5544849178c8e9ba3bd7ab886b6a58c47eef4d8ffcf6c8dbd519c4914762620",
+  "sourceCount": 109,
+  "mismatches": [],
+  "changedSinceStep5b": [
+    "src/server/local-merchant-store.mjs",
+    "src/server/local-leads.mjs",
+    "src/server/local-lead-routes.mjs",
+    "src/server/local-cards.mjs",
+    "src/miniprogram/pages/card/index.wxml",
+    "src/miniprogram/pages/card/index.js",
+    "src/miniprogram/pages/card/contact.js",
+    "src/miniprogram/pages/catalog/product.js"
+  ],
+  "unchangedSourceCount": 101,
+  "changedSourceHashes": {
+    "src/server/local-merchant-store.mjs": "171535cce5c1be48c7f1093bfdba2614478c28d7403b7389a719aa205ada5bdb",
+    "src/server/local-leads.mjs": "9cd75f04dd61cb4bf98bc85e9c1e53690dffee3a01c3d41f5f01a68175232f76",
+    "src/server/local-lead-routes.mjs": "628addd6d116e48bddbeb5bd1e24f0c97e1773037e4812a0e9a730ceed438ba0",
+    "src/server/local-cards.mjs": "82584d7527736f78f7506184a34c92fa5c35064aaaf4d0cee7424466929d5cbe",
+    "src/miniprogram/pages/card/index.wxml": "3d96d7827619f6fbaac40145856a43f0d64f7633975251160b241aa1b1504ae4",
+    "src/miniprogram/pages/card/index.js": "b43281624286e4fcef09f635383f9818803c8f456fff9964c7c79b3dc82307c5",
+    "src/miniprogram/pages/card/contact.js": "f763aa27d6630479cf65ffa4686177f93f6a55ad8b72d8a1053e650ebede2e66",
+    "src/miniprogram/pages/catalog/product.js": "49b2c3b00a63c41bc2d5993b6682eb0edfcb3e3eb8c57b4e0af05c5ef0863a6f"
+  }
+}

@@ -5,7 +5,7 @@ const { merchantCards, confirmModal, openCardPreview } = require('../../pages/te
 Component({
   options: { styleIsolation: 'apply-shared' },
   properties: { merchantId: String, sessionToken: String },
-  data: { items: [], loading: true, loadError: '', formError: '', feedback: '', syncing: '', syncKind: '', publishing: '' },
+  data: { items: [], loading: true, loadError: '', formError: '', feedback: '', syncing: '', syncKind: '', publishing: '', syncMenu: null },
 
   lifetimes: {
     attached() {
@@ -86,6 +86,27 @@ Component({
         },
         cardAccessError: error => { if (this.active) this.accessError(error); },
       });
+    },
+
+    openSyncMenu(event) {
+      if (!this.active || this.data.syncing || this.data.publishing) return;
+      const item = this.data.items.find(item => item.id === event.currentTarget.dataset.id);
+      if (item) this.setData({ syncMenu: { id: item.id, name: item.name } });
+    },
+
+    closeSyncMenu() { this.setData({ syncMenu: null }); },
+
+    chooseSyncAction(event) {
+      const { syncMenu, syncing, publishing } = this.data;
+      const { kind } = event.currentTarget.dataset;
+      if (!this.active || !syncMenu || syncing || publishing || !['sent', 'current'].includes(kind)) return;
+      this.closeSyncMenu();
+      if (!this.data.items.some(item => item.id === syncMenu.id)) {
+        this.setData({ formError: '模板已更新，请重新选择。' });
+        return;
+      }
+      const target = { currentTarget: { dataset: { id: syncMenu.id } } };
+      return kind === 'sent' ? this.sync(target) : this.refreshCurrent(target);
     },
 
     buildShareMessage(event) {

@@ -1,0 +1,96 @@
+{
+  "method": "Current official WCC nodes/WXSS, synthetic Page states, new temporary headless Chromium profile; NOT native WeChat",
+  "results": [
+    {
+      "scene": "detail",
+      "width": 320,
+      "screenshot": "detail-320-web-map.png",
+      "title": "个人作品展示",
+      "left": 124.171875,
+      "right": 195.8125,
+      "overflow": false,
+      "ellipsis": "ellipsis",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+    },
+    {
+      "scene": "long-detail",
+      "width": 320,
+      "screenshot": "long-detail-320-web-map.png",
+      "title": "这是一个名称很长的个人作品用于检查标题省略与返回按钮位置这是一个名称很长的个人作品用于检查标题省略与返回按钮位置",
+      "left": 70,
+      "right": 250,
+      "overflow": false,
+      "ellipsis": "ellipsis",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+    },
+    {
+      "scene": "empty-detail",
+      "width": 320,
+      "screenshot": "empty-detail-320-web-map.png",
+      "title": "内容详情",
+      "left": 136.109375,
+      "right": 183.875,
+      "overflow": false,
+      "ellipsis": "ellipsis",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+    },
+    {
+      "scene": "whole-card",
+      "width": 320,
+      "screenshot": "whole-card-320-web-map.png",
+      "title": "预览名片",
+      "left": 136.109375,
+      "right": 183.875,
+      "overflow": false,
+      "ellipsis": "ellipsis",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+    },
+    {
+      "scene": "detail",
+      "width": 390,
+      "screenshot": "detail-390-web-map.png",
+      "title": "个人作品展示",
+      "left": 151.3125,
+      "right": 238.6875,
+      "overflow": false,
+      "ellipsis": "ellipsis",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+    },
+    {
+      "scene": "long-detail",
+      "width": 390,
+      "screenshot": "long-detail-390-web-map.png",
+      "title": "这是一个名称很长的个人作品用于检查标题省略与返回按钮位置这是一个名称很长的个人作品用于检查标题省略与返回按钮位置",
+      "left": 70,
+      "right": 320,
+      "overflow": false,
+      "ellipsis": "ellipsis",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+    },
+    {
+      "scene": "empty-detail",
+      "width": 390,
+      "screenshot": "empty-detail-390-web-map.png",
+      "title": "内容详情",
+      "left": 165.875,
+      "right": 224.125,
+      "overflow": false,
+      "ellipsis": "ellipsis",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+    },
+    {
+      "scene": "whole-card",
+      "width": 390,
+      "screenshot": "whole-card-390-web-map.png",
+      "title": "预览名片",
+      "left": 165.875,
+      "right": 224.125,
+      "overflow": false,
+      "ellipsis": "ellipsis",
+      "font": "system-ui, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", \"Noto Sans CJK SC\", sans-serif"
+    }
+  ],
+  "runtimeExceptions": [],
+  "browserClosed": true,
+  "serverClosed": true
+}
