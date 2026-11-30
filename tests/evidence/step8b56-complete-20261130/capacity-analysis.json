@@ -1,0 +1,15 @@
+{
+  "kind": "analytic_lower_bound_not_cloud_measurement",
+  "productCount": 20000,
+  "descriptionUtf16Length": 1000,
+  "descriptionBytes": 3000,
+  "tagCount": 30,
+  "tagNameUtf16Length": 40,
+  "tagBytesPerProduct": 3360,
+  "minCanonicalTextBytes": 127200000,
+  "minWireBytesFromTwoCopies": 254400000,
+  "excludes": "All JSON keys, IDs, images, assets, other fields and escaping overhead",
+  "conclusion": "A legal maximum combination can exceed 100 MiB even before JSON structure. A 1.56 MB selection success cannot establish full capacity.",
+  "tagNameConstruction": "36 Chinese characters plus a four-digit ASCII ordinal 0000..0029",
+  "tagBytesEach": 112
+}

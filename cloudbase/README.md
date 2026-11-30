@@ -61,3 +61,9 @@ node --test tests/server/cloudbase-pg-foundation.test.mjs
 ```
 
 仅测试 harness 创建模拟 roles/auth.role；正式迁移不创建角色、不改 auth 或角色属性。测试覆盖精确 catalog 及漂移、跨账号/模板复合外键、JSON/NULL、旧指纹/链接/历史 lead、换 binding、RLS/最小权限、真实 tuple 异常、测试内合成原子去重，以及重复碰撞和末尾故障全回滚。合成去重函数只存在内存测试，不属于生产写幂等实现。
+
+## 8B-5/B-6 业务增量
+
+已依序应用 `20261130120000_card_business_shared`、`20261130121000_card_content`、`20261130122000_card_cards`、`20261130123000_card_engagement`、`20261130124000_card_media_interfaces`。历史两版不改写；当前21应用表不新增，平台/应用迁移账各7条。`verify/business.sql`与`business-schema-contract.mjs`精确覆盖63公共RPC、82私有函数和唯一配置版本触发器，再调用原校验器核原结构；不得拿早期仅基础层校验直接判定包含业务增量的目录。
+
+仅 `createCloudbasePgBusinessFixture` 显式测试入口可用，正式PG工厂继续拒启。媒体对象只用MemoryBlob，真实桶为0；合成云验收后21表已逐表归零，结构/账本保留。完整结果与大内容传输/8C开放门槛见[业务验收](../docs/cloudbase-pg-business-verification.md)。手动云脚本在`tests/cloud/cloudbase-pg-business*.mjs`，不属于自动离线测试，运行必须保留manifest并在finally精确清场；不得盲重跑或TRUNCATE。

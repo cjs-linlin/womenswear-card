@@ -1,8 +1,9 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { resolveUiConfig } from './local-ui-config.mjs';
 
-const DETAIL_SECTIONS = ['services', 'series', 'cases', 'qualifications'];
-const MAX_PRODUCT_SELECTION = 20000;
+import { DETAIL_SECTIONS, MAX_PRODUCT_SELECTION, isObject, maskPhone, canonicalJson, publicationIdentity,
+  publicationFingerprint, createCardRules, resolvePublication as resolveCardPublication,
+  publicProjection, pickerSearch, templateSummary as summarizeTemplate, templateDetail as describeTemplate } from './storage/domain/cards.mjs';
 
 export function initializeLocalCards(database) {
   database.exec(`
@@ -43,77 +44,8 @@ export function initializeLocalCards(database) {
   `);
 }
 
-function isObject(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function maskPhone(phone) {
-  const digits = phone.replace(/\D/g, '');
-  if (!digits) return '';
-  return digits.length > 7 ? digits.slice(0, 3) + '****' + digits.slice(-4) : '****';
-}
-
-// Object key order is not a version change; display/question/option array order is.
-function canonicalJson(value) {
-  const ordered = item => Array.isArray(item) ? item.map(ordered)
-    : isObject(item) ? Object.fromEntries(Object.keys(item).sort().map(key => [key, ordered(item[key])])) : item;
-  return JSON.stringify(ordered(value));
-}
-
-const publicationIdentity = (snapshot, contact, questions, name) => canonicalJson([snapshot, contact, questions, name]);
-const publicationFingerprint = identity => 'v2:' + createHash('sha256').update(identity).digest('hex');
-
 export function localCards(database, { transaction, content, getMerchant, StoreError, now }) {
-  function invalid(message) {
-    throw new StoreError('invalid_card_selection', 400, message);
-  }
-
-  function ids(value, maximum, label) {
-    if (value === undefined) return [];
-    if (!Array.isArray(value) || value.length > maximum
-      || value.some((id) => typeof id !== 'string' || !/^[\w-]{1,128}$/.test(id))) {
-      invalid(label + '选择不正确。');
-    }
-    return [...new Set(value)];
-  }
-
-  function limit(value) {
-    if (value === undefined || value === null) return null;
-    if (!Number.isSafeInteger(value) || value < 1) invalid('展示上限必须为正整数。');
-    return value;
-  }
-
-  function normalizeTemplate(body, { draft = false } = {}) {
-    const name = typeof body.name === 'string' ? body.name.trim() : '';
-    if ((!draft && !name) || name.length > 100 || (body.name !== undefined && typeof body.name !== 'string')) {
-      invalid('模板名称必填，且不能超过 100 个字符。');
-    }
-    const rawSections = body.sections === undefined ? {} : body.sections;
-    if (!isObject(rawSections)) invalid('介绍页内容配置不正确。');
-    const intro = rawSections.intro === undefined ? {} : rawSections.intro;
-    if (!isObject(intro) || (intro.selected !== undefined && typeof intro.selected !== 'boolean')) {
-      invalid('简介选择不正确。');
-    }
-    const sections = { intro: { selected: intro.selected === true } };
-    for (const section of DETAIL_SECTIONS) {
-      const group = rawSections[section] === undefined ? {} : rawSections[section];
-      if (!isObject(group)) invalid('介绍页内容选择不正确。');
-      sections[section] = { itemIds: ids(group.itemIds, 30, '介绍页'), limit: limit(group.limit) };
-    }
-    const rawCategories = body.categories === undefined ? [] : body.categories;
-    if (!Array.isArray(rawCategories) || rawCategories.length > 2000) invalid('内容分类选择不正确。');
-    const categories = rawCategories.map((group) => {
-      if (!isObject(group) || typeof group.categoryId !== 'string' || !/^[\w-]{0,128}$/.test(group.categoryId)) {
-        invalid('内容分类选择不正确。');
-      }
-      return { categoryId: group.categoryId, productIds: ids(group.productIds, MAX_PRODUCT_SELECTION, '内容'), limit: limit(group.limit) };
-    });
-    if (new Set(categories.map((group) => group.categoryId)).size !== categories.length) invalid('内容分类出现重复。');
-    if (categories.reduce((sum, group) => sum + group.productIds.length, 0) > MAX_PRODUCT_SELECTION) {
-      invalid('每张本地测试名片最多勾选 20000 项内容。');
-    }
-    return { name, sections, categories };
-  }
+  const { ids, normalizeTemplate } = createCardRules(StoreError);
 
   function getSelection(row) {
     return { id: row.id, name: row.name, ...JSON.parse(row.selection) };
@@ -131,10 +63,6 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
     const total = content.countUncategorizedProducts(merchantId);
     if (total) items.push({ id: '', name: '未分类', total });
     return { items };
-  }
-
-  function pickerSearch(query) {
-    return { categoryId: query.categoryId ?? '', q: query.q, page: query.page, limit: query.limit };
   }
 
   function listPickerProducts(merchantId, query, body = {}) {
@@ -261,69 +189,8 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
     }
   }
 
-  function availableSectionItems(profile, section) {
-    if (!profile[section].enabled) return [];
-    return profile[section].items.filter((item) => section !== 'qualifications' || item.mediaIds.length > 0);
-  }
-
-  function canShowIntro(profile, privateQr) {
-    return profile.intro.enabled && (Boolean(profile.description) || profile.intro.mediaIds.some((id) => id !== privateQr));
-  }
-
-  function resolvePublication(merchantId, template, { profile, contact, privateContact, categories, tagNames, sceneType, uiConfig }) {
-    const { name, englishName, slogan } = profile;
-    const privateQr = privateContact.qrMediaId;
-    const publicMedia = (ids) => ids.filter((id) => id !== privateQr);
-    const showIntro = template.sections.intro.selected && canShowIntro(profile, privateQr);
-    const company = {
-      name, englishName, slogan,
-      description: showIntro ? profile.description : '',
-      intro: { enabled: showIntro, mediaIds: showIntro ? publicMedia(profile.intro.mediaIds) : [],
-        ...(profile.intro.title === undefined ? {} : { title: profile.intro.title }) },
-    };
-    const usedMedia = new Set(company.intro.mediaIds);
-    let moduleCount = 2 + Number(showIntro);
-    for (const section of DETAIL_SECTIONS) {
-      const { itemIds, limit: cap } = template.sections[section];
-      const selected = new Set(itemIds);
-      const available = availableSectionItems(profile, section)
-        .filter((item) => selected.has(item.id))
-        .map((item) => ({ ...item, mediaIds: publicMedia(item.mediaIds) }))
-        .filter((item) => section !== 'qualifications' || item.mediaIds.length);
-      const items = available.slice(0, cap ?? available.length);
-      company[section] = { enabled: items.length > 0, items,
-        ...(profile[section].title === undefined ? {} : { title: profile[section].title }) };
-      moduleCount += Number(items.length > 0);
-      for (const item of items) for (const id of item.mediaIds) usedMedia.add(id);
-    }
-
-    const assetMap = new Map(profile.assets.map((asset) => [asset.id, asset]));
-    const products = [];
-    const selections = new Map(template.categories.map((group) => [group.categoryId, group]));
-    for (const category of categories) {
-      const selection = selections.get(category.id);
-      if (!selection?.productIds.length) continue;
-      const selected = content.listSelectedProducts(merchantId, category.id, selection.productIds, selection.limit);
-      for (const product of selected) {
-        const { id, name, sku, description, categoryId, tagIds, assets } = product;
-        const mediaIds = publicMedia(product.mediaIds);
-        if (!mediaIds.length) continue;
-        for (const asset of assets) {
-          if (asset.id === privateQr) continue;
-          assetMap.set(asset.id, asset);
-          usedMedia.add(asset.id);
-        }
-        products.push({
-          id, name, sku, description, categoryId, categoryName: category.name, mediaIds,
-          tagNames: tagIds.map((tagId) => tagNames.get(tagId)).filter(Boolean),
-        });
-      }
-    }
-    const assets = [...usedMedia].map((id) => {
-      const { sourceMediaId, ...asset } = assetMap.get(id);
-      return asset;
-    });
-    return { company, products, contact, assets, productCount: products.length, moduleCount, sceneType, uiConfig };
+  function resolvePublication(merchantId, template, context) {
+    return resolveCardPublication(merchantId, template, context, content.listSelectedProducts);
   }
 
   function sentCount(templateId) {
@@ -332,33 +199,18 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
   }
 
   function templateSummary(template, snapshot) {
-    const { name, id } = template;
-    const { company, products, assets, productCount, moduleCount } = snapshot;
-    const preferredImage = company.series.items[0]?.mediaIds[0] || company.cases.items[0]?.mediaIds[0] || products[0]?.mediaIds[0];
-    return {
-      id, name, companyName: company.name, productCount, moduleCount,
-      coverMediaId: preferredImage || assets.find((asset) => asset.kind === 'image')?.id || '',
-      sentCount: sentCount(id),
-    };
+    return summarizeTemplate(template, snapshot, sentCount(template.id));
   }
 
   function templateDetail(merchantId, template) {
     const context = publicationContext(merchantId);
     const snapshot = resolvePublication(merchantId, template, context);
-    const sections = { intro: { selected: template.sections.intro.selected && canShowIntro(context.profile, context.privateContact.qrMediaId) } };
-    for (const section of DETAIL_SECTIONS) {
-      const selected = new Set(template.sections[section].itemIds);
-      const itemIds = availableSectionItems(context.profile, section).filter((item) => selected.has(item.id)).map((item) => item.id);
-      sections[section] = { itemIds, limit: template.sections[section].limit };
-    }
-    const categoryIds = new Set(context.categories.map((item) => item.id));
-    const categories = template.categories.filter((entry) => categoryIds.has(entry.categoryId)).map((entry) => ({
-      ...entry,
-      productIds: entry.productIds.length
-        ? content.listProductIds(merchantId, { categoryId: entry.categoryId }, { exactCategory: true, productIds: entry.productIds })
-        : [],
-    }));
-    return { ...templateSummary(template, snapshot), sections, categories };
+    const categoryIds = new Set(context.categories.map(item => item.id));
+    const products = template.categories.filter(entry => categoryIds.has(entry.categoryId)).flatMap(entry =>
+      entry.productIds.length ? content.listProductIds(merchantId, { categoryId: entry.categoryId },
+        { exactCategory: true, productIds: entry.productIds }).map(id => ({ id, categoryId: entry.categoryId })) : []);
+    return describeTemplate(template, { profile: context.profile, contact: context.privateContact,
+      categories: context.categories, products }, snapshot, sentCount(template.id));
   }
 
   function getTemplate(merchantId, templateId) {
@@ -399,12 +251,6 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
     const context = publicationContext(merchantId);
     const snapshot = resolvePublication(merchantId, normalizeTemplate(body, { draft: true }), context);
     return publicProjection(snapshot, context.privateContact);
-  }
-
-  // Preview snapshots are built live; publications carry their complete effective configuration.
-  function publicProjection(snapshot, privateContact) {
-    return { ...snapshot, contact: snapshot.uiConfig.contact.questionnaireMode === 'required'
-      ? snapshot.contact : { ...privateContact, maskedPhone: maskPhone(privateContact.phone), locked: false } };
   }
 
   function refreshTemplate(merchantId, templateId) {

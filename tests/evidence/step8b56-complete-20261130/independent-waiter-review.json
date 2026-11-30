@@ -1,0 +1,14 @@
+{
+  "mode": "independent_offline_memory_only",
+  "holdSqlExecuted": true,
+  "elapsedMs": 8003.34,
+  "targetOnlyChanged": true,
+  "restoreVerified": true,
+  "wrongOwnerDenied": true,
+  "catalogValid": true,
+  "cloudConcurrencyVerified": false,
+  "sha256": {
+    "tests/cloud/cloudbase-pg-business-proof.mjs": "7c77775bbf478d8cba865bd5518d1397847e74f4c2349d9c57b5f4dca9230855",
+    "tests/cloud/cloudbase-pg-business-waiter.mjs": "01b580a57ba40964f75c57963356cfa274ac48137182b831ba849837b6e4539f"
+  }
+}

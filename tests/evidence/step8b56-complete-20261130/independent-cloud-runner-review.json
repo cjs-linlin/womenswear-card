@@ -1,0 +1,23 @@
+{
+  "mode": "independent_offline_memory_only",
+  "normal": {
+    "groups": 8,
+    "rpc": 261,
+    "failedStage": null,
+    "cleanupTables": 21,
+    "allZero": true,
+    "catalogValid": true
+  },
+  "failureFinally": {
+    "groups": 2,
+    "rpc": 52,
+    "failedStage": "source_race_tamper_and_replay",
+    "cleanupTables": 21,
+    "allZero": true,
+    "catalogValid": true
+  },
+  "sha256": {
+    "tests/cloud/cloudbase-pg-business.mjs": "406154cf4d044ce94cda19052c3999ce7c7b8cb80503f5d087a995e72f35af56",
+    "tests/cloud/cloudbase-pg-business-proof.mjs": "7c77775bbf478d8cba865bd5518d1397847e74f4c2349d9c57b5f4dca9230855"
+  }
+}

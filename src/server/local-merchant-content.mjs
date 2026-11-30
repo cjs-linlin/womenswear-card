@@ -1,23 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { CONTENT_MODULES, DEFAULT_QUESTIONS, initialProfile, createContentRules } from './storage/domain/content.mjs';
 
 export const IMAGE_BYTES = 5 * 1024 * 1024;
 const VIDEO_BYTES = 16 * 1024 * 1024;
 export const MEDIA_REQUEST_BYTES = Math.ceil(VIDEO_BYTES / 3) * 4 + 2 * 1024 * 1024 + 4096;
-
-const CONTENT_MODULES = {
-  services: 9,
-  series: 20,
-  cases: 20,
-  qualifications: 1,
-};
-
-const QUESTION_TYPES = new Set(['select', 'multiple', 'textarea', 'text']);
-const DEFAULT_QUESTIONS = [
-  { id: 'businessType', title: '来访目的', type: 'select', required: true, placeholder: '请选择来访目的', options: ['了解资料', '交流沟通', '分享建议', '其他'] },
-  { id: 'requirement', title: '留言内容', type: 'textarea', required: true, placeholder: '写下想交流的内容', options: [] },
-  { id: 'quantity', title: '补充信息', type: 'text', required: false, placeholder: '选填', options: [] },
-  { id: 'contact', title: '联系方式', type: 'text', required: false, placeholder: '手机号或微信号', options: [] },
-];
 
 const TERM_TABLES = { categories: 'catalog_categories', tags: 'catalog_tags' };
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -106,58 +92,9 @@ export function detectMedia(data) {
   return null;
 }
 
-function initialProfile() {
-  return {
-    englishName: '',
-    slogan: '',
-    intro: { enabled: true, mediaIds: [] },
-    services: { enabled: true, items: [] },
-    series: { enabled: true, items: [] },
-    cases: { enabled: false, items: [] },
-    qualifications: { enabled: false, items: [] },
-  };
-}
-
 export function localMerchantContent(database, { transaction, getCompany, getMerchant, StoreError, now }) {
-  function invalid(message) {
-    throw new StoreError('invalid_input', 400, message);
-  }
-
-  function text(value, maximum, label, required = false) {
-    if (value === undefined || value === null) value = '';
-    if (typeof value !== 'string') invalid(`${label}需要是文字。`);
-    const trimmed = value.trim();
-    if (required && !trimmed) invalid(`请输入${label}。`);
-    if (trimmed.length > maximum) invalid(`${label}不能超过 ${maximum} 字。`);
-    return trimmed;
-  }
-
-  function flag(value, label, fallback) {
-    if (value === undefined) return fallback;
-    if (typeof value !== 'boolean') invalid(`${label}状态不正确。`);
-    return value;
-  }
-
-  function inputObject(value, fallback, label) {
-    if (value === undefined || value === null) return fallback;
-    if (typeof value !== 'object' || Array.isArray(value)) invalid(`${label}格式不正确。`);
-    return value;
-  }
-
-  function id(value, label, required = true) {
-    const normalized = text(value, 128, label, required);
-    if (normalized && !/^[\w-]+$/.test(normalized)) invalid(`${label}不正确。`);
-    return normalized;
-  }
-
-  function ids(value = [], maximum, label, required = false) {
-    if (!Array.isArray(value) || value.length > maximum || (required && !value.length)) {
-      invalid(required ? `请选择 1 至 ${maximum} 项${label}。` : `${label}最多可选 ${maximum} 项。`);
-    }
-    const entries = value.map((valueId) => id(valueId, label));
-    if (new Set(entries).size !== entries.length) invalid(`${label}存在重复项。`);
-    return entries;
-  }
+  const rules = createContentRules({ StoreError, makeId: () => randomUUID() });
+  const { invalid, text, id } = rules;
 
   function readDocument(table, merchantId) {
     const row = database.prepare(`SELECT contents FROM ${table} WHERE merchant_id = ?`).get(merchantId);
@@ -188,19 +125,6 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
     });
   }
 
-  function contentItems(module, maximumImages) {
-    const { items = [] } = module;
-    if (!Array.isArray(items) || items.length > 30) invalid('每个模块最多保存 30 个条目。');
-    const result = items.map((item) => ({
-      id: id(item?.id, '条目', false) || randomUUID(),
-      title: text(item?.title, 100, '条目名称', true),
-      description: text(item?.description, 1000, '条目说明'),
-      mediaIds: ids(item?.mediaIds, maximumImages, '图片'),
-    }));
-    if (new Set(result.map((item) => item.id)).size !== result.length) invalid('模块条目存在重复项。');
-    return result;
-  }
-
   function profileAssets(merchantId, profile) {
     const intro = mediaAssets(merchantId, profile.intro.mediaIds);
     const details = Object.keys(CONTENT_MODULES).flatMap((key) => profile[key].items.flatMap((item) => item.mediaIds));
@@ -214,28 +138,8 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
     return { ...company, ...details, assets: profileAssets(merchantId, details), uiConfig: getMerchant(merchantId).uiConfig };
   }
 
-  function moduleTitle(module) {
-    if (module.title === undefined) return {};
-    if (typeof module.title !== 'string') invalid('栏目标题需要是文字。');
-    const title = module.title.trim();
-    if (Array.from(title).length > 20) invalid('栏目标题不能超过 20 字。');
-    return { title };
-  }
-
   function saveProfile(merchantId, body) {
-    const defaults = initialProfile();
-    const name = text(body.name, 100, '名称', true);
-    const description = text(body.description, 1000, '简介');
-    const intro = inputObject(body.intro, defaults.intro, '简介');
-    const details = {
-      englishName: text(body.englishName, 100, '英文名称'),
-      slogan: text(body.slogan, 160, '简短介绍'),
-      intro: { enabled: flag(intro.enabled, '简介', true), mediaIds: ids(intro.mediaIds, 20, '简介媒体'), ...moduleTitle(intro) },
-    };
-    for (const [key, maxImages] of Object.entries(CONTENT_MODULES)) {
-      const module = inputObject(body[key], defaults[key], '栏目');
-      details[key] = { enabled: flag(module.enabled, '栏目启用', defaults[key].enabled), items: contentItems(module, maxImages), ...moduleTitle(module) };
-    }
+    const { name, description, ...details } = rules.profile(body);
     return transaction(() => {
       getCompany(merchantId);
       const assets = profileAssets(merchantId, details);
@@ -329,13 +233,7 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
   }
 
   function saveContact(merchantId, body) {
-    const contact = {
-      name: text(body.name, 100, '联系人'),
-      phone: text(body.phone, 40, '联系电话', true),
-      address: text(body.address, 240, '地址'),
-      qrMediaId: id(body.qrMediaId, '联系二维码', false),
-    };
-    if (!/^(?=.*\d)[0-9+()\-\s]+$/.test(contact.phone)) invalid('请输入有效的联系电话。');
+    const contact = rules.contact(body);
     return transaction(() => {
       getCompany(merchantId);
       const assets = mediaAssets(merchantId, contact.qrMediaId ? [contact.qrMediaId] : [], 'image');
@@ -349,31 +247,7 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
   }
 
   function saveQuestionnaire(merchantId, body) {
-    if (!Array.isArray(body.questions) || !body.questions.length || body.questions.length > 20) {
-      invalid('问卷需要 1 至 20 道题目。');
-    }
-    const questions = body.questions.map((question) => {
-      const questionId = id(question?.id, '题目 ID', false) || randomUUID();
-      const type = question?.type;
-      if (!QUESTION_TYPES.has(type)) invalid('请选择有效的题型。');
-      let options = [];
-      if (type === 'select' || type === 'multiple') {
-        if (!Array.isArray(question.options) || !question.options.length || question.options.length > 30) {
-          invalid('选择题需要 1 至 30 个选项。');
-        }
-        options = question.options.map((option) => text(option, 80, '选项', true));
-        if (new Set(options).size !== options.length) invalid('选择题选项存在重复。');
-      }
-      return {
-        id: questionId,
-        title: text(question.title, 100, '题目名称', true),
-        type,
-        required: questionId === 'contact' ? false : flag(question.required, '必填', false),
-        placeholder: text(question.placeholder, 160, '输入提示'),
-        options,
-      };
-    });
-    if (new Set(questions.map((question) => question.id)).size !== questions.length) invalid('题目 ID 存在重复。');
+    const { questions } = rules.questionnaire(body);
     return transaction(() => {
       getCompany(merchantId);
       const questionnaire = { questions };
@@ -391,7 +265,7 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
   function saveTerm(merchantId, type, termId, value) {
     const table = TERM_TABLES[type];
     const label = type === 'categories' ? '分类' : '标签';
-    const name = text(value, 40, `${label}名称`, true);
+    const name = rules.termName(type, value);
     const resultId = termId || randomUUID();
     return transaction(() => {
       getCompany(merchantId);
@@ -450,12 +324,7 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
     return productResult(merchantId, row);
   }
 
-  function queryNumber(value, fallback, maximum, label) {
-    if (value === undefined || value === null || value === '') return fallback;
-    const number = Number(value);
-    if (!/^\d+$/.test(value) || !Number.isSafeInteger(number) || number < 1 || number > maximum) invalid(`${label}不正确。`);
-    return number;
-  }
+  const { queryNumber } = rules;
 
   function productFilter(merchantId, query, { exactCategory = false, productIds } = {}) {
     const keyword = text(query.q, 100, '关键词');
@@ -529,12 +398,7 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
   }
 
   function saveProduct(merchantId, productId, body) {
-    const name = text(body.name, 100, '内容名称', true);
-    const sku = text(body.sku, 80, '编号');
-    const description = text(body.description, 1000, '内容说明');
-    const categoryId = id(body.categoryId, '分类', false) || null;
-    const tagIds = ids(body.tagIds, 30, '标签');
-    const mediaIds = ids(body.mediaIds, 9, '内容图片', true);
+    const { name, sku, description, categoryId, tagIds, mediaIds } = rules.product(body);
     const resultId = productId || randomUUID();
     return transaction(() => {
       getCompany(merchantId);

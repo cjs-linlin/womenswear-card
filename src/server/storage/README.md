@@ -80,3 +80,9 @@ HTTP 鉴权是 `Authorization: Bearer <CLOUDBASE_APIKEY>`；RPC URL 为 `<BASE_U
 单个总期限覆盖fetch、完整body、重试等待和解析；实际计数响应字节，描述符明确成功返回上限与结构。所有write只发1次；只有已证明无副作用并在可信registry登记的safe-read最多2次。业务错误、凭据错、metadata404、坏协议及超限不重试；operation_requests建表不代表写幂等已实现，提交后丢响应不能盲重发。
 
 当前SHARED schema唯一迁移来源为 [cloudbase/migrations](../../../cloudbase/migrations/)；21应用表（card_app19、card_admin2）与card_meta迁移记录表分开计数。旧 `src/server/cloud/001-card-stage.sql` 是保留的历史TCP原型，不能用于当前部署。基础结构/权限核验和业务RPC/有效低权限JWT联调分别验收，见 [CloudBase基础层说明](../../../cloudbase/README.md)。
+
+## 8B-5/B-6 显式业务夹具
+
+`cloudbase-pg/business-runtime.mjs`导出`createCloudbasePgBusinessClient`和`createCloudbasePgBusinessFixture`，只接受显式client/配置/BlobStore/sender。组合63个方法，另3开发身份方法明确403策略拒绝；独立admin、actor/envelope ALS、生命周期及7条字节路径均有隔离契约。原identity fixture仍15项，生产空registry与两工厂拒启仍保留，不能据此改环境变量直接启用PG。
+
+纯校验/快照/问卷/通知格式位于`storage/domain/`，SQLite继续原SQL/事务及本地BLOB。业务bus不暴露SQL/事务回调；发布未知结果不换canonical参数，通知密文和rateKey按同E完整输入冻结。媒体finalize派发后的4xx也不证明此前未提交，保留对象待8C权威reconcile；内存provider不代表真实云存储。真实私有字节、大内容原子协议和生产部署门槛见[业务验收与后续准备](../../../docs/cloudbase-pg-business-verification.md)。

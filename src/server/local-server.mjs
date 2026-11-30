@@ -131,7 +131,7 @@ async function requireMerchant(request, merchantId, store, sessions, now, wechat
   return merchant;
 }
 
-function requestHandler(store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat) {
+function requestHandler(store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat, storageContext) {
   const sessions = new Map();
   const testCards = new Map();
   const loginCodes = new Map();
@@ -214,7 +214,8 @@ function requestHandler(store, adminAuth, now, sessionTtlMs, wakeNotifications, 
       activeLogins++;
       try {
         const { openId } = await wechat.exchange(input.code);
-        return sendJson(response, 200, await store.createWechatSession(wechat.appId, openId, sessionTtlMs));
+        const createSession = () => store.createWechatSession(wechat.appId, openId, sessionTtlMs);
+        return sendJson(response, 200, await (storageContext ? storageContext.runWorker(createSession) : createSession()));
       } finally { activeLogins--; }
     }
     if (pathname === '/api/auth/session' && method === 'GET') {
@@ -361,7 +362,10 @@ function requestHandler(store, adminAuth, now, sessionTtlMs, wakeNotifications, 
   }
 
   return (request, response) => {
-    dispatch(request, response).catch((error) => {
+    const work = () => dispatch(request, response);
+    const pending = storageContext
+      ? storageContext.runRequest(storageContext.httpActor(request, { appId: wechat?.appId }), work) : work();
+    pending.catch((error) => {
       request.resume();
       if (response.destroyed || response.writableEnded) return;
       if (error instanceof HttpError || error instanceof MerchantStoreError || error instanceof WechatLoginError
@@ -392,8 +396,12 @@ export async function startLocalMerchantServer({
   storageEnvironment,
   storeFactory = createStore,
   adminAuthFactory = createAdminAuth,
+  storageContext,
 } = {}) {
   if (process.env.NODE_ENV === 'production') throw new Error('请在开发环境启动本地测试服务。');
+  if (storageContext !== undefined && (!storageContext || ['runRequest', 'runWorker', 'httpActor'].some(key => typeof storageContext[key] !== 'function'))) {
+    throw new Error('隔离存储上下文配置无效。');
+  }
   if (!['wechat', 'development'].includes(authMode)) throw new Error('登录模式配置无效。');
   if (authMode === 'development' && wechatConfiguration !== undefined) throw new Error('开发模式不能加载真实登录配置。');
   if (authMode === 'development' && (typeof filename !== 'string' || !filename.trim() || resolve(filename) === resolve(DEFAULT_DATABASE))) {
@@ -423,11 +431,12 @@ export async function startLocalMerchantServer({
   let stopping = false;
   const wakeNotifications = () => {
     if (stopping || notificationWork) return;
-    notificationWork = Promise.resolve().then(() => store.drainNotifications()).catch(() => {
+    notificationWork = Promise.resolve().then(() => storageContext
+      ? storageContext.runWorker(() => store.drainNotifications()) : store.drainNotifications()).catch(() => {
       console.warn('本地通知队列暂时无法处理，将重新检查。');
     }).finally(() => { notificationWork = undefined; });
   };
-  const server = createServer(requestHandler(store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat));
+  const server = createServer(requestHandler(store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat, storageContext));
   try {
     await new Promise((resolveListen, rejectListen) => {
       server.once('error', rejectListen);

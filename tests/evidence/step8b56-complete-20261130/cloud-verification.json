@@ -1,0 +1,345 @@
+{
+  "runId": "dbcfcbc1-300c-4cbd-b690-351226d886d5",
+  "target": "ethnic-takin-d0ggi8k3n6caca438",
+  "result": "passed_and_cleaned_verified",
+  "mainHttp": {
+    "groups": [
+      "content_drafts_titles_media_metadata_and_cross_owner_guards",
+      "eight_parallel_publish_one_revision_one_share",
+      "source_race_retry_tampered_source_rejection_and_lost_response_replay",
+      "twenty_thousand_selection_ids_above_128k_gateway_packet",
+      "eight_parallel_submits_idempotent_one_lead_and_two_workers_one_send",
+      "required_optional_off_version_check_history_and_sync_submit_race",
+      "shared_receiver_twenty_per_minute_across_two_bindings",
+      "platform_qr_and_rollback_candidates_prepared"
+    ],
+    "calls": 261,
+    "latency": {
+      "count": 261,
+      "p50Ms": 92.02,
+      "p95Ms": 313.05,
+      "maxMs": 2594.29,
+      "maxRequestBytes": 1561581,
+      "outcomes": {
+        "400": 2,
+        "401": 1,
+        "404": 1,
+        "409": 7,
+        "429": 1,
+        "503": 1,
+        "ok": 248
+      }
+    },
+    "realExternalSends": 0,
+    "realCloudBlobOperations": 0
+  },
+  "migrationTasks": [
+    {
+      "version": "20261130120000",
+      "name": "card_business_shared",
+      "taskId": "task-4bf49d43e15b46d2",
+      "status": "Succeed"
+    },
+    {
+      "version": "20261130121000",
+      "name": "card_content",
+      "taskId": "task-f09f73952c6a44d0",
+      "status": "Succeed"
+    },
+    {
+      "version": "20261130122000",
+      "name": "card_cards",
+      "taskId": "task-6a1d65427e594b81",
+      "status": "Succeed"
+    },
+    {
+      "version": "20261130123000",
+      "name": "card_engagement",
+      "taskId": "task-7afaa823a7404f85",
+      "status": "Succeed"
+    },
+    {
+      "version": "20261130124000",
+      "name": "card_media_interfaces",
+      "taskId": "task-42c9dc8f23894970",
+      "status": "Succeed"
+    }
+  ],
+  "migrationReadback": [
+    {
+      "file": "20261130093226_card_foundation.sql",
+      "localSha256": "e734375e771a7c35abe4da46a9b85fc4bf99cd93a349adf55400214ff4edb580",
+      "remoteSha256": "81b2122c43744dd498dbb8fe4e30a8f6ae7fa5fde7633c177acdb5df0edad4b7",
+      "exact": false,
+      "onlyFinalLfOmitted": true
+    },
+    {
+      "file": "20261130113000_card_identity.sql",
+      "localSha256": "99391673e0466017aa07d9b42ab5d5e9f21e2eda5aad0256bf0b570ffc0fe0c6",
+      "remoteSha256": "5c7f4d8974769552f0c2f321c829376a1a65d93c9841cb9a272f675fc7240f86",
+      "exact": false,
+      "onlyFinalLfOmitted": true
+    },
+    {
+      "file": "20261130120000_card_business_shared.sql",
+      "localSha256": "995e31e8fba7c370469b0f7d9ce3dfc966a8b96670d615e8dc16d5c96f1cee90",
+      "remoteSha256": "dac5aa28df134e1d4e05cd17c420f6509d10a2926311a69be471ee5ec8fa9e82",
+      "exact": false,
+      "onlyFinalLfOmitted": true
+    },
+    {
+      "file": "20261130121000_card_content.sql",
+      "localSha256": "0bcfa9409515fa2c9dc91fffd5a2ff926a6479b5a13c9f452e5bd7a7683a3629",
+      "remoteSha256": "ca6a368496d3c0e0987599f13a5a9e1f33b0727481e2b874b64ddacb7fb675c2",
+      "exact": false,
+      "onlyFinalLfOmitted": true
+    },
+    {
+      "file": "20261130122000_card_cards.sql",
+      "localSha256": "4ebcd440915f40cb6cd0921ea0e8d7951abd3b8f86e3bcb9d5f77104ee136934",
+      "remoteSha256": "11cd5f6e64a5128f6a75617a69ea0fe719dda4b82b386c647089a39e5613df90",
+      "exact": false,
+      "onlyFinalLfOmitted": true
+    },
+    {
+      "file": "20261130123000_card_engagement.sql",
+      "localSha256": "491a42f520a10a62ab2f97e841ad1f6f6df8df9de1a3d5b296d19285eca6da53",
+      "remoteSha256": "9ec09b002e54015eeab3a6dae5d5761fa8d1b557a929288e3a6accbbcf53d811",
+      "exact": false,
+      "onlyFinalLfOmitted": true
+    },
+    {
+      "file": "20261130124000_card_media_interfaces.sql",
+      "localSha256": "8908894a9e5913c26754e891de32b210bea94c96aa0452250d11842a4acc3de3",
+      "remoteSha256": "e079872b35e03d4340495d78f208dd1c0fef312eab38d216228fdb5295b26cbe",
+      "exact": false,
+      "onlyFinalLfOmitted": true
+    }
+  ],
+  "catalog": {
+    "strictFailures": [],
+    "identicalBeforeAndAfterFixture": true,
+    "businessTables": 21,
+    "publicRpc": 63,
+    "privateFunctions": 82,
+    "applicationMigrations": 7,
+    "platformMigrations": 7
+  },
+  "assertions": {
+    "concurrentPublish": {
+      "calls": 8,
+      "distinctRevision": 1,
+      "distinctShare": 1
+    },
+    "concurrentSubmit": {
+      "calls": 8,
+      "leadRows": 1,
+      "outboxRows": 1
+    },
+    "twoIndependentWorkersOneSimulatedSend": true,
+    "sourceRaceAndTamperRejected": true,
+    "threeQuestionnaireModesAndExpectedVersions": true,
+    "lateLeadGrantVisitorOutboxRequestRollback": true,
+    "legacyRevisionAndShareReuseInRolledBackFixture": true,
+    "sqlClaimRolesRejected": [
+      "anon",
+      "authenticated"
+    ],
+    "validLowPrivilegeJwtHttp": "not_tested",
+    "receiverLimit": {
+      "accepted": 20,
+      "refused": 1,
+      "status": 429,
+      "bindings": 2,
+      "injectedLogicalClockFrozen": true
+    },
+    "selectionPacket": {
+      "ids": 20000,
+      "validProducts": 1,
+      "retainedStaleIds": 19999,
+      "requestBytes": 1561581,
+      "maximumFullContentCombination": "not_tested_capacity_risk_recorded"
+    }
+  },
+  "queuedRead": {
+    "before": {
+      "runId": "dbcfcbc1-300c-4cbd-b690-351226d886d5",
+      "phase": "before",
+      "allowed": true,
+      "milliseconds": 257.21,
+      "injectedLogicalClock": true
+    },
+    "during": {
+      "runId": "dbcfcbc1-300c-4cbd-b690-351226d886d5",
+      "phase": "during",
+      "allowed": false,
+      "milliseconds": 23015.49,
+      "lastRpcMilliseconds": 8092.94,
+      "calls": 59,
+      "injectedLogicalClock": true
+    },
+    "restored": {
+      "runId": "dbcfcbc1-300c-4cbd-b690-351226d886d5",
+      "phase": "restored",
+      "allowed": true,
+      "milliseconds": 250.99,
+      "lastRpcMilliseconds": 250.97,
+      "calls": 1,
+      "injectedLogicalClock": true
+    },
+    "witnessSamples": [
+      {
+        "second": 1,
+        "granted": 1,
+        "waiting": 1,
+        "selfHeld": true
+      },
+      {
+        "second": 2,
+        "granted": 1,
+        "waiting": 1,
+        "selfHeld": true
+      },
+      {
+        "second": 3,
+        "granted": 1,
+        "waiting": 1,
+        "selfHeld": true
+      },
+      {
+        "second": 4,
+        "granted": 1,
+        "waiting": 1,
+        "selfHeld": true
+      },
+      {
+        "second": 5,
+        "granted": 1,
+        "waiting": 1,
+        "selfHeld": true
+      },
+      {
+        "second": 6,
+        "granted": 1,
+        "waiting": 1,
+        "selfHeld": true
+      },
+      {
+        "second": 7,
+        "granted": 1,
+        "waiting": 1,
+        "selfHeld": true
+      },
+      {
+        "second": 8,
+        "granted": 1,
+        "waiting": 1,
+        "selfHeld": true
+      }
+    ],
+    "initialManagementPolling": "two_attempts_no_lock_observed_preserved_as_inconclusive"
+  },
+  "cleanup": {
+    "strategy": "exact_owned_manifest_operation_request_hash_tuples_no_truncate_or_cascade",
+    "verified": true,
+    "tables": [
+      {
+        "table": "card_admin.admin_credentials",
+        "rows": 0
+      },
+      {
+        "table": "card_admin.admin_sessions",
+        "rows": 0
+      },
+      {
+        "table": "card_app.activation_invites",
+        "rows": 0
+      },
+      {
+        "table": "card_app.admin_audit",
+        "rows": 0
+      },
+      {
+        "table": "card_app.card_leads",
+        "rows": 0
+      },
+      {
+        "table": "card_app.card_publications",
+        "rows": 0
+      },
+      {
+        "table": "card_app.card_templates",
+        "rows": 0
+      },
+      {
+        "table": "card_app.card_visitors",
+        "rows": 0
+      },
+      {
+        "table": "card_app.catalog_products",
+        "rows": 0
+      },
+      {
+        "table": "card_app.catalog_terms",
+        "rows": 0
+      },
+      {
+        "table": "card_app.merchant_media",
+        "rows": 0
+      },
+      {
+        "table": "card_app.merchants",
+        "rows": 0
+      },
+      {
+        "table": "card_app.notification_attempts",
+        "rows": 0
+      },
+      {
+        "table": "card_app.notification_outbox",
+        "rows": 0
+      },
+      {
+        "table": "card_app.notification_settings",
+        "rows": 0
+      },
+      {
+        "table": "card_app.operation_requests",
+        "rows": 0
+      },
+      {
+        "table": "card_app.platform_media",
+        "rows": 0
+      },
+      {
+        "table": "card_app.shared_cards",
+        "rows": 0
+      },
+      {
+        "table": "card_app.system_settings",
+        "rows": 0
+      },
+      {
+        "table": "card_app.wechat_identities",
+        "rows": 0
+      },
+      {
+        "table": "card_app.wechat_sessions",
+        "rows": 0
+      }
+    ],
+    "pgStorageBuckets": 0,
+    "temporaryBusinessDataRemaining": 0
+  },
+  "boundaries": {
+    "productionEntryEnabled": false,
+    "implementedMethods": 63,
+    "policyRefusals": 3,
+    "privateCloudBytePaths": "deferred_to_8C",
+    "realSqliteOpened": false,
+    "existingServiceRestarted": false,
+    "cloudRunOpened": false,
+    "remotePushed": false,
+    "mainMerged": false
+  }
+}

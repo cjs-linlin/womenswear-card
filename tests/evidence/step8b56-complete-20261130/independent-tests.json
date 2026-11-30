@@ -1,0 +1,1109 @@
+{
+  "task": "8B-5/B-6 complete business interfaces independent offline regression",
+  "independent": true,
+  "implementationParticipation": false,
+  "result": "passed_with_existing_platform_skip",
+  "baseline": "6a15b75e4b1addef2068937f64b812496d99fc04",
+  "branch": "chore/cloudbase-pg-foundation",
+  "environment": {
+    "finishedAt": "2026-11-30T21:26:04.6835327+08:00",
+    "os": "Microsoft Windows NT 10.0.26300.0",
+    "fileCount": 53,
+    "nodeVersion": "v24.19.0",
+    "exitCode": 0,
+    "powershell": "7.6.9",
+    "startedAt": "2026-11-30T21:22:39.5846827+08:00",
+    "wallElapsedMs": 205098.85,
+    "root": "D:\\AI-Workspace\\Projects\\服装平台",
+    "pgliteVersion": "0.5.17",
+    "pgliteModule": "D:/AI-Workspace/Projects/服装平台/.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/index.js",
+    "command": "$env:CARD_PGLITE_MODULE=(Resolve-Path '.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/index.js').Path; $taskTestFiles=@(rg --files tests -g '*.test.mjs'); node --import ./tests/support/offline-network.mjs --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=.tmp/step8b56-complete-20261130/independent/full-tests.log --test-reporter=junit --test-reporter-destination=.tmp/step8b56-complete-20261130/independent/full-tests.xml @taskTestFiles",
+    "offlineGuardProbe": "OFFLINE_NETWORK_BLOCKED",
+    "browser": "Fresh isolated headless Chrome profiles only; existing browser/helper unchanged."
+  },
+  "stats": {
+    "tests": 364,
+    "suites": 0,
+    "pass": 363,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 1,
+    "todo": 0,
+    "duration_ms": 205017.7976
+  },
+  "original": {
+    "tests": 301,
+    "passed": 300,
+    "failed": 0,
+    "skipped": 1
+  },
+  "increment": {
+    "tests": 63,
+    "passed": 63,
+    "failed": 0,
+    "skipped": 0
+  },
+  "fileCount": 53,
+  "originalTestFiles": 46,
+  "addedTestFiles": 7,
+  "frozenSourceFileCount": 171,
+  "originalAssertionsUnchanged": true,
+  "immutableContractFilesChecked": 58,
+  "sqliteSqlLiteralCheck": [
+    {
+      "path": "src/server/local-cards.mjs",
+      "countBefore": 20,
+      "countAfter": 20,
+      "orderedSqlLiteralsEqual": true,
+      "sha256": "8ce87576d629d9e2f941033afa453067bc3d2313dda5e4a22ab703b3d773db3d"
+    },
+    {
+      "path": "src/server/local-leads.mjs",
+      "countBefore": 8,
+      "countAfter": 8,
+      "orderedSqlLiteralsEqual": true,
+      "sha256": "f06fbe5a17866740b84ab6a9591dfe62a37031e53e12e6abdf9dcdae3d2da7cd"
+    },
+    {
+      "path": "src/server/local-merchant-content.mjs",
+      "countBefore": 33,
+      "countAfter": 33,
+      "orderedSqlLiteralsEqual": true,
+      "sha256": "36510b0cf077bbc0e8ecce70e1b397c6b942d1733b4bd7f3ffdea80b3b452489"
+    },
+    {
+      "path": "src/server/local-merchant-store.mjs",
+      "countBefore": 24,
+      "countAfter": 24,
+      "orderedSqlLiteralsEqual": true,
+      "sha256": "23b6d54d55ced08b2de8db92d8d03478bc94ea77f15dd2a955fc592d4c9b463f"
+    },
+    {
+      "path": "src/server/local-notifications.mjs",
+      "countBefore": 26,
+      "countAfter": 26,
+      "orderedSqlLiteralsEqual": true,
+      "sha256": "a3e516d4f9413b5f7cdb26ca3fc6a68698775050ec7502e139214e3a102e100e"
+    }
+  ],
+  "preservation": {
+    "changedSource": [],
+    "immutableUnchanged": true,
+    "historicalEvidence": {
+      "path": "tests/evidence/step8a-20261130/unified-contact-auth-results.json",
+      "originalSha256": "1cf89b523974255011de8a95c767f5927b94ad91509eded55f4a303ce66a9447",
+      "generatedSha256": "dcbf5c20010ace5096ad355b53d9ebf8bf60e867a41a1790f65d7646e115e21f",
+      "restoredSha256": "1cf89b523974255011de8a95c767f5927b94ad91509eded55f4a303ce66a9447"
+    },
+    "historicalPng": {
+      "path": "tests/evidence/platform-contact-20261130/admin-contact-filled-1440.png",
+      "originalSha256": "c2478b5b48f35af77d4b2e2cf0471e7fffb4565b093eb0336bd23f1e93eaf909",
+      "generatedSha256": "c2478b5b48f35af77d4b2e2cf0471e7fffb4565b093eb0336bd23f1e93eaf909",
+      "restoredSha256": "c2478b5b48f35af77d4b2e2cf0471e7fffb4565b093eb0336bd23f1e93eaf909"
+    }
+  },
+  "history": [
+    {
+      "round": "run1",
+      "stats": {
+        "tests": 362,
+        "suites": 0,
+        "pass": 360,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0,
+        "duration_ms": 201855.0808
+      },
+      "original": {
+        "tests": 301,
+        "passed": 300,
+        "failed": 0,
+        "skipped": 1
+      },
+      "increment": {
+        "tests": 61,
+        "passed": 60,
+        "failed": 1,
+        "skipped": 0
+      },
+      "startedAt": "2026-11-30T21:10:46.4101194+08:00",
+      "finishedAt": "2026-11-30T21:14:08.3504183+08:00",
+      "exitCode": 1,
+      "sourceDrift": [],
+      "artifacts": {
+        "log": {
+          "path": ".tmp/step8b56-complete-20261130/independent/run1/full-tests.log",
+          "bytes": 41086,
+          "sha256": "012bceb41ee877a4252bd60c52fd3c19c08aabc13a7a88a08c21ce0821d922ed"
+        },
+        "junit": {
+          "path": ".tmp/step8b56-complete-20261130/independent/run1/full-tests.xml",
+          "bytes": 85857,
+          "sha256": "be4a095617b3a97aa88109ab4d27c8d90c15d9c12b04ef21d5fbff0bb3aa964f"
+        }
+      },
+      "failures": [
+        {
+          "name": "close waits for the actual injected sender even after its five second outcome has become unknown",
+          "file": "tests/server/cloudbase-pg-business-runtime.test.mjs",
+          "detail": "[Error [ERR_TEST_FAILURE]: failed running after hook] {\n  code: 'ERR_TEST_FAILURE',\n  failureType: 'hookFailed',\n  cause: Error: PGlite is closed\n      at q._checkReady (file:///D:/AI-Workspace/Projects/%E6%9C%8D%E8%A3%85%E5%B9%B3%E5%8F%B0/.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/chunk-CTPU3OXM.js:3:199233)\n      at q.close (file:///D:/AI-Workspace/Projects/%E6%9C%8D%E8%A3%85%E5%B9%B3%E5%8F%B0/.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/chunk-CTPU3OXM.js:3:198169)\n      at TestContext.close (file:///D:/AI-Workspace/Projects/%E6%9C%8D%E8%A3%85%E5%B9%B3%E5%8F%B0/tests/support/cloudbase-pg-business-harness.mjs:59:84)\n      at async TestHook.run (node:internal/test_runner/test:1389:7)\n      at async Test.runHook (node:internal/test_runner/test:1269:9)\n      at async after (node:internal/test_runner/test:1322:9)\n      at async Test.run (node:internal/test_runner/test:1408:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)\n}"
+        }
+      ]
+    },
+    {
+      "round": "run2",
+      "stats": {
+        "tests": 362,
+        "suites": 0,
+        "pass": 361,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0,
+        "duration_ms": 205288.8257
+      },
+      "original": {
+        "tests": 301,
+        "passed": 300,
+        "failed": 0,
+        "skipped": 1
+      },
+      "increment": {
+        "tests": 61,
+        "passed": 61,
+        "failed": 0,
+        "skipped": 0
+      },
+      "startedAt": "2026-11-30T21:15:37.8920813+08:00",
+      "finishedAt": "2026-11-30T21:19:03.2478364+08:00",
+      "exitCode": 0,
+      "sourceDrift": [],
+      "artifacts": {
+        "log": {
+          "path": ".tmp/step8b56-complete-20261130/independent/run2/full-tests.log",
+          "bytes": 40016,
+          "sha256": "ee54560f1ca0f0c9b82f4f7fc5a3273d8fb44200d3defdd0c6626f8343ed9772"
+        },
+        "junit": {
+          "path": ".tmp/step8b56-complete-20261130/independent/run2/full-tests.xml",
+          "bytes": 84726,
+          "sha256": "9c949fecd80fc5724df02c2df7e474cbfad41f0599e0c457fae62036a4e173db"
+        }
+      },
+      "failures": []
+    },
+    {
+      "round": "run3",
+      "stats": {
+        "tests": 364,
+        "suites": 0,
+        "pass": 363,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0,
+        "duration_ms": 205017.7976
+      },
+      "original": {
+        "tests": 301,
+        "passed": 300,
+        "failed": 0,
+        "skipped": 1
+      },
+      "increment": {
+        "tests": 63,
+        "passed": 63,
+        "failed": 0,
+        "skipped": 0
+      },
+      "startedAt": "2026-11-30T21:22:39.5846827+08:00",
+      "finishedAt": "2026-11-30T21:26:04.6835327+08:00",
+      "exitCode": 0,
+      "sourceDrift": [],
+      "artifacts": {
+        "log": {
+          "path": ".tmp/step8b56-complete-20261130/independent/run3/full-tests.log",
+          "bytes": 40223,
+          "sha256": "ed27462e4fd51c5822f8ab5d455e7f5c87467b54ee371964e48826ffdf782d4d"
+        },
+        "junit": {
+          "path": ".tmp/step8b56-complete-20261130/independent/run3/full-tests.xml",
+          "bytes": 85199,
+          "sha256": "9c4f11028386fe14ba75995cb4e55f1a88351410127fc9d645a2a973deb28c43"
+        }
+      },
+      "failures": []
+    }
+  ],
+  "intentionalBetweenRunChanges": {
+    "run1ToRun2": [
+      {
+        "path": "tests/support/cloudbase-pg-business-harness.mjs",
+        "fromSha256": "9f4d69a1ba8b2cd8a80f6637be7f953e50f96fc4d830f2de3dbf264cd6b601d6",
+        "toSha256": "798a36ff56475eff05d20f3347a4b6fd9a64c5a74e27c687dfd0fccd91b0e93f"
+      }
+    ],
+    "run2ToRun3": [
+      {
+        "path": "src/server/storage/cloudbase-pg/card-adapter.mjs",
+        "fromSha256": "6a28c74ec4118abffba3168e6bf42aaaa70aa3011d4f75f60dacd0a62852b259",
+        "toSha256": "5f4f433d5d93fbaaf86d8185d448712046a1af2abc6670a9fb2984b3c667c0a0"
+      },
+      {
+        "path": "tests/server/cloudbase-pg-card-sql.test.mjs",
+        "fromSha256": "9969f27f829998aec6812ed5f7fe84e2246242084e65ab42988dde7918910713",
+        "toSha256": "441144efe7a4ec2e8b2cfdd18d909b05954a265bf07506ed454b1bd87daa7293"
+      }
+    ]
+  },
+  "skips": [
+    {
+      "name": "independent symbolic-link business alias is refused when the test platform permits file symlinks",
+      "file": "tests/server/admin-auth-storage.test.mjs",
+      "reason": "Windows did not permit creation of a new temporary file symlink (original unchanged EPERM/EACCES skip)."
+    }
+  ],
+  "byFile": {
+    "tests/admin-web/admin-auth-browser.test.mjs": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/admin-web/admin-auth.test.mjs": {
+      "tests": 5,
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/admin-web/admin-contact-auth-browser.test.mjs": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/admin-web/platform-contact-browser.test.mjs": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/admin-web/scene-config-browser.test.mjs": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/admin-web/scene-config.test.mjs": {
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/miniprogram/card-version-consistency.test.mjs": {
+      "tests": 11,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/miniprogram/catalog-filters.test.mjs": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/miniprogram/image-crop.test.mjs": {
+      "tests": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/miniprogram/local-pages.test.mjs": {
+      "tests": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/miniprogram/lookbook-presentation.test.mjs": {
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/miniprogram/media-upload.test.mjs": {
+      "tests": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/miniprogram/merchant-auth.test.mjs": {
+      "tests": 11,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/miniprogram/notification-presentation.test.mjs": {
+      "tests": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/miniprogram/platform-contact.test.mjs": {
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/miniprogram/scene-flows.test.mjs": {
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/miniprogram/template-sync-menu.test.mjs": {
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/miniprogram/ui-config.test.mjs": {
+      "tests": 11,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/miniprogram/ui-polish.test.mjs": {
+      "tests": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/admin-auth-storage.test.mjs": {
+      "tests": 13,
+      "passed": 12,
+      "failed": 0,
+      "skipped": 1,
+      "original": true
+    },
+    "tests/server/admin-auth.test.mjs": {
+      "tests": 13,
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/async-storage-http.test.mjs": {
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/async-storage.test.mjs": {
+      "tests": 14,
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/card-config-snapshots.test.mjs": {
+      "tests": 17,
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/cloud-stage.test.mjs": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/cloudbase-pg-admin-core.test.mjs": {
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/cloudbase-pg-business-catalog.test.mjs": {
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "original": false
+    },
+    "tests/server/cloudbase-pg-business-runtime.test.mjs": {
+      "tests": 8,
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "original": false
+    },
+    "tests/server/cloudbase-pg-business-shared.test.mjs": {
+      "tests": 5,
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "original": false
+    },
+    "tests/server/cloudbase-pg-card-domain.test.mjs": {
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "original": false
+    },
+    "tests/server/cloudbase-pg-card-sql.test.mjs": {
+      "tests": 15,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "original": false
+    },
+    "tests/server/cloudbase-pg-client.test.mjs": {
+      "tests": 26,
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/cloudbase-pg-content.test.mjs": {
+      "tests": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "original": false
+    },
+    "tests/server/cloudbase-pg-engagement.test.mjs": {
+      "tests": 15,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "original": false
+    },
+    "tests/server/cloudbase-pg-errors.test.mjs": {
+      "tests": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/cloudbase-pg-foundation.test.mjs": {
+      "tests": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/cloudbase-pg-identity-adapter.test.mjs": {
+      "tests": 15,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/cloudbase-pg-identity-integration.test.mjs": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/cloudbase-pg-identity-sql.test.mjs": {
+      "tests": 15,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/local-backup.test.mjs": {
+      "tests": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/local-cards.test.mjs": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/local-content.test.mjs": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/local-leads.test.mjs": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/local-media-upload.test.mjs": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/local-notifications.test.mjs": {
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/local-ops.test.mjs": {
+      "tests": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/local-scene-config.test.mjs": {
+      "tests": 11,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/local-server.test.mjs": {
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/local-ui-config.test.mjs": {
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/platform-contact.test.mjs": {
+      "tests": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/wechat-auth.test.mjs": {
+      "tests": 12,
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/wechat-login-provider.test.mjs": {
+      "tests": 13,
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    },
+    "tests/server/wecom-notifications.test.mjs": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "original": true
+    }
+  },
+  "incrementCases": [
+    {
+      "name": "all seven actual migrations preserve the frozen old catalogs and yield an exact 63 RPC / 82 helper / seven ledger contract",
+      "file": "tests/server/cloudbase-pg-business-catalog.test.mjs",
+      "durationMs": 1479.152,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "complete catalog validation rejects old and new function drift, unknown signatures, triggers, tables and ledger changes",
+      "file": "tests/server/cloudbase-pg-business-catalog.test.mjs",
+      "durationMs": 1562.0700000000002,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "real PostgreSQL DDL pollution is rejected and exact rollback restores every original catalog object",
+      "file": "tests/server/cloudbase-pg-business-catalog.test.mjs",
+      "durationMs": 2235.224,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "the declared configuration trigger requires service role and advances source version once with GREATEST semantics",
+      "file": "tests/server/cloudbase-pg-business-catalog.test.mjs",
+      "durationMs": 1089.129,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "composed fixture exposes 63 methods and three explicit policy refusals; production factories stay closed",
+      "file": "tests/server/cloudbase-pg-business-runtime.test.mjs",
+      "durationMs": 1822.654,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "seven media paths return real bytes; private QR stays outside snapshots; source configuration advances versions",
+      "file": "tests/server/cloudbase-pg-business-runtime.test.mjs",
+      "durationMs": 1633.065,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "a committed media upload with lost response retains its bytes after a later same-envelope authorization refusal",
+      "file": "tests/server/cloudbase-pg-business-runtime.test.mjs",
+      "durationMs": 0.808,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "close waits for accepted compound RPCs and refuses unrelated new work without closing the client early",
+      "file": "tests/server/cloudbase-pg-business-runtime.test.mjs",
+      "durationMs": 1409.192,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "isolated HTTP bridge derives owner/admin/public contexts and refuses a queued write after session revocation",
+      "file": "tests/server/cloudbase-pg-business-runtime.test.mjs",
+      "durationMs": 1631.612,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "close tracks a nested upload independently of its parent handler and rejects leaked completed contexts",
+      "file": "tests/server/cloudbase-pg-business-runtime.test.mjs",
+      "durationMs": 1392.1760000000002,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "fixture construction and close errors retain the controlled administrator/storage error boundary",
+      "file": "tests/server/cloudbase-pg-business-runtime.test.mjs",
+      "durationMs": 0.874,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "close waits for the actual injected sender even after its five second outcome has become unknown",
+      "file": "tests/server/cloudbase-pg-business-runtime.test.mjs",
+      "durationMs": 6372.36,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "application decoder adds only exact finite tuples and keeps the old decoder closed",
+      "file": "tests/server/cloudbase-pg-business-shared.test.mjs",
+      "durationMs": 1.26,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "business scopes isolate parallel actors, restore nested actors and preserve an explicit envelope",
+      "file": "tests/server/cloudbase-pg-business-shared.test.mjs",
+      "durationMs": 4.662999999999999,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "business bus rejects accessors without running them, waits for in-flight work, and closes once",
+      "file": "tests/server/cloudbase-pg-business-shared.test.mjs",
+      "durationMs": 0.739,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Blob reads return actual isolated bytes and reject missing or corrupt metadata",
+      "file": "tests/server/cloudbase-pg-business-shared.test.mjs",
+      "durationMs": 0.939,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "new SQL helper supports public-scoped requests beyond 128 KiB, hashes exact bytes and caches only references",
+      "file": "tests/server/cloudbase-pg-business-shared.test.mjs",
+      "durationMs": 1439.454,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card v2 canonical identity covers every full tuple element, preserves array order and uses UTF8 SHA256 bytes",
+      "file": "tests/server/cloudbase-pg-card-domain.test.mjs",
+      "durationMs": 1.6440000000000001,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card selections retain old validation messages, positive safeInteger limits and the full 20000-selection capacity",
+      "file": "tests/server/cloudbase-pg-card-domain.test.mjs",
+      "durationMs": 11.133000000000001,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card extension preserves all original 15 method names and never accepts metadata as bytes",
+      "file": "tests/server/cloudbase-pg-card-domain.test.mjs",
+      "durationMs": 1.0219999999999998,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card RPC descriptors are finite, none-retry and reject arbitrary JSON result substitutes",
+      "file": "tests/server/cloudbase-pg-card-domain.test.mjs",
+      "durationMs": 0.315,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card snapshot accepts all 181520 referenced assets and exact per-section capacities while rejecting each over-limit shape",
+      "file": "tests/server/cloudbase-pg-card-domain.test.mjs",
+      "durationMs": 345.558,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card BlobRef accepts the same 2048-character object key as the Media and Engagement contracts",
+      "file": "tests/server/cloudbase-pg-card-domain.test.mjs",
+      "durationMs": 0.372,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card immutable increment compiles in real PostgreSQL and every function guards service role first",
+      "file": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "durationMs": 1501.91,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card live template detail, preview and publication preserve selection order, titles, QR stripping and frozen data",
+      "file": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "durationMs": 1316.462,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card SQL independently rejects forged canonical data and stale source, keeps no-active sync revision-free",
+      "file": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "durationMs": 1216.2520000000002,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card SQL source resolver agrees with the original SQLite resolver on the same bounded source",
+      "file": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "durationMs": 1083.315,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card legacy equal revisions keep both fingerprints and prefer the earliest original active link",
+      "file": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "durationMs": 1099.77,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card v2 fingerprint collision rejects different full contents without modifying the old publication",
+      "file": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "durationMs": 1040.526,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card selection retains temporarily unavailable references; product cap precedes QR filtering; sync changes active pointers only",
+      "file": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "durationMs": 1223.24,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card same-envelope replay is stable, remains owner-authorized, and revision source versions fence late writes",
+      "file": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "durationMs": 1133.712,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card migration is atomic on late failure and every actual helper/RPC rejects missing service role before null arguments",
+      "file": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "durationMs": 1090.017,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card 20000 selected IDs and maximum positive safeInteger cap pass the real SQL transport without truncation",
+      "file": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "durationMs": 3343.073,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card contact, questionnaire, template name and effective UI each create a new immutable tuple while old links retain their data",
+      "file": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "durationMs": 1130.9689999999998,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card no-active sync ignores broken live source in both the lightweight Node path and the SQL early return",
+      "file": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "durationMs": 993.629,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card maximum legal profile capacities survive real PG save, preview, publish, public read and section detail",
+      "file": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "durationMs": 4671.775000000001,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card an unknown committed publish followed by a source edit replays only the original hash and does not rebuild",
+      "file": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "durationMs": 1092.137,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Card definite source conflicts without an unknown result rebuild at most once",
+      "file": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "durationMs": 1054.403,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Content default documents, sparse scene UI and company name remain independent of administrative name",
+      "file": "tests/server/cloudbase-pg-content.test.mjs",
+      "durationMs": 1336.222,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Content profile assets preserve stable intro image/video order, module order, source and poster metadata",
+      "file": "tests/server/cloudbase-pg-content.test.mjs",
+      "durationMs": 999.604,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Content pure normalizers preserve null/omission, UTF16 lengths, codepoint titles and exact Chinese errors",
+      "file": "tests/server/cloudbase-pg-content.test.mjs",
+      "durationMs": 971.214,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Content ASCII NOCASE terms, literal search, tag order, product creation order and selected caps match SQLite",
+      "file": "tests/server/cloudbase-pg-content.test.mjs",
+      "durationMs": 1066.292,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Content mutations check cross-owner media/category/tag references and roll back every late failure",
+      "file": "tests/server/cloudbase-pg-content.test.mjs",
+      "durationMs": 1033.006,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Content source selects only requested active products per category and honors the original safeInteger cap",
+      "file": "tests/server/cloudbase-pg-content.test.mjs",
+      "durationMs": 943.8689999999999,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Content request envelopes reproduce generated item/question/entity IDs and replay does not repeat version writes",
+      "file": "tests/server/cloudbase-pg-content.test.mjs",
+      "durationMs": 949.648,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Content RPC rejects role/actor/ownership/configuration gates before serving synthetic data",
+      "file": "tests/server/cloudbase-pg-content.test.mjs",
+      "durationMs": 959.9689999999999,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Content complete ACL, service guard, fixed paths and immutable migration ledger apply atomically",
+      "file": "tests/server/cloudbase-pg-content.test.mjs",
+      "durationMs": 936.1310000000001,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "Content late SQL failure rolls back source version, full document and idempotency together",
+      "file": "tests/server/cloudbase-pg-content.test.mjs",
+      "durationMs": 915.062,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "engagement SQL preserves ordered questionnaire errors, grants, canonical answers and exact retry identity",
+      "file": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "durationMs": 1575.1170000000002,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "optional",
+      "file": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "durationMs": 1259.473,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "off",
+      "file": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "durationMs": 1264.902,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "SQL independently rejects forged normalized answers and atomically rolls back lead, grant, visitor, outbox and operation",
+      "file": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "durationMs": 1137.69,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "notification binding CAS, encrypted same-envelope replay and retry fencing use only injected sender",
+      "file": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "durationMs": 1115.342,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "the same lead contact inputs and dynamic errors agree with the existing temporary SQLite store",
+      "file": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "durationMs": 1166.7350000000001,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "lost claim and finish responses replay the exact child envelopes without duplicate sending",
+      "file": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "durationMs": 1105.884,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "two isolated workers share the HMAC recipient limit of 20 including tests across binding rotations",
+      "file": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "durationMs": 1468.236,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "explicit retries are limited to 4 attempts at 2s, 10s, 60s; test retry and send timeout never auto-resend",
+      "file": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "durationMs": 6183.7119999999995,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "concurrent submissions stay unique, revoked visitors cannot replay, and stale binding results cannot alter a new test",
+      "file": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "durationMs": 1188.3539999999998,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "engagement catalog has only frozen RPC/helper signatures, exact bodies, role guards and service-only ACLs",
+      "file": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "durationMs": 1070.173,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "default WeCom fixture sender makes zero fetch calls and credentials corruption never starts a test attempt",
+      "file": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "durationMs": 1263.466,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "post-lock notification reads take a fresh PostgreSQL function snapshot while the former STABLE body stays stale",
+      "file": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "durationMs": 1071.4289999999999,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "same-envelope notification inputs remain frozen after an uncommitted failure and seal matches its rate key",
+      "file": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "durationMs": 1108.868,
+      "status": "passed",
+      "original": false
+    },
+    {
+      "name": "optional and off history shares ignore invalid tokens, preserve version priority, and never enqueue disabled owners",
+      "file": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "durationMs": 2525.954,
+      "status": "passed",
+      "original": false,
+      "containsSubtests": true
+    }
+  ],
+  "validatedBoundaries": [
+    "63 composed business methods plus 3 explicit development-auth production policy refusals; production PG factories remain closed and SQLite default.",
+    "7 real Buffer media paths use only explicitly injected MemoryBlobStore; source/QR/poster/hash authorization is exercised against actual in-memory PostgreSQL SQL.",
+    "All seven actual migrations compile: exact 63 public RPC / 82 private functions / seven migration ledger records / 21 application tables; immutable old catalogs/DDL remain exact.",
+    "Local SQLite SQL/transactions and original 301 test cases remain intact; new domain and SQL tests compare shared inputs, output/error contracts, legacy shares, frozen v2 tuples and three questionnaire modes.",
+    "Independent HTTP round trips verify administrator, owner and public contexts, post-logout queued-write refusal, and safe close of accepted nested work and a timeout-ignoring injected sender.",
+    "Unknown publish outcomes freeze the same envelope parameters; only a definite precommit source conflict may rebuild once. Notification sealing and rate keys stay paired on replay.",
+    "Late SQL failure rollback, concurrent synthetic submissions, claim/finish fencing, shared recipient limit 20, bounded retry delays, and 20000 selected IDs are tested offline without claiming target-cloud concurrency."
+  ],
+  "limits": [
+    "PGlite is real PostgreSQL/WASM executing actual SQL in memory; it is not the target SHARED CloudBase deployment or its HTTP gateway.",
+    "Target-cloud migration application, true multiconnection races, gateway packet/latency limits and 21-table cloud cleanup require the root controller separate live evidence.",
+    "No real project .private credential file or real SQLite file was read; no cloud write, existing service restart, existing desktop/browser/WeChat operation, real WeChat login or real WeCom send was performed by this tester.",
+    "Private cloud byte storage and production PG runtime remain unverified/unopened as the user explicitly deferred them to 8C.",
+    "All applicable assertions passed; one existing Windows file-symlink privilege skip remains, unchanged. The result is not 364 executed passes."
+  ],
+  "artifacts": {
+    "finalLog": {
+      "path": "tests/evidence/step8b56-complete-20261130/independent-tests.log",
+      "bytes": 40223,
+      "sha256": "ed27462e4fd51c5822f8ab5d455e7f5c87467b54ee371964e48826ffdf782d4d"
+    },
+    "sourceManifest": "tests/evidence/step8b56-complete-20261130/independent-source-manifest.json",
+    "privateRunDirectory": ".tmp/step8b56-complete-20261130/independent/"
+  }
+}

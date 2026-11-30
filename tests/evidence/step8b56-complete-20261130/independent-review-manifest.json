@@ -1,0 +1,174 @@
+{
+  "baseline": "6a15b75e4b1addef2068937f64b812496d99fc04",
+  "scope": "core source, migrations and local tests; manual cloud runner excluded pending freeze",
+  "entries": [
+    {
+      "path": "cloudbase/migrations/20261130120000_card_business_shared.sql",
+      "sha256": "995e31e8fba7c370469b0f7d9ce3dfc966a8b96670d615e8dc16d5c96f1cee90"
+    },
+    {
+      "path": "cloudbase/migrations/20261130121000_card_content.sql",
+      "sha256": "0bcfa9409515fa2c9dc91fffd5a2ff926a6479b5a13c9f452e5bd7a7683a3629"
+    },
+    {
+      "path": "cloudbase/migrations/20261130122000_card_cards.sql",
+      "sha256": "4ebcd440915f40cb6cd0921ea0e8d7951abd3b8f86e3bcb9d5f77104ee136934"
+    },
+    {
+      "path": "cloudbase/migrations/20261130123000_card_engagement.sql",
+      "sha256": "491a42f520a10a62ab2f97e841ad1f6f6df8df9de1a3d5b296d19285eca6da53"
+    },
+    {
+      "path": "cloudbase/migrations/20261130124000_card_media_interfaces.sql",
+      "sha256": "8908894a9e5913c26754e891de32b210bea94c96aa0452250d11842a4acc3de3"
+    },
+    {
+      "path": "cloudbase/verify/business.sql",
+      "sha256": "5594ce26556914211f86d32623d21569e457a6a0d67beb72252fa0908c25eaa3"
+    },
+    {
+      "path": "src/server/local-cards.mjs",
+      "sha256": "94e5361bbc049f44daffd00629ca3ba98102e959cbdb241fbe8c8d5aaedf61bc"
+    },
+    {
+      "path": "src/server/local-leads.mjs",
+      "sha256": "8a586d95c107235ea75a05ab60d31d969b15ec6824cbe6cefd19a53b3760f466"
+    },
+    {
+      "path": "src/server/local-merchant-content.mjs",
+      "sha256": "a2276f5162df09a714b67491b96c2478865079b7249aba7244922a8346fd6167"
+    },
+    {
+      "path": "src/server/local-merchant-store.mjs",
+      "sha256": "ed11a18bd281738ffc9a1ee64280c65eb3379c49e353f7b25a5eacaf73b678e5"
+    },
+    {
+      "path": "src/server/local-notifications.mjs",
+      "sha256": "5ce092d84f14fe212c73f6aef138319b482e5198bad6ddb764b8dce504930c6b"
+    },
+    {
+      "path": "src/server/local-server.mjs",
+      "sha256": "58d914025626a687e806342acbf22748b4b6ada15df4eaf860d6b6d14f7d531a"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/business-bus.mjs",
+      "sha256": "6bf9a9b11c895bfe65ed44760fea8f15b6f941c0e088e7d3769c48634c5fd562"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/business-errors.mjs",
+      "sha256": "0ecac8ae7b08c421b9ec7f926ee6197239d0d3c889e5fd34ab0190f5b1cb32c7"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/business-registry.mjs",
+      "sha256": "7b7b2af7c92784fac1df479e5761c8eb2910a6aecb08acd60b640e7a87c03f99"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/business-runtime.mjs",
+      "sha256": "61206e67f0a3b8b5cf172867649c8b315c95d79753b5d879f86c2b711bdac030"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/business-schema-contract.mjs",
+      "sha256": "a07cc533dd6c95714704d654ca7bdccf8c82f98af8a4d6af7f3d223ad8d37370"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/card-adapter.mjs",
+      "sha256": "5f4f433d5d93fbaaf86d8185d448712046a1af2abc6670a9fb2984b3c667c0a0"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/card-registry.mjs",
+      "sha256": "019f8693705dbf68f289dd1d9f50be3a07629e364b0016921334d3cd947fee70"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/card-schema-contract.mjs",
+      "sha256": "81c039781ed72b274503f71a1eec298e7a933bb61bf25527d54bb383b3316830"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/client.mjs",
+      "sha256": "6813f9c67a7b89ae7c6c978987c7eb04e9be94b7a3a4a4903a5f36ea1493a9d8"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/content-adapter.mjs",
+      "sha256": "f570ea0b6618a2dbe403a001ffe9cbeff8a839aaf56164e48cdfc4e01eb2a40d"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/content-registry.mjs",
+      "sha256": "7bb6febe70026a8d78c3fff4856a6cc9debe21474f21b33d78d8c45c2503ccf3"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/content-schema-contract.mjs",
+      "sha256": "d709dd7ba814606ea1a9d4db910b0ea6f3b24b821208a6275dc31ec2e2f8fa50"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/engagement-adapter.mjs",
+      "sha256": "15b91432bd26794db9a79969b780e80e4fa444093b9eb223dcdae6e83ce664a7"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/engagement-registry.mjs",
+      "sha256": "524d962169707246ac437364e9ab340b71a59b63058c482ee69995d768af4e64"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/engagement-schema-contract.mjs",
+      "sha256": "d7b79ae1fe03ee93321ff38fb41ba6c2a83ddf44234ac16e703b65233a9b0461"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/media-adapter.mjs",
+      "sha256": "96ad00b1e153dfee1d3a30fd4cbe5704e9d8d78747153897377d7dabcb9e533d"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/media-registry.mjs",
+      "sha256": "a9bb77d9ff27e75de60fc160f544962df651ca9e6a853fa53cd3efdb210ea60f"
+    },
+    {
+      "path": "src/server/storage/domain/cards.mjs",
+      "sha256": "c330aaa425db76f83474361a92a30479678e2fa22fcf43aa95cb6956819acd92"
+    },
+    {
+      "path": "src/server/storage/domain/content.mjs",
+      "sha256": "02a5e78a6aab56c65d51fccc3513da67a2c8aa5b1976b990b8ee8dc719abb904"
+    },
+    {
+      "path": "src/server/storage/domain/leads.mjs",
+      "sha256": "99fd88db1e8382662b6d8f2327b089315c7a240ac2fe5fd9f40e86eca300e850"
+    },
+    {
+      "path": "src/server/storage/domain/notifications.mjs",
+      "sha256": "b08601e48e3a24e5e6259dfb6e49450454ec81d65987ff840e40db5c1fe72203"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-business-catalog.test.mjs",
+      "sha256": "0ab82b8c0f1403c2d8a58f8dbb50975fcf1772184e61a08a5bf9cad449c65d70"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-business-runtime.test.mjs",
+      "sha256": "20f8623f62d3035ae9fcc5f477f41c26f4eed989886c3bc8ba051641097e2ecc"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-business-shared.test.mjs",
+      "sha256": "dea34ec4c209f02fc24b218f6142b3b3a78565e512c62595a103ad7cca5756bd"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-card-domain.test.mjs",
+      "sha256": "341c22f267a197956fa59954f7fc853a658240a69bfedc0c421d458f59249d0c"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "sha256": "441144efe7a4ec2e8b2cfdd18d909b05954a265bf07506ed454b1bd87daa7293"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-content-support.mjs",
+      "sha256": "c4916c06c6ad73ee9df151db1f58697a941dd304c454b4c4add7be71ed9db1ec"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-content.test.mjs",
+      "sha256": "323995445ec4422b37426dc4ea70c42420e010093e302abc4a8da03988ed012a"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "sha256": "54e350a6c50789f5d72b08657100ac2703639701e98cab9715633793e1d08341"
+    },
+    {
+      "path": "tests/support/cloudbase-pg-business-harness.mjs",
+      "sha256": "798a36ff56475eff05d20f3347a4b6fd9a64c5a74e27c687dfd0fccd91b0e93f"
+    }
+  ]
+}

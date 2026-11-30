@@ -1,0 +1,62 @@
+{
+  "mode": "independent_offline_memory_only",
+  "elapsedMs": 8010,
+  "samples": [
+    {
+      "second": 1,
+      "granted": 1,
+      "waiting": 0,
+      "selfHeld": true
+    },
+    {
+      "second": 2,
+      "granted": 1,
+      "waiting": 0,
+      "selfHeld": true
+    },
+    {
+      "second": 3,
+      "granted": 1,
+      "waiting": 0,
+      "selfHeld": true
+    },
+    {
+      "second": 4,
+      "granted": 1,
+      "waiting": 0,
+      "selfHeld": true
+    },
+    {
+      "second": 5,
+      "granted": 1,
+      "waiting": 0,
+      "selfHeld": true
+    },
+    {
+      "second": 6,
+      "granted": 1,
+      "waiting": 0,
+      "selfHeld": true
+    },
+    {
+      "second": 7,
+      "granted": 1,
+      "waiting": 0,
+      "selfHeld": true
+    },
+    {
+      "second": 8,
+      "granted": 1,
+      "waiting": 0,
+      "selfHeld": true
+    }
+  ],
+  "wrongOwnerDenied": true,
+  "exactWitnessCleanup": true,
+  "unrelatedRowRetained": true,
+  "all21ZeroAfterOwnFixtureCleanup": true,
+  "catalogValid": true,
+  "cloudConcurrencyVerified": false,
+  "proofSha256": "6d1cff2360abea49eb35eba0402bc5739e66ff9c929528c30209376c58f645e0",
+  "proofUnchangedDuringRun": true
+}

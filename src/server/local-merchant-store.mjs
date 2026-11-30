@@ -10,6 +10,7 @@ import { createWeComCredentials } from './wecom-webhook.mjs';
 import { assertLocalAuthenticationMode, initializeLocalWechatAuth, localWechatAuth } from './local-wechat-auth.mjs';
 import { isMerchantExpired, resolveUiConfig, UiConfigError, validateExpireAt, validateSceneType, validateUiConfig } from './local-ui-config.mjs';
 import { MerchantStoreError } from './storage/errors.mjs';
+import { createContentRules } from './storage/domain/content.mjs';
 
 export { MerchantStoreError } from './storage/errors.mjs';
 
@@ -271,11 +272,7 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
 
     saveCompany(merchantId, company) {
       const id = requiredText(merchantId, 128, '账号 ID');
-      const name = requiredText(company?.name, 100, '名称');
-      const description = company.description === undefined ? '' : company.description;
-      if (typeof description !== 'string' || description.length > 1000) {
-        throw new MerchantStoreError('invalid_input', 400, '简介必须为字符串，且不能超过 1000 个字符。');
-      }
+      const { name, description } = createContentRules().company(company);
       return transaction(() => {
         requireEnabled(projectMerchant(merchantById.get(id)));
         database.prepare('UPDATE company_profiles SET name = ?, description = ? WHERE merchant_id = ?').run(name, description, id);

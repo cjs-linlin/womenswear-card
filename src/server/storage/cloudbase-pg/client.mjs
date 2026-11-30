@@ -6,6 +6,7 @@ import {
   ERROR_PROTOCOL_PREFIX, controlledRequestId, createBackendUnavailableError, decodeBusinessError,
 } from './error-protocol.mjs';
 import { decodeIdentityError } from './identity-errors.mjs';
+import { decodeApplicationError } from './business-errors.mjs';
 
 const ERROR_RESPONSE_BYTES = 16 * 1024;
 const RETRY_STATUSES = new Set([408, 429, 502, 503, 504]);
@@ -287,7 +288,7 @@ export function createCloudbasePgClient(options = {}) {
   const configuration = parseCloudbasePgConfig(environment);
   const registry = createRpcRegistry(rpcDescriptors);
   if (typeof fetchImpl !== 'function' || typeof clock !== 'function' || typeof sleep !== 'function'
-    || ![decodeBusinessError, decodeIdentityError].includes(businessErrorDecoder)
+    || ![decodeBusinessError, decodeIdentityError, decodeApplicationError].includes(businessErrorDecoder)
     || !Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 2147483647) throw new StorageConfigurationError();
   const headers = Object.freeze({
     Authorization: `Bearer ${configuration.apiKey}`,
