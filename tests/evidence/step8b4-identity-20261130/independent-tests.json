@@ -1,0 +1,529 @@
+{
+  "task": "8B-4 identity/admin/merchant/invite slice independent full regression",
+  "independent": true,
+  "implementationParticipation": false,
+  "result": "passed_with_existing_platform_skip",
+  "environment": {
+    "role": "Independent tester; no implementation work",
+    "root": "D:\\AI-Workspace\\Projects\\服装平台",
+    "branch": "chore/cloudbase-pg-foundation",
+    "baseline": "7d3027dc08d207c7ba01aeb25bf7f7cb262e4b97",
+    "node": "v24.19.0",
+    "npm": "11.17.0",
+    "powershell": "7.6.9",
+    "os": "Microsoft Windows 10.0.26300",
+    "pgliteVersion": "0.5.17",
+    "pgliteModule": "D:\\AI-Workspace\\Projects\\服装平台\\.tmp\\step8b-test-deps\\node_modules\\@electric-sql\\pglite\\dist\\index.js",
+    "fileCount": 46,
+    "command": "$env:CARD_PGLITE_MODULE=(Resolve-Path '.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/index.js').Path; $files=@(rg --files tests -g '*.test.mjs'); node --import ./tests/support/offline-network.mjs --test --test-concurrency=1 @files",
+    "boundary": "Only isolated temporary SQLite/PGlite and newly launched headless Chrome profiles; Node preload rejects non-loopback network. No .private reads, cloud writes, existing service restarts or existing desktop/browser operations.",
+    "startedAt": "2026-11-30T19:51:44.7278842+08:00",
+    "chromeVersion": "158.0.8127.38",
+    "chromeVersionSource": "Executable file metadata; no existing browser was started or attached."
+  },
+  "stats": {
+    "tests": 301,
+    "suites": 0,
+    "pass": 300,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 1,
+    "todo": 0,
+    "duration_ms": 140653.2706
+  },
+  "wallElapsedMs": 140715.1217,
+  "finishedAt": "2026-11-30T19:54:06.0408988+08:00",
+  "testFiles": [
+    "tests/server/wecom-notifications.test.mjs",
+    "tests/server/wechat-login-provider.test.mjs",
+    "tests/server/wechat-auth.test.mjs",
+    "tests/server/platform-contact.test.mjs",
+    "tests/server/local-ui-config.test.mjs",
+    "tests/server/local-server.test.mjs",
+    "tests/server/local-scene-config.test.mjs",
+    "tests/server/local-ops.test.mjs",
+    "tests/server/local-notifications.test.mjs",
+    "tests/server/local-media-upload.test.mjs",
+    "tests/server/local-leads.test.mjs",
+    "tests/server/local-content.test.mjs",
+    "tests/server/local-cards.test.mjs",
+    "tests/server/local-backup.test.mjs",
+    "tests/server/cloudbase-pg-identity-sql.test.mjs",
+    "tests/server/cloudbase-pg-identity-integration.test.mjs",
+    "tests/server/cloudbase-pg-identity-adapter.test.mjs",
+    "tests/server/cloudbase-pg-foundation.test.mjs",
+    "tests/server/cloudbase-pg-errors.test.mjs",
+    "tests/server/cloudbase-pg-client.test.mjs",
+    "tests/server/cloudbase-pg-admin-core.test.mjs",
+    "tests/server/cloud-stage.test.mjs",
+    "tests/server/card-config-snapshots.test.mjs",
+    "tests/server/async-storage.test.mjs",
+    "tests/server/async-storage-http.test.mjs",
+    "tests/server/admin-auth.test.mjs",
+    "tests/server/admin-auth-storage.test.mjs",
+    "tests/miniprogram/ui-polish.test.mjs",
+    "tests/miniprogram/ui-config.test.mjs",
+    "tests/miniprogram/template-sync-menu.test.mjs",
+    "tests/miniprogram/scene-flows.test.mjs",
+    "tests/miniprogram/platform-contact.test.mjs",
+    "tests/miniprogram/notification-presentation.test.mjs",
+    "tests/miniprogram/merchant-auth.test.mjs",
+    "tests/miniprogram/media-upload.test.mjs",
+    "tests/miniprogram/lookbook-presentation.test.mjs",
+    "tests/miniprogram/local-pages.test.mjs",
+    "tests/miniprogram/image-crop.test.mjs",
+    "tests/miniprogram/catalog-filters.test.mjs",
+    "tests/miniprogram/card-version-consistency.test.mjs",
+    "tests/admin-web/scene-config.test.mjs",
+    "tests/admin-web/scene-config-browser.test.mjs",
+    "tests/admin-web/platform-contact-browser.test.mjs",
+    "tests/admin-web/admin-contact-auth-browser.test.mjs",
+    "tests/admin-web/admin-auth.test.mjs",
+    "tests/admin-web/admin-auth-browser.test.mjs"
+  ],
+  "originalBaseline": {
+    "files": 42,
+    "tests": 264,
+    "passed": 263,
+    "failed": 0,
+    "skipped": 1,
+    "assertionsAndSkipUnchanged": true,
+    "prior221ApplicableCasesRetained": true
+  },
+  "b4Increment": {
+    "files": [
+      "tests/server/cloudbase-pg-identity-sql.test.mjs",
+      "tests/server/cloudbase-pg-identity-integration.test.mjs",
+      "tests/server/cloudbase-pg-identity-adapter.test.mjs",
+      "tests/server/cloudbase-pg-admin-core.test.mjs"
+    ],
+    "topLevelCases": 33,
+    "nestedCases": 4,
+    "totalCases": 37,
+    "passed": 37,
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "name": "pure administrator helpers preserve the exact local constructor and configuration contract",
+        "status": "passed",
+        "durationMs": 498.8453,
+        "reason": null,
+        "nested": false,
+        "logLine": 165
+      },
+      {
+        "name": "pure login validation keeps aliases, whitespace and invalid-input Chinese",
+        "status": "passed",
+        "durationMs": 0.4899,
+        "reason": null,
+        "nested": false,
+        "logLine": 166
+      },
+      {
+        "name": "pure Origin and Cookie helpers use the socket and reject duplicate Cookie tokens",
+        "status": "passed",
+        "durationMs": 0.4468,
+        "reason": null,
+        "nested": false,
+        "logLine": 167
+      },
+      {
+        "name": "pure process limiter preserves IP 10, global 30 and exact window expiry",
+        "status": "passed",
+        "durationMs": 0.5196,
+        "reason": null,
+        "nested": false,
+        "logLine": 168
+      },
+      {
+        "name": "pure KDF gate admits two operations and releases slots after rejection",
+        "status": "passed",
+        "durationMs": 0.3451,
+        "reason": null,
+        "nested": false,
+        "logLine": 169
+      },
+      {
+        "name": "pure platform rules preserve Unicode lengths, replacement and fallback semantics",
+        "status": "passed",
+        "durationMs": 0.5758,
+        "reason": null,
+        "nested": false,
+        "logLine": 170
+      },
+      {
+        "name": "identity registry freezes 19 exact capabilities while the production registry remains empty",
+        "status": "passed",
+        "durationMs": 2.2773,
+        "reason": null,
+        "nested": false,
+        "logLine": 213
+      },
+      {
+        "name": "identity decoder extends the whitelist with the same administrator constructor and no raw messages",
+        "status": "passed",
+        "durationMs": 1.0187,
+        "reason": null,
+        "nested": false,
+        "logLine": 214
+      },
+      {
+        "name": "fixture retains all 66 methods, reports exactly 15 implemented and refuses every remaining capability",
+        "status": "passed",
+        "durationMs": 3.4939,
+        "reason": null,
+        "nested": false,
+        "logLine": 215
+      },
+      {
+        "name": "Node preserves UiConfigError, merchant validation and invalid-session short circuit before RPC",
+        "status": "passed",
+        "durationMs": 2.4688,
+        "reason": null,
+        "nested": false,
+        "logLine": 216
+      },
+      {
+        "name": "canonical envelopes replay identical write bytes, refresh nowMs and retain original generated ID",
+        "status": "passed",
+        "durationMs": 3.3286,
+        "reason": null,
+        "nested": false,
+        "logLine": 217
+      },
+      {
+        "name": "AsyncLocalStorage isolates concurrent and nested actors without a latest-login cache",
+        "status": "passed",
+        "durationMs": 3.7279,
+        "reason": null,
+        "nested": false,
+        "logLine": 218
+      },
+      {
+        "name": "merchant expiry display advances the injected logical clock by actual transport elapsed time",
+        "status": "passed",
+        "durationMs": 55.1304,
+        "reason": null,
+        "nested": false,
+        "logLine": 219
+      },
+      {
+        "name": "owner token methods derive actor from exact app/token and reject conflicting supplied actor",
+        "status": "passed",
+        "durationMs": 1.197,
+        "reason": null,
+        "nested": false,
+        "logLine": 220
+      },
+      {
+        "name": "session creation and invite issue return only the original envelope secrets and exact expiry types",
+        "status": "passed",
+        "durationMs": 0.8888,
+        "reason": null,
+        "nested": false,
+        "logLine": 221
+      },
+      {
+        "name": "adapter validates transport shapes, limits decoder injection and sanitizes unknown failures",
+        "status": "passed",
+        "durationMs": 20.8938,
+        "reason": null,
+        "nested": false,
+        "logLine": 222
+      },
+      {
+        "name": "close waits for accepted work, closes the shared client once and preserves admin closed errors",
+        "status": "passed",
+        "durationMs": 0.4045,
+        "reason": null,
+        "nested": false,
+        "logLine": 223
+      },
+      {
+        "name": "invalid fixture construction and administrator transport errors never expose supplied diagnostics",
+        "status": "passed",
+        "durationMs": 0.7316,
+        "reason": null,
+        "nested": false,
+        "logLine": 224
+      },
+      {
+        "name": "actual in-memory PostgreSQL keeps admin epochs, sessions, replay and all stored results free of raw secrets",
+        "status": "passed",
+        "durationMs": 3073.966,
+        "reason": null,
+        "nested": false,
+        "logLine": 225
+      },
+      {
+        "name": "actual PostgreSQL credential rotation during an in-flight KDF rejects the stale login before issuing a session",
+        "status": "passed",
+        "durationMs": 1761.3516,
+        "reason": null,
+        "nested": false,
+        "logLine": 226
+      },
+      {
+        "name": "actual PostgreSQL rejects owner reads and administrator writes that expire while waiting for transport",
+        "status": "passed",
+        "durationMs": 1883.9419,
+        "reason": null,
+        "nested": false,
+        "logLine": 227
+      },
+      {
+        "name": "the exact cloud identity scenario runs offline through real SQL, decoder and adapter; late failures and cleanup are atomic",
+        "status": "passed",
+        "durationMs": 8163.8194,
+        "reason": null,
+        "nested": false,
+        "logLine": 228
+      },
+      {
+        "name": "identity increment installs exactly 19 RPCs and 23 guarded helpers without changing the foundation",
+        "status": "passed",
+        "durationMs": 1423.6267,
+        "reason": null,
+        "nested": false,
+        "logLine": 229
+      },
+      {
+        "name": "CREATE FUNCTION public.card_identity_v1_merchant_get(p_input",
+        "status": "passed",
+        "durationMs": 1071.9123,
+        "reason": null,
+        "nested": true,
+        "logLine": 231
+      },
+      {
+        "name": "CREATE FUNCTION card_admin.identity_v1_reserved()",
+        "status": "passed",
+        "durationMs": 1095.9064,
+        "reason": null,
+        "nested": true,
+        "logLine": 232
+      },
+      {
+        "name": "INSERT INTO card_meta.schema_migrations(version,name,schema_contract_version,application_table_count)",
+        "status": "passed",
+        "durationMs": 1108.3728,
+        "reason": null,
+        "nested": true,
+        "logLine": 233
+      },
+      {
+        "name": "failure after function and ACL creation leaves only the old foundation",
+        "status": "passed",
+        "durationMs": 1090.8244,
+        "reason": null,
+        "nested": true,
+        "logLine": 234
+      },
+      {
+        "name": "identity increment rejects version/name collisions and rolls its last DDL back atomically",
+        "status": "passed",
+        "durationMs": 4369.8279,
+        "reason": null,
+        "nested": false,
+        "logLine": 235
+      },
+      {
+        "name": "identity catalog rejects new overloads, hidden helpers, ACL drift and changed old or new function bodies",
+        "status": "passed",
+        "durationMs": 1163.5442,
+        "reason": null,
+        "nested": false,
+        "logLine": 236
+      },
+      {
+        "name": "every actual RPC/helper enforces the service-role guard before arguments, and low roles have no EXECUTE",
+        "status": "passed",
+        "durationMs": 1090.0755,
+        "reason": null,
+        "nested": false,
+        "logLine": 237
+      },
+      {
+        "name": "strict wire/context/canonical metadata and hash failures remain finite controlled errors with zero writes",
+        "status": "passed",
+        "durationMs": 1086.9989,
+        "reason": null,
+        "nested": false,
+        "logLine": 238
+      },
+      {
+        "name": "SQL sparse UI validation mirrors pure normalization; config replaces, omission retains, and exact expiry is preserved",
+        "status": "passed",
+        "durationMs": 1065.5996,
+        "reason": null,
+        "nested": false,
+        "logLine": 239
+      },
+      {
+        "name": "administrator CAS/session policy, rotation, replay post-state and current epoch are validated inside SQL",
+        "status": "passed",
+        "durationMs": 1032.6965,
+        "reason": null,
+        "nested": false,
+        "logLine": 240
+      },
+      {
+        "name": "late duplicate session digest rolls back identity insertion, global cleanup and request persistence",
+        "status": "passed",
+        "durationMs": 969.206,
+        "reason": null,
+        "nested": false,
+        "logLine": 241
+      },
+      {
+        "name": "fresh wall-clock compensation rejects a queued expired owner creation and administrator write",
+        "status": "passed",
+        "durationMs": 1350.0393,
+        "reason": null,
+        "nested": false,
+        "logLine": 242
+      },
+      {
+        "name": "owner replay rechecks current session, merchant availability, AppID and bound post-state",
+        "status": "passed",
+        "durationMs": 1021.5694,
+        "reason": null,
+        "nested": false,
+        "logLine": 243
+      },
+      {
+        "name": "audit retains exactly 500 by id, exposes 20, computes real PG/media/queue totals, and all 21 tables clean to zero",
+        "status": "passed",
+        "durationMs": 1916.4402,
+        "reason": null,
+        "nested": false,
+        "logLine": 244
+      }
+    ]
+  },
+  "skip": [
+    {
+      "name": "independent symbolic-link business alias is refused when the test platform permits file symlinks",
+      "status": "skipped",
+      "durationMs": 52.2986,
+      "reason": "Windows did not permit creation of a new temporary file symlink",
+      "nested": false,
+      "logLine": 110
+    }
+  ],
+  "failures": [],
+  "codeSeal": {
+    "scope": [
+      "src/server/**/*",
+      "tests/**/*.mjs",
+      "cloudbase/migrations/**/*",
+      "cloudbase/verify/**/*"
+    ],
+    "files": 155,
+    "beforeSha256": "087e36b5e5ecf4a30ea4dd77ad662cef3bc0a5d4afd8265c0fa12d48b7d9e0ea",
+    "afterSha256": "087e36b5e5ecf4a30ea4dd77ad662cef3bc0a5d4afd8265c0fa12d48b7d9e0ea",
+    "stable": true,
+    "changes": [],
+    "candidateMismatches": [],
+    "candidateOutsideRequestedScope": [
+      "cloudbase/README.md"
+    ],
+    "before": "tester-code-sha-before.json",
+    "after": "tester-code-sha-after.json"
+  },
+  "networkPreload": {
+    "result": "passed",
+    "command": "node --import ./tests/support/offline-network.mjs --input-type=module -e <Socket.connect refusal assertion>",
+    "observation": "example.com:443 rejected synchronously with OFFLINE_NETWORK_BLOCKED before original Socket.connect; no outbound connection attempted. Suite loopback HTTP/CDP tests passed."
+  },
+  "browserRegression": {
+    "cases": 4,
+    "extraCheckSteps": 104,
+    "captures": 24,
+    "note": "104 browser steps are supplementary details within the four suite cases, not 104 additional node:test cases. Browser uses existing SQLite app paths, not production cloudbase-pg factory.",
+    "groups": [
+      {
+        "name": "administrator authentication",
+        "result": "tests/evidence/step8a-20261130/admin-auth-browser-results.json",
+        "checks": 16,
+        "screenshots": 5,
+        "exceptions": 0
+      },
+      {
+        "name": "contact session recovery",
+        "result": "tests/evidence/step8a-20261130/unified-contact-auth-results.json",
+        "checks": 8,
+        "screenshots": 3,
+        "exceptions": 0
+      },
+      {
+        "name": "scene configuration",
+        "result": "tests/evidence/step8a-20261130/scene-regression/results.json",
+        "checks": 69,
+        "screenshots": 14,
+        "exceptions": 0
+      },
+      {
+        "name": "platform contact",
+        "result": "tests/evidence/platform-contact-20261130/admin-browser-results.json",
+        "checks": 11,
+        "screenshots": 2,
+        "exceptions": 0
+      }
+    ],
+    "visualReviewed": [
+      {
+        "path": "tests/evidence/step8a-20261130/admin-authenticated-1440.png",
+        "viewport": "1440x900",
+        "observation": "账号列表、顶部导航与操作按钮清晰；列对齐，无横向裁切。",
+        "bytes": 31473,
+        "sha256": "c29f9032c0deb4ff40ccb9bb06ab60f0a09125dbe4aa785aeefd2e1f928aa47d"
+      },
+      {
+        "path": "tests/evidence/step8a-20261130/unified-contact-expired-390.png",
+        "viewport": "390x900",
+        "observation": "会话过期后联系抽屉关闭，显示空登录表与过期提示，无旧联系信息泄露或横向溢出。",
+        "bytes": 12615,
+        "sha256": "b0b7ad2c5313f598a2b018a2415ae49b0879fd814bf22ecd424fe72001b7a205"
+      },
+      {
+        "path": "tests/evidence/step8a-20261130/scene-regression/drawer-bottom-320.png",
+        "viewport": "320x844",
+        "observation": "窄屏配置抽屉内字段与底部按钮完整可见，对齐正常，滚动内容与固定操作区无明显重叠。",
+        "bytes": 28509,
+        "sha256": "22fae5d2d4e342b7fc915800fea8fcf308e064bda1ea5e2f76f6141518eb2125"
+      }
+    ]
+  },
+  "artifacts": {
+    "log": "independent-tests.log",
+    "logEncoding": "UTF-8 validated with fatal decoder",
+    "logLines": 316,
+    "logBytes": 32950,
+    "logSha256": "48133a7dfa2535c23ab47d9bd9215565b3acffc5ca8f0cff52f95b93519f40f2",
+    "fileList": "test-files.txt",
+    "codeBefore": "tester-code-sha-before.json",
+    "codeAfter": "tester-code-sha-after.json",
+    "evidenceBefore": "tester-evidence-sha-before.json",
+    "evidenceAfter": "tester-evidence-sha-after.json",
+    "changedEvidence": "tester-changed-evidence.json"
+  },
+  "changedTrackedHistoricalEvidence": [
+    {
+      "path": "tests/evidence/step8a-20261130/unified-contact-auth-results.json",
+      "bytes": 3865,
+      "sha256": "2b28b9884dde057537aeeb23fdc564ed6956faed72a36b098aedc2acfeec46ec",
+      "beforeSha256": "1cf89b523974255011de8a95c767f5927b94ad91509eded55f4a303ce66a9447"
+    }
+  ],
+  "restorationOwner": "root controller: archive current run copy before restoring old bytes; independent tester did not restore or delete these outputs",
+  "limits": [
+    "PGlite is actual in-memory PostgreSQL/WASM SQL execution, not the target shared CloudBase deployment or its live gateway.",
+    "Tester did not read .private, use a real SQLite database, perform cloud writes, restart existing services or operate existing desktop/browser/WeChat sessions.",
+    "No live WeChat code2Session, real notification delivery, native/physical-device check, media upload or production service cutover was performed.",
+    "Valid low-privilege cloud JWT and live cloud concurrency/cleanup are not proven by this independent offline run; controller must separately execute the authorized target-cloud stage.",
+    "Exactly 15 of 66 store commands are implemented only through the explicit fixture; remaining 51 and both production PG factories remain controlled refusals. Passing this run does not imply complete production PG readiness.",
+    "Windows denied creating the fresh temporary file symlink; this is the unchanged original platform-conditional skip."
+  ]
+}

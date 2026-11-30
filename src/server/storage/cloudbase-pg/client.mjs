@@ -5,6 +5,7 @@ import { createRpcRegistry, isRpcName } from './rpc-registry.mjs';
 import {
   ERROR_PROTOCOL_PREFIX, controlledRequestId, createBackendUnavailableError, decodeBusinessError,
 } from './error-protocol.mjs';
+import { decodeIdentityError } from './identity-errors.mjs';
 
 const ERROR_RESPONSE_BYTES = 16 * 1024;
 const RETRY_STATUSES = new Set([408, 429, 502, 503, 504]);
@@ -196,7 +197,7 @@ function failureOutcome(reason, requestId, retryable = false, retryAfterMs = 100
   return { error: createBackendUnavailableError(reason, requestId), retryable, retryAfterMs };
 }
 
-async function attempt({ fetchImpl, url, headers, body, descriptor, budget }) {
+async function attempt({ fetchImpl, url, headers, body, descriptor, budget, businessErrorDecoder }) {
   let response;
   try {
     response = await budget.race(Promise.resolve().then(() => {
@@ -247,7 +248,7 @@ async function attempt({ fetchImpl, url, headers, body, descriptor, budget }) {
     return failureOutcome('protocol', requestId);
   }
   if (!success) {
-    const businessError = decodeBusinessError({ status, payload: value });
+    const businessError = businessErrorDecoder({ status, payload: value });
     if (businessError) return { error: businessError, retryable: false };
     if (!value || typeof value !== 'object' || Array.isArray(value)) return failureOutcome('protocol', requestId);
     requestId = controlledRequestId(value.requestId) ?? requestId;
@@ -274,17 +275,19 @@ async function attempt({ fetchImpl, url, headers, body, descriptor, budget }) {
 }
 
 export function createCloudbasePgClient(options = {}) {
-  let environment, fetchImpl, rpcDescriptors, timeoutMs, clock, sleep;
+  let environment, fetchImpl, rpcDescriptors, timeoutMs, clock, sleep, businessErrorDecoder;
   try {
     if (!options || typeof options !== 'object' || Array.isArray(options)) throw PROTOCOL;
     ({ environment = process.env, fetchImpl = globalThis.fetch, rpcDescriptors,
-      timeoutMs = 5000, clock = () => performance.now(), sleep = cancellableSleep } = options);
+      timeoutMs = 5000, clock = () => performance.now(), sleep = cancellableSleep,
+      businessErrorDecoder = decodeBusinessError } = options);
   } catch {
     throw new StorageConfigurationError();
   }
   const configuration = parseCloudbasePgConfig(environment);
   const registry = createRpcRegistry(rpcDescriptors);
   if (typeof fetchImpl !== 'function' || typeof clock !== 'function' || typeof sleep !== 'function'
+    || ![decodeBusinessError, decodeIdentityError].includes(businessErrorDecoder)
     || !Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 2147483647) throw new StorageConfigurationError();
   const headers = Object.freeze({
     Authorization: `Bearer ${configuration.apiKey}`,
@@ -317,7 +320,7 @@ export function createCloudbasePgClient(options = {}) {
           budget.check();
           const outcome = await attempt({
             fetchImpl, url: `${configuration.baseUrl}/v1/rdb/rest/rpc/${descriptor.name}`,
-            headers, body, descriptor, budget,
+            headers, body, descriptor, budget, businessErrorDecoder,
           });
           budget.check();
           if (!outcome.error) return outcome.value;

@@ -1,0 +1,199 @@
+{
+  "status": "cleaned_verified",
+  "target": "ethnic-takin-d0ggi8k3n6caca438",
+  "runId": "3b22203d-fade-4069-b134-e172f806b3da",
+  "verifiedAt": "2026-11-30T11:59:03.033Z",
+  "migration": {
+    "version": "20261130113000",
+    "name": "card_identity",
+    "taskId": "task-8ee9cccad89746e8",
+    "taskStatus": "Succeed",
+    "localBytes": 76100,
+    "localSha256": "99391673e0466017aa07d9b42ab5d5e9f21e2eda5aad0256bf0b570ffc0fe0c6",
+    "remoteBytes": 76099,
+    "remoteSha256": "5c7f4d8974769552f0c2f321c829376a1a65d93c9841cb9a272f675fc7240f86",
+    "sqlDifference": "exact_single_trailing_LF_omission_only",
+    "platformMigrationCount": 2,
+    "applicationMigrationCount": 2
+  },
+  "structure": {
+    "applicationTables": 21,
+    "publicRpc": 19,
+    "addedHelpers": 23,
+    "privateHelpersIncludingFoundation": 25,
+    "failures": [],
+    "afterCleanupExactCatalogUnchanged": true
+  },
+  "execution": {
+    "runId": "3b22203d-fade-4069-b134-e172f806b3da",
+    "target": "ethnic-takin-d0ggi8k3n6caca438",
+    "mode": "live_http",
+    "passed": [
+      "管理员登录、摘要会话、Cookie/Origin 与独立错误类型",
+      "商户建档、中文嵌套 JSONB、scene/expiry/UI 稀疏替换与 C 排序",
+      "未绑定微信身份、会话类型、无效 token 与 AppID 隔离",
+      "8 并发核销严格 1 成功、7 个原有 400，身份无半绑定；同信封重放/异参冲突",
+      "同一微信抢两枚不同商户码：1 成功、1 个 409，败方码留待只读核验",
+      "撤销后重放 401、停用撤销不复活、到期 403、owner 归属 404",
+      "平台默认/替换/保存空、不存在 QR 回滚、公开投影及真实审计持久化",
+      "真实提交后模拟响应丢失，原信封显式重放仅一份账号与审计",
+      "管理员退出、旧 epoch/factory 拒绝、policy 轮换与管理员/微信绝对过期",
+      "新 RPC 缺失/错误服务端 Key 均由网关明确 401 拒绝"
+    ],
+    "failed": null,
+    "rpc": {
+      "calls": 93,
+      "p50Ms": 89.78,
+      "p95Ms": 532.16,
+      "maxMs": 926.63
+    },
+    "concurrency": {
+      "contenders": 8,
+      "success": 1,
+      "rejected": 7,
+      "rejection": {
+        "code": "invalid_invite",
+        "status": 400
+      },
+      "milliseconds": 776.39
+    },
+    "sameIdentityConcurrency": {
+      "contenders": 2,
+      "success": 1,
+      "rejected": 1,
+      "rejection": {
+        "code": "identity_already_bound",
+        "status": 409
+      }
+    },
+    "validLowPrivilegeJwt": "not_available_not_live_verified",
+    "rpcOutcomes": {
+      "400": 9,
+      "401": 2,
+      "403": 3,
+      "404": 1,
+      "409": 3,
+      "503": 2,
+      "ok": 73
+    }
+  },
+  "business": {
+    "target": "ethnic-takin-d0ggi8k3n6caca438",
+    "rollback": {
+      "success": true,
+      "mode": "management_subtransaction_after_real_rpc_writes",
+      "cases": 2,
+      "sameBusinessState": true
+    },
+    "cleanup": {
+      "success": true,
+      "mode": "exact_manifest",
+      "unknownRowsDeleted": false
+    },
+    "counts": [
+      {
+        "table_name": "card_admin.admin_credentials",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_admin.admin_sessions",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.activation_invites",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.admin_audit",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.card_leads",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.card_publications",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.card_templates",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.card_visitors",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.catalog_products",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.catalog_terms",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.merchant_media",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.merchants",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.notification_attempts",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.notification_outbox",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.notification_settings",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.operation_requests",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.platform_media",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.shared_cards",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.system_settings",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.wechat_identities",
+        "row_count": "0"
+      },
+      {
+        "table_name": "card_app.wechat_sessions",
+        "row_count": "0"
+      }
+    ],
+    "business": {
+      "raceUsed": true,
+      "disableAudits": 1,
+      "merchantCount": 3,
+      "creationAudits": 3,
+      "operationCount": 37,
+      "raceBoundCount": 1,
+      "allInvitesWechat": true,
+      "savedEmptyContact": true,
+      "sameIdentityLoserUnused": true,
+      "forbiddenTopLevelResultKeys": 0
+    },
+    "all21Zero": true
+  },
+  "limits": [
+    "valid anon/authenticated cloud JWT not available; missing/wrong Key is not a substitute",
+    "all 12 slice writes serialize on one transaction lock; no production capacity claim",
+    "admin login limiter remains per process; production factories remain rejected",
+    "concurrency milliseconds include the following eight verification reads"
+  ]
+}

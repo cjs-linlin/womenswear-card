@@ -1,4 +1,8 @@
-# 异步存储接口与 CloudBase PG 基础层
+# 异步存储接口与 CloudBase PG 切片
+
+8B-4 已通过显式 `createCloudbasePgIdentityFixture({client,...})` 实现身份、管理员、商户账号、开通码、平台联系及审计切片。19个具名RPC/23helper已部署并完成真实HTTP并发/重放/回滚和21表清场；15/66命令接通，其余51个明确 `storage_capability_unimplemented`/503。dev身份及无AppID的开发分支、媒体上传尚未实现。正式两个factory继续拒启，不能通过环境变量提前启用；不读取私密文件、不回退SQLite。详见[本片协议、能力与实测](../../../docs/cloudbase-pg-identity-verification.md)。以下基础说明中的“尚未接入”保留其B-3历史语境。
+
+切片客户端用 `createCloudbasePgIdentityClient` 固定扩展解码器和RPC描述符，所有本片请求当前均不自动重试。请求上下文使用AsyncLocalStorage，双时钟采样兼容离线逻辑时钟并防止排队后沿用已过期授权；写操作显式复用原内存信封才能幂等重放。原默认201 tuple/空生产registry/SQLite异步门面保持。
 
 业务存储仍只接通 SQLite。原有 `openLocalMerchantStore` 和 `openLocalAdminAuth` 继续兼容直接调用；SQLite schema、事务、发布指纹、问卷、角色与 Cookie 算法保持。HTTP 入口通过异步接口访问持久数据。8B-3在独立 `cloudbase-pg/` 目录实现传输与错误协议，尚未接入业务store。
 
