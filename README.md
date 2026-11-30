@@ -16,6 +16,8 @@
 
 CloudBase SHARED PG [方案 V1 已确认](docs/cloudbase-pg-plan.md)。本次接口重构前的[本地存档核验](tests/evidence/step8b-storage-20261130/prearchive.md)：204 项测试，203 通过、0 失败、1 项 Windows 符号链接权限跳过；未操作真实数据库、现有服务或云资源。
 
+第8B第一阶段已完成本地[异步存储接口](src/server/storage/README.md)：SQLite可离线运行，cloudbase-pg此阶段明确拒启。当前全量222项221通过、0失败、1项Windows权限跳过；[交付及边界](tests/evidence/step8b-storage-20261130/delivery.md)包含复现命令、独立复审与下一阶段凭据准备。
+
 ## 目录
 
 | 目录 | 内容 |

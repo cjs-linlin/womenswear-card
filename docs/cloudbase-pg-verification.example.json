@@ -1,0 +1,6 @@
+{
+  "CARD_CLOUDBASE_ENV_ID": "ethnic-takin-d0ggi8k3n6caca438",
+  "CARD_CLOUDBASE_REGION": "ap-shanghai",
+  "CARD_CLOUDBASE_BASE_URL": "https://ethnic-takin-d0ggi8k3n6caca438.api.tcloudbasegateway.com",
+  "CLOUDBASE_APIKEY": "<复制目标环境的服务端API Key完整原文，仅填写到.private副本>"
+}

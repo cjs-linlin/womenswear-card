@@ -3,11 +3,11 @@ export async function dispatchLocalNotifications(request, response, url, { store
   if (!route) return false;
   const [, merchantId, test] = route;
   if (test && request.method === 'POST') {
-    getMerchant(merchantId);
+    await getMerchant(merchantId);
     let revision;
     if (Number(request.headers['content-length']) > 0 || request.headers['transfer-encoding']) {
       ({ revision } = await readJson(request));
-      getMerchant(merchantId);
+      await getMerchant(merchantId);
     } else {
       request.resume();
     }
@@ -15,15 +15,15 @@ export async function dispatchLocalNotifications(request, response, url, { store
     return true;
   }
   if (!test && request.method === 'GET') {
-    getMerchant(merchantId);
-    sendJson(response, 200, store.getNotificationSettings(merchantId));
+    await getMerchant(merchantId);
+    sendJson(response, 200, await store.getNotificationSettings(merchantId));
     return true;
   }
   if (!test && request.method === 'PUT') {
-    getMerchant(merchantId);
+    await getMerchant(merchantId);
     const input = await readJson(request);
-    getMerchant(merchantId);
-    sendJson(response, 200, store.saveNotificationSettings(merchantId, input));
+    await getMerchant(merchantId);
+    sendJson(response, 200, await store.saveNotificationSettings(merchantId, input));
     return true;
   }
   return false;

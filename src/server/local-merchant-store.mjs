@@ -9,17 +9,11 @@ import { initializeLocalOperations, localOperations } from './local-ops.mjs';
 import { createWeComCredentials } from './wecom-webhook.mjs';
 import { assertLocalAuthenticationMode, initializeLocalWechatAuth, localWechatAuth } from './local-wechat-auth.mjs';
 import { isMerchantExpired, resolveUiConfig, UiConfigError, validateExpireAt, validateSceneType, validateUiConfig } from './local-ui-config.mjs';
+import { MerchantStoreError } from './storage/errors.mjs';
+
+export { MerchantStoreError } from './storage/errors.mjs';
 
 const INVITE_LIFETIME_MS = 24 * 60 * 60 * 1000;
-
-export class MerchantStoreError extends Error {
-  constructor(code, status, message) {
-    super(message);
-    this.name = 'MerchantStoreError';
-    this.code = code;
-    this.status = status;
-  }
-}
 
 function requiredText(value, maximumLength, label) {
   const normalized = typeof value === 'string' ? value.trim() : '';

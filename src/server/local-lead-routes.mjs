@@ -12,20 +12,20 @@ export async function dispatchLocalLeads(request, response, url, { store, readJs
   const [, card, operation] = route;
   if (operation === 'visitor' && request.method === 'POST') {
     request.resume();
-    sendJson(response, 201, store.createCardVisitor(card));
+    sendJson(response, 201, await store.createCardVisitor(card));
     return true;
   }
   if (operation === 'contact' && request.method === 'GET') {
-    sendJson(response, 200, store.getCardContact(card, visitorBearer(request), url.searchParams.get('v')));
+    sendJson(response, 200, await store.getCardContact(card, visitorBearer(request), url.searchParams.get('v')));
     return true;
   }
   if (operation === 'contact' && request.method === 'POST') {
     const body = await readJson(request, MAX_QUESTIONNAIRE_BYTES);
-    sendJson(response, 200, store.submitCardContact(card, visitorBearer(request), body));
+    sendJson(response, 200, await store.submitCardContact(card, visitorBearer(request), body));
     return true;
   }
   if (operation === 'contact/qr' && request.method === 'GET') {
-    const media = store.readCardContactQr(card, visitorBearer(request), url.searchParams.get('v'));
+    const media = await store.readCardContactQr(card, visitorBearer(request), url.searchParams.get('v'));
     response.writeHead(200, {
       'Content-Type': media.contentType,
       'Content-Length': media.bytes,

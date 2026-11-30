@@ -1,0 +1,73 @@
+{
+  "baselineCommit": "ac9206b73d03faef86b56b2d6ff54a1ea4b6bc89",
+  "branch": "chore/async-storage-interface",
+  "node": "v24.19.0",
+  "fullTests": {
+    "durationMs": 187561.891,
+    "total": 222,
+    "fail": 0,
+    "pass": 221,
+    "skippedReason": "Windows file symlink privilege unavailable",
+    "skipped": 1
+  },
+  "unchangedExistingTests": true,
+  "unchangedFrontendAndBusinessCore": true,
+  "files": [
+    {
+      "path": "src/server/local-merchant-store.mjs",
+      "sha256": "cd53596d4e76b7fed6dcaf104d3068bcda57769597cc05db94d103c0cd6df7e5"
+    },
+    {
+      "path": "src/server/local-server.mjs",
+      "sha256": "a2dea01ee55a0fbf89498ae490e0afba79fc14e6ecb7303ca54fc40869d513ac"
+    },
+    {
+      "path": "src/server/local-content-routes.mjs",
+      "sha256": "0c5962d0d3fdc5a0f30eb9a7c25a475ed323a0387562425763ee4083e8975238"
+    },
+    {
+      "path": "src/server/local-card-routes.mjs",
+      "sha256": "29c1b7b4172b486afcbcd9b7a48d88da07e0301927a14a85c49049edca5a52a1"
+    },
+    {
+      "path": "src/server/local-lead-routes.mjs",
+      "sha256": "921fb2c8030fb67001ee49c4fcaa253fb42ded43e7b53d2915b32ff892fa03fd"
+    },
+    {
+      "path": "src/server/local-notification-routes.mjs",
+      "sha256": "cb3c3efb7c94b1bd7f700d10f536386edc7fcfd970aed2c8d6b041cd8c98efab"
+    },
+    {
+      "path": "src/server/local-platform-contact-routes.mjs",
+      "sha256": "2d203c2d0e650e12c736364ca4c663de1521a8107b679f974d965d047d602f9d"
+    },
+    {
+      "path": "src/server/storage/errors.mjs",
+      "sha256": "c9e7f8892427669174bce06fa8661e00912901d088df70da5f4e59d23743aa32"
+    },
+    {
+      "path": "src/server/storage/contracts.mjs",
+      "sha256": "ecd504348925f6b538f2f03bb9b2ec66966ecb0203ad867c4dd1b5162e5937be"
+    },
+    {
+      "path": "src/server/storage/sqlite-adapter.mjs",
+      "sha256": "c2155e9cff90b7832e7dc679e752618040d470368d7bf3d505872b7a509e0ef3"
+    },
+    {
+      "path": "src/server/storage/create-store.mjs",
+      "sha256": "392f1853aa757547fb4323684cdb7294689a95554bce2a334f9086a85200e99b"
+    },
+    {
+      "path": "tests/server/async-storage-http.test.mjs",
+      "sha256": "76fa60200a959082ef3cacd5c795f95137af5f3d50dfed01e53120da6c5e0f39"
+    },
+    {
+      "path": "tests/server/async-storage.test.mjs",
+      "sha256": "699ee659fc92eb5d558994b2c99370549cd3576c482e21c1e0024b88c0ab44ad"
+    },
+    {
+      "path": "tests/support/offline-network.mjs",
+      "sha256": "c7076bd139e91f1006cb7b6e73ad1de44337d16b835358bc873bc1b0b7f5975d"
+    }
+  ]
+}

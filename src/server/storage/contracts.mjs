@@ -1,0 +1,93 @@
+import { MerchantStoreError } from './errors.mjs';
+
+// Explicit business capabilities, shared by local and future remote providers.
+// Arguments/results remain those of the existing business commands. This is
+// intentionally not a SQL, transaction callback or database-object interface.
+export const STORAGE_CAPABILITIES = Object.freeze({
+  Merchant: Object.freeze([
+    'getMerchant', 'getMerchantDetails', 'listMerchants', 'createMerchant', 'updateMerchantConfig',
+    'setMerchantEnabled', 'issueInvite', 'redeemInvite', 'findMerchantForIdentity',
+    'createWechatSession', 'getWechatSession', 'redeemWechatInvite', 'revokeWechatSession',
+    'revokeMerchantWechatSessions', 'listWechatMerchants',
+  ]),
+  Content: Object.freeze([
+    'getCompany', 'saveCompany', 'getProfile', 'saveProfile', 'getContact', 'saveContact',
+    'getQuestionnaire', 'saveQuestionnaire', 'listTerms', 'saveTerm', 'deleteTerm',
+    'listProducts', 'getProduct', 'saveProduct', 'setProductArchived', 'listProductIds',
+    'listSelectedProducts', 'listCategoryCounts', 'countUncategorizedProducts',
+  ]),
+  Media: Object.freeze(['uploadMedia', 'getMedia', 'getMediaPoster']),
+  Card: Object.freeze([
+    'listTemplates', 'getTemplate', 'saveTemplate', 'refreshTemplate', 'previewCard', 'publishCard', 'syncCards',
+    'listPickerCategories', 'listPickerProducts', 'listPickerProductIds', 'readPublishedCard',
+    'findPublishedProduct', 'findPublishedSectionItem', 'readPublishedMedia', 'getPublishedLeadContext',
+  ]),
+  Lead: Object.freeze(['createCardVisitor', 'getCardContact', 'submitCardContact', 'readCardContactQr']),
+  Notification: Object.freeze([
+    'getNotificationSettings', 'saveNotificationSettings', 'enqueueLeadNotification',
+    'testNotification', 'drainNotifications',
+  ]),
+  Platform: Object.freeze([
+    'getPlatformContact', 'savePlatformContact', 'uploadPlatformContactQr', 'getPlatformContactQr',
+  ]),
+  Operations: Object.freeze(['getAdminOperations']),
+});
+
+export const MERCHANT_STORE_METHODS = Object.freeze(Object.values(STORAGE_CAPABILITIES).flat());
+export const ADMIN_AUTH_ASYNC_METHODS = Object.freeze(['login', 'requireSession', 'revoke']);
+export const ADMIN_AUTH_SYNC_METHODS = Object.freeze([
+  'readToken', 'checkOrigin', 'checkLoginAttempt', 'setCookie', 'clearCookie',
+]);
+
+function asynchronousFacade(provider, names) {
+  for (const name of [...names, 'close']) {
+    if (typeof provider?.[name] !== 'function') throw new TypeError('存储适配器缺少必需的业务方法。');
+  }
+
+  const active = new Set();
+  let closing = false;
+  let closePromise;
+  const facade = {};
+  for (const name of names) {
+    facade[name] = function (...args) {
+      if (closing) return Promise.reject(new MerchantStoreError('storage_closed', 503, '存储已关闭。'));
+      // Register before invoking the provider, including synchronous throws and
+      // genuinely delayed providers. Preserve the provider receiver and error.
+      const pending = Promise.resolve().then(() => Reflect.apply(provider[name], provider, args));
+      active.add(pending);
+      pending.then(() => active.delete(pending), () => active.delete(pending));
+      return pending;
+    };
+  }
+  facade.close = function () {
+    if (!closePromise) {
+      closing = true;
+      closePromise = (async () => {
+        // Do not start a notification drain on shutdown. Only work already
+        // accepted by this facade (including drain/test) must settle first.
+        await Promise.allSettled([...active]);
+        return await Reflect.apply(provider.close, provider, []);
+      })();
+    }
+    return closePromise;
+  };
+  return facade;
+}
+
+export function createAsyncMerchantStore(provider) {
+  return Object.freeze(asynchronousFacade(provider, MERCHANT_STORE_METHODS));
+}
+
+// Durable session access is asynchronous. Cookie parsing, Origin/rate checks
+// and Cookie formatting remain synchronous HTTP/process operations. Disabled
+// auth deliberately has no setCookie method and retains its own 503/401 errors.
+export function createAsyncAdminAuth(provider) {
+  const facade = asynchronousFacade(provider, ADMIN_AUTH_ASYNC_METHODS);
+  facade.enabled = provider.enabled;
+  for (const name of ADMIN_AUTH_SYNC_METHODS) {
+    if (name === 'setCookie' && provider[name] === undefined && provider.enabled === false) continue;
+    if (typeof provider[name] !== 'function') throw new TypeError('管理员适配器缺少必需的 HTTP 方法。');
+    facade[name] = function (...args) { return Reflect.apply(provider[name], provider, args); };
+  }
+  return Object.freeze(facade);
+}
