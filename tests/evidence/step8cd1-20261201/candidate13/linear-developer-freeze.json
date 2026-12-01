@@ -1,0 +1,48 @@
+{
+  "capturedAt": "2026-11-30T20:42:37.073Z",
+  "fileCount": 10,
+  "freezeHash": "7ec7bb029465b95a90ac5d5091679fb15385e1af3365908753771f616dfac534",
+  "previousFreezeHash": "4b537c4cab8f4e28081a3c919c00af08dd97d978e95f671b67839b96842092f5",
+  "files": [
+    {
+      "path": "cloudbase/migrations/20261201120000_card_runtime_linear.sql",
+      "sha256": "5e4a75f831b7f7bb24da2e7fb357f2266a6f9875895b8d1556f2b1c76bfcb6a0"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/business-bus.mjs",
+      "sha256": "877a9bbea7f8f1c796f4b32c5f99f392e6386102a8a66d340de8c6062154637f"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/linear-runtime-query.mjs",
+      "sha256": "8a1aa1dd92ea660f97d8acea175a5e285b39e491df59cfd4d08e54af2610be6b"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/linear-runtime-registry.mjs",
+      "sha256": "dc13ce6068cce222852d01eac76e2f6a3752f6adefeb06bc3d0f9256d6690411"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/linear-runtime-schema-contract.mjs",
+      "sha256": "9bb465635381181bf299f9657c77999890f52e088e74d0e4cd1f8f9496fa1564"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/production-card-adapter.mjs",
+      "sha256": "08c8c916091d8e58fdb670dd886ae2025a7b3fee254705e8b109ca618e6b57ec"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/production-content-adapter.mjs",
+      "sha256": "1ffe09a0d2f1fdaebe3e04a577b87e080b514f099f6d6d92824fffa9066707cb"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/runtime-schema-contract.mjs",
+      "sha256": "14e1cc69fa5ffc2191aac2d36e0d702be65cd7f4b9697972879507e8b917e300"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-runtime-linear.test.mjs",
+      "sha256": "18cc24f559616b326e0dac0850fe0fcc6fe79d934a699c995021a54ffc417877"
+    },
+    {
+      "path": "tests/support/cloudbase-pg-runtime-harness.mjs",
+      "sha256": "fafa25341b66e1211b24e03d8d07556e53fd458870dda3e99c9486ba2c2a0938"
+    }
+  ]
+}

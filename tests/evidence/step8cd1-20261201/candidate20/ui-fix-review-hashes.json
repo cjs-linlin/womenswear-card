@@ -1,0 +1,65 @@
+{
+  "at": "2026-12-01T04:18:44.296Z",
+  "reviewer": "/root/review_large_read20",
+  "previousFreezeSha256": "33cab38e2a4fb5d8842a805e806aa61174c64cb4ebca4c57d50c121a4e603f3a",
+  "previousExistingFilesChecked": 364,
+  "changedExisting": [
+    {
+      "path": "src/admin-web/platform-contact.js",
+      "prior": "c54397485ec7de6bf232cde54ceab525c68f9973c626206cca87762fb767dd07",
+      "actual": "274a2b58b0d056d9ae52ec3ddc562de8ccb74072fe9654b4e12b33e8cd6138b7"
+    }
+  ],
+  "source": {
+    "path": "src/admin-web/platform-contact.js",
+    "bytes": 5997,
+    "sha256": "274a2b58b0d056d9ae52ec3ddc562de8ccb74072fe9654b4e12b33e8cd6138b7",
+    "exactlyTwoAddedLines": true,
+    "removedLinesRestorePriorSha256": "c54397485ec7de6bf232cde54ceab525c68f9973c626206cca87762fb767dd07"
+  },
+  "test": {
+    "path": "tests/admin-web/platform-contact-lifecycle.test.mjs",
+    "bytes": 3407,
+    "sha256": "b3a3121d7eef97f599f98766d6440974a76e3cbb3aa7594c52d12474460ec398",
+    "byteEqualToPreviouslyReviewedReproduction": true,
+    "threeMeaningfulCases": true
+  },
+  "originalUiAndHelper": [
+    {
+      "path": "tests/admin-web/admin-auth-browser.test.mjs",
+      "bytes": 16202,
+      "sha256": "7a59e905c86c2c603ab2775a64a55283e740a8b8c35764dc895852879624a306"
+    },
+    {
+      "path": "tests/admin-web/admin-contact-auth-browser.test.mjs",
+      "bytes": 14362,
+      "sha256": "258362f6469f6dcb65cd28619f5ca1e78a78b893f5a1500e12ecda7632d16030"
+    },
+    {
+      "path": "tests/admin-web/platform-contact-browser.test.mjs",
+      "bytes": 8008,
+      "sha256": "a7b7a68ce4fe9ab71655218ce765e9ba4f6f380c514dd0c2c99aad71ff2aa5db"
+    },
+    {
+      "path": "tests/admin-web/scene-config-browser.test.mjs",
+      "bytes": 25691,
+      "sha256": "b6c5cc82cc9b35b57b5fe7864fd17d646581a6e098ef6d39b2918ab53d364bae"
+    },
+    {
+      "path": "tests/evidence/plain-card-20261128/visual-headless-helper.mjs",
+      "bytes": 6008,
+      "sha256": "d77f62790bce67da056a8abb8b6bcf9f731e8ea73609af73abd4a1af545eb7b6"
+    }
+  ],
+  "independentRun": {
+    "path": ".tmp/step8cd1-20261201/final20-ui-fix-review.tap",
+    "bytes": 831,
+    "sha256": "211fba1eb9b50a24155e85163d988767d69c92dc3d8555534bd77c349c7452d0",
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0
+  },
+  "uiRun": false,
+  "fullRun": false,
+  "cloudAccess": false
+}

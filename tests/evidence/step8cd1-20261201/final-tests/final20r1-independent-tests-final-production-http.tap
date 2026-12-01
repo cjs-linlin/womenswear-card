@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: independent production configuration rejects each missing required field before factory or transport effects
+ok 1 - independent production configuration rejects each missing required field before factory or transport effects
+  ---
+  duration_ms: 8.1067
+  type: 'test'
+  ...
+# Subtest: independent Docker preparation has a positive runtime allowlist and excludes synthetic private/database/env paths
+ok 2 - independent Docker preparation has a positive runtime allowlist and excludes synthetic private/database/env paths
+  ---
+  duration_ms: 51.6717
+  type: 'test'
+  ...
+# Subtest: independent baseline byte audit preserves every original test module and seven historical migrations
+ok 3 - independent baseline byte audit preserves every original test module and seven historical migrations
+  ---
+  duration_ms: 3525.7792
+  type: 'test'
+  ...
+# Subtest: independent real PG runtime shutdown lets already accepted context perform its nested read
+ok 4 - independent real PG runtime shutdown lets already accepted context perform its nested read
+  ---
+  duration_ms: 2190.8071
+  type: 'test'
+  ...
+# Subtest: independent new production PG Node process drains accepted HTTP and closes once on SIGTERM callback
+ok 5 - independent new production PG Node process drains accepted HTTP and closes once on SIGTERM callback
+  ---
+  duration_ms: 7367.0174
+  type: 'test'
+  ...
+# Subtest: independent new production PG Node process drains accepted HTTP and closes once on SIGINT callback
+ok 6 - independent new production PG Node process drains accepted HTTP and closes once on SIGINT callback
+  ---
+  duration_ms: 2284.3194
+  type: 'test'
+  ...
+# Subtest: independent production HTTP carries real media bytes, authorized Range and recoverable publication handles end to end
+ok 7 - independent production HTTP carries real media bytes, authorized Range and recoverable publication handles end to end
+  ---
+  duration_ms: 2373.1607
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18039.3616

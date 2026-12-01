@@ -1,0 +1,100 @@
+{
+  "target": "ethnic-takin-d0ggi8k3n6caca438",
+  "coreRunId": "7854e4d4-d739-45b8-acfc-1e2409b52cab",
+  "verifiedAt": "2026-12-01T04:26:14.881Z",
+  "recheckedAfterFinalLocalFull": true,
+  "businessTables": [
+    {
+      "table_name": "card_admin.admin_credentials",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_admin.admin_sessions",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.activation_invites",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.admin_audit",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.card_leads",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.card_publications",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.card_templates",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.card_visitors",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.catalog_products",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.catalog_terms",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.merchant_media",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.merchants",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.notification_attempts",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.notification_outbox",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.notification_settings",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.operation_requests",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.platform_media",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.shared_cards",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.system_settings",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.wechat_identities",
+      "row_count": "0"
+    },
+    {
+      "table_name": "card_app.wechat_sessions",
+      "row_count": "0"
+    }
+  ],
+  "storage": {
+    "all_storage_objects": "0",
+    "business_objects": "0",
+    "public_read": "false",
+    "migration_count": "20"
+  },
+  "preciseManifestCleanup": true,
+  "preservedBucketAndMigrations": true
+}

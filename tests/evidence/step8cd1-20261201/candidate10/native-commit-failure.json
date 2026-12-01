@@ -1,0 +1,326 @@
+{
+  "phase": "commit",
+  "rpc": [
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 306.2822
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 124.62480000000005
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1841.7985
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 2624.5304000000006
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 204.96830000000045
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 573.8494000000001
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 152.95430000000033
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1325.2547000000004
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1279.5097999999998
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1229.2181
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1229.4159999999993
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1141.268900000001
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1215.7919999999995
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1160.3804
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1248.3262000000013
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1165.4946999999993
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1199.7967000000026
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1157.997800000001
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1142.2370999999985
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1150.9138999999996
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1125.9207000000024
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1176.968499999999
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1150.0710999999974
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1224.747299999999
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1225.1769999999997
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1185.9432000000015
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1158.9748999999974
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1134.9454000000042
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1150.1147999999957
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1137.0322000000015
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1229.3015999999989
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1123.0187000000005
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1208.2341000000015
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1147.8678
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1162.9198000000033
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1142.070200000002
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1170.4503999999943
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1148.5455999999976
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1126.3357000000033
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1114.5570999999982
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1091.597099999999
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1098.6145000000033
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1172.4170999999988
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1066.859000000004
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1152.520500000006
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1126.5601000000024
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1110.4297000000006
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1075.492299999998
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1103.6929000000018
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1069.6027999999933
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1077.389900000002
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1044.7078000000038
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1019.3089000000036
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1046.8447000000015
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1050.1317999999883
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1088.296000000002
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1044.6693999999989
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1065.7706999999937
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1048.3006000000023
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "status": 200,
+      "ms": 1038.8354000000108
+    },
+    {
+      "name": "card_cards_v2_prepare",
+      "status": 200,
+      "ms": 133.7994999999937
+    },
+    {
+      "name": "card_cards_v2_commit",
+      "status": 500,
+      "ms": 8107.052599999995,
+      "code": "DATABASE_57014"
+    },
+    {
+      "name": "card_cards_v2_recover",
+      "status": 200,
+      "ms": 101.96970000000147
+    }
+  ],
+  "failure": {
+    "phase": "commit",
+    "code": "storage_backend_unavailable",
+    "status": 503
+  }
+}

@@ -1,0 +1,1953 @@
+{
+  "capturedAt": "2026-12-01T04:43:31.4717462+08:00",
+  "fileCount": 278,
+  "freezeSha256": "33899eb54beeae9835b8748fe86983715c0a1240b0dfd1fa3e0c6c04351656e2",
+  "files": [
+    {
+      "path": ".dockerignore",
+      "expected": "bb3b264205adc67534cf57cec75e65eca042ad3016b2dd6ed3b27ec9e17dd481",
+      "actual": "bb3b264205adc67534cf57cec75e65eca042ad3016b2dd6ed3b27ec9e17dd481",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": ".env.production.example",
+      "expected": "e7291210c14789d3f4102fd6e2888a503bdffa723b91ec20ab58126cd7196eed",
+      "actual": "e7291210c14789d3f4102fd6e2888a503bdffa723b91ec20ab58126cd7196eed",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "Dockerfile",
+      "expected": "11046d53ecce02868acd0dd4bb626e5d31ca1e877bd0e5b84e94099ccc5812ad",
+      "actual": "11046d53ecce02868acd0dd4bb626e5d31ca1e877bd0e5b84e94099ccc5812ad",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/README.md",
+      "expected": "f15ae6d392d88f305ac950a60e07d939dc543558ac59741747ebd12c8ad697fe",
+      "actual": "f15ae6d392d88f305ac950a60e07d939dc543558ac59741747ebd12c8ad697fe",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/migrations/20261130093226_card_foundation.sql",
+      "expected": "e734375e771a7c35abe4da46a9b85fc4bf99cd93a349adf55400214ff4edb580",
+      "actual": "e734375e771a7c35abe4da46a9b85fc4bf99cd93a349adf55400214ff4edb580",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/migrations/20261130113000_card_identity.sql",
+      "expected": "99391673e0466017aa07d9b42ab5d5e9f21e2eda5aad0256bf0b570ffc0fe0c6",
+      "actual": "99391673e0466017aa07d9b42ab5d5e9f21e2eda5aad0256bf0b570ffc0fe0c6",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/migrations/20261130120000_card_business_shared.sql",
+      "expected": "995e31e8fba7c370469b0f7d9ce3dfc966a8b96670d615e8dc16d5c96f1cee90",
+      "actual": "995e31e8fba7c370469b0f7d9ce3dfc966a8b96670d615e8dc16d5c96f1cee90",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/migrations/20261130121000_card_content.sql",
+      "expected": "0bcfa9409515fa2c9dc91fffd5a2ff926a6479b5a13c9f452e5bd7a7683a3629",
+      "actual": "0bcfa9409515fa2c9dc91fffd5a2ff926a6479b5a13c9f452e5bd7a7683a3629",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/migrations/20261130122000_card_cards.sql",
+      "expected": "4ebcd440915f40cb6cd0921ea0e8d7951abd3b8f86e3bcb9d5f77104ee136934",
+      "actual": "4ebcd440915f40cb6cd0921ea0e8d7951abd3b8f86e3bcb9d5f77104ee136934",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/migrations/20261130123000_card_engagement.sql",
+      "expected": "491a42f520a10a62ab2f97e841ad1f6f6df8df9de1a3d5b296d19285eca6da53",
+      "actual": "491a42f520a10a62ab2f97e841ad1f6f6df8df9de1a3d5b296d19285eca6da53",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/migrations/20261130124000_card_media_interfaces.sql",
+      "expected": "8908894a9e5913c26754e891de32b210bea94c96aa0452250d11842a4acc3de3",
+      "actual": "8908894a9e5913c26754e891de32b210bea94c96aa0452250d11842a4acc3de3",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/migrations/20261201090000_card_publication_runtime.sql",
+      "expected": "07a0b87facd1c39787ffd9e118bbe95091e66119e934728171a79013ff3c6a31",
+      "actual": "07a0b87facd1c39787ffd9e118bbe95091e66119e934728171a79013ff3c6a31",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/migrations/20261201091000_card_media_runtime.sql",
+      "expected": "b9d5972a4fd9815136c40488c7cdf70e6dc6646a3c8e59eaea95ebe34dc97d61",
+      "actual": "b9d5972a4fd9815136c40488c7cdf70e6dc6646a3c8e59eaea95ebe34dc97d61",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/migrations/20261201093000_card_runtime_capacity.sql",
+      "expected": "56c3fd083909d92bbffa5e29f6d367c8288b931d8372dc3d7dc7d77a4013f1ca",
+      "actual": "56c3fd083909d92bbffa5e29f6d367c8288b931d8372dc3d7dc7d77a4013f1ca",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/migrations/20261201100000_card_rpc_timeout_probe.sql",
+      "expected": "8f70e26803531efa4cd2eaf6864c4cf2dea628ddb5468875a5bac9d5ba7b2f74",
+      "actual": "8f70e26803531efa4cd2eaf6864c4cf2dea628ddb5468875a5bac9d5ba7b2f74",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/migrations/20261201100100_card_rpc_timeout_probe_cleanup.sql",
+      "expected": "c58bd331b3aa8dbac6fc687a1df3b86345326dd95e5f23ec7b8c0bc49b12ec98",
+      "actual": "c58bd331b3aa8dbac6fc687a1df3b86345326dd95e5f23ec7b8c0bc49b12ec98",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/migrations/20261201120000_card_runtime_linear.sql",
+      "expected": "5e4a75f831b7f7bb24da2e7fb357f2266a6f9875895b8d1556f2b1c76bfcb6a0",
+      "actual": "5e4a75f831b7f7bb24da2e7fb357f2266a6f9875895b8d1556f2b1c76bfcb6a0",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/verify/business.sql",
+      "expected": "5594ce26556914211f86d32623d21569e457a6a0d67beb72252fa0908c25eaa3",
+      "actual": "5594ce26556914211f86d32623d21569e457a6a0d67beb72252fa0908c25eaa3",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/verify/foundation.sql",
+      "expected": "f8e9b186cada060ccfe1267d25c65c8a767f17f11c9969c8aca664bab7dc13e0",
+      "actual": "f8e9b186cada060ccfe1267d25c65c8a767f17f11c9969c8aca664bab7dc13e0",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "cloudbase/verify/identity.sql",
+      "expected": "4d937da2130703cd941f98c705448c0ffeccde7e3699308f85887eeb46e15711",
+      "actual": "4d937da2130703cd941f98c705448c0ffeccde7e3699308f85887eeb46e15711",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/admin-web/app.js",
+      "expected": "9f675bc609d745ce476a2d31b27b34b5f5170ebe27c4bc52a0ee595422d941dd",
+      "actual": "9f675bc609d745ce476a2d31b27b34b5f5170ebe27c4bc52a0ee595422d941dd",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/admin-web/index.html",
+      "expected": "03383ee70af3a6b052e6655092679079204b754f11c2dc1ae2bff2c310a76049",
+      "actual": "03383ee70af3a6b052e6655092679079204b754f11c2dc1ae2bff2c310a76049",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/admin-web/platform-contact.js",
+      "expected": "c54397485ec7de6bf232cde54ceab525c68f9973c626206cca87762fb767dd07",
+      "actual": "c54397485ec7de6bf232cde54ceab525c68f9973c626206cca87762fb767dd07",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/admin-web/styles.css",
+      "expected": "40103b8ed59c0b11a16c14d8c1c49cbef1c2ff218a409675505786a21f56224a",
+      "actual": "40103b8ed59c0b11a16c14d8c1c49cbef1c2ff218a409675505786a21f56224a",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/app.js",
+      "expected": "1ab645c73bcea61604f9cc4805a752ab9ba8fb66813d8c57cad34328c0ce4109",
+      "actual": "1ab645c73bcea61604f9cc4805a752ab9ba8fb66813d8c57cad34328c0ce4109",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/app.json",
+      "expected": "b81efcfa6ddb2526cb94370fe3c6c7fdf0ceb5a0629547d00eded33ef354d94d",
+      "actual": "b81efcfa6ddb2526cb94370fe3c6c7fdf0ceb5a0629547d00eded33ef354d94d",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/app.wxss",
+      "expected": "457fd625024eb943acdcadf63705dd4c8ede4dc4acf455c2c26fd9afb2903ee1",
+      "actual": "457fd625024eb943acdcadf63705dd4c8ede4dc4acf455c2c26fd9afb2903ee1",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/card-dark.png",
+      "expected": "f00e18a00577fa4313461d7d16df24fabd6d403f9833cc349d1d34762ec8ac88",
+      "actual": "f00e18a00577fa4313461d7d16df24fabd6d403f9833cc349d1d34762ec8ac88",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/card-muted.png",
+      "expected": "a878ca08fcf8466d198e0703ddb852c7949a88c63fa4501efc349a6ea3a91a5b",
+      "actual": "a878ca08fcf8466d198e0703ddb852c7949a88c63fa4501efc349a6ea3a91a5b",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/company-empty.png",
+      "expected": "bf1073517615167c0693b81aa6023bbf226d004a23afaa1fb9a8e52139684bc1",
+      "actual": "bf1073517615167c0693b81aa6023bbf226d004a23afaa1fb9a8e52139684bc1",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/guest-copy.png",
+      "expected": "2da622ba16665e9310d1dd2c9683826bb8cbf02d848a294e4d7ca471f7b988ca",
+      "actual": "2da622ba16665e9310d1dd2c9683826bb8cbf02d848a294e4d7ca471f7b988ca",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/guest-heart-filled.png",
+      "expected": "532141cd2a7c41836a7c44335b23047f008c17405f56fa3d2b9afcba751c717b",
+      "actual": "532141cd2a7c41836a7c44335b23047f008c17405f56fa3d2b9afcba751c717b",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/guest-heart.png",
+      "expected": "ec68c110f3576849ec643af9df7220783f5f4814f46eadd8ee832fdfe05c3ae2",
+      "actual": "ec68c110f3576849ec643af9df7220783f5f4814f46eadd8ee832fdfe05c3ae2",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/guest-image.png",
+      "expected": "b30d4b9a23482485d81c5ee327840dc5ef7ea73b68d21daaddfc8ef5c053a602",
+      "actual": "b30d4b9a23482485d81c5ee327840dc5ef7ea73b68d21daaddfc8ef5c053a602",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/guest-location.png",
+      "expected": "b1481007e8273851cb67f02740a7c9e7bef9f4318c9ab127cd390580be2970b4",
+      "actual": "b1481007e8273851cb67f02740a7c9e7bef9f4318c9ab127cd390580be2970b4",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/guest-lock.png",
+      "expected": "6200ebb190a518b687d616ab16faf4e15e08ac20fa9e22dfa98cc2526f8107f6",
+      "actual": "6200ebb190a518b687d616ab16faf4e15e08ac20fa9e22dfa98cc2526f8107f6",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/login-mark.png",
+      "expected": "dcc4089d15bed3377991ffc15559b7c7830d1c6046a03024a12d296e0a4c31e4",
+      "actual": "dcc4089d15bed3377991ffc15559b7c7830d1c6046a03024a12d296e0a4c31e4",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/media-image.png",
+      "expected": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "actual": "e59b626338719ad9c582f3d2dbfb67efda1730c0bda23513350fd2ed15905e9c",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/media-video.png",
+      "expected": "0da92b0971596992830d37735e0318639e1ccf2fc224a5dc3bf51e96e0a9cff3",
+      "actual": "0da92b0971596992830d37735e0318639e1ccf2fc224a5dc3bf51e96e0a9cff3",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/phone-dark.png",
+      "expected": "78ef5ab945a9dd1c90671404468326f323bcb9355fd074cfbb65f0c731a032bd",
+      "actual": "78ef5ab945a9dd1c90671404468326f323bcb9355fd074cfbb65f0c731a032bd",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/phone-muted.png",
+      "expected": "38aaec1b8f4e8d04ad7d539b98d0250f89f826e03b09871ff001e3b911791be6",
+      "actual": "38aaec1b8f4e8d04ad7d539b98d0250f89f826e03b09871ff001e3b911791be6",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/template-edit.png",
+      "expected": "796be7c9aec15db621296256d07900a4f025384ef268833468b6cf7c5c1b64b5",
+      "actual": "796be7c9aec15db621296256d07900a4f025384ef268833468b6cf7c5c1b64b5",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/template-empty.png",
+      "expected": "b7cfe9b321785d736aacb8408c714f3dd6ad35023a7a5d7b844ae16f4e9e5c32",
+      "actual": "b7cfe9b321785d736aacb8408c714f3dd6ad35023a7a5d7b844ae16f4e9e5c32",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/template-eye.png",
+      "expected": "18478288c13b0b104d29c8ba9b54cae14e171e0dc978e95f8f74c85d9a70fb0f",
+      "actual": "18478288c13b0b104d29c8ba9b54cae14e171e0dc978e95f8f74c85d9a70fb0f",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/template-lock.png",
+      "expected": "71baad0d57d7912b7b00c830f15e7bdb0a624b5d04b60f651d793f116132e060",
+      "actual": "71baad0d57d7912b7b00c830f15e7bdb0a624b5d04b60f651d793f116132e060",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/template-plus.png",
+      "expected": "d364c2c1353e2897fceb4aefea5e816783a35fa497d1c41fe564e7370d53277b",
+      "actual": "d364c2c1353e2897fceb4aefea5e816783a35fa497d1c41fe564e7370d53277b",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/assets/template-share.png",
+      "expected": "0959eb17a4ca205d1378ae65b7ccf46ceb202fde32eead112bdad58c00ccf48f",
+      "actual": "0959eb17a4ca205d1378ae65b7ccf46ceb202fde32eead112bdad58c00ccf48f",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/media-uploads/index.js",
+      "expected": "673cdaa366c110272ccdd8335bf552ff64352351c3b616efc027d4f808aeec54",
+      "actual": "673cdaa366c110272ccdd8335bf552ff64352351c3b616efc027d4f808aeec54",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/media-uploads/index.json",
+      "expected": "e7b657f5a4b032a68e9e084639b3a5564ce552896d269c3f8c4463bf7a7fa3b5",
+      "actual": "e7b657f5a4b032a68e9e084639b3a5564ce552896d269c3f8c4463bf7a7fa3b5",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/media-uploads/index.wxml",
+      "expected": "9b2c9d4606cec48ffdb7ccdfe41c322c42c30dd77f1a140a623042741170e099",
+      "actual": "9b2c9d4606cec48ffdb7ccdfe41c322c42c30dd77f1a140a623042741170e099",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/media-uploads/index.wxss",
+      "expected": "fc001634681d89eefc472e41f50fbe51bfce2c9c4e2afb9a6baf9e926cd84893",
+      "actual": "fc001634681d89eefc472e41f50fbe51bfce2c9c4e2afb9a6baf9e926cd84893",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/merchant-cards/index.js",
+      "expected": "046cb4dde7a29211ab4816590a6df4c8b906315a84c1a4ae2bea75e7b065ee2f",
+      "actual": "046cb4dde7a29211ab4816590a6df4c8b906315a84c1a4ae2bea75e7b065ee2f",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/merchant-cards/index.json",
+      "expected": "3cac147888c7f1804ca5c8fd5aeca071cc29e1a776c6c7c6d52d823c4f568ef3",
+      "actual": "3cac147888c7f1804ca5c8fd5aeca071cc29e1a776c6c7c6d52d823c4f568ef3",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/merchant-cards/index.wxml",
+      "expected": "a7193f03323aaded9ca9147ac0e657661f9fcf793520989716555bdc5e27517c",
+      "actual": "a7193f03323aaded9ca9147ac0e657661f9fcf793520989716555bdc5e27517c",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/merchant-cards/index.wxss",
+      "expected": "7b3a9b62b8ad6e21d877fbf167e0976ccf7863eae6e2798a1671d59935f15ea5",
+      "actual": "7b3a9b62b8ad6e21d877fbf167e0976ccf7863eae6e2798a1671d59935f15ea5",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/merchant-catalog/index.js",
+      "expected": "1be8ebc48987256861532732d531bc97a21605e525076a76849ecb8551944ca6",
+      "actual": "1be8ebc48987256861532732d531bc97a21605e525076a76849ecb8551944ca6",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/merchant-catalog/index.json",
+      "expected": "3cac147888c7f1804ca5c8fd5aeca071cc29e1a776c6c7c6d52d823c4f568ef3",
+      "actual": "3cac147888c7f1804ca5c8fd5aeca071cc29e1a776c6c7c6d52d823c4f568ef3",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/merchant-catalog/index.wxml",
+      "expected": "503ed2f6baf59593f67454ac706ccb8e5d3401c646dacaff4331bc52eab6d184",
+      "actual": "503ed2f6baf59593f67454ac706ccb8e5d3401c646dacaff4331bc52eab6d184",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/merchant-catalog/index.wxss",
+      "expected": "8aa8ad17dc25a5d25c56652f0e4438dc77824d02e121fa2089f1e435ab3e6a99",
+      "actual": "8aa8ad17dc25a5d25c56652f0e4438dc77824d02e121fa2089f1e435ab3e6a99",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/merchant-contact/index.js",
+      "expected": "ab82fa32f957215a7344173e4d6d83869c8700f88ec1569a6eebb323080fbf11",
+      "actual": "ab82fa32f957215a7344173e4d6d83869c8700f88ec1569a6eebb323080fbf11",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/merchant-contact/index.json",
+      "expected": "40b631f2fd49941d9ccceea55d39a5179da544eaeb8e496e2e6540a1ee1cb126",
+      "actual": "40b631f2fd49941d9ccceea55d39a5179da544eaeb8e496e2e6540a1ee1cb126",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/merchant-contact/index.wxml",
+      "expected": "5a0efd16903a5134307449d78f3a563c6bffd818b573dc2fcb05d5d85bf3e532",
+      "actual": "5a0efd16903a5134307449d78f3a563c6bffd818b573dc2fcb05d5d85bf3e532",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/merchant-contact/index.wxss",
+      "expected": "7ecfcc0e6f5e2629089d46c0bc6d4be70736e4a3c233d4695888401f9d08fcc1",
+      "actual": "7ecfcc0e6f5e2629089d46c0bc6d4be70736e4a3c233d4695888401f9d08fcc1",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/merchant-notification/index.js",
+      "expected": "56f3a2b449619620eb62cacef438cb9eed1bde2155af35845e416472c7961187",
+      "actual": "56f3a2b449619620eb62cacef438cb9eed1bde2155af35845e416472c7961187",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/merchant-notification/index.json",
+      "expected": "3cac147888c7f1804ca5c8fd5aeca071cc29e1a776c6c7c6d52d823c4f568ef3",
+      "actual": "3cac147888c7f1804ca5c8fd5aeca071cc29e1a776c6c7c6d52d823c4f568ef3",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/merchant-notification/index.wxml",
+      "expected": "821d23ede66f7f560bf699761e2c417e2d36cc842a1f54b502bc6e7dc2b35fce",
+      "actual": "821d23ede66f7f560bf699761e2c417e2d36cc842a1f54b502bc6e7dc2b35fce",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/merchant-notification/index.wxss",
+      "expected": "2e437b637e3bfad9f3b6a1d58b94c46db6dad72540a775015bfb80af67047859",
+      "actual": "2e437b637e3bfad9f3b6a1d58b94c46db6dad72540a775015bfb80af67047859",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/platform-contact/index.js",
+      "expected": "11e8a25e26d7576caba4dc71e0829df32c301dfe8fc86150fb11fc64ff0cf063",
+      "actual": "11e8a25e26d7576caba4dc71e0829df32c301dfe8fc86150fb11fc64ff0cf063",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/platform-contact/index.json",
+      "expected": "6bcc2e9e536384851fcfbdd823aee8ae4331243636adc4a656a64a44d9cf9318",
+      "actual": "6bcc2e9e536384851fcfbdd823aee8ae4331243636adc4a656a64a44d9cf9318",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/platform-contact/index.wxml",
+      "expected": "d638e3013ebe456b843c1c38c69f8104c1854265cf851f8daee78b71393921d4",
+      "actual": "d638e3013ebe456b843c1c38c69f8104c1854265cf851f8daee78b71393921d4",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/components/platform-contact/index.wxss",
+      "expected": "60e9d97ccfd4af37cadf3d789f49b9afdee11a605f29f72e7da38f9df724e21c",
+      "actual": "60e9d97ccfd4af37cadf3d789f49b9afdee11a605f29f72e7da38f9df724e21c",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/lib/api.js",
+      "expected": "c0b82fc1f89b6b5eed8e82a3fbfd8c34b031ecd5e2e7a106342eeb23d3a2f7d2",
+      "actual": "c0b82fc1f89b6b5eed8e82a3fbfd8c34b031ecd5e2e7a106342eeb23d3a2f7d2",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/lib/auth.js",
+      "expected": "9012c8531b9407055c43ac264f17a79cc60afa2dbab5ebfd537079937bf895d6",
+      "actual": "9012c8531b9407055c43ac264f17a79cc60afa2dbab5ebfd537079937bf895d6",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/lib/card-share.js",
+      "expected": "a56358da5a1c1ee6a8c602666da74571ec156e2b1b8e982661429e31d9ad96c4",
+      "actual": "a56358da5a1c1ee6a8c602666da74571ec156e2b1b8e982661429e31d9ad96c4",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/lib/image-crop.js",
+      "expected": "b473477e6359cd3e61694369870265da513a68e55ad2ca4c73be5cf508d6575a",
+      "actual": "b473477e6359cd3e61694369870265da513a68e55ad2ca4c73be5cf508d6575a",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/lib/media-upload.js",
+      "expected": "2f82a99c77d640caf37ca0b14cb5c272920ff4a402320652ced74c1efe243751",
+      "actual": "2f82a99c77d640caf37ca0b14cb5c272920ff4a402320652ced74c1efe243751",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/lib/media.js",
+      "expected": "13fe29eaeefb81b53d8216e63fdec719d7e57d840a73a4d063a322149e32f3f0",
+      "actual": "13fe29eaeefb81b53d8216e63fdec719d7e57d840a73a4d063a322149e32f3f0",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/lib/navigation.js",
+      "expected": "7bfa5bfa7bcae564ff6e0dd107c1235f20edb98808d4a9c4073512c782bf7605",
+      "actual": "7bfa5bfa7bcae564ff6e0dd107c1235f20edb98808d4a9c4073512c782bf7605",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/lib/publication-operation.js",
+      "expected": "d7621efe727e1233963f88c1c2f258413d2a2c09c55de793ed497633b5a0e7d1",
+      "actual": "d7621efe727e1233963f88c1c2f258413d2a2c09c55de793ed497633b5a0e7d1",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/lib/question-menu.wxml",
+      "expected": "0886724c3917d454550d107aa66598f455ee70d9aa10148e7103f9c20bef0f02",
+      "actual": "0886724c3917d454550d107aa66598f455ee70d9aa10148e7103f9c20bef0f02",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/lib/question-menu.wxss",
+      "expected": "20c2a0bcedcf155076145fd8f437f4b599f45093924e3a92ef6ca921ecd6b9dd",
+      "actual": "20c2a0bcedcf155076145fd8f437f4b599f45093924e3a92ef6ca921ecd6b9dd",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/lib/questionnaire.js",
+      "expected": "a3b874b403fe5135a04209a84e79a9f7d4fd6da9592fe4336ab9075049860569",
+      "actual": "a3b874b403fe5135a04209a84e79a9f7d4fd6da9592fe4336ab9075049860569",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/lib/showcase-view.wxml",
+      "expected": "f737d1d376f01e4644ef0952d783e5c7327d13c3184721ded53c10a9f3da07e5",
+      "actual": "f737d1d376f01e4644ef0952d783e5c7327d13c3184721ded53c10a9f3da07e5",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/lib/showcase-view.wxss",
+      "expected": "9af46a525a98b7dd2024e167e420bccfa2b52acd84de05fd149529431d2d1f8c",
+      "actual": "9af46a525a98b7dd2024e167e420bccfa2b52acd84de05fd149529431d2d1f8c",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/lib/ui-config.js",
+      "expected": "48a76423932fb3186207eccd171cdc972f8203279c064a3a620f019edb5c28ea",
+      "actual": "48a76423932fb3186207eccd171cdc972f8203279c064a3a620f019edb5c28ea",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/card/contact.js",
+      "expected": "f763aa27d6630479cf65ffa4686177f93f6a55ad8b72d8a1053e650ebede2e66",
+      "actual": "f763aa27d6630479cf65ffa4686177f93f6a55ad8b72d8a1053e650ebede2e66",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/card/index.js",
+      "expected": "b43281624286e4fcef09f635383f9818803c8f456fff9964c7c79b3dc82307c5",
+      "actual": "b43281624286e4fcef09f635383f9818803c8f456fff9964c7c79b3dc82307c5",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/card/index.json",
+      "expected": "4a05e48bbffd1896d9a93bf26ee4eff05f88fd4e92b8d270ec6e4a7be5da5bc2",
+      "actual": "4a05e48bbffd1896d9a93bf26ee4eff05f88fd4e92b8d270ec6e4a7be5da5bc2",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/card/index.wxml",
+      "expected": "734b853ced4f6b4dff29bb7180c4c9826ddfe39d09663c39598d12e72c2cf401",
+      "actual": "734b853ced4f6b4dff29bb7180c4c9826ddfe39d09663c39598d12e72c2cf401",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/card/index.wxss",
+      "expected": "ba9f2798d6d0ffdce37a488d99bf67935db7761b97664d4f0944bff0d5cfe456",
+      "actual": "ba9f2798d6d0ffdce37a488d99bf67935db7761b97664d4f0944bff0d5cfe456",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/catalog/product.js",
+      "expected": "536c51d7d139811c248c6206dcc3899f466a6cc4ab8ce5bf295ecc2a20d193f2",
+      "actual": "536c51d7d139811c248c6206dcc3899f466a6cc4ab8ce5bf295ecc2a20d193f2",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/catalog/product.json",
+      "expected": "5f01e146ca80b7dfdac134e2b35c11183bcaff7cac522742de98dbe6660d93e9",
+      "actual": "5f01e146ca80b7dfdac134e2b35c11183bcaff7cac522742de98dbe6660d93e9",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/catalog/product.wxml",
+      "expected": "f2670854a70d3be4f1e464e50d93e7d3de9d34da547d49304f9e79d70184b494",
+      "actual": "f2670854a70d3be4f1e464e50d93e7d3de9d34da547d49304f9e79d70184b494",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/catalog/product.wxss",
+      "expected": "1d9c68db85bc8af34a497b972dce4c9ded6cc6904a6cdd5e2cb7c2a5f0d0cced",
+      "actual": "1d9c68db85bc8af34a497b972dce4c9ded6cc6904a6cdd5e2cb7c2a5f0d0cced",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/enterprise/company-view.wxml",
+      "expected": "150c5815a114386c6c0872e72c70a47e08f254d557eb484f821517e16cb2f811",
+      "actual": "150c5815a114386c6c0872e72c70a47e08f254d557eb484f821517e16cb2f811",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/enterprise/company-view.wxss",
+      "expected": "b3d1e559c10eef4a322f56890610444c7e79d15a574b98f3de9043d1054ab2ff",
+      "actual": "b3d1e559c10eef4a322f56890610444c7e79d15a574b98f3de9043d1054ab2ff",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/enterprise/model.js",
+      "expected": "49a3f5f3f289af0032dd9b10171486e6c3cf301c04a2191c79893cb136977b16",
+      "actual": "49a3f5f3f289af0032dd9b10171486e6c3cf301c04a2191c79893cb136977b16",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/index/index.js",
+      "expected": "12afe1751d2f80cafd60463703818252a6f40063fd4b4557be4f0bdeae79c0eb",
+      "actual": "12afe1751d2f80cafd60463703818252a6f40063fd4b4557be4f0bdeae79c0eb",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/index/index.json",
+      "expected": "24c4e84eb702f5e5868020d683bdf032996c069af518864d7e061535b2e09055",
+      "actual": "24c4e84eb702f5e5868020d683bdf032996c069af518864d7e061535b2e09055",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/index/index.wxml",
+      "expected": "8b332509d612dda8d07d7170e19b2fa8794ab79a17028ee7559658b77135d909",
+      "actual": "8b332509d612dda8d07d7170e19b2fa8794ab79a17028ee7559658b77135d909",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/index/index.wxss",
+      "expected": "b17731ba41d301276d0d92f55b9faa6ff4e59bc94a83689f7557684bd3382aa2",
+      "actual": "b17731ba41d301276d0d92f55b9faa6ff4e59bc94a83689f7557684bd3382aa2",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/media/crop.js",
+      "expected": "918d2e193e94cad46f9f3f2d723f1004fb145dc11f0317f2b41f056c0fb13d3d",
+      "actual": "918d2e193e94cad46f9f3f2d723f1004fb145dc11f0317f2b41f056c0fb13d3d",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/media/crop.json",
+      "expected": "5388ed48a733932ec0cc74b8f988434ef6f072d1852ac0ac9446fe93a36b97f0",
+      "actual": "5388ed48a733932ec0cc74b8f988434ef6f072d1852ac0ac9446fe93a36b97f0",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/media/crop.wxml",
+      "expected": "0f95ecead748dd3c1b275df561362691d191310299370c58295d2cd3cd4494f4",
+      "actual": "0f95ecead748dd3c1b275df561362691d191310299370c58295d2cd3cd4494f4",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/media/crop.wxss",
+      "expected": "4cec2abf620e521d4f656960ddd51ec952846536c8ef404472f8a6c626d1a893",
+      "actual": "4cec2abf620e521d4f656960ddd51ec952846536c8ef404472f8a6c626d1a893",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/templates/editor.js",
+      "expected": "24345aa59569ca3c598a52847b6b5c2b658131818e6ad4610940d23f39ac7314",
+      "actual": "24345aa59569ca3c598a52847b6b5c2b658131818e6ad4610940d23f39ac7314",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/templates/editor.json",
+      "expected": "14185db9f8e1825375917790a1219c5389ae0795fcdccc090e768abd99cdf383",
+      "actual": "14185db9f8e1825375917790a1219c5389ae0795fcdccc090e768abd99cdf383",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/templates/editor.wxml",
+      "expected": "42e8cdcdfb1eb516e41920290e9ecdc765b540a71d99e277f31e080e41ae5c6f",
+      "actual": "42e8cdcdfb1eb516e41920290e9ecdc765b540a71d99e277f31e080e41ae5c6f",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/templates/editor.wxss",
+      "expected": "a95938c42c38be10b4497216e3f304d2dc606ad5be600d5c2890d146c73c64e2",
+      "actual": "a95938c42c38be10b4497216e3f304d2dc606ad5be600d5c2890d146c73c64e2",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/templates/limit.wxml",
+      "expected": "4e4b5b4026221ea815571efcde581f1d71da7e84ac05c483966952ba5ccdea87",
+      "actual": "4e4b5b4026221ea815571efcde581f1d71da7e84ac05c483966952ba5ccdea87",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/templates/model.js",
+      "expected": "2ed9242cc9c4a6672d29460c62ce54ef6909a92f4469ed366050fa121697990b",
+      "actual": "2ed9242cc9c4a6672d29460c62ce54ef6909a92f4469ed366050fa121697990b",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/templates/picker.js",
+      "expected": "2970419237ac027d51428dc7f6a4f449843959f3c6502c404bb96e46415263a0",
+      "actual": "2970419237ac027d51428dc7f6a4f449843959f3c6502c404bb96e46415263a0",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/templates/picker.json",
+      "expected": "74ff2aff57e8acb124031f005f38e947be98722f5365ec1e0737b4b5c8b71eb1",
+      "actual": "74ff2aff57e8acb124031f005f38e947be98722f5365ec1e0737b4b5c8b71eb1",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/templates/picker.wxml",
+      "expected": "d570c7cedcd6d52f9e7570a8258782ddcb68ad28707d3d5dd58bcbc4508885ae",
+      "actual": "d570c7cedcd6d52f9e7570a8258782ddcb68ad28707d3d5dd58bcbc4508885ae",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/templates/picker.wxss",
+      "expected": "f73e50fee9b1322d903dfc70727d5dc8dea7c57273003042e8228b231fdb1df7",
+      "actual": "f73e50fee9b1322d903dfc70727d5dc8dea7c57273003042e8228b231fdb1df7",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/pages/templates/shared.wxss",
+      "expected": "3ae8476e66bff73f2b74c33abef63503dcc98cc021d40ddabd887d6555b35522",
+      "actual": "3ae8476e66bff73f2b74c33abef63503dcc98cc021d40ddabd887d6555b35522",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/project.config.json",
+      "expected": "b5c43f0d910b2a6bd3fd5a65e1a3a41d8e45a3532b33aa3d6d97b3cf305493c6",
+      "actual": "b5c43f0d910b2a6bd3fd5a65e1a3a41d8e45a3532b33aa3d6d97b3cf305493c6",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/miniprogram/sitemap.json",
+      "expected": "e3d34cc317eaae6966d9483273811c0be67d492343f4f2ad7cda34ac6c4f41a7",
+      "actual": "e3d34cc317eaae6966d9483273811c0be67d492343f4f2ad7cda34ac6c4f41a7",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/ADMIN_AUTH.md",
+      "expected": "97f457c6b7741b978cb37fd339f235258b21649a815f7f023331772668ac8b61",
+      "actual": "97f457c6b7741b978cb37fd339f235258b21649a815f7f023331772668ac8b61",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/cloud/001-card-stage.sql",
+      "expected": "75101d337208f2e821c8ccd14499715985adef12192b3cd37bb1a879b5bf8e53",
+      "actual": "75101d337208f2e821c8ccd14499715985adef12192b3cd37bb1a879b5bf8e53",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/cloud/README.md",
+      "expected": "7d1a52b408a11ab3f22ee8c37c9f1c22775fbbe4447c970c137e6664927dea74",
+      "actual": "7d1a52b408a11ab3f22ee8c37c9f1c22775fbbe4447c970c137e6664927dea74",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/http-media.mjs",
+      "expected": "8b2997431d9c2ca6a7ac2ce29bae244280248d6d633edd5b15f7b6c27f4b57cc",
+      "actual": "8b2997431d9c2ca6a7ac2ce29bae244280248d6d633edd5b15f7b6c27f4b57cc",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-admin-auth.mjs",
+      "expected": "5aabf0ddbe6b0ed57005997fbb0fe9893d676894b9a99d4e7f380af016dee2f2",
+      "actual": "5aabf0ddbe6b0ed57005997fbb0fe9893d676894b9a99d4e7f380af016dee2f2",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-backup.mjs",
+      "expected": "50d1baf555665bd8560de3c375a5de04738afcbf335c1566e27912c3771fbe1e",
+      "actual": "50d1baf555665bd8560de3c375a5de04738afcbf335c1566e27912c3771fbe1e",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-card-routes.mjs",
+      "expected": "96a8dc1aba6bfbba3f3e44cb5297eadaa2f9d2c2756ab2996a23e8e28e9d2cc5",
+      "actual": "96a8dc1aba6bfbba3f3e44cb5297eadaa2f9d2c2756ab2996a23e8e28e9d2cc5",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-cards.mjs",
+      "expected": "94e5361bbc049f44daffd00629ca3ba98102e959cbdb241fbe8c8d5aaedf61bc",
+      "actual": "94e5361bbc049f44daffd00629ca3ba98102e959cbdb241fbe8c8d5aaedf61bc",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-content-routes.mjs",
+      "expected": "da2561efcf339f0a7c7e64e56725790b2d4e5b136be6a04e3b6d3719beaff118",
+      "actual": "da2561efcf339f0a7c7e64e56725790b2d4e5b136be6a04e3b6d3719beaff118",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-lead-routes.mjs",
+      "expected": "ee3d6b068a18ff54035f762f864f7329a6c674b0a12da8624883d9d0013d23ce",
+      "actual": "ee3d6b068a18ff54035f762f864f7329a6c674b0a12da8624883d9d0013d23ce",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-leads.mjs",
+      "expected": "8a586d95c107235ea75a05ab60d31d969b15ec6824cbe6cefd19a53b3760f466",
+      "actual": "8a586d95c107235ea75a05ab60d31d969b15ec6824cbe6cefd19a53b3760f466",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-media-upload.mjs",
+      "expected": "75089e580773fd293c69977c648ccd28dc97b947f5f537ddf89a64986bca365e",
+      "actual": "75089e580773fd293c69977c648ccd28dc97b947f5f537ddf89a64986bca365e",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-merchant-content.mjs",
+      "expected": "a2276f5162df09a714b67491b96c2478865079b7249aba7244922a8346fd6167",
+      "actual": "a2276f5162df09a714b67491b96c2478865079b7249aba7244922a8346fd6167",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-merchant-store.mjs",
+      "expected": "ed11a18bd281738ffc9a1ee64280c65eb3379c49e353f7b25a5eacaf73b678e5",
+      "actual": "ed11a18bd281738ffc9a1ee64280c65eb3379c49e353f7b25a5eacaf73b678e5",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-notification-routes.mjs",
+      "expected": "cb3c3efb7c94b1bd7f700d10f536386edc7fcfd970aed2c8d6b041cd8c98efab",
+      "actual": "cb3c3efb7c94b1bd7f700d10f536386edc7fcfd970aed2c8d6b041cd8c98efab",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-notifications.mjs",
+      "expected": "5ce092d84f14fe212c73f6aef138319b482e5198bad6ddb764b8dce504930c6b",
+      "actual": "5ce092d84f14fe212c73f6aef138319b482e5198bad6ddb764b8dce504930c6b",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-ops.mjs",
+      "expected": "41eddfc5b45437b8e1a76ee8b1958a21fea1760806d1f52f9fb638ad24f1731f",
+      "actual": "41eddfc5b45437b8e1a76ee8b1958a21fea1760806d1f52f9fb638ad24f1731f",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-platform-contact-routes.mjs",
+      "expected": "90e91c49c56313ab3ef64863c6a22c52a48687074fb6e3269f9d3c6bdfd5d72e",
+      "actual": "90e91c49c56313ab3ef64863c6a22c52a48687074fb6e3269f9d3c6bdfd5d72e",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-platform-contact.mjs",
+      "expected": "a3e82cd98978b86c7cd3a27b307be679f0c298d9bd82ed4adaee94e4aa498a82",
+      "actual": "a3e82cd98978b86c7cd3a27b307be679f0c298d9bd82ed4adaee94e4aa498a82",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-server.mjs",
+      "expected": "acf1b68150d19335b82741dfdcea6b1aa701d4f3215cd786a60a183883ffb7a7",
+      "actual": "acf1b68150d19335b82741dfdcea6b1aa701d4f3215cd786a60a183883ffb7a7",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-ui-config.mjs",
+      "expected": "1075753e015a25de079e411f1fa0b2f5269c1c2c1af390486a0894c1214221ad",
+      "actual": "1075753e015a25de079e411f1fa0b2f5269c1c2c1af390486a0894c1214221ad",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/local-wechat-auth.mjs",
+      "expected": "963a3def2cab2d55426932ffc3c0f15afc0cec96f43f5b5085da76a9fe8fe9c2",
+      "actual": "963a3def2cab2d55426932ffc3c0f15afc0cec96f43f5b5085da76a9fe8fe9c2",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/media-maintenance.mjs",
+      "expected": "1a8520ae52c5bb4c6d05d09b47415579e34846c33327f780bcf29aa19f8f8d6d",
+      "actual": "1a8520ae52c5bb4c6d05d09b47415579e34846c33327f780bcf29aa19f8f8d6d",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/production-config.mjs",
+      "expected": "74f200d3c8196c4464ae8f6d31ad3b9e26f50e62ae5a4dba23b9d94d80eaa2f8",
+      "actual": "74f200d3c8196c4464ae8f6d31ad3b9e26f50e62ae5a4dba23b9d94d80eaa2f8",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/production-server.mjs",
+      "expected": "b0bc7f13aa6f96fe5af936464cf9d4b33c1623e57bf7bc20acbe78caa771d06d",
+      "actual": "b0bc7f13aa6f96fe5af936464cf9d4b33c1623e57bf7bc20acbe78caa771d06d",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/README.md",
+      "expected": "75338bdb1f35eed3cf8938bc5421f65199ba31b90fa1b02e650d9f80a7bd8701",
+      "actual": "75338bdb1f35eed3cf8938bc5421f65199ba31b90fa1b02e650d9f80a7bd8701",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/blob-store.mjs",
+      "expected": "650926eb82115584ebcd882fae676716277a8789800d6283c3b22af9aa633c4c",
+      "actual": "650926eb82115584ebcd882fae676716277a8789800d6283c3b22af9aa633c4c",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/business-bus.mjs",
+      "expected": "877a9bbea7f8f1c796f4b32c5f99f392e6386102a8a66d340de8c6062154637f",
+      "actual": "877a9bbea7f8f1c796f4b32c5f99f392e6386102a8a66d340de8c6062154637f",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/business-errors.mjs",
+      "expected": "0ecac8ae7b08c421b9ec7f926ee6197239d0d3c889e5fd34ab0190f5b1cb32c7",
+      "actual": "0ecac8ae7b08c421b9ec7f926ee6197239d0d3c889e5fd34ab0190f5b1cb32c7",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/business-registry.mjs",
+      "expected": "7b7b2af7c92784fac1df479e5761c8eb2910a6aecb08acd60b640e7a87c03f99",
+      "actual": "7b7b2af7c92784fac1df479e5761c8eb2910a6aecb08acd60b640e7a87c03f99",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/business-runtime.mjs",
+      "expected": "8deb6b509225bae2c25be100531d37b046846ee79927cced22c5819bf25b5ddf",
+      "actual": "8deb6b509225bae2c25be100531d37b046846ee79927cced22c5819bf25b5ddf",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/business-schema-contract.mjs",
+      "expected": "a07cc533dd6c95714704d654ca7bdccf8c82f98af8a4d6af7f3d223ad8d37370",
+      "actual": "a07cc533dd6c95714704d654ca7bdccf8c82f98af8a4d6af7f3d223ad8d37370",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/card-adapter.mjs",
+      "expected": "5f4f433d5d93fbaaf86d8185d448712046a1af2abc6670a9fb2984b3c667c0a0",
+      "actual": "5f4f433d5d93fbaaf86d8185d448712046a1af2abc6670a9fb2984b3c667c0a0",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/card-registry.mjs",
+      "expected": "019f8693705dbf68f289dd1d9f50be3a07629e364b0016921334d3cd947fee70",
+      "actual": "019f8693705dbf68f289dd1d9f50be3a07629e364b0016921334d3cd947fee70",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/card-schema-contract.mjs",
+      "expected": "81c039781ed72b274503f71a1eec298e7a933bb61bf25527d54bb383b3316830",
+      "actual": "81c039781ed72b274503f71a1eec298e7a933bb61bf25527d54bb383b3316830",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/client.mjs",
+      "expected": "e6fb19b97577e1a6dd09c209cc22fc2cda1cb6073b5591c4b99c7018c871c7b0",
+      "actual": "e6fb19b97577e1a6dd09c209cc22fc2cda1cb6073b5591c4b99c7018c871c7b0",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/config.mjs",
+      "expected": "f40d8bc384898d63772cd6c35b6fe8509fb708dc83c0a1463310b23f39254719",
+      "actual": "f40d8bc384898d63772cd6c35b6fe8509fb708dc83c0a1463310b23f39254719",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/content-adapter.mjs",
+      "expected": "f570ea0b6618a2dbe403a001ffe9cbeff8a839aaf56164e48cdfc4e01eb2a40d",
+      "actual": "f570ea0b6618a2dbe403a001ffe9cbeff8a839aaf56164e48cdfc4e01eb2a40d",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/content-registry.mjs",
+      "expected": "7bb6febe70026a8d78c3fff4856a6cc9debe21474f21b33d78d8c45c2503ccf3",
+      "actual": "7bb6febe70026a8d78c3fff4856a6cc9debe21474f21b33d78d8c45c2503ccf3",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/content-schema-contract.mjs",
+      "expected": "d709dd7ba814606ea1a9d4db910b0ea6f3b24b821208a6275dc31ec2e2f8fa50",
+      "actual": "d709dd7ba814606ea1a9d4db910b0ea6f3b24b821208a6275dc31ec2e2f8fa50",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/engagement-adapter.mjs",
+      "expected": "15b91432bd26794db9a79969b780e80e4fa444093b9eb223dcdae6e83ce664a7",
+      "actual": "15b91432bd26794db9a79969b780e80e4fa444093b9eb223dcdae6e83ce664a7",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/engagement-registry.mjs",
+      "expected": "524d962169707246ac437364e9ab340b71a59b63058c482ee69995d768af4e64",
+      "actual": "524d962169707246ac437364e9ab340b71a59b63058c482ee69995d768af4e64",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/engagement-schema-contract.mjs",
+      "expected": "d7b79ae1fe03ee93321ff38fb41ba6c2a83ddf44234ac16e703b65233a9b0461",
+      "actual": "d7b79ae1fe03ee93321ff38fb41ba6c2a83ddf44234ac16e703b65233a9b0461",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/error-protocol.mjs",
+      "expected": "c6c4c6e6f1c0af6acabc183f0a68fa34b0c9ec6c351c1dfbd307c5dd2f3a36b9",
+      "actual": "c6c4c6e6f1c0af6acabc183f0a68fa34b0c9ec6c351c1dfbd307c5dd2f3a36b9",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/identity-adapter.mjs",
+      "expected": "1723e9d83a719ca893ce5a771872cd47e94eb31f2c2a38f61b87ee685702a0a4",
+      "actual": "1723e9d83a719ca893ce5a771872cd47e94eb31f2c2a38f61b87ee685702a0a4",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/identity-errors.mjs",
+      "expected": "95c17a29030afeeb1857412005a53c6d40a4230ff7f83a11f5859da475382966",
+      "actual": "95c17a29030afeeb1857412005a53c6d40a4230ff7f83a11f5859da475382966",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/identity-registry.mjs",
+      "expected": "f06044a20369518329bb760f78d17fd8b63589a04cfb6948949b99e6325cacb1",
+      "actual": "f06044a20369518329bb760f78d17fd8b63589a04cfb6948949b99e6325cacb1",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/identity-schema-contract.mjs",
+      "expected": "d062ae058e6bab372b4d44afe45db4ef8cc0bb2b1e8f865d84c8a4a16ef9518b",
+      "actual": "d062ae058e6bab372b4d44afe45db4ef8cc0bb2b1e8f865d84c8a4a16ef9518b",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/linear-runtime-query.mjs",
+      "expected": "8a1aa1dd92ea660f97d8acea175a5e285b39e491df59cfd4d08e54af2610be6b",
+      "actual": "8a1aa1dd92ea660f97d8acea175a5e285b39e491df59cfd4d08e54af2610be6b",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/linear-runtime-registry.mjs",
+      "expected": "dc13ce6068cce222852d01eac76e2f6a3752f6adefeb06bc3d0f9256d6690411",
+      "actual": "dc13ce6068cce222852d01eac76e2f6a3752f6adefeb06bc3d0f9256d6690411",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/linear-runtime-schema-contract.mjs",
+      "expected": "9bb465635381181bf299f9657c77999890f52e088e74d0e4cd1f8f9496fa1564",
+      "actual": "9bb465635381181bf299f9657c77999890f52e088e74d0e4cd1f8f9496fa1564",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/media-adapter.mjs",
+      "expected": "96ad00b1e153dfee1d3a30fd4cbe5704e9d8d78747153897377d7dabcb9e533d",
+      "actual": "96ad00b1e153dfee1d3a30fd4cbe5704e9d8d78747153897377d7dabcb9e533d",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/media-registry.mjs",
+      "expected": "a9bb77d9ff27e75de60fc160f544962df651ca9e6a853fa53cd3efdb210ea60f",
+      "actual": "a9bb77d9ff27e75de60fc160f544962df651ca9e6a853fa53cd3efdb210ea60f",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/media-runtime-registry.mjs",
+      "expected": "f8f71b10a79bbfe1ceab82454cff5a20e26f1075d67dd2dc6db7a1ad1f88d538",
+      "actual": "f8f71b10a79bbfe1ceab82454cff5a20e26f1075d67dd2dc6db7a1ad1f88d538",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/media-runtime-schema-contract.mjs",
+      "expected": "7636a1724507373de3345ed94df2a6c54f516ffafd3341b2e4821d3bf2d35f10",
+      "actual": "7636a1724507373de3345ed94df2a6c54f516ffafd3341b2e4821d3bf2d35f10",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/production-card-adapter.mjs",
+      "expected": "08c8c916091d8e58fdb670dd886ae2025a7b3fee254705e8b109ca618e6b57ec",
+      "actual": "08c8c916091d8e58fdb670dd886ae2025a7b3fee254705e8b109ca618e6b57ec",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/production-content-adapter.mjs",
+      "expected": "1ffe09a0d2f1fdaebe3e04a577b87e080b514f099f6d6d92824fffa9066707cb",
+      "actual": "1ffe09a0d2f1fdaebe3e04a577b87e080b514f099f6d6d92824fffa9066707cb",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/production-media-adapter.mjs",
+      "expected": "f68c0a5d0194c299b42c8e6680f32a7da7ad2d4effb30d2f17cc9dff43dd051a",
+      "actual": "f68c0a5d0194c299b42c8e6680f32a7da7ad2d4effb30d2f17cc9dff43dd051a",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/production-runtime.mjs",
+      "expected": "04862b8e64248c99eac2410d451b957515d8e9c23c3c35f68c05491b4fb6be1e",
+      "actual": "04862b8e64248c99eac2410d451b957515d8e9c23c3c35f68c05491b4fb6be1e",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/rpc-registry.mjs",
+      "expected": "f627c075b16f8a6f1f6751c7d4335b0b7aa53a9a7b27f7753720bd5cac3a0646",
+      "actual": "f627c075b16f8a6f1f6751c7d4335b0b7aa53a9a7b27f7753720bd5cac3a0646",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/runtime-errors.mjs",
+      "expected": "fd63dc91cca703b732c2b11043a1a93b65f1209c28663309b5305147aa12124b",
+      "actual": "fd63dc91cca703b732c2b11043a1a93b65f1209c28663309b5305147aa12124b",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/runtime-query.mjs",
+      "expected": "16dc564c38ad2ba64fc494069f2f34296b42a5caedcc043760b17d4023a82fbe",
+      "actual": "16dc564c38ad2ba64fc494069f2f34296b42a5caedcc043760b17d4023a82fbe",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/runtime-registry.mjs",
+      "expected": "12cf34625dd4d82ab3a0703a9cfb71ab44162a2e13e9c1fc66f4e63c419fc01a",
+      "actual": "12cf34625dd4d82ab3a0703a9cfb71ab44162a2e13e9c1fc66f4e63c419fc01a",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/runtime-schema-contract.mjs",
+      "expected": "14e1cc69fa5ffc2191aac2d36e0d702be65cd7f4b9697972879507e8b917e300",
+      "actual": "14e1cc69fa5ffc2191aac2d36e0d702be65cd7f4b9697972879507e8b917e300",
+      "matches": true,
+      "changedDuringReview": true
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/schema-contract.mjs",
+      "expected": "e46082f0ccf60d738d4b489b838606b97bc186da444a6bc6b49f7a612b7b35e3",
+      "actual": "e46082f0ccf60d738d4b489b838606b97bc186da444a6bc6b49f7a612b7b35e3",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/contracts.mjs",
+      "expected": "ecd504348925f6b538f2f03bb9b2ec66966ecb0203ad867c4dd1b5162e5937be",
+      "actual": "ecd504348925f6b538f2f03bb9b2ec66966ecb0203ad867c4dd1b5162e5937be",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/create-store.mjs",
+      "expected": "1193f262040ca0e562220885bdb40ea0d9dc796ead40ce69a1fe65db8e735154",
+      "actual": "1193f262040ca0e562220885bdb40ea0d9dc796ead40ce69a1fe65db8e735154",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/domain/admin-auth.mjs",
+      "expected": "93e6b894047d7434f46d30515256696a40a3a90ee22345be5054f84b27db709f",
+      "actual": "93e6b894047d7434f46d30515256696a40a3a90ee22345be5054f84b27db709f",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/domain/cards.mjs",
+      "expected": "c330aaa425db76f83474361a92a30479678e2fa22fcf43aa95cb6956819acd92",
+      "actual": "c330aaa425db76f83474361a92a30479678e2fa22fcf43aa95cb6956819acd92",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/domain/content.mjs",
+      "expected": "02a5e78a6aab56c65d51fccc3513da67a2c8aa5b1976b990b8ee8dc719abb904",
+      "actual": "02a5e78a6aab56c65d51fccc3513da67a2c8aa5b1976b990b8ee8dc719abb904",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/domain/leads.mjs",
+      "expected": "99fd88db1e8382662b6d8f2327b089315c7a240ac2fe5fd9f40e86eca300e850",
+      "actual": "99fd88db1e8382662b6d8f2327b089315c7a240ac2fe5fd9f40e86eca300e850",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/domain/notifications.mjs",
+      "expected": "b08601e48e3a24e5e6259dfb6e49450454ec81d65987ff840e40db5c1fe72203",
+      "actual": "b08601e48e3a24e5e6259dfb6e49450454ec81d65987ff840e40db5c1fe72203",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/domain/platform-contact.mjs",
+      "expected": "953b91daee65137a44f24a4accdbc556aa958a8108021097af68b9650b834f61",
+      "actual": "953b91daee65137a44f24a4accdbc556aa958a8108021097af68b9650b834f61",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/errors.mjs",
+      "expected": "c9e7f8892427669174bce06fa8661e00912901d088df70da5f4e59d23743aa32",
+      "actual": "c9e7f8892427669174bce06fa8661e00912901d088df70da5f4e59d23743aa32",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/storage/sqlite-adapter.mjs",
+      "expected": "c2155e9cff90b7832e7dc679e752618040d470368d7bf3d505872b7a509e0ef3",
+      "actual": "c2155e9cff90b7832e7dc679e752618040d470368d7bf3d505872b7a509e0ef3",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/wechat-login.mjs",
+      "expected": "48936775cbcd05f1747404857c14b402a5e76a1a024ca405696ea2bdd9a97f6d",
+      "actual": "48936775cbcd05f1747404857c14b402a5e76a1a024ca405696ea2bdd9a97f6d",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "src/server/wecom-webhook.mjs",
+      "expected": "fd1b2253b02c4d42a69e7816a1cd7bbb6acdfcff19be96bb89764d406f013ba4",
+      "actual": "fd1b2253b02c4d42a69e7816a1cd7bbb6acdfcff19be96bb89764d406f013ba4",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/admin-web/admin-auth-browser.test.mjs",
+      "expected": "7a59e905c86c2c603ab2775a64a55283e740a8b8c35764dc895852879624a306",
+      "actual": "7a59e905c86c2c603ab2775a64a55283e740a8b8c35764dc895852879624a306",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/admin-web/admin-auth.test.mjs",
+      "expected": "9c95c160f88a78a2232d7c9e2adfae1daa7f4e9054af6209d68f9936d0daffac",
+      "actual": "9c95c160f88a78a2232d7c9e2adfae1daa7f4e9054af6209d68f9936d0daffac",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/admin-web/admin-contact-auth-browser.test.mjs",
+      "expected": "258362f6469f6dcb65cd28619f5ca1e78a78b893f5a1500e12ecda7632d16030",
+      "actual": "258362f6469f6dcb65cd28619f5ca1e78a78b893f5a1500e12ecda7632d16030",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/admin-web/platform-contact-browser.test.mjs",
+      "expected": "a7b7a68ce4fe9ab71655218ce765e9ba4f6f380c514dd0c2c99aad71ff2aa5db",
+      "actual": "a7b7a68ce4fe9ab71655218ce765e9ba4f6f380c514dd0c2c99aad71ff2aa5db",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/admin-web/scene-config-browser.test.mjs",
+      "expected": "b6c5cc82cc9b35b57b5fe7864fd17d646581a6e098ef6d39b2918ab53d364bae",
+      "actual": "b6c5cc82cc9b35b57b5fe7864fd17d646581a6e098ef6d39b2918ab53d364bae",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/admin-web/scene-config.test.mjs",
+      "expected": "f4a7723fe875f428166b1ec91c8c55a92515e6e7b57437fc686d5b681277bede",
+      "actual": "f4a7723fe875f428166b1ec91c8c55a92515e6e7b57437fc686d5b681277bede",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/cloud/cloudbase-pg-business-proof.mjs",
+      "expected": "6d1cff2360abea49eb35eba0402bc5739e66ff9c929528c30209376c58f645e0",
+      "actual": "6d1cff2360abea49eb35eba0402bc5739e66ff9c929528c30209376c58f645e0",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/cloud/cloudbase-pg-business-waiter.mjs",
+      "expected": "795c9f13f17927c71d518f97b56dda8bbf0814cf92df3fcf847ad7779fd398ed",
+      "actual": "795c9f13f17927c71d518f97b56dda8bbf0814cf92df3fcf847ad7779fd398ed",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/cloud/cloudbase-pg-business.mjs",
+      "expected": "406154cf4d044ce94cda19052c3999ce7c7b8cb80503f5d087a995e72f35af56",
+      "actual": "406154cf4d044ce94cda19052c3999ce7c7b8cb80503f5d087a995e72f35af56",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/cloud/cloudbase-pg-capacity.mjs",
+      "expected": "3972815a040e89e5940eaba82a23e1dc54d50e2a335d253815c2a998bc3a0794",
+      "actual": "3972815a040e89e5940eaba82a23e1dc54d50e2a335d253815c2a998bc3a0794",
+      "matches": true,
+      "changedDuringReview": true
+    },
+    {
+      "path": "tests/cloud/cloudbase-pg-identity-proof.mjs",
+      "expected": "4041eba89573b73bdff4ee604ca35c3868534661163e4da4e7bdbc2d0edacd07",
+      "actual": "4041eba89573b73bdff4ee604ca35c3868534661163e4da4e7bdbc2d0edacd07",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/cloud/cloudbase-pg-identity.mjs",
+      "expected": "223ae9c096db199dccfbb2eb4d68faba8651b399ca06064c5b7593f884b7e94a",
+      "actual": "223ae9c096db199dccfbb2eb4d68faba8651b399ca06064c5b7593f884b7e94a",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/cloud/cloudbase-pg-private-runtime.mjs",
+      "expected": "49a7c712b47abf8a419f1faee6ad9afe92cf82f1cd6495deaa6c0130ee3a90fb",
+      "actual": "49a7c712b47abf8a419f1faee6ad9afe92cf82f1cd6495deaa6c0130ee3a90fb",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/miniprogram/card-version-consistency.test.mjs",
+      "expected": "72f1de7b919fb3f18c4338f5e2c0aedc59ec96ec94870fe619e096ddacfdcaa8",
+      "actual": "72f1de7b919fb3f18c4338f5e2c0aedc59ec96ec94870fe619e096ddacfdcaa8",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/miniprogram/catalog-filters.test.mjs",
+      "expected": "6e03e15dee9bc1de9326c950a6c4f84ebb5a398433ff5b21894036ea6d0d983b",
+      "actual": "6e03e15dee9bc1de9326c950a6c4f84ebb5a398433ff5b21894036ea6d0d983b",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/miniprogram/image-crop.test.mjs",
+      "expected": "cee9f7170413f1132f95952c78025fb41d9b0b6767f00542e4f0d2ac4a0df0fa",
+      "actual": "cee9f7170413f1132f95952c78025fb41d9b0b6767f00542e4f0d2ac4a0df0fa",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/miniprogram/local-pages.test.mjs",
+      "expected": "b93530ad71698fe3c62c3d475100e87a8d5bae49fff09483c2d9595217b42cc0",
+      "actual": "b93530ad71698fe3c62c3d475100e87a8d5bae49fff09483c2d9595217b42cc0",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/miniprogram/lookbook-presentation.test.mjs",
+      "expected": "942b12f324423aa0acf2417a7a31bb88385d8cd4930f5f4a4222f003623dba08",
+      "actual": "942b12f324423aa0acf2417a7a31bb88385d8cd4930f5f4a4222f003623dba08",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/miniprogram/media-upload.test.mjs",
+      "expected": "63c881d16b1179183fff19a8d14c79ceecaaa77b0dfaa4d47db32e53106d63f7",
+      "actual": "63c881d16b1179183fff19a8d14c79ceecaaa77b0dfaa4d47db32e53106d63f7",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/miniprogram/merchant-auth.test.mjs",
+      "expected": "42e27ba505a8485988b657248f2b2925c5a52d03fc273aadc9718721eabf4d09",
+      "actual": "42e27ba505a8485988b657248f2b2925c5a52d03fc273aadc9718721eabf4d09",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/miniprogram/notification-presentation.test.mjs",
+      "expected": "aa2c2f04e00d090613c1afdcaa1633cf1bb46aa79b05c91d209295074910a833",
+      "actual": "aa2c2f04e00d090613c1afdcaa1633cf1bb46aa79b05c91d209295074910a833",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/miniprogram/platform-contact.test.mjs",
+      "expected": "204031fe0ede59a5ae6030a034fb4aa141049ac5b2b25f40c05c62c9a293e13e",
+      "actual": "204031fe0ede59a5ae6030a034fb4aa141049ac5b2b25f40c05c62c9a293e13e",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/miniprogram/publication-recovery.test.mjs",
+      "expected": "0bffccd7722fe94f6b8521193b03f896af5788724e7eecb40f3a7169932e4495",
+      "actual": "0bffccd7722fe94f6b8521193b03f896af5788724e7eecb40f3a7169932e4495",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/miniprogram/scene-fixture.mjs",
+      "expected": "f5869a367d28ceecc6e27b6f5492fc09e69f36262a02b68fb9de687eb3ba52f0",
+      "actual": "f5869a367d28ceecc6e27b6f5492fc09e69f36262a02b68fb9de687eb3ba52f0",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/miniprogram/scene-flows.test.mjs",
+      "expected": "637f89461a72a55b5b1f3782f05da1ff13519aaefa2d760c67ad6dac5e42e245",
+      "actual": "637f89461a72a55b5b1f3782f05da1ff13519aaefa2d760c67ad6dac5e42e245",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/miniprogram/scene-harness.mjs",
+      "expected": "aface9e896b0259d27a9391a76664793bb3c2ee26fd32fd80d331d896feb0375",
+      "actual": "aface9e896b0259d27a9391a76664793bb3c2ee26fd32fd80d331d896feb0375",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/miniprogram/template-sync-menu.test.mjs",
+      "expected": "fec99d42ed7711bdff67bb771146c0408f48b7c4602ae68b424da510f44f3241",
+      "actual": "fec99d42ed7711bdff67bb771146c0408f48b7c4602ae68b424da510f44f3241",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/miniprogram/ui-config.test.mjs",
+      "expected": "95917378d3a972c43f39c0e64e13d676a10410ec13534e39dddb65ed30ff3b08",
+      "actual": "95917378d3a972c43f39c0e64e13d676a10410ec13534e39dddb65ed30ff3b08",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/miniprogram/ui-polish.test.mjs",
+      "expected": "c98d09d9399e2664cd6ce475796d0a0ca35cb54d8550995c333194630ac257ce",
+      "actual": "c98d09d9399e2664cd6ce475796d0a0ca35cb54d8550995c333194630ac257ce",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/admin-auth-storage.test.mjs",
+      "expected": "8e5a7459c2198123561aa0a7be1bb8a015065164ed511df86747e3a2042bb072",
+      "actual": "8e5a7459c2198123561aa0a7be1bb8a015065164ed511df86747e3a2042bb072",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/admin-auth.test.mjs",
+      "expected": "76e7b6955d6b172e32dd63e2cd054459e37b72fa1b189d8eb6e667df59e71754",
+      "actual": "76e7b6955d6b172e32dd63e2cd054459e37b72fa1b189d8eb6e667df59e71754",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/async-storage-http.test.mjs",
+      "expected": "76fa60200a959082ef3cacd5c795f95137af5f3d50dfed01e53120da6c5e0f39",
+      "actual": "76fa60200a959082ef3cacd5c795f95137af5f3d50dfed01e53120da6c5e0f39",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/async-storage.test.mjs",
+      "expected": "699ee659fc92eb5d558994b2c99370549cd3576c482e21c1e0024b88c0ab44ad",
+      "actual": "699ee659fc92eb5d558994b2c99370549cd3576c482e21c1e0024b88c0ab44ad",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/card-config-snapshots.test.mjs",
+      "expected": "ea822af259e2fd40eeb319c75ca9c4425795a6d6d47ab8db993c9a82278e38df",
+      "actual": "ea822af259e2fd40eeb319c75ca9c4425795a6d6d47ab8db993c9a82278e38df",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloud-stage.test.mjs",
+      "expected": "bcfd67f418e392e3f3f689420ece7a03d01e95165df80bdfd714ea0536f29c4a",
+      "actual": "bcfd67f418e392e3f3f689420ece7a03d01e95165df80bdfd714ea0536f29c4a",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-admin-core.test.mjs",
+      "expected": "a92c8a35d5c6327f5395655ea9539024c5b3bad49ca893f336da47c4d110a6a0",
+      "actual": "a92c8a35d5c6327f5395655ea9539024c5b3bad49ca893f336da47c4d110a6a0",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-blob-store.test.mjs",
+      "expected": "2e93e18731c2518b7aa07b83edcea4b283345a1436fc62753fc51205379efde8",
+      "actual": "2e93e18731c2518b7aa07b83edcea4b283345a1436fc62753fc51205379efde8",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-business-catalog.test.mjs",
+      "expected": "0ab82b8c0f1403c2d8a58f8dbb50975fcf1772184e61a08a5bf9cad449c65d70",
+      "actual": "0ab82b8c0f1403c2d8a58f8dbb50975fcf1772184e61a08a5bf9cad449c65d70",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-business-runtime.test.mjs",
+      "expected": "20f8623f62d3035ae9fcc5f477f41c26f4eed989886c3bc8ba051641097e2ecc",
+      "actual": "20f8623f62d3035ae9fcc5f477f41c26f4eed989886c3bc8ba051641097e2ecc",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-business-shared.test.mjs",
+      "expected": "dea34ec4c209f02fc24b218f6142b3b3a78565e512c62595a103ad7cca5756bd",
+      "actual": "dea34ec4c209f02fc24b218f6142b3b3a78565e512c62595a103ad7cca5756bd",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-card-domain.test.mjs",
+      "expected": "341c22f267a197956fa59954f7fc853a658240a69bfedc0c421d458f59249d0c",
+      "actual": "341c22f267a197956fa59954f7fc853a658240a69bfedc0c421d458f59249d0c",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-card-sql.test.mjs",
+      "expected": "441144efe7a4ec2e8b2cfdd18d909b05954a265bf07506ed454b1bd87daa7293",
+      "actual": "441144efe7a4ec2e8b2cfdd18d909b05954a265bf07506ed454b1bd87daa7293",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-client.test.mjs",
+      "expected": "e7abbd62b327d36fe276e5e3235a8deefb07f3f8a997ace9fefae8bdf3ffd745",
+      "actual": "e7abbd62b327d36fe276e5e3235a8deefb07f3f8a997ace9fefae8bdf3ffd745",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-content-support.mjs",
+      "expected": "c4916c06c6ad73ee9df151db1f58697a941dd304c454b4c4add7be71ed9db1ec",
+      "actual": "c4916c06c6ad73ee9df151db1f58697a941dd304c454b4c4add7be71ed9db1ec",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-content.test.mjs",
+      "expected": "323995445ec4422b37426dc4ea70c42420e010093e302abc4a8da03988ed012a",
+      "actual": "323995445ec4422b37426dc4ea70c42420e010093e302abc4a8da03988ed012a",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-engagement.test.mjs",
+      "expected": "54e350a6c50789f5d72b08657100ac2703639701e98cab9715633793e1d08341",
+      "actual": "54e350a6c50789f5d72b08657100ac2703639701e98cab9715633793e1d08341",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-errors.test.mjs",
+      "expected": "f4c665558f6c92f8996ef519af5384ba19192ce53fd69fec851fde49c796f245",
+      "actual": "f4c665558f6c92f8996ef519af5384ba19192ce53fd69fec851fde49c796f245",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-foundation.test.mjs",
+      "expected": "3fc78f5ca6675159fd87e4c94afad7cc2b7f13e6f6af9bcb11f9d758efe1bd2b",
+      "actual": "3fc78f5ca6675159fd87e4c94afad7cc2b7f13e6f6af9bcb11f9d758efe1bd2b",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-identity-adapter.test.mjs",
+      "expected": "a48ce61816812991318719478c07d211f2537f19044d51b3cd26fd8a916d3cd3",
+      "actual": "a48ce61816812991318719478c07d211f2537f19044d51b3cd26fd8a916d3cd3",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-identity-integration.test.mjs",
+      "expected": "fb81dd7a60a390bfb83c43405ee86905a17dc5a2fba1dc7434627aca87659389",
+      "actual": "fb81dd7a60a390bfb83c43405ee86905a17dc5a2fba1dc7434627aca87659389",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-identity-sql.test.mjs",
+      "expected": "c806521696c2dbc78dd5d0ffa569da107674d50280eab16ba6815f81621c2e40",
+      "actual": "c806521696c2dbc78dd5d0ffa569da107674d50280eab16ba6815f81621c2e40",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-media-runtime.test.mjs",
+      "expected": "2ef99b0710b082a00cc01c4a6f550e9fa0fc33d83ba3e90483974286beff87e5",
+      "actual": "2ef99b0710b082a00cc01c4a6f550e9fa0fc33d83ba3e90483974286beff87e5",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-production-bus.test.mjs",
+      "expected": "8359c8bc1f321f20645579d340e0feb0eb7a94b759f4890c1682049fff2cde53",
+      "actual": "8359c8bc1f321f20645579d340e0feb0eb7a94b759f4890c1682049fff2cde53",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-production-factory.test.mjs",
+      "expected": "dd3ce7e36d8397838e55370977a945994026f4442e407c0ee9ce55fda6f305af",
+      "actual": "dd3ce7e36d8397838e55370977a945994026f4442e407c0ee9ce55fda6f305af",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-runtime-capacity.test.mjs",
+      "expected": "ee875f40bf88dbf90e13997730131ac13d7d3608ad103389b498abfd1b76fffa",
+      "actual": "ee875f40bf88dbf90e13997730131ac13d7d3608ad103389b498abfd1b76fffa",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-runtime-linear.test.mjs",
+      "expected": "18cc24f559616b326e0dac0850fe0fcc6fe79d934a699c995021a54ffc417877",
+      "actual": "18cc24f559616b326e0dac0850fe0fcc6fe79d934a699c995021a54ffc417877",
+      "matches": true,
+      "changedDuringReview": true
+    },
+    {
+      "path": "tests/server/cloudbase-pg-runtime-publication.test.mjs",
+      "expected": "2a659ef1da521ec0ae1764bea824d06f1fccc32c670f6b8544c21ffa7492dd06",
+      "actual": "2a659ef1da521ec0ae1764bea824d06f1fccc32c670f6b8544c21ffa7492dd06",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-runtime-query.test.mjs",
+      "expected": "fb2d6b5cc9122f9be947935d3f1c78f02fcb6a2abf55adf1897f0fdf3d4bd42d",
+      "actual": "fb2d6b5cc9122f9be947935d3f1c78f02fcb6a2abf55adf1897f0fdf3d4bd42d",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/cloudbase-pg-runtime-sql.test.mjs",
+      "expected": "82bffb0f3342756efc00e075e1dba3e72484e443444f7115a140c8d9e27c5703",
+      "actual": "82bffb0f3342756efc00e075e1dba3e72484e443444f7115a140c8d9e27c5703",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/local-backup.test.mjs",
+      "expected": "6185051b3fc72e16e96b67d928b9317f8c434ff8852191661329ed1461ba3697",
+      "actual": "6185051b3fc72e16e96b67d928b9317f8c434ff8852191661329ed1461ba3697",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/local-cards.test.mjs",
+      "expected": "4b4a9c9668fecb5f7af2270e746b49763e65be9880c6a6f4be89a49c0b249d14",
+      "actual": "4b4a9c9668fecb5f7af2270e746b49763e65be9880c6a6f4be89a49c0b249d14",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/local-content.test.mjs",
+      "expected": "edfe5175ca10a65bf541a707c6dc4bb083398ca78fe917e740009c5a07abc676",
+      "actual": "edfe5175ca10a65bf541a707c6dc4bb083398ca78fe917e740009c5a07abc676",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/local-leads.test.mjs",
+      "expected": "21600b5603785bff63f5b754bdcb5b5bdd8329b5d3665f4f82d15e0a51dcf82b",
+      "actual": "21600b5603785bff63f5b754bdcb5b5bdd8329b5d3665f4f82d15e0a51dcf82b",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/local-media-upload.test.mjs",
+      "expected": "940ff8c8806359f83fc03a392deef289309868e912ed046022ab2c02273c3346",
+      "actual": "940ff8c8806359f83fc03a392deef289309868e912ed046022ab2c02273c3346",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/local-notifications.test.mjs",
+      "expected": "75d8cbd35290c2f3f38ba5834c959845a43d1c8149ea7a24c17c4bbfc360ceb5",
+      "actual": "75d8cbd35290c2f3f38ba5834c959845a43d1c8149ea7a24c17c4bbfc360ceb5",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/local-ops.test.mjs",
+      "expected": "fae8614f0a12d18564d2a5c26be25569f8144fd2fb272fef7f9883f507622909",
+      "actual": "fae8614f0a12d18564d2a5c26be25569f8144fd2fb272fef7f9883f507622909",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/local-scene-config.test.mjs",
+      "expected": "0b01cd46130e9240fc5d0cd5916e32005c3a546b3b599d5c761e6b715d65b101",
+      "actual": "0b01cd46130e9240fc5d0cd5916e32005c3a546b3b599d5c761e6b715d65b101",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/local-server.test.mjs",
+      "expected": "1c8449d7973e859b711840499e61faffb408daac96149decd657b9bfa1bb88d7",
+      "actual": "1c8449d7973e859b711840499e61faffb408daac96149decd657b9bfa1bb88d7",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/local-ui-config.test.mjs",
+      "expected": "9abe7a72ed4dcaf95d28a5f489dee8e5ec5a1e0393520b4cd0b911dd30f36b70",
+      "actual": "9abe7a72ed4dcaf95d28a5f489dee8e5ec5a1e0393520b4cd0b911dd30f36b70",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/platform-contact.test.mjs",
+      "expected": "48e1fef310a461995625956e0095a1b24d82bbe9b3a0e4644f7ba57527df7024",
+      "actual": "48e1fef310a461995625956e0095a1b24d82bbe9b3a0e4644f7ba57527df7024",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/production-config.test.mjs",
+      "expected": "a69e9dea96cc3180b6b1e7bf50b1ae4ae7a817edb1777f67afc6e0eea1fbb0a6",
+      "actual": "a69e9dea96cc3180b6b1e7bf50b1ae4ae7a817edb1777f67afc6e0eea1fbb0a6",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/production-maintenance.test.mjs",
+      "expected": "5a043cfc430f8e9c64016a67fb2e6a38ea4a0ad2dc8de3515e83a37974bea37f",
+      "actual": "5a043cfc430f8e9c64016a67fb2e6a38ea4a0ad2dc8de3515e83a37974bea37f",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/production-process.test.mjs",
+      "expected": "9065a68cbeb4169a8f05411142a34fd17a6ab58b2a32e329d8db9e0e6f8cd63b",
+      "actual": "9065a68cbeb4169a8f05411142a34fd17a6ab58b2a32e329d8db9e0e6f8cd63b",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/production-server.test.mjs",
+      "expected": "1ad09e10b849dec0faf93b8693ba4b89117c64fefdee989cffcfc7720bdb52b3",
+      "actual": "1ad09e10b849dec0faf93b8693ba4b89117c64fefdee989cffcfc7720bdb52b3",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/wechat-auth.test.mjs",
+      "expected": "4b971eb638ba1aae6bb45fd99b4b601d9ca585cda3dbf017cb70ca15b64bd081",
+      "actual": "4b971eb638ba1aae6bb45fd99b4b601d9ca585cda3dbf017cb70ca15b64bd081",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/wechat-login-provider.test.mjs",
+      "expected": "e84691a75bafc844de6a634326c4e26bcd15749da7c78dc491384456550a8974",
+      "actual": "e84691a75bafc844de6a634326c4e26bcd15749da7c78dc491384456550a8974",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/server/wecom-notifications.test.mjs",
+      "expected": "7b663292fda8eda671b83f9efec80665abaae2bb9e98a45616226095ec9332e7",
+      "actual": "7b663292fda8eda671b83f9efec80665abaae2bb9e98a45616226095ec9332e7",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/support/admin-fixture.mjs",
+      "expected": "5ad18055722238d0e0e84001f5fe724c9ffedd9eb2949360df6a9a608a2e772a",
+      "actual": "5ad18055722238d0e0e84001f5fe724c9ffedd9eb2949360df6a9a608a2e772a",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/support/cloudbase-pg-business-harness.mjs",
+      "expected": "798a36ff56475eff05d20f3347a4b6fd9a64c5a74e27c687dfd0fccd91b0e93f",
+      "actual": "798a36ff56475eff05d20f3347a4b6fd9a64c5a74e27c687dfd0fccd91b0e93f",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/support/cloudbase-pg-identity-harness.mjs",
+      "expected": "b451f94434be31e375196fcdbd3e68ae7a808da91d77917519ebe96b0ae9286c",
+      "actual": "b451f94434be31e375196fcdbd3e68ae7a808da91d77917519ebe96b0ae9286c",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/support/cloudbase-pg-production-harness.mjs",
+      "expected": "e882005c764118e2169ea6a21a81d9b25328aaa35ccd94c7f9a3e9fd953632f9",
+      "actual": "e882005c764118e2169ea6a21a81d9b25328aaa35ccd94c7f9a3e9fd953632f9",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/support/cloudbase-pg-runtime-harness.mjs",
+      "expected": "fafa25341b66e1211b24e03d8d07556e53fd458870dda3e99c9486ba2c2a0938",
+      "actual": "fafa25341b66e1211b24e03d8d07556e53fd458870dda3e99c9486ba2c2a0938",
+      "matches": true,
+      "changedDuringReview": false
+    },
+    {
+      "path": "tests/support/offline-network.mjs",
+      "expected": "c7076bd139e91f1006cb7b6e73ad1de44337d16b835358bc873bc1b0b7f5975d",
+      "actual": "c7076bd139e91f1006cb7b6e73ad1de44337d16b835358bc873bc1b0b7f5975d",
+      "matches": true,
+      "changedDuringReview": false
+    }
+  ]
+}

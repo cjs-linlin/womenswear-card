@@ -1,0 +1,3276 @@
+TAP version 13
+# Subtest: admin browser authenticates, restores cookies, expires safely and synchronizes logout
+ok 1 - admin browser authenticates, restores cookies, expires safely and synchronizes logout
+  ---
+  duration_ms: 10217.8462
+  type: 'test'
+  ...
+# Subtest: admin starts with the login form and submits username without a local-header bypass
+ok 2 - admin starts with the login form and submits username without a local-header bypass
+  ---
+  duration_ms: 61.4026
+  type: 'test'
+  ...
+# Subtest: bad credentials, rate limiting and unavailable configuration remain recoverable
+ok 3 - bad credentials, rate limiting and unavailable configuration remain recoverable
+  ---
+  duration_ms: 7.4655
+  type: 'test'
+  ...
+# Subtest: an expired business request clears account, invite, audit, configuration and dialog data
+ok 4 - an expired business request clears account, invite, audit, configuration and dialog data
+  ---
+  duration_ms: 7.7775
+  type: 'test'
+  ...
+# Subtest: late success and 401 responses cannot refill data, expire a new identity or unlock its operation
+ok 5 - late success and 401 responses cannot refill data, expire a new identity or unlock its operation
+  ---
+  duration_ms: 11.7932
+  type: 'test'
+  ...
+# Subtest: cross-tab logout clears immediately and a deferred visibility check resumes after an operation
+ok 6 - cross-tab logout clears immediately and a deferred visibility check resumes after an operation
+  ---
+  duration_ms: 5.796
+  type: 'test'
+  ...
+# Subtest: contact drawer expires into the main login without replaying or losing its saved public projection
+ok 7 - contact drawer expires into the main login without replaying or losing its saved public projection
+  ---
+  duration_ms: 6538.4905
+  type: 'test'
+  ...
+# Subtest: Web administrator uploads, replaces, clears and saves platform contact with session recovery
+not ok 8 - Web administrator uploads, replaces, clears and saves platform contact with session recovery
+  ---
+  duration_ms: 15931.4541
+  type: 'test'
+  location: 'D:\\AI-Workspace\\Projects\\服装平台\\tests\\admin-web\\platform-contact-browser.test.mjs:12:1'
+  failureType: 'testCodeFailure'
+  error: "Headless condition timed out: document.querySelector('#platform-contact-dialog').open && !document.querySelector('#platform-contact-fields').disabled"
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    CdpPage.waitFor (file:///D:/AI-Workspace/Projects/%E6%9C%8D%E8%A3%85%E5%B9%B3%E5%8F%B0/tests/evidence/plain-card-20261128/visual-headless-helper.mjs:58:11)
+    async TestContext.<anonymous> (file:///D:/AI-Workspace/Projects/%E6%9C%8D%E8%A3%85%E5%B9%B3%E5%8F%B0/tests/admin-web/platform-contact-browser.test.mjs:69:43)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Admin browser: 69 checks passed; 14 screenshots; no external sends.
+# Subtest: admin scene configuration works through real DOM controls and isolated HTTP endpoints
+ok 9 - admin scene configuration works through real DOM controls and isolated HTTP endpoints
+  ---
+  duration_ms: 13745.0081
+  type: 'test'
+  ...
+# Subtest: admin presets exactly match both backend presets and return independent drafts
+ok 10 - admin presets exactly match both backend presets and return independent drafts
+  ---
+  duration_ms: 4.0286
+  type: 'test'
+  ...
+# Subtest: every browser text limit agrees with backend Unicode validation at both boundaries
+ok 11 - every browser text limit agrees with backend Unicode validation at both boundaries
+  ---
+  duration_ms: 9.8275
+  type: 'test'
+  ...
+# Subtest: date input expires at the end of the chosen Beijing day and round-trips independently of host timezone
+ok 12 - date input expires at the end of the chosen Beijing day and round-trips independently of host timezone
+  ---
+  duration_ms: 4.3219
+  type: 'test'
+  ...
+# Subtest: saving a full draft replaces all sparse overrides and restoring defaults sends null
+ok 13 - saving a full draft replaces all sparse overrides and restoring defaults sends null
+  ---
+  duration_ms: 1.6274
+  type: 'test'
+  ...
+# Subtest: L/M: foreground off→required publication sync refreshes the entire card before showing the required entry
+ok 14 - L/M: foreground off→required publication sync refreshes the entire card before showing the required entry
+  ---
+  duration_ms: 1423.7881
+  type: 'test'
+  ...
+# Subtest: L/N: a foreground stale submission refreshes once, keeps compatible answers and requires a fresh explicit submission
+ok 15 - L/N: a foreground stale submission refreshes once, keeps compatible answers and requires a fresh explicit submission
+  ---
+  duration_ms: 1457.2968
+  type: 'test'
+  ...
+# Subtest: L/M: stale required→off submissions refresh out of the questionnaire without making another POST
+ok 16 - L/M: stale required→off submissions refresh out of the questionnaire without making another POST
+  ---
+  duration_ms: 1535.0761
+  type: 'test'
+  ...
+# Subtest: N: contact and QR endpoints reject an explicitly stale revision before returning any newer contact
+ok 17 - N: contact and QR endpoints reject an explicitly stale revision before returning any newer contact
+  ---
+  duration_ms: 1543.6711
+  type: 'test'
+  ...
+# Subtest: P: content details use their own names or scene-specific fallbacks while whole-card preview remains distinct
+ok 18 - P: content details use their own names or scene-specific fallbacks while whole-card preview remains distinct
+  ---
+  duration_ms: 1452.5456
+  type: 'test'
+  ...
+# Subtest: L: a contact reply from another effective revision triggers bounded reconciliation and filters incompatible draft answers
+ok 19 - L: a contact reply from another effective revision triggers bounded reconciliation and filters incompatible draft answers
+  ---
+  duration_ms: 5.3712
+  type: 'test'
+  ...
+# Subtest: L: repeated concurrent sync stops after one reconciliation and remains retryable
+ok 20 - L: repeated concurrent sync stops after one reconciliation and remains retryable
+  ---
+  duration_ms: 5.1007
+  type: 'test'
+  ...
+# Subtest: L/N: a QR version conflict clears its old unlocked display and reconciles before another private download
+ok 21 - L/N: a QR version conflict clears its old unlocked display and reconciles before another private download
+  ---
+  duration_ms: 4.6983
+  type: 'test'
+  ...
+# Subtest: L/N: a late successful old POST cannot unlock a newer publication or mark its questionnaire submitted
+ok 22 - L/N: a late successful old POST cannot unlock a newer publication or mark its questionnaire submitted
+  ---
+  duration_ms: 3.189
+  type: 'test'
+  ...
+# Subtest: L/N: contact GET and automatic QR downloads share one recovery budget across the entire interaction
+ok 23 - L/N: contact GET and automatic QR downloads share one recovery budget across the entire interaction
+  ---
+  duration_ms: 21.7255
+  type: 'test'
+  ...
+# Subtest: L: a late gallery-image failure from the old revision cannot place an error on its replacement
+ok 24 - L: a late gallery-image failure from the old revision cannot place an error on its replacement
+  ---
+  duration_ms: 3.7004
+  type: 'test'
+  ...
+# Subtest: catalog quick filters, full sheets, management return and archive view share the same server filters
+ok 25 - catalog quick filters, full sheets, management return and archive view share the same server filters
+  ---
+  duration_ms: 1495.9073
+  type: 'test'
+  ...
+# Subtest: lifting one finger after pinching preserves the crop scale and continues panning from the current position
+ok 26 - lifting one finger after pinching preserves the crop scale and continues panning from the current position
+  ---
+  duration_ms: 9.0329
+  type: 'test'
+  ...
+# Subtest: portrait and landscape crops cover the full banner and clamp dragging to real image pixels
+ok 27 - portrait and landscape crops cover the full banner and clamp dragging to real image pixels
+  ---
+  duration_ms: 0.7314
+  type: 'test'
+  ...
+# Subtest: registered WeChat pages and components include valid configuration
+ok 28 - registered WeChat pages and components include valid configuration
+  ---
+  duration_ms: 24.3188
+  type: 'test'
+  ...
+# Subtest: share parameters use the stable guest route and a packaged image
+ok 29 - share parameters use the stable guest route and a packaged image
+  ---
+  duration_ms: 6.1289
+  type: 'test'
+  ...
+# Subtest: a retained guest page refreshes its publication when shown again
+ok 30 - a retained guest page refreshes its publication when shown again
+  ---
+  duration_ms: 24.2385
+  type: 'test'
+  ...
+# Subtest: guest videos hydrate the authorized poster and play in the existing company region
+ok 31 - guest videos hydrate the authorized poster and play in the existing company region
+  ---
+  duration_ms: 4.1437
+  type: 'test'
+  ...
+# Subtest: the company editor recovers from cancelled or stalled media operations
+ok 32 - the company editor recovers from cancelled or stalled media operations
+  ---
+  duration_ms: 34.358
+  type: 'test'
+  ...
+# Subtest: company upload errors use a concise dialog and clear the failed item after dismissal
+ok 33 - company upload errors use a concise dialog and clear the failed item after dismissal
+  ---
+  duration_ms: 2.6104
+  type: 'test'
+  ...
+# Subtest: page authentication contracts preserve real local invitation, company and guest operations with an isolated identity adapter
+ok 34 - page authentication contracts preserve real local invitation, company and guest operations with an isolated identity adapter
+  ---
+  duration_ms: 1504.4881
+  type: 'test'
+  ...
+# Subtest: the normal crop entry and its default both open a 3:2 viewport and export an exact 3:2 image
+ok 35 - the normal crop entry and its default both open a 3:2 viewport and export an exact 3:2 image
+  ---
+  duration_ms: 12.862
+  type: 'test'
+  ...
+# Subtest: catalog presentation separates category and every tag without changing search, filters or navigation payloads
+ok 36 - catalog presentation separates category and every tag without changing search, filters or navigation payloads
+  ---
+  duration_ms: 16.7665
+  type: 'test'
+  ...
+# Subtest: preview taxonomy changes retain the latest unsaved fields and selected tag names
+ok 37 - preview taxonomy changes retain the latest unsaved fields and selected tag names
+  ---
+  duration_ms: 4.7658
+  type: 'test'
+  ...
+# Subtest: text-only intro choices keep explicit limits on all/select/preview/save while picker quantity remains independent
+ok 38 - text-only intro choices keep explicit limits on all/select/preview/save while picker quantity remains independent
+  ---
+  duration_ms: 14.8091
+  type: 'test'
+  ...
+# Subtest: native uploads show local previews and real progress, retain successes and retry only the failed file
+ok 39 - native uploads show local previews and real progress, retain successes and retry only the failed file
+  ---
+  duration_ms: 17.4007
+  type: 'test'
+  ...
+# Subtest: video upload carries its thumbnail and returns a poster for immediate display
+ok 40 - video upload carries its thumbnail and returns a poster for immediate display
+  ---
+  duration_ms: 2.8375
+  type: 'test'
+  ...
+# Subtest: cropping cancellation uploads nothing and a confirmed crop uploads the resulting file
+ok 41 - cropping cancellation uploads nothing and a confirmed crop uploads the resulting file
+  ---
+  duration_ms: 3.0481
+  type: 'test'
+  ...
+# Subtest: explicit image editing carries the original image and replacement identity through the queue
+ok 42 - explicit image editing carries the original image and replacement identity through the queue
+  ---
+  duration_ms: 1.8448
+  type: 'test'
+  ...
+# Subtest: cancelling an active or queued file releases busy state and late responses cannot add media
+ok 43 - cancelling an active or queued file releases busy state and late responses cannot add media
+  ---
+  duration_ms: 2.767
+  type: 'test'
+  ...
+# Subtest: upload timeout aborts the native task and permits retry or removal
+ok 44 - upload timeout aborts the native task and permits retry or removal
+  ---
+  duration_ms: 2.9704
+  type: 'test'
+  ...
+# Subtest: cancelled selection cannot interfere with the next picker or upload a late selected file
+ok 45 - cancelled selection cannot interfere with the next picker or upload a late selected file
+  ---
+  duration_ms: 1.735
+  type: 'test'
+  ...
+# Subtest: merchant login exchanges only the WeChat code and enters only a verified enabled merchant
+ok 46 - merchant login exchanges only the WeChat code and enters only a verified enabled merchant
+  ---
+  duration_ms: 29.8596
+  type: 'test'
+  ...
+# Subtest: unimplemented authentication returns an honest error with no development-session fallback
+ok 47 - unimplemented authentication returns an honest error with no development-session fallback
+  ---
+  duration_ms: 4.6138
+  type: 'test'
+  ...
+# Subtest: malformed or expired authentication replies never cache a session or open the workspace
+ok 48 - malformed or expired authentication replies never cache a session or open the workspace
+  ---
+  duration_ms: 8.4454
+  type: 'test'
+  ...
+# Subtest: WeChat cancellation and missing code issue no server request
+ok 49 - WeChat cancellation and missing code issue no server request
+  ---
+  duration_ms: 5.0092
+  type: 'test'
+  ...
+# Subtest: repeated login taps share one active exchange and unloaded pages do not enter a workspace
+ok 50 - repeated login taps share one active exchange and unloaded pages do not enter a workspace
+  ---
+  duration_ms: 2.3241
+  type: 'test'
+  ...
+# Subtest: a saved session is validated by the service before the workspace is restored
+ok 51 - a saved session is validated by the service before the workspace is restored
+  ---
+  duration_ms: 2.3491
+  type: 'test'
+  ...
+# Subtest: expired cache and server-rejected sessions are removed without silently creating an identity
+ok 52 - expired cache and server-rejected sessions are removed without silently creating an identity
+  ---
+  duration_ms: 4.034
+  type: 'test'
+  ...
+# Subtest: an unbound verified account uses the opening code contract, while disabled accounts stay signed out
+ok 53 - an unbound verified account uses the opening code contract, while disabled accounts stay signed out
+  ---
+  duration_ms: 3.9108
+  type: 'test'
+  ...
+# Subtest: contact failure is visible in the active login or opening-code surface
+ok 54 - contact failure is visible in the active login or opening-code surface
+  ---
+  duration_ms: 1.5563
+  type: 'test'
+  ...
+# Subtest: opening-code completion after leaving the page cannot start company requests
+ok 55 - opening-code completion after leaving the page cannot start company requests
+  ---
+  duration_ms: 1.63
+  type: 'test'
+  ...
+# Subtest: malformed opening-code replies show a short service error without internal exceptions
+ok 56 - malformed opening-code replies show a short service error without internal exceptions
+  ---
+  duration_ms: 4.3614
+  type: 'test'
+  ...
+# Subtest: an enabled receiver stays enabled when its latest test fails or is unknown
+ok 57 - an enabled receiver stays enabled when its latest test fails or is unknown
+  ---
+  duration_ms: 12.2778
+  type: 'test'
+  ...
+# Subtest: unverified, failed and unknown receivers cannot enable notifications
+ok 58 - unverified, failed and unknown receivers cannot enable notifications
+  ---
+  duration_ms: 2.4556
+  type: 'test'
+  ...
+# Subtest: successful verification enables and pauses the same binding revision
+ok 59 - successful verification enables and pauses the same binding revision
+  ---
+  duration_ms: 7.2093
+  type: 'test'
+  ...
+# Subtest: binding clears the address and help without losing the request contract
+ok 60 - binding clears the address and help without losing the request contract
+  ---
+  duration_ms: 2.4654
+  type: 'test'
+  ...
+# Subtest: unavailable or unsupported environments do not expose writable actions
+ok 61 - unavailable or unsupported environments do not expose writable actions
+  ---
+  duration_ms: 2.1864
+  type: 'test'
+  ...
+# Subtest: legacy simulation receipts never appear as real group delivery or writable page actions
+ok 62 - legacy simulation receipts never appear as real group delivery or writable page actions
+  ---
+  duration_ms: 1.7112
+  type: 'test'
+  ...
+# Subtest: nonzero delivery data remains visible while an empty history stays quiet
+ok 63 - nonzero delivery data remains visible while an empty history stays quiet
+  ---
+  duration_ms: 1.7901
+  type: 'test'
+  ...
+# Subtest: both login entry points share one modal state and preserve activation-code input
+ok 64 - both login entry points share one modal state and preserve activation-code input
+  ---
+  duration_ms: 25.2834
+  type: 'test'
+  ...
+# Subtest: anonymous contact loads a trusted absolute QR and supports exact copies and dialing
+ok 65 - anonymous contact loads a trusted absolute QR and supports exact copies and dialing
+  ---
+  duration_ms: 13.1107
+  type: 'test'
+  ...
+# Subtest: empty configuration hides meaningless actions and remote QR URLs are rejected
+ok 66 - empty configuration hides meaningless actions and remote QR URLs are rejected
+  ---
+  duration_ms: 9.7058
+  type: 'test'
+  ...
+# Subtest: failed loads can retry and older replies cannot overwrite the current modal
+ok 67 - failed loads can retry and older replies cannot overwrite the current modal
+  ---
+  duration_ms: 15.9262
+  type: 'test'
+  ...
+# Subtest: closing or detaching prevents delayed data and native action failures from mutating a new view
+ok 68 - closing or detaching prevents delayed data and native action failures from mutating a new view
+  ---
+  duration_ms: 4.6344
+  type: 'test'
+  ...
+# Subtest: network, image, copy and call failures retain available contact fields without crashing
+ok 69 - network, image, copy and call failures retain available contact fields without crashing
+  ---
+  duration_ms: 10.5581
+  type: 'test'
+  ...
+# Subtest: local publication retains its original single request without a protocol advertisement
+ok 70 - local publication retains its original single request without a protocol advertisement
+  ---
+  duration_ms: 11.8249
+  type: 'test'
+  ...
+# Subtest: PG precondition prepares and persists a handle before commit; lost response recovers the frozen receipt after reload
+ok 71 - PG precondition prepares and persists a handle before commit; lost response recovers the frozen receipt after reload
+  ---
+  duration_ms: 7.6863
+  type: 'test'
+  ...
+# Subtest: storage failure refuses PG dispatch before the commit can be sent
+ok 72 - storage failure refuses PG dispatch before the commit can be sent
+  ---
+  duration_ms: 2.4873
+  type: 'test'
+  ...
+# Subtest: concurrent publication callers use one persisted handle and one commit
+ok 73 - concurrent publication callers use one persisted handle and one commit
+  ---
+  duration_ms: 17.979
+  type: 'test'
+  ...
+# Subtest: a definite initial source conflict is sealed before preparing a replacement
+ok 74 - a definite initial source conflict is sealed before preparing a replacement
+  ---
+  duration_ms: 3.1297
+  type: 'test'
+  ...
+# Subtest: owner token namespaces match SHA256 and contain no raw token
+ok 75 - owner token namespaces match SHA256 and contain no raw token
+  ---
+  duration_ms: 3.6801
+  type: 'test'
+  ...
+# Subtest: the same verified owner recovers a pending result after a new login token
+ok 76 - the same verified owner recovers a pending result after a new login token
+  ---
+  duration_ms: 4.1499
+  type: 'test'
+  ...
+# Subtest: a different verified owner cannot pick up another owner pending handle
+ok 77 - a different verified owner cannot pick up another owner pending handle
+  ---
+  duration_ms: 3.2136
+  type: 'test'
+  ...
+# Subtest: A–D/G: old merchant, new merchant and personal workbenches use server configuration and preserve titles on save/reset
+ok 78 - A–D/G: old merchant, new merchant and personal workbenches use server configuration and preserve titles on save/reset
+  ---
+  duration_ms: 1562.0618
+  type: 'test'
+  ...
+# Subtest: E: hidden SKU survives actual product editing, remains searchable and reappears when enabled
+ok 79 - E: hidden SKU survives actual product editing, remains searchable and reappears when enabled
+  ---
+  duration_ms: 1260.3423
+  type: 'test'
+  ...
+# Subtest: F/K: guest required/optional/off modes follow real server enforcement, retain questionnaires and never use owner endpoints
+ok 80 - F/K: guest required/optional/off modes follow real server enforcement, retain questionnaires and never use owner endpoints
+  ---
+  duration_ms: 1668.344
+  type: 'test'
+  ...
+# Subtest: H: unpublished UI and content changes leave old cards intact; refresh, publish and sync keep their distinct behavior
+ok 81 - H: unpublished UI and content changes leave old cards intact; refresh, publish and sync keep their distinct behavior
+  ---
+  duration_ms: 1630.9319
+  type: 'test'
+  ...
+# Subtest: template editor and authenticated preview use current titles/config; preview never creates guest leads
+ok 82 - template editor and authenticated preview use current titles/config; preview never creates guest leads
+  ---
+  duration_ms: 1415.3561
+  type: 'test'
+  ...
+# Subtest: I/J/K: two merchants/cards stay isolated, failure is recoverable, disabled/expired owners clear state while old shares remain readable
+ok 83 - I/J/K: two merchants/cards stay isolated, failure is recoverable, disabled/expired owners clear state while old shares remain readable
+  ---
+  duration_ms: 1676.4066
+  type: 'test'
+  ...
+# Subtest: sync menu opens and dismisses without requests and dispatches the selected template to the original methods
+ok 84 - sync menu opens and dismisses without requests and dispatches the selected template to the original methods
+  ---
+  duration_ms: 23.9134
+  type: 'test'
+  ...
+# Subtest: only-current choice keeps the refresh route, selected ID, POST payload and success toast
+ok 85 - only-current choice keeps the refresh route, selected ID, POST payload and success toast
+  ---
+  duration_ms: 4.075
+  type: 'test'
+  ...
+# Subtest: sent choice retains confirmation, cancel semantics and both original result messages
+ok 86 - sent choice retains confirmation, cancel semantics and both original result messages
+  ---
+  duration_ms: 19.6075
+  type: 'test'
+  ...
+# Subtest: busy, removed, invalid and detached menu contexts cannot invoke a wrong operation; access errors retain the original event
+ok 87 - busy, removed, invalid and detached menu contexts cannot invoke a wrong operation; access errors retain the original event
+  ---
+  duration_ms: 3.4087
+  type: 'test'
+  ...
+# Subtest: a double selection or reopening the sheet cannot duplicate an in-flight refresh
+ok 88 - a double selection or reopening the sheet cannot duplicate an in-flight refresh
+  ---
+  duration_ms: 2.9087
+  type: 'test'
+  ...
+# Subtest: the chooser refreshes only the current template, and confirmed sent-sync updates only that template old links
+ok 89 - the chooser refreshes only the current template, and confirmed sent-sync updates only that template old links
+  ---
+  duration_ms: 1470.2283
+  type: 'test'
+  ...
+# Subtest: mini defaults and per-field validation match the server schema, including legacy and malformed configurations
+ok 90 - mini defaults and per-field validation match the server schema, including legacy and malformed configurations
+  ---
+  duration_ms: 9.1541
+  type: 'test'
+  ...
+# Subtest: section titles survive a full profile draft, including explicit blanks, and all views share title precedence
+ok 91 - section titles survive a full profile draft, including explicit blanks, and all views share title precedence
+  ---
+  duration_ms: 1.9947
+  type: 'test'
+  ...
+# Subtest: workbench ignores late profile responses across accounts and clears configuration on access loss
+ok 92 - workbench ignores late profile responses across accounts and clears configuration on access loss
+  ---
+  duration_ms: 20.9187
+  type: 'test'
+  ...
+# Subtest: same-revision refresh keeps its configuration and browsing state; a new publication invalidates unlocked contact and QR
+ok 93 - same-revision refresh keeps its configuration and browsing state; a new publication invalidates unlocked contact and QR
+  ---
+  duration_ms: 11.0146
+  type: 'test'
+  ...
+# Subtest: late media success, 401 and 403 cannot replace or sign out another workbench or clear its busy state
+ok 94 - late media success, 401 and 403 cannot replace or sign out another workbench or clear its busy state
+  ---
+  duration_ms: 22.7245
+  type: 'test'
+  ...
+# Subtest: optional questionnaire retains voluntary draft while direct contact is unlocked; off guards direct submission
+ok 95 - optional questionnaire retains voluntary draft while direct contact is unlocked; off guards direct submission
+  ---
+  duration_ms: 3.6323
+  type: 'test'
+  ...
+# Subtest: a submission rejected after publication sync keeps the draft and asks the guest to review updated questions
+ok 96 - a submission rejected after publication sync keeps the draft and asks the guest to review updated questions
+  ---
+  duration_ms: 4.1588
+  type: 'test'
+  ...
+# Subtest: waiting for a visitor must not send an off-mode POST or store a token under another card
+ok 97 - waiting for a visitor must not send an off-mode POST or store a token under another card
+  ---
+  duration_ms: 3.6503
+  type: 'test'
+  ...
+# Subtest: late contact, expired visitor retry and QR downloads cannot cross a card generation
+ok 98 - late contact, expired visitor retry and QR downloads cannot cross a card generation
+  ---
+  duration_ms: 2.8552
+  type: 'test'
+  ...
+# Subtest: preview requires owner event-channel context and uses three tabs; off preview does not fetch a questionnaire
+ok 99 - preview requires owner event-channel context and uses three tabs; off preview does not fetch a questionnaire
+  ---
+  duration_ms: 3.4962
+  type: 'test'
+  ...
+# Subtest: catalog context, product editor and template picker receive one configuration without dropping SKU
+ok 100 - catalog context, product editor and template picker receive one configuration without dropping SKU
+  ---
+  duration_ms: 12.4161
+  type: 'test'
+  ...
+# Subtest: category creation trims the name, selects the response and preserves the entire unsaved product
+ok 101 - category creation trims the name, selects the response and preserves the entire unsaved product
+  ---
+  duration_ms: 22.086
+  type: 'test'
+  ...
+# Subtest: category empty, overlong and exact duplicate names are rejected before any request
+ok 102 - category empty, overlong and exact duplicate names are rejected before any request
+  ---
+  duration_ms: 4.4752
+  type: 'test'
+  ...
+# Subtest: category creation handles concurrent duplicates and refreshes choices without dropping typed input
+ok 103 - category creation handles concurrent duplicates and refreshes choices without dropping typed input
+  ---
+  duration_ms: 3.2173
+  type: 'test'
+  ...
+# Subtest: category network failure retains form and draft for retry; busy submission cannot duplicate or close
+ok 104 - category network failure retains form and draft for retry; busy submission cannot duplicate or close
+  ---
+  duration_ms: 2.5566
+  type: 'test'
+  ...
+# Subtest: category access loss blocks editing and a late reply after unload cannot update the page
+ok 105 - category access loss blocks editing and a late reply after unload cannot update the page
+  ---
+  duration_ms: 3.5118
+  type: 'test'
+  ...
+# Subtest: add and edit product pages create categories through the existing isolated API and retain SKU, tags and photos
+ok 106 - add and edit product pages create categories through the existing isolated API and retain SKU, tags and photos
+  ---
+  duration_ms: 1501.0777
+  type: 'test'
+  ...
+# Subtest: template view filters disabled and empty modules without mutating hidden selections or their explicit titles
+ok 107 - template view filters disabled and empty modules without mutating hidden selections or their explicit titles
+  ---
+  duration_ms: 9.0839
+  type: 'test'
+  ...
+# Subtest: independent shared-store logout immediately invalidates both factories and remains revoked after reopen
+ok 108 - independent shared-store logout immediately invalidates both factories and remains revoked after reopen
+  ---
+  duration_ms: 1646.9136
+  type: 'test'
+  ...
+# Subtest: independent credential rotation rejects old sessions and login on all previously opened factories
+ok 109 - independent credential rotation rejects old sessions and login on all previously opened factories
+  ---
+  duration_ms: 4191.9362
+  type: 'test'
+  ...
+# Subtest: independent rotation during an old in-flight KDF fails closed before issuing a token
+ok 110 - independent rotation during an old in-flight KDF fails closed before issuing a token
+  ---
+  duration_ms: 1875.8657
+  type: 'test'
+  ...
+# Subtest: independent username, Origin and absolute-TTL policy changes rotate the persisted credential epoch
+ok 111 - independent username, Origin and absolute-TTL policy changes rotate the persisted credential epoch
+  ---
+  duration_ms: 3653.5622
+  type: 'test'
+  ...
+# Subtest: independent non-authentication SQLite is rejected without changing its bytes or schema
+ok 112 - independent non-authentication SQLite is rejected without changing its bytes or schema
+  ---
+  duration_ms: 36.7251
+  type: 'test'
+  ...
+# Subtest: independent view-only SQLite is also a foreign database and must be rejected without writes
+ok 113 - independent view-only SQLite is also a foreign database and must be rejected without writes
+  ---
+  duration_ms: 20.9132
+  type: 'test'
+  ...
+# Subtest: independent sqliteX-prefixed foreign table and view are refused without changing either file
+ok 114 - independent sqliteX-prefixed foreign table and view are refused without changing either file
+  ---
+  duration_ms: 37.2637
+  type: 'test'
+  ...
+# Subtest: independent incompatible SQLite application id is refused before a schema mutation
+ok 115 - independent incompatible SQLite application id is refused before a schema mutation
+  ---
+  duration_ms: 15.7087
+  type: 'test'
+  ...
+# Subtest: independent hardlink and direct business-database aliases are refused with business bytes intact
+ok 116 - independent hardlink and direct business-database aliases are refused with business bytes intact
+  ---
+  duration_ms: 20.0769
+  type: 'test'
+  ...
+# Subtest: independent symbolic-link business alias is refused when the test platform permits file symlinks
+ok 117 - independent symbolic-link business alias is refused when the test platform permits file symlinks # SKIP Windows did not permit creation of a new temporary file symlink
+  ---
+  duration_ms: 13.6684
+  type: 'test'
+  ...
+# Subtest: independent production and malformed configuration matrix refuses unsafe values
+ok 118 - independent production and malformed configuration matrix refuses unsafe values
+  ---
+  duration_ms: 398.0788
+  type: 'test'
+  ...
+# Subtest: independent invalid configuration creates neither session nor business directories
+ok 119 - independent invalid configuration creates neither session nor business directories
+  ---
+  duration_ms: 7.6685
+  type: 'test'
+  ...
+# Subtest: independent persisted rows contain only a salted verifier and token digest while Cookie flags remain precise
+ok 120 - independent persisted rows contain only a salted verifier and token digest while Cookie flags remain precise
+  ---
+  duration_ms: 877.5215
+  type: 'test'
+  ...
+# Subtest: password login and logout protect administrator account writes through real Cookie sessions
+ok 121 - password login and logout protect administrator account writes through real Cookie sessions
+  ---
+  duration_ms: 1820.6482
+  type: 'test'
+  ...
+# Subtest: all administrator routes and developer management actions reject legacy bypasses
+ok 122 - all administrator routes and developer management actions reject legacy bypasses
+  ---
+  duration_ms: 1402.8517
+  type: 'test'
+  ...
+# Subtest: administrator sessions persist across restart, rotate on login and expire at their absolute deadline
+ok 123 - administrator sessions persist across restart, rotate on login and expire at their absolute deadline
+  ---
+  duration_ms: 2079.1113
+  type: 'test'
+  ...
+# Subtest: changing administrator credentials revokes old sessions without altering business schema
+ok 124 - changing administrator credentials revokes old sessions without altering business schema
+  ---
+  duration_ms: 2932.3673
+  type: 'test'
+  ...
+# Subtest: administrator login validates inputs and gives identical credential failure responses
+ok 125 - administrator login validates inputs and gives identical credential failure responses
+  ---
+  duration_ms: 1419.3874
+  type: 'test'
+  ...
+# Subtest: Cookie authentication requires exact same Origin for writes and ignores forwarded identity claims
+ok 126 - Cookie authentication requires exact same Origin for writes and ignores forwarded identity claims
+  ---
+  duration_ms: 1184.2976
+  type: 'test'
+  ...
+# Subtest: fixed public HTTPS Origin marks the session Cookie Secure without trusting arbitrary proxy headers
+ok 127 - fixed public HTTPS Origin marks the session Cookie Secure without trusting arbitrary proxy headers
+  ---
+  duration_ms: 984.0015
+  type: 'test'
+  ...
+# Subtest: login attempts are bounded independently of forged forwarded addresses and recover after the window
+ok 128 - login attempts are bounded independently of forged forwarded addresses and recover after the window
+  ---
+  duration_ms: 4698.6791
+  type: 'test'
+  ...
+# Subtest: /admin static assets use a fixed same-origin allowlist and reject raw traversal before URL normalization
+ok 129 - /admin static assets use a fixed same-origin allowlist and reject raw traversal before URL normalization
+  ---
+  duration_ms: 880.5
+  type: 'test'
+  ...
+# Subtest: logout while a write body is delayed prevents that previously authenticated write from committing
+ok 130 - logout while a write body is delayed prevents that previously authenticated write from committing
+  ---
+  duration_ms: 1535.7738
+  type: 'test'
+  ...
+# Subtest: unconfigured local administration fails closed, while invalid or overlapping configurations refuse startup
+ok 131 - unconfigured local administration fails closed, while invalid or overlapping configurations refuse startup
+  ---
+  duration_ms: 269.661
+  type: 'test'
+  ...
+# Subtest: pre-hashed administrator passwords authenticate and persist with no plaintext configuration
+ok 132 - pre-hashed administrator passwords authenticate and persist with no plaintext configuration
+  ---
+  duration_ms: 1374.596
+  type: 'test'
+  ...
+# Subtest: production administrator policy requires credentials, HTTPS Origin and persistent session storage
+ok 133 - production administrator policy requires credentials, HTTPS Origin and persistent session storage
+  ---
+  duration_ms: 1.8165
+  type: 'test'
+  ...
+# Subtest: delayed storage preserves the real owner, publication, questionnaire and administrator HTTP contracts
+ok 134 - delayed storage preserves the real owner, publication, questionnaire and administrator HTTP contracts
+  ---
+  duration_ms: 2532.4729
+  type: 'test'
+  ...
+# Subtest: asynchronous store and session rejections retain controlled errors and prevent unauthorized persistence calls
+ok 135 - asynchronous store and session rejections retain controlled errors and prevent unauthorized persistence calls
+  ---
+  duration_ms: 1127.2209
+  type: 'test'
+  ...
+# Subtest: unavailable cloud or invalid backend cannot create a SQLite database or start a local service
+ok 136 - unavailable cloud or invalid backend cannot create a SQLite database or start a local service
+  ---
+  duration_ms: 6.4544
+  type: 'test'
+  ...
+# Subtest: an administrator-store startup failure waits for asynchronous business-store cleanup
+ok 137 - an administrator-store startup failure waits for asynchronous business-store cleanup
+  ---
+  duration_ms: 305.4943
+  type: 'test'
+  ...
+# Subtest: async SQLite factory preserves a business write/read and returns Promises
+ok 138 - async SQLite factory preserves a business write/read and returns Promises
+  ---
+  duration_ms: 19.6346
+  type: 'test'
+  ...
+# Subtest: capability contract covers every original public method and exposes no database objects
+ok 139 - capability contract covers every original public method and exposes no database objects
+  ---
+  duration_ms: 6.4999
+  type: 'test'
+  ...
+# Subtest: all explicit business commands preserve arguments, provider receiver and result identity as Promises
+ok 140 - all explicit business commands preserve arguments, provider receiver and result identity as Promises
+  ---
+  duration_ms: 2.6013
+  type: 'test'
+  ...
+# Subtest: a business error keeps its original type, fields and identity through rejection
+ok 141 - a business error keeps its original type, fields and identity through rejection
+  ---
+  duration_ms: 8.612
+  type: 'test'
+  ...
+# Subtest: SQLite business data, private grants, media and platform settings match the unchanged synchronous API after reopen
+ok 142 - SQLite business data, private grants, media and platform settings match the unchanged synchronous API after reopen
+  ---
+  duration_ms: 251.6571
+  type: 'test'
+  ...
+# Subtest: close waits for delayed reads and notification drains, rejects new work and closes once
+ok 143 - close waits for delayed reads and notification drains, rejects new work and closes once
+  ---
+  duration_ms: 2.0577
+  type: 'test'
+  ...
+# Subtest: a rejected in-flight operation still releases the provider exactly once and preserves both errors
+ok 144 - a rejected in-flight operation still releases the provider exactly once and preserves both errors
+  ---
+  duration_ms: 0.6137
+  type: 'test'
+  ...
+# Subtest: SQLite shutdown waits until an actual simulated notification drain persists delivery
+ok 145 - SQLite shutdown waits until an actual simulated notification drain persists delivery
+  ---
+  duration_ms: 192.8149
+  type: 'test'
+  ...
+# Subtest: backend selection uses the explicit value, then environment, then SQLite and rejects empty or unknown values
+ok 146 - backend selection uses the explicit value, then environment, then SQLite and rejects empty or unknown values
+  ---
+  duration_ms: 6.7362
+  type: 'test'
+  ...
+# Subtest: invalid SQLite filenames fail with a controlled error before creating directories
+ok 147 - invalid SQLite filenames fail with a controlled error before creating directories
+  ---
+  duration_ms: 3.1891
+  type: 'test'
+  ...
+# Subtest: unknown and CloudBase selections reject before SQLite/transport imports and cause no file or network side effects
+ok 148 - unknown and CloudBase selections reject before SQLite/transport imports and cause no file or network side effects
+  ---
+  duration_ms: 234.7374
+  type: 'test'
+  ...
+# Subtest: disabled admin facade preserves synchronous HTTP errors, asynchronous 503/401 and creates no auth database
+ok 149 - disabled admin facade preserves synchronous HTTP errors, asynchronous 503/401 and creates no auth database
+  ---
+  duration_ms: 9.6461
+  type: 'test'
+  ...
+# Subtest: administrator facade preserves synchronous HTTP helpers and waits for durable asynchronous access
+ok 150 - administrator facade preserves synchronous HTTP helpers and waits for durable asynchronous access
+  ---
+  duration_ms: 1.2847
+  type: 'test'
+  ...
+# Subtest: independent admin session calls return Promises, shutdown waits for login and logout stays revoked after reopen
+ok 151 - independent admin session calls return Promises, shutdown waits for login and logout stays revoked after reopen
+  ---
+  duration_ms: 1256.1598
+  type: 'test'
+  ...
+# Subtest: A–E: account scene, tab, module, SKU and questionnaire edits leave the published configuration and rules immutable
+    # Subtest: scene
+    ok 1 - scene
+      ---
+      duration_ms: 224.8304
+      type: 'test'
+      ...
+    # Subtest: tabs
+    ok 2 - tabs
+      ---
+      duration_ms: 200.7235
+      type: 'test'
+      ...
+    # Subtest: modules
+    ok 3 - modules
+      ---
+      duration_ms: 208.685
+      type: 'test'
+      ...
+    # Subtest: code
+    ok 4 - code
+      ---
+      duration_ms: 192.4997
+      type: 'test'
+      ...
+    # Subtest: mode
+    ok 5 - mode
+      ---
+      duration_ms: 185.6994
+      type: 'test'
+      ...
+    1..5
+ok 152 - A–E: account scene, tab, module, SKU and questionnaire edits leave the published configuration and rules immutable
+  ---
+  duration_ms: 1015.8796
+  type: 'test'
+  ...
+# Subtest: F–J: config-only publications, unchanged reuse, template refresh and scoped sent-card sync retain their distinct link semantics
+ok 153 - F–J: config-only publications, unchanged reuse, template refresh and scoped sent-card sync retain their distinct link semantics
+  ---
+  duration_ms: 266.5094
+  type: 'test'
+  ...
+# Subtest: K: startup freezes legacy effective configuration once without altering content, private revisions, IDs or publication counts
+ok 154 - K: startup freezes legacy effective configuration once without altering content, private revisions, IDs or publication counts
+  ---
+  duration_ms: 215.7706
+  type: 'test'
+  ...
+# Subtest: K/G: equivalent legacy revisions with different JSON key order survive migration without unique-key collisions or replacement links
+ok 155 - K/G: equivalent legacy revisions with different JSON key order survive migration without unique-key collisions or replacement links
+  ---
+  duration_ms: 202.9005
+  type: 'test'
+  ...
+# Subtest: K: incomplete historical configuration preserves known fields; a startup write failure rolls back the entire configuration batch
+ok 156 - K: incomplete historical configuration preserves known fields; a startup write failure rolls back the entire configuration batch
+  ---
+  duration_ms: 213.8663
+  type: 'test'
+  ...
+# Subtest: K: malformed historical snapshot or private identity aborts configuration migration without normalizing or replacing its content
+    # Subtest: invalid JSON
+    ok 1 - invalid JSON
+      ---
+      duration_ms: 215.9647
+      type: 'test'
+      ...
+    # Subtest: array
+    ok 2 - array
+      ---
+      duration_ms: 214.0003
+      type: 'test'
+      ...
+    # Subtest: missing company
+    ok 3 - missing company
+      ---
+      duration_ms: 215.4203
+      type: 'test'
+      ...
+    # Subtest: JSON string
+    ok 4 - JSON string
+      ---
+      duration_ms: 216.1681
+      type: 'test'
+      ...
+    # Subtest: invalid private profile
+    ok 5 - invalid private profile
+      ---
+      duration_ms: 478.7432
+      type: 'test'
+      ...
+    1..5
+ok 157 - K: malformed historical snapshot or private identity aborts configuration migration without normalizing or replacing its content
+  ---
+  duration_ms: 1342.6495
+  type: 'test'
+  ...
+# Subtest: M–O: all contact modes and QR grants follow the effective revision, while disabled/expired public sharing keeps its historical contract
+ok 158 - M–O: all contact modes and QR grants follow the effective revision, while disabled/expired public sharing keeps its historical contract
+  ---
+  duration_ms: 330.5036
+  type: 'test'
+  ...
+# Subtest: PostgreSQL bootstrap isolates roles and tests critical staging transactions
+ok 159 - PostgreSQL bootstrap isolates roles and tests critical staging transactions
+  ---
+  duration_ms: 2837.4401
+  type: 'test'
+  ...
+# Subtest: pure administrator helpers preserve the exact local constructor and configuration contract
+ok 160 - pure administrator helpers preserve the exact local constructor and configuration contract
+  ---
+  duration_ms: 880.02
+  type: 'test'
+  ...
+# Subtest: pure login validation keeps aliases, whitespace and invalid-input Chinese
+ok 161 - pure login validation keeps aliases, whitespace and invalid-input Chinese
+  ---
+  duration_ms: 0.7818
+  type: 'test'
+  ...
+# Subtest: pure Origin and Cookie helpers use the socket and reject duplicate Cookie tokens
+ok 162 - pure Origin and Cookie helpers use the socket and reject duplicate Cookie tokens
+  ---
+  duration_ms: 0.7713
+  type: 'test'
+  ...
+# Subtest: pure process limiter preserves IP 10, global 30 and exact window expiry
+ok 163 - pure process limiter preserves IP 10, global 30 and exact window expiry
+  ---
+  duration_ms: 0.7874
+  type: 'test'
+  ...
+# Subtest: pure KDF gate admits two operations and releases slots after rejection
+ok 164 - pure KDF gate admits two operations and releases slots after rejection
+  ---
+  duration_ms: 1.0742
+  type: 'test'
+  ...
+# Subtest: pure platform rules preserve Unicode lengths, replacement and fallback semantics
+ok 165 - pure platform rules preserve Unicode lengths, replacement and fallback semantics
+  ---
+  duration_ms: 1.2369
+  type: 'test'
+  ...
+# Subtest: private provider uses immutable binary POST and genuine upstream 206; full reads verify SHA
+ok 166 - private provider uses immutable binary POST and genuine upstream 206; full reads verify SHA
+  ---
+  duration_ms: 43.4719
+  type: 'test'
+  ...
+# Subtest: 409 or a lost upload response recovers only matching metadata plus the complete SHA
+ok 167 - 409 or a lost upload response recovers only matching metadata plus the complete SHA
+  ---
+  duration_ms: 8.2275
+  type: 'test'
+  ...
+# Subtest: private bucket and paths fail closed before exposing bytes or accepting external keys
+ok 168 - private bucket and paths fail closed before exposing bytes or accepting external keys
+  ---
+  duration_ms: 6.7406
+  type: 'test'
+  ...
+# Subtest: Range validates upstream status, exact interval, MIME, length and actual body bytes
+ok 169 - Range validates upstream status, exact interval, MIME, length and actual body bytes
+  ---
+  duration_ms: 3.5899
+  type: 'test'
+  ...
+# Subtest: listing consumes metadata cursors without downloading objects; only an explicitly unknown object is hashed
+ok 170 - listing consumes metadata cursors without downloading objects; only an explicitly unknown object is hashed
+  ---
+  duration_ms: 5.2047
+  type: 'test'
+  ...
+# Subtest: one total deadline and byte budget cover delayed fetch and streaming bodies
+ok 171 - one total deadline and byte budget cover delayed fetch and streaming bodies
+  ---
+  duration_ms: 39.696
+  type: 'test'
+  ...
+# Subtest: all seven actual migrations preserve the frozen old catalogs and yield an exact 63 RPC / 82 helper / seven ledger contract
+ok 172 - all seven actual migrations preserve the frozen old catalogs and yield an exact 63 RPC / 82 helper / seven ledger contract
+  ---
+  duration_ms: 2839.1568
+  type: 'test'
+  ...
+# Subtest: complete catalog validation rejects old and new function drift, unknown signatures, triggers, tables and ledger changes
+ok 173 - complete catalog validation rejects old and new function drift, unknown signatures, triggers, tables and ledger changes
+  ---
+  duration_ms: 3999.9564
+  type: 'test'
+  ...
+# Subtest: real PostgreSQL DDL pollution is rejected and exact rollback restores every original catalog object
+ok 174 - real PostgreSQL DDL pollution is rejected and exact rollback restores every original catalog object
+  ---
+  duration_ms: 5176.6155
+  type: 'test'
+  ...
+# Subtest: the declared configuration trigger requires service role and advances source version once with GREATEST semantics
+ok 175 - the declared configuration trigger requires service role and advances source version once with GREATEST semantics
+  ---
+  duration_ms: 2494.2172
+  type: 'test'
+  ...
+# Subtest: composed fixture exposes 63 methods and three explicit policy refusals; production factories stay closed
+ok 176 - composed fixture exposes 63 methods and three explicit policy refusals; production factories stay closed
+  ---
+  duration_ms: 3699.6619
+  type: 'test'
+  ...
+# Subtest: seven media paths return real bytes; private QR stays outside snapshots; source configuration advances versions
+ok 177 - seven media paths return real bytes; private QR stays outside snapshots; source configuration advances versions
+  ---
+  duration_ms: 4214.7332
+  type: 'test'
+  ...
+# Subtest: a committed media upload with lost response retains its bytes after a later same-envelope authorization refusal
+ok 178 - a committed media upload with lost response retains its bytes after a later same-envelope authorization refusal
+  ---
+  duration_ms: 2.752
+  type: 'test'
+  ...
+# Subtest: close waits for accepted compound RPCs and refuses unrelated new work without closing the client early
+ok 179 - close waits for accepted compound RPCs and refuses unrelated new work without closing the client early
+  ---
+  duration_ms: 3589.2411
+  type: 'test'
+  ...
+# Subtest: isolated HTTP bridge derives owner/admin/public contexts and refuses a queued write after session revocation
+ok 180 - isolated HTTP bridge derives owner/admin/public contexts and refuses a queued write after session revocation
+  ---
+  duration_ms: 4579.9909
+  type: 'test'
+  ...
+# Subtest: close tracks a nested upload independently of its parent handler and rejects leaked completed contexts
+ok 181 - close tracks a nested upload independently of its parent handler and rejects leaked completed contexts
+  ---
+  duration_ms: 3676.5929
+  type: 'test'
+  ...
+# Subtest: fixture construction and close errors retain the controlled administrator/storage error boundary
+ok 182 - fixture construction and close errors retain the controlled administrator/storage error boundary
+  ---
+  duration_ms: 1.8771
+  type: 'test'
+  ...
+# Subtest: close waits for the actual injected sender even after its five second outcome has become unknown
+ok 183 - close waits for the actual injected sender even after its five second outcome has become unknown
+  ---
+  duration_ms: 8868.487
+  type: 'test'
+  ...
+# Subtest: application decoder adds only exact finite tuples and keeps the old decoder closed
+ok 184 - application decoder adds only exact finite tuples and keeps the old decoder closed
+  ---
+  duration_ms: 2.7211
+  type: 'test'
+  ...
+# Subtest: business scopes isolate parallel actors, restore nested actors and preserve an explicit envelope
+ok 185 - business scopes isolate parallel actors, restore nested actors and preserve an explicit envelope
+  ---
+  duration_ms: 11.2961
+  type: 'test'
+  ...
+# Subtest: business bus rejects accessors without running them, waits for in-flight work, and closes once
+ok 186 - business bus rejects accessors without running them, waits for in-flight work, and closes once
+  ---
+  duration_ms: 1.822
+  type: 'test'
+  ...
+# Subtest: Blob reads return actual isolated bytes and reject missing or corrupt metadata
+ok 187 - Blob reads return actual isolated bytes and reject missing or corrupt metadata
+  ---
+  duration_ms: 1.6236
+  type: 'test'
+  ...
+# Subtest: new SQL helper supports public-scoped requests beyond 128 KiB, hashes exact bytes and caches only references
+ok 188 - new SQL helper supports public-scoped requests beyond 128 KiB, hashes exact bytes and caches only references
+  ---
+  duration_ms: 3333.116
+  type: 'test'
+  ...
+# Subtest: Card v2 canonical identity covers every full tuple element, preserves array order and uses UTF8 SHA256 bytes
+ok 189 - Card v2 canonical identity covers every full tuple element, preserves array order and uses UTF8 SHA256 bytes
+  ---
+  duration_ms: 3.2086
+  type: 'test'
+  ...
+# Subtest: Card selections retain old validation messages, positive safeInteger limits and the full 20000-selection capacity
+ok 190 - Card selections retain old validation messages, positive safeInteger limits and the full 20000-selection capacity
+  ---
+  duration_ms: 21.9427
+  type: 'test'
+  ...
+# Subtest: Card extension preserves all original 15 method names and never accepts metadata as bytes
+ok 191 - Card extension preserves all original 15 method names and never accepts metadata as bytes
+  ---
+  duration_ms: 2.1789
+  type: 'test'
+  ...
+# Subtest: Card RPC descriptors are finite, none-retry and reject arbitrary JSON result substitutes
+ok 192 - Card RPC descriptors are finite, none-retry and reject arbitrary JSON result substitutes
+  ---
+  duration_ms: 0.7598
+  type: 'test'
+  ...
+# Subtest: Card snapshot accepts all 181520 referenced assets and exact per-section capacities while rejecting each over-limit shape
+ok 193 - Card snapshot accepts all 181520 referenced assets and exact per-section capacities while rejecting each over-limit shape
+  ---
+  duration_ms: 840.663
+  type: 'test'
+  ...
+# Subtest: Card BlobRef accepts the same 2048-character object key as the Media and Engagement contracts
+ok 194 - Card BlobRef accepts the same 2048-character object key as the Media and Engagement contracts
+  ---
+  duration_ms: 0.6962
+  type: 'test'
+  ...
+# Subtest: Card immutable increment compiles in real PostgreSQL and every function guards service role first
+ok 195 - Card immutable increment compiles in real PostgreSQL and every function guards service role first
+  ---
+  duration_ms: 3149.435
+  type: 'test'
+  ...
+# Subtest: Card live template detail, preview and publication preserve selection order, titles, QR stripping and frozen data
+ok 196 - Card live template detail, preview and publication preserve selection order, titles, QR stripping and frozen data
+  ---
+  duration_ms: 3321.0495
+  type: 'test'
+  ...
+# Subtest: Card SQL independently rejects forged canonical data and stale source, keeps no-active sync revision-free
+ok 197 - Card SQL independently rejects forged canonical data and stale source, keeps no-active sync revision-free
+  ---
+  duration_ms: 2978.7089
+  type: 'test'
+  ...
+# Subtest: Card SQL source resolver agrees with the original SQLite resolver on the same bounded source
+ok 198 - Card SQL source resolver agrees with the original SQLite resolver on the same bounded source
+  ---
+  duration_ms: 2514.4366
+  type: 'test'
+  ...
+# Subtest: Card legacy equal revisions keep both fingerprints and prefer the earliest original active link
+ok 199 - Card legacy equal revisions keep both fingerprints and prefer the earliest original active link
+  ---
+  duration_ms: 2991.515
+  type: 'test'
+  ...
+# Subtest: Card v2 fingerprint collision rejects different full contents without modifying the old publication
+ok 200 - Card v2 fingerprint collision rejects different full contents without modifying the old publication
+  ---
+  duration_ms: 3086.7135
+  type: 'test'
+  ...
+# Subtest: Card selection retains temporarily unavailable references; product cap precedes QR filtering; sync changes active pointers only
+ok 201 - Card selection retains temporarily unavailable references; product cap precedes QR filtering; sync changes active pointers only
+  ---
+  duration_ms: 3504.0929
+  type: 'test'
+  ...
+# Subtest: Card same-envelope replay is stable, remains owner-authorized, and revision source versions fence late writes
+ok 202 - Card same-envelope replay is stable, remains owner-authorized, and revision source versions fence late writes
+  ---
+  duration_ms: 3606.5927
+  type: 'test'
+  ...
+# Subtest: Card migration is atomic on late failure and every actual helper/RPC rejects missing service role before null arguments
+ok 203 - Card migration is atomic on late failure and every actual helper/RPC rejects missing service role before null arguments
+  ---
+  duration_ms: 3390.4214
+  type: 'test'
+  ...
+# Subtest: Card 20000 selected IDs and maximum positive safeInteger cap pass the real SQL transport without truncation
+ok 204 - Card 20000 selected IDs and maximum positive safeInteger cap pass the real SQL transport without truncation
+  ---
+  duration_ms: 9265.2753
+  type: 'test'
+  ...
+# Subtest: Card contact, questionnaire, template name and effective UI each create a new immutable tuple while old links retain their data
+ok 205 - Card contact, questionnaire, template name and effective UI each create a new immutable tuple while old links retain their data
+  ---
+  duration_ms: 3576.9801
+  type: 'test'
+  ...
+# Subtest: Card no-active sync ignores broken live source in both the lightweight Node path and the SQL early return
+ok 206 - Card no-active sync ignores broken live source in both the lightweight Node path and the SQL early return
+  ---
+  duration_ms: 3248.3329
+  type: 'test'
+  ...
+# Subtest: Card maximum legal profile capacities survive real PG save, preview, publish, public read and section detail
+ok 207 - Card maximum legal profile capacities survive real PG save, preview, publish, public read and section detail
+  ---
+  duration_ms: 12927.2367
+  type: 'test'
+  ...
+# Subtest: Card an unknown committed publish followed by a source edit replays only the original hash and does not rebuild
+ok 208 - Card an unknown committed publish followed by a source edit replays only the original hash and does not rebuild
+  ---
+  duration_ms: 3112.0553
+  type: 'test'
+  ...
+# Subtest: Card definite source conflicts without an unknown result rebuild at most once
+ok 209 - Card definite source conflicts without an unknown result rebuild at most once
+  ---
+  duration_ms: 2974.2331
+  type: 'test'
+  ...
+# Subtest: configuration has no requests or side effects and accepts a synthetic server JWT
+ok 210 - configuration has no requests or side effects and accepts a synthetic server JWT
+  ---
+  duration_ms: 4.4012
+  type: 'test'
+  ...
+# Subtest: invalid construction options and throwing getters produce the existing safe configuration error
+ok 211 - invalid construction options and throwing getters produce the existing safe configuration error
+  ---
+  duration_ms: 2.7779
+  type: 'test'
+  ...
+# Subtest: target URL, region and environment values are exact without trimming or URL normalization
+ok 212 - target URL, region and environment values are exact without trimming or URL normalization
+  ---
+  duration_ms: 1.3597
+  type: 'test'
+  ...
+# Subtest: Key validation rejects bad JWT syntax, payload, role, expiry and excess bytes without echoing
+ok 213 - Key validation rejects bad JWT syntax, payload, role, expiry and excess bytes without echoing
+  ---
+  duration_ms: 5.5611
+  type: 'test'
+  ...
+# Subtest: registry validates trusted descriptors and copies/freeze-protects every callable capability
+ok 214 - registry validates trusted descriptors and copies/freeze-protects every callable capability
+  ---
+  duration_ms: 2.3012
+  type: 'test'
+  ...
+# Subtest: RPC fixes method, URL, credentials, redirect policy and a single serialized JSON body
+ok 215 - RPC fixes method, URL, credentials, redirect policy and a single serialized JSON body
+  ---
+  duration_ms: 10.5936
+  type: 'test'
+  ...
+# Subtest: arguments reject values that JSON would lose, invoke, coerce, or ambiguously serialize before fetch
+ok 216 - arguments reject values that JSON would lose, invoke, coerce, or ambiguously serialize before fetch
+  ---
+  duration_ms: 3.9731
+  type: 'test'
+  ...
+# Subtest: response shape flags and result validator control null, arrays, scalars and 204 explicitly
+ok 217 - response shape flags and result validator control null, arrays, scalars and 204 explicitly
+  ---
+  duration_ms: 8.9509
+  type: 'test'
+  ...
+# Subtest: empty, malformed, unsafe numeric, partial and unknown content responses are protocol failures
+ok 218 - empty, malformed, unsafe numeric, partial and unknown content responses are protocol failures
+  ---
+  duration_ms: 6.5376
+  type: 'test'
+  ...
+# Subtest: write and retry:none attempts never repeat on network, rate limit, or service failure
+ok 219 - write and retry:none attempts never repeat on network, rate limit, or service failure
+  ---
+  duration_ms: 4.4061
+  type: 'test'
+  ...
+# Subtest: safe-read retries at most once, reuses identical bytes and obeys legal Retry-After
+ok 220 - safe-read retries at most once, reuses identical bytes and obeys legal Retry-After
+  ---
+  duration_ms: 7.6375
+  type: 'test'
+  ...
+# Subtest: business errors, metadata 404, constraints, credentials and malformed protocols never retry
+ok 221 - business errors, metadata 404, constraints, credentials and malformed protocols never retry
+  ---
+  duration_ms: 6.3378
+  type: 'test'
+  ...
+# Subtest: Retry-After above the cap or remaining budget is not shortened or attempted
+ok 222 - Retry-After above the cap or remaining budget is not shortened or attempted
+  ---
+  duration_ms: 9.4013
+  type: 'test'
+  ...
+# Subtest: success and error limits count streamed UTF-8 bytes and cancel early declared oversize bodies
+ok 223 - success and error limits count streamed UTF-8 bytes and cancel early declared oversize bodies
+  ---
+  duration_ms: 14.3417
+  type: 'test'
+  ...
+# Subtest: pre-cancel starts no request and in-flight cancel drops the caller reason and listeners
+ok 224 - pre-cancel starts no request and in-flight cancel drops the caller reason and listeners
+  ---
+  duration_ms: 3.2936
+  type: 'test'
+  ...
+# Subtest: a throwing cleanup override cannot replace success and the abort listener is still removed
+ok 225 - a throwing cleanup override cannot replace success and the abort listener is still removed
+  ---
+  duration_ms: 1.8119
+  type: 'test'
+  ...
+# Subtest: a throwing cleanup override cannot replace the original business error or leak its text
+ok 226 - a throwing cleanup override cannot replace the original business error or leak its text
+  ---
+  duration_ms: 1.9479
+  type: 'test'
+  ...
+# Subtest: external cancellation stops an active body or the default retry wait without another attempt
+ok 227 - external cancellation stops an active body or the default retry wait without another attempt
+  ---
+  duration_ms: 34.1333
+  type: 'test'
+  ...
+# Subtest: one total deadline bounds hung fetch, hung body and retry backoff even when they ignore abort
+ok 228 - one total deadline bounds hung fetch, hung body and retry backoff even when they ignore abort
+  ---
+  duration_ms: 187.7452
+  type: 'test'
+  ...
+# Subtest: body disconnect is a bounded network failure and only safe reads can retry
+ok 229 - body disconnect is a bounded network failure and only safe reads can retry
+  ---
+  duration_ms: 2.0703
+  type: 'test'
+  ...
+# Subtest: late fetch and body success or rejection are observed and discarded without unhandled rejection
+ok 230 - late fetch and body success or rejection are observed and discarded without unhandled rejection
+  ---
+  duration_ms: 122.298
+  type: 'test'
+  ...
+# Subtest: parse and result validation stay inside the deadline and dispose the success timer
+ok 231 - parse and result validation stay inside the deadline and dispose the success timer
+  ---
+  duration_ms: 92.4476
+  type: 'test'
+  ...
+# Subtest: all attempts share the initial deadline instead of refreshing it after backoff
+ok 232 - all attempts share the initial deadline instead of refreshing it after backoff
+  ---
+  duration_ms: 1.4576
+  type: 'test'
+  ...
+# Subtest: a write that commits before losing its response is sent once with the original request ID
+ok 233 - a write that commits before losing its response is sent once with the original request ID
+  ---
+  duration_ms: 0.6935
+  type: 'test'
+  ...
+# Subtest: real fetch on loopback receives exact JSON and aborts before headers and during a slow body
+ok 234 - real fetch on loopback receives exact JSON and aborts before headers and during a slow body
+  ---
+  duration_ms: 358.5932
+  type: 'test'
+  ...
+# Subtest: real fetch redirect:error never follows a Location to another endpoint
+ok 235 - real fetch redirect:error never follows a Location to another endpoint
+  ---
+  duration_ms: 12.799
+  type: 'test'
+  ...
+# Subtest: Content default documents, sparse scene UI and company name remain independent of administrative name
+ok 236 - Content default documents, sparse scene UI and company name remain independent of administrative name
+  ---
+  duration_ms: 3022.6593
+  type: 'test'
+  ...
+# Subtest: Content profile assets preserve stable intro image/video order, module order, source and poster metadata
+ok 237 - Content profile assets preserve stable intro image/video order, module order, source and poster metadata
+  ---
+  duration_ms: 2616.4474
+  type: 'test'
+  ...
+# Subtest: Content pure normalizers preserve null/omission, UTF16 lengths, codepoint titles and exact Chinese errors
+ok 238 - Content pure normalizers preserve null/omission, UTF16 lengths, codepoint titles and exact Chinese errors
+  ---
+  duration_ms: 2355.8946
+  type: 'test'
+  ...
+# Subtest: Content ASCII NOCASE terms, literal search, tag order, product creation order and selected caps match SQLite
+ok 239 - Content ASCII NOCASE terms, literal search, tag order, product creation order and selected caps match SQLite
+  ---
+  duration_ms: 2584.9643
+  type: 'test'
+  ...
+# Subtest: Content mutations check cross-owner media/category/tag references and roll back every late failure
+ok 240 - Content mutations check cross-owner media/category/tag references and roll back every late failure
+  ---
+  duration_ms: 2340.9759
+  type: 'test'
+  ...
+# Subtest: Content source selects only requested active products per category and honors the original safeInteger cap
+ok 241 - Content source selects only requested active products per category and honors the original safeInteger cap
+  ---
+  duration_ms: 2203.3224
+  type: 'test'
+  ...
+# Subtest: Content request envelopes reproduce generated item/question/entity IDs and replay does not repeat version writes
+ok 242 - Content request envelopes reproduce generated item/question/entity IDs and replay does not repeat version writes
+  ---
+  duration_ms: 2356.7339
+  type: 'test'
+  ...
+# Subtest: Content RPC rejects role/actor/ownership/configuration gates before serving synthetic data
+ok 243 - Content RPC rejects role/actor/ownership/configuration gates before serving synthetic data
+  ---
+  duration_ms: 2168.7745
+  type: 'test'
+  ...
+# Subtest: Content complete ACL, service guard, fixed paths and immutable migration ledger apply atomically
+ok 244 - Content complete ACL, service guard, fixed paths and immutable migration ledger apply atomically
+  ---
+  duration_ms: 2615.825
+  type: 'test'
+  ...
+# Subtest: Content late SQL failure rolls back source version, full document and idempotency together
+ok 245 - Content late SQL failure rolls back source version, full document and idempotency together
+  ---
+  duration_ms: 2762.2551
+  type: 'test'
+  ...
+# Subtest: engagement SQL preserves ordered questionnaire errors, grants, canonical answers and exact retry identity
+ok 246 - engagement SQL preserves ordered questionnaire errors, grants, canonical answers and exact retry identity
+  ---
+  duration_ms: 3456.1411
+  type: 'test'
+  ...
+# Subtest: optional and off history shares ignore invalid tokens, preserve version priority, and never enqueue disabled owners
+    # Subtest: optional
+    ok 1 - optional
+      ---
+      duration_ms: 2817.4131
+      type: 'test'
+      ...
+    # Subtest: off
+    ok 2 - off
+      ---
+      duration_ms: 2848.4174
+      type: 'test'
+      ...
+    1..2
+ok 247 - optional and off history shares ignore invalid tokens, preserve version priority, and never enqueue disabled owners
+  ---
+  duration_ms: 5710.7158
+  type: 'test'
+  ...
+# Subtest: SQL independently rejects forged normalized answers and atomically rolls back lead, grant, visitor, outbox and operation
+ok 248 - SQL independently rejects forged normalized answers and atomically rolls back lead, grant, visitor, outbox and operation
+  ---
+  duration_ms: 2508.5381
+  type: 'test'
+  ...
+# Subtest: notification binding CAS, encrypted same-envelope replay and retry fencing use only injected sender
+ok 249 - notification binding CAS, encrypted same-envelope replay and retry fencing use only injected sender
+  ---
+  duration_ms: 2602.8989
+  type: 'test'
+  ...
+# Subtest: the same lead contact inputs and dynamic errors agree with the existing temporary SQLite store
+ok 250 - the same lead contact inputs and dynamic errors agree with the existing temporary SQLite store
+  ---
+  duration_ms: 2915.4632
+  type: 'test'
+  ...
+# Subtest: lost claim and finish responses replay the exact child envelopes without duplicate sending
+ok 251 - lost claim and finish responses replay the exact child envelopes without duplicate sending
+  ---
+  duration_ms: 2160.3948
+  type: 'test'
+  ...
+# Subtest: two isolated workers share the HMAC recipient limit of 20 including tests across binding rotations
+ok 252 - two isolated workers share the HMAC recipient limit of 20 including tests across binding rotations
+  ---
+  duration_ms: 2817.5538
+  type: 'test'
+  ...
+# Subtest: explicit retries are limited to 4 attempts at 2s, 10s, 60s; test retry and send timeout never auto-resend
+ok 253 - explicit retries are limited to 4 attempts at 2s, 10s, 60s; test retry and send timeout never auto-resend
+  ---
+  duration_ms: 7285.313
+  type: 'test'
+  ...
+# Subtest: concurrent submissions stay unique, revoked visitors cannot replay, and stale binding results cannot alter a new test
+ok 254 - concurrent submissions stay unique, revoked visitors cannot replay, and stale binding results cannot alter a new test
+  ---
+  duration_ms: 3485.9744
+  type: 'test'
+  ...
+# Subtest: engagement catalog has only frozen RPC/helper signatures, exact bodies, role guards and service-only ACLs
+ok 255 - engagement catalog has only frozen RPC/helper signatures, exact bodies, role guards and service-only ACLs
+  ---
+  duration_ms: 2433.4639
+  type: 'test'
+  ...
+# Subtest: default WeCom fixture sender makes zero fetch calls and credentials corruption never starts a test attempt
+ok 256 - default WeCom fixture sender makes zero fetch calls and credentials corruption never starts a test attempt
+  ---
+  duration_ms: 2581.9563
+  type: 'test'
+  ...
+# Subtest: post-lock notification reads take a fresh PostgreSQL function snapshot while the former STABLE body stays stale
+ok 257 - post-lock notification reads take a fresh PostgreSQL function snapshot while the former STABLE body stays stale
+  ---
+  duration_ms: 2215.8881
+  type: 'test'
+  ...
+# Subtest: same-envelope notification inputs remain frozen after an uncommitted failure and seal matches its rate key
+ok 258 - same-envelope notification inputs remain frozen after an uncommitted failure and seal matches its rate key
+  ---
+  duration_ms: 2129.7999
+  type: 'test'
+  ...
+# Subtest: error registry is immutable, unambiguous and excludes dynamic question messages
+ok 259 - error registry is immutable, unambiguous and excludes dynamic question messages
+  ---
+  duration_ms: 2.2633
+  type: 'test'
+  ...
+# Subtest: both exact gateway and raw PT envelopes reuse the existing error constructor and Chinese
+ok 260 - both exact gateway and raw PT envelopes reuse the existing error constructor and Chinese
+  ---
+  duration_ms: 0.9836
+  type: 'test'
+  ...
+# Subtest: decoder preserves finite message variants and original uncommon statuses
+ok 261 - decoder preserves finite message variants and original uncommon statuses
+  ---
+  duration_ms: 1.557
+  type: 'test'
+  ...
+# Subtest: unknown versions, tuples, extra fields, duplicate keys and corrupted JSON fail closed
+ok 262 - unknown versions, tuples, extra fields, duplicate keys and corrupted JSON fail closed
+  ---
+  duration_ms: 0.3854
+  type: 'test'
+  ...
+# Subtest: HTTP, SQLSTATE and gateway code must agree exactly without searching nested metadata
+ok 263 - HTTP, SQLSTATE and gateway code must agree exactly without searching nested metadata
+  ---
+  duration_ms: 0.3402
+  type: 'test'
+  ...
+# Subtest: request identifiers accept only complete UUID values
+ok 264 - request identifiers accept only complete UUID values
+  ---
+  duration_ms: 0.2779
+  type: 'test'
+  ...
+# Subtest: controlled errors do not retain raw payload, diagnostics, cause or arbitrary reason
+ok 265 - controlled errors do not retain raw payload, diagnostics, cause or arbitrary reason
+  ---
+  duration_ms: 1.1926
+  type: 'test'
+  ...
+# Subtest: foundation single DO installs 21 application tables and one ledger with a complete catalog
+ok 266 - foundation single DO installs 21 application tables and one ledger with a complete catalog
+  ---
+  duration_ms: 2408.2493
+  type: 'test'
+  ...
+# Subtest: catalog validator rejects precise column, FK, CHECK, index, ACL and function drift
+ok 267 - catalog validator rejects precise column, FK, CHECK, index, ACL and function drift
+  ---
+  duration_ms: 1962.5159
+  type: 'test'
+  ...
+# Subtest: identity, catalog and media constraints preserve current nullable and ASCII semantics
+ok 268 - identity, catalog and media constraints preserve current nullable and ASCII semantics
+  ---
+  duration_ms: 1887.3864
+  type: 'test'
+  ...
+# Subtest: publications retain legacy/v2 fingerprints and historical leads across current revision changes
+ok 269 - publications retain legacy/v2 fingerprints and historical leads across current revision changes
+  ---
+  duration_ms: 1713.6281
+  type: 'test'
+  ...
+# Subtest: notification history, singleton settings and administrator data keep approved compatibility
+ok 270 - notification history, singleton settings and administrator data keep approved compatibility
+  ---
+  duration_ms: 2041.1386
+  type: 'test'
+  ...
+# Subtest: private helpers enforce role and every frozen tuple round-trips through real SQL and gateway decoder
+ok 271 - private helpers enforce role and every frozen tuple round-trips through real SQL and gateway decoder
+  ---
+  duration_ms: 2103.7391
+  type: 'test'
+  ...
+# Subtest: runtime privileges are minimal and RLS denies non-owner non-bypass rows
+ok 272 - runtime privileges are minimal and RLS denies non-owner non-bypass rows
+  ---
+  duration_ms: 1628.9674
+  type: 'test'
+  ...
+# Subtest: isolated synthetic write deduplication preserves one effect and rejects a reused key with another hash
+ok 273 - isolated synthetic write deduplication preserves one effect and rejects a reused key with another hash
+  ---
+  duration_ms: 1565.3579
+  type: 'test'
+  ...
+# Subtest: single DO rejects object/replay collisions and late failure rolls back every owned object and ledger
+ok 274 - single DO rejects object/replay collisions and late failure rolls back every owned object and ledger
+  ---
+  duration_ms: 5249.3237
+  type: 'test'
+  ...
+# Subtest: identity registry freezes 19 exact capabilities while the production registry remains empty
+ok 275 - identity registry freezes 19 exact capabilities while the production registry remains empty
+  ---
+  duration_ms: 3.3349
+  type: 'test'
+  ...
+# Subtest: identity decoder extends the whitelist with the same administrator constructor and no raw messages
+ok 276 - identity decoder extends the whitelist with the same administrator constructor and no raw messages
+  ---
+  duration_ms: 1.5718
+  type: 'test'
+  ...
+# Subtest: fixture retains all 66 methods, reports exactly 15 implemented and refuses every remaining capability
+ok 277 - fixture retains all 66 methods, reports exactly 15 implemented and refuses every remaining capability
+  ---
+  duration_ms: 6.1149
+  type: 'test'
+  ...
+# Subtest: Node preserves UiConfigError, merchant validation and invalid-session short circuit before RPC
+ok 278 - Node preserves UiConfigError, merchant validation and invalid-session short circuit before RPC
+  ---
+  duration_ms: 3.8119
+  type: 'test'
+  ...
+# Subtest: canonical envelopes replay identical write bytes, refresh nowMs and retain original generated ID
+ok 279 - canonical envelopes replay identical write bytes, refresh nowMs and retain original generated ID
+  ---
+  duration_ms: 4.6415
+  type: 'test'
+  ...
+# Subtest: AsyncLocalStorage isolates concurrent and nested actors without a latest-login cache
+ok 280 - AsyncLocalStorage isolates concurrent and nested actors without a latest-login cache
+  ---
+  duration_ms: 8.4911
+  type: 'test'
+  ...
+# Subtest: merchant expiry display advances the injected logical clock by actual transport elapsed time
+ok 281 - merchant expiry display advances the injected logical clock by actual transport elapsed time
+  ---
+  duration_ms: 59.1321
+  type: 'test'
+  ...
+# Subtest: owner token methods derive actor from exact app/token and reject conflicting supplied actor
+ok 282 - owner token methods derive actor from exact app/token and reject conflicting supplied actor
+  ---
+  duration_ms: 1.7004
+  type: 'test'
+  ...
+# Subtest: session creation and invite issue return only the original envelope secrets and exact expiry types
+ok 283 - session creation and invite issue return only the original envelope secrets and exact expiry types
+  ---
+  duration_ms: 1.5395
+  type: 'test'
+  ...
+# Subtest: adapter validates transport shapes, limits decoder injection and sanitizes unknown failures
+ok 284 - adapter validates transport shapes, limits decoder injection and sanitizes unknown failures
+  ---
+  duration_ms: 33.4032
+  type: 'test'
+  ...
+# Subtest: close waits for accepted work, closes the shared client once and preserves admin closed errors
+ok 285 - close waits for accepted work, closes the shared client once and preserves admin closed errors
+  ---
+  duration_ms: 0.6454
+  type: 'test'
+  ...
+# Subtest: invalid fixture construction and administrator transport errors never expose supplied diagnostics
+ok 286 - invalid fixture construction and administrator transport errors never expose supplied diagnostics
+  ---
+  duration_ms: 1.2492
+  type: 'test'
+  ...
+# Subtest: actual in-memory PostgreSQL keeps admin epochs, sessions, replay and all stored results free of raw secrets
+ok 287 - actual in-memory PostgreSQL keeps admin epochs, sessions, replay and all stored results free of raw secrets
+  ---
+  duration_ms: 5023.8826
+  type: 'test'
+  ...
+# Subtest: actual PostgreSQL credential rotation during an in-flight KDF rejects the stale login before issuing a session
+ok 288 - actual PostgreSQL credential rotation during an in-flight KDF rejects the stale login before issuing a session
+  ---
+  duration_ms: 2832.0423
+  type: 'test'
+  ...
+# Subtest: actual PostgreSQL rejects owner reads and administrator writes that expire while waiting for transport
+ok 289 - actual PostgreSQL rejects owner reads and administrator writes that expire while waiting for transport
+  ---
+  duration_ms: 2879.7002
+  type: 'test'
+  ...
+# Subtest: the exact cloud identity scenario runs offline through real SQL, decoder and adapter; late failures and cleanup are atomic
+ok 290 - the exact cloud identity scenario runs offline through real SQL, decoder and adapter; late failures and cleanup are atomic
+  ---
+  duration_ms: 9791.6786
+  type: 'test'
+  ...
+# Subtest: identity increment installs exactly 19 RPCs and 23 guarded helpers without changing the foundation
+ok 291 - identity increment installs exactly 19 RPCs and 23 guarded helpers without changing the foundation
+  ---
+  duration_ms: 2229.573
+  type: 'test'
+  ...
+# Subtest: identity increment rejects version/name collisions and rolls its last DDL back atomically
+    # Subtest: CREATE FUNCTION public.card_identity_v1_merchant_get(p_input
+    ok 1 - CREATE FUNCTION public.card_identity_v1_merchant_get(p_input
+      ---
+      duration_ms: 1586.8681
+      type: 'test'
+      ...
+    # Subtest: CREATE FUNCTION card_admin.identity_v1_reserved()
+    ok 2 - CREATE FUNCTION card_admin.identity_v1_reserved()
+      ---
+      duration_ms: 1533.2286
+      type: 'test'
+      ...
+    # Subtest: INSERT INTO card_meta.schema_migrations(version,name,schema_contract_version,application_table_count)
+    ok 3 - INSERT INTO card_meta.schema_migrations(version,name,schema_contract_version,application_table_count)
+      ---
+      duration_ms: 1568.8572
+      type: 'test'
+      ...
+    # Subtest: failure after function and ACL creation leaves only the old foundation
+    ok 4 - failure after function and ACL creation leaves only the old foundation
+      ---
+      duration_ms: 1752.2205
+      type: 'test'
+      ...
+    1..4
+ok 292 - identity increment rejects version/name collisions and rolls its last DDL back atomically
+  ---
+  duration_ms: 6445.0429
+  type: 'test'
+  ...
+# Subtest: identity catalog rejects new overloads, hidden helpers, ACL drift and changed old or new function bodies
+ok 293 - identity catalog rejects new overloads, hidden helpers, ACL drift and changed old or new function bodies
+  ---
+  duration_ms: 1650.8718
+  type: 'test'
+  ...
+# Subtest: every actual RPC/helper enforces the service-role guard before arguments, and low roles have no EXECUTE
+ok 294 - every actual RPC/helper enforces the service-role guard before arguments, and low roles have no EXECUTE
+  ---
+  duration_ms: 1621.2905
+  type: 'test'
+  ...
+# Subtest: strict wire/context/canonical metadata and hash failures remain finite controlled errors with zero writes
+ok 295 - strict wire/context/canonical metadata and hash failures remain finite controlled errors with zero writes
+  ---
+  duration_ms: 1836.0149
+  type: 'test'
+  ...
+# Subtest: SQL sparse UI validation mirrors pure normalization; config replaces, omission retains, and exact expiry is preserved
+ok 296 - SQL sparse UI validation mirrors pure normalization; config replaces, omission retains, and exact expiry is preserved
+  ---
+  duration_ms: 2103.2661
+  type: 'test'
+  ...
+# Subtest: administrator CAS/session policy, rotation, replay post-state and current epoch are validated inside SQL
+ok 297 - administrator CAS/session policy, rotation, replay post-state and current epoch are validated inside SQL
+  ---
+  duration_ms: 1843.6902
+  type: 'test'
+  ...
+# Subtest: late duplicate session digest rolls back identity insertion, global cleanup and request persistence
+ok 298 - late duplicate session digest rolls back identity insertion, global cleanup and request persistence
+  ---
+  duration_ms: 1910.7374
+  type: 'test'
+  ...
+# Subtest: fresh wall-clock compensation rejects a queued expired owner creation and administrator write
+ok 299 - fresh wall-clock compensation rejects a queued expired owner creation and administrator write
+  ---
+  duration_ms: 1866.933
+  type: 'test'
+  ...
+# Subtest: owner replay rechecks current session, merchant availability, AppID and bound post-state
+ok 300 - owner replay rechecks current session, merchant availability, AppID and bound post-state
+  ---
+  duration_ms: 1680.7463
+  type: 'test'
+  ...
+# Subtest: audit retains exactly 500 by id, exposes 20, computes real PG/media/queue totals, and all 21 tables clean to zero
+ok 301 - audit retains exactly 500 by id, exposes 20, computes real PG/media/queue totals, and all 21 tables clean to zero
+  ---
+  duration_ms: 3645.4657
+  type: 'test'
+  ...
+# Subtest: media runtime validates the actual additive catalog and rejects drift/overloads
+ok 302 - media runtime validates the actual additive catalog and rejects drift/overloads
+  ---
+  duration_ms: 2273.603
+  type: 'test'
+  ...
+# Subtest: stage/commit are immutable and authorized; missing Storage metadata rolls back; GC order fences late commits
+ok 303 - stage/commit are immutable and authorized; missing Storage metadata rolls back; GC order fences late commits
+  ---
+  duration_ms: 1815.3424
+  type: 'test'
+  ...
+# Subtest: upload adapter stages before bytes, compensates poster failures, and retains unknown commit results after revocation
+ok 304 - upload adapter stages before bytes, compensates poster failures, and retains unknown commit results after revocation
+  ---
+  duration_ms: 1836.5258
+  type: 'test'
+  ...
+# Subtest: GC resumes unknown deletes, protects historical/source/private references, and fences aged no-stage orphans
+ok 305 - GC resumes unknown deletes, protects historical/source/private references, and fences aged no-stage orphans
+  ---
+  duration_ms: 1817.4747
+  type: 'test'
+  ...
+# Subtest: all seven byte chains authorize before genuine Range; current pointer, revision and private QR restrictions remain
+ok 306 - all seven byte chains authorize before genuine Range; current pointer, revision and private QR restrictions remain
+  ---
+  duration_ms: 2437.6221
+  type: 'test'
+  ...
+# Subtest: HTTP parses single/open/suffix ranges, 416 and HEAD only after authorization; PG publications require a pre-obtained handle
+ok 307 - HTTP parses single/open/suffix ranges, 416 and HEAD only after authorization; PG publications require a pre-obtained handle
+  ---
+  duration_ms: 2.4556
+  type: 'test'
+  ...
+# Subtest: all six RPCs reject unauthenticated SQL roles and extra fields; owner binding, age and late revocation remain authoritative
+ok 308 - all six RPCs reject unauthenticated SQL roles and extra fields; owner binding, age and late revocation remain authoritative
+  ---
+  duration_ms: 2117.1384
+  type: 'test'
+  ...
+# Subtest: stage response loss retries the identical manifest before putting any bytes
+ok 309 - stage response loss retries the identical manifest before putting any bytes
+  ---
+  duration_ms: 2025.4469
+  type: 'test'
+  ...
+# Subtest: a sealed late upload is reclaimed through its original claim and orphan handles survive another sweep
+ok 310 - a sealed late upload is reclaimed through its original claim and orphan handles survive another sweep
+  ---
+  duration_ms: 2061.3198
+  type: 'test'
+  ...
+# Subtest: more than 100 retained prefix objects cannot starve later orphans, including after a worker restart
+ok 311 - more than 100 retained prefix objects cannot starve later orphans, including after a worker restart
+  ---
+  duration_ms: 2582.4155
+  type: 'test'
+  ...
+# Subtest: an aborted sweep stops awaiting a maintenance RPC without starting object deletion
+ok 312 - an aborted sweep stops awaiting a maintenance RPC without starting object deletion
+  ---
+  duration_ms: 1937.9406
+  type: 'test'
+  ...
+# Subtest: a resumed same-page key sweep wraps once to collect a lower orphan
+ok 313 - a resumed same-page key sweep wraps once to collect a lower orphan
+  ---
+  duration_ms: 1982.3455
+  type: 'test'
+  ...
+# Subtest: a resumed provider cursor sweep wraps once to collect a lower orphan
+ok 314 - a resumed provider cursor sweep wraps once to collect a lower orphan
+  ---
+  duration_ms: 2898.755
+  type: 'test'
+  ...
+# Subtest: a lost reset response stops before wrapping or deleting a lower orphan
+ok 315 - a lost reset response stops before wrapping or deleting a lower orphan
+  ---
+  duration_ms: 2061.6102
+  type: 'test'
+  ...
+# Subtest: a concurrent reset stops before wrapping or deleting a lower orphan
+ok 316 - a concurrent reset stops before wrapping or deleting a lower orphan
+  ---
+  duration_ms: 2103.4892
+  type: 'test'
+  ...
+# Subtest: native provider metadata pages resume a durable checkpoint and download only the orphan after 105 retained objects
+ok 317 - native provider metadata pages resume a durable checkpoint and download only the orphan after 105 retained objects
+  ---
+  duration_ms: 3441.0107
+  type: 'test'
+  ...
+# Subtest: media inspection is service-only and scan checkpoints use strict fixed-scope CAS without granting deletion
+ok 318 - media inspection is service-only and scan checkpoints use strict fixed-scope CAS without granting deletion
+  ---
+  duration_ms: 2023.4889
+  type: 'test'
+  ...
+# Subtest: all seven HTTP media paths serve 206/HEAD/416 through the authorized Range controls
+ok 319 - all seven HTTP media paths serve 206/HEAD/416 through the authorized Range controls
+  ---
+  duration_ms: 11.179
+  type: 'test'
+  ...
+# Subtest: pool admission retries are opt-in, bounded to 0/1/2, and keep the default old read/write behavior
+ok 320 - pool admission retries are opt-in, bounded to 0/1/2, and keep the default old read/write behavior
+  ---
+  duration_ms: 42.1182
+  type: 'test'
+  ...
+# Subtest: two pool failures then a real SQL write execute once with the original serialized actor, envelope and body
+ok 321 - two pool failures then a real SQL write execute once with the original serialized actor, envelope and body
+  ---
+  duration_ms: 2574.4197
+  type: 'test'
+  ...
+# Subtest: only complete exact flat504 pool frames qualify; escaped message keys are strings and decoded duplicates are rejected
+ok 322 - only complete exact flat504 pool frames qualify; escaped message keys are strings and decoded duplicates are rejected
+  ---
+  duration_ms: 26.1092
+  type: 'test'
+  ...
+# Subtest: pool and ordinary safe-read retries share a total three-attempt ceiling while other write failures never retry
+ok 323 - pool and ordinary safe-read retries share a total three-attempt ceiling while other write failures never retry
+  ---
+  duration_ms: 5.9305
+  type: 'test'
+  ...
+# Subtest: pool attempts preserve one deadline, Retry-After ceiling and outer cancellation through fetch and ignored backoff
+ok 324 - pool attempts preserve one deadline, Retry-After ceiling and outer cancellation through fetch and ignored backoff
+  ---
+  duration_ms: 47.6557
+  type: 'test'
+  ...
+# Subtest: closing waits for the accepted logical pool retry and refuses a new operation without regenerating its envelope
+ok 325 - closing waits for the accepted logical pool retry and refuses a new operation without regenerating its envelope
+  ---
+  duration_ms: 1.739
+  type: 'test'
+  ...
+# Subtest: preview20 small real SQL source and projection retain full legacy semantics and request fences
+    # Subtest: six scenes and questionnaire modes compare complete source and final public DTO
+    ok 1 - six scenes and questionnaire modes compare complete source and final public DTO
+      ---
+      duration_ms: 3815.022
+      type: 'test'
+      ...
+    # Subtest: private capture survives external mutation and concurrent drafts and owners remain separate
+    ok 2 - private capture survives external mutation and concurrent drafts and owners remain separate
+      ---
+      duration_ms: 1001.283
+      type: 'test'
+      ...
+    # Subtest: SQL still rejects invalid standard drafts and unsafe values never invoke accessors or RPC
+    ok 3 - SQL still rejects invalid standard drafts and unsafe values never invoke accessors or RPC
+      ---
+      duration_ms: 65.1828
+      type: 'test'
+      ...
+    # Subtest: profile terms and product changes fail all reads for version disable expiry and revoked session
+    ok 4 - profile terms and product changes fail all reads for version disable expiry and revoked session
+      ---
+      duration_ms: 994.4076
+      type: 'test'
+      ...
+    # Subtest: unselected profile media and display-limit-excluded product media remain validated
+    ok 5 - unselected profile media and display-limit-excluded product media remain validated
+      ---
+      duration_ms: 634.0909
+      type: 'test'
+      ...
+    # Subtest: normalization and final synchronous projection consume the same scope and cannot return late success
+    ok 6 - normalization and final synchronous projection consume the same scope and cannot return late success
+      ---
+      duration_ms: 53.6546
+      type: 'test'
+      ...
+    1..6
+ok 326 - preview20 small real SQL source and projection retain full legacy semantics and request fences
+  ---
+  duration_ms: 9170.0558
+  type: 'test'
+  ...
+# Subtest: preview20 nested read scope exposes only capabilities and shares one concurrency limit and deadline
+ok 327 - preview20 nested read scope exposes only capabilities and shares one concurrency limit and deadline
+  ---
+  duration_ms: 69.7549
+  type: 'test'
+  ...
+# Subtest: preview20 adapter rejects raw accessors foreign prototypes and unsafe numbers before normalization or RPC
+ok 328 - preview20 adapter rejects raw accessors foreign prototypes and unsafe numbers before normalization or RPC
+  ---
+  duration_ms: 1.4403
+  type: 'test'
+  ...
+# Subtest: preview20 core runtime logical and HTTP cancellation reach actual fetch body reader retry and late response
+    # Subtest: fetch
+    ok 1 - fetch
+      ---
+      duration_ms: 75.0258
+      type: 'test'
+      ...
+    # Subtest: body
+    ok 2 - body
+      ---
+      duration_ms: 61.702
+      type: 'test'
+      ...
+    # Subtest: retry
+    ok 3 - retry
+      ---
+      duration_ms: 46.1517
+      type: 'test'
+      ...
+    # Subtest: late
+    ok 4 - late
+      ---
+      duration_ms: 123.8473
+      type: 'test'
+      ...
+    # Subtest: outer
+    ok 5 - outer
+      ---
+      duration_ms: 30.4762
+      type: 'test'
+      ...
+    # Subtest: preCancelled
+    ok 6 - preCancelled
+      ---
+      duration_ms: 30.4823
+      type: 'test'
+      ...
+    1..6
+ok 329 - preview20 core runtime logical and HTTP cancellation reach actual fetch body reader retry and late response
+  ---
+  duration_ms: 369.8844
+  type: 'test'
+  ...
+# Subtest: preview20 identity proxy retains the existing HTTP cancellation without changing runtime client ownership
+ok 330 - preview20 identity proxy retains the existing HTTP cancellation without changing runtime client ownership
+  ---
+  duration_ms: 2.2355
+  type: 'test'
+  ...
+# Subtest: compact production operations carry current actor and cancellation without duplicating write arguments
+ok 331 - compact production operations carry current actor and cancellation without duplicating write arguments
+  ---
+  duration_ms: 12.8412
+  type: 'test'
+  ...
+# Subtest: partial byte reads validate range and size without pretending to verify a complete object SHA
+ok 332 - partial byte reads validate range and size without pretending to verify a complete object SHA
+  ---
+  duration_ms: 1.336
+  type: 'test'
+  ...
+# Subtest: official factories share one verified PG runtime, private byte provider and fail-closed notification policy
+ok 333 - official factories share one verified PG runtime, private byte provider and fail-closed notification policy
+  ---
+  duration_ms: 3434.9955
+  type: 'test'
+  ...
+# Subtest: private bucket or schema readiness failure prevents credential initialization and PG opening
+ok 334 - private bucket or schema readiness failure prevents credential initialization and PG opening
+  ---
+  duration_ms: 1998.851
+  type: 'test'
+  ...
+# Subtest: official PG opening requires the exact capacity migration before any administrator initialization
+ok 335 - official PG opening requires the exact capacity migration before any administrator initialization
+  ---
+  duration_ms: 1851.9518
+  type: 'test'
+  ...
+# Subtest: official PG opening refuses a capacity-only database before administrator initialization
+ok 336 - official PG opening refuses a capacity-only database before administrator initialization
+  ---
+  duration_ms: 1941.5859
+  type: 'test'
+  ...
+# Subtest: official PG opening refuses the prior linear database before administrator initialization
+ok 337 - official PG opening refuses the prior linear database before administrator initialization
+  ---
+  duration_ms: 1873.2062
+  type: 'test'
+  ...
+# Subtest: official PG opening refuses a prior projection database before administrator initialization
+ok 338 - official PG opening refuses a prior projection database before administrator initialization
+  ---
+  duration_ms: 1926.4926
+  type: 'test'
+  ...
+# Subtest: official PG opening refuses a prior read-budget database before administrator initialization
+ok 339 - official PG opening refuses a prior read-budget database before administrator initialization
+  ---
+  duration_ms: 1909.3507
+  type: 'test'
+  ...
+# Subtest: official PG opening refuses a prior commit-slots database before administrator initialization
+ok 340 - official PG opening refuses a prior commit-slots database before administrator initialization
+  ---
+  duration_ms: 2016.2588
+  type: 'test'
+  ...
+# Subtest: official PG opening refuses a prior gateway-budget database before administrator initialization
+ok 341 - official PG opening refuses a prior gateway-budget database before administrator initialization
+  ---
+  duration_ms: 2347.9015
+  type: 'test'
+  ...
+# Subtest: official PG opening refuses a prior lock-budget database before administrator initialization
+ok 342 - official PG opening refuses a prior lock-budget database before administrator initialization
+  ---
+  duration_ms: 1848.039
+  type: 'test'
+  ...
+# Subtest: official PG opening refuses a prior template-visibility database before administrator initialization
+ok 343 - official PG opening refuses a prior template-visibility database before administrator initialization
+  ---
+  duration_ms: 1778.2193
+  type: 'test'
+  ...
+# Subtest: official PG client retries two pre-execution pool misses with one immutable write and one database effect
+ok 344 - official PG client retries two pre-execution pool misses with one immutable write and one database effect
+  ---
+  duration_ms: 2764.4768
+  type: 'test'
+  ...
+# Subtest: shutdown stops further notification claims while waiting for the already accepted sender and finish
+ok 345 - shutdown stops further notification claims while waiting for the already accepted sender and finish
+  ---
+  duration_ms: 3175.4681
+  type: 'test'
+  ...
+# Subtest: capacity overlay is exact, preserves nine-migration verification, and never accepts a missing marker or mixed body
+ok 346 - capacity overlay is exact, preserves nine-migration verification, and never accepts a missing marker or mixed body
+  ---
+  duration_ms: 4388.8737
+  type: 'test'
+  ...
+# Subtest: capacity native scalar encoding is byte-identical to original Node rules across escapes, integers and six scene modes
+ok 347 - capacity native scalar encoding is byte-identical to original Node rules across escapes, integers and six scene modes
+  ---
+  duration_ms: 2142.1114
+  type: 'test'
+  ...
+# Subtest: capacity small-row pages use the 16384 candidate bound and preserve all results and exact cursor progress
+ok 348 - capacity small-row pages use the 16384 candidate bound and preserve all results and exact cursor progress
+  ---
+  duration_ms: 3394.443
+  type: 'test'
+  ...
+# Subtest: capacity medium complete metadata flow matches original canonical and persists through the unchanged revision function
+ok 349 - capacity medium complete metadata flow matches original canonical and persists through the unchanged revision function
+  ---
+  duration_ms: 9986.0879
+  type: 'test'
+  ...
+# Subtest: commit16 exact helper/config/ledger contract is input-pure and preserves prior15 plus immutable13/14/15 SQL
+ok 350 - commit16 exact helper/config/ledger contract is input-pure and preserves prior15 plus immutable13/14/15 SQL
+  ---
+  duration_ms: 4266.2058
+  type: 'test'
+  ...
+# Subtest: commit16 full1000 first insert keeps original Node canonical/CHECKs/title and pglz fallback with caller GUC restored
+ok 351 - commit16 full1000 first insert keeps original Node canonical/CHECKs/title and pglz fallback with caller GUC restored
+  ---
+  duration_ms: 9212.6243
+  type: 'test'
+  ...
+# Subtest: commit16 internal bound slots retain old same-fingerprint/extra-private/legacy-active ordering and PT500 conflict
+ok 352 - commit16 internal bound slots retain old same-fingerprint/extra-private/legacy-active ordering and PT500 conflict
+  ---
+  duration_ms: 1800.4376
+  type: 'test'
+  ...
+# Subtest: commit16 private tuple equivalence preserves SQL NULL/JSON null and ignores only extra private keys
+ok 353 - commit16 private tuple equivalence preserves SQL NULL/JSON null and ignores only extra private keys
+  ---
+  duration_ms: 1660.7481
+  type: 'test'
+  ...
+# Subtest: commit16 first writes still execute original content/hash checks and reject low roles without exposing helper RPC
+ok 354 - commit16 first writes still execute original content/hash checks and reject low roles without exposing helper RPC
+  ---
+  duration_ms: 1662.3199
+  type: 'test'
+  ...
+# Subtest: commit16 late sync failure restores all pointers/receipt and caller GUC; abort/source/expiry priorities remain controlled
+ok 355 - commit16 late sync failure restores all pointers/receipt and caller GUC; abort/source/expiry priorities remain controlled
+  ---
+  duration_ms: 1888.7789
+  type: 'test'
+  ...
+# Subtest: gateway17 config overlay covers exactly production36 write signatures with unchanged body/ACL and preserves the old16 fixture
+ok 356 - gateway17 config overlay covers exactly production36 write signatures with unchanged body/ACL and preserves the old16 fixture
+  ---
+  duration_ms: 4042.928
+  type: 'test'
+  ...
+# Subtest: gateway17 strict normalization is input-pure and rejects budget/body/signature/ACL drift including non-whitelist SET
+ok 357 - gateway17 strict normalization is input-pure and rejects budget/body/signature/ACL drift including non-whitelist SET
+  ---
+  duration_ms: 2636.6516
+  type: 'test'
+  ...
+# Subtest: gateway17 real store writes preserve first results and caller GUC after ordinary/commit success, controlled error and low-role rejection
+ok 358 - gateway17 real store writes preserve first results and caller GUC after ordinary/commit success, controlled error and low-role rejection
+  ---
+  duration_ms: 2310.7754
+  type: 'test'
+  ...
+# Subtest: gateway17 service readiness verifies all36 finite budgets and fails closed on ordinary-write or ACL drift
+ok 359 - gateway17 service readiness verifies all36 finite budgets and fails closed on ordinary-write or ACL drift
+  ---
+  duration_ms: 1796.2964
+  type: 'test'
+  ...
+# Subtest: linear exact 13 ledger/78 public/109 private overlay keeps nine and ten fixtures and immutable applied SQL
+ok 360 - linear exact 13 ledger/78 public/109 private overlay keeps nine and ten fixtures and immutable applied SQL
+  ---
+  duration_ms: 5664.935
+  type: 'test'
+  ...
+# Subtest: linear catalog validation repeats on the same input without changing its bytes or rejecting frozen input
+ok 361 - linear catalog validation repeats on the same input without changing its bytes or rejecting frozen input
+  ---
+  duration_ms: 1780.798
+  type: 'test'
+  ...
+# Subtest: linear direct canonical and narrow template DTOs equal the original Node oracle for six scenes and QR/limit/title/escape cases
+ok 362 - linear direct canonical and narrow template DTOs equal the original Node oracle for six scenes and QR/limit/title/escape cases
+  ---
+  duration_ms: 3849.9741
+  type: 'test'
+  ...
+# Subtest: linear selected windows merge global topN with interleaved times/tied byte IDs/duplicates, including unbounded selectors
+ok 363 - linear selected windows merge global topN with interleaved times/tied byte IDs/duplicates, including unbounded selectors
+  ---
+  duration_ms: 3182.3133
+  type: 'test'
+  ...
+# Subtest: linear actual medium 1000 full-field metadata path uses no full product reads for get/list/save/refresh/prepare and retains original inline CHECKs
+ok 364 - linear actual medium 1000 full-field metadata path uses no full product reads for get/list/save/refresh/prepare and retains original inline CHECKs
+  ---
+  duration_ms: 13321.7876
+  type: 'test'
+  ...
+# Subtest: linear first handle/result replay, concurrent same-intent and active legacy reuse survive new session and process reconstruction
+ok 365 - linear first handle/result replay, concurrent same-intent and active legacy reuse survive new session and process reconstruction
+  ---
+  duration_ms: 1794.8743
+  type: 'test'
+  ...
+# Subtest: linear legacy index filtering retains active-earliest priority and full v2 content conflicts
+ok 366 - linear legacy index filtering retains active-earliest priority and full v2 content conflicts
+  ---
+  duration_ms: 2001.3718
+  type: 'test'
+  ...
+# Subtest: linear lost committed response recovers original intent and source changes/abort/expiry never create a publication
+ok 367 - linear lost committed response recovers original intent and source changes/abort/expiry never create a publication
+  ---
+  duration_ms: 1918.8343
+  type: 'test'
+  ...
+# Subtest: linear sync with no active link preserves zero-result semantics without reading unrelated damaged source
+ok 368 - linear sync with no active link preserves zero-result semantics without reading unrelated damaged source
+  ---
+  duration_ms: 1651.9122
+  type: 'test'
+  ...
+# Subtest: linear late failure rolls all active sync pointers, revision and first receipt back together
+ok 369 - linear late failure rolls all active sync pointers, revision and first receipt back together
+  ---
+  duration_ms: 1793.0527
+  type: 'test'
+  ...
+# Subtest: linear lock-after-build gates re-read source, owner and sealed intent before any visible write
+ok 370 - linear lock-after-build gates re-read source, owner and sealed intent before any visible write
+  ---
+  duration_ms: 1792.5773
+  type: 'test'
+  ...
+# Subtest: linear fixed product/asset window envelopes cover worst legal JSON escaping under the unchanged 4MiB ceiling
+ok 371 - linear fixed product/asset window envelopes cover worst legal JSON escaping under the unchanged 4MiB ceiling
+  ---
+  duration_ms: 0.3742
+  type: 'test'
+  ...
+# Subtest: linear strict selectors/cursors/versions and missing/wrong-kind media preserve controlled errors
+ok 372 - linear strict selectors/cursors/versions and missing/wrong-kind media preserve controlled errors
+  ---
+  duration_ms: 1698.4891
+  type: 'test'
+  ...
+# Subtest: linear invalidation cancels queued windows and never returns a mixed version or revoked public view
+ok 373 - linear invalidation cancels queued windows and never returns a mixed version or revoked public view
+  ---
+  duration_ms: 2561.5678
+  type: 'test'
+  ...
+# Subtest: linear one queue enforces global concurrency two and full owner source retains selections beyond publication limit
+ok 374 - linear one queue enforces global concurrency two and full owner source retains selections beyond publication limit
+  ---
+  duration_ms: 1916.1926
+  type: 'test'
+  ...
+# Subtest: linear shared deadline aborts in-flight RPC/retries and combines outer cancellation before any new write
+ok 375 - linear shared deadline aborts in-flight RPC/retries and combines outer cancellation before any new write
+  ---
+  duration_ms: 78.9916
+  type: 'test'
+  ...
+# Subtest: linear protocol validator rejects range overlap/extra fields and factory capability never falls back after RPC failure
+ok 376 - linear protocol validator rejects range overlap/extra fields and factory capability never falls back after RPC failure
+  ---
+  duration_ms: 0.9895
+  type: 'test'
+  ...
+# Subtest: lock18 changes exactly36 production lock configurations and readiness while retaining all17 body bytes, ACLs and other GUCs
+ok 377 - lock18 changes exactly36 production lock configurations and readiness while retaining all17 body bytes, ACLs and other GUCs
+  ---
+  duration_ms: 4076.4465
+  type: 'test'
+  ...
+# Subtest: lock18 normalization is repeatable and input-pure and only strips a unique exact whitelist lock30 header
+ok 378 - lock18 normalization is repeatable and input-pure and only strips a unique exact whitelist lock30 header
+  ---
+  duration_ms: 2655.1224
+  type: 'test'
+  ...
+# Subtest: lock18 store writes observe30s inside the existing SQL frame and restore caller budgets on success/error/low-role and first receipt
+ok 379 - lock18 store writes observe30s inside the existing SQL frame and restore caller budgets on success/error/low-role and first receipt
+  ---
+  duration_ms: 2139.5626
+  type: 'test'
+  ...
+# Subtest: lock18 readiness verifies all36 exact budgets and the production client still never retries SQL55P03
+ok 380 - lock18 readiness verifies all36 exact budgets and the production client still never retries SQL55P03
+  ---
+  duration_ms: 1761.5889
+  type: 'test'
+  ...
+# Subtest: projection14 catalog is exact, repeatable and input-pure; immutable13 and prior version fixtures remain intact
+ok 381 - projection14 catalog is exact, repeatable and input-pure; immutable13 and prior version fixtures remain intact
+  ---
+  duration_ms: 4081.4391
+  type: 'test'
+  ...
+# Subtest: projection14 summary/detail preserve the original Node DTO and full candidate media errors at and beyond caps
+ok 382 - projection14 summary/detail preserve the original Node DTO and full candidate media errors at and beyond caps
+  ---
+  duration_ms: 2940.1704
+  type: 'test'
+  ...
+# Subtest: projection14 summary pages cover 8+ equal-time templates exactly and exclude foreign owner templates
+ok 383 - projection14 summary pages cover 8+ equal-time templates exactly and exclude foreign owner templates
+  ---
+  duration_ms: 2080.6222
+  type: 'test'
+  ...
+# Subtest: projection14 selected-ID computation budget gives two max templates separate complete summary pages
+ok 384 - projection14 selected-ID computation budget gives two max templates separate complete summary pages
+  ---
+  duration_ms: 5383.7577
+  type: 'test'
+  ...
+# Subtest: projection14 summary never builds detail categories and same-version visibility changes still reject the whole list
+ok 385 - projection14 summary never builds detail categories and same-version visibility changes still reject the whole list
+  ---
+  duration_ms: 1719.3727
+  type: 'test'
+  ...
+# Subtest: public20 typed readiness is exact, pure and retains frozen v1/v2 page rules
+ok 386 - public20 typed readiness is exact, pure and retains frozen v1/v2 page rules
+  ---
+  duration_ms: 8.8352
+  type: 'test'
+  ...
+# Subtest: public20 retains exact full DTO product/asset count bounds without constructing large wire text
+ok 387 - public20 retains exact full DTO product/asset count bounds without constructing large wire text
+  ---
+  duration_ms: 148.3221
+  type: 'test'
+  ...
+# Subtest: public20 SQL, full public DTO oracle, old links, roles, limits and strict catalog
+    # Subtest: exact20 overlay is pure and only v1 readiness changes from19
+    ok 1 - exact20 overlay is pure and only v1 readiness changes from19
+      ---
+      duration_ms: 1243.6568
+      type: 'test'
+      ...
+    # Subtest: all contact modes/scenes match old SQL and independent Node projection; legacy IDs and QR privacy
+    ok 2 - all contact modes/scenes match old SQL and independent Node projection; legacy IDs and QR privacy
+      ---
+      duration_ms: 506.6564
+      type: 'test'
+      ...
+    # Subtest: strict SQL args/context/role guards and 404 revisions, revoked and broken ownership
+    ok 3 - strict SQL args/context/role guards and 404 revisions, revoked and broken ownership
+      ---
+      duration_ms: 60.8924
+      type: 'test'
+      ...
+    # Subtest: actual PG JSON text bound is inclusive and plus one yields controlled503; UTF8/control bytes are counted
+    ok 4 - actual PG JSON text bound is inclusive and plus one yields controlled503; UTF8/control bytes are counted
+      ---
+      duration_ms: 124.0005
+      type: 'test'
+      ...
+    # Subtest: real SQL readiness sees20/79 through both descriptors and unchanged v2
+    ok 5 - real SQL readiness sees20/79 through both descriptors and unchanged v2
+      ---
+      duration_ms: 31.3759
+      type: 'test'
+      ...
+    1..5
+ok 388 - public20 SQL, full public DTO oracle, old links, roles, limits and strict catalog
+  ---
+  duration_ms: 4276.0186
+  type: 'test'
+  ...
+# Subtest: public20 isolated database wrapper can retain original lower-version fixture
+ok 389 - public20 isolated database wrapper can retain original lower-version fixture
+  ---
+  duration_ms: 1598.6057
+  type: 'test'
+  ...
+# Subtest: public20 whole helper shares scope, rejects protocol identity drift, and delegates details unchanged
+ok 390 - public20 whole helper shares scope, rejects protocol identity drift, and delegates details unchanged
+  ---
+  duration_ms: 1.7768
+  type: 'test'
+  ...
+# Subtest: public20 client handles exact/over decoded byte caps, bad streams and dedicated400MiB headers without large allocations
+ok 391 - public20 client handles exact/over decoded byte caps, bad streams and dedicated400MiB headers without large allocations
+  ---
+  duration_ms: 31.4513
+  type: 'test'
+  ...
+# Subtest: public20 real scheduler and bus propagate precancel, slow body, safe retry and post-copy deadline
+ok 392 - public20 real scheduler and bus propagate precancel, slow body, safe retry and post-copy deadline
+  ---
+  duration_ms: 266.5442
+  type: 'test'
+  ...
+# Subtest: durable publication replays its first full result after source change, subsequent sync and process reconstruction
+ok 393 - durable publication replays its first full result after source change, subsequent sync and process reconstruction
+  ---
+  duration_ms: 2301.7814
+  type: 'test'
+  ...
+# Subtest: abort and commit share a fence; missing recover remains unresolved; foreign hashes and actions conflict
+ok 394 - abort and commit share a fence; missing recover remains unresolved; foreign hashes and actions conflict
+  ---
+  duration_ms: 1788.4571
+  type: 'test'
+  ...
+# Subtest: unknown committed response is reconciled without new intent or publication
+ok 395 - unknown committed response is reconciled without new intent or publication
+  ---
+  duration_ms: 1661.6764
+  type: 'test'
+  ...
+# Subtest: prepare retries freeze the first intent and source conflicts leave no revision or share
+ok 396 - prepare retries freeze the first intent and source conflicts leave no revision or share
+  ---
+  duration_ms: 1734.6782
+  type: 'test'
+  ...
+# Subtest: sync without active shares does not read unrelated damaged profile data
+ok 397 - sync without active shares does not read unrelated damaged profile data
+  ---
+  duration_ms: 1608.6039
+  type: 'test'
+  ...
+# Subtest: late transaction failure rolls revision, share and committed result back together
+ok 398 - late transaction failure rolls revision, share and committed result back together
+  ---
+  duration_ms: 1602.0851
+  type: 'test'
+  ...
+# Subtest: 24-hour commit age and 48-hour terminal retention prevent resurrection after sweep
+ok 399 - 24-hour commit age and 48-hour terminal retention prevent resurrection after sweep
+  ---
+  duration_ms: 1600.3815
+  type: 'test'
+  ...
+# Subtest: template small receipt survives response loss and same-envelope replay without recomputing v1 inputs
+ok 400 - template small receipt survives response loss and same-envelope replay without recomputing v1 inputs
+  ---
+  duration_ms: 1587.6586
+  type: 'test'
+  ...
+# Subtest: production v2 publication reuses equivalent active legacy revision and its historical link
+ok 401 - production v2 publication reuses equivalent active legacy revision and its historical link
+  ---
+  duration_ms: 1639.9934
+  type: 'test'
+  ...
+# Subtest: sync updates every active link atomically and replays the first update count
+ok 402 - sync updates every active link atomically and replays the first update count
+  ---
+  duration_ms: 1645.0796
+  type: 'test'
+  ...
+# Subtest: large valid sources, group IDs and selected products cross byte-bounded pages without applying template cap to source
+ok 403 - large valid sources, group IDs and selected products cross byte-bounded pages without applying template cap to source
+  ---
+  duration_ms: 26450.7813
+  type: 'test'
+  ...
+# Subtest: owner source changes between pages reject the whole operation
+ok 404 - owner source changes between pages reject the whole operation
+  ---
+  duration_ms: 5198.2417
+  type: 'test'
+  ...
+# Subtest: template list visibility rejects a sent-count change even when data/template versions stay unchanged
+ok 405 - template list visibility rejects a sent-count change even when data/template versions stay unchanged
+  ---
+  duration_ms: 1482.8179
+  type: 'test'
+  ...
+# Subtest: public assembly returns original DTOs and rejects revocation between pages
+ok 406 - public assembly returns original DTOs and rejects revocation between pages
+  ---
+  duration_ms: 1437.9604
+  type: 'test'
+  ...
+# Subtest: terms and counts use pagination and preserve original return shapes
+ok 407 - terms and counts use pagination and preserve original return shapes
+  ---
+  duration_ms: 1469.6238
+  type: 'test'
+  ...
+# Subtest: strict query protocol rejects extra fields, unsupported datasets, malformed cursors and cross-owner reads
+ok 408 - strict query protocol rejects extra fields, unsupported datasets, malformed cursors and cross-owner reads
+  ---
+  duration_ms: 1302.3504
+  type: 'test'
+  ...
+# Subtest: Node rejects accessors, foreign prototypes, unsafe integers, extra row fields and nonprogressing cursors
+ok 409 - Node rejects accessors, foreign prototypes, unsafe integers, extra row fields and nonprogressing cursors
+  ---
+  duration_ms: 1.2789
+  type: 'test'
+  ...
+# Subtest: production paging preserves old large cap values, duplicate selections and unbounded content selector length
+ok 410 - production paging preserves old large cap values, duplicate selections and unbounded content selector length
+  ---
+  duration_ms: 1455.1491
+  type: 'test'
+  ...
+# Subtest: read-budget15 changes only two frozen query definitions and only v2 gains the finite 12s configuration
+ok 411 - read-budget15 changes only two frozen query definitions and only v2 gains the finite 12s configuration
+  ---
+  duration_ms: 3318.271
+  type: 'test'
+  ...
+# Subtest: read-budget15 exact ledger/config/hash validation stays repeatable and rejects mixed or broadened budgets
+ok 412 - read-budget15 exact ledger/config/hash validation stays repeatable and rejects mixed or broadened budgets
+  ---
+  duration_ms: 1655.6806
+  type: 'test'
+  ...
+# Subtest: read-budget15 retains exact DTOs and the shared 50s read budget without changing transport caps or global settings
+ok 413 - read-budget15 retains exact DTOs and the shared 50s read budget without changing transport caps or global settings
+  ---
+  duration_ms: 1711.5993
+  type: 'test'
+  ...
+# Subtest: runtime nine-migration catalog freezes 76 public RPCs, 106 helpers, exact ACLs and old domains
+ok 414 - runtime nine-migration catalog freezes 76 public RPCs, 106 helpers, exact ACLs and old domains
+  ---
+  duration_ms: 2090.7858
+  type: 'test'
+  ...
+# Subtest: all seven added public RPCs and every helper reject non-service claims and have no low-role execute
+ok 415 - all seven added public RPCs and every helper reject non-service claims and have no low-role execute
+  ---
+  duration_ms: 1330.5947
+  type: 'test'
+  ...
+# Subtest: SQL canonical preserves exact JSON.stringify escaping, integer normalization and ASCII-domain ordering
+ok 416 - SQL canonical preserves exact JSON.stringify escaping, integer normalization and ASCII-domain ordering
+  ---
+  duration_ms: 1384.2124
+  type: 'test'
+  ...
+# Subtest: set snapshot and canonical equal the frozen Node publication for both scenes and all questionnaire modes
+ok 417 - set snapshot and canonical equal the frozen Node publication for both scenes and all questionnaire modes
+  ---
+  duration_ms: 1668.6816
+  type: 'test'
+  ...
+# Subtest: runtime errors add only three finite controlled tuples without leaking raw upstream data
+ok 418 - runtime errors add only three finite controlled tuples without leaking raw upstream data
+  ---
+  duration_ms: 1.2052
+  type: 'test'
+  ...
+# Subtest: readiness reads only the service catalog and rejects a public bucket or permissive low-role policy
+ok 419 - readiness reads only the service catalog and rejects a public bucket or permissive low-role policy
+  ---
+  duration_ms: 1363.4973
+  type: 'test'
+  ...
+# Subtest: 384 MiB canonical protection exceeds the independently derived finite legal-field byte bound
+ok 420 - 384 MiB canonical protection exceeds the independently derived finite legal-field byte bound
+  ---
+  duration_ms: 0.3938
+  type: 'test'
+  ...
+# Subtest: service-only media inspection exposes only the strict bounded retention/journal state
+ok 421 - service-only media inspection exposes only the strict bounded retention/journal state
+  ---
+  duration_ms: 1363.6237
+  type: 'test'
+  ...
+# Subtest: immutable public arrays use complete nonoverlapping ordinal windows through the last and empty pages
+ok 422 - immutable public arrays use complete nonoverlapping ordinal windows through the last and empty pages
+  ---
+  duration_ms: 1606.6112
+  type: 'test'
+  ...
+# Subtest: visibility19 overlays only the two narrow list branches and ledger, preserving18 bodies, GUCs, ACLs and exact catalog purity
+ok 423 - visibility19 overlays only the two narrow list branches and ledger, preserving18 bodies, GUCs, ACLs and exact catalog purity
+  ---
+  duration_ms: 4211.0741
+  type: 'test'
+  ...
+# Subtest: visibility19 typed tag is exact and owner-list-only while the prior snapshot fixture shape remains accepted
+ok 424 - visibility19 typed tag is exact and owner-list-only while the prior snapshot fixture shape remains accepted
+  ---
+  duration_ms: 0.9283
+  type: 'test'
+  ...
+# Subtest: visibility19 empty and8+1/20k-selection pages survive unrelated XIDs, foreign rows and final fences with stable timezones
+ok 425 - visibility19 empty and8+1/20k-selection pages survive unrelated XIDs, foreign rows and final fences with stable timezones
+  ---
+  duration_ms: 5145.3948
+  type: 'test'
+  ...
+# Subtest: visibility19 both SQL protocols reject real template version/name/microsecond/phantom and merchant source changes at unchanged dataVersion
+ok 426 - visibility19 both SQL protocols reject real template version/name/microsecond/phantom and merchant source changes at unchanged dataVersion
+  ---
+  duration_ms: 1880.9303
+  type: 'test'
+  ...
+# Subtest: visibility19 binds activeSentCount per template while count-preserving sync and first receipts stay stable
+ok 427 - visibility19 binds activeSentCount per template while count-preserving sync and first receipts stay stable
+  ---
+  duration_ms: 1905.5186
+  type: 'test'
+  ...
+# Subtest: visibility19 detects per-template sent-count redistribution even when the merchant total is unchanged
+ok 428 - visibility19 detects per-template sent-count redistribution even when the merchant total is unchanged
+  ---
+  duration_ms: 1716.385
+  type: 'test'
+  ...
+# Subtest: M6 online WAL backup restores the saved card, protected media and durable notification
+ok 429 - M6 online WAL backup restores the saved card, protected media and durable notification
+  ---
+  duration_ms: 1460.7621
+  type: 'test'
+  ...
+# 合成库备份 19 ms，恢复至 HTTP 回读和投递 589 ms。
+# Subtest: M6 backup rejects existing directories, symlink paths and damaged or inconsistent data
+ok 430 - M6 backup rejects existing directories, symlink paths and damaged or inconsistent data
+  ---
+  duration_ms: 147.7163
+  type: 'test'
+  ...
+# Subtest: M4 publishes scoped immutable snapshots and atomically syncs only active cards for the chosen template
+ok 431 - M4 publishes scoped immutable snapshots and atomically syncs only active cards for the chosen template
+  ---
+  duration_ms: 2353.9472
+  type: 'test'
+  ...
+# Subtest: M3 media, company profile, paginated catalog and questionnaires persist with tenant isolation
+ok 432 - M3 media, company profile, paginated catalog and questionnaires persist with tenant isolation
+  ---
+  duration_ms: 2771.5896
+  type: 'test'
+  ...
+# Subtest: M5 validates published questions, atomically grants private contacts and isolates replay, revisions and visitors
+ok 433 - M5 validates published questions, atomically grants private contacts and isolates replay, revisions and visitors
+  ---
+  duration_ms: 1650.951
+  type: 'test'
+  ...
+# Subtest: multipart media uploads persist exact bytes and enforce session, tenant, type and size limits
+ok 434 - multipart media uploads persist exact bytes and enforce session, tenant, type and size limits
+  ---
+  duration_ms: 1021.4795
+  type: 'test'
+  ...
+# Subtest: merchant group settings and customer notifications reach a local receiver without leaking credentials or duplicating submissions
+ok 435 - merchant group settings and customer notifications reach a local receiver without leaking credentials or duplicating submissions
+  ---
+  duration_ms: 1924.8081
+  type: 'test'
+  ...
+# Subtest: notification worker caps actual attempts per configuration window and shares expiry across reopen
+ok 436 - notification worker caps actual attempts per configuration window and shares expiry across reopen
+  ---
+  duration_ms: 290.7193
+  type: 'test'
+  ...
+# Subtest: optional WeCom adapter sends only to the fixed webhook and suppresses ambiguous retries
+ok 437 - optional WeCom adapter sends only to the fixed webhook and suppresses ambiguous retries
+  ---
+  duration_ms: 2.6243
+  type: 'test'
+  ...
+# Subtest: admin operations overview reports only storage, lead counts and successful actions
+ok 438 - admin operations overview reports only storage, lead counts and successful actions
+  ---
+  duration_ms: 1534.0764
+  type: 'test'
+  ...
+# Subtest: admin action audit is bounded and atomic with the operation
+ok 439 - admin action audit is bounded and atomic with the operation
+  ---
+  duration_ms: 656.1229
+  type: 'test'
+  ...
+# Subtest: old and partly migrated databases acquire account columns idempotently without rewriting existing data
+    # Subtest: legacy three-column table
+    ok 1 - legacy three-column table
+      ---
+      duration_ms: 125.3928
+      type: 'test'
+      ...
+    # Subtest: scene_type
+    ok 2 - scene_type
+      ---
+      duration_ms: 129.8716
+      type: 'test'
+      ...
+    # Subtest: expire_at
+    ok 3 - expire_at
+      ---
+      duration_ms: 116.8563
+      type: 'test'
+      ...
+    # Subtest: ui_config
+    ok 4 - ui_config
+      ---
+      duration_ms: 126.9834
+      type: 'test'
+      ...
+    1..4
+ok 440 - old and partly migrated databases acquire account columns idempotently without rewriting existing data
+  ---
+  duration_ms: 501.1142
+  type: 'test'
+  ...
+# Subtest: admin creates and updates personal configuration with stable PATCH, reset and authorization semantics
+ok 441 - admin creates and updates personal configuration with stable PATCH, reset and authorization semantics
+  ---
+  duration_ms: 1371.3257
+  type: 'test'
+  ...
+# Subtest: five optional module titles survive profile storage and publication while old title-less payloads still work
+ok 442 - five optional module titles survive profile storage and publication while old title-less payloads still work
+  ---
+  duration_ms: 1003.1009
+  type: 'test'
+  ...
+# Subtest: questionnaire modes stay frozen until explicit sync and enforce the synchronized version without reusing old QR grants
+ok 443 - questionnaire modes stay frozen until explicit sync and enforce the synchronized version without reusing old QR grants
+  ---
+  duration_ms: 1417.9799
+  type: 'test'
+  ...
+# Subtest: account expiry preserves enabled, blocks owner authorization and invitation redemption, and permits admin renewal (development)
+ok 444 - account expiry preserves enabled, blocks owner authorization and invitation redemption, and permits admin renewal (development)
+  ---
+  duration_ms: 896.4811
+  type: 'test'
+  ...
+# Subtest: account expiry preserves enabled, blocks owner authorization and invitation redemption, and permits admin renewal (wechat)
+ok 445 - account expiry preserves enabled, blocks owner authorization and invitation redemption, and permits admin renewal (wechat)
+  ---
+  duration_ms: 822.4963
+  type: 'test'
+  ...
+# Subtest: expired accounts cancel queued notification retries and cannot enqueue or send a new notification
+ok 446 - expired accounts cancel queued notification retries and cannot enqueue or send a new notification
+  ---
+  duration_ms: 187.7781
+  type: 'test'
+  ...
+# Subtest: local HTTP verifies merchant activation, isolation, persistence and session expiry
+    # Subtest: admin assets use scoped, same-origin paths
+    ok 1 - admin assets use scoped, same-origin paths
+      ---
+      duration_ms: 62.4226
+      type: 'test'
+      ...
+    1..1
+ok 447 - local HTTP verifies merchant activation, isolation, persistence and session expiry
+  ---
+  duration_ms: 1611.2846
+  type: 'test'
+  ...
+# Subtest: legacy local admin flags and Bearer headers require a real administrator Cookie
+ok 448 - legacy local admin flags and Bearer headers require a real administrator Cookie
+  ---
+  duration_ms: 972.7456
+  type: 'test'
+  ...
+# Subtest: scene presets match the mini-program keys and safely resolve legacy and partial configuration
+ok 449 - scene presets match the mini-program keys and safely resolve legacy and partial configuration
+  ---
+  duration_ms: 2.5692
+  type: 'test'
+  ...
+# Subtest: configuration writes reject unknown keys, invalid enums, types and excessive labels
+ok 450 - configuration writes reject unknown keys, invalid enums, types and excessive labels
+  ---
+  duration_ms: 0.9518
+  type: 'test'
+  ...
+# Subtest: expiry uses strict timezone-aware calendar dates and the injected inclusive boundary
+ok 451 - expiry uses strict timezone-aware calendar dates and the injected inclusive boundary
+  ---
+  duration_ms: 1.5516
+  type: 'test'
+  ...
+# Subtest: public contact is a narrow anonymous projection and empty configuration is friendly
+ok 452 - public contact is a narrow anonymous projection and empty configuration is friendly
+  ---
+  duration_ms: 488.1931
+  type: 'test'
+  ...
+# Subtest: environment defaults apply only before the administrator saves, including an intentional clear
+ok 453 - environment defaults apply only before the administrator saves, including an intentional clear
+  ---
+  duration_ms: 608.9635
+  type: 'test'
+  ...
+# Subtest: administrator updates trim public fields and reject invalid or private input atomically
+ok 454 - administrator updates trim public fields and reject invalid or private input atomically
+  ---
+  duration_ms: 793.6028
+  type: 'test'
+  ...
+# Subtest: QR upload is administrator-only and only the currently bound platform image becomes public
+ok 455 - QR upload is administrator-only and only the currently bound platform image becomes public
+  ---
+  duration_ms: 704.3379
+  type: 'test'
+  ...
+# Subtest: merchant images cannot be bound or exposed as platform QR assets and no synthetic platform merchant is created
+ok 456 - merchant images cannot be bound or exposed as platform QR assets and no synthetic platform merchant is created
+  ---
+  duration_ms: 600.6227
+  type: 'test'
+  ...
+# Subtest: platform images reuse file signature and size validation
+ok 457 - platform images reuse file signature and size validation
+  ---
+  duration_ms: 654.7957
+  type: 'test'
+  ...
+# Subtest: safe initialization is repeatable and preserves saved contact and existing merchant data
+ok 458 - safe initialization is repeatable and preserves saved contact and existing merchant data
+  ---
+  duration_ms: 124.9015
+  type: 'test'
+  ...
+# Subtest: production configuration validates the exact root AppID and keeps all notification work off by default
+ok 459 - production configuration validates the exact root AppID and keeps all notification work off by default
+  ---
+  duration_ms: 2.0457
+  type: 'test'
+  ...
+# Subtest: production configuration rejects incomplete, mismatched and malformed credentials without echoing values
+ok 460 - production configuration rejects incomplete, mismatched and malformed credentials without echoing values
+  ---
+  duration_ms: 4.0367
+  type: 'test'
+  ...
+# Subtest: only an explicit pair of 1 flags enables the inline notification worker
+ok 461 - only an explicit pair of 1 flags enables the inline notification worker
+  ---
+  duration_ms: 0.3666
+  type: 'test'
+  ...
+# Subtest: invalid production configuration is rejected before any storage-factory side effect
+ok 462 - invalid production configuration is rejected before any storage-factory side effect
+  ---
+  duration_ms: 1.009
+  type: 'test'
+  ...
+# Subtest: explicit maintenance creates no sender or HTTP worker and closes the shared runtime after success or failure
+ok 463 - explicit maintenance creates no sender or HTTP worker and closes the shared runtime after success or failure
+  ---
+  duration_ms: 3.7972
+  type: 'test'
+  ...
+# Subtest: invalid deployment or maintenance parameters fail before provider construction
+ok 464 - invalid deployment or maintenance parameters fail before provider construction
+  ---
+  duration_ms: 0.5228
+  type: 'test'
+  ...
+# Subtest: new Node production process serves admin and closes once on SIGTERM callback (Windows emit)
+ok 465 - new Node production process serves admin and closes once on SIGTERM callback (Windows emit)
+  ---
+  duration_ms: 207.1851
+  type: 'test'
+  ...
+# Subtest: new Node production process serves admin and closes once on SIGINT callback (Windows emit)
+ok 466 - new Node production process serves admin and closes once on SIGINT callback (Windows emit)
+  ---
+  duration_ms: 199.3943
+  type: 'test'
+  ...
+# Subtest: production serves the fixed admin allowlist and health endpoints from one port with one storage bundle
+ok 467 - production serves the fixed admin allowlist and health endpoints from one port with one storage bundle
+  ---
+  duration_ms: 211.1427
+  type: 'test'
+  ...
+# Subtest: readiness remains false until the shared runtime reports verified readiness
+ok 468 - readiness remains false until the shared runtime reports verified readiness
+  ---
+  duration_ms: 8.7886
+  type: 'test'
+  ...
+# Subtest: production rejects raw traversal, arbitrary Host and forged forwarded hosts
+ok 469 - production rejects raw traversal, arbitrary Host and forged forwarded hosts
+  ---
+  duration_ms: 22.4179
+  type: 'test'
+  ...
+# Subtest: same fixed HTTPS Origin and existing administrator authorization apply behind the proxy
+ok 470 - same fixed HTTPS Origin and existing administrator authorization apply behind the proxy
+  ---
+  duration_ms: 16.4106
+  type: 'test'
+  ...
+# Subtest: close is idempotent, marks readiness false and waits for accepted request work before closing the bundle
+ok 471 - close is idempotent, marks readiness false and waits for accepted request work before closing the bundle
+  ---
+  duration_ms: 44.3385
+  type: 'test'
+  ...
+# Subtest: only the enabled inline worker drains, and shutdown waits for the current worker before closing storage
+ok 472 - only the enabled inline worker drains, and shutdown waits for the current worker before closing storage
+  ---
+  duration_ms: 27.585
+  type: 'test'
+  ...
+# Subtest: shutdown has a bounded deadline and seals storage when accepted work stalls
+ok 473 - shutdown has a bounded deadline and seals storage when accepted work stalls
+  ---
+  duration_ms: 110.4837
+  type: 'test'
+  ...
+# Subtest: production rejects an HTTP deadline above 55 seconds before opening storage
+ok 474 - production rejects an HTTP deadline above 55 seconds before opening storage
+  ---
+  duration_ms: 0.7363
+  type: 'test'
+  ...
+# Subtest: the total HTTP deadline aborts the shared request signal and closes the transport
+ok 475 - the total HTTP deadline aborts the shared request signal and closes the transport
+  ---
+  duration_ms: 45.4964
+  type: 'test'
+  ...
+# Subtest: import installs no signal listeners; only the CLI runner handles SIGTERM and SIGINT without leaking errors
+ok 476 - import installs no signal listeners; only the CLI runner handles SIGTERM and SIGINT without leaking errors
+  ---
+  duration_ms: 28.7121
+  type: 'test'
+  ...
+# Subtest: the local server still rejects production before its store factory can run
+ok 477 - the local server still rejects production before its store factory can run
+  ---
+  duration_ms: 0.8013
+  type: 'test'
+  ...
+# Subtest: real authentication fails closed without configuration, while isolated development is explicit
+ok 478 - real authentication fails closed without configuration, while isolated development is explicit
+  ---
+  duration_ms: 381.7705
+  type: 'test'
+  ...
+# Subtest: a database enabled for real WeChat cannot downgrade to developer authentication or mutate on refusal
+ok 479 - a database enabled for real WeChat cannot downgrade to developer authentication or mutate on refusal
+  ---
+  duration_ms: 1322.9504
+  type: 'test'
+  ...
+# Subtest: verified code creates only an unbound identity; namespace, secrets and raw tokens stay private
+ok 480 - verified code creates only an unbound identity; namespace, secrets and raw tokens stay private
+  ---
+  duration_ms: 582.568
+  type: 'test'
+  ...
+# Subtest: opening codes authorize the existing merchant, and the resulting session survives service restart
+ok 481 - opening codes authorize the existing merchant, and the resulting session survives service restart
+  ---
+  duration_ms: 1082.6592
+  type: 'test'
+  ...
+# Subtest: legacy synthetic bindings, developer codes and all developer routes are rejected in real mode
+ok 482 - legacy synthetic bindings, developer codes and all developer routes are rejected in real mode
+  ---
+  duration_ms: 1131.83
+  type: 'test'
+  ...
+# Subtest: the same provider openid cannot reuse a session or invitation across AppIDs
+ok 483 - the same provider openid cannot reuse a session or invitation across AppIDs
+  ---
+  duration_ms: 1332.7217
+  type: 'test'
+  ...
+# Subtest: concurrent code redemption is single use, and a bound identity cannot consume another invitation
+ok 484 - concurrent code redemption is single use, and a bound identity cannot consume another invitation
+  ---
+  duration_ms: 607.5504
+  type: 'test'
+  ...
+# Subtest: expired invitations and merchant disable revoke access without resurrecting old tokens
+ok 485 - expired invitations and merchant disable revoke access without resurrecting old tokens
+  ---
+  duration_ms: 756.4726
+  type: 'test'
+  ...
+# Subtest: real merchant tokens cannot access another tenant or administrator actions
+ok 486 - real merchant tokens cannot access another tenant or administrator actions
+  ---
+  duration_ms: 748.6452
+  type: 'test'
+  ...
+# Subtest: forged identity fields and bad codes cannot create identities or leak provider errors
+ok 487 - forged identity fields and bad codes cannot create identities or leak provider errors
+  ---
+  duration_ms: 357.7416
+  type: 'test'
+  ...
+# Subtest: parallel reuse exchanges a login code once and login attempts are bounded
+ok 488 - parallel reuse exchanges a login code once and login attempts are bounded
+  ---
+  duration_ms: 615.2278
+  type: 'test'
+  ...
+# Subtest: the actual mini-program handlers use the real HTTP auth routes and read existing company data
+ok 489 - the actual mini-program handlers use the real HTTP auth routes and read existing company data
+  ---
+  duration_ms: 736.7766
+  type: 'test'
+  ...
+# Subtest: code exchange uses only the fixed official endpoint and returns only the validated openId
+ok 490 - code exchange uses only the fixed official endpoint and returns only the validated openId
+  ---
+  duration_ms: 31.4359
+  type: 'test'
+  ...
+# Subtest: code is encoded as one query value and untrusted endpoint options cannot change the destination
+ok 491 - code is encoded as one query value and untrusted endpoint options cannot change the destination
+  ---
+  duration_ms: 0.947
+  type: 'test'
+  ...
+# Subtest: invalid code types, whitespace, controls and overlong values are refused before fetching
+ok 492 - invalid code types, whitespace, controls and overlong values are refused before fetching
+  ---
+  duration_ms: 4.3352
+  type: 'test'
+  ...
+# Subtest: provider business errors use controlled authentication, configuration, rate and unavailable mappings
+ok 493 - provider business errors use controlled authentication, configuration, rate and unavailable mappings
+  ---
+  duration_ms: 4.2636
+  type: 'test'
+  ...
+# Subtest: HTTP failures and redirect responses are rejected before trusting any response identity
+ok 494 - HTTP failures and redirect responses are rejected before trusting any response identity
+  ---
+  duration_ms: 2.6591
+  type: 'test'
+  ...
+# Subtest: malformed JSON, error codes, missing or malformed openIds and empty response bodies fail closed
+ok 495 - malformed JSON, error codes, missing or malformed openIds and empty response bodies fail closed
+  ---
+  duration_ms: 9.8499
+  type: 'test'
+  ...
+# Subtest: fetch and body read failures cannot disclose exception messages, request URL or provider payload
+ok 496 - fetch and body read failures cannot disclose exception messages, request URL or provider payload
+  ---
+  duration_ms: 1.4045
+  type: 'test'
+  ...
+# Subtest: response size is checked from declared length and actual streamed bytes
+ok 497 - response size is checked from declared length and actual streamed bytes
+  ---
+  duration_ms: 1.6519
+  type: 'test'
+  ...
+# Subtest: one bounded deadline also rejects fetch implementations that ignore abort without retries
+ok 498 - one bounded deadline also rejects fetch implementations that ignore abort without retries
+  ---
+  duration_ms: 56.6487
+  type: 'test'
+  ...
+# Subtest: the same deadline covers the whole body and cancels a stalled response stream
+ok 499 - the same deadline covers the whole body and cancels a stalled response stream
+  ---
+  duration_ms: 46.398
+  type: 'test'
+  ...
+# Subtest: fetch and body do not receive separate timeout windows
+ok 500 - fetch and body do not receive separate timeout windows
+  ---
+  duration_ms: 61.2802
+  type: 'test'
+  ...
+# Subtest: configuration and deadline validation errors expose only controlled service errors
+ok 501 - configuration and deadline validation errors expose only controlled service errors
+  ---
+  duration_ms: 1.5126
+  type: 'test'
+  ...
+# Subtest: private JSON configuration is read with exact AppID matching and never leaks missing, malformed or invalid content
+ok 502 - private JSON configuration is read with exact AppID matching and never leaks missing, malformed or invalid content
+  ---
+  duration_ms: 177.5172
+  type: 'test'
+  ...
+# Subtest: merchant WeCom settings verify a recipient before sending, persist encrypted, and isolate versions and merchants
+ok 503 - merchant WeCom settings verify a recipient before sending, persist encrypted, and isolate versions and merchants
+  ---
+  duration_ms: 1595.4671
+  type: 'test'
+  ...
+1..503
+# tests 541
+# suites 0
+# pass 539
+# fail 1
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 714966.157

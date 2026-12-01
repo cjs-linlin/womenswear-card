@@ -6,7 +6,7 @@ function visitorBearer(request) {
   return /^Bearer ([\w-]+)$/i.exec(authorization)?.[1] ?? '';
 }
 
-export async function dispatchLocalLeads(request, response, url, { store, readJson, sendJson }) {
+export async function dispatchLocalLeads(request, response, url, { store, readJson, sendJson, mediaControls }) {
   const route = /^\/api\/cards\/([\w-]{43})\/(visitor|contact(?:\/qr)?)$/.exec(url.pathname);
   if (!route) return false;
   const [, card, operation] = route;
@@ -24,16 +24,9 @@ export async function dispatchLocalLeads(request, response, url, { store, readJs
     sendJson(response, 200, await store.submitCardContact(card, visitorBearer(request), body));
     return true;
   }
-  if (operation === 'contact/qr' && request.method === 'GET') {
-    const media = await store.readCardContactQr(card, visitorBearer(request), url.searchParams.get('v'));
-    response.writeHead(200, {
-      'Content-Type': media.contentType,
-      'Content-Length': media.bytes,
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-    });
-    response.end(media.content);
-    return true;
+  if (operation === 'contact/qr' && (request.method === 'GET' || request.method === 'HEAD')) {
+    return sendHttpMedia(request, response, { store, mediaControls, method: 'readCardContactQr', args: [card, visitorBearer(request), url.searchParams.get('v')] });
   }
   return false;
 }
+import { sendHttpMedia } from './http-media.mjs';

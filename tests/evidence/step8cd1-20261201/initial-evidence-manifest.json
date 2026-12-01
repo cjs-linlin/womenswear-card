@@ -1,0 +1,120 @@
+{
+  "candidate": "nine-migration candidate; capacity overlay requires separate verification",
+  "records": [
+    {
+      "path": "candidate9/independent-tests-report.md",
+      "bytes": 9242,
+      "sha256": "ae74d5d3d1e0c7628d82828f139e071453fb157fd833092353783c66d3f79969"
+    },
+    {
+      "path": "candidate9/independent-tests-final-full.tap",
+      "bytes": 112896,
+      "sha256": "9725802810afac87619177ef94b2860f6577b70c6fd2e87dd2e156e45c54048a"
+    },
+    {
+      "path": "candidate9/independent-tests-final-production.tap",
+      "bytes": 2383,
+      "sha256": "4217d7d44046ded92457d1f7aa59ac142fd049d57036375ea42ed4f1e6ee80e3"
+    },
+    {
+      "path": "candidate9/independent-tests-source-before.json",
+      "bytes": 19603,
+      "sha256": "cd69697737e07ad539dd2ea8cc1723f8899b127769d28c6d32f76da44303b94d"
+    },
+    {
+      "path": "candidate9/independent-tests-source-after.json",
+      "bytes": 19658,
+      "sha256": "0930fe12c60ec4af674b0ab316c5b49badb41c2bc2496f08b54346eb551f3b2d"
+    },
+    {
+      "path": "candidate9/independent-tests-baseline-bytes.json",
+      "bytes": 10996,
+      "sha256": "a7645c13507ca367cb25e2e0726f292269d03e6d5606f54992305a0d17909f36"
+    },
+    {
+      "path": "candidate9/independent-tests-config.json",
+      "bytes": 1468,
+      "sha256": "519e8b882090a02091ab6d2d4be9ba5e780180fc60424379702c6918082fd773"
+    },
+    {
+      "path": "candidate9/independent-tests-docker-static.json",
+      "bytes": 4427,
+      "sha256": "105b6d9fe650533fa19d021db36945608d701e9366168777b93cb60213ce2fd4"
+    },
+    {
+      "path": "candidate9/independent-tests-process-SIGTERM.json",
+      "bytes": 567,
+      "sha256": "d99441781350f54cd4e426eaf2018676b0ef3c5e09c71787dbe9ce26342420b4"
+    },
+    {
+      "path": "candidate9/independent-tests-process-SIGINT.json",
+      "bytes": 567,
+      "sha256": "ee622a3954ce606a10b1eac341a02574f648f25fc6d19ef6cf4c7e47c5415c7d"
+    },
+    {
+      "path": "candidate9/independent-tests-browser-results.json",
+      "bytes": 3013,
+      "sha256": "360acacd8489e73aa472cfd0a816881f063a89d545aa8221f18b14941fd7aeec"
+    },
+    {
+      "path": "candidate9/independent-tests-http-e2e.json",
+      "bytes": 4025,
+      "sha256": "a64c6c160e0eecb7d8c92ec99316548504eaf04601adc2fb21625c912463a699"
+    },
+    {
+      "path": "candidate9/independent-tests-admin-login-1440.png",
+      "bytes": 14292,
+      "sha256": "dc9c48d8d555c4c34d7bd334ba76dd9291a96ac25822e99ab872f4eb9181e60f"
+    },
+    {
+      "path": "candidate9/independent-tests-admin-login-390.png",
+      "bytes": 10402,
+      "sha256": "cc26effd08e0dd02ed38bfeee8962a067b95e1cba376e524099bdf9f744a0306"
+    },
+    {
+      "path": "candidate9/independent-tests-admin-accounts-1440.png",
+      "bytes": 30134,
+      "sha256": "e6c8fdd600a77a03f8f9ba2424b1d87fbc2cb4ee518a8486a82e74afd45761a5"
+    },
+    {
+      "path": "candidate9/independent-tests-admin-accounts-390.png",
+      "bytes": 19363,
+      "sha256": "3c9f6f936f1c92538fa1f7fd5a40efd6d24a73cf98de8a865c8cb1f66f3fa8da"
+    },
+    {
+      "path": "candidate9/independent-tests-admin-operations-1440.png",
+      "bytes": 26522,
+      "sha256": "d12798351297f21db0f869ea4a45f07db08f3b7d19a2793fac0f83c3c8618cc6"
+    },
+    {
+      "path": "candidate9/independent-tests-summary.json",
+      "bytes": 4845,
+      "sha256": "7007e7f7a6d2e74ff4f2066eea9b8ff4402b83a4cccebbaf9282fcaeb1fcf717"
+    },
+    {
+      "path": "candidate9/runtime-freeze.json",
+      "bytes": 41979,
+      "sha256": "76bd2784375f68aab8237e74c936148ed2d392d90f908885b92f088f10a1684d"
+    },
+    {
+      "path": "candidate9/independent-review.md",
+      "bytes": 20043,
+      "sha256": "85fa2623d709b36ba4ab092e16be98ff7a4800c64dbc9526e1bc5161b3f4e846"
+    },
+    {
+      "path": "analysis-a.md",
+      "bytes": 23084,
+      "sha256": "18bd3a88a0b85ee963b2107f4ae3306ab12df1948807b9d213459829064fe6c6"
+    },
+    {
+      "path": "analysis-b.md",
+      "bytes": 22161,
+      "sha256": "89b04cdec526c5d4fb3823c7e32e3f7ac76f82a690ae2e5f5875df38cf78a765"
+    },
+    {
+      "path": "decision.md",
+      "bytes": 32307,
+      "sha256": "9e5cc68f156e1b86ed31c44ce9812b8c99b9d0e3057d4baf2c6a961d3864d5fb"
+    }
+  ]
+}

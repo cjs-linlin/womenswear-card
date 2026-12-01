@@ -1,0 +1,81 @@
+{
+  "sourceManifestSha256": "393238304300e1977dd009bcd94eb4c0886418fa3ed1f9e9755943f2c01159da",
+  "migrations": [
+    {
+      "path": "cloudbase/migrations/20261130093226_card_foundation.sql",
+      "sha256": "e734375e771a7c35abe4da46a9b85fc4bf99cd93a349adf55400214ff4edb580"
+    },
+    {
+      "path": "cloudbase/migrations/20261130113000_card_identity.sql",
+      "sha256": "99391673e0466017aa07d9b42ab5d5e9f21e2eda5aad0256bf0b570ffc0fe0c6"
+    },
+    {
+      "path": "cloudbase/migrations/20261130120000_card_business_shared.sql",
+      "sha256": "995e31e8fba7c370469b0f7d9ce3dfc966a8b96670d615e8dc16d5c96f1cee90"
+    },
+    {
+      "path": "cloudbase/migrations/20261130121000_card_content.sql",
+      "sha256": "0bcfa9409515fa2c9dc91fffd5a2ff926a6479b5a13c9f452e5bd7a7683a3629"
+    },
+    {
+      "path": "cloudbase/migrations/20261130122000_card_cards.sql",
+      "sha256": "4ebcd440915f40cb6cd0921ea0e8d7951abd3b8f86e3bcb9d5f77104ee136934"
+    },
+    {
+      "path": "cloudbase/migrations/20261130123000_card_engagement.sql",
+      "sha256": "491a42f520a10a62ab2f97e841ad1f6f6df8df9de1a3d5b296d19285eca6da53"
+    },
+    {
+      "path": "cloudbase/migrations/20261130124000_card_media_interfaces.sql",
+      "sha256": "8908894a9e5913c26754e891de32b210bea94c96aa0452250d11842a4acc3de3"
+    },
+    {
+      "path": "cloudbase/migrations/20261201090000_card_publication_runtime.sql",
+      "sha256": "07a0b87facd1c39787ffd9e118bbe95091e66119e934728171a79013ff3c6a31"
+    },
+    {
+      "path": "cloudbase/migrations/20261201091000_card_media_runtime.sql",
+      "sha256": "b9d5972a4fd9815136c40488c7cdf70e6dc6646a3c8e59eaea95ebe34dc97d61"
+    },
+    {
+      "path": "cloudbase/migrations/20261201093000_card_runtime_capacity.sql",
+      "sha256": "56c3fd083909d92bbffa5e29f6d367c8288b931d8372dc3d7dc7d77a4013f1ca"
+    },
+    {
+      "path": "cloudbase/migrations/20261201100000_card_rpc_timeout_probe.sql",
+      "sha256": "8f70e26803531efa4cd2eaf6864c4cf2dea628ddb5468875a5bac9d5ba7b2f74"
+    },
+    {
+      "path": "cloudbase/migrations/20261201100100_card_rpc_timeout_probe_cleanup.sql",
+      "sha256": "c58bd331b3aa8dbac6fc687a1df3b86345326dd95e5f23ec7b8c0bc49b12ec98"
+    },
+    {
+      "path": "cloudbase/migrations/20261201120000_card_runtime_linear.sql",
+      "sha256": "5e4a75f831b7f7bb24da2e7fb357f2266a6f9875895b8d1556f2b1c76bfcb6a0"
+    },
+    {
+      "path": "cloudbase/migrations/20261201123000_card_template_projection.sql",
+      "sha256": "882a472152b1f73febc5a2f383a4a6b68e1582beff20d6f4ef8b63bd261284b8"
+    },
+    {
+      "path": "cloudbase/migrations/20261201130000_card_runtime_read_budget.sql",
+      "sha256": "72cd1a5a18675dbca9d168f3bc84dcff54feb0827a4b60a855e3407a9b61356a"
+    },
+    {
+      "path": "cloudbase/migrations/20261201133000_card_runtime_commit_slots.sql",
+      "sha256": "ab7de06cc2cb40c89a9a63e3af8361dd0f1b2e112305e472fff6cb6c9d8c26e6"
+    },
+    {
+      "path": "cloudbase/migrations/20261201140000_card_gateway_write_budget.sql",
+      "sha256": "cfb0dcff64a66434adae435bce287b7977c74651eb188b9660999089b047275e"
+    },
+    {
+      "path": "cloudbase/migrations/20261201143000_card_gateway_lock_budget.sql",
+      "sha256": "7cbd9ba386a87696894e9f552df26b6d0dd52250a891f222590f2347f5f7b6c1"
+    },
+    {
+      "path": "cloudbase/migrations/20261201150000_card_template_visibility.sql",
+      "sha256": "17b3aac54ad01ab512e5e1eda7ecf0f6e8856b8eabfa22e27c3f4f7c2565823b"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+TAP version 13
+# Subtest: more than 100 retained prefix objects cannot starve later orphans, including after a worker restart
+not ok 1 - more than 100 retained prefix objects cannot starve later orphans, including after a worker restart
+  ---
+  duration_ms: 2145.9395
+  type: 'test'
+  location: 'D:\\AI-Workspace\\Projects\\服装平台\\tests\\server\\cloudbase-pg-media-runtime.test.mjs:331:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   claimed: 0,
+    +   deleted: 0
+    -   claimed: 1,
+    -   deleted: 1
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    claimed: 1
+    deleted: 1
+  actual:
+    claimed: 0
+    deleted: 0
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/AI-Workspace/Projects/%E6%9C%8D%E8%A3%85%E5%B9%B3%E5%8F%B0/tests/server/cloudbase-pg-media-runtime.test.mjs:346:10)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2313.4778

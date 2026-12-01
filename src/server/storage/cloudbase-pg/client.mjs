@@ -7,6 +7,7 @@ import {
 } from './error-protocol.mjs';
 import { decodeIdentityError } from './identity-errors.mjs';
 import { decodeApplicationError } from './business-errors.mjs';
+import { decodeRuntimeError } from './runtime-errors.mjs';
 
 const ERROR_RESPONSE_BYTES = 16 * 1024;
 const RETRY_STATUSES = new Set([408, 429, 502, 503, 504]);
@@ -198,6 +199,57 @@ function failureOutcome(reason, requestId, retryable = false, retryAfterMs = 100
   return { error: createBackendUnavailableError(reason, requestId), retryable, retryAfterMs };
 }
 
+// The body has already been fully read and parsed. Scan its flat JSON frame
+// separately so duplicate decoded keys cannot disappear through JSON.parse.
+function uniqueFlatErrorKeys(text) {
+  let index = 0;
+  const keys = new Set();
+  const whitespace = () => { while (' \t\r\n'.includes(text[index]) && index < text.length) index += 1; };
+  function string() {
+    const start = index;
+    if (text[index++] !== '"') throw PROTOCOL;
+    while (index < text.length) {
+      const character = text[index++];
+      if (character === '\\') index += 1;
+      else if (character === '"') return JSON.parse(text.slice(start, index));
+    }
+    throw PROTOCOL;
+  }
+  try {
+    whitespace();
+    if (text[index++] !== '{') return false;
+    for (;;) {
+      whitespace();
+      const key = string();
+      if (keys.has(key)) return false;
+      keys.add(key);
+      whitespace();
+      if (text[index++] !== ':') return false;
+      whitespace();
+      if (text[index] === '"') string();
+      else if (text.slice(index, index + 4) === 'null') index += 4;
+      else return false;
+      whitespace();
+      const delimiter = text[index++];
+      if (delimiter === '}') { whitespace(); return index === text.length; }
+      if (delimiter !== ',') return false;
+    }
+  } catch { return false; }
+}
+
+function isPoolAcquisitionFailure(status, value, text) {
+  if (status !== 504 || !value || typeof value !== 'object' || Array.isArray(value)
+    || value.code !== 'DATABASE_PGRST003' || typeof value.message !== 'string' || !value.message.trim()
+    || value.message.trimStart().startsWith(ERROR_PROTOCOL_PREFIX)
+    || Object.keys(value).some(key => !['code', 'message', 'requestId', 'details', 'hint'].includes(key))) return false;
+  if (Object.hasOwn(value, 'requestId') && controlledRequestId(value.requestId) === undefined) return false;
+  for (const key of ['details', 'hint']) {
+    if (Object.hasOwn(value, key) && value[key] !== null
+      && (typeof value[key] !== 'string' || Buffer.byteLength(value[key], 'utf8') > ERROR_RESPONSE_BYTES)) return false;
+  }
+  return uniqueFlatErrorKeys(text);
+}
+
 async function attempt({ fetchImpl, url, headers, body, descriptor, budget, businessErrorDecoder }) {
   let response;
   try {
@@ -256,6 +308,11 @@ async function attempt({ fetchImpl, url, headers, body, descriptor, budget, busi
     if ((Object.hasOwn(value, 'code') && typeof value.code !== 'string')
       || (Object.hasOwn(value, 'message') && typeof value.message !== 'string')) return failureOutcome('protocol', requestId);
     if (['MISSING_CREDENTIALS', 'INVALID_CREDENTIALS'].includes(value.code)) return failureOutcome('credentials', requestId);
+    if (isPoolAcquisitionFailure(status, value, text)) {
+      let retryAfterMs = 100;
+      if (typeof retryAfter === 'string' && /^\d+(?:\.\d+)?$/.test(retryAfter.trim())) retryAfterMs = Number(retryAfter) * 1000;
+      return { ...failureOutcome('protocol', requestId, false, retryAfterMs), poolAcquisition: true };
+    }
     if ((typeof value.code === 'string' && /^(?:DATABASE_|PT)/.test(value.code))
       || (typeof value.message === 'string' && value.message.startsWith(ERROR_PROTOCOL_PREFIX))) return failureOutcome('protocol', requestId);
     let retryAfterMs = 100;
@@ -276,19 +333,21 @@ async function attempt({ fetchImpl, url, headers, body, descriptor, budget, busi
 }
 
 export function createCloudbasePgClient(options = {}) {
-  let environment, fetchImpl, rpcDescriptors, timeoutMs, clock, sleep, businessErrorDecoder;
+  let environment, fetchImpl, rpcDescriptors, timeoutMs, clock, sleep, businessErrorDecoder, maxRequestBytes, poolAcquisitionRetries;
   try {
     if (!options || typeof options !== 'object' || Array.isArray(options)) throw PROTOCOL;
     ({ environment = process.env, fetchImpl = globalThis.fetch, rpcDescriptors,
       timeoutMs = 5000, clock = () => performance.now(), sleep = cancellableSleep,
-      businessErrorDecoder = decodeBusinessError } = options);
+      businessErrorDecoder = decodeBusinessError, maxRequestBytes = Infinity, poolAcquisitionRetries = 0 } = options);
   } catch {
     throw new StorageConfigurationError();
   }
   const configuration = parseCloudbasePgConfig(environment);
   const registry = createRpcRegistry(rpcDescriptors);
   if (typeof fetchImpl !== 'function' || typeof clock !== 'function' || typeof sleep !== 'function'
-    || ![decodeBusinessError, decodeIdentityError, decodeApplicationError].includes(businessErrorDecoder)
+    || ![decodeBusinessError, decodeIdentityError, decodeApplicationError, decodeRuntimeError].includes(businessErrorDecoder)
+    || !Number.isSafeInteger(poolAcquisitionRetries) || poolAcquisitionRetries < 0 || poolAcquisitionRetries > 2
+    || !(maxRequestBytes === Infinity || Number.isSafeInteger(maxRequestBytes) && maxRequestBytes > 0)
     || !Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 2147483647) throw new StorageConfigurationError();
   const headers = Object.freeze({
     Authorization: `Bearer ${configuration.apiKey}`,
@@ -313,10 +372,15 @@ export function createCloudbasePgClient(options = {}) {
       try {
         budget.check();
         let body;
-        try { body = serializeArguments(args); }
+        try {
+          body = serializeArguments(args);
+          if (Buffer.byteLength(body, 'utf8') > maxRequestBytes) throw createBackendUnavailableError('protocol');
+        }
         catch (error) { publicError = error; throw error; }
         budget.check();
-        const attempts = descriptor.retry === 'safe-read' ? 2 : 1;
+        const safeReadRetries = descriptor.retry === 'safe-read' ? 1 : 0;
+        const attempts = Math.min(3, 1 + safeReadRetries + poolAcquisitionRetries);
+        let poolRetries = 0, readRetries = 0;
         for (let index = 0; index < attempts; index += 1) {
           budget.check();
           const outcome = await attempt({
@@ -326,8 +390,12 @@ export function createCloudbasePgClient(options = {}) {
           budget.check();
           if (!outcome.error) return outcome.value;
           publicError = outcome.error;
-          if (!outcome.retryable || index + 1 === attempts || outcome.retryAfterMs > 1000
+          const mayRetry = outcome.poolAcquisition ? poolRetries < poolAcquisitionRetries
+            : outcome.retryable && readRetries < safeReadRetries;
+          if (!mayRetry || index + 1 === attempts || outcome.retryAfterMs > 1000
             || !Number.isFinite(outcome.retryAfterMs) || budget.remaining() <= outcome.retryAfterMs) throw publicError;
+          if (outcome.poolAcquisition) poolRetries += 1;
+          else readRetries += 1;
           await budget.race(Promise.resolve().then(() => { budget.check(); return sleep(outcome.retryAfterMs, { signal: budget.signal }); }));
           budget.check();
         }

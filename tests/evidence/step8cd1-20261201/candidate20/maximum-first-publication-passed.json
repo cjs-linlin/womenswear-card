@@ -1,0 +1,169 @@
+{
+  "runId": "6f562140-4c80-40bb-aff8-9e382ee6fae4",
+  "target": "ethnic-takin-d0ggi8k3n6caca438",
+  "poolVariant": true,
+  "phase": "done",
+  "failure": null,
+  "rpc": [
+    {
+      "name": "card_runtime_v2_query",
+      "status": 200,
+      "ms": 158.45460000000003,
+      "responseBytes": 495,
+      "requestId": null,
+      "requestBodySha256": "4fb3685a73950140c9f8314dcd03ad6bb327544b88a05732802b23c2ad98690e"
+    },
+    {
+      "name": "card_identity_v1_admin_credentials_get",
+      "status": 200,
+      "ms": 160.77699999999993,
+      "responseBytes": 321,
+      "requestId": null,
+      "requestBodySha256": "b0943a0365f21cca571eff5da167092022caefa5f5239588c0d1e44259dfb37b"
+    },
+    {
+      "name": "card_identity_v1_owner_session_create",
+      "status": 200,
+      "ms": 128.57639999999992,
+      "responseBytes": 206,
+      "requestId": "71db93f4-cdaf-4ff3-985a-9b4256835ee4",
+      "requestBodySha256": "aa3279ab2edcd4ddb43e94b9844437c8674be31f13a6e5451088722ffc585571"
+    },
+    {
+      "name": "card_runtime_v2_query",
+      "status": 200,
+      "ms": 8110.3297,
+      "responseBytes": 2657175,
+      "requestId": null,
+      "requestBodySha256": "9e75622e01a81b66a77b9a257aaaa2fa156ffc87f3756179ffa97762f29ec367"
+    },
+    {
+      "name": "card_cards_v2_template_write",
+      "status": 200,
+      "ms": 3407.154199999999,
+      "responseBytes": 87,
+      "requestId": "4ddc560d-b59b-4f28-94d5-1536c10484d6",
+      "requestBodySha256": "4718a13f92ce496326921fe6f624340e5220ffa2bc166ea7a745740ede39e2e0"
+    },
+    {
+      "name": "card_runtime_v2_query",
+      "status": 200,
+      "ms": 8029.799500000001,
+      "responseBytes": 2657175,
+      "requestId": null,
+      "requestBodySha256": "de075aa9eb26ec0f52310bd79478f49c0c53d30f0dc81a2db5a9939c23ff782b"
+    },
+    {
+      "name": "card_identity_v1_owner_session_get",
+      "status": 200,
+      "ms": 101.98589999999967,
+      "responseBytes": 280,
+      "requestId": null,
+      "requestBodySha256": "bae43eb0e6e9f8cde18bd31fa2e66b2dc9589469a4c16205c8315e7eb336e651"
+    },
+    {
+      "name": "card_identity_v1_owner_session_get",
+      "status": 200,
+      "ms": 93.87359999999899,
+      "responseBytes": 280,
+      "requestId": null,
+      "requestBodySha256": "1fea024be176bf0a98278d9b3639a2af9284f0d38005e29f0d3d718fed0ee44f"
+    },
+    {
+      "name": "card_identity_v1_owner_session_get",
+      "status": 200,
+      "ms": 90.46180000000095,
+      "responseBytes": 280,
+      "requestId": null,
+      "requestBodySha256": "2f779da03e5c5e0f77a3cdf04fd840efebbac2982d52b153d58738cf694f5c1c"
+    },
+    {
+      "name": "card_cards_v3_prepare",
+      "status": 200,
+      "ms": 20946.023599999997,
+      "responseBytes": 217,
+      "requestId": "361ca5d5-9a03-4715-9241-c814c272f24a",
+      "requestBodySha256": "380eb639670da1ecaba9bd1724bede63bb5acab208a4e51ad0471b56a8403fbf"
+    },
+    {
+      "name": "card_identity_v1_owner_session_get",
+      "status": 200,
+      "ms": 85.73219999999856,
+      "responseBytes": 280,
+      "requestId": null,
+      "requestBodySha256": "9006942f8b2d30c0c1f43594df44952bae263bdb57b184050c579e720fd392b1"
+    },
+    {
+      "name": "card_content_v1_contact_save",
+      "status": 504,
+      "ms": 10153.5524,
+      "responseBytes": 144,
+      "requestId": "4b656f1e-4060-459e-9cf2-bb09f98b41e0",
+      "requestBodySha256": "c635477454c1b4b1bc23720e24bf0bebf6e07add7819906c15422356b7086b89",
+      "code": "DATABASE_PGRST003",
+      "errorFrame": {
+        "keys": [
+          "code",
+          "message",
+          "requestId"
+        ],
+        "types": {
+          "code": "string",
+          "message": "string",
+          "requestId": "string"
+        }
+      }
+    },
+    {
+      "name": "card_cards_v2_commit",
+      "status": 200,
+      "ms": 40265.5099,
+      "responseBytes": 498,
+      "requestId": "361ca5d5-9a03-4715-9241-c814c272f24a",
+      "requestBodySha256": "7517fcddc20b1072424da7bd5be0e6ab56367437f0f2ad6ad7e5a0492ed42736"
+    },
+    {
+      "name": "card_content_v1_contact_save",
+      "status": 200,
+      "ms": 3936.605500000005,
+      "responseBytes": 97,
+      "requestId": "4b656f1e-4060-459e-9cf2-bb09f98b41e0",
+      "requestBodySha256": "c635477454c1b4b1bc23720e24bf0bebf6e07add7819906c15422356b7086b89"
+    }
+  ],
+  "http": {
+    "missingHandle": {
+      "status": 428,
+      "ms": 116.70550000000003
+    },
+    "prepare": {
+      "status": 200,
+      "ms": 21198.4584
+    },
+    "commit": {
+      "status": 200,
+      "ms": 40407.95969999999
+    }
+  },
+  "realExternalSends": 0,
+  "priorTemplateName": "最大有效组合·并发复测-e51956dfa394ec4924140e4dc6ba13b0",
+  "variantTemplateName": "最大有效组合·并发复测-ca70a7f5d2681256f04e6918516b7fa6",
+  "prepareMs": 21198.4584,
+  "concurrency": {
+    "attemptId": "9295a1e24df6f11764dd96869ce28c23",
+    "observedLock": true,
+    "write": {
+      "ok": true,
+      "startedAt": "2026-11-30T22:56:39.418Z",
+      "ms": 14214.659400000004
+    }
+  },
+  "commitMs": 40467.7585,
+  "newVariantRevision": true,
+  "result": {
+    "card": "UPVS-ajNgxfRT2ClXIiCGo1IichydJX8-YusCYKs4tk",
+    "path": "/pages/card/index?card=UPVS-ajNgxfRT2ClXIiCGo1IichydJX8-YusCYKs4tk",
+    "revision": "5afe55d1-d241-487e-a0af-48d42f546678",
+    "title": "名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"
+  }
+}

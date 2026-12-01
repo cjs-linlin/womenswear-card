@@ -1,0 +1,287 @@
+{
+  "recordedAt": "2026-12-01T04:16:27.965Z",
+  "attempt": "first failed full",
+  "imagesIndependentlyViewed": 24,
+  "resultJsonFilesCopied": 4,
+  "visualScope": "24 PNG opened and inspected via local image viewer; no additional browser/UI run",
+  "visualObviousLayoutIssues": [],
+  "syntheticWhiteQrExpected": true,
+  "uiFlowPassed": 3,
+  "uiFlowFailed": 1,
+  "failure": {
+    "test": "platform-contact-browser.test.mjs",
+    "line": 69,
+    "error": "dialog open and fields enabled wait timed out after saving empty configuration"
+  },
+  "visualReviewDoesNotOverrideFlowFailure": true,
+  "evidence": [
+    {
+      "path": "tests/evidence/step8a-20261130/admin-login-1440.png",
+      "copy": "candidate20-first-ui/step8a-20261130/admin-login-1440.png",
+      "bytes": 15151,
+      "sha256": "3e669e29f4545863d17a7e0a0184c3adccddc0130f6d44763a65b1fd0ebf0dce",
+      "lastWriteAt": "2026-12-01T04:05:34.001Z",
+      "width": 1440,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/admin-login-390.png",
+      "copy": "candidate20-first-ui/step8a-20261130/admin-login-390.png",
+      "bytes": 11095,
+      "sha256": "604dc6d2981b3a70657c1825c1ff52f108f3389a5bbdf991a650d11659ed1962",
+      "lastWriteAt": "2026-12-01T04:05:34.073Z",
+      "width": 390,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/admin-login-320.png",
+      "copy": "candidate20-first-ui/step8a-20261130/admin-login-320.png",
+      "bytes": 10658,
+      "sha256": "f1c3373637378a912d92630fe133cad79bd796281027cbfb0acde2ede089c001",
+      "lastWriteAt": "2026-12-01T04:05:34.120Z",
+      "width": 320,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/admin-login-error-390.png",
+      "copy": "candidate20-first-ui/step8a-20261130/admin-login-error-390.png",
+      "bytes": 13187,
+      "sha256": "4a1c8f10574f2492eb5c34bdc420569d05c7daba68f6e057519ce0d1852af53a",
+      "lastWriteAt": "2026-12-01T04:05:34.982Z",
+      "width": 390,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/admin-authenticated-1440.png",
+      "copy": "candidate20-first-ui/step8a-20261130/admin-authenticated-1440.png",
+      "bytes": 31473,
+      "sha256": "c29f9032c0deb4ff40ccb9bb06ab60f0a09125dbe4aa785aeefd2e1f928aa47d",
+      "lastWriteAt": "2026-12-01T04:05:36.898Z",
+      "width": 1440,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/unified-contact-filled-1440.png",
+      "copy": "candidate20-first-ui/step8a-20261130/unified-contact-filled-1440.png",
+      "bytes": 61283,
+      "sha256": "dfc79de01c7c9f29c4931df470e9b6fe5bae714335949bd11e477c5edf374087",
+      "lastWriteAt": "2026-12-01T04:05:45.502Z",
+      "width": 1440,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/unified-contact-filled-390.png",
+      "copy": "candidate20-first-ui/step8a-20261130/unified-contact-filled-390.png",
+      "bytes": 22277,
+      "sha256": "d30c6037f755a82a4d54158c761f1a6ecbcaa93a2af89778c2d135f6d52f1a3e",
+      "lastWriteAt": "2026-12-01T04:05:45.626Z",
+      "width": 390,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/unified-contact-expired-390.png",
+      "copy": "candidate20-first-ui/step8a-20261130/unified-contact-expired-390.png",
+      "bytes": 12615,
+      "sha256": "b0b7ad2c5313f598a2b018a2415ae49b0879fd814bf22ecd424fe72001b7a205",
+      "lastWriteAt": "2026-12-01T04:05:46.058Z",
+      "width": 390,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/platform-contact-20261130/admin-contact-filled-1440.png",
+      "copy": "candidate20-first-ui/platform-contact-20261130/admin-contact-filled-1440.png",
+      "bytes": 63537,
+      "sha256": "c2478b5b48f35af77d4b2e2cf0471e7fffb4565b093eb0336bd23f1e93eaf909",
+      "lastWriteAt": "2026-12-01T04:05:52.656Z",
+      "width": 1440,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/platform-contact-20261130/admin-contact-filled-390.png",
+      "copy": "candidate20-first-ui/platform-contact-20261130/admin-contact-filled-390.png",
+      "bytes": 24996,
+      "sha256": "af97af1e79d5ad4deab801b4b2db3266f832831fc673e9a923cb929e1d566966",
+      "lastWriteAt": "2026-12-01T04:05:52.800Z",
+      "width": 390,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/expired-list-1440.png",
+      "copy": "candidate20-first-ui/step8a-20261130/scene-regression/expired-list-1440.png",
+      "bytes": 30729,
+      "sha256": "611a84cad5d01f32b843e2ec66a0627f63cb4ff4d36d1487dede2c92b3df948a",
+      "lastWriteAt": "2026-12-01T04:06:08.858Z",
+      "width": 1440,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/create-personal-1440.png",
+      "copy": "candidate20-first-ui/step8a-20261130/scene-regression/create-personal-1440.png",
+      "bytes": 85672,
+      "sha256": "7caa3c0db83e56f98a15c393bda943d8f6b5a7d26c98def3d21959635121f068",
+      "lastWriteAt": "2026-12-01T04:06:09.446Z",
+      "width": 1440,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/personal-drawer-1440.png",
+      "copy": "candidate20-first-ui/step8a-20261130/scene-regression/personal-drawer-1440.png",
+      "bytes": 83473,
+      "sha256": "d8c5f7aab88754c44b650cee5b2086ab805e7847dd4c7055f1743181c6a4a4d5",
+      "lastWriteAt": "2026-12-01T04:06:09.943Z",
+      "width": 1440,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/scene-confirm-1440.png",
+      "copy": "candidate20-first-ui/step8a-20261130/scene-regression/scene-confirm-1440.png",
+      "bytes": 83829,
+      "sha256": "9ac4894eb03da3961e814ba3f50661d48a70d67695a102e917a53897f9acb421",
+      "lastWriteAt": "2026-12-01T04:06:10.679Z",
+      "width": 1440,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/server-validation-1440.png",
+      "copy": "candidate20-first-ui/step8a-20261130/scene-regression/server-validation-1440.png",
+      "bytes": 82593,
+      "sha256": "9308e60ccca873390e010e86c4395eecd88692e45858d9a7fbc7b8060bdb7997",
+      "lastWriteAt": "2026-12-01T04:06:14.720Z",
+      "width": 1440,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/drawer-top-1440.png",
+      "copy": "candidate20-first-ui/step8a-20261130/scene-regression/drawer-top-1440.png",
+      "bytes": 82965,
+      "sha256": "c9e4a1a7433282a56b717ee638791c551e0b26e85c14b97137bade3341ee86f3",
+      "lastWriteAt": "2026-12-01T04:06:15.584Z",
+      "width": 1440,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/drawer-bottom-1440.png",
+      "copy": "candidate20-first-ui/step8a-20261130/scene-regression/drawer-bottom-1440.png",
+      "bytes": 81930,
+      "sha256": "8cbf5b7263cf44419804df7ef9f63461bba8df39a31a514c5d4a2f809ddae3e4",
+      "lastWriteAt": "2026-12-01T04:06:15.704Z",
+      "width": 1440,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/drawer-top-980.png",
+      "copy": "candidate20-first-ui/step8a-20261130/scene-regression/drawer-top-980.png",
+      "bytes": 77423,
+      "sha256": "5a9a70cb5b25169abfb32aa2e788f193e350e80d37f872c991acf57372962f7d",
+      "lastWriteAt": "2026-12-01T04:06:16.052Z",
+      "width": 980,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/drawer-bottom-980.png",
+      "copy": "candidate20-first-ui/step8a-20261130/scene-regression/drawer-bottom-980.png",
+      "bytes": 76303,
+      "sha256": "be2158aa8f1aec28dfaae1377e62a30e517790031615b344dd32d30ef22dbfd4",
+      "lastWriteAt": "2026-12-01T04:06:16.159Z",
+      "width": 980,
+      "height": 900,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/drawer-top-390.png",
+      "copy": "candidate20-first-ui/step8a-20261130/scene-regression/drawer-top-390.png",
+      "bytes": 31933,
+      "sha256": "6ba07c83c5e731be882ffc38c684467f761a9d582e2aa9e446fb23293de575ff",
+      "lastWriteAt": "2026-12-01T04:06:16.463Z",
+      "width": 390,
+      "height": 844,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/drawer-bottom-390.png",
+      "copy": "candidate20-first-ui/step8a-20261130/scene-regression/drawer-bottom-390.png",
+      "bytes": 29406,
+      "sha256": "d7d8f59f5e581c8d973e9c386df1a4b0f59b60fb15876cd2bdf7eed27fd6e587",
+      "lastWriteAt": "2026-12-01T04:06:16.518Z",
+      "width": 390,
+      "height": 844,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/drawer-top-320.png",
+      "copy": "candidate20-first-ui/step8a-20261130/scene-regression/drawer-top-320.png",
+      "bytes": 30426,
+      "sha256": "beb8c6a608d597ed3771d2a512e013ebb44be348520cf541736488d70af8b57c",
+      "lastWriteAt": "2026-12-01T04:06:17.235Z",
+      "width": 320,
+      "height": 844,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/drawer-bottom-320.png",
+      "copy": "candidate20-first-ui/step8a-20261130/scene-regression/drawer-bottom-320.png",
+      "bytes": 28509,
+      "sha256": "22fae5d2d4e342b7fc915800fea8fcf308e064bda1ea5e2f76f6141518eb2125",
+      "lastWriteAt": "2026-12-01T04:06:17.292Z",
+      "width": 320,
+      "height": 844,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/create-dialog-390.png",
+      "copy": "candidate20-first-ui/step8a-20261130/scene-regression/create-dialog-390.png",
+      "bytes": 49171,
+      "sha256": "41f38052bd12a5e189b67a3790819b3fd7f7bcb357d6f27882ad6dfbf3e7562e",
+      "lastWriteAt": "2026-12-01T04:06:16.928Z",
+      "width": 390,
+      "height": 844,
+      "independentlyViewed": true
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/admin-auth-browser-results.json",
+      "copy": "candidate20-first-ui/step8a-20261130/admin-auth-browser-results.json",
+      "bytes": 3250,
+      "sha256": "f4774e82992195e77f3fb92519dffd5abcf45002795d20fc3c327ded5e81a590",
+      "lastWriteAt": "2026-12-01T04:05:40.205Z"
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/unified-contact-auth-results.json",
+      "copy": "candidate20-first-ui/step8a-20261130/unified-contact-auth-results.json",
+      "bytes": 3865,
+      "sha256": "2c3ff2e167acfd72ee6fe2ba6a7118a223aac391c10504c940fd8ef807e53121",
+      "lastWriteAt": "2026-12-01T04:05:47.391Z"
+    },
+    {
+      "path": "tests/evidence/platform-contact-20261130/admin-browser-results.json",
+      "copy": "candidate20-first-ui/platform-contact-20261130/admin-browser-results.json",
+      "bytes": 542,
+      "sha256": "e254bbd76bfe76b7af82d25fc42d7b784d1386137554afc1f1a9eef60d8d62b7",
+      "lastWriteAt": "2026-12-01T04:06:04.040Z"
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/results.json",
+      "copy": "candidate20-first-ui/step8a-20261130/scene-regression/results.json",
+      "bytes": 12504,
+      "sha256": "582c7ee7d4ea7741bafea82145337c03d79966f9e47a4c72cc3ab457a41a2a72",
+      "lastWriteAt": "2026-12-01T04:06:18.097Z"
+    }
+  ]
+}

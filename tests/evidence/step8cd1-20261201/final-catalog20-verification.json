@@ -1,0 +1,10 @@
+{
+  "migrationCount": 20,
+  "publicRpcCount": 79,
+  "privateFunctionCount": 111,
+  "applicationTableCount": 21,
+  "metadataTableCount": 1,
+  "first": [],
+  "second": [],
+  "inputUnchanged": true
+}

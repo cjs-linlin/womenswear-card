@@ -1,0 +1,62 @@
+{
+  "results": [
+    {
+      "missing": "NODE_ENV",
+      "code": "production_configuration_error"
+    },
+    {
+      "missing": "CARD_STORAGE_BACKEND",
+      "code": "production_configuration_error"
+    },
+    {
+      "missing": "CARD_CLOUDBASE_PG_ENABLED",
+      "code": "production_configuration_error"
+    },
+    {
+      "missing": "CARD_CLOUDBASE_ENV_ID",
+      "code": "production_configuration_error"
+    },
+    {
+      "missing": "CARD_CLOUDBASE_REGION",
+      "code": "production_configuration_error"
+    },
+    {
+      "missing": "CARD_CLOUDBASE_BASE_URL",
+      "code": "production_configuration_error"
+    },
+    {
+      "missing": "CLOUDBASE_APIKEY",
+      "code": "production_configuration_error"
+    },
+    {
+      "missing": "CARD_CLOUDBASE_STORAGE_BUCKET",
+      "code": "production_configuration_error"
+    },
+    {
+      "missing": "CARD_WECHAT_APP_ID",
+      "code": "production_configuration_error"
+    },
+    {
+      "missing": "CARD_WECHAT_APP_SECRET",
+      "code": "production_configuration_error"
+    },
+    {
+      "missing": "ADMIN_USERNAME",
+      "code": "production_configuration_error"
+    },
+    {
+      "missing": "ADMIN_PASSWORD",
+      "code": "production_configuration_error"
+    },
+    {
+      "missing": "ADMIN_PUBLIC_ORIGIN",
+      "code": "production_configuration_error"
+    },
+    {
+      "missing": "CARD_WECOM_ENCRYPTION_KEY",
+      "code": "production_configuration_error"
+    }
+  ],
+  "factories": 0,
+  "transports": 0
+}

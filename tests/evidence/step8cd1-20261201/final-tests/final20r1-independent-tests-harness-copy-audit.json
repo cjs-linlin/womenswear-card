@@ -1,0 +1,73 @@
+{
+  "recordedAt": "2026-12-01T04:16:27.914Z",
+  "preparationOnly": true,
+  "testsExecuted": 0,
+  "browserProcessesStarted": 0,
+  "copied": [
+    {
+      "source": "final20-independent-tests-run.mjs",
+      "target": "final20r1-independent-tests-run.mjs",
+      "sha256": "53931b367f239fa28d81dc19fc015b7d2328e7c1d1c6cc2c0c7b2f363ccbb358",
+      "artifactPathAndStartFlagOnlyChange": false,
+      "controllerDirectedChange": "full file-level concurrency=2; production/GC=1; record actual concurrency"
+    },
+    {
+      "source": "final20-independent-tests-version.mjs",
+      "target": "final20r1-independent-tests-version.mjs",
+      "sha256": "c4d3378bec04fe12340a125cdcc1e3adb29c4c36e3d9290cb611081a0fff1f6e",
+      "artifactPathAndStartFlagOnlyChange": false,
+      "controllerDirectedChange": "before/after inventory covers all 24 declared PNG and 4 result JSON; no test assertion or source change"
+    },
+    {
+      "source": "final20-independent-tests-summarize.mjs",
+      "target": "final20r1-independent-tests-summarize.mjs",
+      "sha256": "1291aa8e4de7158eef979a63d22f916576938c02d6487f7d766c03a3f696ad5c",
+      "artifactPathAndStartFlagOnlyChange": false,
+      "controllerDirectedChange": "full file-level concurrency=2; production/GC=1; record actual concurrency"
+    },
+    {
+      "source": "final20-independent-tests-process-child.mjs",
+      "target": "final20r1-independent-tests-process-child.mjs",
+      "sha256": "d08ef57b56b03747030247d61cb9a7dc8d4fb82c800c798214ad59f7ed280b39",
+      "artifactPathAndStartFlagOnlyChange": true
+    },
+    {
+      "source": "final20-independent-tests-browser-helper.mjs",
+      "target": "final20r1-independent-tests-browser-helper.mjs",
+      "sha256": "8ec5574ebbda3dddcc825c046202b9b8b3afeec50369a43245f479190f628bb4",
+      "artifactPathAndStartFlagOnlyChange": true
+    },
+    {
+      "source": "final20-independent-tests-browser-perimeter-policy.mjs",
+      "target": "final20r1-independent-tests-browser-perimeter-policy.mjs",
+      "sha256": "a138e8b1929ffe81461cc2e1caa32a461604e00cca04335a5afb255e118e6b25",
+      "artifactPathAndStartFlagOnlyChange": true
+    },
+    {
+      "source": "final20-independent-tests-browser-perimeter.mjs",
+      "target": "final20r1-independent-tests-browser-perimeter.mjs",
+      "sha256": "88a30e8af7ce1e4efea0bf749f76453f163e297aea96e962c7001d9fba0c40e3",
+      "artifactPathAndStartFlagOnlyChange": true
+    },
+    {
+      "source": "final20-independent-tests-browser-perimeter-mock-check.mjs",
+      "target": "final20r1-independent-tests-browser-perimeter-mock-check.mjs",
+      "sha256": "f42e19c4178c2156b74237425706d36b8028ae99c96f96add4d3ae0acec073fc",
+      "artifactPathAndStartFlagOnlyChange": true
+    }
+  ],
+  "sevenCodeAndAssertionsPrefixOnly": true,
+  "sevenSha256": "fd00b9ab2c3d96789eb3bcfffba86e1edb7abaa45577578c1389ce8f3968e342",
+  "policyByteIdenticalToPreviouslyMockedPolicy": true,
+  "sourceMockEvidence": {
+    "name": "final20-independent-tests-browser-perimeter-mock-check.json",
+    "sha256": "3e3e93930b01efd00ffcfe868aa2fad17ea764fcf961e7e0bc376439db9eb2f0",
+    "checks": 24,
+    "passed": true,
+    "newMockNotExecuted": true
+  },
+  "awaitingNewControllerFreezeShaAndStart": true,
+  "controllerDirectedFullConcurrency": 2,
+  "productionAndGcConcurrency": 1,
+  "beforeAfterGeneratedEvidencePaths": 28
+}

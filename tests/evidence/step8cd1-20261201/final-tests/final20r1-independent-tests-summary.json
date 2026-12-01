@@ -1,0 +1,653 @@
+{
+  "role": "/root/final20_test_preparation; independent tester, no formal implementation or review participation",
+  "recordedAt": "2026-12-01T04:28:19.595Z",
+  "head": "5f6c91a2cf4f6d3b9c1bf289ad0347f621b44af0",
+  "branch": "chore/cloudbase-pg-foundation",
+  "node": "v24.19.0",
+  "platform": "win32",
+  "testedMigrationVersion": 20,
+  "full": {
+    "tests": 544,
+    "pass": 543,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 1,
+    "todo": 0,
+    "duration_ms": 351004.1626
+  },
+  "nodeSubset": null,
+  "independentProductionHttp": {
+    "tests": 7,
+    "pass": 7,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 18039.3616
+  },
+  "testConcurrency": {
+    "fullFileProcesses": 2,
+    "productionHttp": 1,
+    "gc": 1
+  },
+  "fullExecuted": true,
+  "fullAccepted": true,
+  "productionAccepted": true,
+  "gcAccepted": true,
+  "originalFourUiExecuted": true,
+  "originalFourUiAuthorizationRelayed": true,
+  "browserPerimeter": {
+    "log": "final20r1-independent-tests-browser-perimeter-runtime.jsonl",
+    "browserStarts": 4,
+    "expectedOriginalFourStarts": 4,
+    "exactOriginalFourStarts": true,
+    "events": [
+      {
+        "recordedAt": "2026-12-01T04:19:43.677Z",
+        "parentPid": 46712,
+        "browserPid": 29864,
+        "executable": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+        "profile": "codex-plain-card-visual-i1zbge",
+        "originalFourUiOnly": true,
+        "flags": [
+          "--headless=new",
+          "--no-first-run",
+          "--no-default-browser-check",
+          "--disable-extensions",
+          "--disable-background-networking",
+          "--disable-sync",
+          "--remote-debugging-port=0",
+          "--user-data-dir=<new-system-tmp>/codex-plain-card-visual-i1zbge",
+          "--proxy-server=http://127.0.0.1:9",
+          "--proxy-bypass-list=localhost;127.0.0.1;[::1]",
+          "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1, EXCLUDE [::1]",
+          "--disable-quic",
+          "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+          "--remote-debugging-address=127.0.0.1",
+          "--disable-component-update",
+          "--no-pings",
+          "about:blank"
+        ],
+        "proxy": "http://127.0.0.1:9",
+        "externalDns": "MAP * ~NOTFOUND; loopback exclusions only",
+        "windowsHide": true,
+        "method": "spawn",
+        "fullOsFirewallClaimed": false
+      },
+      {
+        "recordedAt": "2026-12-01T04:19:43.844Z",
+        "parentPid": 36848,
+        "browserPid": 42972,
+        "executable": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+        "profile": "codex-plain-card-visual-EjqWEG",
+        "originalFourUiOnly": true,
+        "flags": [
+          "--headless=new",
+          "--no-first-run",
+          "--no-default-browser-check",
+          "--disable-extensions",
+          "--disable-background-networking",
+          "--disable-sync",
+          "--remote-debugging-port=0",
+          "--user-data-dir=<new-system-tmp>/codex-plain-card-visual-EjqWEG",
+          "--proxy-server=http://127.0.0.1:9",
+          "--proxy-bypass-list=localhost;127.0.0.1;[::1]",
+          "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1, EXCLUDE [::1]",
+          "--disable-quic",
+          "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+          "--remote-debugging-address=127.0.0.1",
+          "--disable-component-update",
+          "--no-pings",
+          "about:blank"
+        ],
+        "proxy": "http://127.0.0.1:9",
+        "externalDns": "MAP * ~NOTFOUND; loopback exclusions only",
+        "windowsHide": true,
+        "method": "spawn",
+        "fullOsFirewallClaimed": false
+      },
+      {
+        "recordedAt": "2026-12-01T04:19:48.781Z",
+        "parentPid": 36184,
+        "browserPid": 7936,
+        "executable": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+        "profile": "codex-plain-card-visual-Ev6wlE",
+        "originalFourUiOnly": true,
+        "flags": [
+          "--headless=new",
+          "--no-first-run",
+          "--no-default-browser-check",
+          "--disable-extensions",
+          "--disable-background-networking",
+          "--disable-sync",
+          "--remote-debugging-port=0",
+          "--user-data-dir=<new-system-tmp>/codex-plain-card-visual-Ev6wlE",
+          "--proxy-server=http://127.0.0.1:9",
+          "--proxy-bypass-list=localhost;127.0.0.1;[::1]",
+          "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1, EXCLUDE [::1]",
+          "--disable-quic",
+          "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+          "--remote-debugging-address=127.0.0.1",
+          "--disable-component-update",
+          "--no-pings",
+          "about:blank"
+        ],
+        "proxy": "http://127.0.0.1:9",
+        "externalDns": "MAP * ~NOTFOUND; loopback exclusions only",
+        "windowsHide": true,
+        "method": "spawn",
+        "fullOsFirewallClaimed": false
+      },
+      {
+        "recordedAt": "2026-12-01T04:19:50.863Z",
+        "parentPid": 37792,
+        "browserPid": 45568,
+        "executable": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+        "profile": "codex-plain-card-visual-8SPe2E",
+        "originalFourUiOnly": true,
+        "flags": [
+          "--headless=new",
+          "--no-first-run",
+          "--no-default-browser-check",
+          "--disable-extensions",
+          "--disable-background-networking",
+          "--disable-sync",
+          "--remote-debugging-port=0",
+          "--user-data-dir=<new-system-tmp>/codex-plain-card-visual-8SPe2E",
+          "--proxy-server=http://127.0.0.1:9",
+          "--proxy-bypass-list=localhost;127.0.0.1;[::1]",
+          "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1, EXCLUDE [::1]",
+          "--disable-quic",
+          "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+          "--remote-debugging-address=127.0.0.1",
+          "--disable-component-update",
+          "--no-pings",
+          "about:blank"
+        ],
+        "proxy": "http://127.0.0.1:9",
+        "externalDns": "MAP * ~NOTFOUND; loopback exclusions only",
+        "windowsHide": true,
+        "method": "spawn",
+        "fullOsFirewallClaimed": false
+      }
+    ]
+  },
+  "extraIndependentProductionUi": {
+    "executed": false,
+    "retainedWholeOriginal": "final19-independent-tests-production.test.mjs",
+    "addedSkip": false,
+    "reason": "Not included in the seven-item HTTP/SQL/CLI suite; no authorization in this test scope."
+  },
+  "gc": {
+    "testConcurrency": 1,
+    "target": "unchanged original random UUID test: more than 100 retained prefix objects cannot starve later orphans, including after a worker restart",
+    "sourceModified": false,
+    "assertionsModified": false,
+    "randomUuidFixtureRetained": true,
+    "preservedHistoricalFull": {
+      "artifact": "capacity-independent-tests-final-full.tap",
+      "sha256": "3c8e9868b7f0abef4fa25c9c1e68a7e8f8a3b1f645500674129edd3b4aac7254",
+      "tests": 447,
+      "pass": 445,
+      "fail": 1,
+      "skipped": 1
+    },
+    "conclusion": "New repetitions never remove or replace the original historical full-run failure.",
+    "runs": [
+      {
+        "attempt": 1,
+        "startedAt": "2026-12-01T04:26:34.760Z",
+        "finishedAt": "2026-12-01T04:26:37.229Z",
+        "tap": "final20r1-independent-tests-gc-repeat-1.tap",
+        "exitCode": 0,
+        "signal": null,
+        "runnerError": null,
+        "timedOut": false,
+        "counts": {
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "duration_ms": 2366.9982
+        },
+        "notOk": [],
+        "tapSha256": "bbaccb394c7d8bd08838b62558be70bfe9e97c9031dee6480b5e20542a7a1bce"
+      },
+      {
+        "attempt": 2,
+        "startedAt": "2026-12-01T04:26:37.231Z",
+        "finishedAt": "2026-12-01T04:26:39.721Z",
+        "tap": "final20r1-independent-tests-gc-repeat-2.tap",
+        "exitCode": 0,
+        "signal": null,
+        "runnerError": null,
+        "timedOut": false,
+        "counts": {
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "duration_ms": 2393.4692
+        },
+        "notOk": [],
+        "tapSha256": "2556c2e96aecbfc8a6ee5a33e835e758eb15530850d24248a8e78a99cf45fb19"
+      },
+      {
+        "attempt": 3,
+        "startedAt": "2026-12-01T04:26:39.721Z",
+        "finishedAt": "2026-12-01T04:26:42.225Z",
+        "tap": "final20r1-independent-tests-gc-repeat-3.tap",
+        "exitCode": 0,
+        "signal": null,
+        "runnerError": null,
+        "timedOut": false,
+        "counts": {
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "duration_ms": 2425.1933
+        },
+        "notOk": [],
+        "tapSha256": "fffefde5d904c632d4e1eb38acdcd750b13ae2eb9bfe26355efecaa22e512971"
+      },
+      {
+        "attempt": 4,
+        "startedAt": "2026-12-01T04:26:42.226Z",
+        "finishedAt": "2026-12-01T04:26:44.726Z",
+        "tap": "final20r1-independent-tests-gc-repeat-4.tap",
+        "exitCode": 0,
+        "signal": null,
+        "runnerError": null,
+        "timedOut": false,
+        "counts": {
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "duration_ms": 2407.1888
+        },
+        "notOk": [],
+        "tapSha256": "9e3a0119e6d440cee6dd6e0711b57520909f50fe88859207be2974c797f91f24"
+      },
+      {
+        "attempt": 5,
+        "startedAt": "2026-12-01T04:26:44.727Z",
+        "finishedAt": "2026-12-01T04:26:46.795Z",
+        "tap": "final20r1-independent-tests-gc-repeat-5.tap",
+        "exitCode": 0,
+        "signal": null,
+        "runnerError": null,
+        "timedOut": false,
+        "counts": {
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "duration_ms": 1980.1518
+        },
+        "notOk": [],
+        "tapSha256": "4880e3e4ed909ff314963320fc2d25d44e50427227eef611a40e28af8c615c30"
+      }
+    ]
+  },
+  "freezeManifestSha256": "2cbeaae0b21e2bd4f602fa27f86bb5e8fcb7634982f69268e66885680ecfbf87",
+  "frozenManifestCount": 364,
+  "frozenManifestBeforeMatches": true,
+  "frozenManifestAfterMatches": true,
+  "pinnedMigrationCount": 20,
+  "pinnedMigrationMismatches": [],
+  "sourceStable": true,
+  "changedDuringFinalRun": [],
+  "changedGeneratedEvidence": [
+    "tests/evidence/step8a-20261130/unified-contact-auth-results.json",
+    "tests/evidence/platform-contact-20261130/admin-browser-results.json",
+    "tests/evidence/step8a-20261130/scene-regression/create-personal-1440.png",
+    "tests/evidence/step8a-20261130/scene-regression/server-validation-1440.png"
+  ],
+  "harnessStable": true,
+  "changedHarnessDuringFinalRun": [],
+  "generatedEvidenceRestorationOwner": "root only; tester reports but never restores old artifacts",
+  "originalTestModules": 53,
+  "originalMigrations": 7,
+  "originalBytesUnchanged": true,
+  "originalSevenCopyAudit": true,
+  "httpEndToEndPassed": true,
+  "httpChecks": 38,
+  "exactByteComparisons": 11,
+  "realCloudAccess": false,
+  "realWechatOrWecom": false,
+  "realSqliteAccess": false,
+  "dockerImageBuildRunVerified": false,
+  "posixContainerSignalVerified": false,
+  "realCloudMaximumVerified": false,
+  "modes": {
+    "sql": "20 actual versioned migrations with official production factories on isolated in-memory PGlite",
+    "providers": "virtual PG/Storage HTTP; actual adapters and SQL",
+    "productionHttp": "new temporary loopback-accessed Node processes",
+    "signals": "Windows process.emit driving actual production CLI callbacks; not POSIX/container signals",
+    "originalUi": "four unchanged original tests; extra process preload forces new headless/profile/loopback CDP, external proxy 127.0.0.1:9 and DNS denial; no OS firewall claim",
+    "wechatExchange": "explicit synthetic handler; no real exchange"
+  },
+  "finalAccepted": true,
+  "artifacts": [
+    {
+      "name": "final20r1-independent-tests-baseline-bytes.json",
+      "bytes": 10996,
+      "sha256": "a7645c13507ca367cb25e2e0726f292269d03e6d5606f54992305a0d17909f36"
+    },
+    {
+      "name": "final20r1-independent-tests-browser-helper.mjs",
+      "bytes": 7857,
+      "sha256": "8ec5574ebbda3dddcc825c046202b9b8b3afeec50369a43245f479190f628bb4"
+    },
+    {
+      "name": "final20r1-independent-tests-browser-perimeter-mock-check.mjs",
+      "bytes": 6422,
+      "sha256": "f42e19c4178c2156b74237425706d36b8028ae99c96f96add4d3ae0acec073fc"
+    },
+    {
+      "name": "final20r1-independent-tests-browser-perimeter-policy.mjs",
+      "bytes": 4755,
+      "sha256": "a138e8b1929ffe81461cc2e1caa32a461604e00cca04335a5afb255e118e6b25"
+    },
+    {
+      "name": "final20r1-independent-tests-browser-perimeter-runtime.jsonl",
+      "bytes": 3839,
+      "sha256": "ae0e52127ce50ef608900eda9921662775c2411fb890cadc4876502a77f8670e"
+    },
+    {
+      "name": "final20r1-independent-tests-browser-perimeter.mjs",
+      "bytes": 3514,
+      "sha256": "88a30e8af7ce1e4efea0bf749f76453f163e297aea96e962c7001d9fba0c40e3"
+    },
+    {
+      "name": "final20r1-independent-tests-config.json",
+      "bytes": 1468,
+      "sha256": "519e8b882090a02091ab6d2d4be9ba5e780180fc60424379702c6918082fd773"
+    },
+    {
+      "name": "final20r1-independent-tests-docker-static.json",
+      "bytes": 5283,
+      "sha256": "ffcecd7eea25af1dec02db2ab6d812225cdf8bea7d219732823a75e56313161e"
+    },
+    {
+      "name": "final20r1-independent-tests-final-full.tap",
+      "bytes": 140376,
+      "sha256": "a90f099aedbed175fae75747b1cbe41d1d7d69e6f7a6d9a89696f2e2b8f0e963"
+    },
+    {
+      "name": "final20r1-independent-tests-final-production-http.tap",
+      "bytes": 2068,
+      "sha256": "cf682769b409bb590b1ee0b4631f6e7813b46c4909d4c59034c2a1fb72f17d55"
+    },
+    {
+      "name": "final20r1-independent-tests-full-run.json",
+      "bytes": 10137,
+      "sha256": "6ca6245d90a043588ee3d8feb3d0fec768ab121be8e31ee529d370cf955fc32d"
+    },
+    {
+      "name": "final20r1-independent-tests-full-selection.json",
+      "bytes": 4284,
+      "sha256": "97033fbd93605943ff9bc855536fa10de1f56ade116992fffc123d9428d3c17a"
+    },
+    {
+      "name": "final20r1-independent-tests-gc-repeat-1.tap",
+      "bytes": 388,
+      "sha256": "bbaccb394c7d8bd08838b62558be70bfe9e97c9031dee6480b5e20542a7a1bce"
+    },
+    {
+      "name": "final20r1-independent-tests-gc-repeat-2.tap",
+      "bytes": 388,
+      "sha256": "2556c2e96aecbfc8a6ee5a33e835e758eb15530850d24248a8e78a99cf45fb19"
+    },
+    {
+      "name": "final20r1-independent-tests-gc-repeat-3.tap",
+      "bytes": 388,
+      "sha256": "fffefde5d904c632d4e1eb38acdcd750b13ae2eb9bfe26355efecaa22e512971"
+    },
+    {
+      "name": "final20r1-independent-tests-gc-repeat-4.tap",
+      "bytes": 388,
+      "sha256": "9e3a0119e6d440cee6dd6e0711b57520909f50fe88859207be2974c797f91f24"
+    },
+    {
+      "name": "final20r1-independent-tests-gc-repeat-5.tap",
+      "bytes": 388,
+      "sha256": "4880e3e4ed909ff314963320fc2d25d44e50427227eef611a40e28af8c615c30"
+    },
+    {
+      "name": "final20r1-independent-tests-gc-run.json",
+      "bytes": 3492,
+      "sha256": "419822b0ed8ca88d2a1da0bda4843eabe094c0bbd59a8dafc9bfbc090254edc9"
+    },
+    {
+      "name": "final20r1-independent-tests-harness-copy-audit.json",
+      "bytes": 3337,
+      "sha256": "7c2f4d049aaae158a6ebe88a02104a4020add44193f717a1aac8c01f69771a7f"
+    },
+    {
+      "name": "final20r1-independent-tests-history-notes.json",
+      "bytes": 1751,
+      "sha256": "794d2fdbbc09bdce05a6615976bf54c0a82b2109201fcc2a0a608ddcd8fe600b"
+    },
+    {
+      "name": "final20r1-independent-tests-http-e2e.json",
+      "bytes": 4025,
+      "sha256": "a64c6c160e0eecb7d8c92ec99316548504eaf04601adc2fb21625c912463a699"
+    },
+    {
+      "name": "final20r1-independent-tests-pinned-migrations-1-19.json",
+      "bytes": 3431,
+      "sha256": "e4d22cdeb94d5931959a04e77f480a2e25d6925bfd241de9026ed561c91450a1"
+    },
+    {
+      "name": "final20r1-independent-tests-plan.md",
+      "bytes": 2955,
+      "sha256": "3b419ff71fbe8a5573b8ec1406ca00ceb32e9f97bca69e9a00abcef424419efd"
+    },
+    {
+      "name": "final20r1-independent-tests-process-SIGINT.json",
+      "bytes": 567,
+      "sha256": "9757f33de16c321dc44c77868703bf0c6e9b4223e9bfd1fab083d4a8a26739c4"
+    },
+    {
+      "name": "final20r1-independent-tests-process-SIGTERM.json",
+      "bytes": 567,
+      "sha256": "0b2804cc6dcfe7eba56b75015e4cfea304b48d3d16350937b76061293175b107"
+    },
+    {
+      "name": "final20r1-independent-tests-process-child.mjs",
+      "bytes": 2506,
+      "sha256": "d08ef57b56b03747030247d61cb9a7dc8d4fb82c800c798214ad59f7ed280b39"
+    },
+    {
+      "name": "final20r1-independent-tests-production-run.json",
+      "bytes": 590,
+      "sha256": "44568affb2ead528a3b691668bb69d0dd27e4f4c0c7824b1791a08281d9e67fa"
+    },
+    {
+      "name": "final20r1-independent-tests-report.md",
+      "bytes": 3727,
+      "sha256": "d9ce25582226addee9af59049dee34ecdea1d09ea05c2967a7bcb6facf7ef4b8"
+    },
+    {
+      "name": "final20r1-independent-tests-run.mjs",
+      "bytes": 8887,
+      "sha256": "53931b367f239fa28d81dc19fc015b7d2328e7c1d1c6cc2c0c7b2f363ccbb358"
+    },
+    {
+      "name": "final20r1-independent-tests-seven-copy-audit.json",
+      "bytes": 1636,
+      "sha256": "8acbb753f76cbd706b127e7459464b879ff58e0d8a77ce47b90499f23d8adca9"
+    },
+    {
+      "name": "final20r1-independent-tests-source-after.json",
+      "bytes": 55376,
+      "sha256": "e52af67cf7681b25e71ee8603dbbcdc4980053be5a831324599f634fe9cdb7e8"
+    },
+    {
+      "name": "final20r1-independent-tests-source-before.json",
+      "bytes": 54813,
+      "sha256": "b9bc7ae9c0c497e2cd828af5cdfbb55e7fbe28ba8e76d7aee52c0c538420a6c1"
+    },
+    {
+      "name": "final20r1-independent-tests-summarize.mjs",
+      "bytes": 8418,
+      "sha256": "1291aa8e4de7158eef979a63d22f916576938c02d6487f7d766c03a3f696ad5c"
+    },
+    {
+      "name": "final20r1-independent-tests-ui-visual-review.json",
+      "bytes": 16307,
+      "sha256": "deada536e478a627bf0d6c0de0e66e996ae605102c87eaeae11c33677f2546d0"
+    },
+    {
+      "name": "final20r1-independent-tests-version.mjs",
+      "bytes": 7306,
+      "sha256": "c4d3378bec04fe12340a125cdcc1e3adb29c4c36e3d9290cb611081a0fff1f6e"
+    },
+    {
+      "name": "final20r1-independent-production-http.test.mjs",
+      "bytes": 25200,
+      "sha256": "fd00b9ab2c3d96789eb3bcfffba86e1edb7abaa45577578c1389ce8f3968e342"
+    }
+  ],
+  "skipReasons": [
+    "Windows did not permit creation of a new temporary file symlink"
+  ],
+  "originalUiCheckCount": 104,
+  "originalUiCheckBreakdown": [
+    {
+      "path": "tests/evidence/step8a-20261130/admin-auth-browser-results.json",
+      "explicitPassed": true,
+      "passedByOriginalTap": true,
+      "checks": 16,
+      "screenshots": 5,
+      "exceptions": 0
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/unified-contact-auth-results.json",
+      "explicitPassed": true,
+      "passedByOriginalTap": true,
+      "checks": 8,
+      "screenshots": 3,
+      "exceptions": 0
+    },
+    {
+      "path": "tests/evidence/platform-contact-20261130/admin-browser-results.json",
+      "explicitPassed": null,
+      "passedByOriginalTap": true,
+      "checks": 11,
+      "screenshots": 2,
+      "exceptions": 0
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/results.json",
+      "explicitPassed": true,
+      "passedByOriginalTap": true,
+      "checks": 69,
+      "screenshots": 14,
+      "exceptions": 0
+    }
+  ],
+  "originalUiScreenshotCount": 24,
+  "originalUiVisualReview": {
+    "unchangedPngWithPriorVisualEvidence": 22,
+    "changedPngIndependentlyReopened": [
+      "tests/evidence/step8a-20261130/scene-regression/create-personal-1440.png",
+      "tests/evidence/step8a-20261130/scene-regression/server-validation-1440.png"
+    ],
+    "obviousLayoutIssues": [],
+    "extraBrowserLaunchedForReview": false
+  },
+  "preservedFirstFailedCandidate": {
+    "prefix": "final20-independent-tests",
+    "freezeSha256": "33cab38e2a4fb5d8842a805e806aa61174c64cb4ebca4c57d50c121a4e603f3a",
+    "full": {
+      "tests": 541,
+      "pass": 539,
+      "fail": 1,
+      "cancelled": 0,
+      "skipped": 1,
+      "todo": 0,
+      "duration_ms": 714966.157
+    },
+    "exitCode": 1,
+    "tap": "final20-independent-tests-final-full.tap",
+    "tapSha256": "77aac50d959e7c2b2cc202039bb30dbaeb5422d2726af7da9cc3f1768e4d9db1",
+    "failure": [
+      "not ok 8 - Web administrator uploads, replaces, clears and saves platform contact with session recovery"
+    ],
+    "notOverwritten": true,
+    "imagesAndJsonCopy": "candidate20-first-ui/",
+    "laterFixScope": "controller implemented platform-contact.js open-dialog close-event guard and three new pure Node cases; tester did not modify formal source or old assertions"
+  },
+  "controllerDeclaredFirstCandidateTransientDocChange": {
+    "path": "cloudbase/README.md",
+    "change": "historical sentence prefix briefly edited after first freeze",
+    "restoration": "controller reported immediate restoration to the first frozen SHA and complete 363-file comparison",
+    "independentContinuousMonitoringClaimed": false,
+    "notAnR1FreezeChange": true
+  },
+  "generatedEvidenceDeltas": [
+    {
+      "path": "tests/evidence/step8a-20261130/unified-contact-auth-results.json",
+      "before": {
+        "bytes": 3865,
+        "sha256": "2c3ff2e167acfd72ee6fe2ba6a7118a223aac391c10504c940fd8ef807e53121"
+      },
+      "after": {
+        "bytes": 3865,
+        "sha256": "c9c3567fe33107aec2f7a72995858b770ceca7795ffe8e143d03be849a474d28"
+      },
+      "restorationOwner": "root"
+    },
+    {
+      "path": "tests/evidence/platform-contact-20261130/admin-browser-results.json",
+      "before": {
+        "bytes": 542,
+        "sha256": "e254bbd76bfe76b7af82d25fc42d7b784d1386137554afc1f1a9eef60d8d62b7"
+      },
+      "after": {
+        "bytes": 618,
+        "sha256": "16af3d803ed6b7a8f14dd943c2dc716ac92b38ef35181069483961a97faeb813"
+      },
+      "restorationOwner": "root"
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/create-personal-1440.png",
+      "before": {
+        "bytes": 85672,
+        "sha256": "7caa3c0db83e56f98a15c393bda943d8f6b5a7d26c98def3d21959635121f068"
+      },
+      "after": {
+        "bytes": 85669,
+        "sha256": "57590323cd977760927e2a3f71681f7cb6d2bccb51f0909916918f74ce17b371"
+      },
+      "restorationOwner": "root"
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/server-validation-1440.png",
+      "before": {
+        "bytes": 82593,
+        "sha256": "9308e60ccca873390e010e86c4395eecd88692e45858d9a7fbc7b8060bdb7997"
+      },
+      "after": {
+        "bytes": 82576,
+        "sha256": "055df3637d65b48271dd73c439eb6bc28fcbbe6da0dd0b795440def73032aed4"
+      },
+      "restorationOwner": "root"
+    }
+  ],
+  "frozenEvidenceHelperCount": 59
+}

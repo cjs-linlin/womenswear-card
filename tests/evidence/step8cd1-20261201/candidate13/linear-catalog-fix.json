@@ -1,0 +1,35 @@
+{
+  "freezeHash": "7ec7bb029465b95a90ac5d5091679fb15385e1af3365908753771f616dfac534",
+  "changed": [
+    "src/server/storage/cloudbase-pg/runtime-schema-contract.mjs",
+    "tests/server/cloudbase-pg-runtime-linear.test.mjs"
+  ],
+  "hashes": [
+    {
+      "path": "src/server/storage/cloudbase-pg/runtime-schema-contract.mjs",
+      "sha256": "14e1cc69fa5ffc2191aac2d36e0d702be65cd7f4b9697972879507e8b917e300"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-runtime-linear.test.mjs",
+      "sha256": "18cc24f559616b326e0dac0850fe0fcc6fe79d934a699c995021a54ffc417877"
+    }
+  ],
+  "sqlHash": "5e4a75f831b7f7bb24da2e7fb357f2266a6f9875895b8d1556f2b1c76bfcb6a0",
+  "originalChecked": 60,
+  "originalMismatches": [],
+  "regression": {
+    "preFix": "FAIL: input revision.definition changed after first validation",
+    "postFix": {
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "durationMs": 5195.064,
+      "checks": [
+        "nine/ten/thirteen catalogs",
+        "same object validated twice",
+        "original deep equality and JSON bytes and SHA unchanged",
+        "deep-frozen original input accepted"
+      ]
+    }
+  }
+}

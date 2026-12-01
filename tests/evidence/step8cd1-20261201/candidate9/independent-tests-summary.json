@@ -1,0 +1,148 @@
+{
+  "role": "fresh independent tester, no implementation or review participation",
+  "baseline": "5f6c91a2cf4f6d3b9c1bf289ad0347f621b44af0",
+  "branch": "chore/cloudbase-pg-foundation",
+  "node": "v24.19.0",
+  "platform": "win32",
+  "browserVersion": "Chrome 158.0.8127.38",
+  "full": {
+    "tests": 442,
+    "pass": 441,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 1,
+    "todo": 0,
+    "duration_ms": 342405.9721
+  },
+  "independentProduction": {
+    "tests": 8,
+    "pass": 8,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 24283.1201
+  },
+  "skipReasons": [
+    "Windows did not permit creation of a new temporary file symlink"
+  ],
+  "frozenManifestBeforeMatches": true,
+  "frozenManifestAfterMatches": true,
+  "frozenManifestCount": 269,
+  "relatedSourceCount": 163,
+  "changedDuringFinalRun": [],
+  "originalTestModules": 53,
+  "originalMigrations": 7,
+  "originalBytesUnchanged": true,
+  "browserPassed": true,
+  "browserChecks": 15,
+  "screenshots": 5,
+  "httpEndToEndPassed": true,
+  "httpChecks": 38,
+  "exactByteComparisons": 11,
+  "remainingOwnBrowserProfiles": [],
+  "oldGeneratedTrackedEvidence": [
+    "tests/evidence/platform-contact-20261130/admin-contact-filled-1440.png",
+    "tests/evidence/step8a-20261130/unified-contact-auth-results.json"
+  ],
+  "realCloudAccess": false,
+  "realWechatOrWecom": false,
+  "realSqliteAccess": false,
+  "dockerBuildRunVerified": false,
+  "posixContainerSignalVerified": false,
+  "modes": {
+    "sql": "real nine migrations on isolated in-memory PGlite",
+    "provider": "virtual PG/Storage HTTP, official factories/adapters",
+    "productionHttp": "real new loopback-accessed Node processes, temporary ports",
+    "browserTls": "request-interception simulated HTTPS-to-HTTP bridge",
+    "signals": "Windows process.emit driving actual CLI callbacks",
+    "wechatExchange": "explicit synthetic handler"
+  },
+  "artifacts": [
+    {
+      "name": "independent-tests-report.md",
+      "bytes": 9242,
+      "sha256": "ae74d5d3d1e0c7628d82828f139e071453fb157fd833092353783c66d3f79969"
+    },
+    {
+      "name": "independent-tests-final-full.tap",
+      "bytes": 112896,
+      "sha256": "9725802810afac87619177ef94b2860f6577b70c6fd2e87dd2e156e45c54048a"
+    },
+    {
+      "name": "independent-tests-final-production.tap",
+      "bytes": 2383,
+      "sha256": "4217d7d44046ded92457d1f7aa59ac142fd049d57036375ea42ed4f1e6ee80e3"
+    },
+    {
+      "name": "independent-tests-source-before.json",
+      "bytes": 19603,
+      "sha256": "cd69697737e07ad539dd2ea8cc1723f8899b127769d28c6d32f76da44303b94d"
+    },
+    {
+      "name": "independent-tests-source-after.json",
+      "bytes": 19658,
+      "sha256": "0930fe12c60ec4af674b0ab316c5b49badb41c2bc2496f08b54346eb551f3b2d"
+    },
+    {
+      "name": "independent-tests-baseline-bytes.json",
+      "bytes": 10996,
+      "sha256": "a7645c13507ca367cb25e2e0726f292269d03e6d5606f54992305a0d17909f36"
+    },
+    {
+      "name": "independent-tests-config.json",
+      "bytes": 1468,
+      "sha256": "519e8b882090a02091ab6d2d4be9ba5e780180fc60424379702c6918082fd773"
+    },
+    {
+      "name": "independent-tests-docker-static.json",
+      "bytes": 4427,
+      "sha256": "105b6d9fe650533fa19d021db36945608d701e9366168777b93cb60213ce2fd4"
+    },
+    {
+      "name": "independent-tests-process-SIGTERM.json",
+      "bytes": 567,
+      "sha256": "d99441781350f54cd4e426eaf2018676b0ef3c5e09c71787dbe9ce26342420b4"
+    },
+    {
+      "name": "independent-tests-process-SIGINT.json",
+      "bytes": 567,
+      "sha256": "ee622a3954ce606a10b1eac341a02574f648f25fc6d19ef6cf4c7e47c5415c7d"
+    },
+    {
+      "name": "independent-tests-browser-results.json",
+      "bytes": 3013,
+      "sha256": "360acacd8489e73aa472cfd0a816881f063a89d545aa8221f18b14941fd7aeec"
+    },
+    {
+      "name": "independent-tests-http-e2e.json",
+      "bytes": 4025,
+      "sha256": "a64c6c160e0eecb7d8c92ec99316548504eaf04601adc2fb21625c912463a699"
+    },
+    {
+      "name": "independent-tests-admin-login-1440.png",
+      "bytes": 14292,
+      "sha256": "dc9c48d8d555c4c34d7bd334ba76dd9291a96ac25822e99ab872f4eb9181e60f"
+    },
+    {
+      "name": "independent-tests-admin-login-390.png",
+      "bytes": 10402,
+      "sha256": "cc26effd08e0dd02ed38bfeee8962a067b95e1cba376e524099bdf9f744a0306"
+    },
+    {
+      "name": "independent-tests-admin-accounts-1440.png",
+      "bytes": 30134,
+      "sha256": "e6c8fdd600a77a03f8f9ba2424b1d87fbc2cb4ee518a8486a82e74afd45761a5"
+    },
+    {
+      "name": "independent-tests-admin-accounts-390.png",
+      "bytes": 19363,
+      "sha256": "3c9f6f936f1c92538fa1f7fd5a40efd6d24a73cf98de8a865c8cb1f66f3fa8da"
+    },
+    {
+      "name": "independent-tests-admin-operations-1440.png",
+      "bytes": 26522,
+      "sha256": "d12798351297f21db0f869ea4a45f07db08f3b7d19a2793fac0f83c3c8618cc6"
+    }
+  ]
+}

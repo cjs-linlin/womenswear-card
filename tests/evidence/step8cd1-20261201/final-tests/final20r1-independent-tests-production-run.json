@@ -1,0 +1,23 @@
+{
+  "testConcurrency": 1,
+  "browserStartedBySuite": false,
+  "originalSevenCodeAndAssertionsUnchanged": true,
+  "startedAt": "2026-12-01T04:25:51.023Z",
+  "finishedAt": "2026-12-01T04:26:09.160Z",
+  "tap": "final20r1-independent-tests-final-production-http.tap",
+  "exitCode": 0,
+  "signal": null,
+  "runnerError": null,
+  "timedOut": false,
+  "counts": {
+    "tests": 7,
+    "pass": 7,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 18039.3616
+  },
+  "notOk": [],
+  "tapSha256": "cf682769b409bb590b1ee0b4631f6e7813b46c4909d4c59034c2a1fb72f17d55"
+}

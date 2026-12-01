@@ -1,5 +1,6 @@
 import { MEDIA_REQUEST_BYTES } from './local-merchant-content.mjs';
 import { readMultipartMedia } from './local-media-upload.mjs';
+import { sendHttpMedia } from './http-media.mjs';
 
 const COMPANY_RESOURCES = {
   profile: ['getProfile', 'saveProfile'],
@@ -7,7 +8,7 @@ const COMPANY_RESOURCES = {
   questionnaire: ['getQuestionnaire', 'saveQuestionnaire'],
 };
 
-export async function dispatchLocalContent(request, response, url, { store, getMerchant, readJson, sendJson }) {
+export async function dispatchLocalContent(request, response, url, { store, getMerchant, readJson, sendJson, mediaControls }) {
   const { method } = request;
   const { pathname, searchParams } = url;
   const route = /^\/api\/merchants\/([\w-]+)\/(.+)$/.exec(pathname);
@@ -46,17 +47,9 @@ export async function dispatchLocalContent(request, response, url, { store, getM
     return respond(201, await store.uploadMedia(merchantId, await authorizedBody(MEDIA_REQUEST_BYTES)));
   }
   const mediaRoute = /^media\/([\w-]+)(\/poster)?$/.exec(resource);
-  if (mediaRoute && method === 'GET') {
+  if (mediaRoute && (method === 'GET' || method === 'HEAD')) {
     await getMerchant(merchantId);
-    const media = mediaRoute[2] ? await store.getMediaPoster(merchantId, mediaRoute[1]) : await store.getMedia(merchantId, mediaRoute[1]);
-    response.writeHead(200, {
-      'Content-Type': media.contentType,
-      'Content-Length': media.bytes,
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-    });
-    response.end(media.content);
-    return true;
+    return sendHttpMedia(request, response, { store, mediaControls, method: mediaRoute[2] ? 'getMediaPoster' : 'getMedia', args: [merchantId, mediaRoute[1]] });
   }
 
   const termRoute = /^catalog\/(categories|tags)(?:\/([\w-]+))?$/.exec(resource);

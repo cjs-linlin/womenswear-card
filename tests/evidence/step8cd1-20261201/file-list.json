@@ -1,0 +1,1158 @@
+{
+  "branch": "chore/cloudbase-pg-foundation",
+  "base": "5f6c91a2cf4f6d3b9c1bf289ad0347f621b44af0",
+  "files": [
+    {
+      "change": "added",
+      "path": ".dockerignore"
+    },
+    {
+      "change": "added",
+      "path": ".env.production.example"
+    },
+    {
+      "change": "added",
+      "path": "Dockerfile"
+    },
+    {
+      "change": "modified",
+      "path": "cloudbase/README.md"
+    },
+    {
+      "change": "added",
+      "path": "cloudbase/migrations/20261201090000_card_publication_runtime.sql"
+    },
+    {
+      "change": "added",
+      "path": "cloudbase/migrations/20261201091000_card_media_runtime.sql"
+    },
+    {
+      "change": "added",
+      "path": "cloudbase/migrations/20261201093000_card_runtime_capacity.sql"
+    },
+    {
+      "change": "added",
+      "path": "cloudbase/migrations/20261201100000_card_rpc_timeout_probe.sql"
+    },
+    {
+      "change": "added",
+      "path": "cloudbase/migrations/20261201100100_card_rpc_timeout_probe_cleanup.sql"
+    },
+    {
+      "change": "added",
+      "path": "cloudbase/migrations/20261201120000_card_runtime_linear.sql"
+    },
+    {
+      "change": "added",
+      "path": "cloudbase/migrations/20261201123000_card_template_projection.sql"
+    },
+    {
+      "change": "added",
+      "path": "cloudbase/migrations/20261201130000_card_runtime_read_budget.sql"
+    },
+    {
+      "change": "added",
+      "path": "cloudbase/migrations/20261201133000_card_runtime_commit_slots.sql"
+    },
+    {
+      "change": "added",
+      "path": "cloudbase/migrations/20261201140000_card_gateway_write_budget.sql"
+    },
+    {
+      "change": "added",
+      "path": "cloudbase/migrations/20261201143000_card_gateway_lock_budget.sql"
+    },
+    {
+      "change": "added",
+      "path": "cloudbase/migrations/20261201150000_card_template_visibility.sql"
+    },
+    {
+      "change": "added",
+      "path": "cloudbase/migrations/20261201153000_card_public_read.sql"
+    },
+    {
+      "change": "modified",
+      "path": "docs/cloudbase-pg-plan.md"
+    },
+    {
+      "change": "added",
+      "path": "docs/cloudbase-private-runtime-verification.md"
+    },
+    {
+      "change": "added",
+      "path": "docs/cloudrun-deploy-checklist.md"
+    },
+    {
+      "change": "modified",
+      "path": "docs/里程碑.md"
+    },
+    {
+      "change": "modified",
+      "path": "docs/项目索引.md"
+    },
+    {
+      "change": "modified",
+      "path": "docs/项目记忆.md"
+    },
+    {
+      "change": "modified",
+      "path": "src/admin-web/platform-contact.js"
+    },
+    {
+      "change": "modified",
+      "path": "src/miniprogram/lib/api.js"
+    },
+    {
+      "change": "added",
+      "path": "src/miniprogram/lib/publication-operation.js"
+    },
+    {
+      "change": "added",
+      "path": "src/server/http-media.mjs"
+    },
+    {
+      "change": "modified",
+      "path": "src/server/local-card-routes.mjs"
+    },
+    {
+      "change": "modified",
+      "path": "src/server/local-content-routes.mjs"
+    },
+    {
+      "change": "modified",
+      "path": "src/server/local-lead-routes.mjs"
+    },
+    {
+      "change": "modified",
+      "path": "src/server/local-platform-contact-routes.mjs"
+    },
+    {
+      "change": "modified",
+      "path": "src/server/local-server.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/media-maintenance.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/production-config.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/production-server.mjs"
+    },
+    {
+      "change": "modified",
+      "path": "src/server/storage/README.md"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/blob-store.mjs"
+    },
+    {
+      "change": "modified",
+      "path": "src/server/storage/cloudbase-pg/business-bus.mjs"
+    },
+    {
+      "change": "modified",
+      "path": "src/server/storage/cloudbase-pg/business-runtime.mjs"
+    },
+    {
+      "change": "modified",
+      "path": "src/server/storage/cloudbase-pg/client.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/commit-runtime-schema-contract.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/gateway-budget-schema-contract.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/linear-runtime-query.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/linear-runtime-registry.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/linear-runtime-schema-contract.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/lock-budget-schema-contract.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/media-runtime-registry.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/media-runtime-schema-contract.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/production-card-adapter.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/production-content-adapter.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/production-media-adapter.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/production-runtime.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/projection-runtime-schema-contract.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/public-read-query.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/public-read-registry.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/public-read-schema-contract.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/read-budget-runtime-schema-contract.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/runtime-errors.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/runtime-query.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/runtime-registry.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/runtime-schema-contract.mjs"
+    },
+    {
+      "change": "added",
+      "path": "src/server/storage/cloudbase-pg/template-visibility-schema-contract.mjs"
+    },
+    {
+      "change": "modified",
+      "path": "src/server/storage/create-store.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/admin-web/platform-contact-lifecycle.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/cloud/cloudbase-pg-capacity.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/cloud/cloudbase-pg-private-runtime.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/accepted-scope.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/analysis-a.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/analysis-b.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-review.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-admin-accounts-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-admin-accounts-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-admin-login-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-admin-login-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-admin-operations-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-baseline-bytes.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-browser-results.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-config.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-docker-static.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-final-full.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-final-production.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-gc-repeat-1.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-gc-repeat-2.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-gc-repeat-3.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-gc-repeat-4.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-gc-repeat-5.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-gc-repeat.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-http-e2e.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-process-SIGINT.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-process-SIGTERM.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-report.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-source-after.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-source-before.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-summary.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/developer-capacity.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/evidence-manifest.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/gc-wrap-independent-diagnosis.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/native-capacity-failure.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/native-commit-failure.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate10/runtime-freeze.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate13/developer-linear.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate13/final-linear-independent-review.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate13/gc-wrap-independent-review.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate13/linear-catalog-fix.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate13/linear-developer-freeze.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate13/manifest.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate13/native-max-failed.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate13/native-parts.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate13/projection-native-failed.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate13/review-linear-equivalence-probe.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate13/review-linear-final-manifest.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate13/review-linear-targeted.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate13/runtime-freeze.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate13/timeout-native-probe.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate13/timeout-probe-independent-review.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/analysis-a.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/analysis-b.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/controlled-lock-samples.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/controlled-lock.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/decision.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/platform-contact-20261130/admin-browser-results.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/platform-contact-20261130/admin-contact-filled-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/platform-contact-20261130/admin-contact-filled-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/admin-auth-browser-results.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/admin-authenticated-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/admin-login-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/admin-login-320.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/admin-login-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/admin-login-error-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/scene-regression/create-dialog-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/scene-regression/create-personal-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/scene-regression/drawer-bottom-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/scene-regression/drawer-bottom-320.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/scene-regression/drawer-bottom-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/scene-regression/drawer-bottom-980.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/scene-regression/drawer-top-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/scene-regression/drawer-top-320.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/scene-regression/drawer-top-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/scene-regression/drawer-top-980.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/scene-regression/expired-list-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/scene-regression/personal-drawer-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/scene-regression/results.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/scene-regression/scene-confirm-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/scene-regression/server-validation-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/unified-contact-auth-results.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/unified-contact-expired-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/unified-contact-filled-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/final-ui/step8a-20261130/unified-contact-filled-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-full-failed.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-full-run.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-runtime-freeze.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-source-before.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui-visual-review.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/platform-contact-20261130/admin-browser-results.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/platform-contact-20261130/admin-contact-filled-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/platform-contact-20261130/admin-contact-filled-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/admin-auth-browser-results.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/admin-authenticated-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/admin-login-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/admin-login-320.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/admin-login-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/admin-login-error-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/scene-regression/create-dialog-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/scene-regression/create-personal-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/scene-regression/drawer-bottom-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/scene-regression/drawer-bottom-320.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/scene-regression/drawer-bottom-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/scene-regression/drawer-bottom-980.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/scene-regression/drawer-top-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/scene-regression/drawer-top-320.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/scene-regression/drawer-top-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/scene-regression/drawer-top-980.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/scene-regression/expired-list-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/scene-regression/personal-drawer-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/scene-regression/results.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/scene-regression/scene-confirm-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/scene-regression/server-validation-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/unified-contact-auth-results.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/unified-contact-expired-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/unified-contact-filled-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/first-ui/step8a-20261130/unified-contact-filled-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/gzip-negotiation.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/independent-review-hashes.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/independent-review.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/maximum-first-publication-passed.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/maximum-public-read-failed.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/parallel-small-pages.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/platform-contact-lifecycle-before.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/preview-developer-freeze.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/preview-developer.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/public-read-developer-freeze.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/public-read-developer.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/template-visibility-independent-review.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/ui-failure-analysis.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/ui-fix-review-hashes.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/ui-fix-review.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/ui-fix-review.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate20/ui-lifecycle-after.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-review.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-admin-accounts-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-admin-accounts-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-admin-login-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-admin-login-390.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-admin-operations-1440.png"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-baseline-bytes.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-browser-results.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-config.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-docker-static.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-final-full.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-final-production.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-http-e2e.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-process-SIGINT.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-process-SIGTERM.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-report.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-source-after.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-source-before.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/independent-tests-summary.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/candidate9/runtime-freeze.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/cloud-preflight.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/cloud-schema-verification.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/credential-boundary.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/decision.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/delivery.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/file-list.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-catalog20-verification.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-cloud-cleanup.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-core.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-runtime-freeze.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-baseline-bytes.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-browser-perimeter-runtime.jsonl"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-config.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-docker-static.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-final-full.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-final-production-http.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-full-run.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-full-selection.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-gc-repeat-1.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-gc-repeat-2.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-gc-repeat-3.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-gc-repeat-4.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-gc-repeat-5.tap"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-gc-run.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-harness-copy-audit.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-history-notes.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-http-e2e.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-pinned-migrations-1-19.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-plan.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-process-SIGINT.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-process-SIGTERM.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-production-run.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-report.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-seven-copy-audit.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-source-after.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-source-before.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-summary.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/final-tests/final20r1-independent-tests-ui-visual-review.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/historical-evidence-restoration.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/initial-evidence-manifest.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/round10-cleanup.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/storage-protocol.json"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/task-brief.md"
+    },
+    {
+      "change": "added",
+      "path": "tests/miniprogram/publication-recovery.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-blob-store.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-media-runtime.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-pool-acquisition.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-preview20.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-production-bus.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-production-factory.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-runtime-capacity.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-runtime-commit-slots.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-runtime-gateway-budget.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-runtime-linear.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-runtime-lock-budget.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-runtime-projection.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-runtime-public-read.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-runtime-publication.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-runtime-query.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-runtime-read-budget.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-runtime-sql.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/cloudbase-pg-runtime-template-visibility.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/production-config.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/production-maintenance.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/production-process.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/server/production-server.test.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/support/cloudbase-pg-production-harness.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/support/cloudbase-pg-public-read-harness.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/support/cloudbase-pg-runtime-harness.mjs"
+    },
+    {
+      "change": "added",
+      "path": "tests/evidence/step8cd1-20261201/git-index-verification.json"
+    }
+  ]
+}

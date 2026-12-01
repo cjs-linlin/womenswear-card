@@ -1,0 +1,34 @@
+{
+  "environment": "ethnic-takin-d0ggi8k3n6caca438",
+  "bucket": "card-business-private",
+  "public": false,
+  "rls": [
+    {
+      "name": "buckets",
+      "enabled": true,
+      "forced": false,
+      "policies": []
+    },
+    {
+      "name": "objects",
+      "enabled": true,
+      "forced": false,
+      "policies": []
+    }
+  ],
+  "metadataSample": {
+    "metadata": {
+      "eTag": "\"0b98f13c11e9f23087bed9660dd44c3a\"",
+      "size": 67,
+      "mimetype": "image/png",
+      "cacheControl": "no-cache",
+      "lastModified": "2026-11-30T16:59:56Z",
+      "contentLength": 67,
+      "httpStatusCode": 200
+    },
+    "versionType": "text",
+    "user_metadata": null
+  },
+  "sampleObjectsDeleted": true,
+  "note": "只记录合成探针协议；完整业务及生产入口验收另行记录。"
+}

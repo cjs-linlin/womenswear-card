@@ -74,6 +74,8 @@ element('platform-contact-retry').addEventListener('click', load);
 for (const button of dialog.querySelectorAll('[data-platform-close]')) button.addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', event => { if (event.target === dialog) { const r = dialog.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close(); } });
 dialog.addEventListener('close', () => {
+  // A queued close from the previous opening must not erase a reopened drawer.
+  if (dialog.open) return;
   generation++;
   controller?.abort();
   loaded = false;

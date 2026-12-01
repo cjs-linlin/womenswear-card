@@ -1,0 +1,112 @@
+{
+  "mode": "real production HTTP/factory + PGlite SQL + virtual PG/Storage HTTP + synthetic WeChat code exchange",
+  "passed": true,
+  "checks": [
+    "owner main bytes HTTP status",
+    "owner main bytes exact bytes",
+    "owner poster bytes HTTP status",
+    "owner poster bytes exact bytes",
+    "published main bytes HTTP status",
+    "published main bytes exact bytes",
+    "published poster bytes HTTP status",
+    "published poster bytes exact bytes",
+    "authorized exact upstream range HTTP status",
+    "authorized exact upstream range exact bytes",
+    "upstream Content-Range is preserved exactly",
+    "Range uses one real provider Range request without full-object retrieval",
+    "suffix Range HTTP status",
+    "suffix Range exact bytes",
+    "open-ended Range HTTP status",
+    "open-ended Range exact bytes",
+    "HEAD Range has no body HTTP status",
+    "HEAD Range has no body exact bytes",
+    "invalid or unsatisfiable Range is 416: bytes=99-",
+    "invalid or unsatisfiable Range is 416: bytes=0-1,3-4",
+    "invalid or unsatisfiable Range is 416: bytes=bad",
+    "unauthorized owner Range is rejected before byte access",
+    "no object request followed authorization failure",
+    "QR remains locked before questionnaire",
+    "questionnaire persists before contact unlock",
+    "unlocked private contact QR bytes HTTP status",
+    "unlocked private contact QR bytes exact bytes",
+    "platform multipart upload persists metadata",
+    "admin platform QR bytes HTTP status",
+    "admin platform QR bytes exact bytes",
+    "public current platform QR bytes HTTP status",
+    "public current platform QR bytes exact bytes",
+    "same owner gets the same stable scope after session replacement",
+    "a new session recovers the original committed receipt after source changes",
+    "public card retains its first frozen content",
+    "default worker has no notification claim transport",
+    "all WeChat exchanges were explicit synthetic calls",
+    "replaced v1 large-JSON/finalize routes are unreachable through the production client"
+  ],
+  "byteChains": [
+    {
+      "name": "owner main bytes",
+      "count": 24,
+      "sha256": "020be8aafc1236b83d0b7e14e0bf14b17eb632321e73e479e130e8cac115c7ca",
+      "status": 200
+    },
+    {
+      "name": "owner poster bytes",
+      "count": 67,
+      "sha256": "b01f84766df63f23cdea7b619e5c834fac793041414bb0562a6970715b2458bf",
+      "status": 200
+    },
+    {
+      "name": "published main bytes",
+      "count": 24,
+      "sha256": "020be8aafc1236b83d0b7e14e0bf14b17eb632321e73e479e130e8cac115c7ca",
+      "status": 200
+    },
+    {
+      "name": "published poster bytes",
+      "count": 67,
+      "sha256": "b01f84766df63f23cdea7b619e5c834fac793041414bb0562a6970715b2458bf",
+      "status": 200
+    },
+    {
+      "name": "authorized exact upstream range",
+      "count": 8,
+      "sha256": "a7436871a9d34db190bd8038540abb1c44ad833e728bd28043a82a0c7ded0382",
+      "status": 206
+    },
+    {
+      "name": "suffix Range",
+      "count": 4,
+      "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119",
+      "status": 206
+    },
+    {
+      "name": "open-ended Range",
+      "count": 12,
+      "sha256": "15ec7bf0b50732b49f8228e07d24365338f9e3ab994b00af08e5a3bffe55fd8b",
+      "status": 206
+    },
+    {
+      "name": "HEAD Range has no body",
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 206
+    },
+    {
+      "name": "unlocked private contact QR bytes",
+      "count": 67,
+      "sha256": "b01f84766df63f23cdea7b619e5c834fac793041414bb0562a6970715b2458bf",
+      "status": 200
+    },
+    {
+      "name": "admin platform QR bytes",
+      "count": 67,
+      "sha256": "b01f84766df63f23cdea7b619e5c834fac793041414bb0562a6970715b2458bf",
+      "status": 200
+    },
+    {
+      "name": "public current platform QR bytes",
+      "count": 67,
+      "sha256": "b01f84766df63f23cdea7b619e5c834fac793041414bb0562a6970715b2458bf",
+      "status": 200
+    }
+  ]
+}

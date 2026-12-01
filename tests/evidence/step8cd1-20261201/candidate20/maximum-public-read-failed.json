@@ -1,0 +1,94 @@
+{
+  "runId": "6f562140-4c80-40bb-aff8-9e382ee6fae4",
+  "attemptId": "739f1b8d366903ca056eecff6777dd2f",
+  "target": "ethnic-takin-d0ggi8k3n6caca438",
+  "mode": "public20",
+  "phase": "public_read",
+  "failure": {
+    "phase": "public_read",
+    "stage": null,
+    "name": "StorageConfigurationError",
+    "code": "storage_backend_unavailable",
+    "status": 503
+  },
+  "rpc": [
+    {
+      "name": "private-bucket",
+      "dataset": null,
+      "status": 200,
+      "headersMs": 562.8184,
+      "requestBytes": 0,
+      "contentEncoding": null,
+      "advertisedBytes": 320,
+      "measurement": "single streaming read; decoded bytes; no response clone",
+      "ms": 569.3901999999999,
+      "responseBytes": 320,
+      "responseSha256": "9207b934f7f4e2881b26ebad69b6abe9ebb82c2006f9dce6d47e4955a5296bb6",
+      "complete": true,
+      "cancelled": false
+    },
+    {
+      "name": "card_runtime_v2_query",
+      "dataset": "readiness",
+      "status": 200,
+      "headersMs": 332.2156,
+      "requestBytes": 183,
+      "contentEncoding": null,
+      "advertisedBytes": 531,
+      "measurement": "single streaming read; decoded bytes; no response clone",
+      "ms": 334.4697000000001,
+      "responseBytes": 531,
+      "responseSha256": "6cdb543b9fea0aad693bbd1051dab4af8a5c2d58d65f979ad1711ac468b70f7e",
+      "complete": true,
+      "cancelled": false
+    },
+    {
+      "name": "card_identity_v1_admin_credentials_get",
+      "dataset": null,
+      "status": 200,
+      "headersMs": 324.8593999999998,
+      "requestBytes": 106,
+      "contentEncoding": null,
+      "advertisedBytes": 321,
+      "measurement": "single streaming read; decoded bytes; no response clone",
+      "ms": 325.5045,
+      "responseBytes": 321,
+      "responseSha256": "71f6de83e0109c9c6d832f8ed8053269f5515edae2efbaf6bde86c1d65f22fa8",
+      "complete": true,
+      "cancelled": false
+    },
+    {
+      "name": "card_cards_v4_public_read",
+      "dataset": null,
+      "status": 200,
+      "headersMs": 9290.5646,
+      "requestBytes": 172,
+      "contentEncoding": null,
+      "advertisedBytes": 215875334,
+      "measurement": "single streaming read; decoded bytes; no response clone",
+      "ms": 50005.5197,
+      "responseBytes": 77259496,
+      "responseSha256": "a96fa988ced93be6ce5be37a9b0b617f0d270e065f9e7a2420244c465b8ec89e",
+      "complete": false,
+      "cancelled": false
+    }
+  ],
+  "memory": {
+    "baseline": {
+      "rss": 70942720,
+      "heapTotal": 20602880,
+      "heapUsed": 13994192,
+      "external": 4609865,
+      "arrayBuffers": 485997
+    },
+    "final": {
+      "rss": 238608384,
+      "heapTotal": 24154112,
+      "heapUsed": 15670560,
+      "external": 163394824,
+      "arrayBuffers": 159282165
+    },
+    "lifetimeMaxRssBytes": 238616576
+  },
+  "realExternalSends": 0
+}

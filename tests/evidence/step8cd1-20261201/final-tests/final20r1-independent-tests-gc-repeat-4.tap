@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: more than 100 retained prefix objects cannot starve later orphans, including after a worker restart
+ok 1 - more than 100 retained prefix objects cannot starve later orphans, including after a worker restart
+  ---
+  duration_ms: 2219.1692
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2407.1888

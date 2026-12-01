@@ -1,0 +1,36 @@
+{
+  "runId": "7854e4d4-d739-45b8-acfc-1e2409b52cab",
+  "target": "ethnic-takin-d0ggi8k3n6caca438",
+  "passed": [
+    "production_factories_private_images_source_video_poster_range_and_anonymous_denial",
+    "precommit_poster_failure_sealed_and_compensated",
+    "published_v2_snapshot_four_parallel_one_link_questionnaire_qr_platform_and_worker_off",
+    "durable_orphan_gc_metadata_only_normal_objects_with_controlled_service_clock",
+    "lost_commit_source_change_restart_new_session_recovers_first_result_and_abort_fences_late_commit",
+    "formal_production_http_admin_health_authorized_real_upstream_range_and_head"
+  ],
+  "failure": null,
+  "storageCleaned": true,
+  "databaseCleanup": "controller_exact_manifest_then_readonly_21_tables_zero",
+  "rpc": {
+    "count": 107,
+    "p50Ms": 84.93120000000272,
+    "p95Ms": 201.0168999999987,
+    "maxRequestBytes": 1894,
+    "maxResponseBytes": 1807
+  },
+  "realExternalSends": 0,
+  "progress": {
+    "name": "card_cards_v1_media_ref",
+    "count": 107,
+    "dataset": null
+  },
+  "orphanGc": {
+    "deleted": 2,
+    "normalObjectGets": 0,
+    "restartedLowerKeyCollected": true,
+    "clock": "controlled_service_clock_plus_31_minutes"
+  },
+  "originalFixtureDatabaseCleanup": "pending",
+  "cleanupEvidence": "final-cloud-cleanup.json"
+}

@@ -1,0 +1,120 @@
+{
+  "mode": "real production HTTP/factory/adapters + in-memory PGlite SQL; virtual PG/Storage HTTP; browser HTTPS routing bridge (simulated TLS)",
+  "date": "2026-11-30T19:20:05.068Z",
+  "checks": [
+    "official factory is created once",
+    "production listens on the configured all-interface address",
+    "readiness reflects verified catalog/private bucket",
+    "anonymous admin API is denied",
+    "forged Host cannot select the production origin",
+    "exact Docker health command works against real production Node server",
+    "production cookie is Secure, HttpOnly, same-site and host-scoped",
+    "session is never exposed through page storage",
+    "real SQL persisted the browser-created account",
+    "reload restores real PG-backed admin session and persisted account",
+    "disabled worker never claims notifications during user operation",
+    "the UI path never calls a real or fake WeChat transport",
+    "logout revokes the persisted server session",
+    "no page runtime exceptions",
+    "no request escaped the allowlisted browser bridge"
+  ],
+  "screenshots": [
+    "capacity-independent-tests-admin-login-1440.png",
+    "capacity-independent-tests-admin-login-390.png",
+    "capacity-independent-tests-admin-accounts-1440.png",
+    "capacity-independent-tests-admin-accounts-390.png",
+    "capacity-independent-tests-admin-operations-1440.png"
+  ],
+  "passed": true,
+  "browserFailures": [],
+  "exceptions": [],
+  "port": 13891,
+  "http": [
+    {
+      "path": "/admin/",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/admin/styles.css",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/admin/app.js",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/admin/platform-contact.js",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/auth/session",
+      "method": "GET",
+      "status": 401
+    },
+    {
+      "path": "/favicon.ico",
+      "method": "GET",
+      "status": 404
+    },
+    {
+      "path": "/api/admin/auth/login",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/admin/",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/admin/styles.css",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/admin/app.js",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/admin/platform-contact.js",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/operations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/auth/logout",
+      "method": "POST",
+      "status": 204
+    }
+  ],
+  "failure": null
+}

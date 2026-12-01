@@ -1,0 +1,89 @@
+{
+  "candidate": "preview20-node-only",
+  "revision": "post-review-p2",
+  "preReviewFreezeSha256": "8236e0c409e7e0affeceef5d3b11f8f54eac5003e60af5a4924f66d7ed9ce8f2",
+  "at": "2026-12-01T03:27:05.568Z",
+  "interface": {
+    "compactPreviewDefault": false,
+    "withReadScope": [
+      "signal",
+      "check",
+      "schedule"
+    ]
+  },
+  "files": [
+    {
+      "path": "src/server/storage/cloudbase-pg/linear-runtime-query.mjs",
+      "bytes": 16241,
+      "sha256": "e676a8baeef2ae4e30e45785437b8a958d5790949aa66dbb12bc6d7f9cde3954"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/production-card-adapter.mjs",
+      "bytes": 9334,
+      "sha256": "4d4150463ced35a7124bac980c720671c9e1cbd32fdcad21f59ba580c3428fe4"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/business-runtime.mjs",
+      "bytes": 10625,
+      "sha256": "74a5b7f75bdc2947aa9387e56efce1b3ebcaf7bdb24eac9e06b62d88cec519b4"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-preview20.test.mjs",
+      "bytes": 20937,
+      "sha256": "f24a210d36f873833e75562b4a377352b62984769a005e8230555a7c7bee9f00"
+    }
+  ],
+  "preserved19": [
+    {
+      "path": "cloudbase/migrations/20261201150000_card_template_visibility.sql",
+      "bytes": 40122,
+      "sha256": "17b3aac54ad01ab512e5e1eda7ecf0f6e8856b8eabfa22e27c3f4f7c2565823b",
+      "unchanged": true
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/template-visibility-schema-contract.mjs",
+      "bytes": 40857,
+      "sha256": "e1fc07fb4015e0772558099c9fdfad599f03c5909e6a34a5a076352230030877",
+      "unchanged": true
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/runtime-schema-contract.mjs",
+      "bytes": 21218,
+      "sha256": "7b3c9ad5cfd2e07de1d0dfe65a336c39e4c849d0e3af9df57cba671bd5d75b91",
+      "unchanged": true
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/runtime-registry.mjs",
+      "bytes": 11807,
+      "sha256": "ba614733fedbdb8eb152aec253aefd7cc8ee9850fa38f95f589504d4c1bcfd17",
+      "unchanged": true
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/linear-runtime-registry.mjs",
+      "bytes": 6580,
+      "sha256": "fe3fd9c87fb6870fe002f434c96ae43764c5b5de68dd99794686c1443dab8c4c",
+      "unchanged": true
+    },
+    {
+      "path": "tests/support/cloudbase-pg-runtime-harness.mjs",
+      "bytes": 13030,
+      "sha256": "c837b4821c6a522f5743d41ea4e18e40ffd2ed8d719e0c3449849e278851f892",
+      "unchanged": true
+    },
+    {
+      "path": "tests/server/cloudbase-pg-runtime-template-visibility.test.mjs",
+      "bytes": 16325,
+      "sha256": "c4c8928e00ecddf25aa03c29f00d2f2f670c2e56619fe2660a4596cb94f5a871",
+      "unchanged": true
+    }
+  ],
+  "tests": {
+    "newSpecialized": 17,
+    "legacyFocused": 14
+  },
+  "limitations": [
+    "No Native capacity/performance/RSS acceptance",
+    "Identity proxy third budget argument has no current caller; production runtime budget tested through its original direct client path"
+  ],
+  "freezeSha256": "76d13e1cd5a7e622cd1974920d424bace1cfdc1898ef5e612197151cf5979cc7"
+}

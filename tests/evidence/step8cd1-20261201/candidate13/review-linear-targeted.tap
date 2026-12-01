@@ -1,0 +1,136 @@
+TAP version 13
+# Subtest: official factories share one verified PG runtime, private byte provider and fail-closed notification policy
+ok 1 - official factories share one verified PG runtime, private byte provider and fail-closed notification policy
+  ---
+  duration_ms: 1905.0106
+  type: 'test'
+  ...
+# Subtest: private bucket or schema readiness failure prevents credential initialization and PG opening
+ok 2 - private bucket or schema readiness failure prevents credential initialization and PG opening
+  ---
+  duration_ms: 1027.4757
+  type: 'test'
+  ...
+# Subtest: official PG opening requires the exact capacity migration before any administrator initialization
+ok 3 - official PG opening requires the exact capacity migration before any administrator initialization
+  ---
+  duration_ms: 1018.562
+  type: 'test'
+  ...
+# Subtest: official PG opening refuses a capacity-only database before administrator initialization
+ok 4 - official PG opening refuses a capacity-only database before administrator initialization
+  ---
+  duration_ms: 988.8625
+  type: 'test'
+  ...
+# Subtest: shutdown stops further notification claims while waiting for the already accepted sender and finish
+ok 5 - shutdown stops further notification claims while waiting for the already accepted sender and finish
+  ---
+  duration_ms: 1501.6444
+  type: 'test'
+  ...
+# Subtest: linear exact 13 ledger/78 public/109 private overlay keeps nine and ten fixtures and immutable applied SQL
+ok 6 - linear exact 13 ledger/78 public/109 private overlay keeps nine and ten fixtures and immutable applied SQL
+  ---
+  duration_ms: 3617.9928
+  type: 'test'
+  ...
+# Subtest: linear direct canonical and narrow template DTOs equal the original Node oracle for six scenes and QR/limit/title/escape cases
+ok 7 - linear direct canonical and narrow template DTOs equal the original Node oracle for six scenes and QR/limit/title/escape cases
+  ---
+  duration_ms: 2314.2638
+  type: 'test'
+  ...
+# Subtest: linear selected windows merge global topN with interleaved times/tied byte IDs/duplicates, including unbounded selectors
+ok 8 - linear selected windows merge global topN with interleaved times/tied byte IDs/duplicates, including unbounded selectors
+  ---
+  duration_ms: 1940.489
+  type: 'test'
+  ...
+# Subtest: linear actual medium 1000 full-field metadata path uses no full product reads for get/list/save/refresh/prepare and retains original inline CHECKs
+ok 9 - linear actual medium 1000 full-field metadata path uses no full product reads for get/list/save/refresh/prepare and retains original inline CHECKs
+  ---
+  duration_ms: 8349.022
+  type: 'test'
+  ...
+# Subtest: linear first handle/result replay, concurrent same-intent and active legacy reuse survive new session and process reconstruction
+ok 10 - linear first handle/result replay, concurrent same-intent and active legacy reuse survive new session and process reconstruction
+  ---
+  duration_ms: 1163.3266
+  type: 'test'
+  ...
+# Subtest: linear legacy index filtering retains active-earliest priority and full v2 content conflicts
+ok 11 - linear legacy index filtering retains active-earliest priority and full v2 content conflicts
+  ---
+  duration_ms: 1139.7917
+  type: 'test'
+  ...
+# Subtest: linear lost committed response recovers original intent and source changes/abort/expiry never create a publication
+ok 12 - linear lost committed response recovers original intent and source changes/abort/expiry never create a publication
+  ---
+  duration_ms: 1126.6782
+  type: 'test'
+  ...
+# Subtest: linear sync with no active link preserves zero-result semantics without reading unrelated damaged source
+ok 13 - linear sync with no active link preserves zero-result semantics without reading unrelated damaged source
+  ---
+  duration_ms: 1053.9415
+  type: 'test'
+  ...
+# Subtest: linear late failure rolls all active sync pointers, revision and first receipt back together
+ok 14 - linear late failure rolls all active sync pointers, revision and first receipt back together
+  ---
+  duration_ms: 1108.4324
+  type: 'test'
+  ...
+# Subtest: linear lock-after-build gates re-read source, owner and sealed intent before any visible write
+ok 15 - linear lock-after-build gates re-read source, owner and sealed intent before any visible write
+  ---
+  duration_ms: 1133.4842
+  type: 'test'
+  ...
+# Subtest: linear fixed product/asset window envelopes cover worst legal JSON escaping under the unchanged 4MiB ceiling
+ok 16 - linear fixed product/asset window envelopes cover worst legal JSON escaping under the unchanged 4MiB ceiling
+  ---
+  duration_ms: 0.2717
+  type: 'test'
+  ...
+# Subtest: linear strict selectors/cursors/versions and missing/wrong-kind media preserve controlled errors
+ok 17 - linear strict selectors/cursors/versions and missing/wrong-kind media preserve controlled errors
+  ---
+  duration_ms: 1042.489
+  type: 'test'
+  ...
+# Subtest: linear invalidation cancels queued windows and never returns a mixed version or revoked public view
+ok 18 - linear invalidation cancels queued windows and never returns a mixed version or revoked public view
+  ---
+  duration_ms: 1615.5646
+  type: 'test'
+  ...
+# Subtest: linear one queue enforces global concurrency two and full owner source retains selections beyond publication limit
+ok 19 - linear one queue enforces global concurrency two and full owner source retains selections beyond publication limit
+  ---
+  duration_ms: 1369.7487
+  type: 'test'
+  ...
+# Subtest: linear shared deadline aborts in-flight RPC/retries and combines outer cancellation before any new write
+ok 20 - linear shared deadline aborts in-flight RPC/retries and combines outer cancellation before any new write
+  ---
+  duration_ms: 71.7911
+  type: 'test'
+  ...
+# Subtest: linear protocol validator rejects range overlap/extra fields and factory capability never falls back after RPC failure
+ok 21 - linear protocol validator rejects range overlap/extra fields and factory capability never falls back after RPC failure
+  ---
+  duration_ms: 0.7537
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33863.0535

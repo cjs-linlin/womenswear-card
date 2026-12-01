@@ -1,5 +1,7 @@
 # CloudBase PostgreSQL 基础层与身份切片
 
+8C / 8D-1 已采用严格私有 `card-business-private` 桶和版本化 runtime RPC，维持 21 业务表及不可变历史迁移。当前精确目录为 20 条迁移、79 个公共 RPC、111 个私有函数；正式 PG 组合已开放，SQLite 仍为默认。核心云测 6 组通过，结束后 21 表及全部存储对象归零。用户已确认将极限完整读取保留为同区域部署前门禁，尚未部署 CloudRun。最新证据与剩余边界见[私有运行时验收](../docs/cloudbase-private-runtime-verification.md)。下文是各历史阶段记录，不能用旧阶段数量核验当前增量目录。
+
 最新增量为 `20261130113000_card_identity.sql`：在原21业务表上新增19个public RPC及23个private helper，已在目标SHARED完成版本部署、完整结构合同、真实HTTP身份/admin/商户/开通码/平台联系验证及两组真实RPC晚失败回滚。全部合成测试行已按精确清单清理，21表逐表0行、双迁移账各2条；清场前后完整catalog相同，无故障对象。见[实现与实测记录](../docs/cloudbase-pg-identity-verification.md)和[交付](../tests/evidence/step8b4-identity-20261130/delivery.md)。
 
 本片只通过显式fixture接通15/66命令，其他51命令明确503，正式cloudbase-pg工厂继续拒启。所有12个写RPC使用同一事务锁并在取得锁后校正时钟，再检查持久会话/epoch/归属/到期及幂等；并发同码输方保持原invalid_invite/400，同身份再绑定409。新增admin错误使用独立有限tuple并恢复原AdminAuthError，原201项及基础SQL不变。管理员限流仍为原每进程Map；未取得有效低权限云JWT，不把缺/错Key401冒称低权限函数验收。

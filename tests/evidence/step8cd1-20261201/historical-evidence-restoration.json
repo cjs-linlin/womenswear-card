@@ -1,0 +1,19 @@
+{
+  "restored": [
+    {
+      "path": "tests/evidence/step8a-20261130/unified-contact-auth-results.json",
+      "generatedSha256": "c9c3567fe33107aec2f7a72995858b770ceca7795ffe8e143d03be849a474d28",
+      "restoredHeadSha256": "1cf89b523974255011de8a95c767f5927b94ad91509eded55f4a303ce66a9447",
+      "basis": "Declared isolated UI output; HEAD matches initial clean historical-evidence status; generated result archived before restore."
+    },
+    {
+      "path": "tests/evidence/step8a-20261130/scene-regression/create-personal-1440.png",
+      "generatedSha256": "57590323cd977760927e2a3f71681f7cb6d2bccb51f0909916918f74ce17b371",
+      "restoredHeadSha256": "7caa3c0db83e56f98a15c393bda943d8f6b5a7d26c98def3d21959635121f068",
+      "basis": "Declared isolated UI output; HEAD matches initial clean historical-evidence status; generated result archived before restore."
+    }
+  ],
+  "finalUiArtifacts": 28,
+  "finalScreenshots": 24,
+  "sourceFreezeUnaffected": true
+}

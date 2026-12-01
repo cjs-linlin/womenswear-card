@@ -1,6 +1,7 @@
 import { readMultipartMedia } from './local-media-upload.mjs';
+import { sendHttpMedia } from './http-media.mjs';
 
-export async function dispatchPlatformContact({ request, response, pathname, store, readJson, sendJson, authorizeAdmin }) {
+export async function dispatchPlatformContact({ request, response, pathname, store, readJson, sendJson, authorizeAdmin, mediaControls }) {
   const publicPath = '/api/public/platform-contact';
   const adminPath = '/api/admin/platform-contact';
   if (pathname === publicPath && request.method === 'GET') {
@@ -27,13 +28,10 @@ export async function dispatchPlatformContact({ request, response, pathname, sto
     return true;
   }
   const media = /^\/api\/(public\/platform-contact\/qr|admin\/platform-contact\/media)\/([\w-]+)$/.exec(pathname);
-  if (media && request.method === 'GET') {
+  if (media && (request.method === 'GET' || request.method === 'HEAD')) {
     const publicOnly = media[1].startsWith('public/');
     if (!publicOnly) await authorizeAdmin(request);
-    const image = await store.getPlatformContactQr(media[2], { publicOnly });
-    response.writeHead(200, { 'Content-Type': image.contentType, 'Content-Length': image.bytes, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
-    response.end(image.content);
-    return true;
+    return sendHttpMedia(request, response, { store, mediaControls, method: 'getPlatformContactQr', args: [media[2], { publicOnly }] });
   }
   return false;
 }

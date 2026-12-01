@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-01",
+  "userConfirmed": {
+    "coreAcceptance": true,
+    "extremeReadDeferredToSameRegionDeploymentGate": true,
+    "originalFourIsolatedHeadlessUiTests": true
+  },
+  "retainedLimits": {
+    "products": 20000,
+    "logicalReadMs": 50000,
+    "productionHttpMs": 55000
+  },
+  "deferred": [
+    "maximum full public read and preview over real HTTP",
+    "full Node snapshot/fingerprint oracle",
+    "target deployment specification peak RSS"
+  ],
+  "notAuthorized": [
+    "CloudRun creation or deployment",
+    "real SQLite access",
+    "old service restart",
+    "remote push or merge",
+    "existing browser or desktop control",
+    "real WeChat or WeCom delivery"
+  ]
+}

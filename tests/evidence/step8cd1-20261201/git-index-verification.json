@@ -1,0 +1,22 @@
+{
+  "stagedFilesChecked": 287,
+  "exactCredentialMatches": [],
+  "forbiddenStagedPaths": [],
+  "sourceAndDocumentationWhitespaceCheckPassed": true,
+  "immutableRawEvidenceWhitespace": {
+    "policy": "Preserve original hashes, CRLF and TAP diagnostic whitespace; do not rewrite raw proof.",
+    "paths": [
+      "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-final-full.tap",
+      "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-gc-repeat-1.tap",
+      "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-gc-repeat-2.tap",
+      "tests/evidence/step8cd1-20261201/candidate10/capacity-independent-tests-gc-repeat-3.tap",
+      "tests/evidence/step8cd1-20261201/candidate13/review-linear-final-manifest.json",
+      "tests/evidence/step8cd1-20261201/candidate13/review-linear-targeted.tap",
+      "tests/evidence/step8cd1-20261201/candidate20/platform-contact-lifecycle-before.tap",
+      "tests/evidence/step8cd1-20261201/candidate20/ui-fix-review.tap",
+      "tests/evidence/step8cd1-20261201/task-brief.md"
+    ],
+    "warnings": 2132
+  },
+  "credentialBoundary": "credential-boundary.json"
+}

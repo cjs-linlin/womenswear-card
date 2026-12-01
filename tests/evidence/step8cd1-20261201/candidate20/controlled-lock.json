@@ -1,0 +1,31 @@
+{
+  "runId": "6f562140-4c80-40bb-aff8-9e382ee6fae4",
+  "attemptId": "d60756f5c4cefbd63b77f86647ae5aa6",
+  "phase": "done",
+  "rpc": [
+    {
+      "name": "card_runtime_v2_query",
+      "requestId": null,
+      "bodySha256": "27116419622f07a99bd6a9ec763b70419230cdb7635b735832d0e7d58cbce8f3",
+      "status": 200,
+      "ms": 178.67399999999998
+    },
+    {
+      "name": "card_identity_v1_admin_credentials_get",
+      "requestId": null,
+      "bodySha256": "96ac0d5a63e66152cd9580fd7b09a6cd1b27036211b5df4b71260722ce38dc95",
+      "status": 200,
+      "ms": 90.92369999999994
+    },
+    {
+      "name": "card_content_v1_contact_save",
+      "requestId": "84515388-aa87-46b9-92b5-116503899e96",
+      "bodySha256": "8eedf6778e1518e326e6d26fc998dfe8fb53b3df92a80fdf9a48714ccc558eb2",
+      "status": 200,
+      "ms": 10619.137800000004
+    }
+  ],
+  "failure": null,
+  "startedAt": "2026-11-30T23:06:51.696Z",
+  "elapsedMs": 10635.649899999997
+}

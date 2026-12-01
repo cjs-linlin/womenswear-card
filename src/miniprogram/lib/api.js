@@ -15,13 +15,16 @@ function developmentApi() {
   }
 }
 
-function request(path, { method = 'GET', token, data, timeout = 8000, onTask } = {}) {
+const { publicationRequest, tokenNamespace } = require('./publication-operation');
+let currentWx, protocols = new Map(), ownerScopes = new Map();
+function rawRequest(path, { method = 'GET', token, data, timeout = 8000, onTask, extraHeaders } = {}) {
   const origin = developmentApi();
   if (!origin) {
     return Promise.reject(new Error('服务暂不可用，请稍后重试。'));
   }
 
-  const header = {};
+  if (currentWx !== wx) { currentWx = wx; protocols = new Map(); ownerScopes = new Map(); }
+  const header = { ...extraHeaders };
   if (token) header.Authorization = `Bearer ${token}`;
   if (data !== undefined) header['Content-Type'] = 'application/json';
 
@@ -33,6 +36,14 @@ function request(path, { method = 'GET', token, data, timeout = 8000, onTask } =
       data,
       timeout,
       success(response) {
+        const protocol = Object.entries(response.header || {}).find(([key]) => key.toLowerCase() === 'x-card-publication-protocol')?.[1];
+        if (protocol === 'v2') protocols.set(origin, 'v2');
+        const ownerScope = Object.entries(response.header || {}).find(([key]) => key.toLowerCase() === 'x-card-owner-scope')?.[1];
+        const sessionToken = token || (path === '/api/auth/wechat' ? response.data?.token : undefined);
+        if (response.statusCode >= 200 && response.statusCode < 300 && /^[0-9a-f]{64}$/.test(ownerScope || '')
+          && typeof sessionToken === 'string' && /^[A-Za-z0-9_-]{43}$/.test(sessionToken)) {
+          ownerScopes.set(origin + ':' + tokenNamespace(sessionToken), ownerScope);
+        }
         if (response.statusCode >= 200 && response.statusCode < 300) {
           resolve(response.data);
           return;
@@ -41,6 +52,7 @@ function request(path, { method = 'GET', token, data, timeout = 8000, onTask } =
         const message = details && details.message;
         const error = new Error(message || '请求失败，请重试。');
         error.status = response.statusCode;
+        error.code = details && details.code;
         reject(error);
       },
       fail() {
@@ -49,6 +61,28 @@ function request(path, { method = 'GET', token, data, timeout = 8000, onTask } =
     });
     onTask?.(task);
   });
+}
+
+async function request(path, options = {}) {
+  if (currentWx !== wx) { currentWx = wx; protocols = new Map(); ownerScopes = new Map(); }
+  const publication = options.method === 'POST' && /^\/api\/merchants\/[^/]+\/cards\/templates\/[^/]+\/(publish|sync)$/.test(path);
+  const origin = developmentApi();
+  const publish = async () => {
+    const scopeKey = origin + ':' + tokenNamespace(options.token);
+    if (!ownerScopes.has(scopeKey)) await rawRequest('/api/auth/session', { token: options.token, onTask: options.onTask });
+    const ownerScope = ownerScopes.get(scopeKey);
+    if (!ownerScope) throw new Error('发布身份核对未完成，请稍后重试。');
+    return publicationRequest(rawRequest,origin,path,{...options,ownerScope,timeout:options.timeout ?? 55_000});
+  };
+  if (publication && protocols.get(origin) === 'v2') return publish();
+  try { return await rawRequest(path, options); }
+  catch (error) {
+    if (publication && error.status === 428 && error.code === 'publication_prepare_required') {
+      protocols.set(origin, 'v2');
+      return publish();
+    }
+    throw error;
+  }
 }
 
 module.exports = { developmentApi, request };

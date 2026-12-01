@@ -1,0 +1,56 @@
+{
+  "runId": "6f562140-4c80-40bb-aff8-9e382ee6fae4",
+  "target": "ethnic-takin-d0ggi8k3n6caca438",
+  "passed": [
+    "production_factories_private_images_source_video_poster_range_and_anonymous_denial",
+    "precommit_poster_failure_sealed_and_compensated",
+    "published_v2_snapshot_four_parallel_one_link_questionnaire_qr_platform_and_worker_off",
+    "durable_orphan_gc_metadata_only_normal_objects_with_controlled_service_clock",
+    "lost_commit_source_change_restart_new_session_recovers_first_result_and_abort_fences_late_commit",
+    "formal_production_http_admin_health_authorized_real_upstream_range_and_head"
+  ],
+  "failure": {
+    "stage": "max_capacity",
+    "name": "StorageConfigurationError",
+    "code": "storage_backend_unavailable",
+    "status": 503,
+    "line": null
+  },
+  "storageCleaned": true,
+  "databaseCleanup": "pending",
+  "rpc": {
+    "count": 114,
+    "p50Ms": 89.72960000000057,
+    "p95Ms": 311.95540000000005,
+    "maxRequestBytes": 5313480,
+    "maxResponseBytes": 1465
+  },
+  "realExternalSends": 0,
+  "progress": {
+    "name": "card_runtime_v2_query",
+    "count": 114,
+    "dataset": "owner_template_detail"
+  },
+  "orphanGc": {
+    "deleted": 2,
+    "normalObjectGets": 0,
+    "restartedLowerKeyCollected": true,
+    "clock": "controlled_service_clock_plus_31_minutes"
+  },
+  "capacity": {
+    "products": 20000,
+    "publicAssets": 181520,
+    "validSelectedProducts": 20000,
+    "descriptionUtf16": 1000,
+    "tagsPerProduct": 30,
+    "mediaPerProduct": 9,
+    "timings": {
+      "saveTemplate": 11633.169899999979
+    },
+    "elapsedMs": 11644.135899999994,
+    "endNodeRssBytes": 127717376,
+    "processLifetimeMaxNodeRssBytes": 137818112,
+    "memoryMeasurement": "Node client process only; lifetime maximum is not a PostgreSQL server or capacity-only peak"
+  },
+  "capacityProgress": "saveTemplate"
+}

@@ -1,6 +1,9 @@
+import { sendHttpMedia } from './http-media.mjs';
+import { MerchantStoreError } from './storage/errors.mjs';
+
 const MAX_CARD_JSON_BYTES = 4 * 1024 * 1024;
 
-export async function dispatchLocalCards(request, response, url, { store, getMerchant, readJson, sendJson }) {
+export async function dispatchLocalCards(request, response, url, { store, getMerchant, readJson, sendJson, mediaControls, publicationControls }) {
   const { method } = request;
   const { pathname, searchParams } = url;
 
@@ -10,7 +13,7 @@ export async function dispatchLocalCards(request, response, url, { store, getMer
   }
 
   const published = /^\/api\/cards\/([\w-]{43})(?:\/(media|products|modules)\/([\w-]+)(?:\/([\w-]+))?)?$/.exec(pathname);
-  if (published && method === 'GET') {
+  if (published && (method === 'GET' || method === 'HEAD' && published[2] === 'media')) {
     const [, card, resource, id, itemId] = published;
     const version = searchParams.get('v');
     if (!resource) return respond(200, await store.readPublishedCard(card, version));
@@ -19,15 +22,7 @@ export async function dispatchLocalCards(request, response, url, { store, getMer
       return respond(200, await store.findPublishedSectionItem(card, id, itemId, version));
     }
     if (resource === 'media' && (!itemId || itemId === 'poster')) {
-      const media = await store.readPublishedMedia(card, id, version, itemId === 'poster');
-      response.writeHead(200, {
-        'Content-Type': media.contentType,
-        'Content-Length': media.bytes,
-        'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff',
-      });
-      response.end(media.content);
-      return true;
+      return sendHttpMedia(request, response, { store, mediaControls, method: 'readPublishedMedia', args: [card, id, version, itemId === 'poster'] });
     }
     return false;
   }
@@ -69,6 +64,32 @@ export async function dispatchLocalCards(request, response, url, { store, getMer
     return respond(201, await store.saveTemplate(merchantId, null, await authorizedBody()));
   }
 
+  const operationRoute = /^templates\/([\w-]+)\/operations(?:\/([0-9a-f-]{36}))?$/.exec(resource);
+  if (operationRoute) {
+    const [, templateId, operationId] = operationRoute;
+    if (!operationId && method === 'POST') {
+      const body = await authorizedBody();
+      if (!body || Object.keys(body).join(',') !== 'operation' || !['publish', 'sync'].includes(body.operation)) {
+        throw new MerchantStoreError('business_rpc_invalid', 400, '业务存储请求格式不正确。');
+      }
+      return respond(200, publicationControls ? await publicationControls.prepare(merchantId, templateId, body.operation) : { mode: 'direct' });
+    }
+    if (operationId && (method === 'GET' || method === 'DELETE')) {
+      await getMerchant(merchantId);
+      const operation = searchParams.get('action') ?? searchParams.get('operation'), issuedAt = searchParams.get('issuedAtMs'), intentHash = searchParams.get('intentHash');
+      if (!['publish', 'sync'].includes(operation) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(operationId)
+        || !/^[0-9]+$/.test(issuedAt ?? '') || !Number.isSafeInteger(Number(issuedAt)) || Number(issuedAt) > 8_640_000_000_000_000 || !/^[0-9a-f]{64}$/.test(intentHash ?? '')
+        || [...searchParams.keys()].some(key => !['action', 'operation', 'issuedAtMs', 'intentHash'].includes(key)) || [...searchParams.keys()].length !== 3
+        || searchParams.has('action') && searchParams.has('operation')) {
+        throw new MerchantStoreError('business_rpc_invalid', 400, '业务存储请求格式不正确。');
+      }
+      const handle = { operationId, issuedAtMs: Number(issuedAt), intentHash };
+      if (!publicationControls) return respond(200, { mode: 'direct' });
+      return respond(200, await publicationControls[method === 'GET' ? 'recover' : 'abort'](merchantId, templateId, operation, handle));
+    }
+    return false;
+  }
+
   const template = /^templates\/([\w-]+)(?:\/(publish|sync|refresh))?$/.exec(resource);
   if (!template) return false;
   const [, id, action] = template;
@@ -82,9 +103,16 @@ export async function dispatchLocalCards(request, response, url, { store, getMer
   if (action && method === 'POST') {
     await getMerchant(merchantId);
     request.resume();
-    if (action === 'publish') return respond(200, await store.publishCard(merchantId, id));
     if (action === 'refresh') return respond(200, await store.refreshTemplate(merchantId, id));
-    return respond(200, await store.syncCards(merchantId, id));
+    const work = () => action === 'publish' ? store.publishCard(merchantId, id) : store.syncCards(merchantId, id);
+    if (!publicationControls) return respond(200, await work());
+    const operationId = request.headers['idempotency-key'], issuedAt = request.headers['x-card-operation-issued-at'], intentHash = request.headers['x-card-operation-hash'];
+    if (typeof operationId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(operationId)
+      || typeof issuedAt !== 'string' || !/^[0-9]+$/.test(issuedAt) || !Number.isSafeInteger(Number(issuedAt)) || Number(issuedAt) > 8_640_000_000_000_000
+      || typeof intentHash !== 'string' || !/^[0-9a-f]{64}$/.test(intentHash)) {
+      return respond(428, { error: { code: 'publication_prepare_required', message: '请先准备当前发布操作。' } });
+    }
+    return respond(200, await publicationControls.runWithPublicationOperation({ operationId, issuedAtMs: Number(issuedAt), intentHash }, work));
   }
   return false;
 }

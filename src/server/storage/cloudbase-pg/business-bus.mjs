@@ -10,6 +10,15 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const token = /^[A-Za-z0-9_-]{43}$/;
 const digestPattern = /^[0-9a-f]{64}$/;
 const appPattern = /^wx[0-9a-f]{16}$/;
+// These versioned operations deliberately use a compact two-argument protocol.
+// Only template_write uses the existing canonical p_request envelope.
+const RUNTIME_NAMES = new Set([
+  'card_runtime_v1_query', 'card_runtime_v1_sweep',
+  'card_cards_v2_prepare', 'card_cards_v2_commit', 'card_cards_v2_recover', 'card_cards_v2_abort',
+  'card_cards_v2_template_write', 'card_media_v2_stage', 'card_media_v2_commit',
+  'card_media_v2_reconcile', 'card_media_v2_gc_page', 'card_media_v2_gc_claim', 'card_media_v2_gc_finish',
+  'card_runtime_v2_query', 'card_cards_v3_prepare', 'card_cards_v4_public_read',
+]);
 const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value)
   && [Object.prototype, null].includes(Object.getPrototypeOf(value));
 const validTime = value => Number.isSafeInteger(value) && Math.abs(value) <= 8_640_000_000_000_000;
@@ -100,10 +109,12 @@ export function createBusinessBus({ client, descriptors, now = Date.now, randomB
     return e;
   }
   function withContext(context, fn) {
-    if (!plain(context) || Object.keys(context).some(key => !['actor', 'envelope'].includes(key)) || typeof fn !== 'function') throw businessError('business_rpc_invalid');
+    if (!plain(context) || Object.keys(context).some(key => !['actor', 'envelope', 'signal'].includes(key)) || typeof fn !== 'function'
+      || context.signal !== undefined && !(context.signal instanceof AbortSignal)) throw businessError('business_rpc_invalid');
     const actor = actorValue(context.actor);
     if (context.envelope !== undefined) envelopeValue(context.envelope);
-    return scopes.run(Object.freeze({ actor, ...(context.envelope === undefined ? {} : { envelope: context.envelope }) }), fn);
+    return scopes.run(Object.freeze({ actor, ...(context.envelope === undefined ? {} : { envelope: context.envelope }),
+      ...(context.signal === undefined ? {} : { signal: context.signal }) }), fn);
   }
   function deriveId(e, label) {
     envelopeValue(e);
@@ -127,7 +138,7 @@ export function createBusinessBus({ client, descriptors, now = Date.now, randomB
     task.then(() => inFlight.delete(task), () => inFlight.delete(task));
     return task;
   }
-  async function invoke(name, input, effect, suppliedEnvelope) {
+  async function invoke(name, input, effect, suppliedEnvelope, compact = false, budgetSignal) {
     const descriptor = registry[name];
     if (!descriptor || descriptor.effect !== effect) throw new StorageConfigurationError();
     const args = copyBusinessJson(input);
@@ -135,13 +146,17 @@ export function createBusinessBus({ client, descriptors, now = Date.now, randomB
     const nowMs = time(), clockSampleMs = Date.now();
     if (!validTime(clockSampleMs) || clockSampleMs < 0) throw new StorageConfigurationError();
     const parameters = { p_context: { actor, nowMs, clockSampleMs }, p_args: args };
-    if (effect === 'write') {
+    if (effect === 'write' && (!compact || name === 'card_cards_v2_template_write')) {
       const e = envelopeValue(suppliedEnvelope ?? envelope());
       const canonicalText = JSON.stringify(copyBusinessJson({ v: 1, operation: name, actor, args, issuedAtMs: e.issuedAtMs }));
       parameters.p_request = { requestId: e.requestId, issuedAtMs: e.issuedAtMs, canonicalText, requestHash: businessDigest(canonicalText) };
     }
     try {
-      const result = await client.rpc(name, parameters);
+      const scopeSignal = scopes.getStore()?.signal;
+      const signal = scopeSignal && budgetSignal ? AbortSignal.any([scopeSignal, budgetSignal]) : scopeSignal ?? budgetSignal;
+      if (scopeSignal?.aborted) throw createBackendUnavailableError('cancelled');
+      if (signal?.aborted) throw createBackendUnavailableError('timeout');
+      const result = await client.rpc(name, parameters, signal === undefined ? undefined : { signal });
       if (await descriptor.validateResult(result) !== true) throw createBackendUnavailableError('protocol');
       return copyBusinessJson(result);
     } catch (error) {
@@ -155,18 +170,46 @@ export function createBusinessBus({ client, descriptors, now = Date.now, randomB
       || !Number.isSafeInteger(ref.bytes) || ref.bytes < 1 || ref.bytes > 16 * 1024 * 1024
       || typeof ref.contentType !== 'string' || typeof ref.sha256 !== 'string' || !digestPattern.test(ref.sha256)) throw createBackendUnavailableError('protocol');
     try {
-      const result = await blobStore.get(Object.freeze(copyBusinessJson(ref)));
+      const signal = scopes.getStore()?.signal;
+      const result = await blobStore.get(Object.freeze(copyBusinessJson(ref)), signal === undefined ? undefined : { signal });
       if (!result || !Buffer.isBuffer(result.bytes) || result.bytes.length !== ref.bytes
         || result.contentType !== ref.contentType || businessDigest(result.bytes) !== ref.sha256) throw createBackendUnavailableError('protocol');
       return { bytes: Buffer.from(result.bytes), contentType: result.contentType };
+    } catch { throw createBackendUnavailableError('protocol'); }
+  }
+  async function readBlobRange(ref, range) {
+    if (!blobStore || typeof blobStore.getRange !== 'function') throw businessError('blob_store_unavailable');
+    if (!plain(ref) || typeof ref.bucket !== 'string' || !ref.bucket || typeof ref.objectKey !== 'string' || !ref.objectKey
+      || !Number.isSafeInteger(ref.bytes) || ref.bytes < 1 || ref.bytes > 16 * 1024 * 1024
+      || typeof ref.contentType !== 'string' || typeof ref.sha256 !== 'string' || !digestPattern.test(ref.sha256)
+      || !plain(range) || Object.keys(range).sort().join(',') !== 'end,start'
+      || !Number.isSafeInteger(range.start) || !Number.isSafeInteger(range.end)
+      || range.start < 0 || range.end < range.start || range.end >= ref.bytes) throw createBackendUnavailableError('protocol');
+    try {
+      const signal = scopes.getStore()?.signal;
+      const result = await blobStore.getRange(Object.freeze(copyBusinessJson(ref)), Object.freeze(copyBusinessJson(range)), signal === undefined ? undefined : { signal });
+      if (!result || !Buffer.isBuffer(result.bytes) || result.bytes.length !== range.end - range.start + 1
+        || result.contentType !== ref.contentType || result.totalBytes !== ref.bytes
+        || result.start !== range.start || result.end !== range.end) throw createBackendUnavailableError('protocol');
+      // A partial read proves range/length, not the SHA of the complete object.
+      return { bytes: Buffer.from(result.bytes), contentType: result.contentType, totalBytes: result.totalBytes, start: result.start, end: result.end };
     } catch { throw createBackendUnavailableError('protocol'); }
   }
   const bus = Object.freeze({
     read: (name, args) => track(() => invoke(name, args, 'read')),
     write: (name, args, { envelope: e } = {}) => track(() => invoke(name, args, 'write', e)),
     newEnvelope: envelope, id: deriveId, digest: businessDigest, now: time,
+    currentSignal: () => scopes.getStore()?.signal,
     readBlob: ref => track(() => readBlob(ref)), memo,
+    readBlobRange: (ref, range) => track(() => readBlobRange(ref, range)),
+    callRuntime(name, args, options = {}) {
+      if (!plain(options) || Object.keys(options).some(key => !['envelope', 'signal'].includes(key))
+        || options.signal !== undefined && !(options.signal instanceof AbortSignal)) throw businessError('business_rpc_invalid');
+      if (!RUNTIME_NAMES.has(name) || !registry[name]) throw new StorageConfigurationError();
+      return track(() => invoke(name, args, registry[name].effect, options.envelope, true, options.signal));
+    },
   });
   const close = () => closePromise ??= (async () => { closing = true; await Promise.allSettled([...inFlight]); scopes.disable(); })();
-  return Object.freeze({ bus, runWithContext: withContext, newEnvelope: freshEnvelope, close });
+  return Object.freeze({ bus, runWithContext: withContext, newEnvelope: freshEnvelope, close,
+    currentSignal: () => scopes.getStore()?.signal });
 }

@@ -30,6 +30,12 @@ export function createCloudbasePgBusinessClient(options = {}) {
 // Deliberately not reachable from the production factories. It must be injected
 // explicitly, and never creates a network sender or a real object-storage bucket.
 export async function createCloudbasePgBusinessFixture(options = {}) {
+  return createCloudbasePgRuntimeCore(options);
+}
+
+// Shared composition machinery. Production supplies its concrete providers and
+// versioned extensions through a separate, fail-closed entry point.
+export async function createCloudbasePgRuntimeCore(options = {}, composition = {}) {
   let client, adminConfiguration, platformContactDefaults, now, randomBytes, randomUUID, blobStore, credentials, sendNotification;
   try {
     if (!plain(options)) throw new StorageConfigurationError();
@@ -39,7 +45,7 @@ export async function createCloudbasePgBusinessFixture(options = {}) {
       || sendNotification !== undefined && typeof sendNotification !== 'function') throw new StorageConfigurationError();
   } catch { throw new StorageConfigurationError(); }
   const accepted = new AsyncLocalStorage(), tasks = new Set(), senders = new Set();
-  let closing = false, closePromise, epoch = null, worker;
+  let closing = false, closePromise, epoch = null, worker, busRuntime;
   const remember = (set, promise) => {
     set.add(promise);
     promise.then(() => set.delete(promise), () => set.delete(promise));
@@ -55,8 +61,11 @@ export async function createCloudbasePgBusinessFixture(options = {}) {
     return remember(tasks, pending);
   }
   const proxy = Object.freeze({
-    async rpc(name, parameters) {
-      const result = await client.rpc(name, parameters);
+    async rpc(name, parameters, requestOptions) {
+      const scopeSignal = busRuntime?.currentSignal(), budgetSignal = requestOptions?.signal;
+      const signal = scopeSignal && budgetSignal && scopeSignal !== budgetSignal
+        ? AbortSignal.any([scopeSignal, budgetSignal]) : scopeSignal ?? budgetSignal;
+      const result = await client.rpc(name, parameters, signal === undefined ? requestOptions : { ...requestOptions, signal });
       if (name === 'card_identity_v1_admin_credentials_get' && result !== null
         && typeof result?.epoch === 'string' && TOKEN_PATTERN.test(result.epoch)) epoch = result.epoch;
       if (name === 'card_identity_v1_admin_credentials_configure'
@@ -66,8 +75,9 @@ export async function createCloudbasePgBusinessFixture(options = {}) {
   });
   const identity = await createCloudbasePgIdentityFixture({ client: proxy, adminConfiguration,
     platformContactDefaults, now, ...(randomBytes ? { randomBytes } : {}), ...(randomUUID ? { randomUUID } : {}) });
-  const runtime = createBusinessBus({ client, descriptors: BUSINESS_RPC_DESCRIPTORS, now, blobStore,
+  const runtime = createBusinessBus({ client, descriptors: composition.descriptors ?? BUSINESS_RPC_DESCRIPTORS, now, blobStore,
     ...(randomBytes ? { randomBytes } : {}), ...(randomUUID ? { randomUUID } : {}) });
+  busRuntime = runtime;
   const sender = sendNotification === undefined ? undefined : (...args) => remember(senders, Promise.resolve().then(() => sendNotification(...args)));
   const extensions = [createContentExtension(runtime.bus), createCardExtension(runtime.bus),
     createEngagementExtension(runtime.bus, { credentials, sendNotification: sender }), createMediaExtension(runtime.bus, { blobStore })];
@@ -76,12 +86,23 @@ export async function createCloudbasePgBusinessFixture(options = {}) {
     if (!MERCHANT_STORE_METHODS.includes(name) || Object.hasOwn(implementations, name)) throw new StorageConfigurationError();
     implementations[name] = method;
   }
+  const specialized = await composition.extend?.(runtime.bus, {
+    runService: fn => track(() => runtime.runWithContext({ actor: { kind: 'service' } }, fn)),
+  }) ?? {};
+  for (const extension of specialized.extensions ?? []) for (const [name, method] of Object.entries(extension.methods)) {
+    if (!Object.hasOwn(implementations, name) || typeof method !== 'function') throw new StorageConfigurationError();
+    implementations[name] = method;
+  }
   if (MERCHANT_STORE_METHODS.some(name => !POLICY.includes(name) && !Object.hasOwn(implementations, name))
     || Object.keys(implementations).length !== 63) throw new StorageConfigurationError();
   function runWithContext(context, fn) {
-    return track(() => runtime.runWithContext(context, () => identity.runWithContext(context, fn)));
+    return track(() => runtime.runWithContext(context, () => {
+      const identityContext = { ...context };
+      delete identityContext.signal;
+      return identity.runWithContext(identityContext, fn);
+    }));
   }
-  const runRequest = (actor, fn) => runWithContext({ actor }, fn);
+  const runRequest = (actor, fn, { signal } = {}) => runWithContext({ actor, ...(signal === undefined ? {} : { signal }) }, fn);
   const runWorker = fn => runRequest({ kind: 'service' }, fn);
   function close() {
     return closePromise ??= (async () => {
@@ -96,6 +117,10 @@ export async function createCloudbasePgBusinessFixture(options = {}) {
     })();
   }
   const store = Object.fromEntries(MERCHANT_STORE_METHODS.map(name => [name, (...args) => {
+    if (composition.production === true && ['testNotification', 'drainNotifications'].includes(name)
+      && composition.notificationSendingEnabled !== true) {
+      return track(() => { throw new MerchantStoreError('notification_sending_disabled', 503, '通知发送尚未启用。'); });
+    }
     if (name === 'drainNotifications') {
       if (worker) return worker;
       worker = track(() => implementations[name](...args)).finally(() => { worker = undefined; });
@@ -114,7 +139,8 @@ export async function createCloudbasePgBusinessFixture(options = {}) {
   for (const name of ['login', 'requireSession', 'revoke']) adminAuth[name] = (...args) => track(() => identity.adminAuth[name](...args), true);
   const capabilities = Object.freeze({ total: 66, implemented: Object.freeze(MERCHANT_STORE_METHODS.filter(name => !POLICY.includes(name))),
     policyUnsupported: POLICY, unimplemented: Object.freeze([]), byteMethods: BYTE_METHODS,
-    blobStoreInjected: Boolean(blobStore), productionEnabled: false, privateCloudStorageVerified: false });
+    blobStoreInjected: Boolean(blobStore), productionEnabled: composition.production === true,
+    privateCloudStorageVerified: composition.production === true });
   // This helper is only for an isolated server adapter: callers cannot supply
   // actor/epoch via JSON or headers. Public routes always remain public even
   // when a stale owner Authorization header accompanies an old shared link.
@@ -130,6 +156,13 @@ export async function createCloudbasePgBusinessFixture(options = {}) {
     }
     return { kind: 'public' };
   }
+  const controls = {};
+  for (const name of ['publicationControls', 'mediaControls']) if (specialized[name]) {
+    controls[name] = Object.freeze(Object.fromEntries(Object.entries(specialized[name]).map(([key, method]) => {
+      if (typeof method !== 'function') throw new StorageConfigurationError();
+      return [key, (...args) => track(() => method(...args))];
+    })));
+  }
   return Object.freeze({ store: Object.freeze(store), adminAuth: Object.freeze(adminAuth), capabilities,
-    runWithContext, runRequest, runWorker, newEnvelope: runtime.newEnvelope, httpActor, close });
+    runWithContext, runRequest, runWorker, newEnvelope: runtime.newEnvelope, httpActor, close, ...controls });
 }

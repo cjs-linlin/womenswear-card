@@ -1,10 +1,12 @@
 # 异步存储接口与 CloudBase PG 切片
 
+8C / 8D-1 已接通 `createStorageServices`、私有 BlobStore、媒体提交/回收围栏及版本分页/发布恢复协议。63 个业务命令可通过完整配置和显式 PG 开关进入正式组合，3 个开发身份命令按 V1 返回生产策略拒绝；默认仍为 SQLite。目标已应用 20 条迁移（79 个公共 RPC、111 个私有函数），正式组合严格核验完整目录与私有桶。最终核心云测 6 组通过并精确清场。用户确认把极限完整读取、完整 Node 指纹核对和目标规格 RSS 留作同区域部署前门禁，不能据此声称已可上线。见[私有运行时验收](../../../docs/cloudbase-private-runtime-verification.md)。以下 B 阶段段落保留当时语境。
+
 8B-4 已通过显式 `createCloudbasePgIdentityFixture({client,...})` 实现身份、管理员、商户账号、开通码、平台联系及审计切片。19个具名RPC/23helper已部署并完成真实HTTP并发/重放/回滚和21表清场；15/66命令接通，其余51个明确 `storage_capability_unimplemented`/503。dev身份及无AppID的开发分支、媒体上传尚未实现。正式两个factory继续拒启，不能通过环境变量提前启用；不读取私密文件、不回退SQLite。详见[本片协议、能力与实测](../../../docs/cloudbase-pg-identity-verification.md)。以下基础说明中的“尚未接入”保留其B-3历史语境。
 
 切片客户端用 `createCloudbasePgIdentityClient` 固定扩展解码器和RPC描述符，所有本片请求当前均不自动重试。请求上下文使用AsyncLocalStorage，双时钟采样兼容离线逻辑时钟并防止排队后沿用已过期授权；写操作显式复用原内存信封才能幂等重放。原默认201 tuple/空生产registry/SQLite异步门面保持。
 
-业务存储仍只接通 SQLite。原有 `openLocalMerchantStore` 和 `openLocalAdminAuth` 继续兼容直接调用；SQLite schema、事务、发布指纹、问卷、角色与 Cookie 算法保持。HTTP 入口通过异步接口访问持久数据。8B-3在独立 `cloudbase-pg/` 目录实现传输与错误协议，尚未接入业务store。
+原有 `openLocalMerchantStore` 和 `openLocalAdminAuth` 继续兼容直接调用；SQLite schema、事务、发布指纹、问卷、角色与 Cookie 算法保持。HTTP 入口通过异步接口访问持久数据。云端通过 `cloudbase-pg/production-runtime.mjs` 组合业务、管理员认证和私有对象存储，不在一个请求内混用两种后端。
 
 ## 调用与切换
 
@@ -21,7 +23,7 @@ await store.close();
 ```
 
 - 工厂选项 `backend` 优先于 `environment.CARD_STORAGE_BACKEND`；未设置时默认 `sqlite`。未知值、空值和配置错误拒启，不静默换后端。
-- `cloudbase-pg` 已被识别，但适配器尚未实现：返回 `storage_backend_unavailable`，不创建本地库/目录、不联网、不回退 SQLite。现在设置它不能启动云端应用。
+- `cloudbase-pg` 须同时提供 `CARD_CLOUDBASE_PG_ENABLED=1`、完整服务端配置、精确迁移目录及私有桶；缺项拒启，不创建本地库或回退 SQLite。部署配置见根目录 `.env.production.example`。
 - `startLocalMerchantServer` 一次确定后端，业务库与独立管理员认证库使用相同选择。程序化可传 `storageBackend`、`storageEnvironment`；测试专用 `storeFactory/adminAuthFactory` 可注入真正延迟的实现。
 - `createStore` 的 `options` 原样传给 SQLite 实现，包括时钟、认证模式、模拟通知和平台默认联系信息。显式 `:memory:` 只适合隔离测试；实际应用仍指定持久路径。
 - 没有 `.private` 文件自动加载、环境文件自动读取、运行密钥或 CloudBase SDK 依赖。原 local-server 的回环、Host 校验和 production 拒启继续生效。
@@ -30,7 +32,7 @@ await store.close();
 
 `contracts.mjs` 的 `STORAGE_CAPABILITIES` 按 Merchant、Content、Media、Card、Lead、Notification、Platform 和 Operations 明确列出业务命令；扁平方法名及参数/结果保留，全部返回 Promise。使用 `await store.getProfile(...)`、`await store.publishCard(...)` 等，不暴露 SQL、连接或远程 transaction 回调。
 
-当前 Media 能力仍调用 SQLite 的受权限保护 BLOB 读写；云端 BlobStore 和 PG 业务 RPC 留到后续阶段。现有 `local-backup.mjs` 是独立异步 SQLite 备份服务，不因门面抽离改成 PG 备份实现，也不在应用启动时执行。
+SQLite Media 保留受权限保护的 BLOB 读写；云端 BlobStore 先上传不可变私有对象，再原子提交 PG 元数据，支持失败补偿、安全孤儿回收和上游 Range。现有 `local-backup.mjs` 仍是独立异步 SQLite 备份服务，不在应用启动时执行。
 
 管理员持久操作 `login/requireSession/revoke/close` 异步；`readToken/checkOrigin/checkLoginAttempt/setCookie/clearCookie` 是同步 HTTP 或进程内操作。未配置管理员时仍拒绝登录和管理接口，不生成认证库；禁止把 Promise 当作已通过的会话。
 

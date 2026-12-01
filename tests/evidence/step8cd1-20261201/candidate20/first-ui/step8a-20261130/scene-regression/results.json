@@ -1,0 +1,528 @@
+{
+  "passed": true,
+  "sourceHashes": {
+    "app.js": "9f675bc609d745ce476a2d31b27b34b5f5170ebe27c4bc52a0ee595422d941dd",
+    "styles.css": "40103b8ed59c0b11a16c14d8c1c49cbef1c2ff218a409675505786a21f56224a",
+    "index.html": "03383ee70af3a6b052e6655092679079204b754f11c2dc1ae2bff2c310a76049"
+  },
+  "checks": [
+    "six list columns",
+    "pagination retains thirteen rows",
+    "next page works",
+    "expiry does not change enabled",
+    "expired invite disabled",
+    "expired account can be configured",
+    "merchant tag and permanent expiry",
+    "configuration before invite",
+    "disabled invite stays disabled",
+    "existing permission action works",
+    "creation defaults to merchant",
+    "personal creation scene",
+    "creation end of Beijing day",
+    "empty creation date is permanent",
+    "new creation resets selected scene",
+    "fresh detail is fetched",
+    "exact expiry displayed in Beijing",
+    "personal folds code controls",
+    "personal defaults to off",
+    "long label blocked locally",
+    "twenty Unicode characters accepted",
+    "custom copy saved",
+    "other custom fields preserved",
+    "questionnaire mode saved",
+    "unchanged precise expiry preserved",
+    "scene switch warns before overwriting custom copy",
+    "scene switch remains unsaved",
+    "keep current custom copy",
+    "switch prefills merchant copy",
+    "switch prefills merchant code flag",
+    "switch prefills merchant questionnaire",
+    "reset restores selected scene",
+    "reset does not discard expiry edits",
+    "scene persisted",
+    "reset saves exact defaults",
+    "reset clears stored sparse overrides",
+    "drawer date has exact accepted format",
+    "set permanent sends null",
+    "code off preserves invalid draft",
+    "code off folds inputs",
+    "invalid folded copy opens for correction",
+    "validation keeps code hidden",
+    "invalid label receives focus",
+    "invalid label issues no PATCH",
+    "code on preserves custom copy",
+    "code off preserves invalid placeholder",
+    "invalid placeholder receives focus",
+    "invalid placeholder keeps flag and draft",
+    "invalid placeholder issues no PATCH",
+    "hidden code copy remains editable",
+    "cancelled copy draft changes no stored data",
+    "valid placeholder survives toggle cycle",
+    "valid label saved while hidden",
+    "valid placeholder saved while hidden",
+    "code flag saved off",
+    "backend validation error stays in drawer",
+    "failed save retains draft",
+    "failed save changes no account data",
+    "retry after validation succeeds",
+    "top notice reused",
+    "detail failure is recoverable",
+    "detail retry loads latest data",
+    "backdrop close returns focus",
+    "queued close cannot clear a reopened draft",
+    "reduced motion respected",
+    "modal keyboard focus remains inside",
+    "operations view still works",
+    "no script exceptions",
+    "no external transport calls"
+  ],
+  "captures": [
+    {
+      "screenshot": "expired-list-1440.png",
+      "width": 1440,
+      "height": 900,
+      "documentWidth": 1440,
+      "footerButtons": []
+    },
+    {
+      "screenshot": "create-personal-1440.png",
+      "width": 1440,
+      "height": 900,
+      "documentWidth": 1440,
+      "dialog": {
+        "left": 500,
+        "right": 940,
+        "top": 225.3125,
+        "bottom": 674.6875,
+        "clientWidth": 440,
+        "scrollWidth": 440
+      },
+      "footerButtons": []
+    },
+    {
+      "screenshot": "personal-drawer-1440.png",
+      "width": 1440,
+      "height": 900,
+      "documentWidth": 1440,
+      "dialog": {
+        "left": 840,
+        "right": 1440,
+        "top": 0,
+        "bottom": 900,
+        "clientWidth": 600,
+        "scrollWidth": 600
+      },
+      "footerButtons": [
+        {
+          "text": "恢复当前场景默认",
+          "left": 868,
+          "right": 966,
+          "top": 842,
+          "bottom": 880
+        },
+        {
+          "text": "取消",
+          "left": 1266,
+          "right": 1322,
+          "top": 842,
+          "bottom": 880
+        },
+        {
+          "text": "保存配置",
+          "left": 1330,
+          "right": 1412,
+          "top": 842,
+          "bottom": 880
+        }
+      ]
+    },
+    {
+      "screenshot": "scene-confirm-1440.png",
+      "width": 1440,
+      "height": 900,
+      "documentWidth": 1440,
+      "dialog": {
+        "left": 840,
+        "right": 1440,
+        "top": 0,
+        "bottom": 900,
+        "clientWidth": 600,
+        "scrollWidth": 600
+      },
+      "footerButtons": [
+        {
+          "text": "恢复当前场景默认",
+          "left": 868,
+          "right": 966,
+          "top": 842,
+          "bottom": 880
+        },
+        {
+          "text": "取消",
+          "left": 1266,
+          "right": 1322,
+          "top": 842,
+          "bottom": 880
+        },
+        {
+          "text": "保存配置",
+          "left": 1330,
+          "right": 1412,
+          "top": 842,
+          "bottom": 880
+        }
+      ]
+    },
+    {
+      "screenshot": "server-validation-1440.png",
+      "width": 1440,
+      "height": 900,
+      "documentWidth": 1440,
+      "dialog": {
+        "left": 840,
+        "right": 1440,
+        "top": 0,
+        "bottom": 900,
+        "clientWidth": 600,
+        "scrollWidth": 600
+      },
+      "footerButtons": [
+        {
+          "text": "恢复当前场景默认",
+          "left": 868,
+          "right": 966,
+          "top": 842,
+          "bottom": 880
+        },
+        {
+          "text": "取消",
+          "left": 1266,
+          "right": 1322,
+          "top": 842,
+          "bottom": 880
+        },
+        {
+          "text": "保存配置",
+          "left": 1330,
+          "right": 1412,
+          "top": 842,
+          "bottom": 880
+        }
+      ]
+    },
+    {
+      "screenshot": "drawer-top-1440.png",
+      "width": 1440,
+      "height": 900,
+      "documentWidth": 1440,
+      "dialog": {
+        "left": 840,
+        "right": 1440,
+        "top": 0,
+        "bottom": 900,
+        "clientWidth": 600,
+        "scrollWidth": 600
+      },
+      "footerButtons": [
+        {
+          "text": "恢复当前场景默认",
+          "left": 868,
+          "right": 966,
+          "top": 842,
+          "bottom": 880
+        },
+        {
+          "text": "取消",
+          "left": 1266,
+          "right": 1322,
+          "top": 842,
+          "bottom": 880
+        },
+        {
+          "text": "保存配置",
+          "left": 1330,
+          "right": 1412,
+          "top": 842,
+          "bottom": 880
+        }
+      ]
+    },
+    {
+      "screenshot": "drawer-bottom-1440.png",
+      "width": 1440,
+      "height": 900,
+      "documentWidth": 1440,
+      "dialog": {
+        "left": 840,
+        "right": 1440,
+        "top": 0,
+        "bottom": 900,
+        "clientWidth": 600,
+        "scrollWidth": 600
+      },
+      "footerButtons": [
+        {
+          "text": "恢复当前场景默认",
+          "left": 868,
+          "right": 966,
+          "top": 842,
+          "bottom": 880
+        },
+        {
+          "text": "取消",
+          "left": 1266,
+          "right": 1322,
+          "top": 842,
+          "bottom": 880
+        },
+        {
+          "text": "保存配置",
+          "left": 1330,
+          "right": 1412,
+          "top": 842,
+          "bottom": 880
+        }
+      ]
+    },
+    {
+      "screenshot": "drawer-top-980.png",
+      "width": 980,
+      "height": 900,
+      "documentWidth": 980,
+      "dialog": {
+        "left": 380,
+        "right": 980,
+        "top": 0,
+        "bottom": 900,
+        "clientWidth": 600,
+        "scrollWidth": 600
+      },
+      "footerButtons": [
+        {
+          "text": "恢复当前场景默认",
+          "left": 408,
+          "right": 506,
+          "top": 842,
+          "bottom": 880
+        },
+        {
+          "text": "取消",
+          "left": 806,
+          "right": 862,
+          "top": 842,
+          "bottom": 880
+        },
+        {
+          "text": "保存配置",
+          "left": 870,
+          "right": 952,
+          "top": 842,
+          "bottom": 880
+        }
+      ]
+    },
+    {
+      "screenshot": "drawer-bottom-980.png",
+      "width": 980,
+      "height": 900,
+      "documentWidth": 980,
+      "dialog": {
+        "left": 380,
+        "right": 980,
+        "top": 0,
+        "bottom": 900,
+        "clientWidth": 600,
+        "scrollWidth": 600
+      },
+      "footerButtons": [
+        {
+          "text": "恢复当前场景默认",
+          "left": 408,
+          "right": 506,
+          "top": 842,
+          "bottom": 880
+        },
+        {
+          "text": "取消",
+          "left": 806,
+          "right": 862,
+          "top": 842,
+          "bottom": 880
+        },
+        {
+          "text": "保存配置",
+          "left": 870,
+          "right": 952,
+          "top": 842,
+          "bottom": 880
+        }
+      ]
+    },
+    {
+      "screenshot": "drawer-top-390.png",
+      "width": 390,
+      "height": 844,
+      "documentWidth": 390,
+      "dialog": {
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "bottom": 844,
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "footerButtons": [
+        {
+          "text": "恢复当前场景默认",
+          "left": 20,
+          "right": 118,
+          "top": 790,
+          "bottom": 828
+        },
+        {
+          "text": "取消",
+          "left": 224,
+          "right": 280,
+          "top": 790,
+          "bottom": 828
+        },
+        {
+          "text": "保存配置",
+          "left": 288,
+          "right": 370,
+          "top": 790,
+          "bottom": 828
+        }
+      ]
+    },
+    {
+      "screenshot": "drawer-bottom-390.png",
+      "width": 390,
+      "height": 844,
+      "documentWidth": 390,
+      "dialog": {
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "bottom": 844,
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "footerButtons": [
+        {
+          "text": "恢复当前场景默认",
+          "left": 20,
+          "right": 118,
+          "top": 790,
+          "bottom": 828
+        },
+        {
+          "text": "取消",
+          "left": 224,
+          "right": 280,
+          "top": 790,
+          "bottom": 828
+        },
+        {
+          "text": "保存配置",
+          "left": 288,
+          "right": 370,
+          "top": 790,
+          "bottom": 828
+        }
+      ]
+    },
+    {
+      "screenshot": "create-dialog-390.png",
+      "width": 390,
+      "height": 844,
+      "documentWidth": 390,
+      "dialog": {
+        "left": 17,
+        "right": 373,
+        "top": 197.3125,
+        "bottom": 646.6875,
+        "clientWidth": 356,
+        "scrollWidth": 356
+      },
+      "footerButtons": []
+    },
+    {
+      "screenshot": "drawer-top-320.png",
+      "width": 320,
+      "height": 844,
+      "documentWidth": 320,
+      "dialog": {
+        "left": 0,
+        "right": 320,
+        "top": 0,
+        "bottom": 844,
+        "clientWidth": 320,
+        "scrollWidth": 320
+      },
+      "footerButtons": [
+        {
+          "text": "恢复当前场景默认",
+          "left": 20,
+          "right": 118,
+          "top": 790,
+          "bottom": 828
+        },
+        {
+          "text": "取消",
+          "left": 154,
+          "right": 210,
+          "top": 790,
+          "bottom": 828
+        },
+        {
+          "text": "保存配置",
+          "left": 218,
+          "right": 300,
+          "top": 790,
+          "bottom": 828
+        }
+      ]
+    },
+    {
+      "screenshot": "drawer-bottom-320.png",
+      "width": 320,
+      "height": 844,
+      "documentWidth": 320,
+      "dialog": {
+        "left": 0,
+        "right": 320,
+        "top": 0,
+        "bottom": 844,
+        "clientWidth": 320,
+        "scrollWidth": 320
+      },
+      "footerButtons": [
+        {
+          "text": "恢复当前场景默认",
+          "left": 20,
+          "right": 118,
+          "top": 790,
+          "bottom": 828
+        },
+        {
+          "text": "取消",
+          "left": 154,
+          "right": 210,
+          "top": 790,
+          "bottom": 828
+        },
+        {
+          "text": "保存配置",
+          "left": 218,
+          "right": 300,
+          "top": 790,
+          "bottom": 828
+        }
+      ]
+    }
+  ],
+  "exceptions": [],
+  "externalCalls": 0,
+  "method": "Current admin HTML/CSS/JS, synthetic SQLite on port 0, new temporary headless browser profile; no existing browser or service touched."
+}

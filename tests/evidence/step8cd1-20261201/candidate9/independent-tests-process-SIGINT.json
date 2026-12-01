@@ -1,0 +1,32 @@
+{
+  "platform": "win32",
+  "node": "v24.19.0",
+  "messages": [
+    {
+      "event": "listening",
+      "port": 54087,
+      "host": "0.0.0.0",
+      "signalMode": "Windows process.emit callback"
+    },
+    {
+      "event": "armed"
+    },
+    {
+      "event": "accepted-held"
+    },
+    {
+      "event": "draining",
+      "ready": false
+    },
+    {
+      "event": "closed",
+      "closeCalls": 1,
+      "acceptedFinished": true,
+      "claims": 0
+    }
+  ],
+  "exitCode": 0,
+  "signalCode": null,
+  "osSignalVerified": false,
+  "realContainerSignalVerified": false
+}

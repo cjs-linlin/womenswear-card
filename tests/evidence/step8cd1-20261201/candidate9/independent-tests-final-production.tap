@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: independent production configuration rejects each missing required field before factory or transport effects
+ok 1 - independent production configuration rejects each missing required field before factory or transport effects
+  ---
+  duration_ms: 6.4417
+  type: 'test'
+  ...
+# Subtest: independent Docker preparation has a positive runtime allowlist and excludes synthetic private/database/env paths
+ok 2 - independent Docker preparation has a positive runtime allowlist and excludes synthetic private/database/env paths
+  ---
+  duration_ms: 51.7922
+  type: 'test'
+  ...
+# Subtest: independent baseline byte audit preserves every original test module and seven historical migrations
+ok 3 - independent baseline byte audit preserves every original test module and seven historical migrations
+  ---
+  duration_ms: 2468.5671
+  type: 'test'
+  ...
+# Subtest: independent real PG runtime shutdown lets already accepted context perform its nested read
+ok 4 - independent real PG runtime shutdown lets already accepted context perform its nested read
+  ---
+  duration_ms: 1973.7999
+  type: 'test'
+  ...
+# Subtest: independent new production PG Node process drains accepted HTTP and closes once on SIGTERM callback
+ok 5 - independent new production PG Node process drains accepted HTTP and closes once on SIGTERM callback
+  ---
+  duration_ms: 7523.832
+  type: 'test'
+  ...
+# Subtest: independent new production PG Node process drains accepted HTTP and closes once on SIGINT callback
+ok 6 - independent new production PG Node process drains accepted HTTP and closes once on SIGINT callback
+  ---
+  duration_ms: 2452.5734
+  type: 'test'
+  ...
+# Subtest: independent production HTTP carries real media bytes, authorized Range and recoverable publication handles end to end
+ok 7 - independent production HTTP carries real media bytes, authorized Range and recoverable publication handles end to end
+  ---
+  duration_ms: 3092.3607
+  type: 'test'
+  ...
+# Subtest: independent production HTTP admin UI uses official factory, real versioned SQL, secure browser cookie and isolated profile
+ok 8 - independent production HTTP admin UI uses official factory, real versioned SQL, secure browser cookie and isolated profile
+  ---
+  duration_ms: 4906.3627
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24283.1201

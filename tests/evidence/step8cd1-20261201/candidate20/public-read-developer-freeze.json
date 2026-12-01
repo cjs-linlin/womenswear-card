@@ -1,0 +1,642 @@
+{
+  "candidate": "public-read20-developer",
+  "at": "2026-12-01T03:15:41.057Z",
+  "migration": "20261201153000",
+  "counts": {
+    "migrations": 20,
+    "public": 79,
+    "private": 111,
+    "applicationTables": 21
+  },
+  "files": [
+    {
+      "path": "cloudbase/migrations/20261201153000_card_public_read.sql",
+      "bytes": 29374,
+      "sha256": "a89f83c2a27eeafc233bd079d8cb01b303638d4ae3034f36ecf97e179fb2a183"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/public-read-schema-contract.mjs",
+      "bytes": 5766,
+      "sha256": "09b2410a6d3947f9e2911377733a4529bb4ab33b11a2bece46e94d12209d7ab5"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/public-read-registry.mjs",
+      "bytes": 3276,
+      "sha256": "0a44c997965f1ade9f5f25593f0525a00984985c43632b3f7be1e52b9dd3ee19"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/public-read-query.mjs",
+      "bytes": 1181,
+      "sha256": "1e5308d7051aee6a76da3c39c2e91acecd259455ed97318b3006953df34f454f"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/business-bus.mjs",
+      "bytes": 13557,
+      "sha256": "b59e68b66cd581cdea3cdc11bd18ffce7f9ed751144df8d5efdd3d6c79af6919"
+    },
+    {
+      "path": "tests/support/cloudbase-pg-public-read-harness.mjs",
+      "bytes": 731,
+      "sha256": "0623736435de99a3b757cc06097361d387a2347576c5e89216b7bc50ca6e1acf"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-runtime-public-read.test.mjs",
+      "bytes": 29224,
+      "sha256": "9aaf111fdb39afdaab7c3811ab7360f4d04d1b79d43163504128e306be9a9602"
+    }
+  ],
+  "definitionHashes": {
+    "public.card_runtime_v1_query(p_context jsonb, p_args jsonb)": "2e517b0da24481e0bd8f1cef83f858958e7a52d54499583f1e0bf95ab1d7a3c2",
+    "public.card_cards_v4_public_read(p_context jsonb, p_args jsonb)": "19156d1f274a345de72122500a484c477303d59678adf9785ef0d6d84f3f1db2"
+  },
+  "migrations": [
+    {
+      "version": "20261130093226",
+      "name": "card_foundation",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261130093226_card_foundation.sql"
+    },
+    {
+      "version": "20261130113000",
+      "name": "card_identity",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261130113000_card_identity.sql"
+    },
+    {
+      "version": "20261130120000",
+      "name": "card_business_shared",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261130120000_card_business_shared.sql"
+    },
+    {
+      "version": "20261130121000",
+      "name": "card_content",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261130121000_card_content.sql"
+    },
+    {
+      "version": "20261130122000",
+      "name": "card_cards",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261130122000_card_cards.sql"
+    },
+    {
+      "version": "20261130123000",
+      "name": "card_engagement",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261130123000_card_engagement.sql"
+    },
+    {
+      "version": "20261130124000",
+      "name": "card_media_interfaces",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261130124000_card_media_interfaces.sql"
+    },
+    {
+      "version": "20261201090000",
+      "name": "card_publication_runtime",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261201090000_card_publication_runtime.sql"
+    },
+    {
+      "version": "20261201091000",
+      "name": "card_media_runtime",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261201091000_card_media_runtime.sql"
+    },
+    {
+      "version": "20261201093000",
+      "name": "card_runtime_capacity",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261201093000_card_runtime_capacity.sql"
+    },
+    {
+      "version": "20261201100000",
+      "name": "card_rpc_timeout_probe",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261201100000_card_rpc_timeout_probe.sql"
+    },
+    {
+      "version": "20261201100100",
+      "name": "card_rpc_timeout_probe_cleanup",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261201100100_card_rpc_timeout_probe_cleanup.sql"
+    },
+    {
+      "version": "20261201120000",
+      "name": "card_runtime_linear",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261201120000_card_runtime_linear.sql"
+    },
+    {
+      "version": "20261201123000",
+      "name": "card_template_projection",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261201123000_card_template_projection.sql"
+    },
+    {
+      "version": "20261201130000",
+      "name": "card_runtime_read_budget",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261201130000_card_runtime_read_budget.sql"
+    },
+    {
+      "version": "20261201133000",
+      "name": "card_runtime_commit_slots",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261201133000_card_runtime_commit_slots.sql"
+    },
+    {
+      "version": "20261201140000",
+      "name": "card_gateway_write_budget",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261201140000_card_gateway_write_budget.sql"
+    },
+    {
+      "version": "20261201143000",
+      "name": "card_gateway_lock_budget",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261201143000_card_gateway_lock_budget.sql"
+    },
+    {
+      "version": "20261201150000",
+      "name": "card_template_visibility",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261201150000_card_template_visibility.sql"
+    },
+    {
+      "version": "20261201153000",
+      "name": "card_public_read",
+      "schema_contract_version": 1,
+      "application_table_count": 21,
+      "file": "20261201153000_card_public_read.sql"
+    }
+  ],
+  "filesSha256": "f02fa5a2957d5329b03c45e88f6a99a837feedf33ecc925e48dfa85fdd212362",
+  "protected": {
+    "original60": {
+      "count": 60,
+      "results": [
+        {
+          "path": "cloudbase/migrations/20261130093226_card_foundation.sql",
+          "bytes": 32639,
+          "sha256": "e734375e771a7c35abe4da46a9b85fc4bf99cd93a349adf55400214ff4edb580"
+        },
+        {
+          "path": "cloudbase/migrations/20261130113000_card_identity.sql",
+          "bytes": 76100,
+          "sha256": "99391673e0466017aa07d9b42ab5d5e9f21e2eda5aad0256bf0b570ffc0fe0c6"
+        },
+        {
+          "path": "cloudbase/migrations/20261130120000_card_business_shared.sql",
+          "bytes": 8440,
+          "sha256": "995e31e8fba7c370469b0f7d9ce3dfc966a8b96670d615e8dc16d5c96f1cee90"
+        },
+        {
+          "path": "cloudbase/migrations/20261130121000_card_content.sql",
+          "bytes": 67676,
+          "sha256": "0bcfa9409515fa2c9dc91fffd5a2ff926a6479b5a13c9f452e5bd7a7683a3629"
+        },
+        {
+          "path": "cloudbase/migrations/20261130122000_card_cards.sql",
+          "bytes": 47082,
+          "sha256": "4ebcd440915f40cb6cd0921ea0e8d7951abd3b8f86e3bcb9d5f77104ee136934"
+        },
+        {
+          "path": "cloudbase/migrations/20261130123000_card_engagement.sql",
+          "bytes": 51012,
+          "sha256": "491a42f520a10a62ab2f97e841ad1f6f6df8df9de1a3d5b296d19285eca6da53"
+        },
+        {
+          "path": "cloudbase/migrations/20261130124000_card_media_interfaces.sql",
+          "bytes": 15191,
+          "sha256": "8908894a9e5913c26754e891de32b210bea94c96aa0452250d11842a4acc3de3"
+        },
+        {
+          "path": "tests/admin-web/admin-auth-browser.test.mjs",
+          "bytes": 16202,
+          "sha256": "7a59e905c86c2c603ab2775a64a55283e740a8b8c35764dc895852879624a306"
+        },
+        {
+          "path": "tests/admin-web/admin-auth.test.mjs",
+          "bytes": 10963,
+          "sha256": "9c95c160f88a78a2232d7c9e2adfae1daa7f4e9054af6209d68f9936d0daffac"
+        },
+        {
+          "path": "tests/admin-web/admin-contact-auth-browser.test.mjs",
+          "bytes": 14362,
+          "sha256": "258362f6469f6dcb65cd28619f5ca1e78a78b893f5a1500e12ecda7632d16030"
+        },
+        {
+          "path": "tests/admin-web/platform-contact-browser.test.mjs",
+          "bytes": 8008,
+          "sha256": "a7b7a68ce4fe9ab71655218ce765e9ba4f6f380c514dd0c2c99aad71ff2aa5db"
+        },
+        {
+          "path": "tests/admin-web/scene-config-browser.test.mjs",
+          "bytes": 25691,
+          "sha256": "b6c5cc82cc9b35b57b5fe7864fd17d646581a6e098ef6d39b2918ab53d364bae"
+        },
+        {
+          "path": "tests/admin-web/scene-config.test.mjs",
+          "bytes": 3974,
+          "sha256": "f4a7723fe875f428166b1ec91c8c55a92515e6e7b57437fc686d5b681277bede"
+        },
+        {
+          "path": "tests/miniprogram/card-version-consistency.test.mjs",
+          "bytes": 15590,
+          "sha256": "72f1de7b919fb3f18c4338f5e2c0aedc59ec96ec94870fe619e096ddacfdcaa8"
+        },
+        {
+          "path": "tests/miniprogram/catalog-filters.test.mjs",
+          "bytes": 6264,
+          "sha256": "6e03e15dee9bc1de9326c950a6c4f84ebb5a398433ff5b21894036ea6d0d983b"
+        },
+        {
+          "path": "tests/miniprogram/image-crop.test.mjs",
+          "bytes": 3090,
+          "sha256": "cee9f7170413f1132f95952c78025fb41d9b0b6767f00542e4f0d2ac4a0df0fa"
+        },
+        {
+          "path": "tests/miniprogram/local-pages.test.mjs",
+          "bytes": 21704,
+          "sha256": "b93530ad71698fe3c62c3d475100e87a8d5bae49fff09483c2d9595217b42cc0"
+        },
+        {
+          "path": "tests/miniprogram/lookbook-presentation.test.mjs",
+          "bytes": 5828,
+          "sha256": "942b12f324423aa0acf2417a7a31bb88385d8cd4930f5f4a4222f003623dba08"
+        },
+        {
+          "path": "tests/miniprogram/media-upload.test.mjs",
+          "bytes": 6745,
+          "sha256": "63c881d16b1179183fff19a8d14c79ceecaaa77b0dfaa4d47db32e53106d63f7"
+        },
+        {
+          "path": "tests/miniprogram/merchant-auth.test.mjs",
+          "bytes": 8465,
+          "sha256": "42e27ba505a8485988b657248f2b2925c5a52d03fc273aadc9718721eabf4d09"
+        },
+        {
+          "path": "tests/miniprogram/notification-presentation.test.mjs",
+          "bytes": 6985,
+          "sha256": "aa2c2f04e00d090613c1afdcaa1633cf1bb46aa79b05c91d209295074910a833"
+        },
+        {
+          "path": "tests/miniprogram/platform-contact.test.mjs",
+          "bytes": 4565,
+          "sha256": "204031fe0ede59a5ae6030a034fb4aa141049ac5b2b25f40c05c62c9a293e13e"
+        },
+        {
+          "path": "tests/miniprogram/scene-flows.test.mjs",
+          "bytes": 15203,
+          "sha256": "637f89461a72a55b5b1f3782f05da1ff13519aaefa2d760c67ad6dac5e42e245"
+        },
+        {
+          "path": "tests/miniprogram/template-sync-menu.test.mjs",
+          "bytes": 7478,
+          "sha256": "fec99d42ed7711bdff67bb771146c0408f48b7c4602ae68b424da510f44f3241"
+        },
+        {
+          "path": "tests/miniprogram/ui-config.test.mjs",
+          "bytes": 15833,
+          "sha256": "95917378d3a972c43f39c0e64e13d676a10410ec13534e39dddb65ed30ff3b08"
+        },
+        {
+          "path": "tests/miniprogram/ui-polish.test.mjs",
+          "bytes": 9406,
+          "sha256": "c98d09d9399e2664cd6ce475796d0a0ca35cb54d8550995c333194630ac257ce"
+        },
+        {
+          "path": "tests/server/admin-auth-storage.test.mjs",
+          "bytes": 14792,
+          "sha256": "8e5a7459c2198123561aa0a7be1bb8a015065164ed511df86747e3a2042bb072"
+        },
+        {
+          "path": "tests/server/admin-auth.test.mjs",
+          "bytes": 19733,
+          "sha256": "76e7b6955d6b172e32dd63e2cd054459e37b72fa1b189d8eb6e667df59e71754"
+        },
+        {
+          "path": "tests/server/async-storage-http.test.mjs",
+          "bytes": 11643,
+          "sha256": "76fa60200a959082ef3cacd5c795f95137af5f3d50dfed01e53120da6c5e0f39"
+        },
+        {
+          "path": "tests/server/async-storage.test.mjs",
+          "bytes": 23028,
+          "sha256": "699ee659fc92eb5d558994b2c99370549cd3576c482e21c1e0024b88c0ab44ad"
+        },
+        {
+          "path": "tests/server/card-config-snapshots.test.mjs",
+          "bytes": 18527,
+          "sha256": "ea822af259e2fd40eeb319c75ca9c4425795a6d6d47ab8db993c9a82278e38df"
+        },
+        {
+          "path": "tests/server/cloud-stage.test.mjs",
+          "bytes": 11384,
+          "sha256": "bcfd67f418e392e3f3f689420ece7a03d01e95165df80bdfd714ea0536f29c4a"
+        },
+        {
+          "path": "tests/server/cloudbase-pg-admin-core.test.mjs",
+          "bytes": 6274,
+          "sha256": "a92c8a35d5c6327f5395655ea9539024c5b3bad49ca893f336da47c4d110a6a0"
+        },
+        {
+          "path": "tests/server/cloudbase-pg-business-catalog.test.mjs",
+          "bytes": 12746,
+          "sha256": "0ab82b8c0f1403c2d8a58f8dbb50975fcf1772184e61a08a5bf9cad449c65d70"
+        },
+        {
+          "path": "tests/server/cloudbase-pg-business-runtime.test.mjs",
+          "bytes": 14621,
+          "sha256": "20f8623f62d3035ae9fcc5f477f41c26f4eed989886c3bc8ba051641097e2ecc"
+        },
+        {
+          "path": "tests/server/cloudbase-pg-business-shared.test.mjs",
+          "bytes": 9770,
+          "sha256": "dea34ec4c209f02fc24b218f6142b3b3a78565e512c62595a103ad7cca5756bd"
+        },
+        {
+          "path": "tests/server/cloudbase-pg-card-domain.test.mjs",
+          "bytes": 8349,
+          "sha256": "341c22f267a197956fa59954f7fc853a658240a69bfedc0c421d458f59249d0c"
+        },
+        {
+          "path": "tests/server/cloudbase-pg-card-sql.test.mjs",
+          "bytes": 34480,
+          "sha256": "441144efe7a4ec2e8b2cfdd18d909b05954a265bf07506ed454b1bd87daa7293"
+        },
+        {
+          "path": "tests/server/cloudbase-pg-client.test.mjs",
+          "bytes": 31469,
+          "sha256": "e7abbd62b327d36fe276e5e3235a8deefb07f3f8a997ace9fefae8bdf3ffd745"
+        },
+        {
+          "path": "tests/server/cloudbase-pg-content.test.mjs",
+          "bytes": 21201,
+          "sha256": "323995445ec4422b37426dc4ea70c42420e010093e302abc4a8da03988ed012a"
+        },
+        {
+          "path": "tests/server/cloudbase-pg-engagement.test.mjs",
+          "bytes": 42578,
+          "sha256": "54e350a6c50789f5d72b08657100ac2703639701e98cab9715633793e1d08341"
+        },
+        {
+          "path": "tests/server/cloudbase-pg-errors.test.mjs",
+          "bytes": 6677,
+          "sha256": "f4c665558f6c92f8996ef519af5384ba19192ce53fd69fec851fde49c796f245"
+        },
+        {
+          "path": "tests/server/cloudbase-pg-foundation.test.mjs",
+          "bytes": 33624,
+          "sha256": "3fc78f5ca6675159fd87e4c94afad7cc2b7f13e6f6af9bcb11f9d758efe1bd2b"
+        },
+        {
+          "path": "tests/server/cloudbase-pg-identity-adapter.test.mjs",
+          "bytes": 24919,
+          "sha256": "a48ce61816812991318719478c07d211f2537f19044d51b3cd26fd8a916d3cd3"
+        },
+        {
+          "path": "tests/server/cloudbase-pg-identity-integration.test.mjs",
+          "bytes": 3292,
+          "sha256": "fb81dd7a60a390bfb83c43405ee86905a17dc5a2fba1dc7434627aca87659389"
+        },
+        {
+          "path": "tests/server/cloudbase-pg-identity-sql.test.mjs",
+          "bytes": 26982,
+          "sha256": "c806521696c2dbc78dd5d0ffa569da107674d50280eab16ba6815f81621c2e40"
+        },
+        {
+          "path": "tests/server/local-backup.test.mjs",
+          "bytes": 10841,
+          "sha256": "6185051b3fc72e16e96b67d928b9317f8c434ff8852191661329ed1461ba3697"
+        },
+        {
+          "path": "tests/server/local-cards.test.mjs",
+          "bytes": 15910,
+          "sha256": "4b4a9c9668fecb5f7af2270e746b49763e65be9880c6a6f4be89a49c0b249d14"
+        },
+        {
+          "path": "tests/server/local-content.test.mjs",
+          "bytes": 11611,
+          "sha256": "edfe5175ca10a65bf541a707c6dc4bb083398ca78fe917e740009c5a07abc676"
+        },
+        {
+          "path": "tests/server/local-leads.test.mjs",
+          "bytes": 10705,
+          "sha256": "21600b5603785bff63f5b754bdcb5b5bdd8329b5d3665f4f82d15e0a51dcf82b"
+        },
+        {
+          "path": "tests/server/local-media-upload.test.mjs",
+          "bytes": 6882,
+          "sha256": "940ff8c8806359f83fc03a392deef289309868e912ed046022ab2c02273c3346"
+        },
+        {
+          "path": "tests/server/local-notifications.test.mjs",
+          "bytes": 14387,
+          "sha256": "75d8cbd35290c2f3f38ba5834c959845a43d1c8149ea7a24c17c4bbfc360ceb5"
+        },
+        {
+          "path": "tests/server/local-ops.test.mjs",
+          "bytes": 9277,
+          "sha256": "fae8614f0a12d18564d2a5c26be25569f8144fd2fb272fef7f9883f507622909"
+        },
+        {
+          "path": "tests/server/local-scene-config.test.mjs",
+          "bytes": 22414,
+          "sha256": "0b01cd46130e9240fc5d0cd5916e32005c3a546b3b599d5c761e6b715d65b101"
+        },
+        {
+          "path": "tests/server/local-server.test.mjs",
+          "bytes": 12394,
+          "sha256": "1c8449d7973e859b711840499e61faffb408daac96149decd657b9bfa1bb88d7"
+        },
+        {
+          "path": "tests/server/local-ui-config.test.mjs",
+          "bytes": 4799,
+          "sha256": "9abe7a72ed4dcaf95d28a5f489dee8e5ec5a1e0393520b4cd0b911dd30f36b70"
+        },
+        {
+          "path": "tests/server/platform-contact.test.mjs",
+          "bytes": 8239,
+          "sha256": "48e1fef310a461995625956e0095a1b24d82bbe9b3a0e4644f7ba57527df7024"
+        },
+        {
+          "path": "tests/server/wechat-auth.test.mjs",
+          "bytes": 17158,
+          "sha256": "4b971eb638ba1aae6bb45fd99b4b601d9ca585cda3dbf017cb70ca15b64bd081"
+        },
+        {
+          "path": "tests/server/wechat-login-provider.test.mjs",
+          "bytes": 12614,
+          "sha256": "e84691a75bafc844de6a634326c4e26bcd15749da7c78dc491384456550a8974"
+        },
+        {
+          "path": "tests/server/wecom-notifications.test.mjs",
+          "bytes": 8405,
+          "sha256": "7b663292fda8eda671b83f9efec80665abaae2bb9e98a45616226095ec9332e7"
+        }
+      ]
+    },
+    "frozen19": {
+      "count": 7,
+      "results": [
+        {
+          "path": "cloudbase/migrations/20261201150000_card_template_visibility.sql",
+          "bytes": 40122,
+          "sha256": "17b3aac54ad01ab512e5e1eda7ecf0f6e8856b8eabfa22e27c3f4f7c2565823b"
+        },
+        {
+          "path": "src/server/storage/cloudbase-pg/template-visibility-schema-contract.mjs",
+          "bytes": 40857,
+          "sha256": "e1fc07fb4015e0772558099c9fdfad599f03c5909e6a34a5a076352230030877"
+        },
+        {
+          "path": "src/server/storage/cloudbase-pg/runtime-schema-contract.mjs",
+          "bytes": 21218,
+          "sha256": "7b3c9ad5cfd2e07de1d0dfe65a336c39e4c849d0e3af9df57cba671bd5d75b91"
+        },
+        {
+          "path": "src/server/storage/cloudbase-pg/runtime-registry.mjs",
+          "bytes": 11807,
+          "sha256": "ba614733fedbdb8eb152aec253aefd7cc8ee9850fa38f95f589504d4c1bcfd17"
+        },
+        {
+          "path": "src/server/storage/cloudbase-pg/linear-runtime-registry.mjs",
+          "bytes": 6580,
+          "sha256": "fe3fd9c87fb6870fe002f434c96ae43764c5b5de68dd99794686c1443dab8c4c"
+        },
+        {
+          "path": "tests/support/cloudbase-pg-runtime-harness.mjs",
+          "bytes": 13030,
+          "sha256": "c837b4821c6a522f5743d41ea4e18e40ffd2ed8d719e0c3449849e278851f892"
+        },
+        {
+          "path": "tests/server/cloudbase-pg-runtime-template-visibility.test.mjs",
+          "bytes": 16325,
+          "sha256": "c4c8928e00ecddf25aa03c29f00d2f2f670c2e56619fe2660a4596cb94f5a871"
+        }
+      ]
+    },
+    "sql1to19": {
+      "count": 19,
+      "results": [
+        {
+          "path": "cloudbase/migrations/20261130093226_card_foundation.sql",
+          "bytes": 32639,
+          "sha256": "e734375e771a7c35abe4da46a9b85fc4bf99cd93a349adf55400214ff4edb580"
+        },
+        {
+          "path": "cloudbase/migrations/20261130113000_card_identity.sql",
+          "bytes": 76100,
+          "sha256": "99391673e0466017aa07d9b42ab5d5e9f21e2eda5aad0256bf0b570ffc0fe0c6"
+        },
+        {
+          "path": "cloudbase/migrations/20261130120000_card_business_shared.sql",
+          "bytes": 8440,
+          "sha256": "995e31e8fba7c370469b0f7d9ce3dfc966a8b96670d615e8dc16d5c96f1cee90"
+        },
+        {
+          "path": "cloudbase/migrations/20261130121000_card_content.sql",
+          "bytes": 67676,
+          "sha256": "0bcfa9409515fa2c9dc91fffd5a2ff926a6479b5a13c9f452e5bd7a7683a3629"
+        },
+        {
+          "path": "cloudbase/migrations/20261130122000_card_cards.sql",
+          "bytes": 47082,
+          "sha256": "4ebcd440915f40cb6cd0921ea0e8d7951abd3b8f86e3bcb9d5f77104ee136934"
+        },
+        {
+          "path": "cloudbase/migrations/20261130123000_card_engagement.sql",
+          "bytes": 51012,
+          "sha256": "491a42f520a10a62ab2f97e841ad1f6f6df8df9de1a3d5b296d19285eca6da53"
+        },
+        {
+          "path": "cloudbase/migrations/20261130124000_card_media_interfaces.sql",
+          "bytes": 15191,
+          "sha256": "8908894a9e5913c26754e891de32b210bea94c96aa0452250d11842a4acc3de3"
+        },
+        {
+          "path": "cloudbase/migrations/20261201090000_card_publication_runtime.sql",
+          "bytes": 67640,
+          "sha256": "07a0b87facd1c39787ffd9e118bbe95091e66119e934728171a79013ff3c6a31"
+        },
+        {
+          "path": "cloudbase/migrations/20261201091000_card_media_runtime.sql",
+          "bytes": 42066,
+          "sha256": "b9d5972a4fd9815136c40488c7cdf70e6dc6646a3c8e59eaea95ebe34dc97d61"
+        },
+        {
+          "path": "cloudbase/migrations/20261201093000_card_runtime_capacity.sql",
+          "bytes": 60006,
+          "sha256": "56c3fd083909d92bbffa5e29f6d367c8288b931d8372dc3d7dc7d77a4013f1ca"
+        },
+        {
+          "path": "cloudbase/migrations/20261201100000_card_rpc_timeout_probe.sql",
+          "bytes": 2071,
+          "sha256": "8f70e26803531efa4cd2eaf6864c4cf2dea628ddb5468875a5bac9d5ba7b2f74"
+        },
+        {
+          "path": "cloudbase/migrations/20261201100100_card_rpc_timeout_probe_cleanup.sql",
+          "bytes": 590,
+          "sha256": "c58bd331b3aa8dbac6fc687a1df3b86345326dd95e5f23ec7b8c0bc49b12ec98"
+        },
+        {
+          "path": "cloudbase/migrations/20261201120000_card_runtime_linear.sql",
+          "bytes": 74633,
+          "sha256": "5e4a75f831b7f7bb24da2e7fb357f2266a6f9875895b8d1556f2b1c76bfcb6a0"
+        },
+        {
+          "path": "cloudbase/migrations/20261201123000_card_template_projection.sql",
+          "bytes": 42101,
+          "sha256": "882a472152b1f73febc5a2f383a4a6b68e1582beff20d6f4ef8b63bd261284b8"
+        },
+        {
+          "path": "cloudbase/migrations/20261201130000_card_runtime_read_budget.sql",
+          "bytes": 31253,
+          "sha256": "72cd1a5a18675dbca9d168f3bc84dcff54feb0827a4b60a855e3407a9b61356a"
+        },
+        {
+          "path": "cloudbase/migrations/20261201133000_card_runtime_commit_slots.sql",
+          "bytes": 29205,
+          "sha256": "ab7de06cc2cb40c89a9a63e3af8361dd0f1b2e112305e472fff6cb6c9d8c26e6"
+        },
+        {
+          "path": "cloudbase/migrations/20261201140000_card_gateway_write_budget.sql",
+          "bytes": 29198,
+          "sha256": "cfb0dcff64a66434adae435bce287b7977c74651eb188b9660999089b047275e"
+        },
+        {
+          "path": "cloudbase/migrations/20261201143000_card_gateway_lock_budget.sql",
+          "bytes": 29765,
+          "sha256": "7cbd9ba386a87696894e9f552df26b6d0dd52250a891f222590f2347f5f7b6c1"
+        },
+        {
+          "path": "cloudbase/migrations/20261201150000_card_template_visibility.sql",
+          "bytes": 40122,
+          "sha256": "17b3aac54ad01ab512e5e1eda7ecf0f6e8856b8eabfa22e27c3f4f7c2565823b"
+        }
+      ]
+    }
+  }
+}

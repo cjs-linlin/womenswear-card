@@ -1,0 +1,17 @@
+{
+  "target": "ethnic-takin-d0ggi8k3n6caca438",
+  "calls": [
+    {
+      "name": "card_runtime_v2_query",
+      "status": 500,
+      "ms": 8266.1072,
+      "code": "DATABASE_57014"
+    }
+  ],
+  "write": false,
+  "failure": {
+    "name": "StorageConfigurationError",
+    "code": "storage_backend_unavailable",
+    "status": 503
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "candidate": "immutable migration 10; full and native maximum failed; historical evidence retained",
+  "records": [
+    {
+      "path": "capacity-independent-tests-report.md",
+      "bytes": 7113,
+      "sha256": "732456b45e375645a4765d05e76dc0baa46a7523acd7dfd0f322cf1b345375bf"
+    },
+    {
+      "path": "capacity-independent-tests-final-full.tap",
+      "bytes": 115172,
+      "sha256": "3c8e9868b7f0abef4fa25c9c1e68a7e8f8a3b1f645500674129edd3b4aac7254"
+    },
+    {
+      "path": "capacity-independent-tests-final-production.tap",
+      "bytes": 2384,
+      "sha256": "de2db7dc4c8cff95048cbba5329ba70277e6950843ae4d2ee45e45484663c828"
+    },
+    {
+      "path": "capacity-independent-tests-source-before.json",
+      "bytes": 20098,
+      "sha256": "b2ff884c0b9f73b06a62846661030672f5e8f52d526b2864a44893664d8cbc25"
+    },
+    {
+      "path": "capacity-independent-tests-source-after.json",
+      "bytes": 20153,
+      "sha256": "a00245a0e810b99663270734ff81922bd878b432f80751d1d78a6f0f0db684c1"
+    },
+    {
+      "path": "capacity-independent-tests-baseline-bytes.json",
+      "bytes": 10996,
+      "sha256": "a7645c13507ca367cb25e2e0726f292269d03e6d5606f54992305a0d17909f36"
+    },
+    {
+      "path": "capacity-independent-tests-config.json",
+      "bytes": 1468,
+      "sha256": "519e8b882090a02091ab6d2d4be9ba5e780180fc60424379702c6918082fd773"
+    },
+    {
+      "path": "capacity-independent-tests-docker-static.json",
+      "bytes": 4427,
+      "sha256": "105b6d9fe650533fa19d021db36945608d701e9366168777b93cb60213ce2fd4"
+    },
+    {
+      "path": "capacity-independent-tests-process-SIGTERM.json",
+      "bytes": 567,
+      "sha256": "0bfedc0ae89615b82d7dbc6dfcc264be9b1b9edb5708cdcd7ae4c7d3edd1f950"
+    },
+    {
+      "path": "capacity-independent-tests-process-SIGINT.json",
+      "bytes": 567,
+      "sha256": "6170747d392249e4924b07e26cfacf57560dbe38be298944db4f0b2df13be0d9"
+    },
+    {
+      "path": "capacity-independent-tests-browser-results.json",
+      "bytes": 3058,
+      "sha256": "375856b71abeff2686ae3a6f89a63eb1e1505fed690d26c42e8fd18115ec95c6"
+    },
+    {
+      "path": "capacity-independent-tests-http-e2e.json",
+      "bytes": 4025,
+      "sha256": "a64c6c160e0eecb7d8c92ec99316548504eaf04601adc2fb21625c912463a699"
+    },
+    {
+      "path": "capacity-independent-tests-gc-repeat.json",
+      "bytes": 1371,
+      "sha256": "cdebcf0476656872246caacfea753b524ffa3bbe950fc90e02b9fb9a71b2f8d1"
+    },
+    {
+      "path": "capacity-independent-tests-gc-repeat-1.tap",
+      "bytes": 1192,
+      "sha256": "a8c8296bfe31645d58d33b06f2960d0094f082fd777063bdf769c664f59f6123"
+    },
+    {
+      "path": "capacity-independent-tests-gc-repeat-2.tap",
+      "bytes": 1192,
+      "sha256": "4370ee626251c92756804af90704c7d7b6103c7d3e506be88cd7ffe2c0adc2b6"
+    },
+    {
+      "path": "capacity-independent-tests-gc-repeat-3.tap",
+      "bytes": 1192,
+      "sha256": "9c646395efdc1e064212ce2b0a2ace5da2b9dc868fc10ef1f7eb45276b479237"
+    },
+    {
+      "path": "capacity-independent-tests-gc-repeat-4.tap",
+      "bytes": 388,
+      "sha256": "0d14f7be83f16afaf88903cc7aa49f303e1ec4ab942f3ebe7a314441aa1f54e5"
+    },
+    {
+      "path": "capacity-independent-tests-gc-repeat-5.tap",
+      "bytes": 388,
+      "sha256": "62345e52fd33e44ef1d4f04f2c97ee689d3b0be5cc5c1baf78284f2dd59a4f38"
+    },
+    {
+      "path": "capacity-independent-tests-admin-login-1440.png",
+      "bytes": 14292,
+      "sha256": "dc9c48d8d555c4c34d7bd334ba76dd9291a96ac25822e99ab872f4eb9181e60f"
+    },
+    {
+      "path": "capacity-independent-tests-admin-login-390.png",
+      "bytes": 10402,
+      "sha256": "cc26effd08e0dd02ed38bfeee8962a067b95e1cba376e524099bdf9f744a0306"
+    },
+    {
+      "path": "capacity-independent-tests-admin-accounts-1440.png",
+      "bytes": 30176,
+      "sha256": "b03f0ea61387f8869165bf0c42b6a6ec72118798ab6e4fb123c1b323b6f5a7c1"
+    },
+    {
+      "path": "capacity-independent-tests-admin-accounts-390.png",
+      "bytes": 19363,
+      "sha256": "3c9f6f936f1c92538fa1f7fd5a40efd6d24a73cf98de8a865c8cb1f66f3fa8da"
+    },
+    {
+      "path": "capacity-independent-tests-admin-operations-1440.png",
+      "bytes": 26548,
+      "sha256": "97e4206ab86c2329895d9ce9b8c37544ada3ff001736fffa828e800a25fa7b20"
+    },
+    {
+      "path": "capacity-independent-tests-summary.json",
+      "bytes": 6779,
+      "sha256": "2c5e8ecd222506078c17bc851db433734287a0c706c76a5c1bd3eeb75b565bd0"
+    },
+    {
+      "path": "runtime-freeze.json",
+      "bytes": 42319,
+      "sha256": "3fab4e7e693210b84fa57566c4a754656412a110a00a76a5bf65752ce9349a2f"
+    },
+    {
+      "path": "capacity-independent-review.md",
+      "bytes": 8236,
+      "sha256": "525a10be13ba4d4ce16705c0fdcb5f21534ba60a5e95cc169fc7979a78ff5262"
+    },
+    {
+      "path": "developer-capacity.md",
+      "bytes": 7703,
+      "sha256": "9f08186a1109707d6d58410c62e7d5ece9d604d4cf20a97487184bfc7281cbed"
+    },
+    {
+      "path": "gc-wrap-independent-diagnosis.md",
+      "bytes": 5189,
+      "sha256": "47b8559796f2dbfb8174f11d7a54f6240ce31736737e5b86afcb4acbd6c28b89"
+    },
+    {
+      "path": "native-capacity-failure.json",
+      "bytes": 25671,
+      "sha256": "c74e30738d8981399aa2126361758bf02d493c6ddd37065296c86fef6cf8f6bd"
+    },
+    {
+      "path": "native-commit-failure.json",
+      "bytes": 6666,
+      "sha256": "41fd6c868f9bbfde0ff9706af8d328303c172284d1d2722a541cc1284af4560b"
+    }
+  ]
+}

@@ -11,7 +11,7 @@ import { dispatchLocalLeads } from './local-lead-routes.mjs';
 import { dispatchLocalNotifications } from './local-notification-routes.mjs';
 import { createWechatCodeExchange, readWechatConfiguration, WechatLoginError } from './wechat-login.mjs';
 import { isMerchantAvailable, UiConfigError } from './local-ui-config.mjs';
-import { AdminAuthError, readAdminConfiguration, validateAdminConfiguration } from './local-admin-auth.mjs';
+import { AdminAuthError, readAdminConfiguration, validateAdminConfiguration } from './storage/domain/admin-auth.mjs';
 import { dispatchPlatformContact } from './local-platform-contact-routes.mjs';
 
 const LOOPBACK = '127.0.0.1';
@@ -60,7 +60,7 @@ function bearerToken(request) {
   return /^Bearer ([A-Za-z0-9_-]+)$/i.exec(request.headers.authorization ?? '')?.[1] ?? '';
 }
 
-function requestPath(rawUrl) {
+export function requestPath(rawUrl) {
   if (typeof rawUrl !== 'string' || !rawUrl.startsWith('/') || rawUrl.startsWith('//')) {
     throw new HttpError(400, 'invalid_path', '请求路径无效。');
   }
@@ -131,7 +131,21 @@ async function requireMerchant(request, merchantId, store, sessions, now, wechat
   return merchant;
 }
 
-function requestHandler(store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat, storageContext) {
+function validateLocalHost(request) {
+  const port = request.socket.localPort;
+  const host = request.headers.host;
+  const isLocalHost = host === `${LOOPBACK}:${port}` || host === `localhost:${port}`;
+  const isDefaultPortHost = port === 80 && (host === LOOPBACK || host === 'localhost');
+  if (!isLocalHost && !isDefaultPortHost) {
+    throw new HttpError(400, 'local_host_required', '请通过本机地址访问开发服务。');
+  }
+}
+
+export function createMerchantHttpHandler({
+  store, adminAuth, now = Date.now, sessionTtlMs = SESSION_LIFETIME_MS,
+  wakeNotifications = () => {}, wechat, storageContext, validateHost = validateLocalHost,
+  mediaControls, publicationControls,
+} = {}) {
   const sessions = new Map();
   const testCards = new Map();
   const loginCodes = new Map();
@@ -161,13 +175,7 @@ function requestHandler(store, adminAuth, now, sessionTtlMs, wakeNotifications, 
   }
 
   async function dispatch(request, response) {
-    const port = request.socket.localPort;
-    const host = request.headers.host;
-    const isLocalHost = host === `${LOOPBACK}:${port}` || host === `localhost:${port}`;
-    const isDefaultPortHost = port === 80 && (host === LOOPBACK || host === 'localhost');
-    if (!isLocalHost && !isDefaultPortHost) {
-      throw new HttpError(400, 'local_host_required', '请通过本机地址访问开发服务。');
-    }
+    validateHost(request);
     const pathname = requestPath(request.url);
     const url = new URL(request.url, `http://${LOOPBACK}`);
     const { method } = request;
@@ -185,7 +193,7 @@ function requestHandler(store, adminAuth, now, sessionTtlMs, wakeNotifications, 
     }
     let adminSession;
     if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) adminSession = await authorizeAdmin(request);
-    if (await dispatchPlatformContact({ request, response, pathname, store, readJson, sendJson, authorizeAdmin })) return;
+    if (await dispatchPlatformContact({ request, response, pathname, store, readJson, sendJson, authorizeAdmin, mediaControls })) return;
     if (pathname === '/api/admin/auth/session' && method === 'GET') {
       return sendJson(response, 200, adminSession);
     }
@@ -215,11 +223,14 @@ function requestHandler(store, adminAuth, now, sessionTtlMs, wakeNotifications, 
       try {
         const { openId } = await wechat.exchange(input.code);
         const createSession = () => store.createWechatSession(wechat.appId, openId, sessionTtlMs);
-        return sendJson(response, 200, await (storageContext ? storageContext.runWorker(createSession) : createSession()));
+        const session = await (storageContext ? storageContext.runWorker(createSession) : createSession());
+        if (publicationControls) response.setHeader('X-Card-Owner-Scope', createHash('sha256').update(wechat.appId + '\0' + openId).digest('hex'));
+        return sendJson(response, 200, session);
       } finally { activeLogins--; }
     }
     if (pathname === '/api/auth/session' && method === 'GET') {
       const session = await requireWechatSession(request);
+      if (publicationControls) response.setHeader('X-Card-Owner-Scope', createHash('sha256').update(session.appId + '\0' + session.openId).digest('hex'));
       return sendJson(response, 200, { merchant: session.merchant });
     }
     if (pathname === '/api/auth/invite' && method === 'POST') {
@@ -349,6 +360,8 @@ function requestHandler(store, adminAuth, now, sessionTtlMs, wakeNotifications, 
       getMerchant: (merchantId) => requireMerchant(request, merchantId, store, sessions, now, wechat),
       readJson,
       sendJson,
+      mediaControls,
+      publicationControls,
     };
     if (await dispatchLocalNotifications(request, response, url, handlers)) return;
     if (await dispatchLocalLeads(request, response, url, handlers)) {
@@ -361,11 +374,15 @@ function requestHandler(store, adminAuth, now, sessionTtlMs, wakeNotifications, 
     throw new HttpError(404, 'route_not_found', '找不到接口。');
   }
 
-  return (request, response) => {
+  return (request, response, { signal } = {}) => {
     const work = () => dispatch(request, response);
-    const pending = storageContext
-      ? storageContext.runRequest(storageContext.httpActor(request, { appId: wechat?.appId }), work) : work();
-    pending.catch((error) => {
+    let pending;
+    try {
+      pending = storageContext
+        ? storageContext.runRequest(storageContext.httpActor(request, { appId: wechat?.appId }), work,
+          signal === undefined ? undefined : { signal }) : work();
+    } catch (error) { pending = Promise.reject(error); }
+    return Promise.resolve(pending).catch((error) => {
       request.resume();
       if (response.destroyed || response.writableEnded) return;
       if (error instanceof HttpError || error instanceof MerchantStoreError || error instanceof WechatLoginError
@@ -436,7 +453,7 @@ export async function startLocalMerchantServer({
       console.warn('本地通知队列暂时无法处理，将重新检查。');
     }).finally(() => { notificationWork = undefined; });
   };
-  const server = createServer(requestHandler(store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat, storageContext));
+  const server = createServer(createMerchantHttpHandler({ store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat, storageContext }));
   try {
     await new Promise((resolveListen, rejectListen) => {
       server.once('error', rejectListen);

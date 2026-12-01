@@ -1,0 +1,22 @@
+{
+  "target": "ethnic-takin-d0ggi8k3n6caca438",
+  "migrationCount": 9,
+  "publicRpc": 76,
+  "privateHelpers": 106,
+  "applicationTables": 21,
+  "metadataTables": 1,
+  "allNewRawBodiesExact": 37,
+  "catalogIssues": [],
+  "migrationText": [
+    {
+      "version": "20261201090000",
+      "sourceSha256": "07a0b87facd1c39787ffd9e118bbe95091e66119e934728171a79013ff3c6a31",
+      "remoteNormalization": "22 empty statement-separator lines collapsed; final LF omitted; all 19 raw function bodies exact"
+    },
+    {
+      "version": "20261201091000",
+      "sourceSha256": "b9d5972a4fd9815136c40488c7cdf70e6dc6646a3c8e59eaea95ebe34dc97d61",
+      "remoteNormalization": "final LF omitted; all 18 raw function bodies exact"
+    }
+  ]
+}

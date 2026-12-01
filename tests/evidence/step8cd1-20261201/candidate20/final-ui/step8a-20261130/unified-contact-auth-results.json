@@ -1,0 +1,128 @@
+{
+  "passed": true,
+  "checks": [
+    "logged-out contact navigation and both management APIs are protected",
+    "one real login saves contact fields and the existing synthetic QR through the drawer",
+    "a real expired PUT emits the bridge event and clears contact and main administrator state",
+    "relogin preserves the last saved contact and never replays the unauthorized write",
+    "logout revokes the same Cookie for both administrator API families",
+    "after logout the public projection and saved QR remain read-only and available",
+    "isolated run has no browser errors or external calls",
+    "combined source snapshot stays stable throughout acceptance"
+  ],
+  "captures": [
+    {
+      "screenshot": "unified-contact-filled-1440.png",
+      "width": 1440,
+      "documentWidth": 1440,
+      "dialog": {
+        "left": 920,
+        "right": 1440,
+        "top": 0,
+        "bottom": 900
+      }
+    },
+    {
+      "screenshot": "unified-contact-filled-390.png",
+      "width": 390,
+      "documentWidth": 390,
+      "dialog": {
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "bottom": 900
+      }
+    },
+    {
+      "screenshot": "unified-contact-expired-390.png",
+      "width": 390,
+      "documentWidth": 390,
+      "dialog": null
+    }
+  ],
+  "responses": [
+    {
+      "path": "/api/admin/auth/session",
+      "method": "GET",
+      "status": 401
+    },
+    {
+      "path": "/api/admin/auth/login",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/platform-contact",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/public/platform-contact/qr/1a64d632-e95d-4ac6-9b34-c3ae909d0ac2",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/platform-contact",
+      "method": "PUT",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/platform-contact",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/public/platform-contact/qr/1a64d632-e95d-4ac6-9b34-c3ae909d0ac2",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/platform-contact",
+      "method": "PUT",
+      "status": 401
+    },
+    {
+      "path": "/api/admin/auth/login",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/platform-contact",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/public/platform-contact/qr/1a64d632-e95d-4ac6-9b34-c3ae909d0ac2",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/auth/logout",
+      "method": "POST",
+      "status": 204
+    }
+  ],
+  "sourceHashes": {
+    "src/admin-web/app.js": "9f675bc609d745ce476a2d31b27b34b5f5170ebe27c4bc52a0ee595422d941dd",
+    "src/admin-web/index.html": "03383ee70af3a6b052e6655092679079204b754f11c2dc1ae2bff2c310a76049",
+    "src/admin-web/styles.css": "40103b8ed59c0b11a16c14d8c1c49cbef1c2ff218a409675505786a21f56224a",
+    "src/admin-web/platform-contact.js": "274a2b58b0d056d9ae52ec3ddc562de8ccb74072fe9654b4e12b33e8cd6138b7",
+    "src/server/local-admin-auth.mjs": "5aabf0ddbe6b0ed57005997fbb0fe9893d676894b9a99d4e7f380af016dee2f2",
+    "src/server/local-server.mjs": "acf1b68150d19335b82741dfdcea6b1aa701d4f3215cd786a60a183883ffb7a7",
+    "src/server/local-platform-contact.mjs": "a3e82cd98978b86c7cd3a27b307be679f0c298d9bd82ed4adaee94e4aa498a82",
+    "src/server/local-platform-contact-routes.mjs": "90e91c49c56313ab3ef64863c6a22c52a48687074fb6e3269f9d3c6bdfd5d72e"
+  },
+  "externalCalls": 0,
+  "exceptions": [],
+  "method": "Temporary fixture, fake server clock, fresh headless profile, real Cookie and actual HTTP 401; no fetch result replacement"
+}

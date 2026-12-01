@@ -1,0 +1,1034 @@
+{
+  "target": "ethnic-takin-d0ggi8k3n6caca438",
+  "sourceRunId": "67ef5262-c5b6-46bc-9019-62e02c00c28e",
+  "phase": "capacity",
+  "rpc": [
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "readiness",
+      "status": 200,
+      "ms": 487.69849999999997,
+      "requestBytes": 169,
+      "responseBytes": 335
+    },
+    {
+      "name": "card_cards_v2_template_write",
+      "dataset": null,
+      "status": 200,
+      "ms": 3415.1419,
+      "requestBytes": 5313480,
+      "responseBytes": 87
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_manifest",
+      "status": 200,
+      "ms": 177.6162000000004,
+      "requestBytes": 411,
+      "responseBytes": 24696
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_groups",
+      "status": 200,
+      "ms": 144.20749999999953,
+      "requestBytes": 562,
+      "responseBytes": 431
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_group_products",
+      "status": 200,
+      "ms": 1768.0828000000001,
+      "requestBytes": 570,
+      "responseBytes": 3003819
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_group_products",
+      "status": 200,
+      "ms": 2654.119899999999,
+      "requestBytes": 575,
+      "responseBytes": 665606
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_profile_items",
+      "status": 200,
+      "ms": 138.5510000000013,
+      "requestBytes": 569,
+      "responseBytes": 622335
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_profile_assets",
+      "status": 200,
+      "ms": 589.9033,
+      "requestBytes": 570,
+      "responseBytes": 331622
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_categories",
+      "status": 200,
+      "ms": 165.5030000000006,
+      "requestBytes": 566,
+      "responseBytes": 530
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1347.3228,
+      "requestBytes": 564,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1175.794100000001,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1196.2021999999997,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1145.5897999999997,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1169.5010000000002,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1087.9946999999993,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1134.1216000000022,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1089.0581999999995,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1152.6177000000025,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1118.7138999999988,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1114.3064999999988,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1095.3883000000023,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1151.534599999999,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1159.5734000000011,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1075.088300000003,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1231.2611999999972,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1098.7961000000032,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1065.239300000001,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1137.6695999999938,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1088.1766999999963,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1055.8277999999991,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1070.3680999999997,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1136.5781999999963,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1170.0926000000036,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1141.4259999999995,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1134.1964999999982,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1107.3685000000041,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1061.4191999999966,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1059.3986000000004,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1046.6249000000025,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1114.1253999999972,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1067.7543000000005,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1092.5207999999984,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1053.6506000000008,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1083.942200000005,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1108.0671999999977,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1107.9043999999994,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 977.7948000000033,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1006.0360000000001,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1032.4190999999992,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1021.883600000001,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1044.1842999999935,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1047.2258999999976,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1024.6129,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 987.5731000000014,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1055.2816999999923,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1055.5243000000046,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1153.8623999999982,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 949.2053999999916,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 984.5063000000082,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1009.2423999999883,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1007.4680999999982,
+      "requestBytes": 721,
+      "responseBytes": 3969631
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_tags",
+      "status": 200,
+      "ms": 1002.1750999999931,
+      "requestBytes": 560,
+      "responseBytes": 8412
+    },
+    {
+      "name": "card_cards_v2_template_write",
+      "dataset": null,
+      "status": 200,
+      "ms": 87.35450000000128,
+      "requestBytes": 892,
+      "responseBytes": 87
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_manifest",
+      "status": 200,
+      "ms": 88.33480000001146,
+      "requestBytes": 411,
+      "responseBytes": 24696
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_groups",
+      "status": 200,
+      "ms": 109.20479999999225,
+      "requestBytes": 562,
+      "responseBytes": 431
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_group_products",
+      "status": 200,
+      "ms": 1645.5280000000057,
+      "requestBytes": 570,
+      "responseBytes": 3003819
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_group_products",
+      "status": 200,
+      "ms": 2567.182799999995,
+      "requestBytes": 575,
+      "responseBytes": 665606
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_profile_items",
+      "status": 200,
+      "ms": 127.32360000000335,
+      "requestBytes": 569,
+      "responseBytes": 622335
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_profile_assets",
+      "status": 200,
+      "ms": 570.3443000000116,
+      "requestBytes": 570,
+      "responseBytes": 331622
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_categories",
+      "status": 200,
+      "ms": 136.53179999999702,
+      "requestBytes": 566,
+      "responseBytes": 530
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1241.892200000002,
+      "requestBytes": 564,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1187.0587999999989,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1172.787400000001,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1213.1594999999943,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1309.361699999994,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1302.3815000000031,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1246.473100000003,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1094.030700000003,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1114.3873000000021,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1096.0391999999993,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1089.9321000000054,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1083.126900000003,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1091.8969999999972,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1192.8994999999995,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1087.9121000000014,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1164.2354999999952,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1134.1382000000012,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1130.5130999999965,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1119.2484000000113,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1136.5187000000005,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1072.5582999999897,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1056.7416999999987,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1161.813300000009,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1078.4734000000026,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1081.5473999999958,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1082.9407999999967,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1053.4328999999998,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1150.12950000001,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1076.5167000000074,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1055.1742999999988,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1032.6364999999932,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1123.4244999999937,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1057.4109000000026,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1055.5982000000076,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1061.9998999999953,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1081.5849999999919,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1017.5877999999939,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1012.946299999996,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1084.0043000000005,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1001.4976000000024,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1066.3426000000036,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1013.4954000000143,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 991.1251999999804,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1014.2688000000198,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1016.4035000000149,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1006.9560000000056,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1039.3261000000057,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 955.1008999999904,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1073.265000000014,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 1005.4281999999948,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 989.7774999999965,
+      "requestBytes": 721,
+      "responseBytes": 4187291
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_products",
+      "status": 200,
+      "ms": 950.2503000000142,
+      "requestBytes": 721,
+      "responseBytes": 3969631
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "owner_tags",
+      "status": 200,
+      "ms": 1024.468200000003,
+      "requestBytes": 560,
+      "responseBytes": 8412
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "content_selected_products",
+      "status": 200,
+      "ms": 7595.230199999991,
+      "requestBytes": 2620558,
+      "responseBytes": 4187225
+    },
+    {
+      "name": "card_runtime_v1_query",
+      "dataset": "content_selected_products",
+      "status": 500,
+      "ms": 8177.3818999999785,
+      "requestBytes": 2620796,
+      "responseBytes": 133,
+      "code": "DATABASE_57014"
+    }
+  ],
+  "failure": {
+    "phase": "capacity",
+    "stage": "selectedProducts",
+    "name": "StorageConfigurationError",
+    "code": "storage_backend_unavailable",
+    "status": 503
+  },
+  "realExternalSends": 0,
+  "capacity": {
+    "products": 20000,
+    "publicAssets": 181520,
+    "validSelectedProducts": 20000,
+    "descriptionUtf16": 1000,
+    "tagsPerProduct": 30,
+    "mediaPerProduct": 9,
+    "timings": {
+      "saveTemplate": 74692.8032,
+      "refreshTemplate": 71166.8804,
+      "selectedProducts": 15961.168800000014
+    },
+    "elapsedMs": 161830.9894,
+    "endNodeRssBytes": 581361664,
+    "processLifetimeMaxNodeRssBytes": 611246080,
+    "memoryMeasurement": "Node client process only; lifetime maximum is not a PostgreSQL server or capacity-only peak"
+  },
+  "capacityProgress": "selectedProducts"
+}

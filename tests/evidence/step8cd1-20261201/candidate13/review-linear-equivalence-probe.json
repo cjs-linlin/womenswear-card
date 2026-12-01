@@ -1,0 +1,172 @@
+{
+  "trueCloud": false,
+  "maximumCapacityClaim": false,
+  "products": 260,
+  "variants": [
+    {
+      "limit": null,
+      "order": [
+        "cat",
+        "b",
+        ""
+      ],
+      "productCount": 259,
+      "assetCount": 2,
+      "canonicalBytes": 51552
+    },
+    {
+      "limit": null,
+      "order": [
+        "",
+        "cat",
+        "b"
+      ],
+      "productCount": 259,
+      "assetCount": 1,
+      "canonicalBytes": 51441
+    },
+    {
+      "limit": null,
+      "order": [
+        "b",
+        "",
+        "cat"
+      ],
+      "productCount": 259,
+      "assetCount": 2,
+      "canonicalBytes": 51552
+    },
+    {
+      "limit": 1,
+      "order": [
+        "cat",
+        "b",
+        ""
+      ],
+      "productCount": 3,
+      "assetCount": 1,
+      "canonicalBytes": 2265
+    },
+    {
+      "limit": 1,
+      "order": [
+        "",
+        "cat",
+        "b"
+      ],
+      "productCount": 3,
+      "assetCount": 2,
+      "canonicalBytes": 2376
+    },
+    {
+      "limit": 1,
+      "order": [
+        "b",
+        "",
+        "cat"
+      ],
+      "productCount": 3,
+      "assetCount": 1,
+      "canonicalBytes": 2265
+    },
+    {
+      "limit": 2,
+      "order": [
+        "cat",
+        "b",
+        ""
+      ],
+      "productCount": 6,
+      "assetCount": 2,
+      "canonicalBytes": 2952
+    },
+    {
+      "limit": 2,
+      "order": [
+        "",
+        "cat",
+        "b"
+      ],
+      "productCount": 6,
+      "assetCount": 1,
+      "canonicalBytes": 2841
+    },
+    {
+      "limit": 2,
+      "order": [
+        "b",
+        "",
+        "cat"
+      ],
+      "productCount": 6,
+      "assetCount": 2,
+      "canonicalBytes": 2952
+    },
+    {
+      "limit": 9007199254740991,
+      "order": [
+        "cat",
+        "b",
+        ""
+      ],
+      "productCount": 259,
+      "assetCount": 1,
+      "canonicalBytes": 51441
+    },
+    {
+      "limit": 9007199254740991,
+      "order": [
+        "",
+        "cat",
+        "b"
+      ],
+      "productCount": 259,
+      "assetCount": 2,
+      "canonicalBytes": 51553
+    },
+    {
+      "limit": 9007199254740991,
+      "order": [
+        "b",
+        "",
+        "cat"
+      ],
+      "productCount": 259,
+      "assetCount": 1,
+      "canonicalBytes": 51442
+    }
+  ],
+  "access": [
+    {
+      "role": "anon",
+      "name": "card_runtime_v2_query",
+      "code": "42501",
+      "message": "permission denied for function card_runtime_v2_query"
+    },
+    {
+      "role": "anon",
+      "name": "card_cards_v3_prepare",
+      "code": "42501",
+      "message": "permission denied for function card_cards_v3_prepare"
+    },
+    {
+      "role": "authenticated",
+      "name": "card_runtime_v2_query",
+      "code": "42501",
+      "message": "permission denied for function card_runtime_v2_query"
+    },
+    {
+      "role": "authenticated",
+      "name": "card_cards_v3_prepare",
+      "code": "42501",
+      "message": "permission denied for function card_cards_v3_prepare"
+    }
+  ],
+  "catalog": {
+    "public": 78,
+    "private": 109,
+    "ledger": 13,
+    "failures": []
+  },
+  "passed": true
+}

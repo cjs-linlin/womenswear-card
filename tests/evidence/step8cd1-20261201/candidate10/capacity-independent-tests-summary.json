@@ -1,0 +1,202 @@
+{
+  "role": "fresh independent tester, no implementation or review participation",
+  "baseline": "5f6c91a2cf4f6d3b9c1bf289ad0347f621b44af0",
+  "branch": "chore/cloudbase-pg-foundation",
+  "node": "v24.19.0",
+  "platform": "win32",
+  "browserVersion": "Chrome 158.0.8127.38",
+  "full": {
+    "tests": 447,
+    "pass": 445,
+    "fail": 1,
+    "cancelled": 0,
+    "skipped": 1,
+    "todo": 0,
+    "duration_ms": 311170.9421
+  },
+  "independentProduction": {
+    "tests": 8,
+    "pass": 8,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 22712.7556
+  },
+  "fullAccepted": false,
+  "testedMigrationVersion": 10,
+  "freezeManifestSha256": "3fab4e7e693210b84fa57566c4a754656412a110a00a76a5bf65752ce9349a2f",
+  "pinnedMigrationMismatches": [],
+  "openFailures": [
+    {
+      "id": "GC-RESTART",
+      "file": "tests/server/cloudbase-pg-media-runtime.test.mjs",
+      "line": 346,
+      "expected": {
+        "claimed": 1,
+        "deleted": 1
+      },
+      "actual": {
+        "claimed": 0,
+        "deleted": 0
+      },
+      "originalFixtureMigrationVersion": 9,
+      "repeatFailures": 3,
+      "repeatPasses": 2,
+      "productionCauseConfirmed": false
+    }
+  ],
+  "skipReasons": [
+    "Windows did not permit creation of a new temporary file symlink"
+  ],
+  "frozenManifestBeforeMatches": true,
+  "frozenManifestAfterMatches": true,
+  "frozenManifestCount": 271,
+  "relatedSourceCount": 165,
+  "changedDuringFinalRun": [],
+  "originalTestModules": 53,
+  "originalMigrations": 7,
+  "originalBytesUnchanged": true,
+  "browserPassed": true,
+  "browserChecks": 15,
+  "screenshots": 5,
+  "httpEndToEndPassed": true,
+  "httpChecks": 38,
+  "exactByteComparisons": 11,
+  "remainingOwnBrowserProfiles": [],
+  "oldGeneratedTrackedEvidence": [
+    "tests/evidence/platform-contact-20261130/admin-contact-filled-1440.png",
+    "tests/evidence/step8a-20261130/unified-contact-auth-results.json"
+  ],
+  "realCloudAccess": false,
+  "realWechatOrWecom": false,
+  "realSqliteAccess": false,
+  "dockerBuildRunVerified": false,
+  "posixContainerSignalVerified": false,
+  "realCloudMaximumVerified": false,
+  "modes": {
+    "sql": "production/capacity: real ten migrations on isolated in-memory PGlite; full-suite historical seven/nine fixtures preserved",
+    "provider": "virtual PG/Storage HTTP, official factories/adapters",
+    "productionHttp": "real new loopback-accessed Node processes, temporary ports",
+    "browserTls": "request-interception simulated HTTPS-to-HTTP bridge",
+    "signals": "Windows process.emit driving actual CLI callbacks",
+    "wechatExchange": "explicit synthetic handler"
+  },
+  "artifacts": [
+    {
+      "name": "capacity-independent-tests-report.md",
+      "bytes": 7113,
+      "sha256": "732456b45e375645a4765d05e76dc0baa46a7523acd7dfd0f322cf1b345375bf"
+    },
+    {
+      "name": "capacity-independent-tests-final-full.tap",
+      "bytes": 115172,
+      "sha256": "3c8e9868b7f0abef4fa25c9c1e68a7e8f8a3b1f645500674129edd3b4aac7254"
+    },
+    {
+      "name": "capacity-independent-tests-final-production.tap",
+      "bytes": 2384,
+      "sha256": "de2db7dc4c8cff95048cbba5329ba70277e6950843ae4d2ee45e45484663c828"
+    },
+    {
+      "name": "capacity-independent-tests-source-before.json",
+      "bytes": 20098,
+      "sha256": "b2ff884c0b9f73b06a62846661030672f5e8f52d526b2864a44893664d8cbc25"
+    },
+    {
+      "name": "capacity-independent-tests-source-after.json",
+      "bytes": 20153,
+      "sha256": "a00245a0e810b99663270734ff81922bd878b432f80751d1d78a6f0f0db684c1"
+    },
+    {
+      "name": "capacity-independent-tests-baseline-bytes.json",
+      "bytes": 10996,
+      "sha256": "a7645c13507ca367cb25e2e0726f292269d03e6d5606f54992305a0d17909f36"
+    },
+    {
+      "name": "capacity-independent-tests-config.json",
+      "bytes": 1468,
+      "sha256": "519e8b882090a02091ab6d2d4be9ba5e780180fc60424379702c6918082fd773"
+    },
+    {
+      "name": "capacity-independent-tests-docker-static.json",
+      "bytes": 4427,
+      "sha256": "105b6d9fe650533fa19d021db36945608d701e9366168777b93cb60213ce2fd4"
+    },
+    {
+      "name": "capacity-independent-tests-process-SIGTERM.json",
+      "bytes": 567,
+      "sha256": "0bfedc0ae89615b82d7dbc6dfcc264be9b1b9edb5708cdcd7ae4c7d3edd1f950"
+    },
+    {
+      "name": "capacity-independent-tests-process-SIGINT.json",
+      "bytes": 567,
+      "sha256": "6170747d392249e4924b07e26cfacf57560dbe38be298944db4f0b2df13be0d9"
+    },
+    {
+      "name": "capacity-independent-tests-browser-results.json",
+      "bytes": 3058,
+      "sha256": "375856b71abeff2686ae3a6f89a63eb1e1505fed690d26c42e8fd18115ec95c6"
+    },
+    {
+      "name": "capacity-independent-tests-http-e2e.json",
+      "bytes": 4025,
+      "sha256": "a64c6c160e0eecb7d8c92ec99316548504eaf04601adc2fb21625c912463a699"
+    },
+    {
+      "name": "capacity-independent-tests-gc-repeat.json",
+      "bytes": 1371,
+      "sha256": "cdebcf0476656872246caacfea753b524ffa3bbe950fc90e02b9fb9a71b2f8d1"
+    },
+    {
+      "name": "capacity-independent-tests-gc-repeat-1.tap",
+      "bytes": 1192,
+      "sha256": "a8c8296bfe31645d58d33b06f2960d0094f082fd777063bdf769c664f59f6123"
+    },
+    {
+      "name": "capacity-independent-tests-gc-repeat-2.tap",
+      "bytes": 1192,
+      "sha256": "4370ee626251c92756804af90704c7d7b6103c7d3e506be88cd7ffe2c0adc2b6"
+    },
+    {
+      "name": "capacity-independent-tests-gc-repeat-3.tap",
+      "bytes": 1192,
+      "sha256": "9c646395efdc1e064212ce2b0a2ace5da2b9dc868fc10ef1f7eb45276b479237"
+    },
+    {
+      "name": "capacity-independent-tests-gc-repeat-4.tap",
+      "bytes": 388,
+      "sha256": "0d14f7be83f16afaf88903cc7aa49f303e1ec4ab942f3ebe7a314441aa1f54e5"
+    },
+    {
+      "name": "capacity-independent-tests-gc-repeat-5.tap",
+      "bytes": 388,
+      "sha256": "62345e52fd33e44ef1d4f04f2c97ee689d3b0be5cc5c1baf78284f2dd59a4f38"
+    },
+    {
+      "name": "capacity-independent-tests-admin-login-1440.png",
+      "bytes": 14292,
+      "sha256": "dc9c48d8d555c4c34d7bd334ba76dd9291a96ac25822e99ab872f4eb9181e60f"
+    },
+    {
+      "name": "capacity-independent-tests-admin-login-390.png",
+      "bytes": 10402,
+      "sha256": "cc26effd08e0dd02ed38bfeee8962a067b95e1cba376e524099bdf9f744a0306"
+    },
+    {
+      "name": "capacity-independent-tests-admin-accounts-1440.png",
+      "bytes": 30176,
+      "sha256": "b03f0ea61387f8869165bf0c42b6a6ec72118798ab6e4fb123c1b323b6f5a7c1"
+    },
+    {
+      "name": "capacity-independent-tests-admin-accounts-390.png",
+      "bytes": 19363,
+      "sha256": "3c9f6f936f1c92538fa1f7fd5a40efd6d24a73cf98de8a865c8cb1f66f3fa8da"
+    },
+    {
+      "name": "capacity-independent-tests-admin-operations-1440.png",
+      "bytes": 26548,
+      "sha256": "97e4206ab86c2329895d9ce9b8c37544ada3ff001736fffa828e800a25fa7b20"
+    }
+  ]
+}

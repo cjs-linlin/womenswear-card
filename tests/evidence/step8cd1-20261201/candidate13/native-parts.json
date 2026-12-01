@@ -1,0 +1,28 @@
+{
+  "target": "ethnic-takin-d0ggi8k3n6caca438",
+  "readOnly": true,
+  "completeProjectionMs": 9273.343,
+  "parts": [
+    {
+      "name": "products",
+      "executionMs": 244.621
+    },
+    {
+      "name": "media_validation",
+      "executionMs": 1205.886
+    },
+    {
+      "name": "small_snapshot",
+      "executionMs": 136.409
+    },
+    {
+      "name": "rank_cover_valid",
+      "executionMs": 2479.518
+    },
+    {
+      "name": "categories",
+      "executionMs": 1299.423
+    }
+  ],
+  "notes": "Independent EXPLAIN fragments with literal merchant parameters; sums do not reproduce the function generic plan or establish one single cause."
+}

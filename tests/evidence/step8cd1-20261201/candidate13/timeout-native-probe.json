@@ -1,0 +1,26 @@
+{
+  "target": "ethnic-takin-d0ggi8k3n6caca438",
+  "task": "timeout-probe",
+  "calls": [
+    {
+      "name": "card_cd1_timeout_probe",
+      "status": 200,
+      "responseBytes": 59,
+      "value": {
+        "ok": true,
+        "configuredTimeout": "12s",
+        "elapsedMs": 8501
+      },
+      "ms": 9048.3756
+    },
+    {
+      "name": "card_cd1_timeout_probe_short",
+      "status": 500,
+      "responseBytes": 133,
+      "code": "DATABASE_57014",
+      "ms": 1317.8353000000006
+    }
+  ],
+  "hoist": "supported",
+  "businessWrites": false
+}

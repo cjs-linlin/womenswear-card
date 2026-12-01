@@ -1,0 +1,28 @@
+# Positive allowlist: no project-wide COPY and no secret/database build context.
+**
+!Dockerfile
+!.dockerignore
+!project.config.json
+!src/
+!src/server/
+!src/server/**/
+!src/server/**/*.mjs
+!src/admin-web/
+!src/admin-web/index.html
+!src/admin-web/styles.css
+!src/admin-web/app.js
+!src/admin-web/platform-contact.js
+
+# Explicit denials also protect against future runtime-directory additions.
+**/.private
+**/.private/**
+**/.tmp
+**/.tmp/**
+**/node_modules/**
+**/*.sqlite
+**/*.sqlite-*
+**/*.db
+**/*.db-*
+**/.env*
+**/wechat-login*.json
+src/server/local-data/**

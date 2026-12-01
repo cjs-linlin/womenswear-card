@@ -1,0 +1,37 @@
+{
+  "recordedAt": "2026-12-01T04:16:27.897Z",
+  "preparationOnly": true,
+  "testsExecuted": false,
+  "browserStarted": false,
+  "originalSource": "final19-independent-tests-production.test.mjs",
+  "originalSourceSha256": "2fc48d9c61eb9c938b40f7f3ab82386413d9bbd1bbc13f7f279a827d1d848c3e",
+  "copiedTarget": "final20r1-independent-production-http.test.mjs",
+  "exactCutAtByte": 25186,
+  "originalPrefixBytes": 25186,
+  "originalSevenSha256": "0e3993226eaf136b8d63b9bf7d8369854d89d46e49a7839bc182d583193898aa",
+  "newSevenSha256": "fd00b9ab2c3d96789eb3bcfffba86e1edb7abaa45577578c1389ce8f3968e342",
+  "codeAndAssertionsByteIdenticalAfterArtifactPrefixNormalization": true,
+  "actualTests": 7,
+  "topLevelTests": 5,
+  "signalLoopTests": 2,
+  "addedSkips": 0,
+  "browserImport": "unchanged lazy import; launchIndependentBrowser referenced only once in import; no call remains",
+  "omittedWholeTest": "independent production HTTP admin UI uses official factory, real versioned SQL, secure browser cookie and isolated profile",
+  "originalEightSuitePreserved": true,
+  "copied": [
+    {
+      "source": "final19-independent-tests-process-child.mjs",
+      "target": "final20r1-independent-tests-process-child.mjs",
+      "bytes": 2506,
+      "sha256": "d08ef57b56b03747030247d61cb9a7dc8d4fb82c800c798214ad59f7ed280b39",
+      "prefixOnlyChange": true
+    },
+    {
+      "source": "final19-independent-tests-browser-helper.mjs",
+      "target": "final20r1-independent-tests-browser-helper.mjs",
+      "bytes": 7853,
+      "sha256": "8ec5574ebbda3dddcc825c046202b9b8b3afeec50369a43245f479190f628bb4",
+      "prefixOnlyChange": true
+    }
+  ]
+}

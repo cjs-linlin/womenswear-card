@@ -1,0 +1,55 @@
+{
+  "target": "unchanged original test at tests/server/cloudbase-pg-media-runtime.test.mjs:331",
+  "sourceModified": false,
+  "assertionsModified": false,
+  "randomUuidFixtureRetained": true,
+  "originalFullResult": {
+    "tests": 447,
+    "pass": 445,
+    "fail": 1,
+    "skipped": 1
+  },
+  "runs": [
+    {
+      "attempt": 1,
+      "exitCode": 1,
+      "signal": null,
+      "failureAtLine": 346,
+      "tap": "capacity-independent-tests-gc-repeat-1.tap",
+      "runnerErrorCode": null
+    },
+    {
+      "attempt": 2,
+      "exitCode": 1,
+      "signal": null,
+      "failureAtLine": 346,
+      "tap": "capacity-independent-tests-gc-repeat-2.tap",
+      "runnerErrorCode": null
+    },
+    {
+      "attempt": 3,
+      "exitCode": 1,
+      "signal": null,
+      "failureAtLine": 346,
+      "tap": "capacity-independent-tests-gc-repeat-3.tap",
+      "runnerErrorCode": null
+    },
+    {
+      "attempt": 4,
+      "exitCode": 0,
+      "signal": null,
+      "failureAtLine": null,
+      "tap": "capacity-independent-tests-gc-repeat-4.tap",
+      "runnerErrorCode": null
+    },
+    {
+      "attempt": 5,
+      "exitCode": 0,
+      "signal": null,
+      "failureAtLine": null,
+      "tap": "capacity-independent-tests-gc-repeat-5.tap",
+      "runnerErrorCode": null
+    }
+  ],
+  "conclusion": "Repeated observations do not replace or remove the original full-run failure."
+}
