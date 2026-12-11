@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
+import {withUiDependencies} from '../support/admin-ui-module-fixture.mjs';
 import { resolveUiConfig, validateExpireAt, validateUiConfig } from '../../src/server/local-ui-config.mjs';
 
-const source = await readFile(new URL('../../src/admin-web/app.js', import.meta.url), 'utf8');
+const source = withUiDependencies(await readFile(new URL('../../src/admin-web/app.js', import.meta.url), 'utf8'));
 // Exercise the DOM-free helpers from the served script itself; no separate unserved browser module.
 const helpers = runInNewContext(source.slice(0, source.indexOf('const byId ='))
   + '\n({ UI_PRESETS, CONFIG_TEXT_LIMITS, sceneUiConfig, uiConfigOverrides, expireAtDate, dateToExpireAt, configTextError })');

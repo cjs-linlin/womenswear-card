@@ -1,0 +1,14 @@
+import {cp,mkdir,readFile,writeFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+const project=new URL('../',import.meta.url),out=new URL('.tmp/v2-phase1-20261211/acceptance/',project);
+await mkdir(out,{recursive:true});
+await cp(new URL('src/miniprogram/',project),new URL('miniprogram/',out),{recursive:true,filter:path=>!/[\\/]project(?:\.private)?\.config\.json$/.test(path)});
+await cp(new URL('tests/fixtures/v2/mini/',project),new URL('miniprogram/pages/foundation/',out),{recursive:true});
+const app=JSON.parse(await readFile(new URL('miniprogram/app.json',out),'utf8'));app.pages=['pages/foundation/index',...app.pages];await writeFile(new URL('miniprogram/app.json',out),JSON.stringify(app,null,2));
+const api=new URL('miniprogram/lib/api.js',out);await writeFile(api,(await readFile(api,'utf8')).replace("const API_ORIGIN = 'https://card.zisen.work';","const API_ORIGIN = 'http://127.0.0.1:18981';"));
+const config=JSON.parse(await readFile(new URL('project.config.json',project),'utf8'));config.miniprogramRoot='miniprogram/';config.projectname='名片工具-阶段1隔离验收';config.setting={...config.setting,urlCheck:false};await writeFile(new URL('project.config.json',out),JSON.stringify(config,null,2));
+await cp(new URL('src/admin-web/',project),new URL('web/',out),{recursive:true});await cp(new URL('src/miniprogram/lib/media-policy.js',project),new URL('web/media-policy.js',out));
+for(const file of['preview-server.mjs','web.html'])await cp(new URL('tests/fixtures/v2/'+file,project),new URL(file,out));
+await writeFile(new URL('启动隔离验收.ps1',out),'Set-Location -LiteralPath $PSScriptRoot\nnode ./preview-server.mjs\n');
+await writeFile(new URL('README.txt',out),'阶段1独立候选：先运行启动隔离验收.ps1，再打开http://127.0.0.1:18981。微信开发者工具导入本目录（保留原AppID，仅副本urlCheck=false）。默认公共组件验收页；仅本机模拟媒体接收，无正式账号或数据库。不要登录其他正式页面；真机无法使用127.0.0.1。确认弹层、20图标、字体回退、3:4/16:9、大小/取消/错误。500MB服务端配额和新业务数据尚未实施。');
+console.log(fileURLToPath(out));

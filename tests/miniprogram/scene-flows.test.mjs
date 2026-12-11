@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { sceneFixture } from './scene-fixture.mjs';
 import { mountPage, event, until } from './scene-harness.mjs';
-import { resolveUiConfig } from '../../src/server/local-ui-config.mjs';
+import { resolveUiConfig, resolveUiConfigV2 } from '../../src/server/local-ui-config.mjs';
 
 const answers = { businessType: '了解资料', requirement: '合成需求', contact: '合成联络' };
 async function guest(f, card) {
@@ -30,7 +30,7 @@ test('A–D/G: old merchant, new merchant and personal workbenches use server co
   for (const owner of [old, merchant, personal]) {
     await page.acceptSession(owner.session);
     assert.equal(page.data.activeMerchantId, owner.merchant.id);
-    assert.deepEqual(page.data.uiConfig, resolveUiConfig(owner.merchant.sceneType));
+    assert.deepEqual(page.data.uiConfig, resolveUiConfigV2(owner.merchant.sceneType));
     assert.equal(page.data.tabs.length, 4);
   }
   await f.patch(personal.merchant.id, { uiConfig: {
@@ -54,7 +54,7 @@ test('A–D/G: old merchant, new merchant and personal workbenches use server co
   assert.equal(saved.description, '小程序保存后的简介');
   await f.patch(personal.merchant.id, { uiConfig: null });
   await page.loadCompany();
-  assert.deepEqual(page.data.uiConfig, resolveUiConfig('personal'));
+  assert.deepEqual(page.data.uiConfig, resolveUiConfigV2('personal'));
   assert.equal(page.data.companyView.titles.services, '发布版模块');
 });
 

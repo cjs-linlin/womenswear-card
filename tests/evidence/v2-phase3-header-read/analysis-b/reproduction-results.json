@@ -1,0 +1,686 @@
+{
+  "scope": "Local Node vm and application callbacks only; NOT a WeChat/native root-cause reproduction",
+  "sourceSha256": "8205b3217923e459da818c8a87ed7daf375a8b420ba4577e91cafcd9fb146274",
+  "direct": [
+    {
+      "name": "local ArrayBuffer",
+      "typeof": "object",
+      "tag": "[object ArrayBuffer]",
+      "instanceofArrayBuffer": true,
+      "isView": false,
+      "byteLength": 32,
+      "value": {
+        "type": "jpeg",
+        "contentType": "image/jpeg",
+        "extension": "jpg"
+      }
+    },
+    {
+      "name": "foreign ArrayBuffer",
+      "typeof": "object",
+      "tag": "[object ArrayBuffer]",
+      "instanceofArrayBuffer": false,
+      "isView": false,
+      "byteLength": 32,
+      "error": "文件实际格式无法读取，请重新选择。"
+    },
+    {
+      "name": "local Uint8Array",
+      "typeof": "object",
+      "tag": "[object Uint8Array]",
+      "instanceofArrayBuffer": false,
+      "isView": true,
+      "byteLength": 32,
+      "value": {
+        "type": "jpeg",
+        "contentType": "image/jpeg",
+        "extension": "jpg"
+      }
+    },
+    {
+      "name": "foreign Uint8Array",
+      "typeof": "object",
+      "tag": "[object Uint8Array]",
+      "instanceofArrayBuffer": false,
+      "isView": true,
+      "byteLength": 32,
+      "value": {
+        "type": "jpeg",
+        "contentType": "image/jpeg",
+        "extension": "jpg"
+      }
+    },
+    {
+      "name": "local Buffer",
+      "typeof": "object",
+      "tag": "[object Uint8Array]",
+      "instanceofArrayBuffer": false,
+      "isView": true,
+      "byteLength": 32,
+      "value": {
+        "type": "jpeg",
+        "contentType": "image/jpeg",
+        "extension": "jpg"
+      }
+    },
+    {
+      "name": "undefined data",
+      "typeof": "undefined",
+      "tag": "[object Undefined]",
+      "instanceofArrayBuffer": false,
+      "isView": false,
+      "byteLength": null,
+      "error": "文件实际格式无法读取，请重新选择。"
+    },
+    {
+      "name": "base64 string",
+      "typeof": "string",
+      "tag": "[object String]",
+      "instanceofArrayBuffer": false,
+      "isView": false,
+      "byteLength": null,
+      "error": "文件实际格式无法读取，请重新选择。"
+    },
+    {
+      "name": "plain numeric array",
+      "typeof": "object",
+      "tag": "[object Array]",
+      "instanceofArrayBuffer": false,
+      "isView": false,
+      "byteLength": null,
+      "error": "文件实际格式无法读取，请重新选择。"
+    },
+    {
+      "name": "JSON serialized Buffer",
+      "typeof": "object",
+      "tag": "[object Object]",
+      "instanceofArrayBuffer": false,
+      "isView": false,
+      "byteLength": null,
+      "error": "文件实际格式无法读取，请重新选择。"
+    },
+    {
+      "name": "readFile fail",
+      "error": "图片实际格式读取失败，请重新选择。"
+    },
+    {
+      "name": "readFile throws",
+      "error": "图片实际格式读取失败，请重新选择。"
+    },
+    {
+      "name": "empty real ArrayBuffer",
+      "error": "图片实际格式不支持，请选择 JPG、PNG 或 WebP 图片。"
+    },
+    {
+      "name": "wrong magic real ArrayBuffer",
+      "error": "图片实际格式不支持，请选择 JPG、PNG 或 WebP 图片。"
+    }
+  ],
+  "portable": [
+    {
+      "name": "JPEG",
+      "typeof": "object",
+      "tag": "[object ArrayBuffer]",
+      "instanceofArrayBuffer": false,
+      "isView": false,
+      "byteLength": 32,
+      "result": {
+        "type": "jpeg",
+        "contentType": "image/jpeg",
+        "extension": "jpg"
+      }
+    },
+    {
+      "name": "PNG",
+      "typeof": "object",
+      "tag": "[object ArrayBuffer]",
+      "instanceofArrayBuffer": false,
+      "isView": false,
+      "byteLength": 32,
+      "result": {
+        "type": "png",
+        "contentType": "image/png",
+        "extension": "png"
+      }
+    },
+    {
+      "name": "WebP",
+      "typeof": "object",
+      "tag": "[object ArrayBuffer]",
+      "instanceofArrayBuffer": false,
+      "isView": false,
+      "byteLength": 32,
+      "result": {
+        "type": "webp",
+        "contentType": "image/webp",
+        "extension": "webp"
+      }
+    },
+    {
+      "name": "MP4",
+      "typeof": "object",
+      "tag": "[object ArrayBuffer]",
+      "instanceofArrayBuffer": false,
+      "isView": false,
+      "byteLength": 32,
+      "result": {
+        "type": "mp4",
+        "contentType": "video/mp4",
+        "extension": "mp4"
+      }
+    },
+    {
+      "name": "MOV",
+      "typeof": "object",
+      "tag": "[object ArrayBuffer]",
+      "instanceofArrayBuffer": false,
+      "isView": false,
+      "byteLength": 32,
+      "result": {
+        "type": "mov",
+        "contentType": "video/quicktime",
+        "extension": "mov"
+      }
+    }
+  ],
+  "queues": [
+    {
+      "name": "two identical JPEGs, both local ArrayBuffer",
+      "foreignJob": 0,
+      "cropCalls": 2,
+      "compressCalls": 2,
+      "uploadCalls": 2,
+      "assets": [
+        "synthetic-asset-1",
+        "synthetic-asset-2"
+      ],
+      "errors": [],
+      "headers": [
+        {
+          "path": "/synthetic/compressed-1.jpg",
+          "typeof": "object",
+          "tag": "[object ArrayBuffer]",
+          "instanceofArrayBuffer": true,
+          "isView": false,
+          "byteLength": 32
+        },
+        {
+          "path": "/synthetic/compressed-2.jpg",
+          "typeof": "object",
+          "tag": "[object ArrayBuffer]",
+          "instanceofArrayBuffer": true,
+          "isView": false,
+          "byteLength": 32
+        }
+      ],
+      "final": {
+        "choosing": false,
+        "uploading": false,
+        "jobs": []
+      },
+      "removed": [
+        "/synthetic/compressed-1.jpg",
+        "/synthetic/compressed-2.jpg"
+      ],
+      "events": [
+        {
+          "choosing": true,
+          "uploading": false,
+          "jobs": []
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "queued",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "preparing",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "uploading",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": false,
+          "jobs": []
+        },
+        {
+          "choosing": false,
+          "uploading": false,
+          "jobs": []
+        },
+        {
+          "choosing": true,
+          "uploading": false,
+          "jobs": []
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "queued",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "preparing",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "uploading",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": false,
+          "jobs": []
+        },
+        {
+          "choosing": false,
+          "uploading": false,
+          "jobs": []
+        }
+      ]
+    },
+    {
+      "name": "second header is foreign ArrayBuffer; exact screenshot error; retry local succeeds",
+      "foreignJob": 2,
+      "cropCalls": 2,
+      "compressCalls": 3,
+      "uploadCalls": 2,
+      "assets": [
+        "synthetic-asset-1",
+        "synthetic-asset-2"
+      ],
+      "errors": [
+        "文件实际格式无法读取，请重新选择。"
+      ],
+      "headers": [
+        {
+          "path": "/synthetic/compressed-1.jpg",
+          "typeof": "object",
+          "tag": "[object ArrayBuffer]",
+          "instanceofArrayBuffer": true,
+          "isView": false,
+          "byteLength": 32
+        },
+        {
+          "path": "/synthetic/compressed-2.jpg",
+          "typeof": "object",
+          "tag": "[object ArrayBuffer]",
+          "instanceofArrayBuffer": false,
+          "isView": false,
+          "byteLength": 32
+        },
+        {
+          "path": "/synthetic/compressed-3.jpg",
+          "typeof": "object",
+          "tag": "[object ArrayBuffer]",
+          "instanceofArrayBuffer": true,
+          "isView": false,
+          "byteLength": 32
+        }
+      ],
+      "final": {
+        "choosing": false,
+        "uploading": false,
+        "jobs": []
+      },
+      "removed": [
+        "/synthetic/compressed-1.jpg",
+        "/synthetic/compressed-2.jpg",
+        "/synthetic/compressed-3.jpg"
+      ],
+      "events": [
+        {
+          "choosing": true,
+          "uploading": false,
+          "jobs": []
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "queued",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "preparing",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "uploading",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": false,
+          "jobs": []
+        },
+        {
+          "choosing": false,
+          "uploading": false,
+          "jobs": []
+        },
+        {
+          "choosing": true,
+          "uploading": false,
+          "jobs": []
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "queued",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "preparing",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": false,
+          "jobs": [
+            {
+              "state": "failed",
+              "error": "文件实际格式无法读取，请重新选择。"
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": false,
+          "jobs": [
+            {
+              "state": "failed",
+              "error": "文件实际格式无法读取，请重新选择。"
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": false,
+          "jobs": [
+            {
+              "state": "failed",
+              "error": "文件实际格式无法读取，请重新选择。"
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "queued",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "preparing",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "uploading",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": false,
+          "jobs": []
+        }
+      ]
+    },
+    {
+      "name": "first header foreign ArrayBuffer; proves failure is representation-dependent, not second-job-dependent",
+      "foreignJob": 1,
+      "cropCalls": 2,
+      "compressCalls": 2,
+      "uploadCalls": 1,
+      "assets": [
+        "synthetic-asset-1"
+      ],
+      "errors": [
+        "文件实际格式无法读取，请重新选择。"
+      ],
+      "headers": [
+        {
+          "path": "/synthetic/compressed-1.jpg",
+          "typeof": "object",
+          "tag": "[object ArrayBuffer]",
+          "instanceofArrayBuffer": false,
+          "isView": false,
+          "byteLength": 32
+        },
+        {
+          "path": "/synthetic/compressed-2.jpg",
+          "typeof": "object",
+          "tag": "[object ArrayBuffer]",
+          "instanceofArrayBuffer": true,
+          "isView": false,
+          "byteLength": 32
+        }
+      ],
+      "final": {
+        "choosing": false,
+        "uploading": false,
+        "jobs": [
+          {
+            "id": "upload-5",
+            "kind": "image",
+            "src": "/synthetic/crop-1.jpg",
+            "state": "failed",
+            "progress": 0,
+            "error": "文件实际格式无法读取，请重新选择。",
+            "busy": false,
+            "label": "文件实际格式无法读取，请重新选择。"
+          }
+        ]
+      },
+      "removed": [
+        "/synthetic/compressed-1.jpg",
+        "/synthetic/compressed-2.jpg"
+      ],
+      "events": [
+        {
+          "choosing": true,
+          "uploading": false,
+          "jobs": []
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "queued",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "preparing",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": false,
+          "jobs": [
+            {
+              "state": "failed",
+              "error": "文件实际格式无法读取，请重新选择。"
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": false,
+          "jobs": [
+            {
+              "state": "failed",
+              "error": "文件实际格式无法读取，请重新选择。"
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": false,
+          "jobs": [
+            {
+              "state": "failed",
+              "error": "文件实际格式无法读取，请重新选择。"
+            }
+          ]
+        },
+        {
+          "choosing": true,
+          "uploading": false,
+          "jobs": [
+            {
+              "state": "failed",
+              "error": "文件实际格式无法读取，请重新选择。"
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "failed",
+              "error": "文件实际格式无法读取，请重新选择。"
+            },
+            {
+              "state": "queued",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "failed",
+              "error": "文件实际格式无法读取，请重新选择。"
+            },
+            {
+              "state": "preparing",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": true,
+          "jobs": [
+            {
+              "state": "failed",
+              "error": "文件实际格式无法读取，请重新选择。"
+            },
+            {
+              "state": "uploading",
+              "error": ""
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": false,
+          "jobs": [
+            {
+              "state": "failed",
+              "error": "文件实际格式无法读取，请重新选择。"
+            }
+          ]
+        },
+        {
+          "choosing": false,
+          "uploading": false,
+          "jobs": [
+            {
+              "state": "failed",
+              "error": "文件实际格式无法读取，请重新选择。"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

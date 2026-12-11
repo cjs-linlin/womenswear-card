@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>isolated-modal-busy WCC网页映射</title><style>html,body{margin:0;height:100%;overflow:hidden}*{box-sizing:border-box}::-webkit-scrollbar{width:0;height:0}div{display:block}input,textarea{font:inherit;border:0;outline:none;background:transparent;min-width:0;color:inherit}textarea{resize:none}img{display:inline-block}span{box-sizing:border-box}.mapped-swiper{display:flex;overflow:hidden}.mapped-swiper-item{width:100%;height:100%;flex:none}.mapped-swiper-item:not(:first-child):not(.mapped-neighbor){visibility:hidden}button{display:block;width:184px;min-width:184px;margin:0 auto;padding:8px 24px;line-height:1.4;font-weight:700;background:#f8f8f8;border:1px solid #aaa;position:relative}button::after{content:"";position:absolute;inset:0;border:1px solid #aaa;border-radius:8px}/* Imported in app, every .mini-page and every component, including isolated overlays. */
+.mapped-host, .portal-theme {
+  --ui-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  --body: var(--ui-sans);
+  --heading: var(--ui-sans);
+  --brand: var(--ui-sans);
+  font-family: var(--ui-sans);
+}
+.ui-action { box-sizing: border-box; min-width: 0; margin: 0; font-family: var(--body); text-align: center; }
+.ui-action.is-disabled { opacity: .54; }
+.ui-action-hover { opacity: .72; }
+.ui-action-spinner { display: inline-block; flex: none; width: 12.48px; height: 12.48px; margin-right: 6.24px; border: 1.56px solid currentColor; border-top-color: transparent; border-radius: 50%; vertical-align: middle; animation: ui-action-spin .8s linear infinite; }
+@keyframes ui-action-spin { to { transform: rotate(360deg); } }
+/* Only open-type=share keeps a native button. Class reset also reaches isolated scopes. */
+button, .ui-native-share.ui-native-share { width: auto; min-width: 0; margin: 0; padding: 0; line-height: inherit; font-weight: inherit; font-family: inherit; background: transparent; border: none; box-sizing: border-box; }
+button::after, .ui-native-share.ui-native-share::after { border: none; }
+.ui-share-full { width: 100%; box-sizing: border-box; }
+.ui-input.ui-input.ui-input { height: var(--ui-input-height, 41.6px); min-height: 0; line-height: var(--ui-input-height, 41.6px); padding-top: 0; padding-bottom: 0; box-sizing: border-box; font-family: var(--body); }
+.brand-serif.brand-serif { font-family: "Cormorant Garamond", "Songti SC", "Noto Serif SC", serif; }
+.secondary-nav.secondary-nav { position: relative; display: flex; align-items: center; justify-content: flex-start; flex-shrink: 0; box-sizing: border-box; }
+.secondary-nav .topbar-title { flex: 1; min-width: 0; text-align: left; }
+.secondary-nav .back, .secondary-nav .editor-back, .secondary-nav .crop-back { position: absolute; top: 0; bottom: 0; left: 5.2px; display: flex; align-items: center; justify-content: center; width: 37.44px; min-width: 0; max-width: 37.44px; height: 100%; min-height: 0; max-height: none; margin: 0; padding: 0; transform: none; }
+.secondary-nav .back-mark, .secondary-nav .editor-back img { display: block; width: 16.714308px; height: 16.714308px; flex-shrink: 0; opacity: 1; }
+
+.mapped-host { font-family: inherit; }
+.ui-modal-layer { position: fixed; z-index: 10000; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18.72px; box-sizing: border-box; font-family: inherit; color: #18181b; }
+.ui-modal-mask { position: absolute; inset: 0; background: #18181b66; }
+.ui-modal { position: relative; width: 100%; max-width: 380px; max-height: 84vh; padding: 20px; box-sizing: border-box; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; }
+.ui-modal-title { display: block; font-size: 16px; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
+.ui-modal-content { max-height: 40vh; margin-top: 10px; font-size: 12px; line-height: 1.7; color: #52525b; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ui-modal-input { height: 40px; margin-top: 12px; padding: 0 12px; border: 1px solid #e5e7eb; border-radius: 6px; font-size: 14px; }
+.ui-modal-error { display: block; margin-top: 10px; color: #a32b2b; font-size: 12px; line-height: 1.5; }
+.ui-modal-actions { display: flex; gap: 12px; margin-top: 20px; }
+.ui-modal-button { flex: 1; width: 0; min-width: 0; margin: 0; min-height: 38px; padding: 8px 10px; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; color: #18181b; font: inherit; font-size: 12px; line-height: 20px; }
+.ui-modal-button::after { border: 0; }
+.ui-modal-primary { background: #18181b; color: #fff; border-color: #18181b; }
+.ui-modal-button.is-disabled { opacity: .55; }
+</style><body class="mapped-host"><div><div><div data-catchtouchmove="keepOpen" class="ui-modal-layer"><div aria-hidden="true" data-catchtap="action" class="ui-modal-mask" data-action="mask"></div><div aria-busy="true" aria-label="保存修改" aria-modal="true" role="dialog" data-catchtap="keepOpen" class="ui-modal"><span class="ui-modal-title">保存修改</span><div scroll-y="true" class="ui-modal-content" style="overflow-y:auto;overscroll-behavior:contain">用于核对原生默认样式与组件隔离。</div><div class="ui-modal-actions"><div aria-disabled="true" role="button" data-catchtap="onUiAction" class="ui-modal-button ui-action is-disabled" data-action="cancel" data-ui-disabled="true" data-ui-handler="action" hover-class="ui-action-hover" hover-stop-propagation="true">取消</div><div aria-busy="true" aria-disabled="true" role="button" data-catchtap="onUiAction" class="ui-modal-button ui-modal-primary ui-action is-disabled" data-action="confirm" data-ui-disabled="true" data-ui-handler="action" hover-class="ui-action-hover" hover-stop-propagation="true"><div aria-hidden="true" class="ui-action-spinner"></div>保存</div></div></div></div></div></div></body></html>

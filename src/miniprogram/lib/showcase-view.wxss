@@ -1,3 +1,4 @@
+@import "./ui-foundation.wxss";
 .showcase-card-info { min-width: 0; padding: 18rpx 0 6rpx; }
 .showcase-card-title, .showcase-card-meta { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .showcase-card-title { color: #18181b; font: 500 29rpx/1.45 var(--body); }

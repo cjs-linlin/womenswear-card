@@ -16,7 +16,7 @@
     <view wx:if="{{(uiConfig.showcase.showCode && product.sku) || (product.categoryName && product.categoryName !== '未分类') || product.tagNames.length}}" class="showcase-attributes">
       <view wx:if="{{uiConfig.showcase.showCode && product.sku}}" class="showcase-attribute showcase-code">
         <text>{{uiConfig.showcase.codeLabel}} {{product.sku}}</text>
-        <button wx:if="{{copyCode}}" id="guest-copy-sku" class="showcase-copy" bindtap="copySku" aria-label="复制{{uiConfig.showcase.codeLabel}}"><image src="/assets/guest-copy.png" mode="aspectFit" aria-hidden="true" /></button>
+        <view wx:if="{{copyCode}}" id="guest-copy-sku" class="showcase-copy ui-action" catchtap="onUiAction" aria-label="复制{{uiConfig.showcase.codeLabel}}" data-ui-handler="copySku" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image src="/assets/guest-copy.png" mode="aspectFit" aria-hidden="true" /></view>
       </view>
       <text wx:if="{{product.categoryName && product.categoryName !== '未分类'}}" class="showcase-attribute">{{product.categoryName}}</text>
       <text wx:for="{{product.tagNames}}" wx:for-item="tag" wx:key="*this" class="showcase-attribute">{{tag}}</text>

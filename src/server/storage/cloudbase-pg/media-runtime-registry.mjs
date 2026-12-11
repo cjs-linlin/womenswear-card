@@ -11,7 +11,7 @@ const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 const time = value => Number.isSafeInteger(value) && value >= 0 && value <= 8_640_000_000_000_000;
 const id = value => typeof value === 'string' && /^[\w-]{1,128}$/.test(value);
 const ref = value => keys(value, ['bucket', 'objectKey', 'contentType', 'bytes', 'sha256']) && value.bucket === BUSINESS_MEDIA_BUCKET
-  && isBusinessMediaKey(value.objectKey) && ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'video/mp4'].includes(value.contentType)
+  && isBusinessMediaKey(value.objectKey) && ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'video/mp4', 'video/quicktime'].includes(value.contentType)
   && Number.isSafeInteger(value.bytes) && value.bytes > 0 && value.bytes <= 16 * 1024 * 1024 && hash(value.sha256);
 const objects = (value, empty = false) => keys(value, empty ? [] : ['main'], empty ? ['main', 'poster'] : ['poster'])
   && Object.values(value).every(ref) && (Object.keys(value).length !== 2 || value.main.objectKey !== value.poster.objectKey);

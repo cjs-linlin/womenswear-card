@@ -1,0 +1,47 @@
+[
+  {
+    "name": "lock",
+    "url": "https://raw.githubusercontent.com/lucide-icons/lucide/0.468.0/icons/lock.svg",
+    "sha256": "ddce6daf68a5aa26096fb5f9f9ae47012c3eb8ac44da7ffc5759a245ab703715"
+  },
+  {
+    "name": "map-pin",
+    "url": "https://raw.githubusercontent.com/lucide-icons/lucide/0.468.0/icons/map-pin.svg",
+    "sha256": "0c04ddb33d6577bb5c4cecbbc94de75f8a6a3bdbb3fb2fdafa1976bddfd288f1"
+  },
+  {
+    "name": "book-open",
+    "url": "https://raw.githubusercontent.com/lucide-icons/lucide/0.468.0/icons/book-open.svg",
+    "sha256": "5232c294d8d6256329f9c8d0b74e93dce6e1723bff237d9a5042d461f89a7f90"
+  },
+  {
+    "name": "bell",
+    "url": "https://raw.githubusercontent.com/lucide-icons/lucide/0.468.0/icons/bell.svg",
+    "sha256": "f1116aa24b1cb48032e60478357290a28f7562240190e7c954bc294eff051e38"
+  },
+  {
+    "name": "chevron-right",
+    "url": "https://raw.githubusercontent.com/lucide-icons/lucide/0.468.0/icons/chevron-right.svg",
+    "sha256": "6cfe64a2464e1b5665fcf178e34759f93d77ddbe3214f2a8868f8ccf5acc8b64"
+  },
+  {
+    "name": "refresh-cw",
+    "url": "https://raw.githubusercontent.com/lucide-icons/lucide/0.468.0/icons/refresh-cw.svg",
+    "sha256": "35e9834b1918f80fa42815e1df407f9c5c63278b34ec9960e0e06f206262de56"
+  },
+  {
+    "name": "move-up",
+    "url": "https://raw.githubusercontent.com/lucide-icons/lucide/0.468.0/icons/move-up.svg",
+    "sha256": "26c78fdbdf83f7a95b88013d3672cfdf37d6ca3a261a727f113dc608d8d029ba"
+  },
+  {
+    "name": "move-down",
+    "url": "https://raw.githubusercontent.com/lucide-icons/lucide/0.468.0/icons/move-down.svg",
+    "sha256": "11b526fd4b21e62ebac945eade0395e94240ada3112fcb656bb09f396288a438"
+  },
+  {
+    "name": "play",
+    "url": "https://raw.githubusercontent.com/lucide-icons/lucide/0.468.0/icons/play.svg",
+    "sha256": "bde73eda8a6343abbe441294f835e94f31c9e6fa35462791bf48132482d00539"
+  }
+]

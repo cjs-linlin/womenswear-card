@@ -21,7 +21,8 @@ test('gateway17 config overlay covers exactly production36 write signatures with
   const before=await catalog(old),after=await catalog(db);assert.deepEqual(validateRuntimeCatalog(before),[]);assert.deepEqual(validateRuntimeCatalog(after),[]);
   assert.equal(before.ledger.length,16);assert.equal(after.ledger.length,17);assert.equal(after.businessPublicFunctions.length,78);assert.equal(after.functions.length,111);
   assert.deepEqual(after.ledger.map(x=>x.version),RUNTIME_GATEWAY_BUDGET_MIGRATION_CONTRACT.map(x=>x.version));
-  const writes=PRODUCTION_RPC_DESCRIPTORS.filter(x=>x.effect==='write');assert.equal(writes.length,36);assert.ok(writes.every(x=>x.retry==='none'));
+  // These frozen migration fixtures predate UI2; its two RPC budgets are tested separately.
+  const writes=PRODUCTION_RPC_DESCRIPTORS.filter(x=>x.effect==='write'&&!x.name.startsWith('card_ui2_'));assert.equal(writes.length,36);assert.ok(writes.every(x=>x.retry==='none'));
   assert.deepEqual(GATEWAY_WRITE_CONTRACT.map(x=>x.name).sort(),writes.map(x=>x.name).sort());
   assert.equal(GATEWAY_WRITE_CONTRACT.filter(x=>x.arguments==='p_context jsonb, p_args jsonb').length,9);
   assert.equal(GATEWAY_WRITE_CONTRACT.filter(x=>x.arguments==='p_context jsonb, p_args jsonb, p_request jsonb').length,27);

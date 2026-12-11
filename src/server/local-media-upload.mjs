@@ -53,6 +53,10 @@ export async function readMultipartMedia(request) {
   if (sourceMediaId !== null && (typeof sourceMediaId !== 'string' || sourceMediaId.length > 128)) {
     throw new MerchantStoreError('invalid_upload', 400, '原始图片无效。');
   }
-  return { kind, bytes: Buffer.from(await file.arrayBuffer()), ...(posterBytes ? { posterBytes } : {}),
+  // A generic picker MIME remains compatible; an explicit declaration must be
+  // compared with the actual bytes by the existing image/video validator.
+  const declaredType = typeof file.type === 'string' ? file.type.toLowerCase().trim() : '';
+  return { kind, bytes: Buffer.from(await file.arrayBuffer()),
+    ...(declaredType && declaredType !== 'application/octet-stream' ? { contentType: declaredType } : {}), ...(posterBytes ? { posterBytes } : {}),
     ...(sourceMediaId !== null ? { sourceMediaId } : {}) };
 }

@@ -147,7 +147,7 @@ test('admin operations overview reports only storage, lead counts and successful
   assert.deepEqual(await operations(), snapshot);
 });
 
-test('admin action audit is bounded and atomic with the operation', async (t) => {
+test('admin audit retains complete pageable history, keeps the overview at twenty, and rolls back failed invites atomically', async (t) => {
   const { adminToken, request, operations, filename } = await localFixture(t);
   const merchant = await request(ADMIN_MERCHANTS, {
     method: 'POST', token: adminToken, body: { name: '审计留存测试' }, status: 201,
@@ -159,7 +159,9 @@ test('admin action audit is bounded and atomic with the operation', async (t) =>
       WHEN NEW.action = 'invite_issued' BEGIN SELECT RAISE(ABORT, 'fixture failure'); END
     `);
     const invitePath = ADMIN_MERCHANTS + '/' + merchant.id + '/invites';
-    await request(invitePath, { method: 'POST', status: 500, token: adminToken });
+    const failed = await request(invitePath, { method: 'POST', status: 500, token: adminToken });
+    assert.equal(failed.error.code, 'internal_error');
+    assert.ok(!JSON.stringify(failed).includes('fixture failure'), 'SQL diagnostics stay behind the HTTP error boundary');
     assert.equal(database.prepare('SELECT count(*) AS count FROM activation_invites').get().count, 0);
     assert.deepEqual((await operations()).audit.map(item => item.action), ['merchant_created']);
 
@@ -172,7 +174,21 @@ test('admin action audit is bounded and atomic with the operation', async (t) =>
     database.exec('COMMIT');
 
     await request(invitePath, { method: 'POST', status: 201, token: adminToken });
-    assert.equal(database.prepare('SELECT count(*) AS count FROM local_admin_audit').get().count, 500);
+    assert.equal(database.prepare('SELECT count(*) AS count FROM local_admin_audit').get().count, 503, 'new actions never trim the historical audit');
+    const all = database.prepare('SELECT id,action,merchant_id AS merchantId,occurred_at FROM local_admin_audit ORDER BY id DESC').all();
+    const paged = [];
+    let before;
+    do {
+      const page = await request('/api/admin/audit?limit=100' + (before ? '&before=' + before : ''), {token:adminToken});
+      assert.equal(page.total, 503);
+      assert.ok(page.items.length <= 100);
+      paged.push(...page.items);
+      if(page.nextCursor !== null) {assert.equal(page.nextCursor, page.items.at(-1).id);assert.ok(before === undefined || page.nextCursor < before);}
+      before = page.nextCursor;
+    } while(before !== null);
+    assert.deepEqual(paged, all.map(({occurred_at,...row})=>({...row,at:new Date(occurred_at).toISOString()})));
+    assert.equal(new Set(paged.map(row=>row.id)).size,503);
+    assert.equal(paged.at(-1).action,'merchant_created', 'the oldest action remains reachable beyond the former 500-row bound');
     assert.equal((await operations()).audit.length, 20);
     assert.equal((await operations()).audit[0].at, new Date(TEST_TIME).toISOString());
   } finally {

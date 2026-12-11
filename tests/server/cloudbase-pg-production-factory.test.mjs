@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { createStore,createAdminAuth } from '../../src/server/storage/create-store.mjs';
 import { createProductionHarness } from '../support/cloudbase-pg-production-harness.mjs';
+import { UI2_STORE_METHODS, UI3_STORE_METHODS } from '../../src/server/storage/contracts.mjs';
 const digest=v=>createHash('sha256').update(v).digest('hex');
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5QAAAABJRU5ErkJggg==','base64');
 const APP='wx1234567890abcdef';
@@ -19,7 +20,7 @@ async function owner(h,s) {
 }
 test('official factories share one verified PG runtime, private byte provider and fail-closed notification policy',async t=>{
   const h=await createProductionHarness(t),s=await h.createServices();
-  assert.equal(s.ready,true);assert.equal(s.capabilities.implemented.length,63);assert.equal(s.capabilities.productionEnabled,true);
+  assert.equal(s.ready,true);assert.equal(s.capabilities.implemented.length,63+UI2_STORE_METHODS.length+UI3_STORE_METHODS.length);assert.equal(s.capabilities.productionEnabled,true);
   assert.equal(await createStore({environment:h.environment,services:s}),s.store);
   assert.equal(await createAdminAuth({environment:h.environment,services:s}),s.adminAuth);
   const a=await owner(h,s),id=a.merchant.id;
@@ -32,7 +33,7 @@ test('official factories share one verified PG runtime, private byte provider an
   const template=await a.run(()=>s.store.saveTemplate(id,null,{name:'合成卡',sections:{intro:{selected:true}},categories:[{categoryId:category.id,productIds:[product.id]}]}));
   const published=await a.run(()=>s.store.publishCard(id,template.id));
   assert.equal((await a.pub(()=>s.store.readPublishedCard(published.card))).company.intro.title,'自定义标题');
-  assert.ok(h.requests.some(r=>r.path.endsWith('/card_cards_v4_public_read')));
+  assert.ok(h.requests.some(r=>r.path.endsWith('/card_ui2_v1_read')&&r.params?.p_args?.operation==='cards.publicView'));
   assert.equal(h.requests.some(r=>r.params?.p_args?.dataset==='public_products'),false);
   assert.deepEqual((await a.pub(()=>s.store.readPublishedMedia(published.card,photo.id))).content,png);
   const range=await a.pub(()=>s.mediaControls.readRange({method:'readPublishedMedia',args:[published.card,photo.id],range:{start:4,end:12}}));
@@ -114,7 +115,7 @@ test('official PG opening refuses a prior template-visibility database before ad
 
 test('official PG client retries two pre-execution pool misses with one immutable write and one database effect',async t=>{
   let misses=2;
-  const path='/v1/rdb/rest/rpc/card_content_v1_contact_save';
+  const path='/v1/rdb/rest/rpc/card_ui2_v1_command';
   const h=await createProductionHarness(t,{beforeFetch:event=>{
     if(event.path===path&&misses-->0)return Response.json({code:'DATABASE_PGRST003',message:'Timed out acquiring connection from connection pool.'},{status:504});
   }});

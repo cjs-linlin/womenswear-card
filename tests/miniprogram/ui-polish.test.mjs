@@ -138,7 +138,8 @@ test('add and edit product pages create categories through the existing isolated
     await page.persistProduct();
     assert.equal(page.data.error, '');
     const stored = await owner.request('/catalog/products/' + page.data.id);
-    assert.equal(stored.categoryId, createdId);
+    // V2 intentionally omits the legacy category from every product write.
+    assert.equal(stored.categoryId, id ? seeded.product.categoryId : '');
     assert.equal(stored.sku, 'KEEP-SKU');
     assert.deepEqual(stored.mediaIds, before.mediaIds);
     page.onUnload();

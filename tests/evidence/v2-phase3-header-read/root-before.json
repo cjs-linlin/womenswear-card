@@ -1,0 +1,27 @@
+[
+  {
+    "label": "local-buffer",
+    "instanceof": true,
+    "isView": false,
+    "tag": "[object ArrayBuffer]",
+    "format": {
+      "type": "jpeg",
+      "contentType": "image/jpeg",
+      "extension": "jpg"
+    }
+  },
+  {
+    "label": "foreign-buffer",
+    "instanceof": false,
+    "isView": false,
+    "tag": "[object ArrayBuffer]",
+    "error": "文件实际格式无法读取，请重新选择。"
+  },
+  {
+    "label": "hex-string",
+    "instanceof": false,
+    "isView": false,
+    "tag": "[object String]",
+    "error": "文件实际格式无法读取，请重新选择。"
+  }
+]

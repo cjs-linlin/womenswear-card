@@ -35,7 +35,8 @@ function resolveUiConfig(sceneType, rawUiConfig) {
     if (!isObject(raw) || !own(raw, section) || !isObject(raw[section])) return;
     Object.keys(preset[section]).forEach(key => {
       if (!own(raw[section], key)) return;
-      const value = raw[section][key];
+      const input = raw[section][key];
+      const value = section === 'contact' && key === 'questionnaireMode' && input === 'direct' ? 'off' : input;
       const rule = FIELDS[section][key];
       if (rule === 'boolean') {
         if (typeof value === 'boolean') result[section][key] = value;
@@ -70,4 +71,31 @@ function navigationTabs(uiConfig, owner = false) {
   return result;
 }
 
-module.exports = { resolveUiConfig, configFor, moduleTitle, navigationTabs };
+const HOME_MODULE_IDS = ['hero', 'business', 'categories', 'featured', 'factory', 'cooperation'];
+const HOME_TITLES = ['品牌门面', '主营业务', '生产品类', '主打款式', '工厂实力', '合作须知'];
+const HOME_SUBTITLES = ['BRAND', 'WHAT WE DO', 'COLLECTIONS', 'FEATURED STYLES', 'FACTORY', 'WORK WITH DAYOU'];
+function resolveUiConfigV2(sceneType, input) {
+  let raw = input;
+  if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch { raw = {}; } }
+  const result = resolveUiConfig(sceneType, raw);
+  result.homeModules = {};
+  HOME_MODULE_IDS.forEach((id, index) => {
+    const row = isObject(raw?.homeModules?.[id]) ? raw.homeModules[id] : {};
+    result.homeModules[id] = {
+      titleZh: typeof row.titleZh === 'string' && row.titleZh.trim() ? row.titleZh.trim() : HOME_TITLES[index],
+      subtitleEn: typeof row.subtitleEn === 'string' ? row.subtitleEn.trim() : HOME_SUBTITLES[index],
+      defaultVisible: id === 'hero' || (typeof row.defaultVisible === 'boolean' ? row.defaultVisible : !['factory', 'cooperation'].includes(id)),
+    };
+  });
+  result.catalogPublicGroups = Array.isArray(raw?.catalogPublicGroups) ? raw.catalogPublicGroups.filter(row => isObject(row)
+    && typeof row.id === 'string' && /^[\w-]{1,128}$/.test(row.id) && typeof row.name === 'string'
+    && typeof row.enabled === 'boolean' && Number.isSafeInteger(row.order)).map(row => ({ id: row.id, name: row.name, enabled: row.enabled, order: row.order })).sort((a, b) => a.order - b.order) : [];
+  return result;
+}
+function configForV2(source, fallbackScene) { return resolveUiConfigV2(source?.sceneType || fallbackScene, source?.uiConfig || source?.config); }
+function navigationTabsV2(uiConfig, owner = false) {
+  const tabs = navigationTabs(uiConfig, owner);
+  if (!owner && tabs[1].label === PRESETS.merchant.tabs.products) tabs[1] = { ...tabs[1], label: '画册' };
+  return tabs;
+}
+module.exports = { resolveUiConfig, configFor, moduleTitle, navigationTabs, resolveUiConfigV2, configForV2, navigationTabsV2, HOME_MODULE_IDS };

@@ -1,0 +1,15 @@
+<view class="album">
+  <scroll-view wx:if="{{album.showTabs}}" class="album-tabs" scroll-x enhanced show-scrollbar="{{false}}">
+    <view class="album-tabs-inner"><view wx:for="{{album.groups}}" wx:key="id" class="album-tab {{album.activeGroupId === item.id ? 'active' : ''}} ui-action" data-id="{{item.id}}" catchtap="onUiAction" aria-pressed="{{album.activeGroupId === item.id}}" data-ui-handler="changeGroup" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">{{item.name}}</view></view>
+  </scroll-view>
+  <view wx:if="{{album.products.length}}" class="album-grid">
+    <view wx:for="{{album.products}}" wx:key="id" class="album-product">
+      <view class="album-open" data-id="{{item.id}}" bindtap="openDetail" aria-role="button" aria-label="查看{{item.name}}">
+        <view class="album-cover"><image wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFill" lazy-load /><text wx:else>暂无图片</text></view>
+        <view class="album-info"><text class="album-name">{{item.name}}</text><text wx:if="{{item.showCode}}" class="album-code">NO. {{item.sku}}</text></view>
+      </view>
+    </view>
+  </view>
+  <view wx:else class="album-empty-space"><ui-empty title="暂无款式" image="/assets/lucide/image.svg" /></view>
+  <view wx:if="{{album.products.length}}" class="album-contact"><view catchtap="onUiAction" class="ui-action" data-ui-handler="openContact" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">联系我们</view></view>
+</view>

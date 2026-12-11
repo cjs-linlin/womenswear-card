@@ -1,0 +1,320 @@
+{
+  "description": "本轮最终改动代码、SQL与测试哈希；文档单独维护",
+  "files": [
+    {
+      "path": "cloudbase/migrations/20261211100000_card_ui2_content.sql",
+      "sha256": "55B9941C5EE17F024C1EC7589148EB962001D11A5FC69F0446448B53C51D1C25",
+      "change": "新增"
+    },
+    {
+      "path": "cloudbase/migrations/20261211101000_card_ui2_cards.sql",
+      "sha256": "660914C927DB500317792F02AC77DDE7FA668F4E26C68AE56989B9666BD6CE62",
+      "change": "新增"
+    },
+    {
+      "path": "cloudbase/migrations/20261211102000_card_ui2_media.sql",
+      "sha256": "4841E7D145BD7FD532B929E6F7DBE508487A44E25D0836162B595B2056DE38CF",
+      "change": "新增"
+    },
+    {
+      "path": "cloudbase/migrations/20261211103000_card_ui2_admin.sql",
+      "sha256": "36C7DFF19AA150CC0996CF884FB3DF97ECAE6C0F8B9CE81653448950DF51AAA4",
+      "change": "新增"
+    },
+    {
+      "path": "cloudbase/migrations/20261211104000_card_ui2_runtime.sql",
+      "sha256": "086AF6F278FBE9E61040B8D0BB43C4301359404DFFCC0DBFAA3162D2ADAC1773",
+      "change": "新增"
+    },
+    {
+      "path": "src/ops/d3/fixture.mjs",
+      "sha256": "591857749C9EF0BE3A8BA2AF4C04EE7AF479F8F8B6419521351FFD344FD2BE43",
+      "change": "修改"
+    },
+    {
+      "path": "src/ops/d3/source.mjs",
+      "sha256": "40F5FA090434F6587DD923742836E2C5F92B60945669BD965AE6D2582BB0108D",
+      "change": "修改"
+    },
+    {
+      "path": "src/ops/d3/sqlite-v1-schema.mjs",
+      "sha256": "36360374C66A401F5C0784E24E62CFFA6879C8A9EB56A64ED4C6480EABBBC95F",
+      "change": "新增"
+    },
+    {
+      "path": "src/server/admin-content-routes.mjs",
+      "sha256": "304D17127D02623EB93F0190FC7365391AB1556BF2E7CD80E9D9152F89E08D4F",
+      "change": "新增"
+    },
+    {
+      "path": "src/server/content-preview-routes.mjs",
+      "sha256": "1496C84514CCA65B6E5D26D66690A25B72DB409EFAB532F81993FA3FF93380C6",
+      "change": "新增"
+    },
+    {
+      "path": "src/server/local-admin-content.mjs",
+      "sha256": "860BFE2F2844CABD7477BC9150CBAFA0417B2D0DB6599FFB7AFCAECFE840580D",
+      "change": "新增"
+    },
+    {
+      "path": "src/server/local-card-routes.mjs",
+      "sha256": "AE46A644011BB08BABE5CAACE31E833D31A388E645D631CA91268A1092342BA7",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/local-cards.mjs",
+      "sha256": "3EF46D9228A2714672A2B66987CA115ACBC6F8B36C8CDFFCA502BAB407EB02BD",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/local-content-routes.mjs",
+      "sha256": "75189093D48294ABCA22DB2AF04B63D975253B7879776AF05AA47CE64E297DEA",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/local-leads.mjs",
+      "sha256": "D6FE8129F7AB5A5730783BAA8BC6E6E61E10C157720F8D408D2F5E1EAD92B10B",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/local-media-quota.mjs",
+      "sha256": "006E105805671734972D1A2F2A4BE0162BF0DD107FEC770D7DFD349ED0E29DEA",
+      "change": "新增"
+    },
+    {
+      "path": "src/server/local-merchant-content.mjs",
+      "sha256": "B1C26103BB8DD3F39132CF8AE9E20C5324FFF66816B9552C44AFF9CF765D3133",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/local-merchant-store.mjs",
+      "sha256": "15DBBB102FC87B5F01847CE176050F179F992A00AC5CBD8E2BBE38C0A314958B",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/local-ops.mjs",
+      "sha256": "A17F69873723945F3203306A1C137D1A719EDF7186552152FB224FB55BDA0633",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/local-platform-contact-routes.mjs",
+      "sha256": "CA5F7D732613F09D54B68286519FC3AED12F6A92C1BEA4E3C844B5A181EA72CD",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/local-platform-contact.mjs",
+      "sha256": "E2DBBA3DF9184119E6191446C589D177573B99519F5FABC8224E8AA1E3CC71AF",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/local-server.mjs",
+      "sha256": "63785A570C15800F3E87B92D32E5711BE15EBE531C77A2CA67D414CD1CADB8CC",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/local-ui-config.mjs",
+      "sha256": "F3F9F82C3A9EAE2F1C0D57A2CC656DE9898D170DC3A2B6377DD11655A8CDD37E",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/startup-diagnostics.mjs",
+      "sha256": "8FC2494415E40CB3548A0F1F26226EEE231ED8E01A026DE4679C65CA4261C353",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/business-runtime.mjs",
+      "sha256": "E4B74BDA4118726619C08B7C84277E783636035438089E80E8040B2060C568F2",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/engagement-registry.mjs",
+      "sha256": "01E237EA7C150E79AE241A81E4C9A79C40A27F6693D9E4CC6454CE85BA5D6554",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/production-media-adapter.mjs",
+      "sha256": "F23F07865F432FDAC102A6F188FC9EC5E2113CB4E93E9E3E54E224A9286EA2B7",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/production-runtime.mjs",
+      "sha256": "BAB82B06B6AC8612F6553EFF0B3E88299F4315D025C8C40BB1C4A88F3782D006",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/runtime-errors.mjs",
+      "sha256": "16A73681E09EEC364F3AEA354D01E4F2CAA43D72149EE39D378DDAC9AA90D316",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/ui2-admin-adapter.mjs",
+      "sha256": "1670BA2D5C328735AC69E52D8FC105E2D4B97E44AEE6A1AD4EEFB5D7F71BAD99",
+      "change": "新增"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/ui2-cards-adapter.mjs",
+      "sha256": "FB4C11B33CECC5550F0F826CEF1FACD2AD11C5D9A649CA46DA91DA32CBF7BE77",
+      "change": "新增"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/ui2-client.mjs",
+      "sha256": "28D0A04FAFF5FB391030488E042A086C5EEF6AB3694DC9A4962D200FC3776DA8",
+      "change": "新增"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/ui2-content-adapter.mjs",
+      "sha256": "E5F9B4F2703732118990DCE1E5E8343D55D6A1457B6FC6392E7A7772C76BE3B0",
+      "change": "新增"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/ui2-content-rules.mjs",
+      "sha256": "B1F0D0AAAE831E9596086C7F0B39857A56F6B857FF3573CCAF8B2C8BFD167901",
+      "change": "新增"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/ui2-media-adapter.mjs",
+      "sha256": "E8F0A6251518882D44362EA8366E8F21CDFA912361A3145009ACE9C062C862B5",
+      "change": "新增"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/ui2-media-policy.mjs",
+      "sha256": "7B3AA3A4D4DB73A3F5ED25A8B3D0DE85BBC62BDD9E780DB54EBD3828D16D6BB6",
+      "change": "新增"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/ui2-registry.mjs",
+      "sha256": "5EDF1CF94FC9E1BB18AE59819A80A217C368348AE5C9B388AC1B6BAAD6DAA2A8",
+      "change": "新增"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/ui2-schema-manifest.mjs",
+      "sha256": "87D1FCFB15B99CBB31E5C3898AB9C848392B84DB3CDE5210552DF50B219BA08B",
+      "change": "新增"
+    },
+    {
+      "path": "src/server/storage/contracts.mjs",
+      "sha256": "EAFADC5CD9602A199A14D9A8D37E0A0F53260F2E8DCA15668B03EAD84995E937",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/storage/domain/admin-content.mjs",
+      "sha256": "C38BBEAA0269508248D54B8357B9C8A2936D6467433E549D6BAC9B03E9BC87B7",
+      "change": "新增"
+    },
+    {
+      "path": "src/server/storage/domain/cards.mjs",
+      "sha256": "4FFFED2B2C3B0D46CDCD92BC77BD9F7C0E9537BA4B3EC8E07F49C6A889520A8C",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/storage/domain/content.mjs",
+      "sha256": "EB5401EBB09404FE68C75A11A5D21334016979A7C0130B71D6A20D76EF8460D1",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/storage/domain/leads.mjs",
+      "sha256": "33EE82427BCA6B52D5AA67BC3D579D7E98A15E25D36ECEF2F924B99DABD5D07B",
+      "change": "修改"
+    },
+    {
+      "path": "src/server/storage/domain/notifications.mjs",
+      "sha256": "6DBCE86D024DEFDBC340B6C2CD5AEF9F4D9019D21AD4CC371118454E69C4C2D6",
+      "change": "修改"
+    },
+    {
+      "path": "tests/server/async-storage.test.mjs",
+      "sha256": "9BB701B5E8C78350345C3401E4F1D31B30A6DB6CA6A9E9C552C40D814A98ABBE",
+      "change": "修改"
+    },
+    {
+      "path": "tests/server/card-config-snapshots.test.mjs",
+      "sha256": "FE005468AB6DCFA471BAAED9663D305AC1BDA33EFAD4D3CD0BA6CCAB0D752367",
+      "change": "修改"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-content-support.mjs",
+      "sha256": "16F76B18F6689E572E3B97384D31EEC7499D854CF9D160307489C732078D5270",
+      "change": "修改"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-production-factory.test.mjs",
+      "sha256": "CF45695F69873E29307A4A55B6908D937C77E62BFDC2274DD3B2BFDB4B55047A",
+      "change": "修改"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-runtime-gateway-budget.test.mjs",
+      "sha256": "060731522C930448CBBA45B95912031EB0FB689468A1117B36BD40D9C74AA75A",
+      "change": "修改"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-runtime-lock-budget.test.mjs",
+      "sha256": "8D50BB0C1EBFF2F1FDD45207DA7C218E73AD628AD6D9A91EA658624F5918A02F",
+      "change": "修改"
+    },
+    {
+      "path": "tests/server/cloudbase-pg-runtime-sql.test.mjs",
+      "sha256": "D5B7472BC0C09A6894CF1141CD3CD55363E46D0880B0C000C47608245FDABC14",
+      "change": "修改"
+    },
+    {
+      "path": "tests/server/d3-legacy-source.test.mjs",
+      "sha256": "4C1EA92470BA10A088C3742F56D99596FE1B9CDDA7EB0A01864C271B1C177357",
+      "change": "修改"
+    },
+    {
+      "path": "tests/server/local-ops.test.mjs",
+      "sha256": "69C5ACCB9251276ED5CA79BA163C7AD2F7897EAAD5771B58F8789A75C8E95F18",
+      "change": "修改"
+    },
+    {
+      "path": "tests/server/local-scene-config.test.mjs",
+      "sha256": "11F9D52AB1F142787DEC1FC19CE4501998D14A4EEED305DFAF30653CADC8F255",
+      "change": "修改"
+    },
+    {
+      "path": "tests/server/production-startup-diagnostics.test.mjs",
+      "sha256": "3B8CE720CD0D9E0E81F0C83477D3FAA8ADF4C3DA39284CC49C4D8ED3DA302249",
+      "change": "修改"
+    },
+    {
+      "path": "tests/server/ui2-admin.test.mjs",
+      "sha256": "519AC0EF804BE6D8D3AA303A277FA6E809B246442D7C7A40C86185D2A2DAB1AA",
+      "change": "新增"
+    },
+    {
+      "path": "tests/server/ui2-cards.test.mjs",
+      "sha256": "44F1F5F5633E7776572FF928A1F95A8156479DC2B7FC8BFFD9F1566316240266",
+      "change": "新增"
+    },
+    {
+      "path": "tests/server/ui2-content.test.mjs",
+      "sha256": "651DB6AC9BBC99BE74C71F48E4C0005BF8B52FBE73493773AA558BAE3D951DF3",
+      "change": "新增"
+    },
+    {
+      "path": "tests/server/ui2-http.test.mjs",
+      "sha256": "AB103B83E266AFBC81521AE54A40FEDFC53217C52DD5EDEDD108872703BE2E87",
+      "change": "新增"
+    },
+    {
+      "path": "tests/server/ui2-media-quota.test.mjs",
+      "sha256": "757122909D4D943B9DC6C5EC5873D9085054EBB1ACC5DF5668ABFF1926E99705",
+      "change": "新增"
+    },
+    {
+      "path": "tests/server/ui2-migration.test.mjs",
+      "sha256": "542C3A3334FC5176A5BF2ABEC876C1B5D300109894F2F266838189E83A234B21",
+      "change": "新增"
+    },
+    {
+      "path": "tests/support/cloudbase-pg-production-harness.mjs",
+      "sha256": "63186351D15E1B3490F9AB7084E7A12131A183BA669338B66B9445DB5994B495",
+      "change": "修改"
+    },
+    {
+      "path": "tests/support/cloudbase-pg-ui2-harness.mjs",
+      "sha256": "6075F224A0BA381DF1D3BCAF740C70A3AFA71C0D6103352D5375A36B1434A4DC",
+      "change": "新增"
+    }
+  ]
+}

@@ -3,21 +3,22 @@
 <import src="../../lib/showcase-view.wxml" />
 
 <view class="shell" style="padding-top: {{statusBarHeight}}px;">
-  <view class="topbar" style="height: {{navigationHeight}}px; padding-inline: {{navigationPadding}}px;">
-    <button wx:if="{{mode === 'preview' || (detailKind && detailKind !== 'service') || video}}" id="guest-back" class="back" bindtap="back" aria-label="返回"><view class="back-mark" /></button>
-    <text class="topbar-title">{{video ? '视频' : (detailKind === 'module' ? '内容详情' : (detailKind === 'product' ? detailTitle : (mode === 'preview' ? (previewName || '预览名片') : (selectedTab === 'contact' ? '联系方式' : '名片工具'))))}}</text>
+  <view class="topbar {{(detailKind && detailKind !== 'service') || video ? 'secondary-nav' : ''}}" style="height: {{navigationHeight}}px; padding-left:{{(detailKind && detailKind !== 'service') || video ? '77rpx' : navigationPadding + 'px'}};padding-right:{{navigationPadding}}px;">
+    <view wx:if="{{(detailKind && detailKind !== 'service') || video}}" id="guest-back" class="back ui-action" catchtap="onUiAction" aria-label="返回" data-ui-handler="back" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image class="back-mark" src="/assets/lucide/chevron-left.svg" mode="aspectFit" aria-hidden="true" /></view>
+    <view wx:if="{{mode === 'preview' && !detailKind && !video}}" id="preview-exit" class="back ui-action" style="width: auto; font-size: 24rpx;" catchtap="onUiAction" aria-label="退出预览" data-ui-handler="back" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">退出预览</view>
+    <text class="topbar-title {{!detailKind && !video ? 'dayou-heading brand-serif' : ''}}">{{video ? '视频' : (detailKind === 'module' ? '内容详情' : (detailKind === 'product' ? detailTitle : '— DAYOU —'))}}</text>
   </view>
 
-  <scroll-view class="content {{companyView && selectedTab === 'company' && !detailKind && !video ? 'company-canvas' : ''}}" scroll-y="{{!questionnaireOpen && detailKind !== 'service'}}" scroll-top="{{scrollTop}}">
+  <scroll-view class="content {{(companyView || homeView) && selectedTab === 'company' && !detailKind && !video ? 'company-canvas' : ''}} {{card.schemaVersion === 2 ? 'v2-public-content' : ''}}" scroll-y="{{!uiDialog && !questionnaireOpen && detailKind !== 'service'}}" scroll-top="{{scrollTop}}">
     <view wx:if="{{loading}}" class="state">正在读取名片</view>
     <view wx:elif="{{error}}" id="card-unavailable" class="state" aria-role="alert">
       <text>{{error}}</text>
-      <view wx:if="{{retryable}}"><button class="control" bindtap="loadCard">重新读取</button></view>
+      <view wx:if="{{retryable}}"><view class="control ui-action" catchtap="onUiAction" data-ui-handler="loadCard" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重新读取</view></view>
     </view>
 
     <block wx:elif="{{card && mode === 'legacy'}}">
       <block wx:if="{{selectedTab === 'company'}}">
-        <view class="brand-head"><text id="card-title" class="heading brand-name">{{card.name}}</text></view>
+        <view class="brand-head"><text id="card-title" class="heading brand-name brand-serif">{{card.name}}</text></view>
         <view wx:if="{{card.description}}" id="card-intro" class="company-description">{{card.description}}</view>
       </block>
       <block wx:else>
@@ -38,7 +39,7 @@
     <block wx:elif="{{detailKind && detailKind !== 'service'}}">
       <view wx:if="{{detailError}}" id="guest-detail-unavailable" class="state" aria-role="alert">
         <text>{{detailError}}</text>
-        <view><button class="control" bindtap="loadCard">重新读取名片</button></view>
+        <view><view class="control ui-action" catchtap="onUiAction" data-ui-handler="loadCard" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重新读取名片</view></view>
       </view>
       <view wx:elif="{{detailLoading && !detail}}" class="state">正在读取详情</view>
       <view wx:elif="{{detailKind === 'module' && detail}}" class="guest-detail guest-module-detail">
@@ -70,21 +71,35 @@
               </view>
             </swiper-item>
           </swiper>
-          <text class="guest-photo-counter">{{activePhoto + 1}}/{{photos.length}}</text>
+          <text wx:if="{{card.schemaVersion !== 2 && photos.length > 1}}" class="guest-photo-counter">{{activePhoto + 1}}/{{photos.length}}</text>
         </view>
-        <scroll-view wx:if="{{photos.length}}" class="guest-thumbnail-scroll" scroll-x show-scrollbar="{{false}}">
+        <scroll-view wx:if="{{photos.length > 1}}" class="guest-thumbnail-scroll" scroll-x show-scrollbar="{{false}}">
           <view class="guest-thumbnails">
             <view wx:for="{{photos}}" wx:key="id" id="guest-product-thumb-{{index}}" class="guest-product-thumb {{index === activePhoto ? 'active' : ''}}" data-index="{{index}}" bindtap="selectPhoto" aria-role="button" aria-pressed="{{index === activePhoto}}" aria-label="浏览第 {{index + 1}} 张">
               <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" />
             </view>
           </view>
         </scroll-view>
-        <template is="showcase-detail-info" data="{{product: detail, uiConfig: uiConfig, titleId: 'guest-product-title', fallbackTitle: detailTitle, copyCode: true}}" />
-        <text class="hint guest-detail-end">以发布者提供的资料为准</text>
+        <view wx:if="{{card.schemaVersion === 2}}" class="v2-product-info">
+          <text id="guest-product-title" class="v2-product-title">{{detail.name || detailTitle}}</text>
+          <text wx:if="{{uiConfig.showcase.showCode && detail.sku}}" class="v2-product-code">{{uiConfig.showcase.codeLabel}} {{detail.sku}}</text>
+          <text wx:if="{{detail.description}}" class="v2-product-description">{{detail.description}}</text>
+        </view>
+        <template wx:else is="showcase-detail-info" data="{{product: detail, uiConfig: uiConfig, titleId: 'guest-product-title', fallbackTitle: detailTitle, copyCode: true}}" />
+        <text wx:if="{{card.schemaVersion !== 2}}" class="hint guest-detail-end">以发布者提供的资料为准</text>
         <text wx:if="{{mediaError}}" class="error guest-media-error" aria-role="alert">{{mediaError}}</text>
       </view>
     </block>
 
+    <block wx:elif="{{card.schemaVersion === 2}}">
+      <home-view wx:if="{{selectedTab === 'company'}}" view="{{homeView}}" media="{{homeMedia}}" bindopenmedia="v2OpenMedia" bindplayfactory="v2PlayFactory" bindopendetail="v2HomeDetail" bindopencatalog="v2Catalog" bindopencontact="v2Contact" bindsearch="v2Catalog" />
+      <view wx:elif="{{selectedTab === 'products'}}" class="v2-public-album">
+        <showcase-view style="display:block;height:100%;" products="{{albumProducts}}" groups="{{card.publicGroups}}" show-tabs="{{card.showTabs}}" group-id="{{publicGroupId}}" query="{{query}}" limit="{{limit}}" likes="{{likes}}" show-code="{{uiConfig.showcase.showCode}}" bindopendetail="v2Product" bindtogglefavorite="v2Favorite" bindchangegroup="v2Group" bindsearch="v2Search" bindopencontact="v2Contact" />
+        <view wx:if="{{products.length < filterCount}}" class="control v2-album-more ui-action" catchtap="onUiAction" data-ui-handler="moreProducts" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">加载更多</view>
+      </view>
+      <include wx:else src="./v2-contact.wxml" />
+      <text wx:if="{{mediaError}}" class="error guest-inline-error" aria-role="alert">{{mediaError}}</text>
+    </block>
     <block wx:elif="{{companyView}}">
       <view wx:if="{{selectedTab === 'company'}}" id="guest-company" class="{{mode === 'preview' ? 'guest-preview-company' : ''}}">
         <template is="company-view" data="{{view: companyView, mediaIndex: introIndex, serviceIndex: selectedService, editable: false, inlineVideoId: inlineVideoId, inlineVideoSrc: inlineVideoSrc}}" />
@@ -94,7 +109,7 @@
         <text id="guest-catalog-title" class="heading guest-section-title">{{uiConfig.tabs.products}}</text>
         <view class="guest-search">
           <view class="guest-search-icon" />
-          <input id="guest-search" class="guest-search-input" value="{{query}}" maxlength="100" bindinput="inputSearch" confirm-type="search" aria-label="{{uiConfig.showcase.searchPlaceholder}}" placeholder="{{uiConfig.showcase.searchPlaceholder}}" />
+          <input id="guest-search" class="guest-search-input ui-input" value="{{query}}" maxlength="100" bindinput="inputSearch" confirm-type="search" aria-label="{{uiConfig.showcase.searchPlaceholder}}" placeholder="{{uiConfig.showcase.searchPlaceholder}}" style=";--ui-input-height:62rpx;"/>
         </view>
         <scroll-view wx:if="{{categories.length}}" class="guest-filters" scroll-x show-scrollbar="{{false}}">
           <view class="guest-filter-strip">
@@ -113,13 +128,13 @@
             </view>
           </view>
         </view>
-        <view wx:else id="guest-empty-products" class="state guest-empty">{{card.productCount ? '暂无符合条件的内容' : '本张名片暂未展示内容'}}</view>
-        <button wx:if="{{products.length < filterCount}}" id="guest-more-products" class="control guest-more" style="width: 100%; margin: 48rpx 0 0;" bindtap="moreProducts">加载更多</button>
+        <ui-empty wx:else id="guest-empty-products" title="{{card.productCount ? '暂无符合条件的内容' : '本张名片暂未展示内容'}}" image="/assets/lucide/image.svg" />
+        <view wx:if="{{products.length < filterCount}}" id="guest-more-products" class="control guest-more ui-action" style="width: 100%; margin: 48rpx 0 0;" catchtap="onUiAction" data-ui-handler="moreProducts" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">加载更多</view>
       </view>
       <view wx:else id="guest-contact" class="guest-main guest-contact-page">
         <text class="heading guest-section-title">{{uiConfig.tabs.contact}}</text>
         <view class="guest-contact-card {{uiConfig.contact.cardStyle === 'personal' ? 'personal-contact-card' : ''}}">
-          <text class="heading guest-contact-brand">{{card.company.name}}</text>
+          <text class="heading guest-contact-brand brand-serif">{{card.company.name}}</text>
           <text wx:if="{{card.company.englishName}}" class="guest-contact-en">{{card.company.englishName}}</text>
           <view class="guest-contact-row">
             <view class="guest-contact-person">
@@ -144,48 +159,59 @@
         <block wx:if="{{contact && contact.locked === false}}">
           <view wx:if="{{contact.address}}" id="guest-contact-address" class="guest-address"><image class="guest-address-icon" src="/assets/guest-location.png" mode="aspectFit" aria-hidden="true" /><text>{{contact.address}}</text></view>
           <view wx:if="{{contact.phone}}" class="guest-contact-actions">
-            <button id="guest-call-phone" class="control" style="width: 100%; margin: 0;" bindtap="callContactPhone"><image src="/assets/phone-dark.png" mode="aspectFit" aria-hidden="true" />拨打电话</button>
-            <button id="guest-copy-phone" class="control" style="width: 100%; margin: 0;" bindtap="copyContactPhone"><image src="/assets/guest-copy.png" mode="aspectFit" aria-hidden="true" />复制号码</button>
+            <view id="guest-call-phone" class="control ui-action" style="width: 100%; margin: 0;" catchtap="onUiAction" data-ui-handler="callContactPhone" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image src="/assets/phone-dark.png" mode="aspectFit" aria-hidden="true" />拨打电话</view>
+            <view id="guest-copy-phone" class="control ui-action" style="width: 100%; margin: 0;" catchtap="onUiAction" data-ui-handler="copyContactPhone" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image src="/assets/guest-copy.png" mode="aspectFit" aria-hidden="true" />复制号码</view>
           </view>
           <text wx:if="{{mode !== 'preview' && contactSubmitted}}" id="guest-contact-unlocked" class="guest-contact-unlocked" aria-role="status">留言已提交</text>
-          <button wx:if="{{uiConfig.contact.questionnaireMode === 'optional'}}" id="guest-optional-questionnaire" class="control guest-reveal" style="width: 100%; margin: 0;" bindtap="revealContact">留言（选填）</button>
+          <view wx:if="{{uiConfig.contact.questionnaireMode === 'optional'}}" id="guest-optional-questionnaire" class="control guest-reveal ui-action" style="width: 100%; margin: 0;" catchtap="onUiAction" data-ui-handler="revealContact" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">留言</view>
         </block>
         <block wx:elif="{{uiConfig.contact.questionnaireMode === 'required'}}">
           <view class="guest-address"><image class="guest-address-icon" src="/assets/guest-location.png" mode="aspectFit" aria-hidden="true" /><text>查看后显示详细地址</text></view>
-          <button id="guest-view-contact" class="control primary guest-reveal" style="width: 100%; margin: 0;" bindtap="revealContact">查看联系方式</button>
+          <view id="guest-view-contact" class="control {{mode === 'preview' ? '' : 'primary'}} guest-reveal ui-action" style="width: 100%; margin: 0;" catchtap="onUiAction" data-ui-handler="revealContact" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">查看联系方式</view>
           <text class="hint guest-contact-hint">填写后查看</text>
         </block>
         <text wx:if="{{contactLoading}}" class="hint guest-contact-hint">正在读取联系方式</text>
-        <view wx:if="{{contactError}}" class="error guest-contact-hint" aria-role="alert"><text>{{contactError}}</text><button class="quiet" bindtap="refreshContact">重试</button></view>
+        <view wx:if="{{contactError}}" class="error guest-contact-hint" aria-role="alert"><text>{{contactError}}</text><view class="quiet ui-action" catchtap="onUiAction" data-ui-handler="refreshContact" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重试</view></view>
       </view>
     </block>
   </scroll-view>
 
-  <view wx:if="{{detailKind === 'product' && detail && !video}}" class="guest-fixed-actions">
-    <button id="guest-save-photo" class="control" style="width: 100%; margin: 0;" bindtap="savePhoto" disabled="{{savingPhoto || !photos.length}}" loading="{{savingPhoto}}"><image class="guest-action-icon" src="/assets/guest-image.png" mode="aspectFit" aria-hidden="true" />保存图片</button>
-    <button id="guest-detail-like" class="control {{likes[detail.id] ? 'guest-is-liked' : ''}}" style="width: 100%; margin: 0;" data-id="{{detail.id}}" bindtap="toggleLike" aria-pressed="{{likes[detail.id] || false}}"><image class="guest-action-icon" src="/assets/guest-heart{{likes[detail.id] ? '-filled' : ''}}.png" mode="aspectFit" aria-hidden="true" />{{likes[detail.id] ? '已感兴趣' : '感兴趣'}}</button>
+  <view wx:if="{{detailKind === 'product' && detail && !video && card.schemaVersion === 2}}" class="v2-detail-actions">
+    <view class="v2-detail-favorite {{likes[detail.id] ? 'is-favorited' : ''}} ui-action" data-id="{{detail.id}}" catchtap="onUiAction" aria-pressed="{{likes[detail.id] || false}}" aria-label="{{likes[detail.id] ? '取消收藏' : '收藏这款'}}" data-ui-handler="toggleLike" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image src="/assets/lucide/heart{{likes[detail.id] ? '-filled' : ''}}.svg" /><text>{{likes[detail.id] ? '已收藏' : '收藏'}}</text></view>
+    <view class="control primary v2-detail-consult ui-action" catchtap="onUiAction" data-ui-handler="consultDetail" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">咨询这款</view>
+  </view>
+  <view wx:elif="{{detailKind === 'product' && detail && !video}}" class="guest-fixed-actions">
+    <view id="guest-save-photo" class="control ui-action {{(savingPhoto || !photos.length) || (savingPhoto) ? 'is-disabled' : ''}}" style="width: 100%; margin: 0;" catchtap="onUiAction" data-ui-handler="savePhoto" data-ui-disabled="{{(savingPhoto || !photos.length) || (savingPhoto)}}" aria-disabled="{{(savingPhoto || !photos.length) || (savingPhoto)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true" aria-busy="{{savingPhoto}}"><view wx:if="{{savingPhoto}}" class="ui-action-spinner" aria-hidden="true" /><image class="guest-action-icon" src="/assets/guest-image.png" mode="aspectFit" aria-hidden="true" />保存图片</view>
+    <view id="guest-detail-like" class="control {{likes[detail.id] ? 'guest-is-liked' : ''}} ui-action" style="width: 100%; margin: 0;" data-id="{{detail.id}}" catchtap="onUiAction" aria-pressed="{{likes[detail.id] || false}}" data-ui-handler="toggleLike" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image class="guest-action-icon" src="/assets/guest-heart{{likes[detail.id] ? '-filled' : ''}}.png" mode="aspectFit" aria-hidden="true" />{{likes[detail.id] ? '已感兴趣' : '感兴趣'}}</view>
   </view>
 
   <view wx:elif="{{card && detailKind !== 'product' && !video && !loading}}" class="guest-footer">
     <view class="tabbar guest-tabbar {{mode === 'preview' ? 'preview-tabbar' : ''}}">
       <view wx:for="{{tabs}}" wx:key="id" id="guest-tab-{{item.id}}" data-tab="{{item.id}}" class="tabbar-item {{selectedTab === item.id ? 'active' : ''}}" bindtap="selectTab" aria-role="tab" aria-label="{{item.label}}" aria-selected="{{selectedTab === item.id}}">
-        <view class="tab-icon"><image class="{{item.staticIcon && selectedTab !== item.id ? 'tab-icon-muted' : ''}}" src="/assets/{{item.icon}}{{item.staticIcon ? '' : (selectedTab === item.id ? '-dark' : '-muted')}}.png" mode="aspectFit" /></view>
+        <view class="tab-icon"><image class="{{item.staticIcon && selectedTab !== item.id ? 'tab-icon-muted' : ''}}" src="/assets/lucide/{{item.id === 'company' ? 'book-open' : (item.id === 'products' ? 'image' : (item.id === 'cards' ? 'layers' : 'phone'))}}.svg" mode="aspectFit" /></view>
         <text class="tab-label">{{item.label}}</text>
       </view>
     </view>
-    <block wx:if="{{mode === 'preview'}}">
+    <block wx:if="{{mode === 'preview' && card.schemaVersion !== 2}}">
       <text wx:if="{{shareFeedback}}" class="error guest-share-feedback" aria-role="alert">{{shareFeedback}}</text>
       <view class="guest-fixed-actions guest-preview-actions">
-        <button id="guest-preview-edit" class="control" style="width: 100%; margin: 0;" bindtap="editTemplate"><image class="guest-action-icon" src="/assets/template-edit.png" mode="aspectFit" aria-hidden="true" />编辑</button>
-        <button wx:if="{{canShare}}" id="guest-preview-share" class="control primary" style="width: 100%; margin: 0;" open-type="share"><image class="guest-action-icon" src="/assets/template-share.png" mode="aspectFit" aria-hidden="true" />转发名片</button>
-        <button wx:else id="guest-preview-share" class="control primary" style="width: 100%; margin: 0;" disabled>保存模板后可转发</button>
+        <view id="guest-preview-edit" class="control ui-action" style="width: 100%; margin: 0;" catchtap="onUiAction" data-ui-handler="editTemplate" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image class="guest-action-icon" src="/assets/lucide/pencil.svg" mode="aspectFit" aria-hidden="true" />编辑</view>
+        <button wx:if="{{canShare}}" id="guest-preview-share" class="control primary ui-action ui-native-share" style="width: 100%; margin: 0;" open-type="share"><image class="guest-action-icon" src="/assets/template-share.png" mode="aspectFit" aria-hidden="true" />转发名片</button>
+        <view wx:else id="guest-preview-share" class="control primary ui-action {{(true) || (false) ? 'is-disabled' : ''}}" style="width: 100%; margin: 0;" data-ui-disabled="{{(true) || (false)}}" aria-disabled="{{(true) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">保存模板后可转发</view>
       </view>
     </block>
+    <view wx:if="{{mode === 'preview' && card.schemaVersion === 2 && !homePreview}}" class="v2-preview-capsule">
+      <view catchtap="onUiAction" class="ui-action" data-ui-handler="editTemplate" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image src="/assets/lucide/pencil.svg" /><text>编辑</text></view>
+      <view wx:if="{{canShare}}" catchtap="onUiAction" class="ui-action" data-ui-handler="deleteTemplate" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image src="/assets/lucide/trash-2.svg" /><text>删除</text></view>
+      <button wx:if="{{canShare}}" open-type="share" class="ui-action ui-native-share"><image src="/assets/lucide/send.svg" /><text>转发</text></button>
+      <text wx:else class="v2-preview-draft">保存后可转发</text>
+    </view>
+    <text wx:if="{{mode === 'preview' && card.schemaVersion === 2 && shareFeedback}}" class="error v2-share-feedback">{{shareFeedback}}</text>
   </view>
 
-  <view wx:if="{{detailKind === 'service'}}" id="guest-service-dialog" class="guest-questionnaire-layer">
+  <view wx:if="{{detailKind === 'service'}}" id="guest-service-dialog" class="guest-questionnaire-layer" catchtouchmove="keepUiLayer">
     <view class="guest-questionnaire-shade" bindtap="closeServiceDetail" />
-    <view class="guest-service-sheet" aria-role="dialog" aria-label="{{detailTitle}}">
+    <view class="guest-service-sheet" catchtap="keepUiLayer" aria-role="dialog" aria-label="{{detailTitle}}">
       <view class="guest-questionnaire-grip" />
       <view class="guest-questionnaire-title-row">
         <text id="guest-module-title" class="heading guest-questionnaire-title">{{detail.title || detailTitle}}</text>
@@ -193,7 +219,7 @@
       </view>
       <view wx:if="{{detailError}}" id="guest-detail-unavailable" class="guest-service-error" aria-role="alert">
         <text>{{detailError}}</text>
-        <button class="control" style="width: 214rpx; margin: 18rpx 0 0;" bindtap="loadCard">重新读取名片</button>
+        <view class="control ui-action" style="width: 214rpx; margin: 18rpx 0 0;" catchtap="onUiAction" data-ui-handler="loadCard" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重新读取名片</view>
       </view>
       <view wx:elif="{{detailLoading && !detail}}" class="guest-service-error">正在读取详情</view>
       <view wx:elif="{{detail}}" class="guest-service-body">
@@ -215,14 +241,14 @@
     </view>
   </view>
 
-  <view wx:if="{{questionnaireOpen && uiConfig.contact.questionnaireMode !== 'off'}}" id="guest-questionnaire" class="guest-questionnaire-layer">
+  <view wx:if="{{questionnaireOpen && uiConfig.contact.questionnaireMode !== 'off'}}" id="guest-questionnaire" class="guest-questionnaire-layer" catchtouchmove="keepUiLayer">
     <view class="guest-questionnaire-shade" bindtap="closeQuestionnaire" />
-    <view class="guest-questionnaire-sheet {{contactLoading || contactError || !questions.length ? 'questionnaire-compact' : ''}}" aria-role="dialog" aria-label="联系信息" aria-hidden="{{!!questionMenu}}">
+    <view class="guest-questionnaire-sheet {{card.schemaVersion === 2 ? 'v2-questionnaire-sheet' : ''}} {{contactLoading || contactError || !questions.length ? 'questionnaire-compact' : ''}}" catchtap="keepUiLayer" aria-role="dialog" aria-label="合作需求" aria-hidden="{{!!questionMenu}}">
       <view class="guest-questionnaire-grip" />
       <view class="guest-questionnaire-header">
         <view class="guest-questionnaire-title-row">
           <view class="guest-questionnaire-heading">
-            <text class="heading guest-questionnaire-title">联系信息</text>
+            <text class="heading guest-questionnaire-title">{{card.schemaVersion === 2 ? '合作需求' : '联系信息'}}</text>
             <text class="hint guest-questionnaire-intro">{{uiConfig.contact.questionnaireMode === 'optional' ? '可选择留言沟通' : '填写后查看联系方式'}}</text>
           </view>
           <view id="guest-close-questionnaire" class="guest-questionnaire-close" bindtap="closeQuestionnaire" aria-role="button" aria-disabled="{{contactSubmitting}}" aria-label="关闭问卷">×</view>
@@ -233,32 +259,37 @@
           <view wx:if="{{contactLoading}}" class="guest-questionnaire-state">正在读取问卷</view>
           <view wx:elif="{{contactError || !questions.length}}" class="guest-questionnaire-state">
             <text aria-role="alert">{{contactError || '暂时无法读取问卷。'}}</text>
-            <button id="guest-retry-questionnaire" class="control" style="width: 178rpx; margin: 18rpx 0 0;" bindtap="refreshContact">重新读取</button>
+            <view id="guest-retry-questionnaire" class="control ui-action" style="width: 178rpx; margin: 18rpx 0 0;" catchtap="onUiAction" data-ui-handler="refreshContact" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重新读取</view>
           </view>
           <block wx:else>
+            <view wx:if="{{intentProducts.length}}" class="v2-intent-products"><text>感兴趣的款式</text><view><text wx:for="{{intentProducts}}" wx:key="id">{{item.sku || item.title}}</text></view></view>
             <view wx:for="{{questions}}" wx:key="id" class="guest-question">
-              <label for="guest-question-{{item.id}}" class="guest-question-label">{{item.title}} <text class="hint">（{{item.required ? '必填' : '选填'}}）</text></label>
-              <button wx:if="{{item.type === 'select'}}" id="guest-question-{{item.id}}" class="question-select-trigger {{answers[item.id] ? '' : 'is-placeholder'}}" style="width: 100%; margin: 0;" data-id="{{item.id}}" bindtap="openQuestionMenu" disabled="{{contactSubmitting || !item.options.length}}" aria-expanded="{{questionMenu.id === item.id}}">
+              <label for="guest-question-{{item.id}}" class="guest-question-label">{{item.title}}<text wx:if="{{item.required}}" class="v2-required"> *</text></label>
+              <view wx:if="{{card.schemaVersion === 2 && item.type === 'select'}}" class="v2-choice-options"><view wx:for="{{item.options}}" wx:for-item="choice" wx:key="*this" class="v2-choice {{answers[item.id] === choice ? 'is-selected' : ''}} ui-action {{(contactSubmitting) || (false) ? 'is-disabled' : ''}}" data-id="{{item.id}}" data-value="{{choice}}" catchtap="onUiAction" aria-pressed="{{answers[item.id] === choice}}" data-ui-handler="chooseQuestionTag" data-ui-disabled="{{(contactSubmitting) || (false)}}" aria-disabled="{{(contactSubmitting) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">{{choice}}</view></view>
+              <view wx:elif="{{card.schemaVersion === 2 && item.type === 'multiple'}}" class="v2-choice-options"><view wx:for="{{item.checkboxOptions}}" wx:for-item="choice" wx:key="label" class="v2-choice {{choice.checked ? 'is-selected' : ''}} ui-action {{(contactSubmitting) || (false) ? 'is-disabled' : ''}}" data-id="{{item.id}}" data-value="{{choice.label}}" catchtap="onUiAction" aria-pressed="{{choice.checked}}" data-ui-handler="chooseQuestionTag" data-ui-disabled="{{(contactSubmitting) || (false)}}" aria-disabled="{{(contactSubmitting) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">{{choice.label}}</view></view>
+              <view wx:elif="{{item.type === 'select'}}" id="guest-question-{{item.id}}" class="question-select-trigger {{answers[item.id] ? '' : 'is-placeholder'}} ui-action {{(contactSubmitting || !item.options.length) || (false) ? 'is-disabled' : ''}}" style="width: 100%; margin: 0;" data-id="{{item.id}}" catchtap="onUiAction" aria-expanded="{{questionMenu.id === item.id}}" data-ui-handler="openQuestionMenu" data-ui-disabled="{{(contactSubmitting || !item.options.length) || (false)}}" aria-disabled="{{(contactSubmitting || !item.options.length) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">
                 <text class="question-select-label">{{answers[item.id] || item.placeholder}}</text>
                 <view class="question-select-arrow" aria-hidden="true" />
-              </button>
+              </view>
               <checkbox-group wx:elif="{{item.type === 'multiple'}}" id="guest-question-{{item.id}}" class="question-multiple" bindchange="selectMultipleQuestion" data-index="{{index}}">
                 <text wx:if="{{item.placeholder}}" class="hint question-option-hint">{{item.placeholder}}</text>
                 <label wx:for="{{item.checkboxOptions}}" wx:for-item="choice" wx:key="label" class="question-choice"><checkbox value="{{choice.label}}" checked="{{choice.checked}}" disabled="{{contactSubmitting}}" color="#242424" /><text>{{choice.label}}</text></label>
               </checkbox-group>
               <textarea wx:elif="{{item.type === 'textarea'}}" id="guest-question-{{item.id}}" class="field guest-question-field guest-question-textarea" placeholder="{{item.placeholder}}" value="{{answers[item.id] || ''}}" data-index="{{index}}" bindinput="inputQuestion" disabled="{{contactSubmitting}}" maxlength="1000" cursor-spacing="22" />
-              <input wx:else id="guest-question-{{item.id}}" class="field guest-question-field" placeholder="{{item.placeholder}}" value="{{answers[item.id] || ''}}" data-index="{{index}}" bindinput="inputQuestion" disabled="{{contactSubmitting}}" maxlength="1000" cursor-spacing="22" />
+              <input wx:else id="guest-question-{{item.id}}" class="field guest-question-field ui-input" placeholder="{{item.placeholder}}" value="{{answers[item.id] || ''}}" data-index="{{index}}" bindinput="inputQuestion" disabled="{{contactSubmitting}}" maxlength="1000" cursor-spacing="22" />
             </view>
-            <text class="hint guest-questionnaire-privacy">{{mode === 'preview' ? '仅预览，不保存或发送。' : '所填信息仅用于本次交流沟通，会提供给「' + card.company.name + '」。联系方式可以留空。'}}</text>
+            <text class="hint guest-questionnaire-privacy">{{mode === 'preview' ? '仅预览，不保存或发送。' : (questionnaireSchemaVersion === 2 ? '所填信息仅用于本次交流沟通，会提供给「' + card.company.name + '」。' : '所填信息仅用于本次交流沟通，会提供给「' + card.company.name + '」。联系方式可以留空。')}}</text>
           </block>
         </view>
       </scroll-view>
       <view wx:if="{{!contactLoading && !contactError && questions.length}}" class="guest-questionnaire-actions">
         <text wx:if="{{questionnaireError}}" id="guest-questionnaire-error" class="error guest-questionnaire-error" aria-role="alert">{{questionnaireError}}</text>
-        <button id="guest-submit-questionnaire" class="control primary" style="width: 100%; margin: 0;" bindtap="submitQuestionnaire" disabled="{{contactSubmitting}}" loading="{{contactSubmitting}}">{{mode === 'preview' ? '查看效果' : (uiConfig.contact.questionnaireMode === 'optional' ? '提交留言' : '提交并查看联系方式')}}</button>
+        <view id="guest-submit-questionnaire" class="control primary ui-action {{(contactSubmitting) || (contactSubmitting) ? 'is-disabled' : ''}}" style="width: 100%; margin: 0;" catchtap="onUiAction" data-ui-handler="submitQuestionnaire" data-ui-disabled="{{(contactSubmitting) || (contactSubmitting)}}" aria-disabled="{{(contactSubmitting) || (contactSubmitting)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true" aria-busy="{{contactSubmitting}}"><view wx:if="{{contactSubmitting}}" class="ui-action-spinner" aria-hidden="true" />{{mode === 'preview' ? '查看效果' : (uiConfig.contact.questionnaireMode === 'optional' ? '提交留言' : '提交并查看联系方式')}}</view>
       </view>
     </view>
   </view>
   <template wx:if="{{questionnaireOpen && uiConfig.contact.questionnaireMode !== 'off'}}" is="question-menu" data="{{menu: questionMenu}}" />
 </view>
 
+
+<ui-modal dialog="{{uiDialog}}" bind:action="onUiDialogAction" />

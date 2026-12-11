@@ -47,21 +47,25 @@ test('only-current choice keeps the refresh route, selected ID, POST payload and
 });
 
 test('sent choice retains confirmation, cancel semantics and both original result messages', async t => {
-  let updated = 2, confirmed = false;
+  let updated = 2;
   const { calls } = installWx(t, call => call.path.endsWith('/templates') ? { items } : { updated });
-  const c = mount(), prompts = [];
-  wx.showModal = options => { prompts.push({ title: options.title, content: options.content, confirmText: options.confirmText }); options.success({ confirm: confirmed }); };
+  const c = mount();
+  wx.showModal = () => assert.fail('Use the custom confirmation');
   c.openSyncMenu(event({ id: 'A' }));
-  await c.chooseSyncAction(event({ kind: 'sent' }));
+  const cancelled = c.chooseSyncAction(event({ kind: 'sent' }));
+  const { title, content, confirmText, id } = c.data.uiDialog;
+  assert.deepEqual({ title, content, confirmText }, { title: '同步到已发名片', content: '该模板仍有效的旧链接会显示最新已保存的模板及当前资料。', confirmText: '同步' });
+  await c.onUiDialogAction({ detail: { id, action: 'cancel' } });
+  await cancelled;
   assert.equal(calls.length, 0);
   assert.equal(c.data.syncMenu, null);
   assert.equal(c.data.syncing, '');
-  assert.deepEqual(prompts[0], { title: '同步到已发名片', content: '该模板仍有效的旧链接会显示最新已保存的模板及当前资料。', confirmText: '同步' });
-  confirmed = true;
   for (const [count, message] of [[2, '已同步 2 张名片，访客使用原链接即可查看。'], [0, '暂无需要同步的已发名片。']]) {
     updated = count;
     c.openSyncMenu(event({ id: 'A' }));
-    await c.chooseSyncAction(event({ kind: 'sent' }));
+    const syncing = c.chooseSyncAction(event({ kind: 'sent' }));
+    await c.onUiDialogAction({ detail: { id: c.data.uiDialog.id, action: 'confirm' } });
+    await syncing;
     await until(() => !c.data.loading);
     assert.equal(c.data.feedback, message);
   }
@@ -119,7 +123,7 @@ test('the chooser refreshes only the current template, and confirmed sent-sync u
   const otherPublished = await owner.request('/cards/templates/' + second.id + '/publish', { method: 'POST' });
   await owner.request('/company/profile', { method: 'PUT', body: { ...company, description: '本轮新资料' } });
   f.bridge();
-  wx.showModal = options => options.success({ confirm: true });
+  wx.showModal = () => assert.fail('Use the custom confirmation');
   const c = mountComponent('components/merchant-cards/index.js', { merchantId: owner.merchant.id, sessionToken: owner.session.token });
   c.active = true; c.generation = 0;
   await c.load();
@@ -128,7 +132,9 @@ test('the chooser refreshes only the current template, and confirmed sent-sync u
   assert.equal((await f.http('/api/cards/' + published.card)).revision, published.revision);
   assert.equal((await f.http('/api/cards/' + otherPublished.card)).revision, otherPublished.revision);
   c.openSyncMenu(event({ id: template.id }));
-  await c.chooseSyncAction(event({ kind: 'sent' }));
+  const syncing = c.chooseSyncAction(event({ kind: 'sent' }));
+  await c.onUiDialogAction({ detail: { id: c.data.uiDialog.id, action: 'confirm' } });
+  await syncing;
   await until(() => !c.data.loading);
   const current = await f.http('/api/cards/' + published.card);
   assert.notEqual(current.revision, published.revision);

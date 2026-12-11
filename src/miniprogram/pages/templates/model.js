@@ -1,5 +1,6 @@
 const { request } = require('../../lib/api');
 const { configuredModules } = require('../enterprise/model');
+const { confirmModal } = require('../../lib/ui-dialog');
 
 function templateModules(company, uiConfig) {
   return configuredModules(company, uiConfig).map(({ key, title }) => ({ key, label: title }));
@@ -10,6 +11,7 @@ function merchantCards(merchantId, token, path, options = {}) {
 }
 
 function cleanDraft(template) {
+  if (template?.schemaVersion === 2) return require('./model-v2').cleanDraftV2(template);
   return { name: template.name, sections: template.sections, categories: template.categories };
 }
 
@@ -38,12 +40,6 @@ function selectorKey(categoryId) {
 function selectionState(count, total) {
   if (count === 0) return '';
   return count === total ? 'checked' : 'mixed';
-}
-
-function confirmModal(options) {
-  return new Promise(resolve => wx.showModal({
-    ...options, success: ({ confirm }) => resolve(Boolean(confirm)), fail: () => resolve(false),
-  }));
 }
 
 function openCardPreview(opener, options, events) {

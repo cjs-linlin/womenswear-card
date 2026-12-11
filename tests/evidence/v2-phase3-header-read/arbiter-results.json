@@ -1,0 +1,83 @@
+{
+  "scope": "Node vm only; no native WeChat, network, source or formal test mutation",
+  "node": "v24.19.0",
+  "sourceSha256": "8205b3217923e459da818c8a87ed7daf375a8b420ba4577e91cafcd9fb146274",
+  "direct": [
+    {
+      "label": "local AB",
+      "outcome": "image/jpeg"
+    },
+    {
+      "label": "foreign AB",
+      "outcome": "文件实际格式无法读取，请重新选择。"
+    }
+  ],
+  "candidate": [
+    {
+      "label": "foreign AB image/jpeg",
+      "byteLength": 32,
+      "outcome": "image/jpeg"
+    },
+    {
+      "label": "foreign AB image/png",
+      "byteLength": 32,
+      "outcome": "image/png"
+    },
+    {
+      "label": "foreign AB image/webp",
+      "byteLength": 32,
+      "outcome": "image/webp"
+    },
+    {
+      "label": "foreign AB video/mp4",
+      "byteLength": 32,
+      "outcome": "video/mp4"
+    },
+    {
+      "label": "foreign AB video/quicktime",
+      "byteLength": 32,
+      "outcome": "video/quicktime"
+    },
+    {
+      "label": "local Uint8Array offset",
+      "byteLength": 32,
+      "outcome": "image/jpeg"
+    },
+    {
+      "label": "local DataView offset",
+      "byteLength": 32,
+      "outcome": "image/jpeg"
+    },
+    {
+      "label": "foreign Uint8Array offset",
+      "byteLength": 32,
+      "outcome": "image/jpeg"
+    },
+    {
+      "label": "foreign DataView offset",
+      "byteLength": 32,
+      "outcome": "image/jpeg"
+    },
+    {
+      "label": "Node Buffer",
+      "byteLength": 32,
+      "outcome": "image/jpeg"
+    }
+  ],
+  "rejected": [
+    "undefined",
+    "null",
+    "hex string",
+    "base64 string",
+    "numeric array",
+    "tag spoof",
+    "prototype spoof",
+    "proxy of AB",
+    "revoked proxy",
+    "detached AB",
+    "detached DataView"
+  ],
+  "emptyAndWrongMagicStillRejected": true,
+  "formalSourceUnchanged": true,
+  "acceptanceSourceSha256": "8205b3217923e459da818c8a87ed7daf375a8b420ba4577e91cafcd9fb146274"
+}

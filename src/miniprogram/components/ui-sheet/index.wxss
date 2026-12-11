@@ -1,0 +1,22 @@
+@import "../../lib/ui-foundation.wxss";
+:host { font-family: inherit; }
+.ui-sheet-layer { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: flex-end; color: #18181b; font-family: inherit; }
+.ui-sheet-mask { position: absolute; inset: 0; background: #18181b66; }
+.ui-sheet { position: relative; width: 100%; max-height: 80vh; box-sizing: border-box; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: #fff; }
+.ui-sheet-grip { width: 32px; height: 4px; margin: 0 auto 20px; border-radius: 2px; background: #d4d4d8; }
+.ui-sheet-title { display: block; margin-bottom: 16px; font-size: 16px; line-height: 1.5; font-weight: 600; }
+.ui-sheet-options { max-height: 55vh; }
+.ui-sheet-option, .ui-sheet-cancel { display: block; width: 100%; margin: 0; min-height: 44px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; color: #18181b; text-align: left; font: inherit; font-size: 14px; line-height: 20px; white-space: normal; }
+.ui-sheet-option + .ui-sheet-option { margin-top: 12px; }
+.ui-sheet-option::after, .ui-sheet-cancel::after { border: 0; }
+.ui-sheet-label, .ui-sheet-description { display: block; overflow-wrap: anywhere; }
+.ui-sheet-description { margin-top: 4px; color: #71717a; font-size: 12px; line-height: 1.6; }
+.ui-sheet-cancel { margin-top: 20px; text-align: center; }
+.ui-sheet-option.is-disabled, .ui-sheet-cancel.is-disabled { opacity: .55; }
+.ui-sheet-error { display: block; margin-top: 12px; color: #a32b2b; font-size: 12px; }
+.ui-sheet.is-menu { padding-left:0; padding-right:0; }
+.is-menu .ui-sheet-title { padding:0 20px; text-align:center; color:#71717A; font-weight:400; }
+.is-menu .ui-sheet-option { border:0; border-radius:0; text-align:center; min-height:50px; padding:15px 20px; }
+.is-menu .ui-sheet-option + .ui-sheet-option { margin-top:0; border-top:.5px solid #E5E7EB; }
+.is-menu .ui-sheet-option.is-danger { color:#DC2626; }
+.is-menu .ui-sheet-cancel { margin-top:8px; border:0; border-top:8px solid #F5F6F8; border-radius:0; padding:16px 20px; text-align:center; }

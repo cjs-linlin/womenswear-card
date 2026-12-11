@@ -1,3 +1,4 @@
+@import "../../lib/ui-foundation.wxss";
 .upload-jobs { margin: 20rpx 0; }
 .upload-job { display: flex; gap: 20rpx; padding: 18rpx 0; border-bottom: 1rpx solid #e6e0d8; }
 .upload-preview { flex: none; width: 116rpx; height: 116rpx; border-radius: 10rpx; background: #f1ede7; }

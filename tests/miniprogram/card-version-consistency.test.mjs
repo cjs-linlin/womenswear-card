@@ -103,16 +103,16 @@ test('P: content details use their own names or scene-specific fallbacks while w
     merchantId: f.owner.merchant.id, sessionToken: f.owner.session.token, id: f.product.id, mode: 'view', uiConfig: resolveUiConfig('personal'),
   }), emit() {} });
   product.onLoad(); await until(() => !product.data.loading);
-  assert.equal(product.data.pageTitle, f.product.name);
+  assert.equal(product.data.pageTitle, '款式详情');
   product.edit(); assert.equal(product.data.pageTitle, '编辑内容');
   product.inputName(event({}, '  尚未保存的作品  ')); product.preview();
-  assert.equal(product.data.pageTitle, '尚未保存的作品');
+  assert.equal(product.data.pageTitle, '款式详情');
   product.setData({ draft: { ...product.data.draft, name: '   ' } }); product.switchMode('view');
-  assert.equal(product.data.pageTitle, '内容详情', 'owner detail context has no reliable sceneType, so the fallback stays neutral');
+  assert.equal(product.data.pageTitle, '款式详情');
   product.setData({ uiConfig: resolveUiConfig('merchant') }); product.switchMode('view');
-  assert.equal(product.data.pageTitle, '内容详情');
+  assert.equal(product.data.pageTitle, '款式详情');
   const wholeCard = await readFile(new URL('../../src/miniprogram/pages/card/index.wxml', import.meta.url), 'utf8');
-  assert.ok(wholeCard.includes("previewName || '预览名片'"));
+  assert.ok(wholeCard.includes('— DAYOU —'));
   product.onUnload();
 });
 

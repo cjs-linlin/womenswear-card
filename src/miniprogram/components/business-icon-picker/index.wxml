@@ -1,0 +1,13 @@
+<root-portal wx:if="{{open}}">
+  <view class="icon-layer portal-theme" catchtouchmove="keepOpen">
+    <view class="icon-mask" bindtap="close" />
+    <view class="icon-sheet" catchtap="keepOpen" aria-role="dialog" aria-modal="true" aria-label="选择业务图标">
+      <view class="icon-grip" />
+      <view class="icon-heading"><text>选择业务图标</text><view class="icon-close ui-action" catchtap="onUiAction" data-ui-handler="close" aria-role="button" aria-label="关闭图标选择"><image src="/assets/lucide/x.svg" /></view></view>
+      <scroll-view class="icon-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+        <view class="icon-grid"><view wx:for="{{icons}}" wx:key="key" class="icon-option ui-action {{draftKey === item.key ? 'is-selected' : ''}}" data-key="{{item.key}}" catchtap="onUiAction" data-ui-handler="select" aria-role="radio" aria-checked="{{draftKey === item.key}}" aria-label="{{item.label}}"><image src="{{item.src}}" mode="aspectFit" /></view></view>
+      </scroll-view>
+      <view class="icon-footer"><view class="icon-confirm ui-action {{!draftKey ? 'is-disabled' : ''}}" catchtap="onUiAction" data-ui-handler="confirm" data-ui-disabled="{{!draftKey}}" aria-role="button" aria-disabled="{{!draftKey}}">确认选择</view></view>
+    </view>
+  </view>
+</root-portal>

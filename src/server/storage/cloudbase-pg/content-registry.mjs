@@ -13,7 +13,7 @@ const sort = value => Array.isArray(value) ? value.map(sort) : object(value)
   ? Object.fromEntries(Object.keys(value).sort().map(key => [key, sort(value[key])])) : value;
 const rules = createContentRules();
 export const isContentAsset = value => keys(value, ['id', 'kind', 'contentType', 'bytes', 'hasPoster'], ['sourceMediaId'])
-  && id(value.id) && (value.kind === 'image' ? ['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(value.contentType) : value.kind === 'video' && value.contentType === 'video/mp4')
+  && id(value.id) && (value.kind === 'image' ? ['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(value.contentType) : value.kind === 'video' && ['video/mp4', 'video/quicktime'].includes(value.contentType))
   && count(value.bytes) && value.bytes > 0 && value.bytes <= (value.kind === 'image' ? 5 : 16) * 1024 * 1024 && typeof value.hasPoster === 'boolean'
   && (!Object.hasOwn(value, 'sourceMediaId') || id(value.sourceMediaId));
 const assets = value => Array.isArray(value) && value.every(isContentAsset) && new Set(value.map(row => row.id)).size === value.length;

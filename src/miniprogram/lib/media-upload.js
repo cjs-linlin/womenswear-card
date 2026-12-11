@@ -1,6 +1,8 @@
 const { developmentApi, request } = require('./api');
+const { IMAGE_POLICY, VIDEO_MAX_BYTES, assertFileSize } = require('./media-policy');
+const { compressImage, actualFileSize, actualFileFormat, normalizeFilePath, platformCall, removeTempFile } = require('./image-compress');
 
-const LIMITS = { image: 5 * 1024 * 1024, video: 16 * 1024 * 1024 };
+const LIMITS = { image: IMAGE_POLICY.maxBytes, video: VIDEO_MAX_BYTES };
 const recentTimings = [];
 let nextJob = 0;
 
@@ -59,7 +61,7 @@ function pickMedia(kind, count, control) {
         success: result => resolve((result.tempFiles || []).map(file => ({ ...file, tempFilePath: file.path }))),
       });
     } else if (kind === 'video' && typeof wx.chooseVideo === 'function') {
-      wx.chooseVideo({ ...options, compressed: true, success: file => resolve([file]) });
+      wx.chooseVideo({ ...options, compressed: false, success: file => resolve([file]) });
     } else reject(new Error('当前微信环境无法选择此类文件。'));
   });
   return deadline(pending, 120000, '文件选择超时，请重新添加。', control).finally(() => {
@@ -76,25 +78,92 @@ function checkSession(token) {
   }
 }
 
+async function optionalVideoPoster(path, control) {
+  // Prefer the native picker's thumbnail. Older pickers sometimes omit it;
+  // supported runtimes can decode one frame without touching the video bytes.
+  if (typeof wx.createVideoDecoder !== 'function' || typeof wx.createOffscreenCanvas !== 'function') return '';
+  let decoder, source, canvas;
+  const release = method => { try { Promise.resolve(decoder?.[method]?.()).catch(() => {}); } catch { /* optional native cleanup */ } };
+  try {
+    decoder = wx.createVideoDecoder();
+    await deadline(Promise.resolve(decoder.start({ source: path, mode: 1 })), 2500, '视频封面读取超时。', control, () => release('stop'));
+    let frame;
+    for (let i = 0; i < 20 && !frame; i++) {
+      if (control?.cancelled) throw cancelledError();
+      frame = decoder.getFrameData();
+      if (!frame) await deadline(new Promise(resolve => setTimeout(resolve, 40)), 100, '视频封面读取超时。', control);
+    }
+    if (!frame || !Number.isSafeInteger(frame.width) || !Number.isSafeInteger(frame.height) || frame.width < 1 || frame.height < 1 || frame.width * frame.height > 8_294_400) return '';
+    const rgba = frame.data instanceof ArrayBuffer ? new Uint8Array(frame.data) : ArrayBuffer.isView(frame.data) ? new Uint8Array(frame.data.buffer, frame.data.byteOffset, frame.data.byteLength) : null;
+    if (!rgba || rgba.length !== frame.width * frame.height * 4) return '';
+    source = wx.createOffscreenCanvas({ type: '2d', width: frame.width, height: frame.height });
+    const context = source.getContext('2d'), pixels = context.createImageData(frame.width, frame.height);
+    pixels.data.set(rgba); context.putImageData(pixels, 0, 0);
+    const width = Math.min(IMAGE_POLICY.maxWidth, frame.width), height = Math.max(1, Math.round(frame.height * width / frame.width));
+    canvas = wx.createOffscreenCanvas({ type: '2d', width, height });
+    canvas.getContext('2d').drawImage(source, 0, 0, width, height);
+    const output = await platformCall((success, fail) => wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: .8, success, fail }), control,
+      '视频封面生成失败', late => removeTempFile(late?.tempFilePath));
+    return output?.tempFilePath || '';
+  } catch (error) {
+    if (error.cancelled || control?.cancelled) throw cancelledError();
+    // A missing/unsupported thumbnail API must not reject a valid video.
+    return '';
+  } finally {
+    release('stop'); release('remove');
+    if (source) { source.width = 1; source.height = 1; }
+    if (canvas) { canvas.width = 1; canvas.height = 1; }
+  }
+}
+
 async function uploadFile(merchantId, token, kind, file, control, update = () => {}) {
   checkSession(token);
   if (control?.cancelled) throw cancelledError();
-  if (!LIMITS[kind] || !file.tempFilePath) throw new Error('文件已失效，请重新选择。');
-  if (file.size > LIMITS[kind]) throw new Error(kind === 'image' ? '图片超过 5 MB，请压缩后重试。' : '视频超过 16 MB，请压缩后重试。');
+  if (!LIMITS[kind] || !file?.tempFilePath) throw new Error('文件已失效，请重新选择。');
   const started = Date.now();
   const path = '/api/merchants/' + encodeURIComponent(merchantId) + '/media';
   let task;
   let transport = 'native';
   let preparedAt = started;
+  const temporaryFiles = new Set();
   try {
-    if (kind === 'video' && file.thumbTempFilePath && !file.posterData) {
-      update('preparing', 0);
+    update('preparing', 0);
+    if (kind === 'image') {
+      file = await compressImage(file, control);
+      delete file.posterData;
+      temporaryFiles.add(file.tempFilePath);
+    } else {
+      // Video bytes never enter the image crop/compressor. Verify the actual
+      // container and measured size, including MOV's QuickTime declaration.
+      const size = assertFileSize('video', await actualFileSize(file.tempFilePath, control));
+      const format = await actualFileFormat(file.tempFilePath, 'video', control, 'video-input');
+      const videoPath = await normalizeFilePath(file.tempFilePath, size, format, control);
+      if (videoPath !== file.tempFilePath) temporaryFiles.add(videoPath);
+      file = { ...file, ...format, tempFilePath: videoPath, size };
+      if (!file.thumbTempFilePath && !file.posterData) {
+        const posterPath = await optionalVideoPoster(videoPath, control);
+        if (posterPath) { temporaryFiles.add(posterPath); file.thumbTempFilePath = posterPath; }
+      }
+    }
+    if (kind === 'video' && (file.thumbTempFilePath || file.posterData)) {
+      let posterPath = file.thumbTempFilePath;
+      if (!posterPath) {
+        if (typeof file.posterData !== 'string' || !file.posterData.length || !wx.env?.USER_DATA_PATH) throw new Error('无法读取视频封面，请重新选择。');
+        posterPath = wx.env.USER_DATA_PATH + '/media-poster-' + Date.now() + '-' + (++nextJob) + '.jpg';
+        temporaryFiles.add(posterPath);
+        await platformCall((success, fail) => wx.getFileSystemManager().writeFile({
+          filePath: posterPath, data: file.posterData, encoding: 'base64', success, fail,
+        }), control, '视频封面写入失败', () => removeTempFile(posterPath));
+      }
+      const poster = await compressImage({ tempFilePath: posterPath }, control, 'poster-output');
+      temporaryFiles.add(poster.tempFilePath);
       file.posterData = await deadline(new Promise((resolve, reject) => wx.getFileSystemManager().readFile({
-        filePath: file.thumbTempFilePath, encoding: 'base64',
+        filePath: poster.tempFilePath, encoding: 'base64',
         success: result => resolve(result.data), fail: () => reject(new Error('无法读取视频封面，请重新选择。')),
       })), 15000, '读取视频封面超时，请重新选择。', control);
-      if (file.posterData.length > 2 * 1024 * 1024) throw new Error('视频封面过大，请重新选择。');
+      if (typeof file.posterData !== 'string' || !file.posterData.length || file.posterData.length > Math.ceil(IMAGE_POLICY.maxBytes / 3) * 4) throw new Error('视频封面读取失败，请重新选择。');
     }
+    preparedAt = Date.now();
     if (control?.cancelled) throw cancelledError();
     if (typeof wx.uploadFile === 'function') {
       update('uploading', 0);
@@ -131,14 +200,14 @@ async function uploadFile(merchantId, token, kind, file, control, update = () =>
       success: result => resolve(result.data), fail: () => reject(new Error('无法读取文件，请重新选择。')),
     }));
     const data = await deadline(reading, 15000, '读取文件超时，请重新添加。', control);
-    preparedAt = Date.now();
     if (control?.cancelled) throw cancelledError();
     update('uploading', null);
     return await deadline(request(path, {
-      method: 'POST', token, data: { kind, data, ...(file.posterData ? { posterData: file.posterData } : {}),
+      method: 'POST', token, data: { kind, data, contentType: file.contentType, ...(file.posterData ? { posterData: file.posterData } : {}),
         ...(file.sourceMediaId ? { sourceMediaId: file.sourceMediaId } : {}) }, timeout: 45000, onTask: value => { task = value; },
     }), 46000, '上传超时，请重新添加。', control, () => task?.abort?.());
   } finally {
+    for (const path of temporaryFiles) removeTempFile(path);
     recentTimings.push({ kind, bytes: file.size || 0, transport, prepareMs: preparedAt - started, elapsedMs: Date.now() - started });
     if (recentTimings.length > 20) recentTimings.shift();
   }
@@ -224,8 +293,11 @@ function createMediaQueue({ merchantId, token, onChange, onUploaded, onError, pr
       try {
         const selected = await pickMedia(kind, count, control);
         const files = [];
+        const seen = new Set();
         for (const file of selected) {
           if (disposed || control.cancelled) return;
+          if (seen.has(file.tempFilePath)) continue;
+          seen.add(file.tempFilePath);
           const prepared = prepareFile ? await prepareFile(file, kind, control) : file;
           if (prepared) files.push(prepared);
         }

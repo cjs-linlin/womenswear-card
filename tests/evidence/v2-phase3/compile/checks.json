@@ -1,0 +1,453 @@
+{
+  "passed": true,
+  "method": "official offline WCC/WCSC; Node syntax; JSON and component/page/import references; not native WeChat",
+  "createdAt": "2026-12-11T13:56:53.816Z",
+  "sourceRoot": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram",
+  "sourceDigests": {
+    "app.js": "dc6a319227d70d5750c97e234cf5ccb0ab2550433023062c2ca39d5b36899036",
+    "app.json": "840d4037c4ecbe60dff3e41115fe33860e2411f73113a838822840820df7e437",
+    "app.wxss": "a9240f3cafd4a10920a61d22c6c2fe0455aa67ba62129ba173bd65238b37fb96",
+    "components/contact-card/index.js": "29c10eaa9151313aada243f770093cc2186d5ad00c5846618e888b1657cb3f09",
+    "components/contact-card/index.json": "6bcc2e9e536384851fcfbdd823aee8ae4331243636adc4a656a64a44d9cf9318",
+    "components/contact-card/index.wxml": "594ded31c248d48c37d7adf82f215d473acef371817387e77d6b345dffd1cd66",
+    "components/contact-card/index.wxss": "87b38ef847aa6b2d6ed694af38bdb77dd45352aec940c03e097bc4d1d7300f06",
+    "components/home-manager/index.js": "6ac734269413ac9412eb80d4d283a88914e208626eb9c1cea828dfb81ca171a2",
+    "components/home-manager/index.json": "d27833ffa8625a346b564373ca663317bb9719dee75eca1f41e56d2d397ac2c9",
+    "components/home-manager/index.wxml": "75a2f65b274416f0b857a2d9826332231925bd93651c952980058c3712685dee",
+    "components/home-manager/index.wxss": "328e4c1130e92dde78a6622b04a2ec6d56e4beb40ca57c58fc4a5480df711ba8",
+    "components/home-view/index.js": "1fa92203fa306047f59390bba5c695ccb348955081a816c8fb423544beaa77f0",
+    "components/home-view/index.json": "3f316a87b9b912d079b5aec883d345185014d5aaaadd2fc8845ff502b97ca0e0",
+    "components/home-view/index.wxml": "a0194548bccf79bf33d185a9d03e4583250ffdf4407cc6b47e02595214180ada",
+    "components/home-view/index.wxss": "9a7d32c2f2f0d325b081cc3e3b1b4c85e6b4b1c8841c2ac8d75ab73b3a6d0634",
+    "components/media-uploads/index.js": "673cdaa366c110272ccdd8335bf552ff64352351c3b616efc027d4f808aeec54",
+    "components/media-uploads/index.json": "e7b657f5a4b032a68e9e084639b3a5564ce552896d269c3f8c4463bf7a7fa3b5",
+    "components/media-uploads/index.wxml": "9b2c9d4606cec48ffdb7ccdfe41c322c42c30dd77f1a140a623042741170e099",
+    "components/media-uploads/index.wxss": "fc001634681d89eefc472e41f50fbe51bfce2c9c4e2afb9a6baf9e926cd84893",
+    "components/merchant-cards/index.js": "9d2de080037414c5048300df4fa4d7e9a34ac3643e0e3ddbff8d9acf142d4077",
+    "components/merchant-cards/index.json": "07f3bbd3208d5c57a237cfb0b27371ac9d635e94c6f301bf0948c42e18152396",
+    "components/merchant-cards/index.wxml": "8dce0b235bb7204ceb461703274ce95763bc0aabea2df7a73ee5caf1f38161e7",
+    "components/merchant-cards/index.wxss": "b800f42ade50b079148b8fd4954618ad93e3fa8df29d524347e6ea073189af0d",
+    "components/merchant-catalog/index.js": "8fb30e479f97cf687bb6e8f486e0e1d7764014576ac12a76e0a9485ea9fed911",
+    "components/merchant-catalog/index.json": "c1829451e674047b66b3e6cd24889fbbd0848d6239b948c651aea40022f5fffe",
+    "components/merchant-catalog/index.wxml": "babc65f964e839325cf1b37c0952702f6f8689f86405723676898a9c182a842f",
+    "components/merchant-catalog/index.wxss": "cd998b7e322f45f356c070f7ca25d77e6561dccd343830e17b2cf9805819e78b",
+    "components/merchant-contact/index.js": "ac1b9c9e6d0324d5092388ecc7cebd5471bd202a3e7d9da7dd13fc2bc3fa31c3",
+    "components/merchant-contact/index.json": "b78bb7c4adbb1a312b2a3878d1f40e50e3cf30a8f769851cf10a3f37584ae0a0",
+    "components/merchant-contact/index.wxml": "78156d13d74c8364191b5f46e7961dbbcfa2a8abd1e4d8fa451ec7717be59533",
+    "components/merchant-contact/index.wxss": "b291fa175ee593947df9584ff2c3adfbaeb2778ec5d4cc91693efc25c86625cb",
+    "components/merchant-notification/index.js": "ed562c729baff819f1196fa9f7b133ad9432e2de9f6d453b0057865b83b51d72",
+    "components/merchant-notification/index.json": "07f3bbd3208d5c57a237cfb0b27371ac9d635e94c6f301bf0948c42e18152396",
+    "components/merchant-notification/index.wxml": "479b231514455b34c483b70f0478b1c29abb770857152a3f2a2ceb46dda03e12",
+    "components/merchant-notification/index.wxss": "8eeca1a820bf1bb5294a3aeb8b8085bfa381004def9b6cf065a35573951aa3d5",
+    "components/platform-contact/index.js": "11e8a25e26d7576caba4dc71e0829df32c301dfe8fc86150fb11fc64ff0cf063",
+    "components/platform-contact/index.json": "6bcc2e9e536384851fcfbdd823aee8ae4331243636adc4a656a64a44d9cf9318",
+    "components/platform-contact/index.wxml": "d638e3013ebe456b843c1c38c69f8104c1854265cf851f8daee78b71393921d4",
+    "components/platform-contact/index.wxss": "60e9d97ccfd4af37cadf3d789f49b9afdee11a605f29f72e7da38f9df724e21c",
+    "components/showcase-view/index.js": "1a203cdfa5f5e85132887f4d62e14997e1b551f7536f91751731cdb8c4241050",
+    "components/showcase-view/index.json": "e7b657f5a4b032a68e9e084639b3a5564ce552896d269c3f8c4463bf7a7fa3b5",
+    "components/showcase-view/index.wxml": "503323777bc24fb991c1ed57649d25948188d9104f8bbdd67aaf7f874d6340de",
+    "components/showcase-view/index.wxss": "b9a9eacb0b3cec891224c51b40df3d6931ec2663308d0b4f6a0110208b72cb7a",
+    "components/ui-empty/index.js": "2edcc6d7635e944e1705eb94eea337ee9d8339fef40401e170deacdc4c05db02",
+    "components/ui-empty/index.json": "e7b657f5a4b032a68e9e084639b3a5564ce552896d269c3f8c4463bf7a7fa3b5",
+    "components/ui-empty/index.wxml": "64e7693c63b556b5c16369bdde495bd16bbb317759dc24c4596cce2b76330c2c",
+    "components/ui-empty/index.wxss": "3f51e20c6de659fd76adc826638ef2ee3c463b30a87de20e2b382368238fbfc2",
+    "components/ui-modal/index.js": "d74845373f34fe7999c1139947c18a0e0986c9e8dbf6d59b0e6c3c4f52b464a5",
+    "components/ui-modal/index.json": "36dc876e10b4a33d94bd620dea9566279e1a9c3bdbf8697bc88791a4cd049df6",
+    "components/ui-modal/index.wxml": "3b00e669bbffc39c31a376e6cbc9157ac42a6ae05b9abdb470860836abe55d07",
+    "components/ui-modal/index.wxss": "45d4a2cbf9f4a6d1e3de194b97663fa7ee5a51862ecd7f35472c7fbba3ad7050",
+    "components/ui-sheet/index.js": "c07e5651ee36e9e6cea4eaa859e2267cc2ec340260e8a24653cf49c95da02173",
+    "components/ui-sheet/index.json": "e7b657f5a4b032a68e9e084639b3a5564ce552896d269c3f8c4463bf7a7fa3b5",
+    "components/ui-sheet/index.wxml": "880d13f1da340328014e34c78a19f4b8eec19da89ecfa526e9e7430d7f65dbee",
+    "components/ui-sheet/index.wxss": "cb2fd96b46dcab8713f0f6f77ab3c4ad8570293b5d272a4255969a9753184977",
+    "lib/api.js": "06c7675051dc6333f8f555dc0cda7a007a1160fb5c114a29a4fd6375f5f10288",
+    "lib/auth.js": "9012c8531b9407055c43ac264f17a79cc60afa2dbab5ebfd537079937bf895d6",
+    "lib/card-share.js": "a56358da5a1c1ee6a8c602666da74571ec156e2b1b8e982661429e31d9ad96c4",
+    "lib/catalog-model-v2.js": "e4097b91cab88aca45744d2a79e9643971e36b121b6faf868169836a2cf6c5f5",
+    "lib/favorites.js": "9a7755b3e5239734fafc017c79e2a7be74114780ce29f146e0e94fd95fa7c73d",
+    "lib/fonts.js": "bc77ef91cc08c5ce09961bca223f78e81d3afda06608066051d3eff3570300df",
+    "lib/home-model.js": "be8aca4d20348ef5ee36a06656d432beb046d1976760864f5178b204d6c5292d",
+    "lib/home-save-controller.js": "a9e9a846e59d1f70620c13d781f97abddd510d9c7d53538789fc072567281d78",
+    "lib/icons.js": "35298cb409df6b08ed16d888ac98856589dd31add5a5693484f4a478bb4a0970",
+    "lib/image-compress.js": "9ce486735bf759bb32e83a98483162888c8b067a2db590b5fb185b26ed5b0193",
+    "lib/image-crop.js": "5c274469cdef8383ba279e397ddce8ca88f5d43b414c661138e32b5631e0290a",
+    "lib/media-policy.js": "decf7fff4cf31a19ba27922915a86770558560d24001de5b21dc0c07b93b1cd5",
+    "lib/media-upload.js": "f2cf8b39773f7d8498c4099122a1b33fe621e2b579ceb022972893dbddf78ed1",
+    "lib/media.js": "13fe29eaeefb81b53d8216e63fdec719d7e57d840a73a4d063a322149e32f3f0",
+    "lib/navigation.js": "7bfa5bfa7bcae564ff6e0dd107c1235f20edb98808d4a9c4073512c782bf7605",
+    "lib/publication-operation.js": "d7621efe727e1233963f88c1c2f258413d2a2c09c55de793ed497633b5a0e7d1",
+    "lib/question-menu.wxml": "ab12f9a2239338b4f505198bffc6053cf11ca17c87b2fb911bb1020d42364ca2",
+    "lib/question-menu.wxss": "20c2a0bcedcf155076145fd8f437f4b599f45093924e3a92ef6ca921ecd6b9dd",
+    "lib/questionnaire.js": "c846021866ae0da33ec4075e4a0795e5ba4d1af547093b266cb37a38f7326b30",
+    "lib/showcase-view.wxml": "f737d1d376f01e4644ef0952d783e5c7327d13c3184721ded53c10a9f3da07e5",
+    "lib/showcase-view.wxss": "9af46a525a98b7dd2024e167e420bccfa2b52acd84de05fd149529431d2d1f8c",
+    "lib/ui-config.js": "8b2f5d377650a514bf0221ad718878f8743943a9c53608af47a6150b3719c2a6",
+    "lib/ui-dialog.js": "c913c0fb4bd395f78841a89fe1695c6c70425e9022255a6100e5656709dd2e94",
+    "lib/ui2-api.js": "570a55e32232e5ba744eaefa01fca8a09d86129ac8bf6e9e01d06ebf405b8fb6",
+    "pages/card/contact.js": "27313c8a79e7f61ad99f5e2bc6c02f368120b21ec27c137191a938a5582f36f0",
+    "pages/card/index.js": "9b8f5d9770b6b518fbf8a893578c117e61277f157adf5fe1feec96463cd8db1e",
+    "pages/card/index.json": "eb0b4b17e5b37ee8d50bb1069863c60ba23eb3d34681938f48454f3faa82e36d",
+    "pages/card/index.wxml": "0ceb33f871aa9c67b306dac2f6dd2c18556c3dc851498d134457013f240288c9",
+    "pages/card/index.wxss": "7dfd2deb6060a871174e367aeb9c156a83298e00ed305812cc43efb90a220820",
+    "pages/card/v2-contact.wxml": "c37fb910f4d5014a40554d52b5818b2fc8cbdd840344e3b5197ab7a625163942",
+    "pages/card/v2.js": "027046b83afa871af612cc09d37855c2e2192ac8fe1475f34fddb539b591dc57",
+    "pages/card/v2.wxss": "1676c3ad5e3761a38273f4b7dd3ffe7e07fe66335c4c169a6b2c1ce7316fe1a6",
+    "pages/catalog/product.js": "9972edac013842e3c8436be1b3c85727038325c1e88b6ab12a9142a58fdecd1f",
+    "pages/catalog/product.json": "ea38ab5bee565d6c891f2ddf2d09fb02a9bc27143c5166e28972c2398b2c510c",
+    "pages/catalog/product.wxml": "df5e082d49d88c71b1b84b895e0f612894dadb19f8e1e6db5336e307eb67d19e",
+    "pages/catalog/product.wxss": "bb0f751d31a270649fd95912bf082ae140adf8ca6852532a53dc488ac2ab72f8",
+    "pages/enterprise/company-view.wxml": "150c5815a114386c6c0872e72c70a47e08f254d557eb484f821517e16cb2f811",
+    "pages/enterprise/company-view.wxss": "b3d1e559c10eef4a322f56890610444c7e79d15a574b98f3de9043d1054ab2ff",
+    "pages/enterprise/model.js": "73ca6a16a60eb9e87af5011818aeb91e2b2e98a73f11735689e3bfcd8a6ac0df",
+    "pages/home/business.js": "70babdecec559beee70d256fdc74b70e4af39ca7cfdefbd6d885f2562cc01c64",
+    "pages/home/business.json": "fbe3e1108a01ba0e59e7a6644888091365c9f3d2ba35541b9e66313eaf68a089",
+    "pages/home/business.wxml": "30e1f6cc7a86165876685c9f2eea31cc08ee2c3cb112cb1e62b80f70f0da59d8",
+    "pages/home/business.wxss": "634b4e9ef85fe3019bd96be2cdd3c032301aaa78f1ccb7e4ee11255b306c3b66",
+    "pages/home/categories.js": "063e7caf977754e209707181bbfd5e675bc374de3a914a17c0999332a2afc17b",
+    "pages/home/categories.json": "fbe3e1108a01ba0e59e7a6644888091365c9f3d2ba35541b9e66313eaf68a089",
+    "pages/home/categories.wxml": "30e1f6cc7a86165876685c9f2eea31cc08ee2c3cb112cb1e62b80f70f0da59d8",
+    "pages/home/categories.wxss": "634b4e9ef85fe3019bd96be2cdd3c032301aaa78f1ccb7e4ee11255b306c3b66",
+    "pages/home/cooperation.js": "e60a5bc916b7f8d013767e1bbaac1ad92913f58b382530cccd27f367bfbe7f5a",
+    "pages/home/cooperation.json": "fbe3e1108a01ba0e59e7a6644888091365c9f3d2ba35541b9e66313eaf68a089",
+    "pages/home/cooperation.wxml": "30e1f6cc7a86165876685c9f2eea31cc08ee2c3cb112cb1e62b80f70f0da59d8",
+    "pages/home/cooperation.wxss": "634b4e9ef85fe3019bd96be2cdd3c032301aaa78f1ccb7e4ee11255b306c3b66",
+    "pages/home/editor.js": "09d1d46356c0a73aefd7ccfb0613153f1b884d727b6b0939ffab01e3ad90b9bb",
+    "pages/home/editor.wxml": "e0e8412f1dd0205ed96c336f326dc289b1c28e4102308563dc11d931068cbc40",
+    "pages/home/editor.wxss": "62d3863fc067dd1e090b3558ef4eca56401b6d77c49c8862fcc5844bac2db90c",
+    "pages/home/factory.js": "7bb812e7b8e75ee2381c39b48627f890b96aa68ae2027d30999b8d3bfbe200d0",
+    "pages/home/factory.json": "fbe3e1108a01ba0e59e7a6644888091365c9f3d2ba35541b9e66313eaf68a089",
+    "pages/home/factory.wxml": "30e1f6cc7a86165876685c9f2eea31cc08ee2c3cb112cb1e62b80f70f0da59d8",
+    "pages/home/factory.wxss": "634b4e9ef85fe3019bd96be2cdd3c032301aaa78f1ccb7e4ee11255b306c3b66",
+    "pages/home/featured.js": "4935a4957ac5010cdcd295948c0d6b0c2357886073c97873198af46f1462796d",
+    "pages/home/featured.json": "fbe3e1108a01ba0e59e7a6644888091365c9f3d2ba35541b9e66313eaf68a089",
+    "pages/home/featured.wxml": "30e1f6cc7a86165876685c9f2eea31cc08ee2c3cb112cb1e62b80f70f0da59d8",
+    "pages/home/featured.wxss": "634b4e9ef85fe3019bd96be2cdd3c032301aaa78f1ccb7e4ee11255b306c3b66",
+    "pages/home/hero.js": "12007f63aa3a1c7ec334fd9a99e37144b921632117f8e5cda71aa5a4ba8f36a4",
+    "pages/home/hero.json": "fbe3e1108a01ba0e59e7a6644888091365c9f3d2ba35541b9e66313eaf68a089",
+    "pages/home/hero.wxml": "30e1f6cc7a86165876685c9f2eea31cc08ee2c3cb112cb1e62b80f70f0da59d8",
+    "pages/home/hero.wxss": "634b4e9ef85fe3019bd96be2cdd3c032301aaa78f1ccb7e4ee11255b306c3b66",
+    "pages/home/item.js": "04c2d5a0e6544373bbcdca9c7f09e135672be3d8c6e2757ab5942900937d6ccf",
+    "pages/home/item.json": "fbe3e1108a01ba0e59e7a6644888091365c9f3d2ba35541b9e66313eaf68a089",
+    "pages/home/item.wxml": "30e1f6cc7a86165876685c9f2eea31cc08ee2c3cb112cb1e62b80f70f0da59d8",
+    "pages/home/item.wxss": "634b4e9ef85fe3019bd96be2cdd3c032301aaa78f1ccb7e4ee11255b306c3b66",
+    "pages/index/index.js": "3e5923e2bc94ae827c90a780cc916f14d0abc352421419c4d1ae188b6886e064",
+    "pages/index/index.json": "cf731ad472b9d05b3fe49236b25fac0b6e1609698df4a56ec4e0c7e60d04e5cc",
+    "pages/index/index.wxml": "41b04ff7b93dcfedfd65060971223e945d608b1be09f169763873bb72f78bcad",
+    "pages/index/index.wxss": "b17731ba41d301276d0d92f55b9faa6ff4e59bc94a83689f7557684bd3382aa2",
+    "pages/index/v2.js": "5bc955196b2ddcd14819732a366bd6f734bedc934d52cecdb7827189cf8f1cdb",
+    "pages/media/crop.js": "6555935ce4017ea29924df0cb5074e51a0069229c68e8e676fde090feef61d83",
+    "pages/media/crop.json": "5388ed48a733932ec0cc74b8f988434ef6f072d1852ac0ac9446fe93a36b97f0",
+    "pages/media/crop.wxml": "0f95ecead748dd3c1b275df561362691d191310299370c58295d2cd3cd4494f4",
+    "pages/media/crop.wxss": "1b10f04496f8df0579021858bd98fee40346089819be44448bca029222310f30",
+    "pages/templates/editor.js": "da3612f2b73dfcfceb0c653f80d43804683a52c12f548afdfeeca43ec63a865c",
+    "pages/templates/editor.json": "84c0e299f1946845f766690f9558c4c6cf7221c7321c150c1911556e2a72b7e7",
+    "pages/templates/editor.wxml": "9906d54f9418883cc06c46c189e8aee9aeb76aaeb8692454a53563d9d2253781",
+    "pages/templates/editor.wxss": "2cf95dcc76f2a15f636ed68d526e1e90f6012b4e300f9c42e4d14a2c5aa8fe3e",
+    "pages/templates/limit.wxml": "1eaac1a1a68622a648845ba483281f6cc25f59c626b41b3326fc8318daf0cf23",
+    "pages/templates/model-v2.js": "fb62100441534e346db830589e2c461d5e7146d3b404d2ffe3cdebe9c562e7ff",
+    "pages/templates/model.js": "0cdaf3980d6f8b952ed958e93e2c09ced5fdc498b1ac120272ead0089fa45467",
+    "pages/templates/picker.js": "2970419237ac027d51428dc7f6a4f449843959f3c6502c404bb96e46415263a0",
+    "pages/templates/picker.json": "74ff2aff57e8acb124031f005f38e947be98722f5365ec1e0737b4b5c8b71eb1",
+    "pages/templates/picker.wxml": "08371c59eb6adb9f9d4346b7ae86ffacec51f39160ab9d123d37453c73ff0b03",
+    "pages/templates/picker.wxss": "f73e50fee9b1322d903dfc70727d5dc8dea7c57273003042e8228b231fdb1df7",
+    "pages/templates/shared.wxss": "3ae8476e66bff73f2b74c33abef63503dcc98cc021d40ddabd887d6555b35522",
+    "pages/templates/v2-editor.js": "3461f6b9ebbdcb1c7ba77e45a8fe29948fdabcf5c6b0f2b188b9dc90f25db44f",
+    "project.config.json": "b5c43f0d910b2a6bd3fd5a65e1a3a41d8e45a3532b33aa3d6d97b3cf305493c6",
+    "project.private.config.json": "5b0b157e7ee1b17aa722121d66ac07cb518c30283825b70bef8f46be15b60131",
+    "sitemap.json": "e3d34cc317eaae6966d9483273811c0be67d492343f4f2ad7cda34ac6c4f41a7"
+  },
+  "build": "D:\\AI-Workspace\\Projects\\服装平台\\.tmp\\v2-phase3\\build",
+  "candidate": "D:\\AI-Workspace\\Projects\\服装平台\\.tmp\\v2-phase3\\acceptance",
+  "appidPreserved": true,
+  "pageCount": 13,
+  "jsonCount": 30,
+  "references": 214,
+  "results": [
+    {
+      "binary": "wcc.exe",
+      "count": 32,
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "binary": "wcsc.exe",
+      "count": 33,
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "app.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/contact-card/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/home-manager/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/home-view/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/media-uploads/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/merchant-cards/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/merchant-catalog/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/merchant-contact/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/merchant-notification/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/platform-contact/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/showcase-view/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/ui-empty/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/ui-modal/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/ui-sheet/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/api.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/auth.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/card-share.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/catalog-model-v2.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/favorites.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/fonts.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/home-model.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/home-save-controller.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/icons.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/image-compress.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/image-crop.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/media-policy.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/media-upload.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/media.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/navigation.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/publication-operation.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/questionnaire.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/ui-config.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/ui-dialog.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/ui2-api.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/card/contact.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/card/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/card/v2.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/catalog/product.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/enterprise/model.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/home/business.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/home/categories.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/home/cooperation.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/home/editor.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/home/factory.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/home/featured.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/home/hero.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/home/item.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/index/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/index/v2.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/media/crop.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/templates/editor.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/templates/model-v2.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/templates/model.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/templates/picker.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/templates/v2-editor.js",
+      "status": 0,
+      "stderr": ""
+    }
+  ]
+}

@@ -35,6 +35,8 @@ function mount(t, respond, provider) {
   const page = { ...definition, data: structuredClone(definition.data),
     setData(changes) { Object.assign(this.data, changes); } };
   page.loadCompany = async () => { companyReads++; };
+  // Authentication is isolated from subsequent owner configuration/content reads.
+  page.loadUiConfig = async () => {};
   t.after(() => { delete globalThis.Page; delete globalThis.wx; });
   return { page, calls, storage, wxLogins: () => wxLogins, companyReads: () => companyReads };
 }

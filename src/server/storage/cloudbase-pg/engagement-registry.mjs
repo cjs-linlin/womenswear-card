@@ -1,6 +1,6 @@
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
   && [Object.prototype, null].includes(Object.getPrototypeOf(value));
-const keys = (value, names) => object(value) && Object.keys(value).length === names.length && names.every(name => Object.hasOwn(value, name));
+const keys = (value, names, optional = []) => object(value) && names.every(name => Object.hasOwn(value, name)) && Object.keys(value).every(name => names.includes(name) || optional.includes(name));
 const text = (value, max = 128) => typeof value === 'string' && value.length <= max;
 const id = value => text(value) && value.length > 0;
 const time = value => Number.isSafeInteger(value) && Math.abs(value) <= 8_640_000_000_000_000;
@@ -33,9 +33,11 @@ const notification = value => keys(value, ['record', 'delivery']) && keys(value.
       && value.record.secretHex.length % 2 === 0)
     && (value.record.rateKey === null || typeof value.record.rateKey === 'string' && /^wecom:[0-9a-f]{64}$/.test(value.record.rateKey))
     && (value.record.mode !== 'simulated' || value.record.secretHex === null && value.record.rateKey === null));
-const leadPayload = value => keys(value, ['card', 'revision', 'cardName', 'merchantName', 'submittedAt', 'questions', 'answers'])
+const leadPayload = value => keys(value, ['card', 'revision', 'cardName', 'merchantName', 'submittedAt', 'questions', 'answers'], ['questionnaireSchemaVersion','intentProducts'])
   && text(value.card, 128) && id(value.revision) && text(value.cardName, 100) && text(value.merchantName, 100)
-  && time(value.submittedAt) && isEngagementQuestions(value.questions) && answers(value.answers);
+  && time(value.submittedAt) && (isEngagementQuestions(value.questions) || Array.isArray(value.questions) && value.questions.every(q => keys(q,['id','title','type','required','placeholder','options','visible']) && typeof q.visible==='boolean' && isEngagementQuestions([Object.fromEntries(Object.entries(q).filter(([key])=>key!=='visible'))]))) && answers(value.answers)
+  && (value.questionnaireSchemaVersion === undefined || [1,2].includes(value.questionnaireSchemaVersion))
+  && (value.intentProducts === undefined || Array.isArray(value.intentProducts) && value.intentProducts.length<=20000 && value.intentProducts.every(product=>keys(product,['id','name','sku'])&&id(product.id)&&text(product.name,100)&&text(product.sku,80)));
 const job = value => keys(value, ['id', 'merchantId', 'bindingId', 'groupName', 'kind', 'mode', 'attempts', 'claimToken', 'claimDeadlineMs', 'payload'])
   && text(value.id, 256) && id(value.merchantId) && id(value.bindingId) && text(value.groupName, 80)
   && ['lead', 'test'].includes(value.kind) && ['simulated', 'wecom'].includes(value.mode) && count(value.attempts) && value.attempts >= 1 && value.attempts <= 4

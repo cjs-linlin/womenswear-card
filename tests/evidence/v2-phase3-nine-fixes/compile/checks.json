@@ -1,0 +1,2876 @@
+{
+  "passed": true,
+  "method": "official offline WCC/WCSC; Node syntax; JSON, page/component/import references, literal local assets and real owner action handlers; not native WeChat",
+  "createdAt": "2026-12-11T15:49:07.936Z",
+  "sourceRoot": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram",
+  "sourceDigests": {
+    "app.js": "dc6a319227d70d5750c97e234cf5ccb0ab2550433023062c2ca39d5b36899036",
+    "app.json": "840d4037c4ecbe60dff3e41115fe33860e2411f73113a838822840820df7e437",
+    "app.wxss": "fdfd7f0b420945c06587b76817054fb003adbd8a1540ca508c2faaabdacb7141",
+    "components/business-icon-picker/index.js": "c0f25af878219f24365b70535b8e8a3cbc3ff2352ceb5c80cb74821c8f7b966c",
+    "components/business-icon-picker/index.json": "56c39217a7d0b6c107719d288f5b6860c406fb4b6be6e03dd65174f015971693",
+    "components/business-icon-picker/index.wxml": "b56360c40e24ae1006bb7d9e8fc3e4feb15845180c7344a07943e3f0a1853213",
+    "components/business-icon-picker/index.wxss": "efe9e170a9bb1136811617e070f887dd5aa25fcdd1bc77dd66f58fb72cd85491",
+    "components/contact-card/index.js": "4b546c950772b7dbb6e0e20d7aa739fc1cb2bcaa0bb94be0523bc8945024aaee",
+    "components/contact-card/index.json": "6bcc2e9e536384851fcfbdd823aee8ae4331243636adc4a656a64a44d9cf9318",
+    "components/contact-card/index.wxml": "a65968fb57e9ba388d59fd0a63e1a2a0520c509df2d77c7ab58c0c2974d883be",
+    "components/contact-card/index.wxss": "68eaf77cbb0c2e612db7acbc53cc85afc0681a48edd19ad34c67d89d99b24392",
+    "components/home-manager/index.js": "bd4e78a203a9322ad7e25176d575962c2c3daea9ebbd8ee5d1208d0685c20620",
+    "components/home-manager/index.json": "d27833ffa8625a346b564373ca663317bb9719dee75eca1f41e56d2d397ac2c9",
+    "components/home-manager/index.wxml": "bdff88fa865fcf1b0b77a1fd94f499d36e123ffc41fc5e5ac298157abf8f3290",
+    "components/home-manager/index.wxss": "e551e89740834c0d9eb275759a139b7290f4e199d180aeced5b75818bbf2d497",
+    "components/home-view/index.js": "f1cf97df4907f6537cf274c572506aea57560a978725a95d51aa7745f96d14b7",
+    "components/home-view/index.json": "3f316a87b9b912d079b5aec883d345185014d5aaaadd2fc8845ff502b97ca0e0",
+    "components/home-view/index.wxml": "fdeef3442c9ed9cf0c63f56de554176fa21c27846fd4384bf99b5c768d86be08",
+    "components/home-view/index.wxss": "2ad74555ca0f51b1672e1f09a19216a5a9b3f571b1b33fab27e9e38b6c15fb78",
+    "components/media-uploads/index.js": "a0cc8bcda28b03b16f0ee32573b235a619c649d7d3123280aea24df896e2d525",
+    "components/media-uploads/index.json": "e7b657f5a4b032a68e9e084639b3a5564ce552896d269c3f8c4463bf7a7fa3b5",
+    "components/media-uploads/index.wxml": "cfb53f20bb9ef94a90939461316b48862b24cde13dd975c4e0ac7d4603adc35b",
+    "components/media-uploads/index.wxss": "1c1c9d07e5311870f7e77dc2e97b853a098d0c10440e21325f3e59a17b41f336",
+    "components/merchant-cards/index.js": "731e5bba56bf00e8aafaa739f54dae0a562037f48359871ea5f2d6496717c664",
+    "components/merchant-cards/index.json": "187d7ac6ec3b46f915d86d4c44a6e392345d99faae50f3a7bd95dcff06308ccf",
+    "components/merchant-cards/index.wxml": "aff32f1c0cfb940917b2780dac047e427b6803eb79db28ed7219bc8830131fef",
+    "components/merchant-cards/index.wxss": "58f1f185c49486cb7600fdd2c3d01576a5a3a6a8787f5e25c1738aba6658f51a",
+    "components/merchant-catalog/index.js": "cd4d858e9b33f36945058831d025540e83319ab6f9cc9eb2070bd8906af3187d",
+    "components/merchant-catalog/index.json": "c1829451e674047b66b3e6cd24889fbbd0848d6239b948c651aea40022f5fffe",
+    "components/merchant-catalog/index.wxml": "8ce5fffca4059e4b2cb9daf592c76f4674ab284f0c142f0b30c9b42dc7993ee0",
+    "components/merchant-catalog/index.wxss": "8f5069ec2fd1bb6ff6e301a0bb31be5105858ff76c5dafb6bf4eaa360bbb6417",
+    "components/merchant-contact/index.js": "f7665aa76c30b8f7f3715a1f860fd33dc1ee63b034a092fc465b71819857bdf8",
+    "components/merchant-contact/index.json": "b78bb7c4adbb1a312b2a3878d1f40e50e3cf30a8f769851cf10a3f37584ae0a0",
+    "components/merchant-contact/index.wxml": "3f3c848bc3707cce495e0a177599719d08e4490bc8fc3653f773ac4003b335b5",
+    "components/merchant-contact/index.wxss": "1847c8fd9a52fcdd7ff928b1c916b5a7437136a54ec6be1d1b74ec143f614e80",
+    "components/merchant-notification/index.js": "0e280247203caf6dd12c0d4a21df9cd999959fea68e53aabb31f2b66c5ccb6c0",
+    "components/merchant-notification/index.json": "07f3bbd3208d5c57a237cfb0b27371ac9d635e94c6f301bf0948c42e18152396",
+    "components/merchant-notification/index.wxml": "8542a517535e030a40d862250d9ea4e530b6b2097b296eb124e3f89229056f8f",
+    "components/merchant-notification/index.wxss": "a89cd0d7280eeb79bfacc7aa99b9e9b4c2361849cb3b48007c1ef6f248c073f0",
+    "components/platform-contact/index.js": "5d3fd364c50952cf9dcc339acf6a7d198973318c6b795e86404a8b65e0208481",
+    "components/platform-contact/index.json": "6bcc2e9e536384851fcfbdd823aee8ae4331243636adc4a656a64a44d9cf9318",
+    "components/platform-contact/index.wxml": "ae43efea316e14af750b3b6fe63f0c95597365c5a937292aafef7de0cb9e6307",
+    "components/platform-contact/index.wxss": "94f7c6987e6c1c331979d637b7fee79804fce29cd340f711dfaef55a8b9ab4bd",
+    "components/showcase-view/index.js": "4f96415508642c7935b2a0c74fd36880b4064a57ac10f3ac0a51df3f73cfa636",
+    "components/showcase-view/index.json": "8802f22bf2aeef9090f289eb9064426613e486f9108e795d800ffef047b62035",
+    "components/showcase-view/index.wxml": "e2fabdd73a4375eea6b61da473d4aa4e81ea3348250fe5ede0c69f4a6bd9b7ae",
+    "components/showcase-view/index.wxss": "034e75b93e5667af3c74fc3dd1ce2c2599ff7244df3cdc0d1debbfb920e2d0d6",
+    "components/ui-empty/index.js": "461918002cf2b74dc9f698065ecc634c68d9a06cb11351f34d18c5fdf2fe8391",
+    "components/ui-empty/index.json": "e7b657f5a4b032a68e9e084639b3a5564ce552896d269c3f8c4463bf7a7fa3b5",
+    "components/ui-empty/index.wxml": "8eeafc4c3eae8b580962ac9e6ed3b0c5143ac441593798fa3603b4b4f63ba985",
+    "components/ui-empty/index.wxss": "40372ba370e39d2a8c99aefe2b073977d2b3aae28bfdf24723ff56b3230ae70f",
+    "components/ui-modal/index.js": "2103429afc641a3310f63850fe5420f2968efbc640196e7ea28d552f974ca3c9",
+    "components/ui-modal/index.json": "36dc876e10b4a33d94bd620dea9566279e1a9c3bdbf8697bc88791a4cd049df6",
+    "components/ui-modal/index.wxml": "a5a137e7c88c0dc7d073e87bfaec0e80d58a6710abae0fb19fa514d8cbc36005",
+    "components/ui-modal/index.wxss": "bf36fed31a57d55e4be9848198ba0566985d340bd3da8c5bc6ecbd66c3890efd",
+    "components/ui-sheet/index.js": "84c004c1b21b07714e4f969593fa6d2f730dcd2ea4d9014fc2b74642da396ac4",
+    "components/ui-sheet/index.json": "e7b657f5a4b032a68e9e084639b3a5564ce552896d269c3f8c4463bf7a7fa3b5",
+    "components/ui-sheet/index.wxml": "674c2375b7aa26bcc2e407b0af70626e698108c26460804800498d09fe898aee",
+    "components/ui-sheet/index.wxss": "c82715065c39042efe5ddb4edc7f2fb0402bd37e595ec62b9e0a19bba20a1a76",
+    "lib/api.js": "06c7675051dc6333f8f555dc0cda7a007a1160fb5c114a29a4fd6375f5f10288",
+    "lib/auth.js": "9012c8531b9407055c43ac264f17a79cc60afa2dbab5ebfd537079937bf895d6",
+    "lib/card-share.js": "a56358da5a1c1ee6a8c602666da74571ec156e2b1b8e982661429e31d9ad96c4",
+    "lib/catalog-model-v2.js": "e4097b91cab88aca45744d2a79e9643971e36b121b6faf868169836a2cf6c5f5",
+    "lib/favorites.js": "9a7755b3e5239734fafc017c79e2a7be74114780ce29f146e0e94fd95fa7c73d",
+    "lib/fonts.js": "bc77ef91cc08c5ce09961bca223f78e81d3afda06608066051d3eff3570300df",
+    "lib/home-model.js": "be8aca4d20348ef5ee36a06656d432beb046d1976760864f5178b204d6c5292d",
+    "lib/home-save-controller.js": "a9e9a846e59d1f70620c13d781f97abddd510d9c7d53538789fc072567281d78",
+    "lib/icons.js": "35298cb409df6b08ed16d888ac98856589dd31add5a5693484f4a478bb4a0970",
+    "lib/image-compress.js": "8205b3217923e459da818c8a87ed7daf375a8b420ba4577e91cafcd9fb146274",
+    "lib/image-crop.js": "5c274469cdef8383ba279e397ddce8ca88f5d43b414c661138e32b5631e0290a",
+    "lib/media-policy.js": "decf7fff4cf31a19ba27922915a86770558560d24001de5b21dc0c07b93b1cd5",
+    "lib/media-upload.js": "46798431e33b3e96f818bbfb30b8a3b24110850e2c96002599f636f7bdb999a5",
+    "lib/media.js": "13fe29eaeefb81b53d8216e63fdec719d7e57d840a73a4d063a322149e32f3f0",
+    "lib/navigation.js": "7bfa5bfa7bcae564ff6e0dd107c1235f20edb98808d4a9c4073512c782bf7605",
+    "lib/publication-operation.js": "d7621efe727e1233963f88c1c2f258413d2a2c09c55de793ed497633b5a0e7d1",
+    "lib/question-menu.wxml": "81a08858aa18bfd35e82708ba3b6e9b0894badf8ac4d19be47f8e37f11a86d9c",
+    "lib/question-menu.wxss": "c2e4791fb18668fd534fe4c89affb823c5687e1def29159bd9919b63d9f6353d",
+    "lib/questionnaire.js": "96008b884ed469b4ca836113ec67a41734e0c0706b5e26b6d372c237961a26e3",
+    "lib/showcase-view.wxml": "b6d6798faf2363630f10785abdf22fc1aebe8bdced0ba774dfb4ac7903ef149c",
+    "lib/showcase-view.wxss": "695e3ce1c175a2e0518ab3cf14fe1fc678d19beca173f42adb1d075c63eb34ee",
+    "lib/ui-action.js": "c4e4aeee6ddff687ce260fc55aeb80a7a5cdcb79563f0bae07a36e2e47cb3fcc",
+    "lib/ui-config.js": "8b2f5d377650a514bf0221ad718878f8743943a9c53608af47a6150b3719c2a6",
+    "lib/ui-dialog.js": "c913c0fb4bd395f78841a89fe1695c6c70425e9022255a6100e5656709dd2e94",
+    "lib/ui-foundation.wxss": "32315b5cc9212d20088d62c5e9a329bd5c30c5f1f8297d77f0d17761b218ca15",
+    "lib/ui2-api.js": "570a55e32232e5ba744eaefa01fca8a09d86129ac8bf6e9e01d06ebf405b8fb6",
+    "pages/card/contact.js": "27313c8a79e7f61ad99f5e2bc6c02f368120b21ec27c137191a938a5582f36f0",
+    "pages/card/index.js": "3f4f1006325502c5b45b8911b51a108a9d1881da26779f1fb876a3f50265f78c",
+    "pages/card/index.json": "5969139db017bbd6e7b5f8433be0131c4855dffc5dfbba0ad28092d029061f40",
+    "pages/card/index.wxml": "bb58a70f4ce9aa739c41c7bd6ca4ee5e1fbedafca6ca35ceecbf64629fb0150b",
+    "pages/card/index.wxss": "c1845f379639542e2873421c366efee9dc15041484e9cf83ce48e3112db0102c",
+    "pages/card/v2-contact.wxml": "62df2911e9790d549d804d0261a4f5bc655dd6deb33a47bebb6699be1b240066",
+    "pages/card/v2.js": "027046b83afa871af612cc09d37855c2e2192ac8fe1475f34fddb539b591dc57",
+    "pages/card/v2.wxss": "f867ae24cc5dc04c7c3a4f93916a1678a76190b5db765b1a1076c9a691077335",
+    "pages/catalog/product.js": "73a3184c66053adaad070b00974c124ab4f8480261e5784985dd91778d1f06a4",
+    "pages/catalog/product.json": "ea38ab5bee565d6c891f2ddf2d09fb02a9bc27143c5166e28972c2398b2c510c",
+    "pages/catalog/product.wxml": "9f0030d19817238a2552cf68ace56add21218c5ead768aee08c8de03ff9caa3f",
+    "pages/catalog/product.wxss": "7c50a63fb41a08cfd3fda071ba7d20a08054f7dea3cef28cf2d0e46c722718be",
+    "pages/enterprise/company-view.wxml": "280eda85bffba4031cb584acfdbe8df010813bc33f8be5a6d2b8a8b5c2a0e9fb",
+    "pages/enterprise/company-view.wxss": "73bc149fbd118ecc2195a7ac014c20a169f6491b854c10b8b2b12a3c81087a11",
+    "pages/enterprise/model.js": "73ca6a16a60eb9e87af5011818aeb91e2b2e98a73f11735689e3bfcd8a6ac0df",
+    "pages/home/business.js": "70babdecec559beee70d256fdc74b70e4af39ca7cfdefbd6d885f2562cc01c64",
+    "pages/home/business.json": "d7ac7c72a39d7aaa9919e59f25fbab39fcdb4dcab1d862d65d510139ee1e6657",
+    "pages/home/business.wxml": "30e1f6cc7a86165876685c9f2eea31cc08ee2c3cb112cb1e62b80f70f0da59d8",
+    "pages/home/business.wxss": "651c9e4580ce6ac00391f522bbd520ec1546f750aab848751f7d4489f5a53c5a",
+    "pages/home/categories.js": "063e7caf977754e209707181bbfd5e675bc374de3a914a17c0999332a2afc17b",
+    "pages/home/categories.json": "d7ac7c72a39d7aaa9919e59f25fbab39fcdb4dcab1d862d65d510139ee1e6657",
+    "pages/home/categories.wxml": "30e1f6cc7a86165876685c9f2eea31cc08ee2c3cb112cb1e62b80f70f0da59d8",
+    "pages/home/categories.wxss": "651c9e4580ce6ac00391f522bbd520ec1546f750aab848751f7d4489f5a53c5a",
+    "pages/home/cooperation.js": "e60a5bc916b7f8d013767e1bbaac1ad92913f58b382530cccd27f367bfbe7f5a",
+    "pages/home/cooperation.json": "d7ac7c72a39d7aaa9919e59f25fbab39fcdb4dcab1d862d65d510139ee1e6657",
+    "pages/home/cooperation.wxml": "30e1f6cc7a86165876685c9f2eea31cc08ee2c3cb112cb1e62b80f70f0da59d8",
+    "pages/home/cooperation.wxss": "651c9e4580ce6ac00391f522bbd520ec1546f750aab848751f7d4489f5a53c5a",
+    "pages/home/editor.js": "1dfb84ea0bc4a422015c66ff760803296d4d69f6e591fed5902c3b7d037ebb2a",
+    "pages/home/editor.wxml": "175fa5869cf02ca6535cfb24992180bd32749498c5903f6fa36f6bd19b9acd73",
+    "pages/home/editor.wxss": "d52b02c75832c131dee3a34bebea1f63f5308c262ccbbe4d5c4e1448e6b2c12c",
+    "pages/home/factory.js": "7bb812e7b8e75ee2381c39b48627f890b96aa68ae2027d30999b8d3bfbe200d0",
+    "pages/home/factory.json": "d7ac7c72a39d7aaa9919e59f25fbab39fcdb4dcab1d862d65d510139ee1e6657",
+    "pages/home/factory.wxml": "30e1f6cc7a86165876685c9f2eea31cc08ee2c3cb112cb1e62b80f70f0da59d8",
+    "pages/home/factory.wxss": "651c9e4580ce6ac00391f522bbd520ec1546f750aab848751f7d4489f5a53c5a",
+    "pages/home/featured.js": "4935a4957ac5010cdcd295948c0d6b0c2357886073c97873198af46f1462796d",
+    "pages/home/featured.json": "d7ac7c72a39d7aaa9919e59f25fbab39fcdb4dcab1d862d65d510139ee1e6657",
+    "pages/home/featured.wxml": "30e1f6cc7a86165876685c9f2eea31cc08ee2c3cb112cb1e62b80f70f0da59d8",
+    "pages/home/featured.wxss": "651c9e4580ce6ac00391f522bbd520ec1546f750aab848751f7d4489f5a53c5a",
+    "pages/home/hero.js": "12007f63aa3a1c7ec334fd9a99e37144b921632117f8e5cda71aa5a4ba8f36a4",
+    "pages/home/hero.json": "d7ac7c72a39d7aaa9919e59f25fbab39fcdb4dcab1d862d65d510139ee1e6657",
+    "pages/home/hero.wxml": "30e1f6cc7a86165876685c9f2eea31cc08ee2c3cb112cb1e62b80f70f0da59d8",
+    "pages/home/hero.wxss": "651c9e4580ce6ac00391f522bbd520ec1546f750aab848751f7d4489f5a53c5a",
+    "pages/home/item.js": "04c2d5a0e6544373bbcdca9c7f09e135672be3d8c6e2757ab5942900937d6ccf",
+    "pages/home/item.json": "d7ac7c72a39d7aaa9919e59f25fbab39fcdb4dcab1d862d65d510139ee1e6657",
+    "pages/home/item.wxml": "30e1f6cc7a86165876685c9f2eea31cc08ee2c3cb112cb1e62b80f70f0da59d8",
+    "pages/home/item.wxss": "651c9e4580ce6ac00391f522bbd520ec1546f750aab848751f7d4489f5a53c5a",
+    "pages/index/index.js": "a59799bc64fdb4ae1512b37e3d74204bc4ba668e0b87cd9db446ee8a7919866e",
+    "pages/index/index.json": "780476eb7af2596d6e422ac8aabf5fb47300e2af2ae0276370b630848f8e31d7",
+    "pages/index/index.wxml": "d4e29d30484bf15dd93d5e0176ed5cb5dd53699f5e312c0ce053e2f2ac8b704a",
+    "pages/index/index.wxss": "bb48dbda64fde865fbb3773644c0d90d104810d3c26229eae9d67fc270ca683f",
+    "pages/index/v2.js": "5bc955196b2ddcd14819732a366bd6f734bedc934d52cecdb7827189cf8f1cdb",
+    "pages/media/crop.js": "0df68d55d0772ae2b1e479b341a9c99d0d75b8350b8d12be09cc4da7a0ee82d4",
+    "pages/media/crop.json": "5388ed48a733932ec0cc74b8f988434ef6f072d1852ac0ac9446fe93a36b97f0",
+    "pages/media/crop.wxml": "8233888f98f4ee006d3a8e43add711be1c7f8ba28c0ba354d0f0778b2abbe147",
+    "pages/media/crop.wxss": "d24a0cb8122dae546b1dc6586825002176728a775f58d54062ae3d47d782ea3b",
+    "pages/templates/editor.js": "41f0ed6285db5f696c9749ab29422db7f4a7de14349336b3a1fb4c31957f98ad",
+    "pages/templates/editor.json": "55ee221fd0c127910c4371f9cc19bace5191e29cdb14074a0588a060f89eac1d",
+    "pages/templates/editor.wxml": "b2753069f444261a20cfcb9afd96628cf9473d1f95bf87839727cf7a0591e636",
+    "pages/templates/editor.wxss": "780c315d08862aa57338ed600da532798355e11a330afc3f1c61a7000dcd1c2d",
+    "pages/templates/limit.wxml": "d6c84aab04ee84527102a0313c4d9a0322cfd6f769132804e4365bf40a5956b1",
+    "pages/templates/model-v2.js": "fb62100441534e346db830589e2c461d5e7146d3b404d2ffe3cdebe9c562e7ff",
+    "pages/templates/model.js": "0cdaf3980d6f8b952ed958e93e2c09ced5fdc498b1ac120272ead0089fa45467",
+    "pages/templates/picker.js": "1793d94de0dc4a5defe9ec905c1cf7cf7c5a87605f376b15b3f5a485ba257a1d",
+    "pages/templates/picker.json": "583aac820db65e7c19b51eb8829d4511d896d7f8fed94ec2576efe77dcb4513f",
+    "pages/templates/picker.wxml": "48446e1c98ecfd8089773ec326726a9b5117a27e5aad56fa70f831f557d996f1",
+    "pages/templates/picker.wxss": "3b252444c0ddd403c7f2766bf5a080802f5715c0b0a7330ba92c8cade4b6e6c2",
+    "pages/templates/shared.wxss": "ecc1813c31160721cd375d4135babf503ea7b40d1f6a17b1e9c03e3587fe9c20",
+    "pages/templates/v2-editor.js": "3461f6b9ebbdcb1c7ba77e45a8fe29948fdabcf5c6b0f2b188b9dc90f25db44f",
+    "project.config.json": "b5c43f0d910b2a6bd3fd5a65e1a3a41d8e45a3532b33aa3d6d97b3cf305493c6",
+    "project.private.config.json": "5b0b157e7ee1b17aa722121d66ac07cb518c30283825b70bef8f46be15b60131",
+    "sitemap.json": "e3d34cc317eaae6966d9483273811c0be67d492343f4f2ad7cda34ac6c4f41a7"
+  },
+  "build": "D:\\AI-Workspace\\Projects\\服装平台\\.tmp\\v2-phase3-nine-fixes\\build",
+  "candidate": "D:\\AI-Workspace\\Projects\\服装平台\\.tmp\\v2-phase3\\acceptance",
+  "appidPreserved": true,
+  "pageCount": 13,
+  "jsonCount": 31,
+  "references": 304,
+  "assetReferences": [
+    {
+      "from": "components/business-icon-picker/index.wxml",
+      "target": "/assets/lucide/x.svg"
+    },
+    {
+      "from": "components/business-icon-picker/index.wxml",
+      "target": "/assets/lucide/search.svg"
+    },
+    {
+      "from": "components/contact-card/index.wxml",
+      "target": "/assets/lucide/map-pin.svg"
+    },
+    {
+      "from": "components/contact-card/index.wxml",
+      "target": "/assets/lucide/phone.svg"
+    },
+    {
+      "from": "components/contact-card/index.wxml",
+      "target": "/assets/lucide/copy.svg"
+    },
+    {
+      "from": "components/contact-card/index.wxml",
+      "target": "/assets/lucide/lock.svg"
+    },
+    {
+      "from": "components/home-manager/index.wxml",
+      "target": "/assets/lucide/eye.svg"
+    },
+    {
+      "from": "components/home-manager/index.wxml",
+      "target": "/assets/lucide/grip-vertical.svg"
+    },
+    {
+      "from": "components/home-manager/index.wxml",
+      "target": "/assets/lucide/lock.svg"
+    },
+    {
+      "from": "components/home-manager/index.wxml",
+      "target": "/assets/lucide/chevron-right.svg"
+    },
+    {
+      "from": "components/home-view/index.wxml",
+      "target": "/assets/lucide/play.svg"
+    },
+    {
+      "from": "components/merchant-cards/index.wxml",
+      "target": "/assets/lucide/plus.svg"
+    },
+    {
+      "from": "components/merchant-cards/index.wxml",
+      "target": "/assets/lucide/layers.svg"
+    },
+    {
+      "from": "components/merchant-cards/index.wxml",
+      "target": "/assets/lucide/image.svg"
+    },
+    {
+      "from": "components/merchant-cards/index.wxml",
+      "target": "/assets/lucide/chevron-right.svg"
+    },
+    {
+      "from": "components/merchant-cards/index.wxml",
+      "target": "/assets/lucide/send.svg"
+    },
+    {
+      "from": "components/merchant-cards/index.wxml",
+      "target": "/assets/lucide/refresh-cw.svg"
+    },
+    {
+      "from": "components/merchant-catalog/index.wxml",
+      "target": "/assets/lucide/search.svg"
+    },
+    {
+      "from": "components/merchant-catalog/index.wxml",
+      "target": "/assets/lucide/plus.svg"
+    },
+    {
+      "from": "components/merchant-catalog/index.wxml",
+      "target": "/assets/lucide/sliders-horizontal.svg"
+    },
+    {
+      "from": "components/merchant-catalog/index.wxml",
+      "target": "/assets/lucide/ellipsis.svg"
+    },
+    {
+      "from": "components/merchant-catalog/index.wxml",
+      "target": "/assets/lucide/pen-tool.svg"
+    },
+    {
+      "from": "components/merchant-catalog/index.wxml",
+      "target": "/assets/lucide/x.svg"
+    },
+    {
+      "from": "components/merchant-catalog/index.wxml",
+      "target": "/assets/lucide/tags.svg"
+    },
+    {
+      "from": "components/merchant-contact/index.wxml",
+      "target": "/assets/lucide/book-open.svg"
+    },
+    {
+      "from": "components/merchant-contact/index.wxml",
+      "target": "/assets/lucide/chevron-right.svg"
+    },
+    {
+      "from": "components/merchant-contact/index.wxml",
+      "target": "/assets/lucide/bell.svg"
+    },
+    {
+      "from": "components/merchant-contact/index.wxml",
+      "target": "/assets/lucide/chevron-right.svg"
+    },
+    {
+      "from": "components/merchant-contact/index.wxml",
+      "target": "/assets/lucide/pen-tool.svg"
+    },
+    {
+      "from": "components/merchant-contact/index.wxml",
+      "target": "/assets/lucide/chevron-right.svg"
+    },
+    {
+      "from": "components/merchant-contact/index.wxml",
+      "target": "/assets/lucide/x.svg"
+    },
+    {
+      "from": "components/merchant-contact/index.wxml",
+      "target": "/assets/lucide/lock.svg"
+    },
+    {
+      "from": "components/merchant-contact/index.wxml",
+      "target": "/assets/lucide/x.svg"
+    },
+    {
+      "from": "components/merchant-contact/index.wxml",
+      "target": "/assets/lucide/x.svg"
+    },
+    {
+      "from": "components/merchant-notification/index.wxml",
+      "target": "/assets/lucide/refresh-cw.svg"
+    },
+    {
+      "from": "components/merchant-notification/index.wxml",
+      "target": "/assets/lucide/send.svg"
+    },
+    {
+      "from": "components/merchant-notification/index.wxml",
+      "target": "/assets/lucide/x.svg"
+    },
+    {
+      "from": "components/showcase-view/index.wxml",
+      "target": "/assets/lucide/image.svg"
+    },
+    {
+      "from": "components/ui-empty/index.js",
+      "target": "/assets/lucide/image.svg"
+    },
+    {
+      "from": "lib/card-share.js",
+      "target": "/assets/card-dark.png"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/pen-tool.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/scissors.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/factory.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/truck.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/badge-check.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/sliders-horizontal.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/boxes.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/shirt.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/ruler.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/package.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/gem.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/swatch-book.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/handshake.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/warehouse.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/shopping-bag.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/tags.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/palette.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/layers.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/pencil-ruler.svg"
+    },
+    {
+      "from": "lib/icons.js",
+      "target": "/assets/lucide/sparkles.svg"
+    },
+    {
+      "from": "lib/showcase-view.wxml",
+      "target": "/assets/guest-copy.png"
+    },
+    {
+      "from": "pages/card/index.wxml",
+      "target": "/assets/lucide/chevron-left.svg"
+    },
+    {
+      "from": "pages/card/index.wxml",
+      "target": "/assets/lucide/image.svg"
+    },
+    {
+      "from": "pages/card/index.wxml",
+      "target": "/assets/guest-lock.png"
+    },
+    {
+      "from": "pages/card/index.wxml",
+      "target": "/assets/guest-location.png"
+    },
+    {
+      "from": "pages/card/index.wxml",
+      "target": "/assets/phone-dark.png"
+    },
+    {
+      "from": "pages/card/index.wxml",
+      "target": "/assets/guest-copy.png"
+    },
+    {
+      "from": "pages/card/index.wxml",
+      "target": "/assets/guest-location.png"
+    },
+    {
+      "from": "pages/card/index.wxml",
+      "target": "/assets/lucide/heart.svg"
+    },
+    {
+      "from": "pages/card/index.wxml",
+      "target": "/assets/guest-image.png"
+    },
+    {
+      "from": "pages/card/index.wxml",
+      "target": "/assets/template-edit.png"
+    },
+    {
+      "from": "pages/card/index.wxml",
+      "target": "/assets/template-share.png"
+    },
+    {
+      "from": "pages/card/index.wxml",
+      "target": "/assets/lucide/pen-tool.svg"
+    },
+    {
+      "from": "pages/card/index.wxml",
+      "target": "/assets/lucide/trash-2.svg"
+    },
+    {
+      "from": "pages/card/index.wxml",
+      "target": "/assets/lucide/send.svg"
+    },
+    {
+      "from": "pages/card/v2-contact.wxml",
+      "target": "/assets/lucide/copy.svg"
+    },
+    {
+      "from": "pages/card/v2-contact.wxml",
+      "target": "/assets/lucide/heart.svg"
+    },
+    {
+      "from": "pages/card/v2-contact.wxml",
+      "target": "/assets/lucide/heart.svg"
+    },
+    {
+      "from": "pages/catalog/product.wxml",
+      "target": "/assets/lucide/chevron-left.svg"
+    },
+    {
+      "from": "pages/catalog/product.wxml",
+      "target": "/assets/lucide/plus.svg"
+    },
+    {
+      "from": "pages/enterprise/company-view.wxml",
+      "target": "/assets/template-edit.png"
+    },
+    {
+      "from": "pages/home/editor.wxml",
+      "target": "/assets/lucide/chevron-left.svg"
+    },
+    {
+      "from": "pages/home/editor.wxml",
+      "target": "/assets/lucide/x.svg"
+    },
+    {
+      "from": "pages/home/editor.wxml",
+      "target": "/assets/lucide/plus.svg"
+    },
+    {
+      "from": "pages/home/editor.wxml",
+      "target": "/assets/lucide/grip-vertical.svg"
+    },
+    {
+      "from": "pages/home/editor.wxml",
+      "target": "/assets/lucide/pen-tool.svg"
+    },
+    {
+      "from": "pages/home/editor.wxml",
+      "target": "/assets/lucide/trash-2.svg"
+    },
+    {
+      "from": "pages/home/editor.wxml",
+      "target": "/assets/lucide/grip-vertical.svg"
+    },
+    {
+      "from": "pages/home/editor.wxml",
+      "target": "/assets/lucide/image.svg"
+    },
+    {
+      "from": "pages/home/editor.wxml",
+      "target": "/assets/lucide/pen-tool.svg"
+    },
+    {
+      "from": "pages/home/editor.wxml",
+      "target": "/assets/lucide/trash-2.svg"
+    },
+    {
+      "from": "pages/home/editor.wxml",
+      "target": "/assets/lucide/x.svg"
+    },
+    {
+      "from": "pages/index/index.wxml",
+      "target": "/assets/template-edit.png"
+    },
+    {
+      "from": "pages/index/index.wxml",
+      "target": "/assets/lucide/chevron-left.svg"
+    },
+    {
+      "from": "pages/index/index.wxml",
+      "target": "/assets/lucide/chevron-left.svg"
+    },
+    {
+      "from": "pages/index/index.wxml",
+      "target": "/assets/login-mark.png"
+    },
+    {
+      "from": "pages/index/index.wxml",
+      "target": "/assets/lucide/book-open.svg"
+    },
+    {
+      "from": "pages/index/index.wxml",
+      "target": "/assets/lucide/book-open.svg"
+    },
+    {
+      "from": "pages/index/index.wxml",
+      "target": "/assets/media-image.png"
+    },
+    {
+      "from": "pages/index/index.wxml",
+      "target": "/assets/media-video.png"
+    },
+    {
+      "from": "pages/media/crop.wxml",
+      "target": "/assets/lucide/chevron-left.svg"
+    },
+    {
+      "from": "pages/templates/editor.wxml",
+      "target": "/assets/lucide/chevron-left.svg"
+    },
+    {
+      "from": "pages/templates/editor.wxml",
+      "target": "/assets/lucide/pen-tool.svg"
+    },
+    {
+      "from": "pages/templates/editor.wxml",
+      "target": "/assets/lucide/search.svg"
+    },
+    {
+      "from": "pages/templates/editor.wxml",
+      "target": "/assets/lucide/image.svg"
+    },
+    {
+      "from": "pages/templates/editor.wxml",
+      "target": "/assets/lucide/check.svg"
+    },
+    {
+      "from": "pages/templates/editor.wxml",
+      "target": "/assets/lucide/image.svg"
+    },
+    {
+      "from": "pages/templates/editor.wxml",
+      "target": "/assets/template-lock.png"
+    },
+    {
+      "from": "pages/templates/editor.wxml",
+      "target": "/assets/lucide/image.svg"
+    },
+    {
+      "from": "pages/templates/editor.wxml",
+      "target": "/assets/lucide/eye.svg"
+    },
+    {
+      "from": "pages/templates/picker.wxml",
+      "target": "/assets/lucide/chevron-left.svg"
+    },
+    {
+      "from": "pages/templates/picker.wxml",
+      "target": "/assets/lucide/image.svg"
+    }
+  ],
+  "missingAssets": [],
+  "bindings": [
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "previewCompanyMedia"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "removeCompanyMedia"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "editCompanyImage"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "openCompanyMediaMenu"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "uploadCompanyMedia"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "cancelCompanyMediaSelection"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "goCompanyBack"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "goContactBack"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "login"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "openAdminContact"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "previewCompanyMedia"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "previewCompanyMedia"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "enterCompanyModule"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "enterCompanyModule"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "addEditorItem"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "selectEditorItem"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "loadCompany"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "previewCompany"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "saveCompany"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "removeEditorItem"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "finishCompanyModule"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "selectTab"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "closeCompanyMediaMenu"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "uploadCompanyMedia"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "uploadCompanyMedia"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "goCompanyBack"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "previewCompanyMedia"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "previewCompanyMedia"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "closeInvite"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "bindInvite"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/index/index.wxml",
+      "handler": "openAdminContact"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/enterprise/company-view.wxml",
+      "handler": "editCompany"
+    },
+    {
+      "owner": "pages/index/index",
+      "template": "pages/enterprise/company-view.wxml",
+      "handler": "previewCompanyMedia"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "back"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "back"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "loadCard"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "loadCard"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "moreProducts"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "moreProducts"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "callContactPhone"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "copyContactPhone"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "revealContact"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "revealContact"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "refreshContact"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "toggleLike"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "savePhoto"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "consultDetail"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "savePhoto"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "toggleLike"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "editTemplate"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "editTemplate"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "deleteTemplate"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "loadCard"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "refreshContact"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "chooseQuestionTag"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "chooseQuestionTag"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "openQuestionMenu"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/index.wxml",
+      "handler": "submitQuestionnaire"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/enterprise/company-view.wxml",
+      "handler": "editCompany"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/enterprise/company-view.wxml",
+      "handler": "previewCompanyMedia"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "lib/question-menu.wxml",
+      "handler": "chooseQuestionOption"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "lib/question-menu.wxml",
+      "handler": "closeQuestionMenu"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "lib/question-menu.wxml",
+      "handler": "confirmQuestionMenu"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "lib/showcase-view.wxml",
+      "handler": "copySku"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/v2-contact.wxml",
+      "handler": "refreshContact"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/v2-contact.wxml",
+      "handler": "loadContactQr"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/v2-contact.wxml",
+      "handler": "copyFavoriteCodes"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/v2-contact.wxml",
+      "handler": "openProduct"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/v2-contact.wxml",
+      "handler": "toggleLike"
+    },
+    {
+      "owner": "pages/card/index",
+      "template": "pages/card/v2-contact.wxml",
+      "handler": "v2Unlock"
+    },
+    {
+      "owner": "pages/catalog/product",
+      "template": "pages/catalog/product.wxml",
+      "handler": "back"
+    },
+    {
+      "owner": "pages/catalog/product",
+      "template": "pages/catalog/product.wxml",
+      "handler": "reload"
+    },
+    {
+      "owner": "pages/catalog/product",
+      "template": "pages/catalog/product.wxml",
+      "handler": "recropPhoto"
+    },
+    {
+      "owner": "pages/catalog/product",
+      "template": "pages/catalog/product.wxml",
+      "handler": "removePhoto"
+    },
+    {
+      "owner": "pages/catalog/product",
+      "template": "pages/catalog/product.wxml",
+      "handler": "addPhoto"
+    },
+    {
+      "owner": "pages/catalog/product",
+      "template": "pages/catalog/product.wxml",
+      "handler": "cancelMediaSelection"
+    },
+    {
+      "owner": "pages/catalog/product",
+      "template": "pages/catalog/product.wxml",
+      "handler": "selectTag"
+    },
+    {
+      "owner": "pages/catalog/product",
+      "template": "pages/catalog/product.wxml",
+      "handler": "openTagManager"
+    },
+    {
+      "owner": "pages/catalog/product",
+      "template": "pages/catalog/product.wxml",
+      "handler": "selectPhoto"
+    },
+    {
+      "owner": "pages/catalog/product",
+      "template": "pages/catalog/product.wxml",
+      "handler": "preview"
+    },
+    {
+      "owner": "pages/catalog/product",
+      "template": "pages/catalog/product.wxml",
+      "handler": "save"
+    },
+    {
+      "owner": "pages/catalog/product",
+      "template": "pages/catalog/product.wxml",
+      "handler": "back"
+    },
+    {
+      "owner": "pages/catalog/product",
+      "template": "pages/catalog/product.wxml",
+      "handler": "edit"
+    },
+    {
+      "owner": "pages/catalog/product",
+      "template": "pages/catalog/product.wxml",
+      "handler": "chooseForCard"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "back"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "load"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "changeV2Group"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "selectV2Tag"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "selectV2Tag"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "selectAllV2Current"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "toggleV2Product"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "moreV2Products"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "toggleModule"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "expandModule"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "expandModule"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "toggleModule"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "openLimit"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "toggleModuleItem"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "selectCategory"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "openPicker"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "openLimit"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "openPicker"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "preview"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/editor.wxml",
+      "handler": "save"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/limit.wxml",
+      "handler": "selectLimitMode"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/limit.wxml",
+      "handler": "selectLimitMode"
+    },
+    {
+      "owner": "pages/templates/editor",
+      "template": "pages/templates/limit.wxml",
+      "handler": "confirmLimit"
+    },
+    {
+      "owner": "pages/templates/picker",
+      "template": "pages/templates/picker.wxml",
+      "handler": "done"
+    },
+    {
+      "owner": "pages/templates/picker",
+      "template": "pages/templates/picker.wxml",
+      "handler": "openLimit"
+    },
+    {
+      "owner": "pages/templates/picker",
+      "template": "pages/templates/picker.wxml",
+      "handler": "toggleAll"
+    },
+    {
+      "owner": "pages/templates/picker",
+      "template": "pages/templates/picker.wxml",
+      "handler": "search"
+    },
+    {
+      "owner": "pages/templates/picker",
+      "template": "pages/templates/picker.wxml",
+      "handler": "more"
+    },
+    {
+      "owner": "pages/templates/picker",
+      "template": "pages/templates/picker.wxml",
+      "handler": "done"
+    },
+    {
+      "owner": "pages/templates/picker",
+      "template": "pages/templates/limit.wxml",
+      "handler": "selectLimitMode"
+    },
+    {
+      "owner": "pages/templates/picker",
+      "template": "pages/templates/limit.wxml",
+      "handler": "selectLimitMode"
+    },
+    {
+      "owner": "pages/templates/picker",
+      "template": "pages/templates/limit.wxml",
+      "handler": "confirmLimit"
+    },
+    {
+      "owner": "pages/media/crop",
+      "template": "pages/media/crop.wxml",
+      "handler": "cancel"
+    },
+    {
+      "owner": "pages/media/crop",
+      "template": "pages/media/crop.wxml",
+      "handler": "cancel"
+    },
+    {
+      "owner": "pages/media/crop",
+      "template": "pages/media/crop.wxml",
+      "handler": "confirm"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "goBack"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "retry"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "mediaMenu"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeMedia"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "retryUpload"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "cancelUpload"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeUpload"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "sortRows"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "addRow"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "sortRows"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "importFromLibrary"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "addRow"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "toggleLegacy"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "preview"
+    },
+    {
+      "owner": "pages/home/hero",
+      "template": "pages/home/editor.wxml",
+      "handler": "save"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "goBack"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "retry"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "mediaMenu"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeMedia"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "retryUpload"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "cancelUpload"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeUpload"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "sortRows"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "addRow"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "sortRows"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "importFromLibrary"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "addRow"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "toggleLegacy"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "preview"
+    },
+    {
+      "owner": "pages/home/business",
+      "template": "pages/home/editor.wxml",
+      "handler": "save"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "goBack"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "retry"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "mediaMenu"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeMedia"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "retryUpload"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "cancelUpload"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeUpload"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "sortRows"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "addRow"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "sortRows"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "importFromLibrary"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "addRow"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "toggleLegacy"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "preview"
+    },
+    {
+      "owner": "pages/home/categories",
+      "template": "pages/home/editor.wxml",
+      "handler": "save"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "goBack"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "retry"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "mediaMenu"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeMedia"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "retryUpload"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "cancelUpload"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeUpload"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "sortRows"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "addRow"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "sortRows"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "importFromLibrary"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "addRow"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "toggleLegacy"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "preview"
+    },
+    {
+      "owner": "pages/home/featured",
+      "template": "pages/home/editor.wxml",
+      "handler": "save"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "goBack"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "retry"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "mediaMenu"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeMedia"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "retryUpload"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "cancelUpload"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeUpload"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "sortRows"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "addRow"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "sortRows"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "importFromLibrary"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "addRow"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "toggleLegacy"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "preview"
+    },
+    {
+      "owner": "pages/home/item",
+      "template": "pages/home/editor.wxml",
+      "handler": "save"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "goBack"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "retry"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "mediaMenu"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeMedia"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "retryUpload"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "cancelUpload"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeUpload"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "sortRows"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "addRow"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "sortRows"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "importFromLibrary"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "addRow"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "toggleLegacy"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "preview"
+    },
+    {
+      "owner": "pages/home/factory",
+      "template": "pages/home/editor.wxml",
+      "handler": "save"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "goBack"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "retry"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "mediaMenu"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeMedia"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "addMedia"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "retryUpload"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "cancelUpload"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeUpload"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "sortRows"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "addRow"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "sortRows"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "openItem"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "importFromLibrary"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "removeRow"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "addRow"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "toggleLegacy"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "preview"
+    },
+    {
+      "owner": "pages/home/cooperation",
+      "template": "pages/home/editor.wxml",
+      "handler": "save"
+    },
+    {
+      "owner": "components/business-icon-picker/index",
+      "template": "components/business-icon-picker/index.wxml",
+      "handler": "close"
+    },
+    {
+      "owner": "components/business-icon-picker/index",
+      "template": "components/business-icon-picker/index.wxml",
+      "handler": "select"
+    },
+    {
+      "owner": "components/business-icon-picker/index",
+      "template": "components/business-icon-picker/index.wxml",
+      "handler": "confirm"
+    },
+    {
+      "owner": "components/contact-card/index",
+      "template": "components/contact-card/index.wxml",
+      "handler": "previewQr"
+    },
+    {
+      "owner": "components/contact-card/index",
+      "template": "components/contact-card/index.wxml",
+      "handler": "copyPhone"
+    },
+    {
+      "owner": "components/contact-card/index",
+      "template": "components/contact-card/index.wxml",
+      "handler": "callPhone"
+    },
+    {
+      "owner": "components/contact-card/index",
+      "template": "components/contact-card/index.wxml",
+      "handler": "copyWechat"
+    },
+    {
+      "owner": "components/contact-card/index",
+      "template": "components/contact-card/index.wxml",
+      "handler": "unlock"
+    },
+    {
+      "owner": "components/home-manager/index",
+      "template": "components/home-manager/index.wxml",
+      "handler": "preview"
+    },
+    {
+      "owner": "components/home-manager/index",
+      "template": "components/home-manager/index.wxml",
+      "handler": "retry"
+    },
+    {
+      "owner": "components/home-manager/index",
+      "template": "components/home-manager/index.wxml",
+      "handler": "sortMenu"
+    },
+    {
+      "owner": "components/home-manager/index",
+      "template": "components/home-manager/index.wxml",
+      "handler": "openEditor"
+    },
+    {
+      "owner": "components/home-manager/index",
+      "template": "components/home-manager/index.wxml",
+      "handler": "toggle"
+    },
+    {
+      "owner": "components/home-manager/index",
+      "template": "components/home-manager/index.wxml",
+      "handler": "openEditor"
+    },
+    {
+      "owner": "components/home-view/index",
+      "template": "components/home-view/index.wxml",
+      "handler": "openDetail"
+    },
+    {
+      "owner": "components/home-view/index",
+      "template": "components/home-view/index.wxml",
+      "handler": "openMedia"
+    },
+    {
+      "owner": "components/home-view/index",
+      "template": "components/home-view/index.wxml",
+      "handler": "openDetail"
+    },
+    {
+      "owner": "components/home-view/index",
+      "template": "components/home-view/index.wxml",
+      "handler": "contact"
+    },
+    {
+      "owner": "components/media-uploads/index",
+      "template": "components/media-uploads/index.wxml",
+      "handler": "cancel"
+    },
+    {
+      "owner": "components/media-uploads/index",
+      "template": "components/media-uploads/index.wxml",
+      "handler": "retry"
+    },
+    {
+      "owner": "components/media-uploads/index",
+      "template": "components/media-uploads/index.wxml",
+      "handler": "remove"
+    },
+    {
+      "owner": "components/merchant-cards/index",
+      "template": "components/merchant-cards/index.wxml",
+      "handler": "editor"
+    },
+    {
+      "owner": "components/merchant-cards/index",
+      "template": "components/merchant-cards/index.wxml",
+      "handler": "load"
+    },
+    {
+      "owner": "components/merchant-cards/index",
+      "template": "components/merchant-cards/index.wxml",
+      "handler": "preview"
+    },
+    {
+      "owner": "components/merchant-cards/index",
+      "template": "components/merchant-cards/index.wxml",
+      "handler": "openSyncMenu"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "clearQuery"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "openProduct"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "selectTag"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "selectTag"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "openStatusFilter"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "refresh"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "searchNow"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "openProductMenu"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "nextPage"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "closeStatusFilter"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "selectTag"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "selectTag"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "renameManaged"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "deleteManaged"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "saveManaged"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "resetManagerEdit"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "selectStatus"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "selectStatus"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "closeManager"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "saveManaged"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "refresh"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "renameManaged"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "deleteManaged"
+    },
+    {
+      "owner": "components/merchant-catalog/index",
+      "template": "components/merchant-catalog/index.wxml",
+      "handler": "closeManager"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "loadContact"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "editQuestions"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "openNotification"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "editContact"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "removeQr"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "selectQr"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "cancelMediaSelection"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "saveContact"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "selectUnlockMode"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "selectUnlockMode"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "toggleQuestionVisible"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "editPurposeTags"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "previewDraftQuestions"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "saveQuestions"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "previewTag"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "closeQuestionPreview"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "submitPreview"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "closePurposeTags"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "removePurposeTag"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "addPurposeTag"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "components/merchant-contact/index.wxml",
+      "handler": "savePurposeTags"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "lib/question-menu.wxml",
+      "handler": "chooseQuestionOption"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "lib/question-menu.wxml",
+      "handler": "closeQuestionMenu"
+    },
+    {
+      "owner": "components/merchant-contact/index",
+      "template": "lib/question-menu.wxml",
+      "handler": "confirmQuestionMenu"
+    },
+    {
+      "owner": "components/merchant-notification/index",
+      "template": "components/merchant-notification/index.wxml",
+      "handler": "toggleDelivery"
+    },
+    {
+      "owner": "components/merchant-notification/index",
+      "template": "components/merchant-notification/index.wxml",
+      "handler": "openBinding"
+    },
+    {
+      "owner": "components/merchant-notification/index",
+      "template": "components/merchant-notification/index.wxml",
+      "handler": "testDelivery"
+    },
+    {
+      "owner": "components/merchant-notification/index",
+      "template": "components/merchant-notification/index.wxml",
+      "handler": "load"
+    },
+    {
+      "owner": "components/merchant-notification/index",
+      "template": "components/merchant-notification/index.wxml",
+      "handler": "load"
+    },
+    {
+      "owner": "components/merchant-notification/index",
+      "template": "components/merchant-notification/index.wxml",
+      "handler": "closeBinding"
+    },
+    {
+      "owner": "components/merchant-notification/index",
+      "template": "components/merchant-notification/index.wxml",
+      "handler": "toggleBindingHelp"
+    },
+    {
+      "owner": "components/merchant-notification/index",
+      "template": "components/merchant-notification/index.wxml",
+      "handler": "saveBinding"
+    },
+    {
+      "owner": "components/platform-contact/index",
+      "template": "components/platform-contact/index.wxml",
+      "handler": "close"
+    },
+    {
+      "owner": "components/platform-contact/index",
+      "template": "components/platform-contact/index.wxml",
+      "handler": "load"
+    },
+    {
+      "owner": "components/platform-contact/index",
+      "template": "components/platform-contact/index.wxml",
+      "handler": "load"
+    },
+    {
+      "owner": "components/platform-contact/index",
+      "template": "components/platform-contact/index.wxml",
+      "handler": "copy"
+    },
+    {
+      "owner": "components/platform-contact/index",
+      "template": "components/platform-contact/index.wxml",
+      "handler": "call"
+    },
+    {
+      "owner": "components/platform-contact/index",
+      "template": "components/platform-contact/index.wxml",
+      "handler": "copy"
+    },
+    {
+      "owner": "components/showcase-view/index",
+      "template": "components/showcase-view/index.wxml",
+      "handler": "changeGroup"
+    },
+    {
+      "owner": "components/showcase-view/index",
+      "template": "components/showcase-view/index.wxml",
+      "handler": "openContact"
+    },
+    {
+      "owner": "components/ui-empty/index",
+      "template": "components/ui-empty/index.wxml",
+      "handler": "action"
+    },
+    {
+      "owner": "components/ui-modal/index",
+      "template": "components/ui-modal/index.wxml",
+      "handler": "action"
+    },
+    {
+      "owner": "components/ui-modal/index",
+      "template": "components/ui-modal/index.wxml",
+      "handler": "action"
+    },
+    {
+      "owner": "components/ui-sheet/index",
+      "template": "components/ui-sheet/index.wxml",
+      "handler": "action"
+    },
+    {
+      "owner": "components/ui-sheet/index",
+      "template": "components/ui-sheet/index.wxml",
+      "handler": "action"
+    }
+  ],
+  "missingBindings": [],
+  "unreachableBindings": [
+    {
+      "owner": "pages/card/index",
+      "template": "pages/enterprise/company-view.wxml",
+      "handler": "editCompany",
+      "proof": {
+        "guarded": true,
+        "allCallSitesReadOnly": true,
+        "companyRendered": true,
+        "ownerActionCount": 0
+      }
+    }
+  ],
+  "results": [
+    {
+      "binary": "wcc.exe",
+      "count": 33,
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "binary": "wcsc.exe",
+      "count": 35,
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "app.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/business-icon-picker/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/contact-card/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/home-manager/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/home-view/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/media-uploads/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/merchant-cards/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/merchant-catalog/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/merchant-contact/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/merchant-notification/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/platform-contact/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/showcase-view/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/ui-empty/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/ui-modal/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "components/ui-sheet/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/api.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/auth.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/card-share.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/catalog-model-v2.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/favorites.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/fonts.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/home-model.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/home-save-controller.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/icons.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/image-compress.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/image-crop.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/media-policy.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/media-upload.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/media.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/navigation.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/publication-operation.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/questionnaire.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/ui-action.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/ui-config.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/ui-dialog.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "lib/ui2-api.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/card/contact.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/card/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/card/v2.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/catalog/product.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/enterprise/model.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/home/business.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/home/categories.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/home/cooperation.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/home/editor.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/home/factory.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/home/featured.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/home/hero.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/home/item.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/index/index.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/index/v2.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/media/crop.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/templates/editor.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/templates/model-v2.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/templates/model.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/templates/picker.js",
+      "status": 0,
+      "stderr": ""
+    },
+    {
+      "file": "pages/templates/v2-editor.js",
+      "status": 0,
+      "stderr": ""
+    }
+  ]
+}

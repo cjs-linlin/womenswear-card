@@ -1,0 +1,2458 @@
+{
+  "passed": true,
+  "createdAt": "2026-12-11T17:09:32.323Z",
+  "compileCreatedAt": "2026-12-11T17:09:24.870Z",
+  "changedDuringRun": [],
+  "scenes": 5,
+  "widths": [
+    320,
+    390,
+    430
+  ],
+  "screenshots": 15,
+  "scrollChecks": [],
+  "nativeDefaults": "button{display:block;width:184px;min-width:184px;margin:0 auto;padding:8px 24px;line-height:1.4;font-weight:700;background:#f8f8f8;border:1px solid #aaa;position:relative}button::after{content:\"\";position:absolute;inset:0;border:1px solid #aaa;border-radius:8px}",
+  "method": "official WCC trees + source WXSS, checked against confirmed direct/locked contact and favorite confirmation states; real capsule metrics, modeled native swiper margins, adversarial WeChat v2 button defaults and isolated component scopes; synthetic fixtures/new headless profile, not native WeChat",
+  "exceptions": [],
+  "results": [
+    {
+      "id": "03",
+      "width": 320,
+      "issues": [],
+      "text": "极简廓形外套\n极简廓形外套\n款号 C120\n舒适面料，保留自然质感。\n已收藏\n咨询这款",
+      "overflow": false,
+      "darkButtons": [
+        "咨询这款"
+      ],
+      "missingImages": [],
+      "title": "极简廓形外套",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "serifLeaks": [],
+      "switches": [],
+      "inputStyles": [],
+      "nativeButtons": [],
+      "backArrows": [
+        {
+          "id": "guest-back",
+          "class": "back ui-action",
+          "rect": {
+            "x": 4.265625,
+            "y": 44,
+            "width": 30.71875,
+            "height": 39,
+            "top": 44,
+            "right": 34.984375,
+            "bottom": 83,
+            "left": 4.265625
+          },
+          "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif",
+          "opacity": "1",
+          "visibility": "visible",
+          "filter": "none",
+          "image": {
+            "id": "",
+            "class": "back-mark",
+            "rect": {
+              "x": 12.765625,
+              "y": 56.640625,
+              "width": 13.703125,
+              "height": 13.703125,
+              "top": 56.640625,
+              "right": 26.46875,
+              "bottom": 70.34375,
+              "left": 12.765625
+            },
+            "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif",
+            "opacity": "1",
+            "visibility": "visible",
+            "filter": "none"
+          }
+        }
+      ],
+      "mediaGrid": null,
+      "rowWidths": [],
+      "statusOptions": [],
+      "segmentActions": [],
+      "editChevrons": [],
+      "horizontalOutliers": [],
+      "header": {
+        "text": "极简廓形外套",
+        "class": "topbar-title ",
+        "clientWidth": 172,
+        "scrollWidth": 172,
+        "rect": {
+          "x": 32.84375,
+          "y": 55.4375,
+          "width": 172.15625,
+          "height": 16.125,
+          "top": 55.4375,
+          "right": 205,
+          "bottom": 71.5625,
+          "left": 32.84375
+        },
+        "fontSize": "11.9467px",
+        "letterSpacing": "normal",
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      },
+      "calibration": {
+        "sections": [],
+        "home": null,
+        "categoryGrid": null,
+        "featured": null,
+        "factory": null,
+        "cooperation": null,
+        "navigation": {
+          "title": {
+            "class": "topbar-title ",
+            "rect": {
+              "x": 32.84375,
+              "y": 55.4375,
+              "width": 172.15625,
+              "height": 16.125,
+              "top": 55.4375,
+              "right": 205,
+              "bottom": 71.5625,
+              "left": 32.84375
+            },
+            "fontSize": "11.9467px",
+            "lineHeight": "16.128px",
+            "letterSpacing": "normal",
+            "textAlign": "left",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "back": {
+            "class": "back ui-action",
+            "rect": {
+              "x": 4.265625,
+              "y": 44,
+              "width": 30.71875,
+              "height": 39,
+              "top": 44,
+              "right": 34.984375,
+              "bottom": 83,
+              "left": 4.265625
+            },
+            "fontSize": "11.9467px",
+            "lineHeight": "18.5173px",
+            "letterSpacing": "normal",
+            "textAlign": "center",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "image": {
+            "class": "back-mark",
+            "rect": {
+              "x": 12.765625,
+              "y": 56.640625,
+              "width": 13.703125,
+              "height": 13.703125,
+              "top": 56.640625,
+              "right": 26.46875,
+              "bottom": 70.34375,
+              "left": 12.765625
+            },
+            "fontSize": "11.9467px",
+            "lineHeight": "18.5173px",
+            "letterSpacing": "normal",
+            "textAlign": "center",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "bar": {
+            "class": "topbar secondary-nav",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 320,
+              "height": 40,
+              "top": 44,
+              "right": 320,
+              "bottom": 84,
+              "left": 0
+            },
+            "fontSize": "11.9467px",
+            "lineHeight": "18.5173px",
+            "letterSpacing": "normal",
+            "textAlign": "start",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          }
+        },
+        "cooperationFields": [],
+        "factoryErrorCount": 0,
+        "counters": [],
+        "emptyComponents": 0,
+        "nonLucideEmptyImages": [],
+        "iconPicker": null,
+        "nine": {
+          "business": null,
+          "removedHomeElements": 0,
+          "questionConfig": [],
+          "guestQuestions": [],
+          "tagModal": null,
+          "filterLabels": [],
+          "filterInputs": [],
+          "notificationMessages": [],
+          "menuOptions": [],
+          "menuCancel": null,
+          "lock": null,
+          "switches": []
+        }
+      },
+      "contactState": {
+        "text": "",
+        "qr": false,
+        "actions": [],
+        "hearts": []
+      }
+    },
+    {
+      "id": "05-V",
+      "width": 320,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n填写需求 · 解锁联系方式\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "serifLeaks": [],
+      "switches": [],
+      "inputStyles": [],
+      "nativeButtons": [],
+      "backArrows": [],
+      "mediaGrid": null,
+      "rowWidths": [],
+      "statusOptions": [],
+      "segmentActions": [],
+      "editChevrons": [],
+      "horizontalOutliers": [],
+      "header": {
+        "text": "— DAYOU —",
+        "class": "topbar-title dayou-heading brand-serif",
+        "clientWidth": 87,
+        "scrollWidth": 87,
+        "rect": {
+          "x": 116.71875,
+          "y": 54.28125,
+          "width": 86.546875,
+          "height": 18.421875,
+          "top": 54.28125,
+          "right": 203.265625,
+          "bottom": 72.703125,
+          "left": 116.71875
+        },
+        "fontSize": "13.6533px",
+        "letterSpacing": "0.426667px",
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading brand-serif"
+      },
+      "calibration": {
+        "sections": [],
+        "home": null,
+        "categoryGrid": null,
+        "featured": null,
+        "factory": null,
+        "cooperation": null,
+        "navigation": {
+          "title": {
+            "class": "topbar-title dayou-heading brand-serif",
+            "rect": {
+              "x": 116.71875,
+              "y": 54.28125,
+              "width": 86.546875,
+              "height": 18.421875,
+              "top": 54.28125,
+              "right": 203.265625,
+              "bottom": 72.703125,
+              "left": 116.71875
+            },
+            "fontSize": "13.6533px",
+            "lineHeight": "18.432px",
+            "letterSpacing": "0.426667px",
+            "textAlign": "start",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "back": null,
+          "image": null,
+          "bar": {
+            "class": "topbar ",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 320,
+              "height": 40,
+              "top": 44,
+              "right": 320,
+              "bottom": 84,
+              "left": 0
+            },
+            "fontSize": "11.9467px",
+            "lineHeight": "18.5173px",
+            "letterSpacing": "normal",
+            "textAlign": "start",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          }
+        },
+        "cooperationFields": [],
+        "factoryErrorCount": 0,
+        "counters": [],
+        "emptyComponents": 0,
+        "nonLucideEmptyImages": [],
+        "iconPicker": null,
+        "nine": {
+          "business": null,
+          "removedHomeElements": 0,
+          "questionConfig": [],
+          "guestQuestions": [],
+          "tagModal": null,
+          "filterLabels": [],
+          "filterInputs": [],
+          "notificationMessages": [],
+          "menuOptions": [],
+          "menuCancel": null,
+          "lock": null,
+          "switches": []
+        }
+      },
+      "contactState": {
+        "text": "大有服饰\nDAYOU\n填写需求 · 解锁联系方式",
+        "qr": false,
+        "actions": [],
+        "hearts": [
+          "/assets/lucide/heart-filled.svg",
+          "/assets/lucide/heart-filled.svg"
+        ]
+      }
+    },
+    {
+      "id": "05-V-direct",
+      "width": 320,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "serifLeaks": [],
+      "switches": [],
+      "inputStyles": [],
+      "nativeButtons": [],
+      "backArrows": [],
+      "mediaGrid": null,
+      "rowWidths": [],
+      "statusOptions": [],
+      "segmentActions": [],
+      "editChevrons": [],
+      "horizontalOutliers": [],
+      "header": {
+        "text": "— DAYOU —",
+        "class": "topbar-title dayou-heading brand-serif",
+        "clientWidth": 87,
+        "scrollWidth": 87,
+        "rect": {
+          "x": 116.71875,
+          "y": 54.28125,
+          "width": 86.546875,
+          "height": 18.421875,
+          "top": 54.28125,
+          "right": 203.265625,
+          "bottom": 72.703125,
+          "left": 116.71875
+        },
+        "fontSize": "13.6533px",
+        "letterSpacing": "0.426667px",
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading brand-serif"
+      },
+      "calibration": {
+        "sections": [],
+        "home": null,
+        "categoryGrid": null,
+        "featured": null,
+        "factory": null,
+        "cooperation": null,
+        "navigation": {
+          "title": {
+            "class": "topbar-title dayou-heading brand-serif",
+            "rect": {
+              "x": 116.71875,
+              "y": 54.28125,
+              "width": 86.546875,
+              "height": 18.421875,
+              "top": 54.28125,
+              "right": 203.265625,
+              "bottom": 72.703125,
+              "left": 116.71875
+            },
+            "fontSize": "13.6533px",
+            "lineHeight": "18.432px",
+            "letterSpacing": "0.426667px",
+            "textAlign": "start",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "back": null,
+          "image": null,
+          "bar": {
+            "class": "topbar ",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 320,
+              "height": 40,
+              "top": 44,
+              "right": 320,
+              "bottom": 84,
+              "left": 0
+            },
+            "fontSize": "11.9467px",
+            "lineHeight": "18.5173px",
+            "letterSpacing": "normal",
+            "textAlign": "start",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          }
+        },
+        "cooperationFields": [],
+        "factoryErrorCount": 0,
+        "counters": [],
+        "emptyComponents": 0,
+        "nonLucideEmptyImages": [],
+        "iconPicker": null,
+        "nine": {
+          "business": null,
+          "removedHomeElements": 0,
+          "questionConfig": [],
+          "guestQuestions": [],
+          "tagModal": null,
+          "filterLabels": [],
+          "filterInputs": [],
+          "notificationMessages": [],
+          "menuOptions": [],
+          "menuCancel": null,
+          "lock": null,
+          "switches": []
+        }
+      },
+      "contactState": {
+        "text": "大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号",
+        "qr": true,
+        "actions": [
+          "拨打电话",
+          "复制微信号"
+        ],
+        "hearts": [
+          "/assets/lucide/heart-filled.svg",
+          "/assets/lucide/heart-filled.svg"
+        ]
+      }
+    },
+    {
+      "id": "05-V-preview-direct",
+      "width": 320,
+      "issues": [],
+      "text": "退出预览\n— DAYOU —\n大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系\n编辑\n保存后可转发",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "serifLeaks": [],
+      "switches": [],
+      "inputStyles": [],
+      "nativeButtons": [],
+      "backArrows": [
+        {
+          "id": "preview-exit",
+          "class": "back ui-action",
+          "rect": {
+            "x": 11.9375,
+            "y": 44,
+            "width": 40.96875,
+            "height": 39,
+            "top": 44,
+            "right": 52.90625,
+            "bottom": 83,
+            "left": 11.9375
+          },
+          "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif",
+          "opacity": "1",
+          "visibility": "visible",
+          "filter": "none",
+          "image": null
+        }
+      ],
+      "mediaGrid": null,
+      "rowWidths": [],
+      "statusOptions": [],
+      "segmentActions": [
+        {
+          "id": "",
+          "class": "ui-action",
+          "rect": {
+            "x": 42.3828125,
+            "y": 807.15625,
+            "width": 155.03125,
+            "height": 32.125,
+            "top": 807.15625,
+            "right": 197.4140625,
+            "bottom": 839.28125,
+            "left": 42.3828125
+          },
+          "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif",
+          "opacity": "1",
+          "visibility": "visible",
+          "filter": "none",
+          "parent": {
+            "id": "",
+            "class": "v2-preview-capsule",
+            "rect": {
+              "x": 36.2734375,
+              "y": 806.15625,
+              "width": 247.453125,
+              "height": 34.125,
+              "top": 806.15625,
+              "right": 283.7265625,
+              "bottom": 840.28125,
+              "left": 36.2734375
+            },
+            "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif",
+            "opacity": "1",
+            "visibility": "visible",
+            "filter": "none"
+          }
+        }
+      ],
+      "editChevrons": [],
+      "horizontalOutliers": [],
+      "header": {
+        "text": "— DAYOU —",
+        "class": "topbar-title dayou-heading brand-serif",
+        "clientWidth": 87,
+        "scrollWidth": 87,
+        "rect": {
+          "x": 116.71875,
+          "y": 54.28125,
+          "width": 86.546875,
+          "height": 18.421875,
+          "top": 54.28125,
+          "right": 203.265625,
+          "bottom": 72.703125,
+          "left": 116.71875
+        },
+        "fontSize": "13.6533px",
+        "letterSpacing": "0.426667px",
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading brand-serif"
+      },
+      "calibration": {
+        "sections": [],
+        "home": null,
+        "categoryGrid": null,
+        "featured": null,
+        "factory": null,
+        "cooperation": null,
+        "navigation": {
+          "title": {
+            "class": "topbar-title dayou-heading brand-serif",
+            "rect": {
+              "x": 116.71875,
+              "y": 54.28125,
+              "width": 86.546875,
+              "height": 18.421875,
+              "top": 54.28125,
+              "right": 203.265625,
+              "bottom": 72.703125,
+              "left": 116.71875
+            },
+            "fontSize": "13.6533px",
+            "lineHeight": "18.432px",
+            "letterSpacing": "0.426667px",
+            "textAlign": "start",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "back": null,
+          "image": null,
+          "bar": {
+            "class": "topbar ",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 320,
+              "height": 40,
+              "top": 44,
+              "right": 320,
+              "bottom": 84,
+              "left": 0
+            },
+            "fontSize": "11.9467px",
+            "lineHeight": "18.5173px",
+            "letterSpacing": "normal",
+            "textAlign": "start",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          }
+        },
+        "cooperationFields": [],
+        "factoryErrorCount": 0,
+        "counters": [],
+        "emptyComponents": 0,
+        "nonLucideEmptyImages": [],
+        "iconPicker": null,
+        "nine": {
+          "business": null,
+          "removedHomeElements": 0,
+          "questionConfig": [],
+          "guestQuestions": [],
+          "tagModal": null,
+          "filterLabels": [],
+          "filterInputs": [],
+          "notificationMessages": [],
+          "menuOptions": [],
+          "menuCancel": null,
+          "lock": null,
+          "switches": []
+        }
+      },
+      "contactState": {
+        "text": "大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号",
+        "qr": true,
+        "actions": [
+          "拨打电话",
+          "复制微信号"
+        ],
+        "hearts": [
+          "/assets/lucide/heart-filled.svg",
+          "/assets/lucide/heart-filled.svg"
+        ]
+      }
+    },
+    {
+      "id": "05-V-remove",
+      "width": 320,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系\n取消收藏\n确认将该款式移出收藏清单？\n取消\n确认取消",
+      "overflow": false,
+      "darkButtons": [
+        "确认取消"
+      ],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "serifLeaks": [],
+      "switches": [],
+      "inputStyles": [],
+      "nativeButtons": [],
+      "backArrows": [],
+      "mediaGrid": null,
+      "rowWidths": [],
+      "statusOptions": [],
+      "segmentActions": [],
+      "editChevrons": [],
+      "horizontalOutliers": [],
+      "header": {
+        "text": "— DAYOU —",
+        "class": "topbar-title dayou-heading brand-serif",
+        "clientWidth": 87,
+        "scrollWidth": 87,
+        "rect": {
+          "x": 116.71875,
+          "y": 54.28125,
+          "width": 86.546875,
+          "height": 18.421875,
+          "top": 54.28125,
+          "right": 203.265625,
+          "bottom": 72.703125,
+          "left": 116.71875
+        },
+        "fontSize": "13.6533px",
+        "letterSpacing": "0.426667px",
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "ui-modal-mask"
+      },
+      "calibration": {
+        "sections": [],
+        "home": null,
+        "categoryGrid": null,
+        "featured": null,
+        "factory": null,
+        "cooperation": null,
+        "navigation": {
+          "title": {
+            "class": "topbar-title dayou-heading brand-serif",
+            "rect": {
+              "x": 116.71875,
+              "y": 54.28125,
+              "width": 86.546875,
+              "height": 18.421875,
+              "top": 54.28125,
+              "right": 203.265625,
+              "bottom": 72.703125,
+              "left": 116.71875
+            },
+            "fontSize": "13.6533px",
+            "lineHeight": "18.432px",
+            "letterSpacing": "0.426667px",
+            "textAlign": "start",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "back": null,
+          "image": null,
+          "bar": {
+            "class": "topbar ",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 320,
+              "height": 40,
+              "top": 44,
+              "right": 320,
+              "bottom": 84,
+              "left": 0
+            },
+            "fontSize": "11.9467px",
+            "lineHeight": "18.5173px",
+            "letterSpacing": "normal",
+            "textAlign": "start",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          }
+        },
+        "cooperationFields": [],
+        "factoryErrorCount": 0,
+        "counters": [],
+        "emptyComponents": 0,
+        "nonLucideEmptyImages": [],
+        "iconPicker": null,
+        "nine": {
+          "business": null,
+          "removedHomeElements": 0,
+          "questionConfig": [],
+          "guestQuestions": [],
+          "tagModal": null,
+          "filterLabels": [],
+          "filterInputs": [],
+          "notificationMessages": [],
+          "menuOptions": [],
+          "menuCancel": null,
+          "lock": null,
+          "switches": []
+        }
+      },
+      "contactState": {
+        "text": "大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号",
+        "qr": true,
+        "actions": [
+          "拨打电话",
+          "复制微信号"
+        ],
+        "hearts": [
+          "/assets/lucide/heart-filled.svg",
+          "/assets/lucide/heart-filled.svg"
+        ]
+      }
+    },
+    {
+      "id": "03",
+      "width": 390,
+      "issues": [],
+      "text": "极简廓形外套\n极简廓形外套\n款号 C120\n舒适面料，保留自然质感。\n已收藏\n咨询这款",
+      "overflow": false,
+      "darkButtons": [
+        "咨询这款"
+      ],
+      "missingImages": [],
+      "title": "极简廓形外套",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "serifLeaks": [],
+      "switches": [],
+      "inputStyles": [],
+      "nativeButtons": [],
+      "backArrows": [
+        {
+          "id": "guest-back",
+          "class": "back ui-action",
+          "rect": {
+            "x": 5.1875,
+            "y": 44,
+            "width": 37.4375,
+            "height": 39,
+            "top": 44,
+            "right": 42.625,
+            "bottom": 83,
+            "left": 5.1875
+          },
+          "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif",
+          "opacity": "1",
+          "visibility": "visible",
+          "filter": "none",
+          "image": {
+            "id": "",
+            "class": "back-mark",
+            "rect": {
+              "x": 15.546875,
+              "y": 55.140625,
+              "width": 16.703125,
+              "height": 16.703125,
+              "top": 55.140625,
+              "right": 32.25,
+              "bottom": 71.84375,
+              "left": 15.546875
+            },
+            "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif",
+            "opacity": "1",
+            "visibility": "visible",
+            "filter": "none"
+          }
+        }
+      ],
+      "mediaGrid": null,
+      "rowWidths": [],
+      "statusOptions": [],
+      "segmentActions": [],
+      "editChevrons": [],
+      "horizontalOutliers": [],
+      "header": {
+        "text": "极简廓形外套",
+        "class": "topbar-title ",
+        "clientWidth": 235,
+        "scrollWidth": 235,
+        "rect": {
+          "x": 40.03125,
+          "y": 53.671875,
+          "width": 234.96875,
+          "height": 19.65625,
+          "top": 53.671875,
+          "right": 275,
+          "bottom": 73.328125,
+          "left": 40.03125
+        },
+        "fontSize": "14.56px",
+        "letterSpacing": "normal",
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      },
+      "calibration": {
+        "sections": [],
+        "home": null,
+        "categoryGrid": null,
+        "featured": null,
+        "factory": null,
+        "cooperation": null,
+        "navigation": {
+          "title": {
+            "class": "topbar-title ",
+            "rect": {
+              "x": 40.03125,
+              "y": 53.671875,
+              "width": 234.96875,
+              "height": 19.65625,
+              "top": 53.671875,
+              "right": 275,
+              "bottom": 73.328125,
+              "left": 40.03125
+            },
+            "fontSize": "14.56px",
+            "lineHeight": "19.656px",
+            "letterSpacing": "normal",
+            "textAlign": "left",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "back": {
+            "class": "back ui-action",
+            "rect": {
+              "x": 5.1875,
+              "y": 44,
+              "width": 37.4375,
+              "height": 39,
+              "top": 44,
+              "right": 42.625,
+              "bottom": 83,
+              "left": 5.1875
+            },
+            "fontSize": "14.56px",
+            "lineHeight": "22.568px",
+            "letterSpacing": "normal",
+            "textAlign": "center",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "image": {
+            "class": "back-mark",
+            "rect": {
+              "x": 15.546875,
+              "y": 55.140625,
+              "width": 16.703125,
+              "height": 16.703125,
+              "top": 55.140625,
+              "right": 32.25,
+              "bottom": 71.84375,
+              "left": 15.546875
+            },
+            "fontSize": "14.56px",
+            "lineHeight": "22.568px",
+            "letterSpacing": "normal",
+            "textAlign": "center",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "bar": {
+            "class": "topbar secondary-nav",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 390,
+              "height": 40,
+              "top": 44,
+              "right": 390,
+              "bottom": 84,
+              "left": 0
+            },
+            "fontSize": "14.56px",
+            "lineHeight": "22.568px",
+            "letterSpacing": "normal",
+            "textAlign": "start",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          }
+        },
+        "cooperationFields": [],
+        "factoryErrorCount": 0,
+        "counters": [],
+        "emptyComponents": 0,
+        "nonLucideEmptyImages": [],
+        "iconPicker": null,
+        "nine": {
+          "business": null,
+          "removedHomeElements": 0,
+          "questionConfig": [],
+          "guestQuestions": [],
+          "tagModal": null,
+          "filterLabels": [],
+          "filterInputs": [],
+          "notificationMessages": [],
+          "menuOptions": [],
+          "menuCancel": null,
+          "lock": null,
+          "switches": []
+        }
+      },
+      "contactState": {
+        "text": "",
+        "qr": false,
+        "actions": [],
+        "hearts": []
+      }
+    },
+    {
+      "id": "05-V",
+      "width": 390,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n填写需求 · 解锁联系方式\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "serifLeaks": [],
+      "switches": [],
+      "inputStyles": [],
+      "nativeButtons": [],
+      "backArrows": [],
+      "mediaGrid": null,
+      "rowWidths": [],
+      "statusOptions": [],
+      "segmentActions": [],
+      "editChevrons": [],
+      "horizontalOutliers": [],
+      "header": {
+        "text": "— DAYOU —",
+        "class": "topbar-title dayou-heading brand-serif",
+        "clientWidth": 131,
+        "scrollWidth": 131,
+        "rect": {
+          "x": 129.734375,
+          "y": 51.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 51.5625,
+          "right": 260.265625,
+          "bottom": 75.4375,
+          "left": 129.734375
+        },
+        "fontSize": "17.68px",
+        "letterSpacing": "2.6px",
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading brand-serif"
+      },
+      "calibration": {
+        "sections": [],
+        "home": null,
+        "categoryGrid": null,
+        "featured": null,
+        "factory": null,
+        "cooperation": null,
+        "navigation": {
+          "title": {
+            "class": "topbar-title dayou-heading brand-serif",
+            "rect": {
+              "x": 129.734375,
+              "y": 51.5625,
+              "width": 130.53125,
+              "height": 23.875,
+              "top": 51.5625,
+              "right": 260.265625,
+              "bottom": 75.4375,
+              "left": 129.734375
+            },
+            "fontSize": "17.68px",
+            "lineHeight": "23.868px",
+            "letterSpacing": "2.6px",
+            "textAlign": "start",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "back": null,
+          "image": null,
+          "bar": {
+            "class": "topbar ",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 390,
+              "height": 40,
+              "top": 44,
+              "right": 390,
+              "bottom": 84,
+              "left": 0
+            },
+            "fontSize": "14.56px",
+            "lineHeight": "22.568px",
+            "letterSpacing": "normal",
+            "textAlign": "start",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          }
+        },
+        "cooperationFields": [],
+        "factoryErrorCount": 0,
+        "counters": [],
+        "emptyComponents": 0,
+        "nonLucideEmptyImages": [],
+        "iconPicker": null,
+        "nine": {
+          "business": null,
+          "removedHomeElements": 0,
+          "questionConfig": [],
+          "guestQuestions": [],
+          "tagModal": null,
+          "filterLabels": [],
+          "filterInputs": [],
+          "notificationMessages": [],
+          "menuOptions": [],
+          "menuCancel": null,
+          "lock": null,
+          "switches": []
+        }
+      },
+      "contactState": {
+        "text": "大有服饰\nDAYOU\n填写需求 · 解锁联系方式",
+        "qr": false,
+        "actions": [],
+        "hearts": [
+          "/assets/lucide/heart-filled.svg",
+          "/assets/lucide/heart-filled.svg"
+        ]
+      }
+    },
+    {
+      "id": "05-V-direct",
+      "width": 390,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "serifLeaks": [],
+      "switches": [],
+      "inputStyles": [],
+      "nativeButtons": [],
+      "backArrows": [],
+      "mediaGrid": null,
+      "rowWidths": [],
+      "statusOptions": [],
+      "segmentActions": [],
+      "editChevrons": [],
+      "horizontalOutliers": [],
+      "header": {
+        "text": "— DAYOU —",
+        "class": "topbar-title dayou-heading brand-serif",
+        "clientWidth": 131,
+        "scrollWidth": 131,
+        "rect": {
+          "x": 129.734375,
+          "y": 51.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 51.5625,
+          "right": 260.265625,
+          "bottom": 75.4375,
+          "left": 129.734375
+        },
+        "fontSize": "17.68px",
+        "letterSpacing": "2.6px",
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading brand-serif"
+      },
+      "calibration": {
+        "sections": [],
+        "home": null,
+        "categoryGrid": null,
+        "featured": null,
+        "factory": null,
+        "cooperation": null,
+        "navigation": {
+          "title": {
+            "class": "topbar-title dayou-heading brand-serif",
+            "rect": {
+              "x": 129.734375,
+              "y": 51.5625,
+              "width": 130.53125,
+              "height": 23.875,
+              "top": 51.5625,
+              "right": 260.265625,
+              "bottom": 75.4375,
+              "left": 129.734375
+            },
+            "fontSize": "17.68px",
+            "lineHeight": "23.868px",
+            "letterSpacing": "2.6px",
+            "textAlign": "start",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "back": null,
+          "image": null,
+          "bar": {
+            "class": "topbar ",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 390,
+              "height": 40,
+              "top": 44,
+              "right": 390,
+              "bottom": 84,
+              "left": 0
+            },
+            "fontSize": "14.56px",
+            "lineHeight": "22.568px",
+            "letterSpacing": "normal",
+            "textAlign": "start",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          }
+        },
+        "cooperationFields": [],
+        "factoryErrorCount": 0,
+        "counters": [],
+        "emptyComponents": 0,
+        "nonLucideEmptyImages": [],
+        "iconPicker": null,
+        "nine": {
+          "business": null,
+          "removedHomeElements": 0,
+          "questionConfig": [],
+          "guestQuestions": [],
+          "tagModal": null,
+          "filterLabels": [],
+          "filterInputs": [],
+          "notificationMessages": [],
+          "menuOptions": [],
+          "menuCancel": null,
+          "lock": null,
+          "switches": []
+        }
+      },
+      "contactState": {
+        "text": "大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号",
+        "qr": true,
+        "actions": [
+          "拨打电话",
+          "复制微信号"
+        ],
+        "hearts": [
+          "/assets/lucide/heart-filled.svg",
+          "/assets/lucide/heart-filled.svg"
+        ]
+      }
+    },
+    {
+      "id": "05-V-preview-direct",
+      "width": 390,
+      "issues": [],
+      "text": "退出预览\n— DAYOU —\n大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系\n编辑\n保存后可转发",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "serifLeaks": [],
+      "switches": [],
+      "inputStyles": [],
+      "nativeButtons": [],
+      "backArrows": [
+        {
+          "id": "preview-exit",
+          "class": "back ui-action",
+          "rect": {
+            "x": 14.546875,
+            "y": 44,
+            "width": 49.921875,
+            "height": 39,
+            "top": 44,
+            "right": 64.46875,
+            "bottom": 83,
+            "left": 14.546875
+          },
+          "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif",
+          "opacity": "1",
+          "visibility": "visible",
+          "filter": "none",
+          "image": null
+        }
+      ],
+      "mediaGrid": null,
+      "rowWidths": [],
+      "statusOptions": [],
+      "segmentActions": [
+        {
+          "id": "",
+          "class": "ui-action",
+          "rect": {
+            "x": 51.4375,
+            "y": 786.609375,
+            "width": 189.390625,
+            "height": 39.59375,
+            "top": 786.609375,
+            "right": 240.828125,
+            "bottom": 826.203125,
+            "left": 51.4375
+          },
+          "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif",
+          "opacity": "1",
+          "visibility": "visible",
+          "filter": "none",
+          "parent": {
+            "id": "",
+            "class": "v2-preview-capsule",
+            "rect": {
+              "x": 44.203125,
+              "y": 785.609375,
+              "width": 301.59375,
+              "height": 41.59375,
+              "top": 785.609375,
+              "right": 345.796875,
+              "bottom": 827.203125,
+              "left": 44.203125
+            },
+            "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif",
+            "opacity": "1",
+            "visibility": "visible",
+            "filter": "none"
+          }
+        }
+      ],
+      "editChevrons": [],
+      "horizontalOutliers": [],
+      "header": {
+        "text": "— DAYOU —",
+        "class": "topbar-title dayou-heading brand-serif",
+        "clientWidth": 131,
+        "scrollWidth": 131,
+        "rect": {
+          "x": 129.734375,
+          "y": 51.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 51.5625,
+          "right": 260.265625,
+          "bottom": 75.4375,
+          "left": 129.734375
+        },
+        "fontSize": "17.68px",
+        "letterSpacing": "2.6px",
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading brand-serif"
+      },
+      "calibration": {
+        "sections": [],
+        "home": null,
+        "categoryGrid": null,
+        "featured": null,
+        "factory": null,
+        "cooperation": null,
+        "navigation": {
+          "title": {
+            "class": "topbar-title dayou-heading brand-serif",
+            "rect": {
+              "x": 129.734375,
+              "y": 51.5625,
+              "width": 130.53125,
+              "height": 23.875,
+              "top": 51.5625,
+              "right": 260.265625,
+              "bottom": 75.4375,
+              "left": 129.734375
+            },
+            "fontSize": "17.68px",
+            "lineHeight": "23.868px",
+            "letterSpacing": "2.6px",
+            "textAlign": "start",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "back": null,
+          "image": null,
+          "bar": {
+            "class": "topbar ",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 390,
+              "height": 40,
+              "top": 44,
+              "right": 390,
+              "bottom": 84,
+              "left": 0
+            },
+            "fontSize": "14.56px",
+            "lineHeight": "22.568px",
+            "letterSpacing": "normal",
+            "textAlign": "start",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          }
+        },
+        "cooperationFields": [],
+        "factoryErrorCount": 0,
+        "counters": [],
+        "emptyComponents": 0,
+        "nonLucideEmptyImages": [],
+        "iconPicker": null,
+        "nine": {
+          "business": null,
+          "removedHomeElements": 0,
+          "questionConfig": [],
+          "guestQuestions": [],
+          "tagModal": null,
+          "filterLabels": [],
+          "filterInputs": [],
+          "notificationMessages": [],
+          "menuOptions": [],
+          "menuCancel": null,
+          "lock": null,
+          "switches": []
+        }
+      },
+      "contactState": {
+        "text": "大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号",
+        "qr": true,
+        "actions": [
+          "拨打电话",
+          "复制微信号"
+        ],
+        "hearts": [
+          "/assets/lucide/heart-filled.svg",
+          "/assets/lucide/heart-filled.svg"
+        ]
+      }
+    },
+    {
+      "id": "05-V-remove",
+      "width": 390,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系\n取消收藏\n确认将该款式移出收藏清单？\n取消\n确认取消",
+      "overflow": false,
+      "darkButtons": [
+        "确认取消"
+      ],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "serifLeaks": [],
+      "switches": [],
+      "inputStyles": [],
+      "nativeButtons": [],
+      "backArrows": [],
+      "mediaGrid": null,
+      "rowWidths": [],
+      "statusOptions": [],
+      "segmentActions": [],
+      "editChevrons": [],
+      "horizontalOutliers": [],
+      "header": {
+        "text": "— DAYOU —",
+        "class": "topbar-title dayou-heading brand-serif",
+        "clientWidth": 131,
+        "scrollWidth": 131,
+        "rect": {
+          "x": 129.734375,
+          "y": 51.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 51.5625,
+          "right": 260.265625,
+          "bottom": 75.4375,
+          "left": 129.734375
+        },
+        "fontSize": "17.68px",
+        "letterSpacing": "2.6px",
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "ui-modal-mask"
+      },
+      "calibration": {
+        "sections": [],
+        "home": null,
+        "categoryGrid": null,
+        "featured": null,
+        "factory": null,
+        "cooperation": null,
+        "navigation": {
+          "title": {
+            "class": "topbar-title dayou-heading brand-serif",
+            "rect": {
+              "x": 129.734375,
+              "y": 51.5625,
+              "width": 130.53125,
+              "height": 23.875,
+              "top": 51.5625,
+              "right": 260.265625,
+              "bottom": 75.4375,
+              "left": 129.734375
+            },
+            "fontSize": "17.68px",
+            "lineHeight": "23.868px",
+            "letterSpacing": "2.6px",
+            "textAlign": "start",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "back": null,
+          "image": null,
+          "bar": {
+            "class": "topbar ",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 390,
+              "height": 40,
+              "top": 44,
+              "right": 390,
+              "bottom": 84,
+              "left": 0
+            },
+            "fontSize": "14.56px",
+            "lineHeight": "22.568px",
+            "letterSpacing": "normal",
+            "textAlign": "start",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          }
+        },
+        "cooperationFields": [],
+        "factoryErrorCount": 0,
+        "counters": [],
+        "emptyComponents": 0,
+        "nonLucideEmptyImages": [],
+        "iconPicker": null,
+        "nine": {
+          "business": null,
+          "removedHomeElements": 0,
+          "questionConfig": [],
+          "guestQuestions": [],
+          "tagModal": null,
+          "filterLabels": [],
+          "filterInputs": [],
+          "notificationMessages": [],
+          "menuOptions": [],
+          "menuCancel": null,
+          "lock": null,
+          "switches": []
+        }
+      },
+      "contactState": {
+        "text": "大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号",
+        "qr": true,
+        "actions": [
+          "拨打电话",
+          "复制微信号"
+        ],
+        "hearts": [
+          "/assets/lucide/heart-filled.svg",
+          "/assets/lucide/heart-filled.svg"
+        ]
+      }
+    },
+    {
+      "id": "03",
+      "width": 430,
+      "issues": [],
+      "text": "极简廓形外套\n极简廓形外套\n款号 C120\n舒适面料，保留自然质感。\n已收藏\n咨询这款",
+      "overflow": false,
+      "darkButtons": [
+        "咨询这款"
+      ],
+      "missingImages": [],
+      "title": "极简廓形外套",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "serifLeaks": [],
+      "switches": [],
+      "inputStyles": [],
+      "nativeButtons": [],
+      "backArrows": [
+        {
+          "id": "guest-back",
+          "class": "back ui-action",
+          "rect": {
+            "x": 5.71875,
+            "y": 44,
+            "width": 41.265625,
+            "height": 39,
+            "top": 44,
+            "right": 46.984375,
+            "bottom": 83,
+            "left": 5.71875
+          },
+          "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif",
+          "opacity": "1",
+          "visibility": "visible",
+          "filter": "none",
+          "image": {
+            "id": "",
+            "class": "back-mark",
+            "rect": {
+              "x": 17.140625,
+              "y": 54.28125,
+              "width": 18.421875,
+              "height": 18.421875,
+              "top": 54.28125,
+              "right": 35.5625,
+              "bottom": 72.703125,
+              "left": 17.140625
+            },
+            "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif",
+            "opacity": "1",
+            "visibility": "visible",
+            "filter": "none"
+          }
+        }
+      ],
+      "mediaGrid": null,
+      "rowWidths": [],
+      "statusOptions": [],
+      "segmentActions": [],
+      "editChevrons": [],
+      "horizontalOutliers": [],
+      "header": {
+        "text": "极简廓形外套",
+        "class": "topbar-title ",
+        "clientWidth": 271,
+        "scrollWidth": 271,
+        "rect": {
+          "x": 44.140625,
+          "y": 52.671875,
+          "width": 270.859375,
+          "height": 21.65625,
+          "top": 52.671875,
+          "right": 315,
+          "bottom": 74.328125,
+          "left": 44.140625
+        },
+        "fontSize": "16.0533px",
+        "letterSpacing": "normal",
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      },
+      "calibration": {
+        "sections": [],
+        "home": null,
+        "categoryGrid": null,
+        "featured": null,
+        "factory": null,
+        "cooperation": null,
+        "navigation": {
+          "title": {
+            "class": "topbar-title ",
+            "rect": {
+              "x": 44.140625,
+              "y": 52.671875,
+              "width": 270.859375,
+              "height": 21.65625,
+              "top": 52.671875,
+              "right": 315,
+              "bottom": 74.328125,
+              "left": 44.140625
+            },
+            "fontSize": "16.0533px",
+            "lineHeight": "21.672px",
+            "letterSpacing": "normal",
+            "textAlign": "left",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "back": {
+            "class": "back ui-action",
+            "rect": {
+              "x": 5.71875,
+              "y": 44,
+              "width": 41.265625,
+              "height": 39,
+              "top": 44,
+              "right": 46.984375,
+              "bottom": 83,
+              "left": 5.71875
+            },
+            "fontSize": "16.0533px",
+            "lineHeight": "24.8827px",
+            "letterSpacing": "normal",
+            "textAlign": "center",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "image": {
+            "class": "back-mark",
+            "rect": {
+              "x": 17.140625,
+              "y": 54.28125,
+              "width": 18.421875,
+              "height": 18.421875,
+              "top": 54.28125,
+              "right": 35.5625,
+              "bottom": 72.703125,
+              "left": 17.140625
+            },
+            "fontSize": "16.0533px",
+            "lineHeight": "24.8827px",
+            "letterSpacing": "normal",
+            "textAlign": "center",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "bar": {
+            "class": "topbar secondary-nav",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 430,
+              "height": 40,
+              "top": 44,
+              "right": 430,
+              "bottom": 84,
+              "left": 0
+            },
+            "fontSize": "16.0533px",
+            "lineHeight": "24.8827px",
+            "letterSpacing": "normal",
+            "textAlign": "start",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          }
+        },
+        "cooperationFields": [],
+        "factoryErrorCount": 0,
+        "counters": [],
+        "emptyComponents": 0,
+        "nonLucideEmptyImages": [],
+        "iconPicker": null,
+        "nine": {
+          "business": null,
+          "removedHomeElements": 0,
+          "questionConfig": [],
+          "guestQuestions": [],
+          "tagModal": null,
+          "filterLabels": [],
+          "filterInputs": [],
+          "notificationMessages": [],
+          "menuOptions": [],
+          "menuCancel": null,
+          "lock": null,
+          "switches": []
+        }
+      },
+      "contactState": {
+        "text": "",
+        "qr": false,
+        "actions": [],
+        "hearts": []
+      }
+    },
+    {
+      "id": "05-V",
+      "width": 430,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n填写需求 · 解锁联系方式\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "serifLeaks": [],
+      "switches": [],
+      "inputStyles": [],
+      "nativeButtons": [],
+      "backArrows": [],
+      "mediaGrid": null,
+      "rowWidths": [],
+      "statusOptions": [],
+      "segmentActions": [],
+      "editChevrons": [],
+      "horizontalOutliers": [],
+      "header": {
+        "text": "— DAYOU —",
+        "class": "topbar-title dayou-heading brand-serif",
+        "clientWidth": 144,
+        "scrollWidth": 144,
+        "rect": {
+          "x": 143.046875,
+          "y": 50.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 50.34375,
+          "right": 286.9375,
+          "bottom": 76.65625,
+          "left": 143.046875
+        },
+        "fontSize": "19.4933px",
+        "letterSpacing": "2.86667px",
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading brand-serif"
+      },
+      "calibration": {
+        "sections": [],
+        "home": null,
+        "categoryGrid": null,
+        "featured": null,
+        "factory": null,
+        "cooperation": null,
+        "navigation": {
+          "title": {
+            "class": "topbar-title dayou-heading brand-serif",
+            "rect": {
+              "x": 143.046875,
+              "y": 50.34375,
+              "width": 143.890625,
+              "height": 26.3125,
+              "top": 50.34375,
+              "right": 286.9375,
+              "bottom": 76.65625,
+              "left": 143.046875
+            },
+            "fontSize": "19.4933px",
+            "lineHeight": "26.316px",
+            "letterSpacing": "2.86667px",
+            "textAlign": "start",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "back": null,
+          "image": null,
+          "bar": {
+            "class": "topbar ",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 430,
+              "height": 40,
+              "top": 44,
+              "right": 430,
+              "bottom": 84,
+              "left": 0
+            },
+            "fontSize": "16.0533px",
+            "lineHeight": "24.8827px",
+            "letterSpacing": "normal",
+            "textAlign": "start",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          }
+        },
+        "cooperationFields": [],
+        "factoryErrorCount": 0,
+        "counters": [],
+        "emptyComponents": 0,
+        "nonLucideEmptyImages": [],
+        "iconPicker": null,
+        "nine": {
+          "business": null,
+          "removedHomeElements": 0,
+          "questionConfig": [],
+          "guestQuestions": [],
+          "tagModal": null,
+          "filterLabels": [],
+          "filterInputs": [],
+          "notificationMessages": [],
+          "menuOptions": [],
+          "menuCancel": null,
+          "lock": null,
+          "switches": []
+        }
+      },
+      "contactState": {
+        "text": "大有服饰\nDAYOU\n填写需求 · 解锁联系方式",
+        "qr": false,
+        "actions": [],
+        "hearts": [
+          "/assets/lucide/heart-filled.svg",
+          "/assets/lucide/heart-filled.svg"
+        ]
+      }
+    },
+    {
+      "id": "05-V-direct",
+      "width": 430,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "serifLeaks": [],
+      "switches": [],
+      "inputStyles": [],
+      "nativeButtons": [],
+      "backArrows": [],
+      "mediaGrid": null,
+      "rowWidths": [],
+      "statusOptions": [],
+      "segmentActions": [],
+      "editChevrons": [],
+      "horizontalOutliers": [],
+      "header": {
+        "text": "— DAYOU —",
+        "class": "topbar-title dayou-heading brand-serif",
+        "clientWidth": 144,
+        "scrollWidth": 144,
+        "rect": {
+          "x": 143.046875,
+          "y": 50.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 50.34375,
+          "right": 286.9375,
+          "bottom": 76.65625,
+          "left": 143.046875
+        },
+        "fontSize": "19.4933px",
+        "letterSpacing": "2.86667px",
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading brand-serif"
+      },
+      "calibration": {
+        "sections": [],
+        "home": null,
+        "categoryGrid": null,
+        "featured": null,
+        "factory": null,
+        "cooperation": null,
+        "navigation": {
+          "title": {
+            "class": "topbar-title dayou-heading brand-serif",
+            "rect": {
+              "x": 143.046875,
+              "y": 50.34375,
+              "width": 143.890625,
+              "height": 26.3125,
+              "top": 50.34375,
+              "right": 286.9375,
+              "bottom": 76.65625,
+              "left": 143.046875
+            },
+            "fontSize": "19.4933px",
+            "lineHeight": "26.316px",
+            "letterSpacing": "2.86667px",
+            "textAlign": "start",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "back": null,
+          "image": null,
+          "bar": {
+            "class": "topbar ",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 430,
+              "height": 40,
+              "top": 44,
+              "right": 430,
+              "bottom": 84,
+              "left": 0
+            },
+            "fontSize": "16.0533px",
+            "lineHeight": "24.8827px",
+            "letterSpacing": "normal",
+            "textAlign": "start",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          }
+        },
+        "cooperationFields": [],
+        "factoryErrorCount": 0,
+        "counters": [],
+        "emptyComponents": 0,
+        "nonLucideEmptyImages": [],
+        "iconPicker": null,
+        "nine": {
+          "business": null,
+          "removedHomeElements": 0,
+          "questionConfig": [],
+          "guestQuestions": [],
+          "tagModal": null,
+          "filterLabels": [],
+          "filterInputs": [],
+          "notificationMessages": [],
+          "menuOptions": [],
+          "menuCancel": null,
+          "lock": null,
+          "switches": []
+        }
+      },
+      "contactState": {
+        "text": "大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号",
+        "qr": true,
+        "actions": [
+          "拨打电话",
+          "复制微信号"
+        ],
+        "hearts": [
+          "/assets/lucide/heart-filled.svg",
+          "/assets/lucide/heart-filled.svg"
+        ]
+      }
+    },
+    {
+      "id": "05-V-preview-direct",
+      "width": 430,
+      "issues": [],
+      "text": "退出预览\n— DAYOU —\n大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系\n编辑\n保存后可转发",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "serifLeaks": [],
+      "switches": [],
+      "inputStyles": [],
+      "nativeButtons": [],
+      "backArrows": [
+        {
+          "id": "preview-exit",
+          "class": "back ui-action",
+          "rect": {
+            "x": 16.046875,
+            "y": 44,
+            "width": 55.046875,
+            "height": 39,
+            "top": 44,
+            "right": 71.09375,
+            "bottom": 83,
+            "left": 16.046875
+          },
+          "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif",
+          "opacity": "1",
+          "visibility": "visible",
+          "filter": "none",
+          "image": null
+        }
+      ],
+      "mediaGrid": null,
+      "rowWidths": [],
+      "statusOptions": [],
+      "segmentActions": [
+        {
+          "id": "",
+          "class": "ui-action",
+          "rect": {
+            "x": 56.609375,
+            "y": 774.875,
+            "width": 209.0625,
+            "height": 43.859375,
+            "top": 774.875,
+            "right": 265.671875,
+            "bottom": 818.734375,
+            "left": 56.609375
+          },
+          "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif",
+          "opacity": "1",
+          "visibility": "visible",
+          "filter": "none",
+          "parent": {
+            "id": "",
+            "class": "v2-preview-capsule",
+            "rect": {
+              "x": 48.734375,
+              "y": 773.875,
+              "width": 332.53125,
+              "height": 45.859375,
+              "top": 773.875,
+              "right": 381.265625,
+              "bottom": 819.734375,
+              "left": 48.734375
+            },
+            "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif",
+            "opacity": "1",
+            "visibility": "visible",
+            "filter": "none"
+          }
+        }
+      ],
+      "editChevrons": [],
+      "horizontalOutliers": [],
+      "header": {
+        "text": "— DAYOU —",
+        "class": "topbar-title dayou-heading brand-serif",
+        "clientWidth": 144,
+        "scrollWidth": 144,
+        "rect": {
+          "x": 143.046875,
+          "y": 50.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 50.34375,
+          "right": 286.9375,
+          "bottom": 76.65625,
+          "left": 143.046875
+        },
+        "fontSize": "19.4933px",
+        "letterSpacing": "2.86667px",
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading brand-serif"
+      },
+      "calibration": {
+        "sections": [],
+        "home": null,
+        "categoryGrid": null,
+        "featured": null,
+        "factory": null,
+        "cooperation": null,
+        "navigation": {
+          "title": {
+            "class": "topbar-title dayou-heading brand-serif",
+            "rect": {
+              "x": 143.046875,
+              "y": 50.34375,
+              "width": 143.890625,
+              "height": 26.3125,
+              "top": 50.34375,
+              "right": 286.9375,
+              "bottom": 76.65625,
+              "left": 143.046875
+            },
+            "fontSize": "19.4933px",
+            "lineHeight": "26.316px",
+            "letterSpacing": "2.86667px",
+            "textAlign": "start",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "back": null,
+          "image": null,
+          "bar": {
+            "class": "topbar ",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 430,
+              "height": 40,
+              "top": 44,
+              "right": 430,
+              "bottom": 84,
+              "left": 0
+            },
+            "fontSize": "16.0533px",
+            "lineHeight": "24.8827px",
+            "letterSpacing": "normal",
+            "textAlign": "start",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          }
+        },
+        "cooperationFields": [],
+        "factoryErrorCount": 0,
+        "counters": [],
+        "emptyComponents": 0,
+        "nonLucideEmptyImages": [],
+        "iconPicker": null,
+        "nine": {
+          "business": null,
+          "removedHomeElements": 0,
+          "questionConfig": [],
+          "guestQuestions": [],
+          "tagModal": null,
+          "filterLabels": [],
+          "filterInputs": [],
+          "notificationMessages": [],
+          "menuOptions": [],
+          "menuCancel": null,
+          "lock": null,
+          "switches": []
+        }
+      },
+      "contactState": {
+        "text": "大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号",
+        "qr": true,
+        "actions": [
+          "拨打电话",
+          "复制微信号"
+        ],
+        "hearts": [
+          "/assets/lucide/heart-filled.svg",
+          "/assets/lucide/heart-filled.svg"
+        ]
+      }
+    },
+    {
+      "id": "05-V-remove",
+      "width": 430,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系\n取消收藏\n确认将该款式移出收藏清单？\n取消\n确认取消",
+      "overflow": false,
+      "darkButtons": [
+        "确认取消"
+      ],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "serifLeaks": [],
+      "switches": [],
+      "inputStyles": [],
+      "nativeButtons": [],
+      "backArrows": [],
+      "mediaGrid": null,
+      "rowWidths": [],
+      "statusOptions": [],
+      "segmentActions": [],
+      "editChevrons": [],
+      "horizontalOutliers": [],
+      "header": {
+        "text": "— DAYOU —",
+        "class": "topbar-title dayou-heading brand-serif",
+        "clientWidth": 144,
+        "scrollWidth": 144,
+        "rect": {
+          "x": 143.046875,
+          "y": 50.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 50.34375,
+          "right": 286.9375,
+          "bottom": 76.65625,
+          "left": 143.046875
+        },
+        "fontSize": "19.4933px",
+        "letterSpacing": "2.86667px",
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "ui-modal-mask"
+      },
+      "calibration": {
+        "sections": [],
+        "home": null,
+        "categoryGrid": null,
+        "featured": null,
+        "factory": null,
+        "cooperation": null,
+        "navigation": {
+          "title": {
+            "class": "topbar-title dayou-heading brand-serif",
+            "rect": {
+              "x": 143.046875,
+              "y": 50.34375,
+              "width": 143.890625,
+              "height": 26.3125,
+              "top": 50.34375,
+              "right": 286.9375,
+              "bottom": 76.65625,
+              "left": 143.046875
+            },
+            "fontSize": "19.4933px",
+            "lineHeight": "26.316px",
+            "letterSpacing": "2.86667px",
+            "textAlign": "start",
+            "display": "block",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "back": null,
+          "image": null,
+          "bar": {
+            "class": "topbar ",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 430,
+              "height": 40,
+              "top": 44,
+              "right": 430,
+              "bottom": 84,
+              "left": 0
+            },
+            "fontSize": "16.0533px",
+            "lineHeight": "24.8827px",
+            "letterSpacing": "normal",
+            "textAlign": "start",
+            "display": "flex",
+            "visibility": "visible",
+            "flexDirection": "row",
+            "paddingTop": "0px",
+            "paddingBottom": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          }
+        },
+        "cooperationFields": [],
+        "factoryErrorCount": 0,
+        "counters": [],
+        "emptyComponents": 0,
+        "nonLucideEmptyImages": [],
+        "iconPicker": null,
+        "nine": {
+          "business": null,
+          "removedHomeElements": 0,
+          "questionConfig": [],
+          "guestQuestions": [],
+          "tagModal": null,
+          "filterLabels": [],
+          "filterInputs": [],
+          "notificationMessages": [],
+          "menuOptions": [],
+          "menuCancel": null,
+          "lock": null,
+          "switches": []
+        }
+      },
+      "contactState": {
+        "text": "大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号",
+        "qr": true,
+        "actions": [
+          "拨打电话",
+          "复制微信号"
+        ],
+        "hearts": [
+          "/assets/lucide/heart-filled.svg",
+          "/assets/lucide/heart-filled.svg"
+        ]
+      }
+    }
+  ]
+}

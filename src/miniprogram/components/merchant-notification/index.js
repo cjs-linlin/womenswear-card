@@ -1,4 +1,6 @@
+const { uiActionMethods } = require('../../lib/ui-action');
 const { developmentApi, request } = require('../../lib/api');
+const { uiDialogData, uiDialogMethods, showModal } = require('../../lib/ui-dialog');
 
 const stageLabels = {
   unbound: '未绑定', pending: '待测试', ready: '待开启', active: '已开启',
@@ -26,6 +28,7 @@ Component({
   properties: { merchantId: String, sessionToken: String },
 
   data: {
+    ...uiDialogData,
     config: null, stage: 'unbound', statusLabel: '', testSummary: '', canBind: false, hasDeliveryStats: false,
     bindingOpen: false, bindingHelpOpen: false, groupName: '', webhookUrl: '', hasAddress: false,
     exampleOpen: false, busy: '', error: '', feedback: '',
@@ -33,10 +36,19 @@ Component({
 
   lifetimes: {
     attached() { this.live = true; this.load(); },
-    detached() { this.live = false; },
+    detached() { this.disposeUiDialogs(); this.live = false; },
+  },
+  observers: {
+    'merchantId, sessionToken'() {
+      if (!this.live) return;
+      this.setData({config:null,canBind:false,bindingOpen:false,bindingHelpOpen:false,groupName:'',webhookUrl:'',hasAddress:false,busy:'',error:'',feedback:''});
+      return this.load();
+    },
   },
 
   methods: {
+    ...uiActionMethods,
+    ...uiDialogMethods,
     endpoint(suffix, options) {
       const id = encodeURIComponent(this.data.merchantId);
       return request(`/api/merchants/${id}/company/notifications${suffix}`, {
@@ -46,10 +58,12 @@ Component({
 
     async perform(action, suffix = '', options = {}) {
       if (this.data.busy) return;
+      const scope = { merchantId: this.data.merchantId, sessionToken: this.data.sessionToken };
+      const current = () => this.live && this.data.merchantId === scope.merchantId && this.data.sessionToken === scope.sessionToken;
       this.setData({ busy: action, error: '', feedback: '' });
       try {
         const config = await this.endpoint(suffix, options);
-        if (!this.live) return;
+        if (!current()) return;
         const origin = developmentApi() || '';
         const canBind = Boolean(config.canBindWeCom && /^(https:\/\/|http:\/\/127\.0\.0\.1:\d+$)/.test(origin));
         const stage = notificationStage(config);
@@ -63,14 +77,14 @@ Component({
           feedback,
         });
       } catch (error) {
-        if (!this.live) return;
+        if (!current()) return;
         if (error.status === 401 || error.status === 403) {
           this.triggerEvent('accesserror', { status: error.status, message: error.message });
         } else {
           this.setData({ error: error.message });
         }
       } finally {
-        if (this.live) this.setData({ busy: '' });
+        if (current()) this.setData({ busy: '' });
       }
     },
 
@@ -131,7 +145,7 @@ Component({
         this.triggerEvent('done');
         return;
       }
-      wx.showModal({
+      showModal(this, {
         title: '放弃修改？', content: '未保存的填写将丢失。',
         confirmText: '放弃修改', cancelText: '继续编辑',
         success: ({ confirm }) => { if (confirm && this.live) this.triggerEvent('done'); },

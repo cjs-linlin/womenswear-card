@@ -1,0 +1,27 @@
+{
+  "createdAt": "2026-12-11T15:51:04.278Z",
+  "sourceCount": 156,
+  "sourceDigest": "ba58784369a89145d899615fe4e4d78230beaafb2431ef6b336e48e95cd16535",
+  "compile": "2026-12-11T15:49:07.936Z",
+  "visual": "2026-12-11T15:50:22.835Z",
+  "visualPassed": true,
+  "sourceDrift": [],
+  "candidateFiles": 154,
+  "candidateDrift": [],
+  "compilers": [
+    {
+      "binary": "wcc.exe",
+      "count": 33,
+      "status": 0
+    },
+    {
+      "binary": "wcsc.exe",
+      "count": 35,
+      "status": 0
+    }
+  ],
+  "javascript": 57,
+  "json": 31,
+  "references": 304,
+  "bindings": 388
+}

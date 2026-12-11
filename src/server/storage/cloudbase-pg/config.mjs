@@ -1,4 +1,5 @@
 import { StorageConfigurationError } from '../errors.mjs';
+import { markConfigurationRule } from '../../configuration-diagnostics.mjs';
 
 const ENV_ID = 'ethnic-takin-d0ggi8k3n6caca438';
 const REGION = 'ap-shanghai';
@@ -15,28 +16,42 @@ function decodeSegment(segment) {
 // This is syntax/role validation only. The gateway still verifies the signature
 // and the target environment; decoding a JWT does not establish either fact.
 export function parseCloudbasePgConfig(environment, options = {}) {
+  let rule = 'PG_OPTIONS';
   try {
     if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error();
     const { now = Date.now } = options;
+    rule = 'ENVIRONMENT_SHAPE';
     if (!environment || typeof environment !== 'object' || Array.isArray(environment) || typeof now !== 'function') throw new Error();
     const envId = environment.CARD_CLOUDBASE_ENV_ID;
     const region = environment.CARD_CLOUDBASE_REGION;
     const baseUrl = environment.CARD_CLOUDBASE_BASE_URL;
-    const apiKey = environment.CLOUDBASE_APIKEY;
-    if (envId !== ENV_ID || region !== REGION || baseUrl !== BASE_URL) throw new Error();
+    // Use the application field when explicitly configured. An invalid value
+    // must fail validation rather than silently selecting another credential.
+    const applicationApiKey = environment.CARD_CLOUDBASE_APIKEY;
+    const apiKey = applicationApiKey === undefined ? environment.CLOUDBASE_APIKEY : applicationApiKey;
+    rule = 'CARD_CLOUDBASE_ENV_ID';
+    if (envId !== ENV_ID) throw new Error();
+    rule = 'CARD_CLOUDBASE_REGION';
+    if (region !== REGION) throw new Error();
+    rule = 'CARD_CLOUDBASE_BASE_URL';
+    if (baseUrl !== BASE_URL) throw new Error();
+    rule = 'CLOUDBASE_APIKEY_FORMAT';
     if (typeof apiKey !== 'string' || !apiKey || Buffer.byteLength(apiKey, 'utf8') > 8192
       || /[\s\x00-\x1f\x7f]/u.test(apiKey)) throw new Error();
     const segments = apiKey.split('.');
     if (segments.length !== 3 || segments.some(segment => !segment)) throw new Error();
     segments.forEach(decodeSegment);
     const payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(decodeSegment(segments[1])));
-    if (!payload || typeof payload !== 'object' || Array.isArray(payload) || payload.role !== 'service_role') throw new Error();
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error();
+    rule = 'CLOUDBASE_APIKEY_ROLE';
+    if (payload.role !== 'service_role') throw new Error();
     if (Object.hasOwn(payload, 'exp')) {
+      rule = 'CLOUDBASE_APIKEY_EXPIRY';
       const time = now();
       if (!Number.isSafeInteger(payload.exp) || !Number.isFinite(time) || payload.exp <= time / 1000) throw new Error();
     }
     return Object.freeze({ envId, region, baseUrl, apiKey });
   } catch {
-    throw new StorageConfigurationError();
+    throw markConfigurationRule(new StorageConfigurationError(), rule);
   }
 }

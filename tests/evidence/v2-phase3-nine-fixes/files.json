@@ -1,0 +1,327 @@
+{
+  "createdAt": "2026-12-11T15:52:18.636Z",
+  "baselineCount": 429,
+  "head": "515cc3ee34e8b9341d57c193ab834fe87a750a72",
+  "branch": "chore/cloudbase-pg-foundation",
+  "modified": 40,
+  "added": 11,
+  "whitespace": "passed",
+  "safety": {
+    "compilePassed": true,
+    "visualPassed": true,
+    "compileVisualSameSnapshot": true,
+    "visualChangedDuringRun": [],
+    "sourceDrift": [],
+    "candidateDrift": [],
+    "appidPreserved": true,
+    "formalApiUnchanged": true
+  },
+  "files": [
+    {
+      "path": "cloudbase/migrations/20261211112000_card_ui3_media_formats.sql",
+      "status": "added",
+      "sha256": "784f722aca020575a50119763133ce085c47e05bc4ad3ef29e56e9c545d1e734",
+      "beforeSha256": null
+    },
+    {
+      "path": "docs/里程碑.md",
+      "status": "modified",
+      "sha256": "3d5d13e283c67a47e2b75ace9164ed422f18c640fc53459e48ba5c8f09064a3a",
+      "beforeSha256": "2a636be91171ef70976ea35572cbe70f2090ce799efbbf3a271c72e3dc37c00c"
+    },
+    {
+      "path": "docs/项目记忆.md",
+      "status": "modified",
+      "sha256": "4a8a5f00f1093321b2aa66e34d2d4bbfea55e7f37c110d0e7e6b623fd7766033",
+      "beforeSha256": "32c8413d6c8ef5db8ebf7ef8423566a225e98998ee71cf5de2250984193bd6ea"
+    },
+    {
+      "path": "docs/项目索引.md",
+      "status": "modified",
+      "sha256": "25856aef62bde8038cba997acd8faee9e8f424e38553f3a2d4c287772ad28457",
+      "beforeSha256": "ac6637fba9316b9434d1963a40dc975369ae890f35dcc57e286d9f103727eea2"
+    },
+    {
+      "path": "docs/development-plan.md",
+      "status": "modified",
+      "sha256": "299b754e7d435b782c6fe3be33a06781fcf12be775f4bc1abc9dc9224a6c3132",
+      "beforeSha256": "acee5db1901b3b23388039d1cbb74f2f2804fb3edaf3a74266d93cd0ccfa8a6a"
+    },
+    {
+      "path": "docs/v2-phase3-nine-fixes-review.md",
+      "status": "added",
+      "sha256": "ea6a72ffea228ad9953e2e9194cc77c38cd5202b13e4224a20657e4a79844df8",
+      "beforeSha256": null
+    },
+    {
+      "path": "docs/v2-phase3-nine-fixes-test.md",
+      "status": "added",
+      "sha256": "6d0a10e3fca2338f3633011de93143efc1d4d01956309736df5130fa567a3840",
+      "beforeSha256": null
+    },
+    {
+      "path": "docs/v2-phase3-nine-fixes.md",
+      "status": "added",
+      "sha256": "852d6a3958407cd2b318a7318bcc87d29b2cde92d97c82660b86834e81242dbe",
+      "beforeSha256": null
+    },
+    {
+      "path": "scripts/check-mini-nine-fixes.mjs",
+      "status": "added",
+      "sha256": "5b555a2ebbd808a6a71a0b81e50e4ca55068c6d899a6d750407ef957b225004e",
+      "beforeSha256": null
+    },
+    {
+      "path": "src/miniprogram/app.wxss",
+      "status": "modified",
+      "sha256": "fdfd7f0b420945c06587b76817054fb003adbd8a1540ca508c2faaabdacb7141",
+      "beforeSha256": "8e689752065cccb7d08540d0fd87cd9064e8413a77f8fbe39afbf7dafae1e124"
+    },
+    {
+      "path": "src/miniprogram/components/home-manager/index.wxml",
+      "status": "modified",
+      "sha256": "bdff88fa865fcf1b0b77a1fd94f499d36e123ffc41fc5e5ac298157abf8f3290",
+      "beforeSha256": "2b68cc38fb3addb3b1ba92ea9d0bc9028c68462ef397bb5bf4d5d09f612a557e"
+    },
+    {
+      "path": "src/miniprogram/components/home-manager/index.wxss",
+      "status": "modified",
+      "sha256": "e551e89740834c0d9eb275759a139b7290f4e199d180aeced5b75818bbf2d497",
+      "beforeSha256": "85f36b957deda7f087db940e9bfe125f9727561e4582b52aebdcbdf47b2bbbeb"
+    },
+    {
+      "path": "src/miniprogram/components/home-view/index.wxml",
+      "status": "modified",
+      "sha256": "fdeef3442c9ed9cf0c63f56de554176fa21c27846fd4384bf99b5c768d86be08",
+      "beforeSha256": "a6e4446bff81c7650460cefd51cb3b0eae2ebe4a8b799d2458b9b060ea974fa4"
+    },
+    {
+      "path": "src/miniprogram/components/home-view/index.wxss",
+      "status": "modified",
+      "sha256": "2ad74555ca0f51b1672e1f09a19216a5a9b3f571b1b33fab27e9e38b6c15fb78",
+      "beforeSha256": "10960c3bdef1672dbc5b323ca8101d3726ecf3840ef3bcf5b75c70bc46132848"
+    },
+    {
+      "path": "src/miniprogram/components/merchant-catalog/index.js",
+      "status": "modified",
+      "sha256": "cd4d858e9b33f36945058831d025540e83319ab6f9cc9eb2070bd8906af3187d",
+      "beforeSha256": "9a833c65f6ac3d14bc1577dd7b31e948c25e64ea169393f0050946fb60581c9f"
+    },
+    {
+      "path": "src/miniprogram/components/merchant-catalog/index.wxml",
+      "status": "modified",
+      "sha256": "8ce5fffca4059e4b2cb9daf592c76f4674ab284f0c142f0b30c9b42dc7993ee0",
+      "beforeSha256": "65a5596342735c29c84934a6db79ded22373e98e3fb3e06b6a413c96fdecc33e"
+    },
+    {
+      "path": "src/miniprogram/components/merchant-catalog/index.wxss",
+      "status": "modified",
+      "sha256": "8f5069ec2fd1bb6ff6e301a0bb31be5105858ff76c5dafb6bf4eaa360bbb6417",
+      "beforeSha256": "92a62af9b1984bff4697536b21ba132fecfb8c1824f51f2a90852187e8acbe6d"
+    },
+    {
+      "path": "src/miniprogram/components/merchant-contact/index.js",
+      "status": "modified",
+      "sha256": "f7665aa76c30b8f7f3715a1f860fd33dc1ee63b034a092fc465b71819857bdf8",
+      "beforeSha256": "a541fefcfc77a58a97f0351e1087fce30247afbdc2d7ee54be2f813260903e73"
+    },
+    {
+      "path": "src/miniprogram/components/merchant-contact/index.wxml",
+      "status": "modified",
+      "sha256": "3f3c848bc3707cce495e0a177599719d08e4490bc8fc3653f773ac4003b335b5",
+      "beforeSha256": "d57a8a5ba7253334c0b62013fa767b408bbd07b5a769f5883cc08b187dddccda"
+    },
+    {
+      "path": "src/miniprogram/components/merchant-contact/index.wxss",
+      "status": "modified",
+      "sha256": "1847c8fd9a52fcdd7ff928b1c916b5a7437136a54ec6be1d1b74ec143f614e80",
+      "beforeSha256": "3e728e44dc62d934c5e73c8e718e221c5cf84041a26c4c1f6660e2b450313720"
+    },
+    {
+      "path": "src/miniprogram/components/merchant-notification/index.wxml",
+      "status": "modified",
+      "sha256": "8542a517535e030a40d862250d9ea4e530b6b2097b296eb124e3f89229056f8f",
+      "beforeSha256": "4e9e3bea2c49f82034eceb4684992bc33877318f5fede5606cbe3a0c94ef1d88"
+    },
+    {
+      "path": "src/miniprogram/components/merchant-notification/index.wxss",
+      "status": "modified",
+      "sha256": "a89cd0d7280eeb79bfacc7aa99b9e9b4c2361849cb3b48007c1ef6f248c073f0",
+      "beforeSha256": "a395eb2b4626a562a25bb3b45d8c59e341aa07f1b6560635e59a4cd15ab88927"
+    },
+    {
+      "path": "src/miniprogram/components/ui-sheet/index.wxml",
+      "status": "modified",
+      "sha256": "674c2375b7aa26bcc2e407b0af70626e698108c26460804800498d09fe898aee",
+      "beforeSha256": "5c1f87ec4460aaaece954ea49d6a0cfe0a67ca17eb115b01a9e2f967f2795db2"
+    },
+    {
+      "path": "src/miniprogram/components/ui-sheet/index.wxss",
+      "status": "modified",
+      "sha256": "c82715065c39042efe5ddb4edc7f2fb0402bd37e595ec62b9e0a19bba20a1a76",
+      "beforeSha256": "e590479a2a1f0b65706acfc9afbb217fe47957026fa8e42a23cfb56ea9451f78"
+    },
+    {
+      "path": "src/miniprogram/lib/image-compress.js",
+      "status": "modified",
+      "sha256": "8205b3217923e459da818c8a87ed7daf375a8b420ba4577e91cafcd9fb146274",
+      "beforeSha256": "332f3c4cde448688bebb1f889807999e538b2387a21d479e3c3cc1cd474ecabb"
+    },
+    {
+      "path": "src/miniprogram/lib/media-upload.js",
+      "status": "modified",
+      "sha256": "46798431e33b3e96f818bbfb30b8a3b24110850e2c96002599f636f7bdb999a5",
+      "beforeSha256": "28519f3ba21c560eea7c4d4489152fddb59640c97ad34fd2f078f83d00e5c078"
+    },
+    {
+      "path": "src/miniprogram/lib/questionnaire.js",
+      "status": "modified",
+      "sha256": "96008b884ed469b4ca836113ec67a41734e0c0706b5e26b6d372c237961a26e3",
+      "beforeSha256": "c846021866ae0da33ec4075e4a0795e5ba4d1af547093b266cb37a38f7326b30"
+    },
+    {
+      "path": "src/miniprogram/pages/home/editor.js",
+      "status": "modified",
+      "sha256": "1dfb84ea0bc4a422015c66ff760803296d4d69f6e591fed5902c3b7d037ebb2a",
+      "beforeSha256": "fa1055a17832c48b5671d240b80ad53eb0cbba21d2f3e89de508ead56ce23ce6"
+    },
+    {
+      "path": "src/miniprogram/pages/home/editor.wxml",
+      "status": "modified",
+      "sha256": "175fa5869cf02ca6535cfb24992180bd32749498c5903f6fa36f6bd19b9acd73",
+      "beforeSha256": "b2b2ac562f6a54bfca3ae0b0cf68571382d5f090da94c40bff8886760eb63e89"
+    },
+    {
+      "path": "src/miniprogram/pages/home/editor.wxss",
+      "status": "modified",
+      "sha256": "d52b02c75832c131dee3a34bebea1f63f5308c262ccbbe4d5c4e1448e6b2c12c",
+      "beforeSha256": "ea474170c779498016934e484ab19be5abfbd772ff138a2079f707ad5db1e4ee"
+    },
+    {
+      "path": "src/miniprogram/pages/templates/editor.wxml",
+      "status": "modified",
+      "sha256": "b2753069f444261a20cfcb9afd96628cf9473d1f95bf87839727cf7a0591e636",
+      "beforeSha256": "f3bcbcbf54b6caf2f71e258a8f93aec4045868ed55c27ddac6eee2f5414692fd"
+    },
+    {
+      "path": "src/miniprogram/pages/templates/editor.wxss",
+      "status": "modified",
+      "sha256": "780c315d08862aa57338ed600da532798355e11a330afc3f1c61a7000dcd1c2d",
+      "beforeSha256": "a725097ac955c47b96b0bf34ebbd43f6e124e8cc8912175295bf7166d346d78f"
+    },
+    {
+      "path": "src/server/local-merchant-content.mjs",
+      "status": "modified",
+      "sha256": "948fdfa03fa5ba7b1ddf6b3a4ab78cf7ab936e2c6ce26a0979f000acbad17659",
+      "beforeSha256": "b1c26103bb8dd3f39132cf8ae9e20c5324fff66816b9552c44aff9cf765d3133"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/blob-store.mjs",
+      "status": "modified",
+      "sha256": "faf1372d29c22e6c4c7d6d8609f31dc8398da1b2672c53cc867768bdd9194a1b",
+      "beforeSha256": "650926eb82115584ebcd882fae676716277a8789800d6283c3b22af9aa633c4c"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/content-registry.mjs",
+      "status": "modified",
+      "sha256": "5490fd898a9267888b2af72a0454293471970a722afbfb49bbf5a40322388368",
+      "beforeSha256": "7bb6febe70026a8d78c3fff4856a6cc9debe21474f21b33d78d8c45c2503ccf3"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/media-registry.mjs",
+      "status": "modified",
+      "sha256": "d403da96a306126aa24deac78218380920a994307b349b6109a27581deb394a0",
+      "beforeSha256": "a9bb77d9ff27e75de60fc160f544962df651ca9e6a853fa53cd3efdb210ea60f"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/media-runtime-registry.mjs",
+      "status": "modified",
+      "sha256": "c8aecba2620304cd57f022bdb3e05ea26f14f50eeff3c9f6499f24f8d64fb787",
+      "beforeSha256": "f8f71b10a79bbfe1ceab82454cff5a20e26f1075d67dd2dc6db7a1ad1f88d538"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/ui2-media-policy.mjs",
+      "status": "modified",
+      "sha256": "511e64a6eb94e3106db40feaf930bd607bfd27bab8ae104d41ee3b21f13ea180",
+      "beforeSha256": "7b3aa3a4d4db73a3f5ed25a8b3d0de85bbc62bdd9e780db54ebd3828d16d6bb6"
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/ui3-owner-bridge.mjs",
+      "status": "modified",
+      "sha256": "474e25964af1f6a5b922c788a6f41efa89cf06bfd9464a458246bcf8b0ed400d",
+      "beforeSha256": "04c88556da2136460eb4f6e65161d207bd05958756ca4fb029f0cd866166c47b"
+    },
+    {
+      "path": "tests/fixtures/v2/png-72x72.png",
+      "status": "added",
+      "sha256": "6cf9ac58c41e6898c9498dc16adbf3e442f444edbd2b373c668647668454ecc7",
+      "beforeSha256": null
+    },
+    {
+      "path": "tests/fixtures/v2/video-72x72.mov",
+      "status": "added",
+      "sha256": "88bd3453e0bd63de62a021a76442064b83db4b0ad2b1773b8c96660e72952fa4",
+      "beforeSha256": null
+    },
+    {
+      "path": "tests/fixtures/v2/video-72x72.mp4",
+      "status": "added",
+      "sha256": "44a0ac7b2f08176f85ce16f6cf503fdd6e426e27f401a037e2c4758ff125d4f5",
+      "beforeSha256": null
+    },
+    {
+      "path": "tests/fixtures/v2/webp-72x72.webp",
+      "status": "added",
+      "sha256": "328ccbf2c09ebdbbd2669ba9980582047c3e6f5e83239e1674775ef57a9b40df",
+      "beforeSha256": null
+    },
+    {
+      "path": "tests/miniprogram/calibration-ui.test.mjs",
+      "status": "modified",
+      "sha256": "2fcc8a34ec9582b040ec7031815da7dba3f3fd0d38844e4992b705e482215649",
+      "beforeSha256": "695db2408ce2c2848c9fd1aae0a127eb30f68fd3f1ead78a8d3e08418ce26d0c"
+    },
+    {
+      "path": "tests/miniprogram/image-compress.test.mjs",
+      "status": "modified",
+      "sha256": "adf5588425977792453e9b712e6a5e940c826fdc936c9a431b3f88a47d987733",
+      "beforeSha256": "2e45d31a781b2956c45715dee70ccc55cba83ce531bf2287e037b0bd53068ea6"
+    },
+    {
+      "path": "tests/miniprogram/media-upload.test.mjs",
+      "status": "modified",
+      "sha256": "51ea165188e1c330d5ab6e489d25bc2b8e8ffa245fb9d8af7eb2aa8990fe9cbc",
+      "beforeSha256": "98533073010f13096afc63757608266b75b61c773e0993f40c921c30804dabc0"
+    },
+    {
+      "path": "tests/miniprogram/nine-fixes-ui.test.mjs",
+      "status": "added",
+      "sha256": "40ab685130da5e5427dff040ce298f6a18ecf744df82303e37482f38e8d53e30",
+      "beforeSha256": null
+    },
+    {
+      "path": "tests/miniprogram/upload-format.test.mjs",
+      "status": "modified",
+      "sha256": "60099e0c569a9dd976620fb4a57d7e6f8ffdcd9f5af78f883a38cb2958a07aea",
+      "beforeSha256": "f1cd6e24564abf2a694794528797898501a241df9e4e6037fe4ea4b3c7a989f5"
+    },
+    {
+      "path": "tests/server/ui3-media-formats.test.mjs",
+      "status": "added",
+      "sha256": "e27f098f149a004d245e0e45f677984a1fba15ef00d11daaa2b0158cf5e0cecb",
+      "beforeSha256": null
+    },
+    {
+      "path": "tests/support/cloudbase-pg-ui3-harness.mjs",
+      "status": "modified",
+      "sha256": "dd4341da619f357b858bfce715f2dad70dfdb7e346ab40af33ffd1a075cf9032",
+      "beforeSha256": "98bddbd6bc8500089ee81bd55465b456e9d86a66933ebac31e2257390de26ae3"
+    },
+    {
+      "path": "tests/support/ui3-http-fixture.mjs",
+      "status": "modified",
+      "sha256": "a770590e3b86e3fcb4b9f63f30c36b7cb0c63cb030895dfb658abe703683be18",
+      "beforeSha256": "5e4e1dab0fc4c4ef72e5adccb3980d469f0ae5e2d0b0d225163d1e535f38ff8f"
+    }
+  ]
+}

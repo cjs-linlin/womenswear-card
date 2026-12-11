@@ -1,3 +1,4 @@
+import { openDialog, closeDialog } from './ui-dialog.js';
 // Keep these browser-side presets in sync with server/local-ui-config.mjs.
 const UI_PRESETS = {
   merchant: {
@@ -481,6 +482,7 @@ function refreshControls() {
   byId('logout').disabled = pending;
   byId('confirm-create').disabled = pending;
   byId('confirm-permissions').disabled = pending;
+  for (const id of ['create-merchant-dialog','permissions-dialog','invite-dialog']) byId(id).setAttribute('aria-busy',String(pending));
   for (const row of byId('merchant-rows').rows) {
     row.querySelector('[data-action="invite"]').disabled = pending || row.dataset.enabled !== 'true' || row.dataset.expired === 'true';
     row.querySelector('[data-action="permission"]').disabled = pending;
@@ -510,7 +512,7 @@ function logout(message = '', broadcast = false) {
   state.authAvailability = 'ready';
   state.config = null;
   state.permissionChange = null;
-  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+  for (const dialog of document.querySelectorAll('dialog[open]')) closeDialog(dialog);
   byId('merchant-create-form').reset();
   byId('merchant-config-form').reset();
   byId('config-merchant-name').textContent = '';
@@ -788,6 +790,7 @@ function writeConfigForm(config) {
 
 function refreshConfigControls() {
   const unavailable = state.pending || !state.config?.loaded;
+  byId('config-dialog').setAttribute('aria-busy',String(unavailable));
   byId('config-fields').disabled = unavailable;
   byId('config-reset').disabled = unavailable;
   byId('config-save').disabled = unavailable || Boolean(state.config?.pendingScene);
@@ -832,7 +835,7 @@ function openMerchantConfig(merchant) {
   byId('config-scene-confirm').hidden = true;
   byId('config-retry').hidden = true;
   byId('config-merchant-name').textContent = merchant.name;
-  byId('config-dialog').showModal();
+  openDialog(byId('config-dialog'));
   byId('config-dialog').querySelector('.config-scroll').scrollTop = 0;
   void loadMerchantConfig();
 }
@@ -906,7 +909,7 @@ byId('config-dialog').addEventListener('pointerdown', event => {
   configBackdropDown = event.target === byId('config-dialog') && outsideConfigPanel(event);
 });
 byId('config-dialog').addEventListener('click', event => {
-  if (configBackdropDown && event.target === byId('config-dialog') && outsideConfigPanel(event) && !state.pending) byId('config-dialog').close();
+  if (configBackdropDown && event.target === byId('config-dialog') && outsideConfigPanel(event) && !state.pending) closeDialog(byId('config-dialog'));
   configBackdropDown = false;
 });
 
@@ -935,12 +938,12 @@ byId('merchant-config-form').addEventListener('submit', async event => {
     try { rows = await request('/api/admin/merchants'); } catch (error) {
       if (error instanceof ObsoleteAdminRequest || (error instanceof AdminRequestError && error.status === 401)) throw error;
       showMerchants(localRows);
-      byId('config-dialog').close();
+      closeDialog(byId('config-dialog'));
       status('admin-status', '配置已保存，列表刷新失败，请刷新。', 'error');
       return;
     }
     showMerchants(rows);
-    byId('config-dialog').close();
+    closeDialog(byId('config-dialog'));
     status('admin-status', `已保存 ${updated.name} 的配置。`);
   });
   if (!byId('config-dialog').open) byId('merchant-config-' + id)?.focus({ preventScroll: true });
@@ -950,7 +953,7 @@ byId('create-merchant').addEventListener('click', () => {
   byId('merchant-create-form').reset();
   byId('merchant-expire-at').setCustomValidity('');
   status('create-merchant-status');
-  byId('create-merchant-dialog').showModal();
+  openDialog(byId('create-merchant-dialog'));
 });
 
 byId('merchant-create-form').addEventListener('submit', (event) => {
@@ -974,7 +977,7 @@ byId('merchant-create-form').addEventListener('submit', (event) => {
     byId('merchant-search').value = '';
     state.merchantFilter = 'all';
     showMerchants([...state.merchants, merchant], merchant.id);
-    byId('create-merchant-dialog').close();
+    closeDialog(byId('create-merchant-dialog'));
     status('admin-status', `已开通 ${merchant.name}。`);
   });
 });
@@ -990,7 +993,7 @@ function openPermissionChange(merchant) {
   byId('confirm-permissions').classList.toggle('danger', merchant.enabled);
   byId('confirm-permissions').textContent = `确认${action}`;
   status('permission-change-status');
-  byId('permissions-dialog').showModal();
+  openDialog(byId('permissions-dialog'));
 }
 
 byId('permissions-dialog').addEventListener('close', () => {
@@ -1009,7 +1012,7 @@ byId('permission-change-form').addEventListener('submit', async (event) => {
       method: 'PATCH', body: { enabled },
     });
     showMerchants(state.merchants.map((entry) => entry.id === merchant.id ? { ...entry, ...updatedMerchant } : entry));
-    byId('permissions-dialog').close();
+    closeDialog(byId('permissions-dialog'));
     status('admin-status', `${merchant.name} 的工作台现已${updatedMerchant.enabled ? '启用' : '停用'}。`);
   });
   if (!byId('permissions-dialog').open) byId('merchant-permission-' + id)?.focus();
@@ -1019,7 +1022,7 @@ function issueMerchantInvite(merchant) {
   if (!merchant.enabled || merchant.isExpired === true || state.pending) return;
   clearInvite();
   byId('invite-merchant-name').textContent = merchant.name;
-  byId('invite-dialog').showModal();
+  openDialog(byId('invite-dialog'));
   void perform('invite-status', '正在生成一次性开通码…', async () => {
     const invite = await request(`${merchantPath(merchant)}/invites`, { method: 'POST' });
     byId('invite-code').value = invite.code;
@@ -1033,7 +1036,7 @@ function issueMerchantInvite(merchant) {
 byId('invite-dialog').addEventListener('close', clearInvite);
 
 for (const button of document.querySelectorAll('[data-close]')) {
-  button.addEventListener('click', () => byId(button.dataset.close).close());
+  button.addEventListener('click', () => closeDialog(byId(button.dataset.close)));
 }
 for (const dialog of document.querySelectorAll('dialog')) {
   dialog.addEventListener('cancel', (event) => {

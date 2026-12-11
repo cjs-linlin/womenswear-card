@@ -34,6 +34,15 @@ export const STORAGE_CAPABILITIES = Object.freeze({
 });
 
 export const MERCHANT_STORE_METHODS = Object.freeze(Object.values(STORAGE_CAPABILITIES).flat());
+// UI2 is an explicit capability version. Historical fixture providers remain v1;
+// current SQLite and production providers must expose the complete new surface.
+export const UI2_STORE_METHODS = Object.freeze([
+  'getHome', 'saveHomeModule', 'saveHomeLayout', 'getContactV2', 'getUiConfigV2', 'saveUiConfigV2',
+  'deleteProduct', 'deleteTemplate', 'getMediaUsage', 'adminGetContent', 'adminSaveContent',
+  'adminBatchContent', 'adminBatchStatus', 'adminUnbindMerchant', 'listAdminAudit',
+  'createContentPreview', 'revokeContentPreview', 'readContentPreview', 'readContentPreviewMedia',
+]);
+export const UI3_STORE_METHODS = Object.freeze(['saveContactMode']);
 export const ADMIN_AUTH_ASYNC_METHODS = Object.freeze(['login', 'requireSession', 'revoke']);
 export const ADMIN_AUTH_SYNC_METHODS = Object.freeze([
   'readToken', 'checkOrigin', 'checkLoginAttempt', 'setCookie', 'clearCookie',
@@ -75,7 +84,10 @@ function asynchronousFacade(provider, names) {
 }
 
 export function createAsyncMerchantStore(provider) {
-  return Object.freeze(asynchronousFacade(provider, MERCHANT_STORE_METHODS));
+  const methods = UI2_STORE_METHODS.some(name => typeof provider?.[name] === 'function')
+    ? [...MERCHANT_STORE_METHODS, ...UI2_STORE_METHODS] : MERCHANT_STORE_METHODS;
+  const currentMethods = UI3_STORE_METHODS.some(name => typeof provider?.[name] === 'function') ? [...methods, ...UI3_STORE_METHODS] : methods;
+  return Object.freeze(asynchronousFacade(provider, currentMethods));
 }
 
 // Durable session access is asynchronous. Cookie parsing, Origin/rate checks

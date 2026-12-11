@@ -85,6 +85,8 @@ test('old and partly migrated databases acquire account columns idempotently wit
         INSERT INTO company_profiles VALUES ('legacy', '旧资料名称', '既有资料保留');`);
       if (existing) database.exec(`ALTER TABLE merchants ADD COLUMN ${existing} TEXT`);
       if (existing === 'ui_config') database.prepare('UPDATE merchants SET ui_config = ? WHERE id = ?').run('{"tabs":{"company":"旧标题"}}', 'legacy');
+      const originalAccounts = database.prepare('SELECT * FROM merchants ORDER BY id').all();
+      const originalProfiles = database.prepare('SELECT * FROM company_profiles ORDER BY merchant_id').all();
       database.close(); database = undefined;
       try {
         store = openLocalMerchantStore(filename);
@@ -101,13 +103,25 @@ test('old and partly migrated databases acquire account columns idempotently wit
         assert.deepEqual(store.getMerchant('legacy'), account);
         database = new DatabaseSync(filename);
         const columns = database.prepare('PRAGMA table_info(merchants)').all();
-        assert.deepEqual(columns.map(row => row.name).sort(), ['id', 'name', 'enabled', 'scene_type', 'expire_at', 'ui_config'].sort());
+        assert.deepEqual(columns.map(row => row.name).sort(), ['id', 'name', 'enabled', 'scene_type', 'expire_at', 'ui_config', 'data_version', 'internal_note', 'media_limit_bytes'].sort());
         if (existing !== 'scene_type') {
           assert.equal(columns.find(row => row.name === 'scene_type').notnull, 1);
           assert.equal(columns.find(row => row.name === 'scene_type').dflt_value, "'merchant'");
         }
+        for (const original of originalAccounts) {
+          const persisted = database.prepare('SELECT * FROM merchants WHERE id = ?').get(original.id);
+          for (const [key,value] of Object.entries(original)) assert.equal(persisted[key],value,`original ${original.id}.${key} remains untouched`);
+        }
+        assert.deepEqual(database.prepare('SELECT * FROM company_profiles ORDER BY merchant_id').all(),originalProfiles);
         const raw = database.prepare('SELECT * FROM merchants WHERE id = ?').get('legacy');
         assert.equal(raw.name, '旧账号');
+        assert.equal(raw.enabled, 1);
+        assert.equal(raw.data_version, 0, 'initialization does not mark existing content as edited');
+        assert.equal(raw.internal_note, '');
+        assert.equal(raw.media_limit_bytes, 500 * 1024 ** 2);
+        assert.equal(columns.find(row => row.name === 'data_version').notnull, 1);
+        assert.equal(columns.find(row => row.name === 'media_limit_bytes').notnull, 1);
+        assert.deepEqual(store.getCompany('legacy'), {merchantId:'legacy',name:'旧资料名称',description:'既有资料保留'});
         assert.equal(raw.ui_config, existing === 'ui_config' ? '{"tabs":{"company":"旧标题"}}' : null);
       } finally { database?.close(); store?.close(); }
     });

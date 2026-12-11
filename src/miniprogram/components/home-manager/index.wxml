@@ -1,0 +1,16 @@
+<view class="home-manager">
+  <view class="manager-heading"><text class="manager-title">首页内容</text><view class="preview-pill ui-action {{(loading || !rows.length) || (false) ? 'is-disabled' : ''}}" catchtap="onUiAction" data-ui-handler="preview" data-ui-disabled="{{(loading || !rows.length) || (false)}}" aria-disabled="{{(loading || !rows.length) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image src="/assets/lucide/eye.svg"/>预览首页</view></view>
+  <text class="manager-hint">拖动排序，点击模块编辑</text>
+  <view wx:if="{{loading}}" class="state">正在加载</view>
+  <view wx:if="{{error}}" class="manager-error" aria-role="alert"><text>{{error}}</text><view catchtap="onUiAction" class="ui-action {{(saving) || (false) ? 'is-disabled' : ''}}" data-ui-handler="retry" data-ui-disabled="{{(saving) || (false)}}" aria-disabled="{{(saving) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">{{conflict ? '检查并重试' : '重试'}}</view></view>
+  <view class="module-list">
+    <view wx:for="{{rows}}" wx:key="id" class="module-row {{draggingId === item.id ? 'is-dragging' : ''}}">
+      <view class="sort-handle ui-action" data-id="{{item.id}}" bindtouchstart="dragStart" catchtouchmove="dragMove" bindtouchend="dragEnd" bindtouchcancel="dragCancel" catchtap="onUiAction" aria-label="调整{{item.title}}位置" data-ui-handler="sortMenu" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image src="/assets/lucide/grip-vertical.svg"/></view>
+      <view class="module-name ui-action" data-id="{{item.id}}" catchtap="onUiAction" data-ui-handler="openEditor" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">{{item.title}}</view>
+      <view wx:if="{{item.locked}}" class="locked-slot"><image class="locked" src="/assets/lucide/lock.svg" aria-label="品牌门面固定显示"/></view>
+      <view wx:else class="visibility {{item.enabled ? 'is-on' : ''}} ui-action" data-id="{{item.id}}" catchtap="onUiAction" aria-role="switch" aria-checked="{{item.enabled}}" aria-label="显示{{item.title}}" data-ui-handler="toggle" hover-class="ui-action-hover" hover-stop-propagation="true"><view/></view>
+      <view class="edit-chevron ui-action" data-id="{{item.id}}" catchtap="onUiAction" aria-label="编辑{{item.title}}" data-ui-handler="openEditor" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image src="/assets/lucide/chevron-right.svg"/></view>
+    </view>
+  </view>
+</view>
+<ui-modal dialog="{{uiDialog}}" bind:action="onUiDialogAction"/>

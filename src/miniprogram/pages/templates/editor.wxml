@@ -1,16 +1,34 @@
 <import src="./limit.wxml" />
 <view class="shell" style="padding-top: {{statusBarHeight}}px;">
-  <view class="topbar" style="height: {{navigationHeight}}px; padding-inline: {{navigationPadding}}px;">
-    <button id="template-editor-back" class="back" bindtap="back" disabled="{{saving || busy}}" aria-label="返回"><view class="back-mark" /></button>
-    <text class="topbar-title">编辑名片模板</text>
+  <view class="topbar secondary-nav" style="height: {{navigationHeight}}px; padding-left:77rpx;padding-right:{{navigationPadding}}px;">
+    <view id="template-editor-back" class="back ui-action {{(saving || busy) || (false) ? 'is-disabled' : ''}}" catchtap="onUiAction" aria-label="返回" data-ui-handler="back" data-ui-disabled="{{(saving || busy) || (false)}}" aria-disabled="{{(saving || busy) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image class="back-mark" src="/assets/lucide/chevron-left.svg" mode="aspectFit" aria-hidden="true" /></view>
+    <text class="topbar-title">{{v2 ? '编辑名片' : '编辑名片模板'}}</text>
   </view>
-  <scroll-view class="content template-editor-content" scroll-y="{{!limitDialog}}">
+  <scroll-view class="content template-editor-content" scroll-y="{{!limitDialog && !uiDialog}}">
+    <view class="template-editor-body">
     <view wx:if="{{loading}}" class="state">正在读取模板内容</view>
-    <view wx:elif="{{loadError}}" class="state"><text>{{loadError}}</text><view><button wx:if="{{canReload}}" class="control" bindtap="load">重新读取</button></view></view>
+    <view wx:elif="{{loadError}}" class="state"><text>{{loadError}}</text><view><view wx:if="{{canReload}}" class="control ui-action" catchtap="onUiAction" data-ui-handler="load" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重新读取</view></view></view>
+    <block wx:elif="{{draft && v2}}">
+      <view class="v2-template-settings">
+        <view class="v2-template-field"><label for="v2-template-name">名片名称 *</label><input id="v2-template-name" value="{{draft.name}}" bindinput="nameInput" maxlength="100" placeholder="请输入名片名称" placeholder-class="v2-edit-placeholder" disabled="{{saving}}" class="ui-input v2-name-editor {{nameFocused ? 'is-focused' : ''}}" bindfocus="focusName" bindblur="blurName"/></view>
+        <view class="v2-template-field"><label for="v2-template-limit">最多展示条数</label><input id="v2-template-limit" type="number" value="{{v2LimitText}}" bindinput="inputV2Limit" maxlength="16" placeholder="请输入（留空为不限）" placeholder-class="v2-edit-placeholder" disabled="{{saving}}" class="ui-input v2-name-editor {{limitFocused ? 'is-focused' : ''}}" bindfocus="focusV2Limit" bindblur="blurV2Limit"/></view>
+      </view>
+      <text class="v2-selector-heading">从展示库选款</text>
+      <view wx:if="{{v2Groups.length > 1}}" class="v2-group-tabs" aria-role="tablist"><view wx:for="{{v2Groups}}" wx:key="id" class="v2-group-tab {{activeGroupId === item.id ? 'current' : ''}} ui-action {{(saving || v2Selecting) || (false) ? 'is-disabled' : ''}}" data-id="{{item.id}}" catchtap="onUiAction" aria-role="tab" aria-selected="{{activeGroupId === item.id}}" data-ui-handler="changeV2Group" data-ui-disabled="{{(saving || v2Selecting) || (false)}}" aria-disabled="{{(saving || v2Selecting) || (false)}}" hover-class="ui-action-hover" hover-stop-propagation="true">{{item.name}}<text wx:if="{{item.count}}"> · {{item.count}}</text></view></view>
+      <view wx:else class="v2-single-group"><text>{{v2Groups[0].name || '未分组'}}</text><text wx:if="{{v2Groups[0].count}}">{{v2Groups[0].count}} 款</text></view>
+      <text class="v2-selection-hint">先切分组，再勾选款式。仅一个分组有款时，对外画册自动隐藏分组栏。</text>
+      <view class="v2-template-search"><image src="/assets/lucide/search.svg" /><input id="v2-template-search" value="{{v2Query}}" bindinput="inputV2Query" placeholder="{{uiConfig.showcase.searchPlaceholder}}" maxlength="100" disabled="{{saving || v2Selecting}}" class="ui-input" style="--ui-input-height:60rpx;" /></view>
+      <view class="v2-filter-row"><scroll-view class="v2-tag-scroll" scroll-x enhanced show-scrollbar="{{false}}"><view class="v2-tags"><view class="v2-tag {{!v2TagId ? 'selected' : ''}} ui-action {{(saving || v2Selecting) || (false) ? 'is-disabled' : ''}}" data-id="" catchtap="onUiAction" data-ui-handler="selectV2Tag" data-ui-disabled="{{(saving || v2Selecting) || (false)}}" aria-disabled="{{(saving || v2Selecting) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">全部</view><view wx:for="{{v2Tags}}" wx:key="id" class="v2-tag {{v2TagId === item.id ? 'selected' : ''}} ui-action {{(saving || v2Selecting) || (false) ? 'is-disabled' : ''}}" data-id="{{item.id}}" catchtap="onUiAction" data-ui-handler="selectV2Tag" data-ui-disabled="{{(saving || v2Selecting) || (false)}}" aria-disabled="{{(saving || v2Selecting) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">{{item.name}}</view></view></scroll-view><view id="v2-template-select-all" class="v2-select-all ui-action {{(saving || v2Selecting || v2Loading) || (v2Selecting) ? 'is-disabled' : ''}}" catchtap="onUiAction" data-ui-handler="selectAllV2Current" data-ui-disabled="{{(saving || v2Selecting || v2Loading) || (v2Selecting)}}" aria-disabled="{{(saving || v2Selecting || v2Loading) || (v2Selecting)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true" aria-busy="{{v2Selecting}}"><view wx:if="{{v2Selecting}}" class="ui-action-spinner" aria-hidden="true" />全选当前</view></view>
+      <view wx:if="{{v2Loading}}" class="state">正在读取款式</view>
+      <view wx:elif="{{!v2Products.length}}" class="template-empty-space"><ui-empty title="暂无款式" image="/assets/lucide/image.svg" /></view>
+      <view wx:else class="v2-template-products"><view wx:for="{{v2Products}}" wx:key="id" id="v2-template-product-{{item.id}}" class="v2-template-product ui-action {{(saving || v2Selecting) || (false) ? 'is-disabled' : ''}}" data-id="{{item.id}}" catchtap="onUiAction" aria-role="checkbox" aria-checked="{{item.selected}}" data-ui-handler="toggleV2Product" data-ui-disabled="{{(saving || v2Selecting) || (false)}}" aria-disabled="{{(saving || v2Selecting) || (false)}}" hover-class="ui-action-hover" hover-stop-propagation="true"><view class="v2-product-check {{item.selected ? 'selected' : ''}}"><image wx:if="{{item.selected}}" src="/assets/lucide/check.svg" /></view><image wx:if="{{item.cover}}" class="v2-product-cover" src="{{item.cover}}" mode="aspectFill" /><view wx:else class="v2-product-cover placeholder-cover"><image src="/assets/lucide/image.svg" /></view><view class="v2-product-summary"><text class="v2-product-name">{{item.name}}</text><text wx:if="{{uiConfig.showcase.showCode && item.sku}}" class="v2-product-sku">{{uiConfig.showcase.codeLabel}} {{item.sku}}</text></view></view></view>
+      <view wx:if="{{v2Products.length < v2Total}}" class="v2-load-more ui-action {{(v2Loading || v2Paging || saving || v2Selecting) || (v2Paging) ? 'is-disabled' : ''}}" catchtap="onUiAction" data-ui-handler="moreV2Products" data-ui-disabled="{{(v2Loading || v2Paging || saving || v2Selecting) || (v2Paging)}}" aria-disabled="{{(v2Loading || v2Paging || saving || v2Selecting) || (v2Paging)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true" aria-busy="{{v2Paging}}"><view wx:if="{{v2Paging}}" class="ui-action-spinner" aria-hidden="true" />加载更多</view>
+      <view class="v2-selection-summary"><text>已选 {{selectionCount}} 款</text><text>展示 {{displayCount}} 款</text></view>
+    </block>
     <block wx:elif="{{draft}}">
       <view class="template-name-field {{nameFocused ? 'is-focused' : ''}}">
         <label class="label" for="template-name">模板名称</label>
-        <input id="template-name" class="field" value="{{draft.name}}" bindinput="nameInput" bindfocus="focusName" bindblur="blurName" maxlength="20" placeholder="例如日常分享" placeholder-class="template-name-placeholder" disabled="{{saving}}" />
+        <input id="template-name" class="field ui-input" value="{{draft.name}}" bindinput="nameInput" bindfocus="focusName" bindblur="blurName" maxlength="20" placeholder="例如日常分享" placeholder-class="template-name-placeholder" disabled="{{saving}}" />
       </view>
       <view class="edit-tabs" aria-role="tablist">
         <view id="template-tab-home" class="edit-tab {{tab === 'home' ? 'current' : ''}}" data-tab="home" bindtap="selectTab" aria-role="tab" aria-selected="{{tab === 'home'}}">{{uiConfig.tabs.company}}</view>
@@ -27,47 +45,50 @@
       <view wx:if="{{tab === 'home'}}" class="editor-rows">
         <view wx:for="{{moduleRows}}" wx:key="key" wx:for-item="group" class="editor-row {{group.expanded ? 'expanded-row' : ''}}">
           <view class="row-head">
-            <button id="template-module-check-{{group.key}}" class="selection-check {{group.state}}" style="width: 44rpx; margin: 0;" data-key="{{group.key}}" bindtap="toggleModule" disabled="{{!group.available || saving}}" aria-role="checkbox" aria-checked="{{group.state === 'mixed' ? 'mixed' : group.state === 'checked'}}" aria-label="{{group.label}}">{{group.state === 'checked' ? '✓' : group.state === 'mixed' ? '−' : ''}}</button>
-            <button id="template-module-expand-{{group.key}}" class="row-name" style="width: 0; margin: 0;" data-key="{{group.key}}" bindtap="expandModule" disabled="{{!group.available || saving}}">
+            <view id="template-module-check-{{group.key}}" class="selection-check {{group.state}} ui-action {{(!group.available || saving) || (false) ? 'is-disabled' : ''}}" style="width: 44rpx; margin: 0;" data-key="{{group.key}}" catchtap="onUiAction" aria-role="checkbox" aria-checked="{{group.state === 'mixed' ? 'mixed' : group.state === 'checked'}}" aria-label="{{group.label}}" data-ui-handler="toggleModule" data-ui-disabled="{{(!group.available || saving) || (false)}}" aria-disabled="{{(!group.available || saving) || (false)}}" hover-class="ui-action-hover" hover-stop-propagation="true">{{group.state === 'checked' ? '✓' : group.state === 'mixed' ? '−' : ''}}</view>
+            <view id="template-module-expand-{{group.key}}" class="row-name ui-action {{(!group.available || saving) || (false) ? 'is-disabled' : ''}}" style="width: 0; margin: 0;" data-key="{{group.key}}" catchtap="onUiAction" data-ui-handler="expandModule" data-ui-disabled="{{(!group.available || saving) || (false)}}" aria-disabled="{{(!group.available || saving) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">
               <text class="row-title">{{group.label}}</text>
               <text class="hint row-caption">{{group.intro ? '整组展示' : '已选 ' + group.selectedCount + ' / ' + group.total + ' 项'}}</text>
               <text wx:if="{{!group.intro && group.limit !== null}}" class="hint row-limit-summary">最多展示 {{group.limit}} 项</text>
-            </button>
-            <button wx:if="{{!group.intro && group.available}}" class="arrow-button" style="width: 48rpx; margin: 0;" data-key="{{group.key}}" bindtap="expandModule" aria-label="{{group.expanded ? '收起' : '展开'}}{{group.label}}"><view class="row-arrow {{group.expanded ? 'expanded' : 'collapsed'}}" /></button>
+            </view>
+            <view wx:if="{{!group.intro && group.available}}" class="arrow-button ui-action" style="width: 48rpx; margin: 0;" data-key="{{group.key}}" catchtap="onUiAction" aria-label="{{group.expanded ? '收起' : '展开'}}{{group.label}}" data-ui-handler="expandModule" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><view class="row-arrow {{group.expanded ? 'expanded' : 'collapsed'}}" /></view>
           </view>
           <view wx:if="{{group.expanded}}" class="module-options">
             <view class="module-tools">
-              <button id="template-module-all-{{group.key}}" class="module-text-action" style="width: auto; margin: 0;" data-key="{{group.key}}" bindtap="toggleModule" disabled="{{saving}}">{{group.state === 'checked' ? '取消全选' : '全选'}}</button>
-              <button id="template-module-limit-{{group.key}}" class="module-text-action module-count-action" style="width: auto; margin: 0;" data-scope="section" data-key="{{group.key}}" bindtap="openLimit" disabled="{{saving}}">展示数量</button>
+              <view id="template-module-all-{{group.key}}" class="module-text-action ui-action {{(saving) || (false) ? 'is-disabled' : ''}}" style="width: auto; margin: 0;" data-key="{{group.key}}" catchtap="onUiAction" data-ui-handler="toggleModule" data-ui-disabled="{{(saving) || (false)}}" aria-disabled="{{(saving) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">{{group.state === 'checked' ? '取消全选' : '全选'}}</view>
+              <view id="template-module-limit-{{group.key}}" class="module-text-action module-count-action ui-action {{(saving) || (false) ? 'is-disabled' : ''}}" style="width: auto; margin: 0;" data-scope="section" data-key="{{group.key}}" catchtap="onUiAction" data-ui-handler="openLimit" data-ui-disabled="{{(saving) || (false)}}" aria-disabled="{{(saving) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">展示数量</view>
             </view>
             <view class="module-choices">
-              <button wx:for="{{group.items}}" wx:key="id" wx:for-item="choice" id="template-module-item-{{choice.id}}" class="module-choice {{choice.selected ? 'chosen' : ''}}" style="width: auto; margin: 0;" data-key="{{group.key}}" data-id="{{choice.id}}" bindtap="toggleModuleItem" disabled="{{saving}}" aria-role="checkbox" aria-checked="{{choice.selected}}" aria-label="{{choice.title}}">
+              <view wx:for="{{group.items}}" wx:key="id" wx:for-item="choice" id="template-module-item-{{choice.id}}" class="module-choice {{choice.selected ? 'chosen' : ''}} ui-action {{(saving) || (false) ? 'is-disabled' : ''}}" style="width: auto; margin: 0;" data-key="{{group.key}}" data-id="{{choice.id}}" catchtap="onUiAction" aria-role="checkbox" aria-checked="{{choice.selected}}" aria-label="{{choice.title}}" data-ui-handler="toggleModuleItem" data-ui-disabled="{{(saving) || (false)}}" aria-disabled="{{(saving) || (false)}}" hover-class="ui-action-hover" hover-stop-propagation="true">
                 <text class="choice-check {{choice.selected ? 'checked' : ''}}" aria-hidden="true">{{choice.selected ? '✓' : ''}}</text>
                 <text class="module-choice-label">{{choice.title}}</text>
-              </button>
+              </view>
             </view>
           </view>
         </view>
       </view>
       <view wx:else class="editor-rows">
-        <view wx:if="{{!categoryRows.length}}" class="state">展示库暂无内容，可以先添加内容。</view>
+        <view wx:if="{{!categoryRows.length}}" class="template-empty-space"><ui-empty title="展示库暂无内容" image="/assets/lucide/image.svg" /></view>
         <view wx:for="{{categoryRows}}" wx:key="id" class="editor-row row-head category-row">
-          <button id="template-category-check-{{item.selector}}" class="selection-check {{item.state}}" style="width: 44rpx; margin: 0;" data-id="{{item.id}}" bindtap="selectCategory" disabled="{{!item.total || busy || saving}}" aria-role="checkbox" aria-checked="{{item.state === 'mixed' ? 'mixed' : item.state === 'checked'}}" aria-label="{{item.name}}">{{item.state === 'checked' ? '✓' : item.state === 'mixed' ? '−' : ''}}</button>
-          <button id="template-category-{{item.selector}}" class="row-name" style="width: 0; margin: 0;" data-id="{{item.id}}" bindtap="openPicker" disabled="{{busy || saving}}">
+          <view id="template-category-check-{{item.selector}}" class="selection-check {{item.state}} ui-action {{(!item.total || busy || saving) || (false) ? 'is-disabled' : ''}}" style="width: 44rpx; margin: 0;" data-id="{{item.id}}" catchtap="onUiAction" aria-role="checkbox" aria-checked="{{item.state === 'mixed' ? 'mixed' : item.state === 'checked'}}" aria-label="{{item.name}}" data-ui-handler="selectCategory" data-ui-disabled="{{(!item.total || busy || saving) || (false)}}" aria-disabled="{{(!item.total || busy || saving) || (false)}}" hover-class="ui-action-hover" hover-stop-propagation="true">{{item.state === 'checked' ? '✓' : item.state === 'mixed' ? '−' : ''}}</view>
+          <view id="template-category-{{item.selector}}" class="row-name ui-action {{(busy || saving) || (false) ? 'is-disabled' : ''}}" style="width: 0; margin: 0;" data-id="{{item.id}}" catchtap="onUiAction" data-ui-handler="openPicker" data-ui-disabled="{{(busy || saving) || (false)}}" aria-disabled="{{(busy || saving) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">
             <text class="row-title">{{item.name}}</text><text class="hint row-caption">{{item.selectedCount ? '已选 ' + item.selectedCount + ' / ' : '共 '}}{{item.total}} 项</text>
-          </button>
-          <button wx:if="{{item.selectedCount}}" id="template-category-limit-{{item.selector}}" class="range-button category-limit" style="width: auto; margin: 0;" data-key="{{item.id}}" data-scope="category" bindtap="openLimit" disabled="{{busy || saving}}">{{item.limitLabel}}</button>
-          <button class="arrow-button" style="width: 48rpx; margin: 0;" data-id="{{item.id}}" bindtap="openPicker" aria-label="选择{{item.name}}"><view class="row-arrow" /></button>
+          </view>
+          <view wx:if="{{item.selectedCount}}" id="template-category-limit-{{item.selector}}" class="range-button category-limit ui-action {{(busy || saving) || (false) ? 'is-disabled' : ''}}" style="width: auto; margin: 0;" data-key="{{item.id}}" data-scope="category" catchtap="onUiAction" data-ui-handler="openLimit" data-ui-disabled="{{(busy || saving) || (false)}}" aria-disabled="{{(busy || saving) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">{{item.limitLabel}}</view>
+          <view class="arrow-button ui-action" style="width: 48rpx; margin: 0;" data-id="{{item.id}}" catchtap="onUiAction" aria-label="选择{{item.name}}" data-ui-handler="openPicker" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><view class="row-arrow" /></view>
         </view>
       </view>
     </block>
+    </view>
   </scroll-view>
   <block wx:if="{{draft && !loading && !loadError}}">
     <text wx:if="{{formError}}" id="template-editor-error" class="error fixed-error" aria-role="alert">{{formError}}</text>
     <view class="template-footer editor-footer">
-      <button id="template-preview" class="control" style="width: 100%; margin: 0;" bindtap="preview" disabled="{{busy || saving}}"><image class="template-icon" src="/assets/template-eye.png" mode="aspectFit" aria-hidden="true" />预览</button>
-      <button id="template-save" class="control primary" style="width: 100%; margin: 0;" bindtap="save" loading="{{saving}}" disabled="{{busy || saving}}">保存模板</button>
+      <view id="template-preview" class="control ui-action {{(busy || saving || v2Selecting) || (false) ? 'is-disabled' : ''}}" style="width: 100%; margin: 0;" catchtap="onUiAction" data-ui-handler="preview" data-ui-disabled="{{(busy || saving || v2Selecting) || (false)}}" aria-disabled="{{(busy || saving || v2Selecting) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image class="template-icon" src="/assets/lucide/eye.svg" mode="aspectFit" aria-hidden="true" />预览</view>
+      <view id="template-save" class="control primary ui-action {{(busy || saving || v2Selecting) || (saving) ? 'is-disabled' : ''}}" style="width: 100%; margin: 0;" catchtap="onUiAction" data-ui-handler="save" data-ui-disabled="{{(busy || saving || v2Selecting) || (saving)}}" aria-disabled="{{(busy || saving || v2Selecting) || (saving)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true" aria-busy="{{saving}}"><view wx:if="{{saving}}" class="ui-action-spinner" aria-hidden="true" />{{v2 ? '保存名片' : '保存模板'}}</view>
     </view>
   </block>
   <template is="template-limit" data="{{dialog: limitDialog}}" />
 </view>
+
+<ui-modal dialog="{{uiDialog}}" bind:action="onUiDialogAction" />

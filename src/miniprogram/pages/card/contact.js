@@ -1,6 +1,6 @@
 const { request } = require('../../lib/api');
 const { downloadMedia } = require('../../lib/media');
-const { isChoiceQuestion, selectedOptions, checkboxOptions, questionMenuMethods } = require('../../lib/questionnaire');
+const { isChoiceQuestion, selectedOptions, checkboxOptions, visibleQuestions, questionMenuMethods } = require('../../lib/questionnaire');
 const { resolveUiConfig } = require('../../lib/ui-config');
 
 const visitorKey = (card) => 'contact-visitor:' + card;
@@ -33,15 +33,46 @@ const contactData = {
   contactQrSrc: '', contactQrError: '', contactSubmitting: false,
   questionnaireOpen: false, questions: [], answers: {}, questionnaireError: '', questionMenu: null,
   contactSubmitted: false,
+  questionnaireSchemaVersion: 1, contactCardView: { locked: true }, intentProductIds: [], intentProducts: [],
 };
 
 const contactMethods = {
   ...questionMenuMethods,
   questionnaireMode() { return resolveUiConfig(undefined, this.data.uiConfig).contact.questionnaireMode; },
 
-  contactScope() { return { epoch: this.contactEpoch, card: this.cardToken, revision: this.data.card?.revision }; },
+  contactScope() { return { epoch: this.contactEpoch, card: this.cardToken, revision: this.data.card?.revision,
+    publicationEpoch: this.publishEpoch, merchantId: this.previewContext?.merchantId, sessionToken: this.previewContext?.sessionToken }; },
   currentContact(scope) { return this.live && this.contactEpoch === scope.epoch && this.cardToken === scope.card
-    && this.data.card?.revision === scope.revision; },
+    && this.data.card?.revision === scope.revision && this.publishEpoch === scope.publicationEpoch
+    && this.previewContext?.merchantId === scope.merchantId && this.previewContext?.sessionToken === scope.sessionToken; },
+  updateContactCardView() {
+    const contact = this.data.contact || this.data.card?.contact || {};
+    const company = this.data.card?.company || {};
+    const locked = contact.locked !== false;
+    const view = { locked, companyName: company.name || '', englishName: company.englishName || '' };
+    this.setData({ contactCardView: locked ? { ...view, maskedPhone: contact.maskedPhone || '' }
+      : { ...view, name: contact.name || '', phone: contact.phone || '', address: contact.address || '',
+        wechatId: contact.wechatId || '', qrSrc: this.data.contactQrSrc || '' } });
+  },
+  setIntentProducts(ids) {
+    const products = Array.isArray(this.data.card?.products) ? this.data.card.products : [];
+    const requested = new Set(Array.isArray(ids) ? ids.filter(id => typeof id === 'string') : []);
+    const chosen = products.filter(product => requested.has(product.id));
+    const intentProductIds = [...new Set(chosen.map(product => product.id))];
+    if (JSON.stringify(intentProductIds) !== JSON.stringify(this.data.intentProductIds)) this.pendingSubmission = null;
+    const showCode = resolveUiConfig(undefined, this.data.uiConfig).showcase.showCode;
+    this.setData({ intentProductIds, intentProducts: chosen.map(product => ({ id: product.id,
+      title: product.name || '', sku: showCode && typeof product.sku === 'string' ? product.sku.trim() : '' })) });
+  },
+  chooseQuestionTag(event) {
+    const { id, value } = event.currentTarget.dataset;
+    const question = this.data.questions.find(question => question.id === id);
+    if (!question || !isChoiceQuestion(question.type) || !question.options.includes(value)) return;
+    if (question.type === 'multiple') {
+      const previous = selectedOptions(question.options, this.data.answers[id]);
+      this.setQuestionAnswer(id, previous.includes(value) ? previous.filter(item => item !== value) : [...previous, value]);
+    } else this.setQuestionAnswer(id, value);
+  },
   assertContactVersion(result) {
     if (this.data.mode === 'guest' && result.revision !== this.data.card?.revision) {
       const error = new Error('名片已更新，请重新查看。');
@@ -104,11 +135,13 @@ const contactMethods = {
       questionnaireOpen: preserveDraft && questionnaireOpen,
       answers: preserveDraft ? answers : {},
     });
+    this.updateContactCardView();
   },
 
   hideUnlockedContact() {
     if (this.data.mode === 'guest' && this.data.contact?.locked === false) {
       this.setData({ contact: null, contactRevision: '', contactQrSrc: '', contactQrError: '' });
+      this.updateContactCardView();
     }
   },
 
@@ -116,10 +149,16 @@ const contactMethods = {
     if (this.data.mode === 'preview') {
       const { merchantId, sessionToken } = this.previewContext;
       const mode = this.questionnaireMode();
-      const { questions } = mode === 'off' ? { questions: [] }
+      const { questions, schemaVersion = 1 } = mode === 'off' ? { questions: [] }
         : await request('/api/merchants/' + encodeURIComponent(merchantId) + '/company/questionnaire', { token: sessionToken });
-      return { revision: 'preview', questions, contact: mode === 'required' ? { locked: true, maskedPhone: this.data.card.contact?.maskedPhone }
-        : { ...this.data.card.contact, locked: false } };
+      let contact = this.data.card.contact;
+      // Older preview APIs return only a locked publication summary. Changing
+      // its flag cannot produce public fields; use the authenticated owner read.
+      if (mode !== 'required' && contact?.locked !== false) {
+        contact = { ...await request('/api/merchants/' + encodeURIComponent(merchantId) + '/company/contact?schemaVersion=2', { token: sessionToken }), locked: false };
+      }
+      return { revision: 'preview', questions, questionnaireSchemaVersion: schemaVersion, contact: mode === 'required' ? { locked: true, maskedPhone: this.data.card.contact?.maskedPhone }
+        : contact };
     }
     const path = this.guestPath('/contact', scope.revision);
     const token = this.visitorToken;
@@ -169,6 +208,7 @@ const contactMethods = {
       } catch (error) {
         if (this.currentContact(scope)) {
           this.setData({ contact: null, contactQrSrc: '', contactQrError: '', contactError: error.message });
+          this.updateContactCardView();
         }
       }
     })().finally(() => {
@@ -179,7 +219,7 @@ const contactMethods = {
     return work;
   },
 
-  applyContactResult({ revision, questions, contact }, submitted = false, recovery) {
+  applyContactResult({ revision, questions, contact, questionnaireSchemaVersion = 1 }, submitted = false, recovery) {
     this.assertContactVersion({ revision });
     const current = this.data.contact;
     const mode = this.questionnaireMode();
@@ -187,7 +227,7 @@ const contactMethods = {
     const sameQr = unlocked && this.data.contactRevision === revision && current?.qrMediaId === contact.qrMediaId;
     const closed = mode === 'off' || submitted || (mode === 'required' && unlocked);
     const previousTypes = this.draftQuestionTypes || new Map(this.data.questions.map(question => [question.id, question.type]));
-    const draft = prepareQuestions(mode === 'off' ? [] : questions, closed ? {} : this.data.answers, previousTypes);
+    const draft = prepareQuestions(mode === 'off' ? [] : visibleQuestions(questions, questionnaireSchemaVersion), closed ? {} : this.data.answers, previousTypes);
     this.draftQuestionTypes = null;
     if (closed || this.data.contactRevision !== revision) this.pendingSubmission = null;
     this.setData({
@@ -195,14 +235,17 @@ const contactMethods = {
       contactQrSrc: sameQr ? this.data.contactQrSrc : '', contactQrError: '',
       questionnaireOpen: !closed && this.data.questionnaireOpen,
       contactSubmitted: submitted || (this.data.contactRevision === revision && this.data.contactSubmitted),
+      questionnaireSchemaVersion,
     });
+    this.updateContactCardView();
     if (unlocked && contact.qrMediaId && !this.data.contactQrSrc) this.loadContactQr(recoveryBudget(recovery));
   },
 
   revealContact() {
     const mode = this.questionnaireMode();
-    if (mode === 'off' || this.data.contactSubmitting || (mode === 'required' && this.data.contact?.locked === false)) return;
+    if (mode === 'off' || this.data.contactSubmitting) return;
     this.setData({ questionnaireOpen: true, questionnaireError: '' });
+    if (!this.data.intentProductIds.length && typeof this.currentIntentProductIds === 'function') this.setIntentProducts(this.currentIntentProductIds());
     if (!this.data.contactRevision || this.data.contactError) return this.refreshContact();
   },
 
@@ -237,7 +280,11 @@ const contactMethods = {
   setQuestionAnswer(id, value) {
     if (this.data.contactSubmitting) return;
     if (answerFor(this.data.answers, id) !== value) this.pendingSubmission = null;
-    this.setData({ answers: { ...this.data.answers, [id]: value }, questionnaireError: '' });
+    const index = this.data.questions.findIndex(question => question.id === id);
+    const question = this.data.questions[index];
+    const choices = question && isChoiceQuestion(question.type)
+      ? { [`questions[${index}].checkboxOptions`]: checkboxOptions(question.options, Array.isArray(value) ? value : [value]) } : {};
+    this.setData({ answers: { ...this.data.answers, [id]: value }, questionnaireError: '', ...choices });
   },
 
   async createVisitor(scope = this.contactScope()) {
@@ -286,9 +333,9 @@ const contactMethods = {
     try {
       if (this.data.mode === 'preview') {
         const { merchantId, sessionToken } = this.previewContext;
-        const contact = await request('/api/merchants/' + encodeURIComponent(merchantId) + '/company/contact', { token: sessionToken });
+        const contact = await request('/api/merchants/' + encodeURIComponent(merchantId) + '/company/contact?schemaVersion=2', { token: sessionToken });
         if (this.currentContact(scope)) {
-          this.applyContactResult({ revision: contactRevision, questions, contact: { ...contact, locked: false } }, true);
+          this.applyContactResult({ revision: contactRevision, questions, questionnaireSchemaVersion: this.data.questionnaireSchemaVersion, contact: { ...contact, locked: false } }, true);
         }
         return;
       }
@@ -297,6 +344,7 @@ const contactMethods = {
         submissionKey: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12).padEnd(10, '0')
           + Math.random().toString(36).slice(2, 12).padEnd(10, '0'),
         answers: Object.fromEntries(answers),
+        intentProductIds: (this.data.card?.products || []).filter(product => this.data.intentProductIds.includes(product.id)).map(product => product.id),
       };
       const result = await this.submitGuestContact(this.pendingSubmission, scope);
       if (this.currentContact(scope)) this.applyContactResult(result, true, budget);
@@ -336,6 +384,7 @@ const contactMethods = {
       if (this.currentContact(scope) && this.data.contactRevision === contactRevision
         && this.data.contact?.locked === false && this.data.contact.qrMediaId === contact.qrMediaId) {
         this.setData({ contactQrSrc: src });
+        this.updateContactCardView();
       }
     } catch (error) {
       if (this.currentContact(scope) && this.data.contactRevision === contactRevision && this.data.contact?.locked === false) {
@@ -375,6 +424,11 @@ const contactMethods = {
   copyContactPhone() {
     const { contact } = this.data;
     if (contact?.locked === false && contact.phone) wx.setClipboardData({ data: contact.phone });
+  },
+
+  copyContactWechat() {
+    const { contact } = this.data;
+    if (contact?.locked === false && contact.wechatId) wx.setClipboardData({ data: contact.wechatId });
   },
 
   callContactPhone() {

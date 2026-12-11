@@ -1,4 +1,7 @@
-const INTRO_MEDIA_RATIO = 3 / 2;
+const { DEFAULT_CROP_RATIO, normalizeCropRatio } = require('./media-policy');
+const { actualFileSize } = require('./image-compress');
+const INTRO_MEDIA_RATIO = DEFAULT_CROP_RATIO;
+const LEGACY_INTRO_MEDIA_RATIO = 3 / 2;
 
 function clamp(value, minimum, maximum) { return Math.max(minimum, Math.min(maximum, value)); }
 
@@ -26,11 +29,23 @@ function sourceRect(frame) {
   return { x: -frame.x / scale, y: -frame.y / scale, width: frame.width / scale, height: frame.height / scale };
 }
 
-function requestImageCrop(file, control, { ratio = INTRO_MEDIA_RATIO, title = '调整展示区域' } = {}) {
+function requestImageCrop(file, control, { ratio = DEFAULT_CROP_RATIO, title = '调整展示区域' } = {}) {
   return new Promise((resolve, reject) => {
     let settled = false;
     let stop = () => {};
-    const finish = result => { if (settled) return; settled = true; stop(); resolve(result ? { ...file, tempFilePath: result.tempFilePath, size: 0 } : null); };
+    const fail = error => { if (settled) return; settled = true; stop(); reject(error); };
+    const finish = async result => {
+      if (settled) return;
+      if (!result) { settled = true; stop(); resolve(null); return; }
+      try {
+        const size = await actualFileSize(result.tempFilePath, control);
+        if (settled) return;
+        settled = true;
+        stop();
+        resolve({ ...file, tempFilePath: result.tempFilePath, size });
+      } catch (error) { if (error.cancelled) finish(null); else fail(error); }
+    };
+    try { ratio = normalizeCropRatio(ratio); } catch (error) { fail(error); return; }
     stop = control?.listen(() => {
       finish(null);
       const pages = getCurrentPages();
@@ -41,9 +56,9 @@ function requestImageCrop(file, control, { ratio = INTRO_MEDIA_RATIO, title = '�
       url: '/pages/media/crop',
       events: { imageCropped: finish },
       success: ({ eventChannel }) => eventChannel.emit('cropSource', { src: file.tempFilePath, ratio, title }),
-      fail: () => { stop(); settled = true; reject(new Error('无法打开裁剪，请重试。')); },
+      fail: () => fail(new Error('无法打开裁剪，请重试。')),
     });
   });
 }
 
-module.exports = { INTRO_MEDIA_RATIO, fitFrame, panFrame, zoomFrame, sourceRect, requestImageCrop };
+module.exports = { INTRO_MEDIA_RATIO, LEGACY_INTRO_MEDIA_RATIO, fitFrame, panFrame, zoomFrame, sourceRect, requestImageCrop };

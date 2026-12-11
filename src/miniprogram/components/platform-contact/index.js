@@ -1,3 +1,4 @@
+const { uiActionMethods } = require('../../lib/ui-action');
 const { request, developmentApi } = require('../../lib/api');
 
 function qrAddress(path) {
@@ -14,6 +15,7 @@ Component({
     detached() { this.live = false; this.generation++; },
   },
   methods: {
+    ...uiActionMethods,
     async load() {
       const generation = this.generation = (this.generation || 0) + 1;
       this.setData({ loading: true, error: '', actionError: '', qrError: false });

@@ -24,7 +24,7 @@ export async function dispatchPlatformContact({ request, response, pathname, sto
     await authorizeAdmin(request);
     const body = await readMultipartMedia(request);
     await authorizeAdmin(request);
-    sendJson(response, 201, await store.uploadPlatformContactQr(body));
+    sendJson(response, 201, await store.uploadPlatformContactQr({ ...body, schemaVersion: 2 }));
     return true;
   }
   const media = /^\/api\/(public\/platform-contact\/qr|admin\/platform-contact\/media)\/([\w-]+)$/.exec(pathname);

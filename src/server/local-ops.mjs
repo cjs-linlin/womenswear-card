@@ -1,12 +1,27 @@
 const AUDIT_VISIBLE = 20;
-const AUDIT_RETAINED = 500;
+const LEGACY_ACTIONS = ['merchant_created', 'invite_issued', 'merchant_disabled', 'merchant_reactivated'];
+const ACTIONS = [...LEGACY_ACTIONS, 'content_saved', 'merchant_unbound', 'preview_created', 'preview_revoked'];
 
 export function initializeLocalOperations(database) {
+  const existing = database.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='local_admin_audit'").get();
+  if (existing && !existing.sql.includes("'content_saved'")) {
+    database.exec('BEGIN IMMEDIATE');
+    try {
+      database.exec(`ALTER TABLE local_admin_audit RENAME TO local_admin_audit_v1;
+        CREATE TABLE local_admin_audit (id INTEGER PRIMARY KEY NOT NULL,
+          action TEXT NOT NULL CHECK(action IN (${ACTIONS.map(action => `'${action}'`).join(',')})),
+          merchant_id TEXT NOT NULL REFERENCES merchants(id), occurred_at INTEGER NOT NULL);
+        INSERT INTO local_admin_audit SELECT * FROM local_admin_audit_v1;
+        DROP TABLE local_admin_audit_v1;`);
+      database.exec('COMMIT');
+    } catch (error) { database.exec('ROLLBACK'); throw error; }
+  }
   database.exec(`
     CREATE TABLE IF NOT EXISTS local_admin_audit (
       id INTEGER PRIMARY KEY NOT NULL,
       action TEXT NOT NULL CHECK (action IN (
-        'merchant_created', 'invite_issued', 'merchant_disabled', 'merchant_reactivated'
+        'merchant_created', 'invite_issued', 'merchant_disabled', 'merchant_reactivated',
+        'content_saved', 'merchant_unbound', 'preview_created', 'preview_revoked'
       )),
       merchant_id TEXT NOT NULL REFERENCES merchants(id),
       occurred_at INTEGER NOT NULL
@@ -18,13 +33,10 @@ export function localOperations(database, now) {
   const addAudit = database.prepare(`
     INSERT INTO local_admin_audit (action, merchant_id, occurred_at) VALUES (?, ?, ?)
   `);
-  const trimAudit = database.prepare(`
-    DELETE FROM local_admin_audit
-    WHERE id <= (SELECT id FROM local_admin_audit ORDER BY id DESC LIMIT 1 OFFSET ?)
-  `);
   const recentAudit = database.prepare(`
     SELECT action, merchant_id AS merchantId, occurred_at AS occurredAt
-    FROM local_admin_audit ORDER BY id DESC LIMIT ?
+    FROM local_admin_audit WHERE action IN ('merchant_created','invite_issued','merchant_disabled','merchant_reactivated')
+    ORDER BY id DESC LIMIT ?
   `);
   const mediaTotals = database.prepare(`
     SELECT count(*) AS mediaCount, coalesce(sum(bytes), 0)
@@ -58,7 +70,15 @@ export function localOperations(database, now) {
   return {
     recordAdminOperation(action, merchantId) {
       addAudit.run(action, merchantId, now());
-      trimAudit.run(AUDIT_RETAINED);
+    },
+
+    listAdminAudit({ merchantId = null, before = null, limit = 20 } = {}) {
+      const total = database.prepare('SELECT count(*) AS count FROM local_admin_audit WHERE (? IS NULL OR merchant_id=?)').get(merchantId, merchantId).count;
+      const rows = database.prepare(`SELECT id,action,merchant_id AS merchantId,occurred_at AS occurredAt
+        FROM local_admin_audit WHERE (? IS NULL OR merchant_id=?) AND (? IS NULL OR id<?)
+        ORDER BY id DESC LIMIT ?`).all(merchantId, merchantId, before, before, limit + 1);
+      return { items: rows.slice(0, limit).map(({ occurredAt, ...row }) => ({ ...row, at: new Date(occurredAt).toISOString() })),
+        total: Number(total), nextCursor: rows.length > limit ? rows[limit - 1].id : null };
     },
 
     getAdminOperations() {

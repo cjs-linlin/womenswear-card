@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
-import { LOCAL_CONTACT_LIFETIME_MS, contactProjection, createLeadRules } from './storage/domain/leads.mjs';
+import { LOCAL_CONTACT_LIFETIME_MS, contactProjection, createLeadRules, freezeIntentProducts } from './storage/domain/leads.mjs';
 
 export function initializeLocalLeads(database) {
   database.exec(`
@@ -32,6 +32,9 @@ export function initializeLocalLeads(database) {
       PRIMARY KEY (visitor_digest, card, revision_id)
     );
   `);
+  const columns = new Set(database.prepare('PRAGMA table_info(card_leads)').all().map(row=>row.name));
+  if(!columns.has('questionnaire_schema_version'))database.exec('ALTER TABLE card_leads ADD COLUMN questionnaire_schema_version INTEGER NOT NULL DEFAULT 1');
+  if(!columns.has('intent_products'))database.exec("ALTER TABLE card_leads ADD COLUMN intent_products TEXT NOT NULL DEFAULT '[]'");
 }
 
 function digest(token) {
@@ -84,7 +87,7 @@ export function localLeads(database, { transaction, cards, content, enqueueLeadN
 
   const { readAnswers } = createLeadRules({ StoreError });
 
-  function submitCardContact(card, token, { revision, submissionKey, answers }) {
+  function submitCardContact(card, token, { revision, submissionKey, answers, intentProductIds = [] }) {
     return transaction(() => {
       // Check the submitted publication before mode checks, including a new off version.
       const context = cards.getPublishedLeadContext(card, revision);
@@ -99,15 +102,16 @@ export function localLeads(database, { transaction, cards, content, enqueueLeadN
       if (typeof submissionKey !== 'string' || !/^[\w-]{16,128}$/.test(submissionKey)) {
         throw new StoreError('invalid_submission_key', 400, '当前提交无效，请重新打开问卷。');
       }
-      const normalized = readAnswers(context.questions, answers);
+      const normalized = readAnswers(context.questions, answers, context.questionnaireSchemaVersion);
+      const intentProducts = freezeIntentProducts(context.products,intentProductIds);
       const answerJson = JSON.stringify(normalized);
       const existing = database.prepare(`
-        SELECT answers, submission_key FROM card_leads
+        SELECT answers, submission_key, intent_products FROM card_leads
         WHERE visitor_digest = ? AND card = ? AND revision_id = ?
       `).get(tokenDigest, card, revision);
       if (existing) {
         if (!hasGrant(card, revision, tokenDigest, time)) throw invalidVisitor();
-        if (existing.submission_key === submissionKey && existing.answers !== answerJson) {
+        if (existing.submission_key === submissionKey && (existing.answers !== answerJson || existing.intent_products !== JSON.stringify(intentProducts))) {
           throw new StoreError('submission_key_reused', 409, '留言已经提交，请重新打开联系方式。');
         }
         return contactProjection(context, true);
@@ -117,16 +121,16 @@ export function localLeads(database, { transaction, cards, content, enqueueLeadN
       const expiry = time + LOCAL_CONTACT_LIFETIME_MS;
       database.prepare(`
         INSERT INTO card_leads (
-          id, visitor_digest, card, revision_id, merchant_id, submission_key, answers, question_snapshot, submitted_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(leadId, tokenDigest, card, revision, context.merchantId, submissionKey, answerJson, JSON.stringify(context.questions), time);
+          id, visitor_digest, card, revision_id, merchant_id, submission_key, answers, question_snapshot, submitted_at, questionnaire_schema_version, intent_products
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(leadId, tokenDigest, card, revision, context.merchantId, submissionKey, answerJson, JSON.stringify(context.questions), time, context.questionnaireSchemaVersion ?? 1, JSON.stringify(intentProducts));
       database.prepare(`
         INSERT INTO card_contact_grants (visitor_digest, card, revision_id, lead_id, expires_at) VALUES (?, ?, ?, ?, ?)
       `).run(tokenDigest, card, revision, leadId, expiry);
       database.prepare('UPDATE card_visitors SET expires_at = ? WHERE token_digest = ?').run(expiry, tokenDigest);
       enqueueLeadNotification?.(context.merchantId, {
         id: leadId, card, revision, cardName: context.cardName, merchantName: context.merchantName,
-        submittedAt: time, questions: context.questions, answers: normalized,
+        submittedAt: time, questions: context.questions, answers: normalized, questionnaireSchemaVersion:context.questionnaireSchemaVersion ?? 1, intentProducts,
       });
       return contactProjection(context, true);
     });

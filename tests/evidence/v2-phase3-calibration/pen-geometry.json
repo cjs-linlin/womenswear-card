@@ -1,0 +1,353 @@
+{
+  "source": "Fresh Pencil API read by root; pen-nodes.json",
+  "referenceWidth": 420,
+  "userOverrides": {
+    "categories": "two symmetric columns; Pen horizontal cards are superseded",
+    "businessIconPicker": "four columns with icon + Chinese label; Pen five-column icon-only is superseded"
+  },
+  "nodes": [
+    {
+      "id": "BxL1C",
+      "name": "01 品牌介绍（访客态）",
+      "type": "frame",
+      "x": 0,
+      "y": 104,
+      "width": 420,
+      "height": 3152,
+      "fill": "#F5F6F8",
+      "layout": "none"
+    },
+    {
+      "id": "albpS",
+      "name": "02 主营业务",
+      "type": "frame",
+      "x": 0,
+      "y": 800,
+      "width": 420,
+      "height": 256,
+      "fill": "#FFFFFF",
+      "layout": "none",
+      "parent": "BxL1C"
+    },
+    {
+      "id": "rWlLk",
+      "name": "主营业务双语板块头",
+      "type": "frame",
+      "x": 20,
+      "y": 40,
+      "width": 380,
+      "height": 64,
+      "layout": "none",
+      "parent": "albpS"
+    },
+    {
+      "id": "rWlLk/ve1ap",
+      "name": "双语板块中文标题",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 380,
+      "fontSize": 24,
+      "lineHeight": 1.45,
+      "textAlign": "center",
+      "fill": "#18181B",
+      "parent": "rWlLk"
+    },
+    {
+      "id": "rWlLk/ZA4Ge",
+      "name": "双语板块英文副标",
+      "type": "text",
+      "x": 0,
+      "y": 46,
+      "width": 380,
+      "fontSize": 10,
+      "lineHeight": 1.45,
+      "letterSpacing": 1.5,
+      "textAlign": "center",
+      "fill": "#6B7280",
+      "parent": "rWlLk"
+    },
+    {
+      "id": "llVFr",
+      "name": "03 生产品类",
+      "type": "frame",
+      "x": 0,
+      "y": 1056,
+      "width": 420,
+      "height": 440,
+      "fill": "#F5F6F8",
+      "layout": "none",
+      "parent": "BxL1C"
+    },
+    {
+      "id": "axBiR",
+      "name": "杂志双语板块头",
+      "type": "frame",
+      "x": 20,
+      "y": 40,
+      "width": 380,
+      "height": 64,
+      "layout": "none",
+      "parent": "llVFr"
+    },
+    {
+      "id": "ve1ap",
+      "name": "双语板块中文标题",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 380,
+      "fontSize": 24,
+      "lineHeight": 1.45,
+      "textAlign": "center",
+      "fill": "#18181B",
+      "parent": "axBiR"
+    },
+    {
+      "id": "ZA4Ge",
+      "name": "双语板块英文副标",
+      "type": "text",
+      "x": 0,
+      "y": 46,
+      "width": 380,
+      "fontSize": 10,
+      "lineHeight": 1.45,
+      "letterSpacing": 1.5,
+      "textAlign": "center",
+      "fill": "#6B7280",
+      "parent": "axBiR"
+    },
+    {
+      "id": "IXXhw",
+      "name": "04 主打款式",
+      "type": "frame",
+      "x": 0,
+      "y": 1496,
+      "width": 420,
+      "height": 848,
+      "fill": "#FFFFFF",
+      "layout": "none",
+      "parent": "BxL1C"
+    },
+    {
+      "id": "QX4NV",
+      "name": "主打款式双语板块头",
+      "type": "frame",
+      "x": 20,
+      "y": 40,
+      "width": 380,
+      "height": 64,
+      "layout": "none",
+      "parent": "IXXhw"
+    },
+    {
+      "id": "tRjpP",
+      "name": "主打款式 Peek 轮播组件",
+      "type": "frame",
+      "x": 0,
+      "y": 152,
+      "width": 420,
+      "height": 416,
+      "fill": "#FFFFFF",
+      "layout": "none",
+      "parent": "IXXhw"
+    },
+    {
+      "id": "KsqNG",
+      "name": "居中主打款式大图",
+      "type": "rectangle",
+      "x": 54,
+      "y": 0,
+      "width": 312,
+      "height": 416,
+      "fill": {
+        "type": "image",
+        "enabled": true,
+        "url": "小程序母版素材/lookbook-06.jpg",
+        "mode": "cover"
+      },
+      "parent": "tRjpP"
+    },
+    {
+      "id": "g5IJsf",
+      "name": "左侧相邻款式微露",
+      "type": "rectangle",
+      "x": 0,
+      "y": 14,
+      "width": 42,
+      "height": 388,
+      "fill": {
+        "type": "image",
+        "enabled": true,
+        "url": "小程序母版素材/lookbook-01.jpg",
+        "mode": "cover",
+        "transform": [
+          7.4285714286,
+          0,
+          0,
+          1,
+          -6.4285714286,
+          0
+        ]
+      },
+      "parent": "tRjpP"
+    },
+    {
+      "id": "pmIrk",
+      "name": "右侧相邻款式微露",
+      "type": "rectangle",
+      "x": 378,
+      "y": 14,
+      "width": 42,
+      "height": 388,
+      "fill": {
+        "type": "image",
+        "enabled": true,
+        "url": "小程序母版素材/lookbook-04.jpg",
+        "mode": "cover",
+        "transform": [
+          7.4285714286,
+          0,
+          0,
+          1,
+          -4.2,
+          0
+        ]
+      },
+      "parent": "tRjpP"
+    },
+    {
+      "id": "A3zROa",
+      "name": "05 工厂实力",
+      "type": "frame",
+      "x": 0,
+      "y": 2344,
+      "width": 420,
+      "height": 315,
+      "fill": "#18181B",
+      "layout": "none",
+      "parent": "BxL1C"
+    },
+    {
+      "id": "UTnow",
+      "name": "工厂视频深色遮罩",
+      "type": "frame",
+      "x": 0,
+      "y": 0,
+      "width": 420,
+      "height": 315,
+      "fill": "#18181B99",
+      "layout": "none",
+      "parent": "A3zROa"
+    },
+    {
+      "id": "J4W6T",
+      "name": "工厂视频播放图标",
+      "type": "icon",
+      "x": 192,
+      "y": 119,
+      "width": 36,
+      "height": 36,
+      "fill": "#FFFFFF",
+      "parent": "A3zROa"
+    },
+    {
+      "id": "cvVab",
+      "name": "工厂实力标题",
+      "type": "text",
+      "x": 26,
+      "y": 225,
+      "width": 368,
+      "fontSize": 24,
+      "lineHeight": 1.45,
+      "fill": "#FFFFFF",
+      "parent": "A3zROa"
+    },
+    {
+      "id": "MinuG",
+      "name": "工厂实力简述",
+      "type": "text",
+      "x": 26,
+      "y": 269,
+      "width": 368,
+      "fontSize": 12,
+      "lineHeight": 1.45,
+      "fill": "#FFFFFF",
+      "parent": "A3zROa"
+    },
+    {
+      "id": "xTdWj",
+      "name": "06 合作须知",
+      "type": "frame",
+      "x": 0,
+      "y": 2659,
+      "width": 420,
+      "height": 437,
+      "fill": "#F5F6F8",
+      "layout": "none",
+      "parent": "BxL1C"
+    },
+    {
+      "id": "TrRlp",
+      "name": "合作须知段落标题",
+      "type": "text",
+      "x": 20,
+      "y": 42,
+      "width": 380,
+      "fontSize": 20,
+      "lineHeight": 1.45,
+      "textAlign": "center",
+      "fill": "#18181B",
+      "parent": "xTdWj"
+    },
+    {
+      "id": "MemWq",
+      "name": "合作须知英文副标",
+      "type": "text",
+      "x": 20,
+      "y": 79,
+      "width": 380,
+      "fontSize": 10,
+      "lineHeight": 1.45,
+      "textAlign": "center",
+      "fill": "#6B7280",
+      "parent": "xTdWj"
+    },
+    {
+      "id": "MlnV0",
+      "name": "统一图标库半屏抽屉",
+      "type": "frame",
+      "x": 0,
+      "y": 520,
+      "width": 420,
+      "height": 520,
+      "fill": "#FFFFFF",
+      "layout": "none",
+      "parent": "ylTV8"
+    },
+    {
+      "id": "qHCgJ",
+      "name": "须知项名可编辑输入框",
+      "type": "frame",
+      "x": 14,
+      "y": 44,
+      "width": 108,
+      "height": 44,
+      "fill": "#FFFFFF",
+      "layout": "none",
+      "parent": "HL0Rg"
+    },
+    {
+      "id": "F6i3wj",
+      "name": "须知内容可编辑输入框",
+      "type": "frame",
+      "x": 136,
+      "y": 44,
+      "width": 230,
+      "height": 44,
+      "fill": "#FFFFFF",
+      "layout": "none",
+      "parent": "HL0Rg"
+    }
+  ]
+}

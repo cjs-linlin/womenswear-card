@@ -27,6 +27,13 @@ export async function dispatchLocalContent(request, response, url, { store, getM
     return body;
   }
 
+  if(resource === 'company/home' && method === 'GET') {await getMerchant(merchantId);return respond(200,await store.getHome(merchantId));}
+  if(resource === 'company/ui-config' && method === 'GET') { await getMerchant(merchantId); return respond(200,await store.getUiConfigV2(merchantId)); }
+  if(resource === 'company/contact/mode' && method === 'PUT') return respond(200,await store.saveContactMode(merchantId,await authorizedBody(2048)));
+  if(resource === 'company/home/layout' && method === 'PUT')return respond(200,await store.saveHomeLayout(merchantId,await authorizedBody()));
+  const homeModule = /^company\/home\/(hero|business|categories|featured|factory|cooperation)$/.exec(resource);
+  if(homeModule && method === 'PUT')return respond(200,await store.saveHomeModule(merchantId,homeModule[1],await authorizedBody()));
+  if(resource === 'company/contact' && method === 'GET' && searchParams.get('schemaVersion') === '2') {await getMerchant(merchantId);return respond(200,await store.getContactV2(merchantId));}
   const companyRoute = /^company\/(profile|contact|questionnaire)$/.exec(resource);
   if (companyRoute) {
     const [read, save] = COMPANY_RESOURCES[companyRoute[1]];
@@ -37,14 +44,15 @@ export async function dispatchLocalContent(request, response, url, { store, getM
     if (method === 'PUT') return respond(200, await store[save](merchantId, await authorizedBody(2 * 1024 * 1024)));
   }
 
+  if(resource === 'media/usage' && method === 'GET') {await getMerchant(merchantId);return respond(200,await store.getMediaUsage(merchantId));}
   if (resource === 'media/upload' && method === 'POST') {
     await getMerchant(merchantId);
     const body = await readMultipartMedia(request);
     await getMerchant(merchantId);
-    return respond(201, await store.uploadMedia(merchantId, body));
+    return respond(201, await store.uploadMedia(merchantId, { ...body, schemaVersion: 2 }));
   }
   if (resource === 'media' && method === 'POST') {
-    return respond(201, await store.uploadMedia(merchantId, await authorizedBody(MEDIA_REQUEST_BYTES)));
+    return respond(201, await store.uploadMedia(merchantId, { ...await authorizedBody(MEDIA_REQUEST_BYTES), schemaVersion: 2 }));
   }
   const mediaRoute = /^media\/([\w-]+)(\/poster)?$/.exec(resource);
   if (mediaRoute && (method === 'GET' || method === 'HEAD')) {
@@ -85,6 +93,7 @@ export async function dispatchLocalContent(request, response, url, { store, getM
     await getMerchant(merchantId);
     return respond(200, await store.getProduct(merchantId, productRoute[1]));
   }
+  if(productRoute && method === 'DELETE') {await getMerchant(merchantId);return respond(200,await store.deleteProduct(merchantId,productRoute[1]));}
   if (productRoute && method === 'PUT') {
     return respond(200, await store.saveProduct(merchantId, productRoute[1], await authorizedBody()));
   }

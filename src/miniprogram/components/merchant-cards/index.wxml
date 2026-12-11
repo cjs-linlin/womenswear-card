@@ -1,58 +1,11 @@
 <view class="template-list" aria-hidden="{{!!syncMenu}}">
-  <view class="merchant-main-header list-head">
-    <text class="heading merchant-main-heading">名片模板</text>
-    <button id="template-new" class="control primary merchant-main-action" style="margin: 0 0 0 auto;" bindtap="editor" disabled="{{!!syncing || !!publishing}}" aria-label="新建名片模板"><view class="merchant-main-plus" aria-hidden="true" />新建</button>
-  </view>
-  <text wx:if="{{feedback}}" id="template-feedback" class="feedback message" aria-role="status">{{feedback}}</text>
-  <text wx:if="{{formError}}" id="template-error" class="error message" aria-role="alert">{{formError}}</text>
-  <view wx:if="{{loadError}}" class="state">
-    <text>{{loadError}}</text>
-    <view><button class="control" bindtap="load">重新读取</button></view>
-  </view>
-  <view wx:elif="{{!items.length}}" class="list-empty" aria-role="status">
-    <image class="list-illustration" src="/assets/template-empty.png" mode="aspectFit" aria-hidden="true" />
-    <text>{{loading ? '正在读取模板' : '还没有名片模板'}}</text>
-  </view>
-  <view wx:else class="list-items">
-    <view wx:for="{{items}}" wx:key="id" class="template-card">
-      <view class="template-cover">
-        <image wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFill" />
-        <view class="cover-name {{item.cover ? 'over-image' : ''}}">{{item.companyName}}</view>
-      </view>
-      <view class="template-summary">
-        <view class="template-heading">
-          <text class="heading template-title">{{item.name}}</text>
-          <view class="template-actions">
-            <button id="template-view-{{item.id}}" class="template-action-icon" style="width: 60rpx; margin: 0;" data-id="{{item.id}}" bindtap="preview" disabled="{{!!syncing || !!publishing}}" aria-label="查看{{item.name}}"><image class="template-icon" src="/assets/template-eye.png" mode="aspectFit" aria-hidden="true" /></button>
-            <button id="template-edit-{{item.id}}" class="template-action-icon" style="width: 60rpx; margin: 0;" data-id="{{item.id}}" bindtap="editor" disabled="{{!!syncing || !!publishing}}" aria-label="编辑{{item.name}}"><image class="template-icon" src="/assets/template-edit.png" mode="aspectFit" aria-hidden="true" /></button>
-          </view>
-        </view>
-      </view>
-      <view class="template-footer">
-        <button id="template-share-{{item.id}}" class="control primary share-template" style="width: 100%; margin: 0;" data-id="{{item.id}}" open-type="share" loading="{{publishing === item.id}}" disabled="{{!!syncing || !!publishing}}"><image class="template-icon" src="/assets/template-share.png" mode="aspectFit" aria-hidden="true" />转发</button>
-        <button id="template-update-{{item.id}}" class="control sync-template" style="width: 100%; margin: 0;" data-id="{{item.id}}" bindtap="openSyncMenu" loading="{{syncing === item.id}}" disabled="{{!!syncing || !!publishing}}">更新同步</button>
-      </view>
-    </view>
-  </view>
+  <view class="list-head"><text class="template-count">名片 · {{items.length}}</text><view id="template-new" class="control primary ui-action {{(!!syncing || !!publishing) || (false) ? 'is-disabled' : ''}}" catchtap="onUiAction" aria-label="新建名片" data-ui-handler="editor" data-ui-disabled="{{(!!syncing || !!publishing) || (false)}}" aria-disabled="{{(!!syncing || !!publishing) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image src="/assets/lucide/plus.svg" />新建</view></view>
+  <text wx:if="{{feedback}}" id="template-feedback" class="feedback message" aria-role="status">{{feedback}}</text><text wx:if="{{formError}}" id="template-error" class="error message" aria-role="alert">{{formError}}</text>
+  <view wx:if="{{loadError}}" class="state"><text>{{loadError}}</text><view class="control ui-action" catchtap="onUiAction" data-ui-handler="load" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重新读取</view></view>
+  <view wx:elif="{{!items.length}}" class="list-empty" aria-role="status"><ui-empty title="{{loading ? '正在读取模板' : '还没有名片模板'}}" image="/assets/lucide/layers.svg" /></view>
+  <view wx:else class="list-items"><view wx:for="{{items}}" wx:key="id" class="template-card">
+    <view id="template-view-{{item.id}}" class="template-preview-entry ui-action {{(!!syncing || !!publishing) || (false) ? 'is-disabled' : ''}}" data-id="{{item.id}}" catchtap="onUiAction" aria-label="预览{{item.name}}" data-ui-handler="preview" data-ui-disabled="{{(!!syncing || !!publishing) || (false)}}" aria-disabled="{{(!!syncing || !!publishing) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image wx:if="{{item.cover}}" class="template-cover" src="{{item.cover}}" mode="aspectFill" /><view wx:else class="template-cover placeholder-cover"><image src="/assets/lucide/image.svg" /></view><view class="template-summary"><text class="template-title">{{item.name}}</text><text class="template-description">{{item.summary}}</text></view><image class="template-chevron" src="/assets/lucide/chevron-right.svg" /></view>
+    <view class="template-footer"><button id="template-share-{{item.id}}" class="share-template ui-action ui-native-share" data-id="{{item.id}}" open-type="share" loading="{{publishing === item.id}}" disabled="{{!!syncing || !!publishing}}"><image src="/assets/lucide/send.svg" />转发</button><view id="template-update-{{item.id}}" class="sync-template ui-action {{(!!syncing || !!publishing) || (syncing === item.id) ? 'is-disabled' : ''}}" data-id="{{item.id}}" catchtap="onUiAction" data-ui-handler="openSyncMenu" data-ui-disabled="{{(!!syncing || !!publishing) || (syncing === item.id)}}" aria-disabled="{{(!!syncing || !!publishing) || (syncing === item.id)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true" aria-busy="{{syncing === item.id}}"><view wx:if="{{syncing === item.id}}" class="ui-action-spinner" aria-hidden="true" /><image src="/assets/lucide/refresh-cw.svg" />更新同步</view></view>
+  </view></view>
 </view>
-<root-portal wx:if="{{syncMenu}}">
-  <view class="sync-menu-layer portal-theme">
-    <view class="sync-menu-shade" bindtap="closeSyncMenu" aria-hidden="true" />
-    <view class="sync-menu-sheet" aria-role="dialog" aria-label="更新同步">
-      <view class="sync-menu-grip" aria-hidden="true" />
-      <view class="sync-menu-options">
-        <button id="template-sync-{{syncMenu.id}}" class="sync-menu-option" style="width: 100%; margin: 0;" data-kind="sent" bindtap="chooseSyncAction" disabled="{{!!syncing || !!publishing}}">
-          <text class="sync-option-title">更新已发名片</text>
-          <text class="sync-option-description">已转发给客户的旧链接将同步显示最新内容</text>
-        </button>
-        <button id="template-refresh-{{syncMenu.id}}" class="sync-menu-option" style="width: 100%; margin: 0;" data-kind="current" bindtap="chooseSyncAction" disabled="{{!!syncing || !!publishing}}">
-          <text class="sync-option-title">仅更新当前模板</text>
-          <text class="sync-option-description">仅刷新待发模板范围，不影响已发出的旧名片</text>
-        </button>
-      </view>
-      <view class="sync-menu-cancel-area">
-        <button id="template-sync-menu-cancel" class="sync-menu-cancel" style="width: 100%; margin: 0;" bindtap="closeSyncMenu">取消</button>
-      </view>
-    </view>
-  </view>
-</root-portal>
+<ui-modal dialog="{{uiDialog}}" bind:action="onUiDialogAction" />

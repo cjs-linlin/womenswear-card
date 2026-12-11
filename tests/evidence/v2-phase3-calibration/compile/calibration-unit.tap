@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: navigation metrics preserve the real capsule center for different status bars and capsule gaps
+ok 1 - navigation metrics preserve the real capsule center for different status bars and capsule gaps
+  ---
+  duration_ms: 1.2526
+  type: 'test'
+  ...
+# Subtest: actual icon picker WCC tree contains 20 Lucide images and Chinese labels, draft selection and cancellation stay explicit
+ok 2 - actual icon picker WCC tree contains 20 Lucide images and Chinese labels, draft selection and cancellation stay explicit
+  ---
+  duration_ms: 444.7846
+  type: 'test'
+  ...
+# Subtest: owner icon confirmation targets a stable row ID after reorder and ignores canceled or unloaded scopes
+ok 3 - owner icon confirmation targets a stable row ID after reorder and ignores canceled or unloaded scopes
+  ---
+  duration_ms: 11.1605
+  type: 'test'
+  ...
+# Subtest: a real queued factory transport failure renders exactly once and never overwrites a distinct CAS error
+ok 4 - a real queued factory transport failure renders exactly once and never overwrites a distinct CAS error
+  ---
+  duration_ms: 5.8277
+  type: 'test'
+  ...
+# Subtest: factory picker and crop failures before a job exists stay visible once while user cancellation stays silent
+ok 5 - factory picker and crop failures before a job exists stay visible once while user cancellation stays silent
+  ---
+  duration_ms: 2.6128
+  type: 'test'
+  ...
+# Subtest: empty-state source no longer mounts the old 3D card or company illustration while keeping the login brand asset
+ok 6 - empty-state source no longer mounts the old 3D card or company illustration while keeping the login brand asset
+  ---
+  duration_ms: 15.3452
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 566.9493

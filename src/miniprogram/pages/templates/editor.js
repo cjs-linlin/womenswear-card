@@ -1,6 +1,9 @@
+const { uiActionMethods } = require('../../lib/ui-action');
 const { request } = require('../../lib/api');
 const { navigationMetrics } = require('../../lib/navigation');
 const { configFor } = require('../../lib/ui-config');
+const { v2EditorData, v2EditorMethods } = require('./v2-editor');
+const { setDisplayLimit } = require('./model-v2');
 const {
   templateModules, merchantCards, cleanDraft, changeCategory, categoryConfig, selectorKey, selectionState,
   confirmModal, openCardPreview, limitForm, submitLimit,
@@ -18,14 +21,22 @@ function countVisible(selected, limit) {
   return limit === null ? selected : Math.min(selected, limit);
 }
 
+const { uiDialogData, uiDialogMethods } = require('../../lib/ui-dialog');
+
 Page({
+  ...uiActionMethods,
   data: {
+    ...uiDialogData,
+    ...v2EditorData,
     uiConfig: configFor(null),
     statusBarHeight: 0, navigationHeight: 48, navigationPadding: 90,
     loading: true, canReload: false, loadError: '', formError: '', busy: false, saving: false,
     tab: 'home', draft: null, moduleRows: [], categoryRows: [], moduleCount: 2, selectionCount: 0, displayCount: 0,
     limitDialog: null, nameFocused: false,
   },
+
+  ...uiDialogMethods,
+  ...v2EditorMethods,
 
   onLoad() {
     this.active = true;
@@ -45,7 +56,7 @@ Page({
     }, 1000);
   },
 
-  onUnload() { this.active = false; clearTimeout(this.routeTimer); },
+  onUnload() { this.disposeUiDialogs(); this.active = false; this.v2Scope = null; clearTimeout(this.routeTimer); clearTimeout(this.v2SearchTimer); clearTimeout(this.v2CountTimer); },
 
   api(path, options) { return merchantCards(this.merchantId, this.sessionToken, path, options); },
 
@@ -58,14 +69,19 @@ Page({
 
   async load() {
     if (!this.merchantId) return;
+    const scope = this.editorLoadScope = Symbol();
     this.setData({ loading: true, loadError: '', formError: '' });
     try {
-      const [company, categories, saved] = await Promise.all([
+      const saved = this.templateId ? await this.api('/templates/' + encodeURIComponent(this.templateId)) : null;
+      if (!this.active || scope !== this.editorLoadScope) return;
+      if (!saved || saved.schemaVersion === 2) { await this.loadV2(saved); return; }
+      this.v2Scope = null;
+      this.setData({ v2: false });
+      const [company, categories] = await Promise.all([
         request('/api/merchants/' + encodeURIComponent(this.merchantId) + '/company/profile', { token: this.sessionToken }),
         this.api('/options/categories'),
-        this.templateId ? this.api('/templates/' + encodeURIComponent(this.templateId)) : null,
       ]);
-      if (!this.active) return;
+      if (!this.active || scope !== this.editorLoadScope) return;
       this.company = company;
       this.setData({ uiConfig: configFor(company) });
       this.categories = categories.items;
@@ -73,13 +89,14 @@ Page({
       this.baseline = JSON.stringify(draft);
       this.renderDraft(draft);
     } catch (error) {
-      if (this.active && !this.accessError(error)) this.setData({ loadError: error.message });
+      if (this.active && scope === this.editorLoadScope && !this.accessError(error)) this.setData({ loadError: error.message });
     } finally {
-      if (this.active) this.setData({ loading: false });
+      if (this.active && scope === this.editorLoadScope) this.setData({ loading: false });
     }
   },
 
   renderDraft(draft = this.data.draft) {
+    if (draft?.schemaVersion === 2) return this.renderV2Draft(draft);
     const { company } = this;
     let moduleCount = 2;
     const moduleRows = templateModules(company, this.data.uiConfig).map(({ key, label }) => {
@@ -232,14 +249,21 @@ Page({
   },
 
   async back() {
-    if (this.data.busy || this.data.saving) return;
+    if (this.data.busy || this.data.saving || this.data.v2Selecting) return;
     const unsaved = this.data.draft && JSON.stringify(this.data.draft) !== this.baseline;
-    if (unsaved && !(await confirmModal({ title: '放弃修改？', content: '返回后将保留上一次保存的模板。', confirmText: '放弃' }))) return;
+    if (unsaved && !(await confirmModal(this, { title: '放弃修改？', content: '返回后将保留上一次保存的模板。', confirmText: '放弃' }))) return;
     wx.navigateBack();
   },
 
   draftForSubmit() {
     const { draft } = this.data;
+    if (draft?.schemaVersion === 2) {
+      try {
+        const value = setDisplayLimit(draft, this.data.v2LimitText);
+        if (!value.name.trim()) throw new Error('请填写名片名称。');
+        return cleanDraft({ ...value, name: value.name.trim() });
+      } catch (error) { this.setData({ formError: error.message }); return null; }
+    }
     const name = draft.name.trim();
     if (!name) {
       this.setData({ formError: '请填写模板名称。' });
@@ -249,7 +273,7 @@ Page({
   },
 
   preview() {
-    if (this.data.busy || this.data.saving) return;
+    if (this.data.busy || this.data.saving || this.data.v2Selecting) return;
     const draft = this.draftForSubmit();
     if (!draft) return;
     this.setData({ formError: '' });
@@ -263,20 +287,22 @@ Page({
   },
 
   async save() {
-    if (this.data.busy || this.data.saving) return;
+    if (this.data.busy || this.data.saving || this.data.v2Selecting) return;
     const draft = this.draftForSubmit();
     if (!draft) return;
     this.setData({ saving: true, formError: '' });
+    const scope = { merchantId: this.merchantId, sessionToken: this.sessionToken, templateId: this.templateId, load: this.editorLoadScope };
+    const current = () => this.active && scope.merchantId === this.merchantId && scope.sessionToken === this.sessionToken && scope.templateId === this.templateId && scope.load === this.editorLoadScope;
     try {
       const path = this.templateId ? '/templates/' + encodeURIComponent(this.templateId) : '/templates';
       const saved = await this.api(path, { method: this.templateId ? 'PUT' : 'POST', data: draft });
-      if (!this.active) return;
+      if (!current()) return;
       this.channel.emit('templateSaved', saved);
       wx.navigateBack({ delta: this.returnDepth });
     } catch (error) {
-      if (this.active && !this.accessError(error)) this.setData({ formError: error.message });
+      if (current() && !this.accessError(error)) this.setData({ formError: error.message });
     } finally {
-      if (this.active) this.setData({ saving: false });
+      if (current()) this.setData({ saving: false });
     }
   },
 });

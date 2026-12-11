@@ -1,14 +1,11 @@
+const { uiActionMethods } = require('../../lib/ui-action');
 const { request } = require('../../lib/api');
 const { hydrateMedia } = require('../../lib/media');
-const { resolveUiConfig } = require('../../lib/ui-config');
+const uiConfigs = require('../../lib/ui-config');
+const resolveUiConfig = (...args) => (uiConfigs.resolveUiConfigV2 || uiConfigs.resolveUiConfig)(...args);
+const { uiDialogData, uiDialogMethods, confirmModal } = require('../../lib/ui-dialog');
 
 const PAGE_SIZE = 20;
-
-function confirm(options) {
-  return new Promise((resolve) => wx.showModal({
-    ...options, success: ({ confirm }) => resolve(confirm), fail: () => resolve(false),
-  }));
-}
 
 Component({
   options: { styleIsolation: 'apply-shared' },
@@ -17,20 +14,32 @@ Component({
     sessionToken: String,
     taxonomiesOnly: Boolean,
     uiConfig: Object,
+    company: Object,
   },
   data: {
+    ...uiDialogData,
     resolvedUiConfig: resolveUiConfig(),
     products: [], categories: [], tags: [], total: 0, page: 0,
     query: '', categoryId: '', tagId: '', archived: false, listState: 'loading', listError: '', paging: false,
     taxonomyError: '', manager: '', managerTitle: '', managerItems: [], managerId: '', managerName: '',
-    managerError: '', managerBusy: false,
+    managerError: '', managerBusy: false, filterTagEditing: false,
     filterKind: '', filterTitle: '', filterItems: [], filterId: '',
     categoryFocusId: '', tagFocusId: '',
     taxonomyLoading: true,
+    statusFilter: false, productMenu: null, actionBusy: false,
   },
 
   observers: {
     uiConfig(value) { this.setData({ resolvedUiConfig: resolveUiConfig(undefined, value) }); },
+    'merchantId, sessionToken'() {
+      if (!this.active) return;
+      this.sequence = (this.sequence || 0) + 1;
+      this.taxonomySequence = (this.taxonomySequence || 0) + 1;
+      clearTimeout(this.searchTimer);
+      this.setData({ products: [], categories: [], tags: [], manager: '', productMenu: null, statusFilter: false, actionBusy: false, filterTagEditing: false,
+        query: '', categoryId: '', tagId: '', archived: false });
+      this.refresh();
+    },
   },
 
   lifetimes: {
@@ -40,12 +49,17 @@ Component({
       this.refresh();
     },
     detached() {
+      this.disposeUiDialogs();
       this.active = false;
       clearTimeout(this.searchTimer);
+      this.sequence = (this.sequence || 0) + 1;
     },
   },
 
   methods: {
+    ...uiActionMethods,
+    ...uiDialogMethods,
+    identity() { return `${this.data.merchantId}/${this.data.sessionToken}`; },
     api(path, options) {
       return request(`/api/merchants/${encodeURIComponent(this.data.merchantId)}/catalog${path}`, {
         token: this.data.sessionToken, ...options,
@@ -60,8 +74,9 @@ Component({
 
     async refresh() {
       if (!this.active || !this.data.merchantId || !this.data.sessionToken) return;
+      const identity = this.identity();
       const taxonomies = await this.loadTaxonomies();
-      if (!this.active) return;
+      if (!this.active || identity !== this.identity()) return;
       if (!this.data.taxonomiesOnly) return this.loadProducts();
       if (taxonomies && this.taxonomiesChanged) {
         this.taxonomiesChanged = false;
@@ -70,10 +85,13 @@ Component({
     },
 
     async loadTaxonomies() {
+      const identity = this.identity();
+      const sequence = this.taxonomySequence = (this.taxonomySequence || 0) + 1;
+      const current = () => this.active && identity === this.identity() && sequence === this.taxonomySequence;
       this.setData({ taxonomyError: '', taxonomyLoading: true });
       try {
         const [categories, tags] = await Promise.all([this.api('/categories'), this.api('/tags')]);
-        if (!this.active) return;
+        if (!current()) return;
         const { categoryId, tagId, manager, filterKind } = this.data;
         const selectedCategory = categories.items.some(item => item.id === categoryId) ? categoryId : '';
         const selectedTag = tags.items.some(item => item.id === tagId) ? tagId : '';
@@ -91,17 +109,18 @@ Component({
         });
         return { categories: categories.items, tags: tags.items };
       } catch (error) {
-        if (this.active && !this.accessError(error)) this.setData({ taxonomyError: error.message });
+        if (current() && !this.accessError(error)) this.setData({ taxonomyError: error.message });
       } finally {
-        if (this.active) this.setData({ taxonomyLoading: false });
+        if (current()) this.setData({ taxonomyLoading: false });
       }
     },
 
     async loadProducts(append = false) {
       const { listState, paging, query, categoryId, tagId, archived, categories, tags, products, total } = this.data;
       if (append && (listState !== 'ready' || paging || products.length >= total)) return;
-      const sequence = ++this.sequence;
-      const current = () => this.active && sequence === this.sequence;
+      const sequence = this.sequence = (this.sequence || 0) + 1;
+      const identity = this.identity();
+      const current = () => this.active && identity === this.identity() && sequence === this.sequence;
       const page = append ? this.data.page + 1 : 1;
       const parameters = [`page=${page}`, `limit=${PAGE_SIZE}`];
       if (query.trim()) parameters.push(`q=${encodeURIComponent(query.trim())}`);
@@ -121,7 +140,7 @@ Component({
           const coverId = item.mediaIds[0] || '';
           const cover = item.assets.find((asset) => asset.id === coverId);
           if (cover) covers.set(cover.id, cover);
-          return { id: item.id, name: item.name, sku: item.sku,
+          return { id: item.id, name: item.name, sku: item.sku, archived: Boolean(item.archived),
             categoryName: categoryNames.get(item.categoryId) || '未分类',
             tagNames: [...new Set(item.tagIds.map(id => tagNames.get(id)).filter(Boolean))], coverId, cover: '' };
         });
@@ -149,6 +168,7 @@ Component({
     },
 
     inputSearch(event) {
+      this.sequence = (this.sequence || 0) + 1;
       this.setData({ query: event.detail.value });
       clearTimeout(this.searchTimer);
       this.searchTimer = setTimeout(() => { if (this.active) this.loadProducts(); }, 300);
@@ -179,6 +199,48 @@ Component({
     },
 
     clearQuery() { this.setData({ query: '' }); return this.searchNow(); },
+    openStatusFilter() { wx.hideKeyboard?.(); this.showManager('tags'); this.setData({ statusFilter: true, filterTagEditing: false }); },
+    closeStatusFilter() {
+      if (this.data.managerBusy) return;
+      this.setData({ statusFilter: false, manager: '', managerId: '', managerName: '', managerError: '', filterTagEditing: false });
+    },
+    selectStatus(event) {
+      if (this.data.managerBusy) return;
+      this.closeStatusFilter();
+      this.setData({ archived: event.currentTarget.dataset.archived === true || event.currentTarget.dataset.archived === 'true' });
+      return this.searchNow();
+    },
+    manageTags() { this.closeStatusFilter(); this.showManager('tags'); },
+    openProductMenu(event) {
+      const product = this.data.products.find(row => row.id === event.currentTarget.dataset.id);
+      if (!product || this.data.actionBusy) return;
+      this.setData({ productMenu: { id: product.id, title: product.name, variant: 'menu', items: this.data.archived
+        ? [{ label: '恢复展示', action: 'restore' }, { label: '删除', action: 'delete' }]
+        : [{ label: '编辑', action: 'edit' }, { label: '归档', action: 'archive' }, { label: '删除', action: 'delete' }] } });
+    },
+    closeProductMenu() { if (!this.data.actionBusy) this.setData({ productMenu: null }); },
+    async productMenuAction(event) {
+      const menu = this.data.productMenu;
+      if (!menu || this.data.actionBusy) return;
+      if (event.detail.action !== 'select') return this.closeProductMenu();
+      const action = menu.items[event.detail.tapIndex]?.action;
+      if (!action) return;
+      this.setData({ productMenu: null });
+      if (action === 'edit') return this.openProduct({ currentTarget: { dataset: { mode: 'edit', id: menu.id } } });
+      const identity = this.identity();
+      if (action === 'delete' && !(await confirmModal(this, { title: '删除款式？', content: `「${menu.title}」会从展示库移除，已发名片仍保留原内容。`, confirmText: '删除' }))) return;
+      if (!this.active || identity !== this.identity() || this.data.actionBusy) return;
+      this.setData({ actionBusy: true, listError: '' });
+      try {
+        await this.api(`/products/${encodeURIComponent(menu.id)}${action === 'delete' ? '' : '/status'}`, {
+          method: action === 'delete' ? 'DELETE' : 'PATCH', ...(action === 'delete' ? {} : { data: { archived: action === 'archive' } }),
+        });
+        if (!this.active || identity !== this.identity()) return;
+        this.triggerEvent('contentchange', { scope: 'catalog' });
+        await this.loadProducts();
+      } catch (error) { if (this.active && identity === this.identity() && !this.accessError(error)) this.setData({ listError: error.message }); }
+      finally { if (this.active && identity === this.identity()) this.setData({ actionBusy: false }); }
+    },
     openFilter(event) { this.showFilter(event.currentTarget.dataset.kind); },
     showFilter(kind) {
       const category = kind === 'categories';
@@ -214,16 +276,19 @@ Component({
       if (this.navigating) return;
       const { mode, id } = event.currentTarget.dataset;
       const { merchantId, sessionToken } = this.data;
+      const identity = this.identity();
+      const current = () => this.active && identity === this.identity();
       this.navigating = true;
       wx.navigateTo({
         url: '/pages/catalog/product',
         events: {
-          catalogUpdated: () => { if (this.active) this.refresh(); },
-          catalogCardsRequested: () => { if (this.active) this.triggerEvent('opencards'); },
-          catalogAccessError: (error) => { if (this.active) this.accessError(error); },
+          catalogUpdated: () => { if (current()) { this.triggerEvent('contentchange', { scope: 'catalog' }); this.refresh(); } },
+          catalogCardsRequested: () => { if (current()) this.triggerEvent('opencards'); },
+          catalogAccessError: (error) => { if (current()) this.accessError(error); },
+          catalogEditState: (detail) => { if (current()) this.triggerEvent('editstate', detail); },
         },
         success: ({ eventChannel }) => eventChannel.emit('catalogProduct', { merchantId, sessionToken, mode, id: id || '', uiConfig: this.data.resolvedUiConfig }),
-        fail: () => this.setData({ listError: '内容页面暂时无法打开，请重试。' }),
+        fail: () => { if (current()) this.setData({ listError: '内容页面暂时无法打开，请重试。' }); },
         complete: () => { this.navigating = false; },
       });
     },
@@ -253,29 +318,35 @@ Component({
     keepManager() {},
 
     inputManager(event) { this.setData({ managerName: event.detail.value, managerError: '' }); },
+    addFilterTag() {
+      if (this.data.managerBusy) return;
+      this.setData({ managerId: '', managerName: '', managerError: '', filterTagEditing: true });
+    },
 
     renameManaged(event) {
       if (this.data.managerBusy) return;
       const { id } = event.currentTarget.dataset;
       if (this.data.manager === 'categories' && this.data.managerId === id) return this.resetManagerEdit();
       const row = this.data.managerItems.find((item) => item.id === id);
-      if (row) this.setData({ managerId: row.id, managerName: row.name, managerError: '' });
+      if (row) this.setData({ managerId: row.id, managerName: row.name, managerError: '', filterTagEditing: this.data.statusFilter });
     },
 
-    resetManagerEdit() { this.setData({ managerId: '', managerName: '', managerError: '' }); },
+    resetManagerEdit() { wx.hideKeyboard?.(); this.setData({ managerId: '', managerName: '', managerError: '', filterTagEditing: false }); },
 
     async changeManaged(path, method, data) {
+      const identity = this.identity();
       this.setData({ managerBusy: true, managerError: '' });
       try {
         await this.api(path, { method, data });
-        if (!this.active) return;
+        if (!this.active || identity !== this.identity()) return;
         this.taxonomiesChanged = this.data.taxonomiesOnly;
         this.resetManagerEdit();
         await this.refresh();
+        if (this.active && identity === this.identity() && !this.data.taxonomiesOnly) this.triggerEvent('taxonomychange', { tags: this.data.tags });
       } catch (error) {
-        if (this.active && !this.accessError(error)) this.setData({ managerError: error.message });
+        if (this.active && identity === this.identity() && !this.accessError(error)) this.setData({ managerError: error.message });
       } finally {
-        if (this.active) this.setData({ managerBusy: false });
+        if (this.active && identity === this.identity()) this.setData({ managerBusy: false });
       }
     },
 
@@ -290,15 +361,16 @@ Component({
 
     async deleteManaged(event) {
       const { manager, managerBusy } = this.data;
+      const identity = this.identity();
       if (!manager || managerBusy) return;
       const row = this.data.managerItems.find((item) => item.id === event.currentTarget.dataset.id);
       if (!row) return;
-      const accepted = await confirm({
+      const accepted = await confirmModal(this, {
         title: `删除「${row.name}」？`,
         content: manager === 'categories' ? '已用到此分类的内容需要先改为其他分类。' : '内容会保留，并移除这个标签。',
         confirmText: '删除', confirmColor: '#242424',
       });
-      if (accepted && this.active && this.data.manager === manager && !this.data.managerBusy) {
+      if (accepted && this.active && identity === this.identity() && this.data.manager === manager && !this.data.managerBusy) {
         await this.changeManaged(`/${manager}/${encodeURIComponent(row.id)}`, 'DELETE');
       }
     },

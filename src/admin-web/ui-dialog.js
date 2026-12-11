@@ -1,0 +1,44 @@
+// Custom styled HTML dialogs; no browser alert/confirm/prompt or OS dialog.
+const bindings = new WeakMap();
+const opened = new Set();
+let savedOverflow;
+
+export function bindDialog(dialog) {
+  if (bindings.has(dialog)) return dialog;
+  const state = { opener: null, downOutside: false };
+  bindings.set(dialog, state);
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.addEventListener('pointerdown', event => { state.downOutside = outside(dialog, event); });
+  dialog.addEventListener('click', event => {
+    if (state.downOutside && outside(dialog, event) && !isBusy(dialog)) closeDialog(dialog);
+    state.downOutside = false;
+  });
+  dialog.addEventListener('cancel', event => { if (isBusy(dialog)) event.preventDefault(); });
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    opened.delete(dialog);
+    if (!opened.size) document.documentElement.style.overflow = savedOverflow ?? '';
+    if (state.opener?.isConnected && !state.opener.disabled) state.opener.focus({ preventScroll: true });
+  });
+  return dialog;
+}
+function outside(dialog, event) {
+  if (event.target !== dialog) return false;
+  const r = dialog.getBoundingClientRect();
+  return event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
+}
+function isBusy(dialog) { return dialog.getAttribute('aria-busy') === 'true'; }
+export function openDialog(dialog) {
+  bindDialog(dialog);
+  if (dialog.open) return;
+  bindings.get(dialog).opener = document.activeElement;
+  if (!opened.size) savedOverflow = document.documentElement.style.overflow;
+  document.documentElement.style.overflow = 'hidden';
+  opened.add(dialog);
+  try { dialog.showModal(); } catch (error) {
+    opened.delete(dialog);
+    if (!opened.size) document.documentElement.style.overflow = savedOverflow ?? '';
+    throw error;
+  }
+}
+export function closeDialog(dialog, returnValue = '') { if (dialog.open) dialog.close(returnValue); }

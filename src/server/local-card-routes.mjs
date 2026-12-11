@@ -1,5 +1,6 @@
 import { sendHttpMedia } from './http-media.mjs';
 import { MerchantStoreError } from './storage/errors.mjs';
+import { publicProjection } from './storage/domain/cards.mjs';
 
 const MAX_CARD_JSON_BYTES = 4 * 1024 * 1024;
 
@@ -18,7 +19,7 @@ export async function dispatchLocalCards(request, response, url, { store, getMer
     const version = searchParams.get('v');
     if (!resource) return respond(200, await store.readPublishedCard(card, version));
     if (resource === 'products' && !itemId) return respond(200, await store.findPublishedProduct(card, id, version));
-    if (resource === 'modules' && itemId && ['services', 'series', 'cases', 'qualifications'].includes(id)) {
+    if (resource === 'modules' && itemId && ['services', 'series', 'cases', 'qualifications','business','categories','featured','cooperation'].includes(id)) {
       return respond(200, await store.findPublishedSectionItem(card, id, itemId, version));
     }
     if (resource === 'media' && (!itemId || itemId === 'poster')) {
@@ -39,7 +40,13 @@ export async function dispatchLocalCards(request, response, url, { store, getMer
   }
 
   if (resource === 'preview' && method === 'POST') {
-    return respond(200, await store.previewCard(merchantId, await authorizedBody()));
+    const snapshot = await store.previewCard(merchantId, await authorizedBody());
+    // Internal publication snapshots stay locked. The authorized owner preview
+    // uses the same public contact policy as a published card.
+    if (!['off', 'direct', 'optional'].includes(snapshot.uiConfig?.contact?.questionnaireMode)) return respond(200, snapshot);
+    const source = await store.getContactV2(merchantId);
+    const contact = Object.fromEntries(['name','phone','address','qrMediaId','wechatId'].map(key => [key, source[key] || '']));
+    return respond(200, publicProjection(snapshot, contact));
   }
   if (resource === 'options/categories' && method === 'GET') {
     await getMerchant(merchantId);
@@ -93,6 +100,9 @@ export async function dispatchLocalCards(request, response, url, { store, getMer
   const template = /^templates\/([\w-]+)(?:\/(publish|sync|refresh))?$/.exec(resource);
   if (!template) return false;
   const [, id, action] = template;
+  if (!action && method === 'DELETE') {
+    await getMerchant(merchantId); request.resume(); return respond(200,await store.deleteTemplate(merchantId,id));
+  }
   if (!action && method === 'GET') {
     await getMerchant(merchantId);
     return respond(200, await store.getTemplate(merchantId, id));

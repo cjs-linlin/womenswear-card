@@ -2,6 +2,8 @@
   "component": true,
   "usingComponents": {
     "merchant-notification": "/components/merchant-notification/index",
-    "media-uploads": "/components/media-uploads/index"
+    "media-uploads": "/components/media-uploads/index",
+    "ui-modal": "/components/ui-modal/index",
+    "contact-card": "/components/contact-card/index"
   }
 }

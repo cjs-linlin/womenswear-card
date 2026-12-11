@@ -1,0 +1,18 @@
+{
+  "nativeButtons": 3,
+  "viewActionHandlers": 223,
+  "inputs": 34,
+  "deleted": [],
+  "scope": "all mini-program WXML and WXSS including legacy templates/components; native share only",
+  "uiRules": {
+    "body": "system sans",
+    "serif": "explicit brand-serif only",
+    "switchRpx": [
+      88,
+      48
+    ],
+    "input": "height=line-height; padding-top/bottom=0"
+  },
+  "sourceFiles": 219,
+  "note": "Final full-source audit supersedes intermediate migration counts."
+}

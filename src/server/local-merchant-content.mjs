@@ -1,3 +1,5 @@
+import { createUi2ContentRules, projectHome, homeMediaIds } from './storage/cloudbase-pg/ui2-content-rules.mjs';
+import { resolveUiConfigV2, validateUiConfigV2 } from './local-ui-config.mjs';
 import { randomUUID } from 'node:crypto';
 import { CONTENT_MODULES, DEFAULT_QUESTIONS, initialProfile, createContentRules } from './storage/domain/content.mjs';
 
@@ -80,6 +82,15 @@ export function initializeLocalMerchantContent(database) {
     );
     CREATE INDEX IF NOT EXISTS catalog_product_tags_by_tag ON catalog_product_tags (merchant_id, tag_id);
   `);
+  const merchantColumns = new Set(database.prepare('PRAGMA table_info(merchants)').all().map(row=>row.name));
+  if(!merchantColumns.has('data_version'))database.exec('ALTER TABLE merchants ADD COLUMN data_version INTEGER NOT NULL DEFAULT 0');
+  const productColumns = new Set(database.prepare('PRAGMA table_info(catalog_products)').all().map(row=>row.name));
+  if(!productColumns.has('deleted_at'))database.exec('ALTER TABLE catalog_products ADD COLUMN deleted_at INTEGER');
+  database.exec('CREATE TABLE IF NOT EXISTS ui2_public_group_ids(merchant_id TEXT NOT NULL,id TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1,PRIMARY KEY(merchant_id,id))');
+  for(const table of ['company_profiles','company_details','company_contacts','company_questionnaires','catalog_products','catalog_categories','catalog_tags','catalog_product_tags']) {
+    for(const action of ['INSERT','UPDATE','DELETE'])database.exec(`CREATE TRIGGER IF NOT EXISTS ui2_version_${table}_${action} AFTER ${action} ON ${table} BEGIN UPDATE merchants SET data_version=data_version+1 WHERE id=${action==='DELETE'?'OLD':'NEW'}.merchant_id; END`);
+  }
+
 }
 
 export function detectMedia(data) {
@@ -88,7 +99,10 @@ export function detectMedia(data) {
   if (data.length >= 4 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) return 'image/jpeg';
   if (data.length >= 13 && ['GIF87a', 'GIF89a'].includes(ascii(0, 6))) return 'image/gif';
   if (data.length >= 16 && ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp';
-  if (data.length >= 16 && ascii(4, 8) === 'ftyp' && data.readUInt32BE(0) >= 16 && data.readUInt32BE(0) <= data.length) return 'video/mp4';
+  if (data.length >= 16 && ascii(4, 8) === 'ftyp' && data.readUInt32BE(0) >= 16 && data.readUInt32BE(0) <= data.length) {
+    if (ascii(8, 12) === 'qt  ') return 'video/quicktime';
+    return 'video/mp4';
+  }
   return null;
 }
 
@@ -135,7 +149,8 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
   function getProfile(merchantId) {
     const company = getCompany(merchantId);
     const details = readDocument('company_details', merchantId) ?? initialProfile();
-    return { ...company, ...details, assets: profileAssets(merchantId, details), uiConfig: getMerchant(merchantId).uiConfig };
+    const { home: ignoredHome, ...legacyDetails } = details;
+    return { ...company, ...legacyDetails, assets: profileAssets(merchantId, details), uiConfig: getMerchant(merchantId).uiConfig };
   }
 
   function saveProfile(merchantId, body) {
@@ -147,7 +162,8 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
       details.intro.mediaIds.sort((a, b) => Number(entries.get(a).kind === 'video') - Number(entries.get(b).kind === 'video'));
       const orderedAssets = [...new Set([...details.intro.mediaIds, ...entries.keys()])].map((mediaId) => entries.get(mediaId));
       database.prepare('UPDATE company_profiles SET name = ?, description = ? WHERE merchant_id = ?').run(name, description, merchantId);
-      writeDocument('company_details', merchantId, details);
+      const previous = readDocument('company_details', merchantId);
+      writeDocument('company_details', merchantId, { ...previous, ...details, ...(previous?.home ? {home:previous.home}: {}) });
       return { merchantId, name, description, ...details, assets: orderedAssets, uiConfig: getMerchant(merchantId).uiConfig };
     });
   }
@@ -171,7 +187,7 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
     }
     const detected = detectMedia(raw);
     if (!detected || (kind && !detected.startsWith(`${kind}/`)) || (contentType && detected !== contentType)) {
-      throw new StoreError('unsupported_media', 415, '请上传 JPEG、PNG、WebP、GIF 图片或 MP4 视频。');
+      throw new StoreError('unsupported_media', 415, '请上传 JPEG、PNG、WebP、GIF 图片或 MP4、MOV 视频。');
     }
     const [actualKind] = detected.split('/');
     if (posterData !== undefined) {
@@ -228,7 +244,8 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
   }
 
   function getContact(merchantId) {
-    const contact = readDocument('company_contacts', merchantId) ?? { name: '', phone: '', address: '', qrMediaId: '' };
+    const stored = readDocument('company_contacts', merchantId) ?? { name: '', phone: '', address: '', qrMediaId: '' };
+    const {schemaVersion, wechatId, ...contact} = stored;
     return { ...contact, assets: mediaAssets(merchantId, contact.qrMediaId ? [contact.qrMediaId] : [], 'image') };
   }
 
@@ -237,7 +254,8 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
     return transaction(() => {
       getCompany(merchantId);
       const assets = mediaAssets(merchantId, contact.qrMediaId ? [contact.qrMediaId] : [], 'image');
-      writeDocument('company_contacts', merchantId, contact);
+      const previous = readDocument('company_contacts',merchantId);
+      writeDocument('company_contacts', merchantId, body.schemaVersion === 2 ? contact : {...previous,...contact});
       return { ...contact, assets };
     });
   }
@@ -247,10 +265,9 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
   }
 
   function saveQuestionnaire(merchantId, body) {
-    const { questions } = rules.questionnaire(body);
+    const questionnaire = rules.questionnaire(body);
     return transaction(() => {
       getCompany(merchantId);
-      const questionnaire = { questions };
       writeDocument('company_questionnaires', merchantId, questionnaire);
       return questionnaire;
     });
@@ -319,7 +336,7 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
   }
 
   function getProduct(merchantId, productId) {
-    const row = database.prepare('SELECT * FROM catalog_products WHERE merchant_id = ? AND id = ?').get(merchantId, productId);
+    const row = database.prepare('SELECT * FROM catalog_products WHERE merchant_id = ? AND id = ? AND deleted_at IS NULL').get(merchantId, productId);
     if (!row) throw new StoreError('product_not_found', 404, '内容不存在。');
     return productResult(merchantId, row);
   }
@@ -333,6 +350,7 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
     const filter = `
       FROM catalog_products AS product
       WHERE product.merchant_id = ?
+        AND product.deleted_at IS NULL
         AND product.archived = ?
         AND ${exactCategory ? "COALESCE(product.category_id, '') = ?" : "(? = '' OR product.category_id = ?)"}
         AND (? = '' OR EXISTS (
@@ -383,7 +401,7 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
       SELECT category.id, category.name, COUNT(product.id) AS total
       FROM catalog_categories AS category
       LEFT JOIN catalog_products AS product ON product.merchant_id = category.merchant_id
-        AND product.category_id = category.id AND product.archived = 0
+        AND product.category_id = category.id AND product.archived = 0 AND product.deleted_at IS NULL
       WHERE category.merchant_id = ?
       GROUP BY category.id, category.name
       ORDER BY category.name, category.id
@@ -393,15 +411,17 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
   function countUncategorizedProducts(merchantId) {
     return database.prepare(`
       SELECT COUNT(*) AS total FROM catalog_products
-      WHERE merchant_id = ? AND category_id IS NULL AND archived = 0
+      WHERE merchant_id = ? AND category_id IS NULL AND archived = 0 AND deleted_at IS NULL
     `).get(merchantId).total;
   }
 
   function saveProduct(merchantId, productId, body) {
-    const { name, sku, description, categoryId, tagIds, mediaIds } = rules.product(body);
+    const { name, sku, description, tagIds, mediaIds, categoryId: suppliedCategory } = rules.product(body);
+    let categoryId = suppliedCategory;
     const resultId = productId || randomUUID();
     return transaction(() => {
       getCompany(merchantId);
+      if(productId && !Object.hasOwn(body,'categoryId')) categoryId = database.prepare('SELECT category_id FROM catalog_products WHERE merchant_id=? AND id=? AND deleted_at IS NULL').get(merchantId,productId)?.category_id ?? null;
       mediaAssets(merchantId, mediaIds, 'image');
       if (categoryId && !database.prepare('SELECT 1 FROM catalog_categories WHERE merchant_id = ? AND id = ?').get(merchantId, categoryId)) {
         invalid('分类不存在，请重新选择。');
@@ -412,7 +432,7 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
       if (productId) {
         const result = database.prepare(`
           UPDATE catalog_products SET name = ?, sku = ?, description = ?, category_id = ?, media_ids = ?
-          WHERE merchant_id = ? AND id = ?
+          WHERE merchant_id = ? AND id = ? AND deleted_at IS NULL
         `).run(...fields, merchantId, productId);
         if (!result.changes) throw new StoreError('product_not_found', 404, '内容不存在。');
         database.prepare('DELETE FROM catalog_product_tags WHERE merchant_id = ? AND product_id = ?').run(merchantId, productId);
@@ -432,14 +452,63 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
     if (typeof archived !== 'boolean') invalid('内容状态不正确。');
     return transaction(() => {
       getCompany(merchantId);
-      const result = database.prepare('UPDATE catalog_products SET archived = ? WHERE merchant_id = ? AND id = ?')
+      const result = database.prepare('UPDATE catalog_products SET archived = ? WHERE merchant_id = ? AND id = ? AND deleted_at IS NULL')
         .run(Number(archived), merchantId, productId);
       if (!result.changes) throw new StoreError('product_not_found', 404, '内容不存在。');
       return getProduct(merchantId, productId);
     });
   }
 
+  const ui2Rules = createUi2ContentRules({StoreError,makeId:()=>randomUUID()});
+  const dataVersion = merchantId => Number(database.prepare('SELECT data_version FROM merchants WHERE id=?').get(merchantId)?.data_version ?? 0);
+  function assertVersion(merchantId, expected) {
+    ui2Rules.version(expected);
+    if(dataVersion(merchantId)!==expected)throw new StoreError('business_source_changed',409,'资料已更新，请重试当前操作。');
+  }
+  function getUiConfigV2(merchantId) {
+    const merchant=getMerchant(merchantId);
+    const raw=database.prepare('SELECT * FROM merchants WHERE id=?').get(merchantId);
+    return {schemaVersion:2,dataVersion:dataVersion(merchantId),config:resolveUiConfigV2(raw.scene_type||merchant.sceneType,raw.ui_config||merchant.uiConfig)};
+  }
+  function getHome(merchantId) {
+    const profile={...getCompany(merchantId),...initialProfile(),...readDocument('company_details',merchantId)};
+    const home=projectHome(profile,getUiConfigV2(merchantId).config);
+    const current=mediaAssets(merchantId,homeMediaIds(home));
+    const legacy=profileAssets(merchantId,profile);
+    return {schemaVersion:2,dataVersion:dataVersion(merchantId),home,assets:[...new Map([...current,...legacy].map(row=>[row.id,row])).values()]};
+  }
+  function saveHomeModule(merchantId,moduleId,body) {
+    const input=ui2Rules.moduleSave(body);const module=ui2Rules.module(moduleId,input.module);
+    return transaction(()=>{
+      getCompany(merchantId);assertVersion(merchantId,input.expectedDataVersion);
+      const raw=readDocument('company_details',merchantId)||initialProfile();
+      const home=projectHome({...getCompany(merchantId),...raw},getUiConfigV2(merchantId).config);delete home.legacy;
+      home.modules[moduleId]=module;
+      const media=mediaAssets(merchantId,homeMediaIds(home));
+      if(['categories','featured'].includes(moduleId)&&media.some(row=>homeMediaIds({modules:{[moduleId]:module}}).includes(row.id)&&row.kind!=='image'))invalid('图文项只支持图片。');
+      if(moduleId==='hero'&&media.some(row=>module.mediaIds.includes(row.id)&&row.kind!=='image'))invalid('品牌门面只支持图片。');
+      if(moduleId==='factory') {const selected=media.filter(row=>module.mediaIds.includes(row.id));if(selected.some(row=>row.kind==='video')&&selected.length!==1)invalid('工厂实力仅支持一个视频或至多三张图片。');}
+      if(moduleId==='hero') {database.prepare('UPDATE company_profiles SET name=?,description=? WHERE merchant_id=?').run(module.name,module.description,merchantId);raw.englishName=module.englishName;raw.slogan=module.slogan;}
+      // Brand text is projected from the authoritative profile; never persist a second copy.
+      for(const key of ['name','englishName','slogan','description'])delete home.modules.hero[key];
+      writeDocument('company_details',merchantId,{...raw,home});return getHome(merchantId);
+    });
+  }
+  function saveHomeLayout(merchantId,body) {
+    const input=ui2Rules.layout(body);
+    return transaction(()=>{getCompany(merchantId);assertVersion(merchantId,input.expectedDataVersion);const raw=readDocument('company_details',merchantId)||initialProfile();const home=projectHome({...getCompany(merchantId),...raw},getUiConfigV2(merchantId).config);delete home.legacy;home.moduleOrder=input.moduleOrder;for(const key of Object.keys(input.visibility))home.modules[key].enabled=input.visibility[key];for(const key of ['name','englishName','slogan','description'])delete home.modules.hero[key];writeDocument('company_details',merchantId,{...raw,home});return getHome(merchantId);});
+  }
+  function getContactV2(merchantId) {getCompany(merchantId);const stored=readDocument('company_contacts',merchantId)||{};return {...getContact(merchantId),schemaVersion:2,wechatId:stored.wechatId||''};}
+  function saveUiConfigV2(merchantId,body) {
+    ui2Rules.shape(body,['expectedDataVersion','config']);const config=validateUiConfigV2(body.config);
+    return transaction(()=>{getCompany(merchantId);assertVersion(merchantId,body.expectedDataVersion);const current=getUiConfigV2(merchantId).config;const groups=config.catalogPublicGroups||current.catalogPublicGroups;for(const group of groups){const old=database.prepare('SELECT active FROM ui2_public_group_ids WHERE merchant_id=? AND id=?').get(merchantId,group.id);if(old?.active===0)invalid('已删除的分组ID不能复用。');}
+      database.prepare('UPDATE ui2_public_group_ids SET active=0 WHERE merchant_id=?').run(merchantId);for(const group of groups)database.prepare('INSERT INTO ui2_public_group_ids(merchant_id,id,active) VALUES(?,?,1) ON CONFLICT(merchant_id,id) DO UPDATE SET active=1').run(merchantId,group.id);
+      const homeModules={...current.homeModules};for(const [key,value] of Object.entries(config.homeModules||{}))homeModules[key]={...homeModules[key],...value};const merged={...current,...config,homeModules};database.prepare('UPDATE merchants SET ui_config=?,data_version=data_version+1 WHERE id=?').run(JSON.stringify(merged),merchantId);return getUiConfigV2(merchantId);});
+  }
+  function deleteProduct(merchantId,productId) {return transaction(()=>{getCompany(merchantId);const result=database.prepare('UPDATE catalog_products SET deleted_at=? WHERE merchant_id=? AND id=? AND deleted_at IS NULL').run(now(),merchantId,productId);if(!result.changes)throw new StoreError('product_not_found',404,'内容不存在。');return {id:productId};});}
+
   return {
+    getHome, saveHomeModule, saveHomeLayout, getContactV2, getUiConfigV2, saveUiConfigV2, deleteProduct,
     getProfile, saveProfile, uploadMedia, getMedia, getMediaPoster, getContact, saveContact, getQuestionnaire, saveQuestionnaire,
     listTerms, saveTerm, deleteTerm, listProducts, getProduct, saveProduct, setProductArchived,
     listProductIds, listSelectedProducts, listCategoryCounts, countUncategorizedProducts,

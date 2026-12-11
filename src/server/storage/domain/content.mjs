@@ -91,10 +91,14 @@ export function createContentRules({ StoreError = MerchantStoreError, makeId = (
       name: text(body.name, 100, '联系人'), phone: text(body.phone, 40, '联系电话', true),
       address: text(body.address, 240, '地址'), qrMediaId: id(body.qrMediaId, '联系二维码', false),
     };
+    if (body.schemaVersion !== undefined && body.schemaVersion !== 2) invalid('联系方式版本不正确。');
+    if (body.schemaVersion === 2) { result.schemaVersion = 2; result.wechatId = text(body.wechatId, 80, '微信号'); }
     if (!/^(?=.*\d)[0-9+()\-\s]+$/.test(result.phone)) invalid('请输入有效的联系电话。');
     return result;
   }
   function questionnaire(body) {
+    const v2 = body.schemaVersion === 2;
+    if (body.schemaVersion !== undefined && !v2) invalid('问卷版本不正确。');
     if (!Array.isArray(body.questions) || !body.questions.length || body.questions.length > 20) invalid('问卷需要 1 至 20 道题目。');
     const questions = body.questions.map((question, index) => {
       const questionId = id(question?.id, '题目 ID', false) || makeId(`question:${index}`);
@@ -107,11 +111,13 @@ export function createContentRules({ StoreError = MerchantStoreError, makeId = (
         if (new Set(options).size !== options.length) invalid('选择题选项存在重复。');
       }
       return { id: questionId, title: text(question.title, 100, '题目名称', true), type,
-        required: questionId === 'contact' ? false : flag(question.required, '必填', false),
+        required: questionId === 'contact' && !v2 ? false : flag(question.required, '必填', false),
+        ...(v2 ? { visible: flag(question.visible, '显示', true) } : {}),
         placeholder: text(question.placeholder, 160, '输入提示'), options };
     });
     if (new Set(questions.map(question => question.id)).size !== questions.length) invalid('题目 ID 存在重复。');
-    return { questions };
+    if (v2 && !questions.some(question => question.id === 'contact' && question.type === 'text' && question.required && question.visible)) invalid('新问卷必须包含显示且必填的联系方式。');
+    return v2 ? { schemaVersion: 2, questions } : { questions };
   }
   function company(input) {
     const name = requiredText(input?.name, 100, '名称');
@@ -125,6 +131,8 @@ export function createContentRules({ StoreError = MerchantStoreError, makeId = (
     return normalized;
   }
   function product(body) {
+    if (body.schemaVersion !== undefined && body.schemaVersion !== 2) invalid('产品版本不正确。');
+    if (body.schemaVersion === 2 && body.categoryId) invalid('新版本仅支持标签。');
     return { name: text(body.name, 100, '内容名称', true), sku: text(body.sku, 80, '编号'),
       description: text(body.description, 1000, '内容说明'), categoryId: id(body.categoryId, '分类', false) || null,
       tagIds: ids(body.tagIds, 30, '标签'), mediaIds: ids(body.mediaIds, 9, '内容图片', true) };

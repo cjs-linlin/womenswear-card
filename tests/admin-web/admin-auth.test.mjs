@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
+import {withUiDependencies,fixtureDialogs} from '../support/admin-ui-module-fixture.mjs';
 
-const source = await readFile(new URL('../../src/admin-web/app.js', import.meta.url), 'utf8');
+const source = withUiDependencies(await readFile(new URL('../../src/admin-web/app.js', import.meta.url), 'utf8'));
 const html = await readFile(new URL('../../src/admin-web/index.html', import.meta.url), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -71,6 +72,7 @@ async function fixture() {
     postMessage(message) { this.messages.push(plain(message)); }
   }
   const context = {
+    ...fixtureDialogs,
     document, BroadcastChannel: Channel, navigator: { clipboard: { writeText: async () => {} } },
     fetch: async (path, options) => { calls.push({ path, options }); return handler(path, options); },
   };

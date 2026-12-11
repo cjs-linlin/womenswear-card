@@ -1,0 +1,18 @@
+<root-portal wx:if="{{dialog}}">
+  <view class="ui-sheet-layer" catchtouchmove="keepOpen">
+    <view class="ui-sheet-mask" data-action="mask" catchtap="action" aria-hidden="true" />
+    <view class="ui-sheet {{dialog.variant === 'menu' ? 'is-menu' : ''}}" catchtap="keepOpen" aria-role="dialog" aria-modal="true" aria-label="{{dialog.title || '选择操作'}}" aria-busy="{{dialog.busy}}">
+      <view class="ui-sheet-grip" aria-hidden="true" />
+      <text wx:if="{{dialog.title}}" class="ui-sheet-title">{{dialog.title}}</text>
+      <scroll-view class="ui-sheet-options" scroll-y enhanced show-scrollbar="{{false}}" catchtouchmove="keepOpen">
+        <view wx:for="{{dialog.items}}" wx:key="index" class="ui-sheet-option ui-action {{dialog.variant === 'menu' && item.action === 'delete' ? 'is-danger' : ''}} {{(dialog.busy || item.disabled) || (false) ? 'is-disabled' : ''}}" data-action="select" data-index="{{index}}" catchtap="onUiAction" data-ui-handler="action" data-ui-disabled="{{(dialog.busy || item.disabled) || (false)}}" aria-disabled="{{(dialog.busy || item.disabled) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">
+          <text class="ui-sheet-label">{{item.label}}</text>
+          <text wx:if="{{item.description}}" class="ui-sheet-description">{{item.description}}</text>
+        </view>
+        <slot />
+      </scroll-view>
+      <text wx:if="{{dialog.error}}" class="ui-sheet-error" aria-role="alert">{{dialog.error}}</text>
+      <view class="ui-sheet-cancel ui-action {{(dialog.busy) || (false) ? 'is-disabled' : ''}}" data-action="cancel" catchtap="onUiAction" data-ui-handler="action" data-ui-disabled="{{(dialog.busy) || (false)}}" aria-disabled="{{(dialog.busy) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">{{dialog.cancelText || '取消'}}</view>
+    </view>
+  </view>
+</root-portal>

@@ -1,0 +1,49 @@
+<view class="home-view">
+  <block wx:for="{{modules}}" wx:for-item="module" wx:key="id">
+    <block wx:if="{{module.enabled}}">
+      <view wx:if="{{module.id === 'hero'}}" class="home-hero">
+        <swiper wx:if="{{module.assets.length}}" class="hero-swiper" circular="{{module.assets.length > 1}}" autoplay="{{module.assets.length > 1}}" interval="5000">
+          <swiper-item wx:for="{{module.assets}}" wx:key="id"><image class="hero-cover" src="{{item.posterSrc || item.src}}" mode="aspectFill" data-id="{{item.id}}" bindtap="openMedia"/></swiper-item>
+        </swiper>
+        <view class="hero-shade"/>
+        <view class="hero-copy"><text wx:if="{{module.englishName}}" class="hero-en brand-serif">{{module.englishName}}</text><text class="hero-name brand-serif">{{module.name}}</text><view class="hero-line"/><text wx:if="{{module.slogan}}" class="hero-slogan">{{module.slogan}}</text><text class="hero-scroll" aria-hidden="true">⌄</text></view>
+      </view>
+      <view wx:if="{{module.id === 'hero' && module.showDescription}}" class="hero-description">{{module.description}}</view>
+      <view wx:elif="{{module.id === 'business' && module.items.length}}" class="home-section home-business">
+        <view class="section-heading"><text class="section-title">{{module.title}}</text><text wx:if="{{module.englishTitle}}" class="section-en">{{module.englishTitle}}</text></view>
+        <view class="business-grid {{module.items.length > 4 ? 'is-many' : 'is-single-row'}}"><view wx:for="{{module.items}}" wx:key="id" class="business-cell"><image wx:if="{{item.iconSrc}}" src="{{item.iconSrc}}"/><text>{{item.title}}</text></view></view>
+      </view>
+      <view wx:elif="{{module.id === 'categories' && module.items.length}}" class="home-section home-categories">
+        <view class="section-heading"><text class="section-title">{{module.title}}</text><text wx:if="{{module.englishTitle}}" class="section-en">{{module.englishTitle}}</text></view>
+        <view class="category-grid"><view wx:for="{{module.items}}" wx:key="id" class="category-card ui-action" data-module="categories" data-id="{{item.id}}" catchtap="onUiAction" data-ui-handler="openDetail" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image wx:if="{{item.assets.length}}" src="{{item.assets[0].src}}" mode="aspectFill"/><view class="category-shade"/><view class="category-copy"><text class="category-title">{{item.title}}</text><text wx:if="{{item.description}}" class="category-description">{{item.description}}</text></view></view></view>
+      </view>
+      <view wx:elif="{{module.id === 'featured' && module.items.length}}" class="home-section home-featured">
+        <view class="section-heading"><text class="section-title">{{module.title}}</text><text wx:if="{{module.englishTitle}}" class="section-en">{{module.englishTitle}}</text></view>
+        <swiper class="featured-swiper" current="{{featuredIndex}}" previous-margin="85.7143rpx" next-margin="85.7143rpx" circular="{{module.items.length > 1}}" bindchange="featuredChanged">
+          <swiper-item wx:for="{{module.items}}" wx:key="id"><view class="featured-card {{index === featuredIndex ? '' : 'is-side'}}"><image wx:if="{{item.assets.length}}" src="{{item.assets[0].src}}" mode="aspectFill"/><view wx:else class="media-empty">{{item.title}}</view></view></swiper-item>
+        </swiper>
+        <view wx:if="{{module.items.length > 1}}" class="featured-dots"><view wx:for="{{module.items}}" wx:key="id" class="{{index === featuredIndex ? 'is-current' : ''}}"/></view>
+        <view class="featured-copy"><text class="featured-title">{{module.items[featuredIndex].title}}</text><text wx:if="{{module.items[featuredIndex].description}}" class="featured-description">{{module.items[featuredIndex].description}}</text><view class="outline-button ui-action" data-module="featured" data-id="{{module.items[featuredIndex].id}}" catchtap="onUiAction" data-ui-handler="openDetail" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">查看详情</view></view>
+      </view>
+      <view wx:elif="{{module.id === 'factory' && module.hasContent}}" class="home-factory">
+        <video wx:if="{{factoryVideoId && factoryVideoId === module.assets[0].id && module.assets[0].src}}" id="factory-inline-video" class="factory-video" src="{{module.assets[0].src}}" poster="{{module.assets[0].posterSrc}}" autoplay controls show-fullscreen-btn show-center-play-btn object-fit="contain"/>
+        <view wx:else class="factory-preview" data-id="{{module.mediaIds[0]}}" bindtap="playFactory" aria-role="{{module.assets[0].kind === 'video' ? 'button' : ''}}" aria-label="{{module.assets[0].kind === 'video' ? '播放工厂视频' : ''}}">
+          <swiper wx:if="{{module.assets.length > 1}}" class="factory-swiper" circular><swiper-item wx:for="{{module.assets}}" wx:key="id"><image src="{{item.posterSrc || item.src}}" mode="aspectFill" data-id="{{item.id}}" catchtap="openMedia"/></swiper-item></swiper>
+          <image wx:elif="{{module.assets.length}}" class="factory-cover" src="{{module.assets[0].posterSrc || module.assets[0].src}}" mode="aspectFill"/>
+          <view class="factory-shade"/><image wx:if="{{module.assets[0].kind === 'video'}}" class="factory-play" src="/assets/lucide/play.svg" aria-label="播放工厂视频"/>
+          <view class="factory-copy"><text class="section-title">{{module.title}}</text><text wx:if="{{module.description}}" class="factory-description">{{module.description}}</text></view>
+        </view>
+      </view>
+      <view wx:elif="{{module.id === 'cooperation' && module.items.length}}" class="home-section home-cooperation">
+        <view class="section-heading"><text class="section-title">{{module.title}}</text><text wx:if="{{module.englishTitle}}" class="section-en">{{module.englishTitle}}</text></view>
+        <view class="cooperation-rows"><view wx:for="{{module.items}}" wx:key="id" class="cooperation-row"><text class="cooperation-label">{{item.title}}</text><text class="cooperation-value">{{item.description}}</text></view></view>
+        <view class="outline-button ui-action" catchtap="onUiAction" data-ui-handler="contact" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">联系合作</view>
+      </view>
+    </block>
+  </block>
+  <view wx:for="{{legacySections}}" wx:key="id" class="legacy-section">
+    <text wx:if="{{item.title}}" class="section-title">{{item.title}}</text><text wx:if="{{item.description}}" class="legacy-description">{{item.description}}</text>
+    <view wx:for="{{item.assets}}" wx:key="id" class="legacy-media" data-id="{{item.id}}" bindtap="openMedia"><image src="{{item.posterSrc || item.src}}" mode="widthFix"/><text wx:if="{{item.kind === 'video'}}">播放视频</text></view>
+    <view wx:for="{{item.items}}" wx:for-item="entry" wx:key="id" class="legacy-item"><text wx:if="{{entry.title}}" class="legacy-title">{{entry.title}}</text><text wx:if="{{entry.description}}" class="legacy-description">{{entry.description}}</text><view wx:for="{{entry.assets}}" wx:key="id" class="legacy-media" data-id="{{item.id}}" bindtap="openMedia"><image src="{{item.posterSrc || item.src}}" mode="widthFix"/><text wx:if="{{item.kind === 'video'}}">播放视频</text></view></view>
+  </view>
+</view>

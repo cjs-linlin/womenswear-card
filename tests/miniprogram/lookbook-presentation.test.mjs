@@ -4,26 +4,35 @@ import { createRequire } from 'node:module';
 import { installWx, mountPage, mountComponent, event } from './scene-harness.mjs';
 const require = createRequire(import.meta.url);
 
-test('the normal crop entry and its default both open a 3:2 viewport and export an exact 3:2 image', async t => {
-  installWx(t, () => { throw new Error('no network'); });
+test('the normal crop entry and its default both open a 3:4 viewport and export an exact measured 3:4 image', async t => {
+  const { media } = installWx(t, () => { throw new Error('no network'); });
   const { INTRO_MEDIA_RATIO, requestImageCrop } = require('../../src/miniprogram/lib/image-crop');
-  assert.equal(INTRO_MEDIA_RATIO, 1.5);
+  assert.equal(INTRO_MEDIA_RATIO, .75);
   let options, cropSource, exported;
   wx.navigateTo = value => { options = value; value.success({ eventChannel: { emit: (_name, data) => { cropSource = data; } } }); };
   const result = requestImageCrop({ tempFilePath: '/synthetic/photo.jpg', sourceMediaId: 'private-original' });
-  assert.equal(cropSource.ratio, 1.5);
+  assert.equal(cropSource.ratio, .75);
   const page = mountPage('pages/media/crop.js');
   page.getOpenerEventChannel = () => ({ once: (_name, handler) => handler(cropSource), emit: (_name, data) => options.events.imageCropped(data) });
   wx.getWindowInfo = () => ({ windowWidth: 390, statusBarHeight: 44 });
   wx.getImageInfo = value => value.success({ width: 1200, height: 1800 });
   page.onLoad();
-  assert.equal(page.data.frame.width / page.data.frame.height, 1.5);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(page.data.frame.width / page.data.frame.height, .75);
   const canvas = { createImage: () => ({ set src(value) { queueMicrotask(() => this.onload()); } }), getContext: () => ({ fillRect() {}, drawImage() {} }) };
   page.createSelectorQuery = () => ({ select: () => ({ fields: () => ({ exec: handler => handler([{ node: canvas }]) }) }) });
-  wx.canvasToTempFilePath = value => { exported = value.canvas; value.success({ tempFilePath: '/synthetic/cropped.jpg' }); };
+  wx.canvasToTempFilePath = value => {
+    exported = value.canvas;
+    assert.equal(value.quality, .8);
+    media.files.set('/synthetic/cropped.jpg', { bytes: Buffer.alloc(4321), width: exported.width, height: exported.height, type: 'jpeg' });
+    value.success({ tempFilePath: '/synthetic/cropped.jpg' });
+  };
   await page.confirm();
-  assert.equal(exported.width / exported.height, 1.5);
-  assert.equal((await result).sourceMediaId, 'private-original');
+  assert.equal(exported.width / exported.height, .75);
+  assert.ok(exported.width <= 1200);
+  const file = await result;
+  assert.equal(file.sourceMediaId, 'private-original');
+  assert.equal(file.size, 4321);
   page.onUnload();
 });
 

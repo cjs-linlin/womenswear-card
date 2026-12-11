@@ -1,98 +1,14 @@
-<view class="notification-page {{bindingOpen ? 'is-binding' : ''}}">
-  <text class="notification-purpose">将新留言发送到指定接收群。</text>
-  <view wx:if="{{!config && busy}}" class="state">读取中…</view>
-  <block wx:if="{{config}}">
-    <view class="notification-panel">
-      <block wx:if="{{bindingOpen}}">
-        <text class="label">{{config.mode === 'wecom' ? '更换接收群' : '绑定接收群'}}</text>
-        <text wx:if="{{config.mode === 'wecom'}}" class="notification-warning">更换将暂停通知，并取消旧群待发任务。</text>
-        <view class="binding-heading">
-          <label class="label" for="wecom-address">机器人地址</label>
-          <button id="wecom-binding-help" class="quiet binding-help-button" bindtap="toggleBindingHelp" aria-expanded="{{bindingHelpOpen}}">获取地址</button>
-        </view>
-        <input id="wecom-address" class="field" value="{{webhookUrl}}" password="{{true}}" maxlength="512"
-          bindinput="editAddress" disabled="{{!!busy}}" placeholder="粘贴地址" />
-        <view wx:if="{{bindingHelpOpen}}" class="binding-help">
-          <text>1. 在 WeCom 电脑端打开群聊。</text>
-          <text>2. 管理聊天信息 → 消息推送 → 自定义消息推送。</text>
-          <text>3. 添加 WeCom 群机器人，复制地址。</text>
-        </view>
-        <label class="label binding-label" for="notification-group">群名称（选填）</label>
-        <input id="notification-group" class="field" value="{{groupName}}" bindinput="editGroup"
-          maxlength="80" disabled="{{!!busy}}" placeholder="留言接收群" />
-      </block>
-      <block wx:else>
-        <view class="notification-section-heading">
-          <text class="label">接收群</text>
-          <text id="notification-status" class="notification-status {{stage === 'active' ? 'is-active' : ''}} {{stage === 'failed' || stage === 'unavailable' ? 'is-failed' : ''}}">{{statusLabel}}</text>
-        </view>
-        <view wx:if="{{config.mode === 'wecom'}}" class="notification-group-row">
-          <text class="notification-group-name">{{config.groupName || '已绑定接收群'}}</text>
-          <button wx:if="{{canBind && stage !== 'unavailable'}}" id="wecom-change-binding" class="quiet" disabled="{{!!busy}}" bindtap="openBinding">更换</button>
-        </view>
-        <block wx:else>
-          <button wx:if="{{canBind}}" id="wecom-open-binding" class="control primary notification-wide"
-            style="width: 100%; max-width: 100%; margin: 18px 0 0;" bindtap="openBinding" disabled="{{!!busy}}">绑定接收群</button>
-          <text wx:else class="notification-message">暂不可用，请联系管理员。</text>
-        </block>
-      </block>
-    </view>
-
-    <view wx:if="{{config.mode === 'wecom' && !bindingOpen}}" class="notification-actions">
-      <block wx:if="{{!canBind}}">
-        <text class="notification-message">{{stage === 'unavailable' ? '服务不可用，请联系管理员。' : '当前仅可查看。'}}</text>
-      </block>
-      <block wx:elif="{{stage === 'unavailable'}}">
-        <text class="notification-message">配置不可用，请重新绑定。</text>
-        <button id="wecom-rebind" class="control primary notification-wide" style="width: 100%; max-width: 100%; margin: 0;" bindtap="openBinding" disabled="{{!!busy}}">重新绑定</button>
-      </block>
-      <text wx:elif="{{testSummary}}" class="notification-message {{config.lastTestResult === 'failed' ? 'is-error' : ''}}"
-        aria-role="{{config.lastTestResult === 'failed' ? 'alert' : 'status'}}">{{testSummary}}</text>
-      <view wx:if="{{stage === 'unknown' || stage === 'unavailable' || hasDeliveryStats}}"
-        class="{{stage === 'unknown' ? 'notification-refresh-main' : 'notification-refresh-row'}}">
-        <button id="wecom-refresh" class="{{stage === 'unknown' ? 'control notification-wide' : 'quiet'}}"
-          style="{{stage === 'unknown' ? 'width: 100%; max-width: 100%; margin: 0;' : ''}}" bindtap="load" disabled="{{!!busy}}">刷新</button>
-      </view>
-      <block wx:if="{{canBind && stage !== 'unavailable'}}">
-        <button wx:if="{{stage === 'ready' || stage === 'active'}}" id="wecom-toggle" class="control notification-wide {{config.enabled ? '' : 'primary'}}"
-          style="width: 100%; max-width: 100%; margin: 0;"
-          bindtap="toggleDelivery" loading="{{busy === 'enable' || busy === 'pause'}}"
-          disabled="{{!!busy || (!config.enabled && config.lastTestResult !== 'succeeded')}}">{{config.enabled ? '暂停通知' : '已收到，开启'}}</button>
-        <view class="{{stage === 'pending' || stage === 'failed' ? '' : 'notification-secondary'}}">
-          <button id="wecom-test" class="{{stage === 'pending' || stage === 'failed' ? 'control primary notification-wide' : 'quiet'}}"
-            style="{{stage === 'pending' || stage === 'failed' ? 'width: 100%; max-width: 100%; margin: 0;' : ''}}"
-            bindtap="testDelivery" loading="{{busy === 'test'}}" disabled="{{!!busy}}">{{stage === 'pending' || stage === 'active' ? '发送测试' : '重发测试'}}</button>
-        </view>
-      </block>
-      <view wx:if="{{hasDeliveryStats}}" class="notification-stats">
-        <view><text>{{config.delivery.delivered}}</text><text class="hint">已送达</text></view>
-        <view><text>{{config.delivery.pending}}</text><text class="hint">待发送</text></view>
-        <view><text>{{config.delivery.failed + config.delivery.unknown}}</text><text class="hint">失败或待核对</text></view>
-      </view>
-    </view>
-  </block>
-
-  <text wx:if="{{error}}" id="notification-error" class="error notification-result" aria-role="alert">{{error}}</text>
-  <button wx:if="{{error && !config}}" class="control notification-wide" style="width: 100%; max-width: 100%; margin: 0;" bindtap="load">重试</button>
-  <text wx:if="{{feedback}}" id="notification-feedback" class="hint notification-result" aria-role="status">{{feedback}}</text>
-
-  <view wx:if="{{config && !bindingOpen}}" class="notification-auxiliary">
-    <view class="notification-disclosure">
-      <button id="notification-example-toggle" class="disclosure-button" style="width: 100%; max-width: 100%; margin: 0;"
-        aria-expanded="{{exampleOpen}}" bindtap="toggleExample">
-        <text>通知示例</text><text class="disclosure-state">{{exampleOpen ? '收起' : '展开'}}</text>
-      </button>
-      <view wx:if="{{exampleOpen}}" class="disclosure-body notification-example">
-        <text class="label">名片工具 · 新留言</text>
-        <text>来访目的：了解资料</text>
-        <text>留言内容：想进一步了解展示的内容。</text>
-        <text>补充信息：希望进一步交流。</text>
-        <text>访客联系方式：未填写</text>
-        <text>来源：默认名片</text>
-      </view>
-    </view>
+<view class="notification-page">
+  <view wx:if="{{!config && busy}}" class="state">正在读取通知设置</view>
+  <view wx:if="{{config}}" class="notification-panel">
+    <view class="notification-binding"><text class="notification-caption">{{config.mode === 'wecom' ? '已绑定企业微信群' : '接收群'}}</text><view class="notification-group-row"><text class="notification-group-name">{{config.mode === 'wecom' ? (config.groupName || '已绑定企业微信群') : '未绑定企业微信群'}}</text><view wx:if="{{config.mode === 'wecom' && canBind && stage !== 'unavailable'}}" id="wecom-toggle" class="toggle {{config.enabled ? 'is-on' : ''}} ui-action {{(!!busy || (!config.enabled && config.lastTestResult !== 'succeeded')) || (false) ? 'is-disabled' : ''}}" catchtap="onUiAction" aria-label="留言通知" aria-pressed="{{config.enabled}}" data-ui-handler="toggleDelivery" data-ui-disabled="{{(!!busy || (!config.enabled && config.lastTestResult !== 'succeeded')) || (false)}}" aria-disabled="{{(!!busy || (!config.enabled && config.lastTestResult !== 'succeeded')) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><view /></view></view><text wx:if="{{config.mode === 'wecom'}}" class="notification-hint">关闭通知仅暂停发送，群绑定保持不变。</text><text wx:else class="notification-hint">{{canBind ? '绑定企业微信群后，可接收访客留言通知。' : '联系管理员绑定企业微信群后，即可接收留言通知。'}}</text><text wx:if="{{config.mode === 'wecom'}}" id="notification-status" class="notification-stage">{{statusLabel}}</text></view>
+    <view wx:if="{{canBind}}" class="notification-actions"><view id="wecom-change-binding" catchtap="onUiAction" class="ui-action {{(!!busy) || (false) ? 'is-disabled' : ''}}" data-ui-handler="openBinding" data-ui-disabled="{{(!!busy) || (false)}}" aria-disabled="{{(!!busy) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image src="/assets/lucide/refresh-cw.svg" />{{config.mode === 'wecom' ? '更换接收群' : '绑定企业微信群'}}</view><view wx:if="{{config.mode === 'wecom' && stage !== 'unavailable'}}" id="wecom-test" catchtap="onUiAction" class="ui-action {{(!!busy) || (busy === 'test') ? 'is-disabled' : ''}}" data-ui-handler="testDelivery" data-ui-disabled="{{(!!busy) || (busy === 'test')}}" aria-disabled="{{(!!busy) || (busy === 'test')}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true" aria-busy="{{busy === 'test'}}"><view wx:if="{{busy === 'test'}}" class="ui-action-spinner" aria-hidden="true" /><image src="/assets/lucide/send.svg" />发送测试</view></view>
+    <text wx:if="{{!canBind && config.mode === 'wecom'}}" class="notification-message readonly-note">{{stage === 'unavailable' ? '服务不可用，请联系管理员。' : '通知通道尚未配置，请联系管理员。'}}</text>
   </view>
-  <view wx:if="{{config && bindingOpen}}" class="notification-footer">
-    <button id="wecom-save-binding" class="control primary notification-wide" bindtap="saveBinding" loading="{{busy === 'bind'}}" disabled="{{!!busy || !hasAddress}}">保存绑定</button>
-  </view>
+  <view wx:if="{{config}}" class="notification-example"><text class="example-title">通知示例</text><text>新合作留言 · 林女士</text><text>样衣咨询 / NO. C123、C124</text></view>
+  <text wx:if="{{testSummary}}" class="notification-message" aria-role="status">{{testSummary}}</text><view wx:if="{{stage === 'unknown' || stage === 'unavailable' || hasDeliveryStats}}" id="wecom-refresh" class="quiet ui-action {{(!!busy) || (false) ? 'is-disabled' : ''}}" catchtap="onUiAction" data-ui-handler="load" data-ui-disabled="{{(!!busy) || (false)}}" aria-disabled="{{(!!busy) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">刷新</view>
+  <text wx:if="{{error}}" id="notification-error" class="error" aria-role="alert">{{error}}</text><view wx:if="{{error && !config}}" class="control ui-action" catchtap="onUiAction" data-ui-handler="load" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重试</view><text wx:if="{{feedback}}" id="notification-feedback" class="notification-message" aria-role="status">{{feedback}}</text>
+  <view wx:if="{{hasDeliveryStats}}" class="notification-stats"><text>已送达 {{config.delivery.delivered}}</text><text>待发送 {{config.delivery.pending}}</text><text>待处理 {{config.delivery.failed + config.delivery.unknown}}</text></view>
 </view>
+<root-portal wx:if="{{bindingOpen}}"><view class="binding-layer portal-theme" catchtouchmove="keepUiLayer"><view class="binding-shade" bindtap="closeBinding" /><view class="binding-modal" catchtap="keepUiLayer" aria-role="dialog" aria-label="绑定企业微信群"><view class="binding-title"><text>{{config.mode === 'wecom' ? '更换接收群' : '绑定企业微信群'}}</text><view catchtap="onUiAction" aria-label="关闭" class="ui-action {{(!!busy) || (false) ? 'is-disabled' : ''}}" data-ui-handler="closeBinding" data-ui-disabled="{{(!!busy) || (false)}}" aria-disabled="{{(!!busy) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image src="/assets/lucide/x.svg" /></view></view><text wx:if="{{config.mode === 'wecom'}}" class="notification-message">更换将暂停通知，并取消旧群待发任务。</text><view class="binding-heading"><label class="label" for="wecom-address">机器人地址</label><view id="wecom-binding-help" class="quiet ui-action" catchtap="onUiAction" aria-expanded="{{bindingHelpOpen}}" data-ui-handler="toggleBindingHelp" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">获取地址</view></view><input id="wecom-address" class="field ui-input" value="{{webhookUrl}}" password="{{true}}" maxlength="512" bindinput="editAddress" disabled="{{!!busy}}" placeholder="粘贴地址" /><view wx:if="{{bindingHelpOpen}}" class="binding-help"><text>在 WeCom 电脑端群聊添加群机器人，复制机器人地址。</text></view><label class="label binding-label" for="notification-group">群名称</label><input id="notification-group" class="field ui-input" value="{{groupName}}" bindinput="editGroup" maxlength="80" disabled="{{!!busy}}" placeholder="留言接收群" /><view id="wecom-save-binding" class="control primary ui-action {{(!!busy || !hasAddress) || (busy === 'bind') ? 'is-disabled' : ''}}" catchtap="onUiAction" data-ui-handler="saveBinding" data-ui-disabled="{{(!!busy || !hasAddress) || (busy === 'bind')}}" aria-disabled="{{(!!busy || !hasAddress) || (busy === 'bind')}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true" aria-busy="{{busy === 'bind'}}"><view wx:if="{{busy === 'bind'}}" class="ui-action-spinner" aria-hidden="true" />保存绑定</view></view></view></root-portal>
+<ui-modal dialog="{{uiDialog}}" bind:action="onUiDialogAction" />

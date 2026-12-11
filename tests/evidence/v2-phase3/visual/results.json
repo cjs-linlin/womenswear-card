@@ -1,0 +1,2281 @@
+{
+  "passed": true,
+  "createdAt": "2026-12-11T13:57:22.714Z",
+  "compileCreatedAt": "2026-12-11T13:56:53.816Z",
+  "changedDuringRun": [],
+  "scenes": 27,
+  "widths": [
+    320,
+    390,
+    430
+  ],
+  "screenshots": 90,
+  "scrollChecks": [
+    {
+      "viewportWidth": 320,
+      "section": "business",
+      "text": "主营业务\nWHAT WE DO\n原创设计\n来样定制\n柔性生产\n品质交付",
+      "top": 71.78125,
+      "bottom": 266.765625,
+      "width": 320
+    },
+    {
+      "viewportWidth": 320,
+      "section": "featured",
+      "text": "主打款式\nFEATURED STYLES\n极简廓形外套\n春夏主打款\n查看详情",
+      "top": 72.28125,
+      "bottom": 698.015625,
+      "width": 320
+    },
+    {
+      "viewportWidth": 320,
+      "section": "cooperation",
+      "text": "合作须知\nWORK WITH DAYOU\n起订与交期\n按款式与工艺沟通安排\n打样与合作\n欢迎联系了解合作方式\n联系合作",
+      "top": 572.0625,
+      "bottom": 847.203125,
+      "width": 320
+    },
+    {
+      "viewportWidth": 390,
+      "section": "business",
+      "text": "主营业务\nWHAT WE DO\n原创设计\n来样定制\n柔性生产\n品质交付",
+      "top": 72.078125,
+      "bottom": 309.703125,
+      "width": 390
+    },
+    {
+      "viewportWidth": 390,
+      "section": "featured",
+      "text": "主打款式\nFEATURED STYLES\n极简廓形外套\n春夏主打款\n查看详情",
+      "top": 71.578125,
+      "bottom": 833.796875,
+      "width": 390
+    },
+    {
+      "viewportWidth": 390,
+      "section": "cooperation",
+      "text": "合作须知\nWORK WITH DAYOU\n起订与交期\n按款式与工艺沟通安排\n打样与合作\n欢迎联系了解合作方式\n联系合作",
+      "top": 500.234375,
+      "bottom": 834.703125,
+      "width": 390
+    },
+    {
+      "viewportWidth": 430,
+      "section": "business",
+      "text": "主营业务\nWHAT WE DO\n原创设计\n来样定制\n柔性生产\n品质交付",
+      "top": 71.65625,
+      "bottom": 333.65625,
+      "width": 430
+    },
+    {
+      "viewportWidth": 430,
+      "section": "featured",
+      "text": "主打款式\nFEATURED STYLES\n极简廓形外套\n春夏主打款\n查看详情",
+      "top": 71.578125,
+      "bottom": 911.796875,
+      "width": 430
+    },
+    {
+      "viewportWidth": 430,
+      "section": "cooperation",
+      "text": "合作须知\nWORK WITH DAYOU\n起订与交期\n按款式与工艺沟通安排\n打样与合作\n欢迎联系了解合作方式\n联系合作",
+      "top": 459.734375,
+      "bottom": 828.09375,
+      "width": 430
+    }
+  ],
+  "method": "official WCC trees + source WXSS + synthetic fixtures in new isolated headless profile; not native WeChat",
+  "exceptions": [],
+  "results": [
+    {
+      "id": "01",
+      "width": 320,
+      "issues": [],
+      "text": "— DAYOU —\nDAYOU\n大有服饰\n原创设计 · 精工制造\n⌄\n专注成衣设计与制造\n主营业务\nWHAT WE DO\n原创设计\n来样定制\n柔性生产\n品质交付\n生产品类\nCOLLECTIONS\n春夏系列\n简约日常\n通勤系列\n细节与质感\n查看全部款式\n主打款式\nFEATURED STYLES\n极简廓形外套\n春夏主打款\n查看详情\n从设计到交付\n看见每一道工序\n合作须知\nWORK WITH DAYOU\n起订与交期\n按款式与工艺沟通安排\n打样与合作\n欢迎联系了解合作方式\n联系合作\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 1,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 106.46875,
+          "y": 37.71875,
+          "width": 107.0625,
+          "height": 19.5625,
+          "top": 37.71875,
+          "right": 213.53125,
+          "bottom": 57.28125,
+          "left": 106.46875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "07",
+      "width": 320,
+      "issues": [],
+      "text": "— DAYOU —\n首页内容\n预览首页\n拖动排序，点击模块编辑\n品牌门面\n必显\n主营业务\n生产品类\n主打款式\n工厂实力\n合作须知\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 106.46875,
+          "y": 37.71875,
+          "width": 107.0625,
+          "height": 19.5625,
+          "top": 37.71875,
+          "right": 213.53125,
+          "bottom": 57.28125,
+          "left": 106.46875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "08-A",
+      "width": 320,
+      "issues": [],
+      "text": "编辑品牌门面\n首屏背景图\n3:4 竖图 · 自动裁切\n1 / 3 张\n首屏封面\n添加图片\n品牌名称 *\n英文名称\n一句话简介\n11/20\n品牌简介\n预览\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 4,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-B",
+      "width": 320,
+      "issues": [],
+      "text": "编辑主营业务\n建议配置 3–4 项，点击图标可更换\n+ 添加业务项\n最多 6 项\n点击图标，从内置统一线框图标库选择。\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 4,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-C",
+      "width": 320,
+      "issues": [],
+      "text": "编辑生产品类\n春夏系列\n简约日常\n通勤系列\n细节与质感\n+ 添加生产品类\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-D",
+      "width": 320,
+      "issues": [],
+      "text": "编辑主打款式\n可独立上传，或从展示库导入修改\n极简廓形外套\n春夏主打款\n棉麻长裙\n自然舒适\n+ 新建门面款\n从展示库导入\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-D2",
+      "width": 320,
+      "issues": [],
+      "text": "编辑单条图文项\n展示大图\n3:4 竖图 · 自动裁切\n更换图片\n名称 *\n简短说明\n5/20\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 2,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-E",
+      "width": 320,
+      "issues": [],
+      "text": "编辑工厂实力\n实景视频 / 图片\n16:9 · 首张作为封面\n1 / 3 张\n封面\n添加图片\n改用视频\n1 个视频或 1–3 张图，首张作为封面。\n实力标题\n补充简述\n7/60\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 2,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-F",
+      "width": 320,
+      "issues": [],
+      "text": "编辑合作须知\n项名与内容均可自由编辑\n项名\n内容\n项名\n内容\n+ 添加须知项\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 4,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "02",
+      "width": 320,
+      "issues": [],
+      "text": "— DAYOU —\n春夏系列\n通勤精选\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n细褶短袖衬衫\nNO. C122\n极简廓形外套\nNO. C123\n联系我们\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 106.46875,
+          "y": 37.71875,
+          "width": 107.0625,
+          "height": 19.5625,
+          "top": 37.71875,
+          "right": 213.53125,
+          "bottom": 57.28125,
+          "left": 106.46875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "03",
+      "width": 320,
+      "issues": [],
+      "text": "极简廓形外套\n1/2\n极简廓形外套\n款号 C120\n春夏\n通勤\n内容说明\n舒适面料，保留自然质感。\n以发布者提供的资料为准\n已收藏\n保存图片\n咨询这款",
+      "overflow": false,
+      "darkButtons": [
+        "咨询这款"
+      ],
+      "missingImages": [],
+      "title": "极简廓形外套",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 124.171875,
+          "y": 39.4375,
+          "width": 71.640625,
+          "height": 16.125,
+          "top": 39.4375,
+          "right": 195.8125,
+          "bottom": 55.5625,
+          "left": 124.171875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      }
+    },
+    {
+      "id": "04",
+      "width": 320,
+      "issues": [],
+      "text": "— DAYOU —\n新增\n全部\n春夏\n通勤\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n细褶短袖衬衫\nNO. C122\n极简廓形外套\nNO. C123\n自然棉麻长裙\nNO. C124\n细褶短袖衬衫\nNO. C125\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [
+        "新增"
+      ],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 1,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 106.46875,
+          "y": 37.71875,
+          "width": 107.0625,
+          "height": 19.5625,
+          "top": 37.71875,
+          "right": 213.53125,
+          "bottom": 57.28125,
+          "left": 106.46875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "04-A",
+      "width": 320,
+      "issues": [],
+      "text": "编辑款式\n款式图片\n首图为封面 · 2/9\n封面\n裁切\n×\n裁切\n×\n添加照片\n基础信息\n款式名称\n款号\n标签\n春夏\n通勤\n+ 管理标签\n款式说明\n预览\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "title": "编辑款式",
+      "rootScrollHeight": 900,
+      "inputCount": 3,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 136.109375,
+          "y": 39.4375,
+          "width": 47.765625,
+          "height": 16.125,
+          "top": 39.4375,
+          "right": 183.875,
+          "bottom": 55.5625,
+          "left": 136.109375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title"
+      }
+    },
+    {
+      "id": "05-V",
+      "width": 320,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n填写需求 · 解锁联系方式\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 106.46875,
+          "y": 37.71875,
+          "width": 107.0625,
+          "height": 19.5625,
+          "top": 37.71875,
+          "right": 213.53125,
+          "bottom": 57.28125,
+          "left": 106.46875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "05-V-unlocked",
+      "width": 320,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 106.46875,
+          "y": 37.71875,
+          "width": 107.0625,
+          "height": 19.5625,
+          "top": 37.71875,
+          "right": 213.53125,
+          "bottom": 57.28125,
+          "left": 106.46875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "05",
+      "width": 320,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号\n联系前问卷\n填写后解锁\n留言通知\n编辑联系方式\n修改电话、地址与二维码\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 106.46875,
+          "y": 37.71875,
+          "width": 107.0625,
+          "height": 19.5625,
+          "top": 37.71875,
+          "right": 213.53125,
+          "bottom": 57.28125,
+          "left": 106.46875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "05-C",
+      "width": 320,
+      "issues": [],
+      "text": "编辑联系方式\n联系人\n联系电话 *\n微信号\n联系地址\n微信二维码\n上传二维码\n未上传时隐藏二维码，联系电话仍保留。\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "title": "编辑联系方式",
+      "rootScrollHeight": 900,
+      "inputCount": 4,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 124.171875,
+          "y": 39.4375,
+          "width": 71.640625,
+          "height": 16.125,
+          "top": 39.4375,
+          "right": 195.8125,
+          "bottom": 55.5625,
+          "left": 124.171875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      }
+    },
+    {
+      "id": "05-A",
+      "width": 320,
+      "issues": [],
+      "text": "编辑联系问卷\n解锁方式\n填写后解锁联系方式\n提交合作需求后展示电话与二维码\n直接展示联系方式\n访客直接查看完整联系方式\n合作意向\n选款合作\n来样定制\n其他\n编辑标签\n您的称呼\n联系方式 *\n补充说明\n联系方式固定必填，其余字段可按需显示。\n预览问卷\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "title": "编辑联系问卷",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 124.171875,
+          "y": 39.4375,
+          "width": 71.640625,
+          "height": 16.125,
+          "top": 39.4375,
+          "right": 195.8125,
+          "bottom": 55.5625,
+          "left": 124.171875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      }
+    },
+    {
+      "id": "05-B",
+      "width": 320,
+      "issues": [],
+      "text": "留言通知\n已绑定接收群\n合成接收群\n关闭通知仅暂停发送，群绑定保持不变。\n通知已开启\n更换接收群\n发送测试\n通知示例\n新合作留言 · 林女士\n样衣咨询 / NO. C123、C124",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "留言通知",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 136.109375,
+          "y": 39.4375,
+          "width": 47.765625,
+          "height": 16.125,
+          "top": 39.4375,
+          "right": 183.875,
+          "bottom": 55.5625,
+          "left": 136.109375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      }
+    },
+    {
+      "id": "09",
+      "width": 320,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n填写需求 · 解锁联系方式\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系\n合作需求\n填写后查看联系方式\n×\n感兴趣的款式\nC120\n合作意向\n选款合作\n来样定制\n其他\n您的称呼\n联系方式 *\n补充说明\n所填信息仅用于本次交流沟通，会提供给「大有服饰」。\n提交并查看联系方式",
+      "overflow": false,
+      "darkButtons": [
+        "提交并查看联系方式"
+      ],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 3,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 106.46875,
+          "y": 37.71875,
+          "width": 107.0625,
+          "height": 19.5625,
+          "top": 37.71875,
+          "right": 213.53125,
+          "bottom": 57.28125,
+          "left": 106.46875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "guest-questionnaire-shade"
+      }
+    },
+    {
+      "id": "06",
+      "width": 320,
+      "issues": [],
+      "text": "— DAYOU —\n名片 · 2\n新建\n春夏精选名片\n含 6 款 · 春夏系列 / 通勤精选\n转发\n更新同步\n日常展示\n含 3 款 · 春夏系列\n转发\n更新同步\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [
+        "新建"
+      ],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 106.46875,
+          "y": 37.71875,
+          "width": 107.0625,
+          "height": 19.5625,
+          "top": 37.71875,
+          "right": 213.53125,
+          "bottom": 57.28125,
+          "left": 106.46875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "06-A",
+      "width": 320,
+      "issues": [],
+      "text": "编辑名片\n名片名称 *\n最多展示条数\n条\n从展示库选款\n春夏系列 · 2\n通勤精选 · 2\n先切分组，再勾选款式。仅一个分组有款时，对外画册自动隐藏分组栏。\n全部\n春夏\n通勤\n全选当前\n极简廓形外套\n款号 C120\n自然棉麻长裙\n款号 C121\n细褶短袖衬衫\n款号 C122\n极简廓形外套\n款号 C123\n自然棉麻长裙\n款号 C124\n细褶短袖衬衫\n款号 C125\n已选 2 款\n展示 2 款\n预览\n保存名片",
+      "overflow": false,
+      "darkButtons": [
+        "保存名片"
+      ],
+      "missingImages": [],
+      "title": "编辑名片",
+      "rootScrollHeight": 900,
+      "inputCount": 3,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 136.109375,
+          "y": 39.4375,
+          "width": 47.765625,
+          "height": 16.125,
+          "top": 39.4375,
+          "right": 183.875,
+          "bottom": 55.5625,
+          "left": 136.109375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title"
+      }
+    },
+    {
+      "id": "06-P",
+      "width": 320,
+      "issues": [],
+      "text": "退出预览\n— DAYOU —\nDAYOU\n大有服饰\n原创设计 · 精工制造\n⌄\n专注成衣设计与制造\n主营业务\nWHAT WE DO\n原创设计\n来样定制\n柔性生产\n品质交付\n生产品类\nCOLLECTIONS\n春夏系列\n简约日常\n通勤系列\n细节与质感\n查看全部款式\n主打款式\nFEATURED STYLES\n极简廓形外套\n春夏主打款\n查看详情\n从设计到交付\n看见每一道工序\n合作须知\nWORK WITH DAYOU\n起订与交期\n按款式与工艺沟通安排\n打样与合作\n欢迎联系了解合作方式\n联系合作\n介绍\n画册\n联系\n编辑\n删除\n转发",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 1,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 106.46875,
+          "y": 37.71875,
+          "width": 107.0625,
+          "height": 19.5625,
+          "top": 37.71875,
+          "right": 213.53125,
+          "bottom": 57.28125,
+          "left": 106.46875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "note-groups-single",
+      "width": 320,
+      "issues": [],
+      "text": "— DAYOU —\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n细褶短袖衬衫\nNO. C122\n极简廓形外套\nNO. C123\n自然棉麻长裙\nNO. C124\n细褶短袖衬衫\nNO. C125\n联系我们\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 106.46875,
+          "y": 37.71875,
+          "width": 107.0625,
+          "height": 19.5625,
+          "top": 37.71875,
+          "right": 213.53125,
+          "bottom": 57.28125,
+          "left": 106.46875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "note-detail-favorite",
+      "width": 320,
+      "issues": [],
+      "text": "极简廓形外套\n1/1\n极简廓形外套\n款号 C120\n春夏\n通勤\n内容说明\n舒适面料，保留自然质感。\n以发布者提供的资料为准\n已收藏\n保存图片\n咨询这款",
+      "overflow": false,
+      "darkButtons": [
+        "咨询这款"
+      ],
+      "missingImages": [],
+      "title": "极简廓形外套",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 124.171875,
+          "y": 39.4375,
+          "width": 71.640625,
+          "height": 16.125,
+          "top": 39.4375,
+          "right": 195.8125,
+          "bottom": 55.5625,
+          "left": 124.171875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      }
+    },
+    {
+      "id": "note-status-filter",
+      "width": 320,
+      "issues": [],
+      "text": "— DAYOU —\n新增\n全部\n春夏\n通勤\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n细褶短袖衬衫\nNO. C122\n极简廓形外套\nNO. C123\n自然棉麻长裙\nNO. C124\n细褶短袖衬衫\nNO. C125\n筛选\n×\n状态筛选\n展示中\n已归档\n标签管理\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 1,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 106.46875,
+          "y": 37.71875,
+          "width": 107.0625,
+          "height": 19.5625,
+          "top": 37.71875,
+          "right": 213.53125,
+          "bottom": 57.28125,
+          "left": 106.46875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "taxonomy-overlay"
+      }
+    },
+    {
+      "id": "note-product-menu",
+      "width": 320,
+      "issues": [],
+      "text": "— DAYOU —\n新增\n全部\n春夏\n通勤\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n细褶短袖衬衫\nNO. C122\n极简廓形外套\nNO. C123\n自然棉麻长裙\nNO. C124\n细褶短袖衬衫\nNO. C125\n极简廓形外套\n编辑\n归档\n删除\n取消\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 1,
+      "bodyWidth": 320,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 106.46875,
+          "y": 37.71875,
+          "width": 107.0625,
+          "height": 19.5625,
+          "top": 37.71875,
+          "right": 213.53125,
+          "bottom": 57.28125,
+          "left": 106.46875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "ui-sheet-mask"
+      }
+    },
+    {
+      "id": "01",
+      "width": 390,
+      "issues": [],
+      "text": "— DAYOU —\nDAYOU\n大有服饰\n原创设计 · 精工制造\n⌄\n专注成衣设计与制造\n主营业务\nWHAT WE DO\n原创设计\n来样定制\n柔性生产\n品质交付\n生产品类\nCOLLECTIONS\n春夏系列\n简约日常\n通勤系列\n细节与质感\n查看全部款式\n主打款式\nFEATURED STYLES\n极简廓形外套\n春夏主打款\n查看详情\n从设计到交付\n看见每一道工序\n合作须知\nWORK WITH DAYOU\n起订与交期\n按款式与工艺沟通安排\n打样与合作\n欢迎联系了解合作方式\n联系合作\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 1,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 129.734375,
+          "y": 35.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 35.5625,
+          "right": 260.265625,
+          "bottom": 59.4375,
+          "left": 129.734375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "07",
+      "width": 390,
+      "issues": [],
+      "text": "— DAYOU —\n首页内容\n预览首页\n拖动排序，点击模块编辑\n品牌门面\n必显\n主营业务\n生产品类\n主打款式\n工厂实力\n合作须知\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 129.734375,
+          "y": 35.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 35.5625,
+          "right": 260.265625,
+          "bottom": 59.4375,
+          "left": 129.734375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "08-A",
+      "width": 390,
+      "issues": [],
+      "text": "编辑品牌门面\n首屏背景图\n3:4 竖图 · 自动裁切\n1 / 3 张\n首屏封面\n添加图片\n品牌名称 *\n英文名称\n一句话简介\n11/20\n品牌简介\n预览\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 4,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-B",
+      "width": 390,
+      "issues": [],
+      "text": "编辑主营业务\n建议配置 3–4 项，点击图标可更换\n+ 添加业务项\n最多 6 项\n点击图标，从内置统一线框图标库选择。\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 4,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-C",
+      "width": 390,
+      "issues": [],
+      "text": "编辑生产品类\n春夏系列\n简约日常\n通勤系列\n细节与质感\n+ 添加生产品类\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-D",
+      "width": 390,
+      "issues": [],
+      "text": "编辑主打款式\n可独立上传，或从展示库导入修改\n极简廓形外套\n春夏主打款\n棉麻长裙\n自然舒适\n+ 新建门面款\n从展示库导入\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-D2",
+      "width": 390,
+      "issues": [],
+      "text": "编辑单条图文项\n展示大图\n3:4 竖图 · 自动裁切\n更换图片\n名称 *\n简短说明\n5/20\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 2,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-E",
+      "width": 390,
+      "issues": [],
+      "text": "编辑工厂实力\n实景视频 / 图片\n16:9 · 首张作为封面\n1 / 3 张\n封面\n添加图片\n改用视频\n1 个视频或 1–3 张图，首张作为封面。\n实力标题\n补充简述\n7/60\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 2,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-F",
+      "width": 390,
+      "issues": [],
+      "text": "编辑合作须知\n项名与内容均可自由编辑\n项名\n内容\n项名\n内容\n+ 添加须知项\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 4,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "02",
+      "width": 390,
+      "issues": [],
+      "text": "— DAYOU —\n春夏系列\n通勤精选\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n细褶短袖衬衫\nNO. C122\n极简廓形外套\nNO. C123\n联系我们\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 129.734375,
+          "y": 35.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 35.5625,
+          "right": 260.265625,
+          "bottom": 59.4375,
+          "left": 129.734375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "03",
+      "width": 390,
+      "issues": [],
+      "text": "极简廓形外套\n1/2\n极简廓形外套\n款号 C120\n春夏\n通勤\n内容说明\n舒适面料，保留自然质感。\n以发布者提供的资料为准\n已收藏\n保存图片\n咨询这款",
+      "overflow": false,
+      "darkButtons": [
+        "咨询这款"
+      ],
+      "missingImages": [],
+      "title": "极简廓形外套",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 151.3125,
+          "y": 37.671875,
+          "width": 87.375,
+          "height": 19.65625,
+          "top": 37.671875,
+          "right": 238.6875,
+          "bottom": 57.328125,
+          "left": 151.3125
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      }
+    },
+    {
+      "id": "04",
+      "width": 390,
+      "issues": [],
+      "text": "— DAYOU —\n新增\n全部\n春夏\n通勤\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n细褶短袖衬衫\nNO. C122\n极简廓形外套\nNO. C123\n自然棉麻长裙\nNO. C124\n细褶短袖衬衫\nNO. C125\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [
+        "新增"
+      ],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 1,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 129.734375,
+          "y": 35.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 35.5625,
+          "right": 260.265625,
+          "bottom": 59.4375,
+          "left": 129.734375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "04-A",
+      "width": 390,
+      "issues": [],
+      "text": "编辑款式\n款式图片\n首图为封面 · 2/9\n封面\n裁切\n×\n裁切\n×\n添加照片\n基础信息\n款式名称\n款号\n标签\n春夏\n通勤\n+ 管理标签\n款式说明\n预览\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "title": "编辑款式",
+      "rootScrollHeight": 900,
+      "inputCount": 3,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 165.875,
+          "y": 37.671875,
+          "width": 58.25,
+          "height": 19.65625,
+          "top": 37.671875,
+          "right": 224.125,
+          "bottom": 57.328125,
+          "left": 165.875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title"
+      }
+    },
+    {
+      "id": "05-V",
+      "width": 390,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n填写需求 · 解锁联系方式\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 129.734375,
+          "y": 35.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 35.5625,
+          "right": 260.265625,
+          "bottom": 59.4375,
+          "left": 129.734375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "05-V-unlocked",
+      "width": 390,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 129.734375,
+          "y": 35.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 35.5625,
+          "right": 260.265625,
+          "bottom": 59.4375,
+          "left": 129.734375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "05",
+      "width": 390,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号\n联系前问卷\n填写后解锁\n留言通知\n编辑联系方式\n修改电话、地址与二维码\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 129.734375,
+          "y": 35.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 35.5625,
+          "right": 260.265625,
+          "bottom": 59.4375,
+          "left": 129.734375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "05-C",
+      "width": 390,
+      "issues": [],
+      "text": "编辑联系方式\n联系人\n联系电话 *\n微信号\n联系地址\n微信二维码\n上传二维码\n未上传时隐藏二维码，联系电话仍保留。\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "title": "编辑联系方式",
+      "rootScrollHeight": 900,
+      "inputCount": 4,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 151.3125,
+          "y": 37.671875,
+          "width": 87.375,
+          "height": 19.65625,
+          "top": 37.671875,
+          "right": 238.6875,
+          "bottom": 57.328125,
+          "left": 151.3125
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      }
+    },
+    {
+      "id": "05-A",
+      "width": 390,
+      "issues": [],
+      "text": "编辑联系问卷\n解锁方式\n填写后解锁联系方式\n提交合作需求后展示电话与二维码\n直接展示联系方式\n访客直接查看完整联系方式\n合作意向\n选款合作\n来样定制\n其他\n编辑标签\n您的称呼\n联系方式 *\n补充说明\n联系方式固定必填，其余字段可按需显示。\n预览问卷\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "title": "编辑联系问卷",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 151.3125,
+          "y": 37.671875,
+          "width": 87.375,
+          "height": 19.65625,
+          "top": 37.671875,
+          "right": 238.6875,
+          "bottom": 57.328125,
+          "left": 151.3125
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      }
+    },
+    {
+      "id": "05-B",
+      "width": 390,
+      "issues": [],
+      "text": "留言通知\n已绑定接收群\n合成接收群\n关闭通知仅暂停发送，群绑定保持不变。\n通知已开启\n更换接收群\n发送测试\n通知示例\n新合作留言 · 林女士\n样衣咨询 / NO. C123、C124",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "留言通知",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 165.875,
+          "y": 37.671875,
+          "width": 58.25,
+          "height": 19.65625,
+          "top": 37.671875,
+          "right": 224.125,
+          "bottom": 57.328125,
+          "left": 165.875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      }
+    },
+    {
+      "id": "09",
+      "width": 390,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n填写需求 · 解锁联系方式\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系\n合作需求\n填写后查看联系方式\n×\n感兴趣的款式\nC120\n合作意向\n选款合作\n来样定制\n其他\n您的称呼\n联系方式 *\n补充说明\n所填信息仅用于本次交流沟通，会提供给「大有服饰」。\n提交并查看联系方式",
+      "overflow": false,
+      "darkButtons": [
+        "提交并查看联系方式"
+      ],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 3,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 129.734375,
+          "y": 35.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 35.5625,
+          "right": 260.265625,
+          "bottom": 59.4375,
+          "left": 129.734375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "guest-questionnaire-shade"
+      }
+    },
+    {
+      "id": "06",
+      "width": 390,
+      "issues": [],
+      "text": "— DAYOU —\n名片 · 2\n新建\n春夏精选名片\n含 6 款 · 春夏系列 / 通勤精选\n转发\n更新同步\n日常展示\n含 3 款 · 春夏系列\n转发\n更新同步\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [
+        "新建"
+      ],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 129.734375,
+          "y": 35.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 35.5625,
+          "right": 260.265625,
+          "bottom": 59.4375,
+          "left": 129.734375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "06-A",
+      "width": 390,
+      "issues": [],
+      "text": "编辑名片\n名片名称 *\n最多展示条数\n条\n从展示库选款\n春夏系列 · 2\n通勤精选 · 2\n先切分组，再勾选款式。仅一个分组有款时，对外画册自动隐藏分组栏。\n全部\n春夏\n通勤\n全选当前\n极简廓形外套\n款号 C120\n自然棉麻长裙\n款号 C121\n细褶短袖衬衫\n款号 C122\n极简廓形外套\n款号 C123\n自然棉麻长裙\n款号 C124\n细褶短袖衬衫\n款号 C125\n已选 2 款\n展示 2 款\n预览\n保存名片",
+      "overflow": false,
+      "darkButtons": [
+        "保存名片"
+      ],
+      "missingImages": [],
+      "title": "编辑名片",
+      "rootScrollHeight": 900,
+      "inputCount": 3,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 165.875,
+          "y": 37.671875,
+          "width": 58.25,
+          "height": 19.65625,
+          "top": 37.671875,
+          "right": 224.125,
+          "bottom": 57.328125,
+          "left": 165.875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title"
+      }
+    },
+    {
+      "id": "06-P",
+      "width": 390,
+      "issues": [],
+      "text": "退出预览\n— DAYOU —\nDAYOU\n大有服饰\n原创设计 · 精工制造\n⌄\n专注成衣设计与制造\n主营业务\nWHAT WE DO\n原创设计\n来样定制\n柔性生产\n品质交付\n生产品类\nCOLLECTIONS\n春夏系列\n简约日常\n通勤系列\n细节与质感\n查看全部款式\n主打款式\nFEATURED STYLES\n极简廓形外套\n春夏主打款\n查看详情\n从设计到交付\n看见每一道工序\n合作须知\nWORK WITH DAYOU\n起订与交期\n按款式与工艺沟通安排\n打样与合作\n欢迎联系了解合作方式\n联系合作\n介绍\n画册\n联系\n编辑\n删除\n转发",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 1,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 129.734375,
+          "y": 35.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 35.5625,
+          "right": 260.265625,
+          "bottom": 59.4375,
+          "left": 129.734375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "note-groups-single",
+      "width": 390,
+      "issues": [],
+      "text": "— DAYOU —\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n细褶短袖衬衫\nNO. C122\n极简廓形外套\nNO. C123\n自然棉麻长裙\nNO. C124\n细褶短袖衬衫\nNO. C125\n联系我们\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 129.734375,
+          "y": 35.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 35.5625,
+          "right": 260.265625,
+          "bottom": 59.4375,
+          "left": 129.734375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "note-detail-favorite",
+      "width": 390,
+      "issues": [],
+      "text": "极简廓形外套\n1/1\n极简廓形外套\n款号 C120\n春夏\n通勤\n内容说明\n舒适面料，保留自然质感。\n以发布者提供的资料为准\n已收藏\n保存图片\n咨询这款",
+      "overflow": false,
+      "darkButtons": [
+        "咨询这款"
+      ],
+      "missingImages": [],
+      "title": "极简廓形外套",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 151.3125,
+          "y": 37.671875,
+          "width": 87.375,
+          "height": 19.65625,
+          "top": 37.671875,
+          "right": 238.6875,
+          "bottom": 57.328125,
+          "left": 151.3125
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      }
+    },
+    {
+      "id": "note-status-filter",
+      "width": 390,
+      "issues": [],
+      "text": "— DAYOU —\n新增\n全部\n春夏\n通勤\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n细褶短袖衬衫\nNO. C122\n极简廓形外套\nNO. C123\n自然棉麻长裙\nNO. C124\n细褶短袖衬衫\nNO. C125\n筛选\n×\n状态筛选\n展示中\n已归档\n标签管理\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 1,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 129.734375,
+          "y": 35.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 35.5625,
+          "right": 260.265625,
+          "bottom": 59.4375,
+          "left": 129.734375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "taxonomy-overlay"
+      }
+    },
+    {
+      "id": "note-product-menu",
+      "width": 390,
+      "issues": [],
+      "text": "— DAYOU —\n新增\n全部\n春夏\n通勤\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n细褶短袖衬衫\nNO. C122\n极简廓形外套\nNO. C123\n自然棉麻长裙\nNO. C124\n细褶短袖衬衫\nNO. C125\n极简廓形外套\n编辑\n归档\n删除\n取消\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 1,
+      "bodyWidth": 390,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 129.734375,
+          "y": 35.5625,
+          "width": 130.53125,
+          "height": 23.875,
+          "top": 35.5625,
+          "right": 260.265625,
+          "bottom": 59.4375,
+          "left": 129.734375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "ui-sheet-mask"
+      }
+    },
+    {
+      "id": "01",
+      "width": 430,
+      "issues": [],
+      "text": "— DAYOU —\nDAYOU\n大有服饰\n原创设计 · 精工制造\n⌄\n专注成衣设计与制造\n主营业务\nWHAT WE DO\n原创设计\n来样定制\n柔性生产\n品质交付\n生产品类\nCOLLECTIONS\n春夏系列\n简约日常\n通勤系列\n细节与质感\n查看全部款式\n主打款式\nFEATURED STYLES\n极简廓形外套\n春夏主打款\n查看详情\n从设计到交付\n看见每一道工序\n合作须知\nWORK WITH DAYOU\n起订与交期\n按款式与工艺沟通安排\n打样与合作\n欢迎联系了解合作方式\n联系合作\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 1,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 143.046875,
+          "y": 34.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 34.34375,
+          "right": 286.9375,
+          "bottom": 60.65625,
+          "left": 143.046875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "07",
+      "width": 430,
+      "issues": [],
+      "text": "— DAYOU —\n首页内容\n预览首页\n拖动排序，点击模块编辑\n品牌门面\n必显\n主营业务\n生产品类\n主打款式\n工厂实力\n合作须知\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 143.046875,
+          "y": 34.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 34.34375,
+          "right": 286.9375,
+          "bottom": 60.65625,
+          "left": 143.046875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "08-A",
+      "width": 430,
+      "issues": [],
+      "text": "编辑品牌门面\n首屏背景图\n3:4 竖图 · 自动裁切\n1 / 3 张\n首屏封面\n添加图片\n品牌名称 *\n英文名称\n一句话简介\n11/20\n品牌简介\n预览\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 4,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-B",
+      "width": 430,
+      "issues": [],
+      "text": "编辑主营业务\n建议配置 3–4 项，点击图标可更换\n+ 添加业务项\n最多 6 项\n点击图标，从内置统一线框图标库选择。\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 4,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-C",
+      "width": 430,
+      "issues": [],
+      "text": "编辑生产品类\n春夏系列\n简约日常\n通勤系列\n细节与质感\n+ 添加生产品类\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-D",
+      "width": 430,
+      "issues": [],
+      "text": "编辑主打款式\n可独立上传，或从展示库导入修改\n极简廓形外套\n春夏主打款\n棉麻长裙\n自然舒适\n+ 新建门面款\n从展示库导入\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-D2",
+      "width": 430,
+      "issues": [],
+      "text": "编辑单条图文项\n展示大图\n3:4 竖图 · 自动裁切\n更换图片\n名称 *\n简短说明\n5/20\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 2,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-E",
+      "width": 430,
+      "issues": [],
+      "text": "编辑工厂实力\n实景视频 / 图片\n16:9 · 首张作为封面\n1 / 3 张\n封面\n添加图片\n改用视频\n1 个视频或 1–3 张图，首张作为封面。\n实力标题\n补充简述\n7/60\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 2,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "08-F",
+      "width": 430,
+      "issues": [],
+      "text": "编辑合作须知\n项名与内容均可自由编辑\n项名\n内容\n项名\n内容\n+ 添加须知项\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "rootScrollHeight": 900,
+      "inputCount": 4,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": null
+    },
+    {
+      "id": "02",
+      "width": 430,
+      "issues": [],
+      "text": "— DAYOU —\n春夏系列\n通勤精选\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n细褶短袖衬衫\nNO. C122\n极简廓形外套\nNO. C123\n联系我们\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 143.046875,
+          "y": 34.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 34.34375,
+          "right": 286.9375,
+          "bottom": 60.65625,
+          "left": 143.046875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "03",
+      "width": 430,
+      "issues": [],
+      "text": "极简廓形外套\n1/2\n极简廓形外套\n款号 C120\n春夏\n通勤\n内容说明\n舒适面料，保留自然质感。\n以发布者提供的资料为准\n已收藏\n保存图片\n咨询这款",
+      "overflow": false,
+      "darkButtons": [
+        "咨询这款"
+      ],
+      "missingImages": [],
+      "title": "极简廓形外套",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 166.84375,
+          "y": 36.671875,
+          "width": 96.3125,
+          "height": 21.65625,
+          "top": 36.671875,
+          "right": 263.15625,
+          "bottom": 58.328125,
+          "left": 166.84375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      }
+    },
+    {
+      "id": "04",
+      "width": 430,
+      "issues": [],
+      "text": "— DAYOU —\n新增\n全部\n春夏\n通勤\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n细褶短袖衬衫\nNO. C122\n极简廓形外套\nNO. C123\n自然棉麻长裙\nNO. C124\n细褶短袖衬衫\nNO. C125\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [
+        "新增"
+      ],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 1,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 143.046875,
+          "y": 34.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 34.34375,
+          "right": 286.9375,
+          "bottom": 60.65625,
+          "left": 143.046875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "04-A",
+      "width": 430,
+      "issues": [],
+      "text": "编辑款式\n款式图片\n首图为封面 · 2/9\n封面\n裁切\n×\n裁切\n×\n添加照片\n基础信息\n款式名称\n款号\n标签\n春夏\n通勤\n+ 管理标签\n款式说明\n预览\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "title": "编辑款式",
+      "rootScrollHeight": 900,
+      "inputCount": 3,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 182.890625,
+          "y": 36.671875,
+          "width": 64.203125,
+          "height": 21.65625,
+          "top": 36.671875,
+          "right": 247.09375,
+          "bottom": 58.328125,
+          "left": 182.890625
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title"
+      }
+    },
+    {
+      "id": "05-V",
+      "width": 430,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n填写需求 · 解锁联系方式\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 143.046875,
+          "y": 34.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 34.34375,
+          "right": 286.9375,
+          "bottom": 60.65625,
+          "left": 143.046875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "05-V-unlocked",
+      "width": 430,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 143.046875,
+          "y": 34.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 34.34375,
+          "right": 286.9375,
+          "bottom": 60.65625,
+          "left": 143.046875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "05",
+      "width": 430,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n联系人 林经理\n13800000000\n合成测试地址 · 不含真实个人信息\n拨打电话\n复制微信号\n联系前问卷\n填写后解锁\n留言通知\n编辑联系方式\n修改电话、地址与二维码\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 143.046875,
+          "y": 34.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 34.34375,
+          "right": 286.9375,
+          "bottom": 60.65625,
+          "left": 143.046875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "05-C",
+      "width": 430,
+      "issues": [],
+      "text": "编辑联系方式\n联系人\n联系电话 *\n微信号\n联系地址\n微信二维码\n上传二维码\n未上传时隐藏二维码，联系电话仍保留。\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "title": "编辑联系方式",
+      "rootScrollHeight": 900,
+      "inputCount": 4,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 166.84375,
+          "y": 36.671875,
+          "width": 96.3125,
+          "height": 21.65625,
+          "top": 36.671875,
+          "right": 263.15625,
+          "bottom": 58.328125,
+          "left": 166.84375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      }
+    },
+    {
+      "id": "05-A",
+      "width": 430,
+      "issues": [],
+      "text": "编辑联系问卷\n解锁方式\n填写后解锁联系方式\n提交合作需求后展示电话与二维码\n直接展示联系方式\n访客直接查看完整联系方式\n合作意向\n选款合作\n来样定制\n其他\n编辑标签\n您的称呼\n联系方式 *\n补充说明\n联系方式固定必填，其余字段可按需显示。\n预览问卷\n保存",
+      "overflow": false,
+      "darkButtons": [
+        "保存"
+      ],
+      "missingImages": [],
+      "title": "编辑联系问卷",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 166.84375,
+          "y": 36.671875,
+          "width": 96.3125,
+          "height": 21.65625,
+          "top": 36.671875,
+          "right": 263.15625,
+          "bottom": 58.328125,
+          "left": 166.84375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      }
+    },
+    {
+      "id": "05-B",
+      "width": 430,
+      "issues": [],
+      "text": "留言通知\n已绑定接收群\n合成接收群\n关闭通知仅暂停发送，群绑定保持不变。\n通知已开启\n更换接收群\n发送测试\n通知示例\n新合作留言 · 林女士\n样衣咨询 / NO. C123、C124",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "留言通知",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 182.890625,
+          "y": 36.671875,
+          "width": 64.203125,
+          "height": 21.65625,
+          "top": 36.671875,
+          "right": 247.09375,
+          "bottom": 58.328125,
+          "left": 182.890625
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      }
+    },
+    {
+      "id": "09",
+      "width": 430,
+      "issues": [],
+      "text": "— DAYOU —\n大有服饰\nDAYOU\n填写需求 · 解锁联系方式\n收藏款式\n复制全部款号\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n介绍\n画册\n联系\n合作需求\n填写后查看联系方式\n×\n感兴趣的款式\nC120\n合作意向\n选款合作\n来样定制\n其他\n您的称呼\n联系方式 *\n补充说明\n所填信息仅用于本次交流沟通，会提供给「大有服饰」。\n提交并查看联系方式",
+      "overflow": false,
+      "darkButtons": [
+        "提交并查看联系方式"
+      ],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 3,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 143.046875,
+          "y": 34.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 34.34375,
+          "right": 286.9375,
+          "bottom": 60.65625,
+          "left": 143.046875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "guest-questionnaire-shade"
+      }
+    },
+    {
+      "id": "06",
+      "width": 430,
+      "issues": [],
+      "text": "— DAYOU —\n名片 · 2\n新建\n春夏精选名片\n含 6 款 · 春夏系列 / 通勤精选\n转发\n更新同步\n日常展示\n含 3 款 · 春夏系列\n转发\n更新同步\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [
+        "新建"
+      ],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 143.046875,
+          "y": 34.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 34.34375,
+          "right": 286.9375,
+          "bottom": 60.65625,
+          "left": 143.046875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "06-A",
+      "width": 430,
+      "issues": [],
+      "text": "编辑名片\n名片名称 *\n最多展示条数\n条\n从展示库选款\n春夏系列 · 2\n通勤精选 · 2\n先切分组，再勾选款式。仅一个分组有款时，对外画册自动隐藏分组栏。\n全部\n春夏\n通勤\n全选当前\n极简廓形外套\n款号 C120\n自然棉麻长裙\n款号 C121\n细褶短袖衬衫\n款号 C122\n极简廓形外套\n款号 C123\n自然棉麻长裙\n款号 C124\n细褶短袖衬衫\n款号 C125\n已选 2 款\n展示 2 款\n预览\n保存名片",
+      "overflow": false,
+      "darkButtons": [
+        "保存名片"
+      ],
+      "missingImages": [],
+      "title": "编辑名片",
+      "rootScrollHeight": 900,
+      "inputCount": 3,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 182.890625,
+          "y": 36.671875,
+          "width": 64.203125,
+          "height": 21.65625,
+          "top": 36.671875,
+          "right": 247.09375,
+          "bottom": 58.328125,
+          "left": 182.890625
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title"
+      }
+    },
+    {
+      "id": "06-P",
+      "width": 430,
+      "issues": [],
+      "text": "退出预览\n— DAYOU —\nDAYOU\n大有服饰\n原创设计 · 精工制造\n⌄\n专注成衣设计与制造\n主营业务\nWHAT WE DO\n原创设计\n来样定制\n柔性生产\n品质交付\n生产品类\nCOLLECTIONS\n春夏系列\n简约日常\n通勤系列\n细节与质感\n查看全部款式\n主打款式\nFEATURED STYLES\n极简廓形外套\n春夏主打款\n查看详情\n从设计到交付\n看见每一道工序\n合作须知\nWORK WITH DAYOU\n起订与交期\n按款式与工艺沟通安排\n打样与合作\n欢迎联系了解合作方式\n联系合作\n介绍\n画册\n联系\n编辑\n删除\n转发",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 1,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 143.046875,
+          "y": 34.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 34.34375,
+          "right": 286.9375,
+          "bottom": 60.65625,
+          "left": 143.046875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "note-groups-single",
+      "width": 430,
+      "issues": [],
+      "text": "— DAYOU —\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n细褶短袖衬衫\nNO. C122\n极简廓形外套\nNO. C123\n自然棉麻长裙\nNO. C124\n细褶短袖衬衫\nNO. C125\n联系我们\n介绍\n画册\n联系",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 143.046875,
+          "y": 34.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 34.34375,
+          "right": 286.9375,
+          "bottom": 60.65625,
+          "left": 143.046875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title dayou-heading"
+      }
+    },
+    {
+      "id": "note-detail-favorite",
+      "width": 430,
+      "issues": [],
+      "text": "极简廓形外套\n1/1\n极简廓形外套\n款号 C120\n春夏\n通勤\n内容说明\n舒适面料，保留自然质感。\n以发布者提供的资料为准\n已收藏\n保存图片\n咨询这款",
+      "overflow": false,
+      "darkButtons": [
+        "咨询这款"
+      ],
+      "missingImages": [],
+      "title": "极简廓形外套",
+      "rootScrollHeight": 900,
+      "inputCount": 0,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 166.84375,
+          "y": 36.671875,
+          "width": 96.3125,
+          "height": 21.65625,
+          "top": 36.671875,
+          "right": 263.15625,
+          "bottom": 58.328125,
+          "left": 166.84375
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "topbar-title "
+      }
+    },
+    {
+      "id": "note-status-filter",
+      "width": 430,
+      "issues": [],
+      "text": "— DAYOU —\n新增\n全部\n春夏\n通勤\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n细褶短袖衬衫\nNO. C122\n极简廓形外套\nNO. C123\n自然棉麻长裙\nNO. C124\n细褶短袖衬衫\nNO. C125\n筛选\n×\n状态筛选\n展示中\n已归档\n标签管理\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 1,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 143.046875,
+          "y": 34.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 34.34375,
+          "right": 286.9375,
+          "bottom": 60.65625,
+          "left": 143.046875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "taxonomy-overlay"
+      }
+    },
+    {
+      "id": "note-product-menu",
+      "width": 430,
+      "issues": [],
+      "text": "— DAYOU —\n新增\n全部\n春夏\n通勤\n极简廓形外套\nNO. C120\n自然棉麻长裙\nNO. C121\n细褶短袖衬衫\nNO. C122\n极简廓形外套\nNO. C123\n自然棉麻长裙\nNO. C124\n细褶短袖衬衫\nNO. C125\n极简廓形外套\n编辑\n归档\n删除\n取消\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "darkButtons": [],
+      "missingImages": [],
+      "title": "— DAYOU —",
+      "rootScrollHeight": 900,
+      "inputCount": 1,
+      "bodyWidth": 430,
+      "horizontalOutliers": [],
+      "header": {
+        "rect": {
+          "x": 143.046875,
+          "y": 34.34375,
+          "width": 143.890625,
+          "height": 26.3125,
+          "top": 34.34375,
+          "right": 286.9375,
+          "bottom": 60.65625,
+          "left": 143.046875
+        },
+        "color": "rgb(24, 24, 27)",
+        "visibility": "visible",
+        "display": "block",
+        "hit": "ui-sheet-mask"
+      }
+    }
+  ]
+}

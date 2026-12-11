@@ -7,6 +7,7 @@ import { CARD_OPERATIONS } from './card-registry.mjs';
 import { ENGAGEMENT_OPERATIONS } from './engagement-registry.mjs';
 import { MEDIA_RUNTIME_OPERATIONS, mediaRuntimeDigest } from './media-runtime-registry.mjs';
 import { BUSINESS_MEDIA_BUCKET, BUSINESS_MEDIA_PREFIX, validateBusinessMediaRef } from './blob-store.mjs';
+import { validateUi2MediaUpload } from './ui2-media-policy.mjs';
 
 const VIDEO_BYTES = 16 * 1024 * 1024;
 const unavailable = () => createBackendUnavailableError('protocol');
@@ -77,7 +78,9 @@ export function createProductionMediaExtension(bus, { blobStore, client, runMain
   const blobOptions = () => ({ signal: bus.currentSignal?.() });
   const handle = value => ({ operationId: value.operationId, issuedAtMs: value.issuedAtMs, stageHash: value.stageHash });
   async function upload(kind, merchantId, input) {
+    if (kind !== 'platform') validateUi2MediaUpload(input);
     const normalized = kind === 'platform' ? normalizePlatform(input) : normalizeMedia(input);
+    if (kind === 'platform') validateUi2MediaUpload({ schemaVersion: 2, kind: 'image', bytes: normalized.bytes, contentType: normalized.contentType });
     normalized.sourceMediaId = kind === 'platform' ? null : sourceId(normalized.sourceMediaId);
     // Recheck the existing principal before creating a persistent stage. The
     // stage RPC itself checks it again after obtaining the business lock.

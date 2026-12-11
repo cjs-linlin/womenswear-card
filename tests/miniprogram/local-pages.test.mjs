@@ -7,8 +7,12 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
 import { adminTestOptions, fetchAsFixtureAdmin } from '../support/admin-fixture.mjs';
+import { installMediaFiles } from './scene-harness.mjs';
 
 const require = createRequire(import.meta.url);
+// JPEG encoding of the existing 72x72 guest-image fixture at quality 80. The
+// wx mock exports real JPEG bytes; native codec behavior remains a device check.
+const jpegFixture = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCABIAEgDASIAAhEBAxEB/8QAGwABAAMBAQEBAAAAAAAAAAAAAAQFBgMCAQj/xAAyEAABAwIBCgQHAAMAAAAAAAABAAIDBBESBSElMTVBUWSBsQaRosEjMkRScYLwIkLh/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/APyoi9wxumlbGz5nGwWhhoqWmhvI1jvufJb31IM2i0mj+V9KaP5X0oM2i0mj+V9KaP5X0oM2i0mj+V9KTUVLUw3jaxt/lfH/AM1oM2i9zRuhldG8f5NNiiCTkjaMXXsVN8QE2gFzY4jbyULJG0YuvYqZ4h+n/b2QV9HSvqpcDMwHzOOoBT3ZFOE4ZwTuBbb3Tw+RinFxchpt5q2Y14ke5z8TDbC21sPH8oMrJG6KRzJGlrhmIK8KZlYg5QmIIIzDN+AoaArnw+TacXNhhNvNUyuPD31H6+6CHlfaMvTsETK+0ZenYIgZI2jF17FTPEP0/wC3soeSNoxdexVvlCjNXLAL4Y23xHfuzBBVZKppZpxIxxYxhzvHYK/mYZInMa8sJFg4awuNRNDQUwsAAMzGDf8A3FVFPlSZlSXykvjdraN34QRKiB9PKY5RYjyI4hdqCifVuNjgjGtxF8/BXk0MFdA0k4mnO1zdYSomhoKYWAAGZjBv/uKCjr6J9I4XOOM6nAWz8FN8PfUfr7qfTzQ19MbgEHM9h3f3Fc8n0ZpJZxfFG7DhO/frQVGV9oy9OwRMr7Rl6dgiBkjaMXXsVfVlQ2lgMjwTuAG8rMQyOhlbIz5mm4WhhraWph+I5jfuZJb31oKConfUSmSQ3cfIDgFyWk0fyvpTR/K+lBSUdbLS4hHYtP8Aq7VfiudRO+olMkhuT5AcAr/R/K+lNH8r6UFBTzvp5RJEbEeRHArS0dSyqhEjLjcQdxXHR/K+lfJq2lpofhuY77WR29tSCoyvtGXp2CKNNI6aV0jzdzjcog8IiICIiAiIgIiICIiD/9k=', 'base64');
 
 test('registered WeChat pages and components include valid configuration', async () => {
   const appRoot = new URL('../../src/miniprogram/', import.meta.url);
@@ -158,6 +162,7 @@ test('the company editor recovers from cancelled or stalled media operations', a
       uploads++;
     },
   };
+  const media = installMediaFiles(wx, { 'test.png': { bytes: jpegFixture, width: 72, height: 72, type: 'jpeg' } }, { interceptReads: false });
   const page = mountPage('../../src/miniprogram/pages/index/index.js');
   page.sessionToken = 'local-test';
   page.merchantId = 'test-company';
@@ -167,6 +172,16 @@ test('the company editor recovers from cancelled or stalled media operations', a
   const selectImage = () => page.uploadCompanyMedia({ currentTarget: { dataset: { kind: 'image' } } });
   const image = { tempFiles: [{ tempFilePath: 'test.png', size: 128 }] };
   enterIntro();
+  const dismissFailure = async (operation, message) => {
+    for (let turn = 0; turn < 20 && !page.data.uiDialog; turn++) await new Promise(resolve => setImmediate(resolve));
+    const dialog = page.data.uiDialog;
+    assert.ok(dialog, 'The failed operation must open the shared error dialog');
+    assert.match(dialog.content, message);
+    await page.onUiDialogAction({ detail: { id: dialog.id, action: 'cancel' } });
+    await operation;
+    assert.equal(page.data.uiDialog, null);
+    assert.equal(page.data.saveError, '');
+  };
 
   const cancelled = selectImage();
   assert.equal(page.data.choosingMedia, true);
@@ -191,21 +206,21 @@ test('the company editor recovers from cancelled or stalled media operations', a
 
   const selectionTimeout = selectImage();
   t.mock.timers.tick(120000);
-  await selectionTimeout;
+  await dismissFailure(selectionTimeout, /文件选择超时/);
   assert.equal(page.data.choosingMedia, false);
   assert.equal(page.data.uploadBusy, false);
-  assert.match(page.data.saveError, /文件选择超时/);
 
   const readTimeout = selectImage();
   picker.success(image);
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(reads, 1);
+  assert.equal(media.processed.length, 1);
+  assert.notEqual(media.processed[0].tempFilePath, 'test.png');
   assert.equal(page.data.choosingMedia, false);
   assert.equal(page.data.uploadBusy, true);
   t.mock.timers.tick(15000);
-  await readTimeout;
+  await dismissFailure(readTimeout, /读取文件超时/);
   assert.equal(page.data.uploadBusy, false);
-  assert.match(page.data.saveError, /读取文件超时/);
 
   const uploadTimeout = selectImage();
   picker.success(image);
@@ -214,24 +229,23 @@ test('the company editor recovers from cancelled or stalled media operations', a
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(uploads, 1);
   t.mock.timers.tick(46000);
-  await uploadTimeout;
+  await dismissFailure(uploadTimeout, /上传超时/);
   assert.equal(page.data.uploadBusy, false);
-  assert.match(page.data.saveError, /上传超时/);
 });
 
 test('company upload errors use a concise dialog and clear the failed item after dismissal', async t => {
   t.after(() => { delete globalThis.wx; delete globalThis.Page; });
-  let modal;
-  globalThis.wx = { showModal(options) { modal = options; } };
+  globalThis.wx = { showModal() { assert.fail('Business dialogs must use the shared custom layer'); } };
   const page = mountPage('../../src/miniprogram/pages/index/index.js');
   const removed = [];
   const queue = { remove: id => removed.push(id), retry: () => assert.fail('Unsupported formats must be reselected') };
   const shown = page.presentUploadError(Object.assign(new Error('请上传 JPEG、PNG、WebP、GIF 图片或 MP4 视频。'), { status: 415 }), { id: 'bad-video', kind: 'video' }, queue);
+  const modal = page.data.uiDialog;
   assert.equal(modal.title, '上传失败');
   assert.equal(modal.content, '视频格式不支持，请换一个视频。');
   assert.equal(modal.showCancel, false);
   assert.equal(page.data.saveError, '');
-  modal.success({ confirm: true });
+  await page.onUiDialogAction({ detail: { id: modal.id, action: 'confirm' } });
   await shown;
   assert.deepEqual(removed, ['bad-video']);
 });
@@ -320,6 +334,12 @@ test('page authentication contracts preserve real local invitation, company and 
       }).catch(options.fail);
     },
   };
+  const sourceBytes = await readFile(new URL('../../src/miniprogram/assets/guest-image.png', import.meta.url));
+  const media = installMediaFiles(wx, {
+    'guest-image.png': { bytes: sourceBytes, width: 72, height: 72, type: 'png', jpegBytes: jpegFixture },
+    'downloaded-image.png': { bytes: sourceBytes, width: 72, height: 72, type: 'png', jpegBytes: jpegFixture },
+    'sample.mp4': { bytes: Buffer.from('000000186674797069736f6d0000020069736f6d6d703432000000086d646174', 'hex') },
+  });
 
   async function admin(path, data, expectedStatus = 201, method = 'POST') {
     const response = await fetchAsFixtureAdmin(service.url + path, {
@@ -374,6 +394,8 @@ test('page authentication contracts preserve real local invitation, company and 
   await storePage.uploadCompanyMedia({ currentTarget: { dataset: { kind: 'video' } } });
   assert.equal(storePage.data.companyMediaMenuOpen, false);
   await storePage.uploadCompanyMedia({ currentTarget: { dataset: { kind: 'image' } } });
+  assert.ok(media.processed.length > 0);
+  assert.ok(media.processed.every(file => file.bytes === jpegFixture.length && file.bytes <= 300 * 1024 && file.width <= 72));
   assert.equal(storePage.data.choosingMedia, false);
   assert.equal(storePage.data.uploadBusy, false);
   assert.equal(storePage.data.saveError, '');
@@ -451,6 +473,9 @@ test('page authentication contracts preserve real local invitation, company and 
   const requestCount = requests.length;
   await physicalPage.login();
   assert.equal(physicalPage.data.workspace, false);
-  assert.match(physicalPage.data.loginError, /暂时无法登录/);
-  assert.equal(requests.length, requestCount);
+  // Physical development previews now reach the service and must still reject
+  // the disabled merchant, rather than stopping at an empty API origin.
+  assert.match(physicalPage.data.loginError, /工作台已停用/);
+  assert.equal(requests.length, requestCount + 1);
+  assert.deepEqual(requests.at(-1), { pathname: '/api/auth/wechat', authenticated: false });
 });

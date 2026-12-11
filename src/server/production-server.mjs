@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { createMerchantHttpHandler, requestPath } from './local-server.mjs';
 import { createWechatCodeExchange } from './wechat-login.mjs';
 import { parseProductionConfig, ProductionConfigurationError } from './production-config.mjs';
+import { markStartupFailure, describeStartupFailure } from './startup-diagnostics.mjs';
 
 const NOTIFICATION_RECHECK_MS = 3000;
 const HTTP_REQUEST_TIMEOUT_MS = 55_000;
@@ -47,14 +48,20 @@ export async function startProductionMerchantServer({
   environment = process.env, now = Date.now, storageServices, storageServicesFactory,
   wechatFetch, port, requestTimeoutMs = HTTP_REQUEST_TIMEOUT_MS,
 } = {}) {
-  const configuration = parseProductionConfig(environment, { now });
-  if (port !== undefined && (!Number.isInteger(port) || port < 0 || port > 65535)) throw new ProductionConfigurationError();
-  if (!Number.isSafeInteger(requestTimeoutMs) || requestTimeoutMs < 1 || requestTimeoutMs > HTTP_REQUEST_TIMEOUT_MS) throw new ProductionConfigurationError();
-  if (storageServices !== undefined && storageServicesFactory !== undefined) throw new ProductionConfigurationError();
-  const wechat = {
-    appId: configuration.wechatConfiguration.appId,
-    exchange: createWechatCodeExchange({ ...configuration.wechatConfiguration, fetchImpl: wechatFetch ?? globalThis.fetch }),
-  };
+  let configuration, wechat;
+  try {
+    configuration = parseProductionConfig(environment, { now });
+    if (port !== undefined && (!Number.isInteger(port) || port < 0 || port > 65535)) throw new ProductionConfigurationError();
+    if (!Number.isSafeInteger(requestTimeoutMs) || requestTimeoutMs < 1 || requestTimeoutMs > HTTP_REQUEST_TIMEOUT_MS) throw new ProductionConfigurationError();
+    if (storageServices !== undefined && storageServicesFactory !== undefined) throw new ProductionConfigurationError();
+  } catch (error) { throw markStartupFailure(error, 'configuration'); }
+  try {
+    wechat = {
+      appId: configuration.wechatConfiguration.appId,
+      exchange: createWechatCodeExchange({ ...configuration.wechatConfiguration, fetchImpl: wechatFetch ?? globalThis.fetch }),
+    };
+  } catch (error) { throw markStartupFailure(error, 'wechat-client'); }
+  let startupStage = 'storage-factory';
   let services, server, notificationWork, notificationTimer, closePromise, servicesClosePromise;
   let stopping = false;
   const requests = new Set(), sockets = new Set(), requestAborts = new Set();
@@ -110,7 +117,9 @@ export async function startProductionMerchantServer({
       options: { now, authMode: 'wechat', wecomEncryptionKey: configuration.wecomEncryptionKey,
         notificationSendingEnabled: configuration.notificationSendingEnabled, workerEnabled: configuration.workerEnabled },
     });
+    startupStage = 'runtime-contract';
     checkServices(services);
+    startupStage = 'http-handler';
     const application = createMerchantHttpHandler({
       store: services.store, adminAuth: services.adminAuth, now, wakeNotifications, wechat,
       storageContext: services, validateHost,
@@ -181,6 +190,7 @@ export async function startProductionMerchantServer({
     server.requestTimeout = HTTP_REQUEST_TIMEOUT_MS;
     server.headersTimeout = 15_000;
     server.keepAliveTimeout = 5000;
+    startupStage = 'listen';
     await new Promise((resolve, reject) => {
       const fail = error => { server.off('listening', listen); reject(error); };
       const listen = () => { server.off('error', fail); resolve(); };
@@ -188,6 +198,7 @@ export async function startProductionMerchantServer({
       server.once('listening', listen);
       server.listen(port ?? configuration.port, configuration.host);
     });
+    startupStage = 'notification-worker';
     if (configuration.workerEnabled && configuration.notificationSendingEnabled) {
       notificationTimer = setInterval(wakeNotifications, NOTIFICATION_RECHECK_MS);
       notificationTimer.unref();
@@ -198,6 +209,7 @@ export async function startProductionMerchantServer({
       isReady, close,
     });
   } catch (error) {
+    markStartupFailure(error, startupStage);
     if (services) {
       try { await close(); } catch { /* Preserve startup failure without printing provider details. */ }
     }
@@ -219,8 +231,11 @@ export async function runProductionCli({ startServer = startProductionMerchantSe
     processImpl.once('SIGINT', onSignal);
     logger.log('生产服务已启动。');
     return service;
-  } catch {
+  } catch (error) {
     logger.error('生产服务启动失败，请检查部署配置与存储状态。');
+    // Console has warn; existing embedders that expose only log/error retain
+    // their original single-line failure contract. No provider text is logged.
+    logger.warn?.(`生产启动诊断 v2 ${JSON.stringify(describeStartupFailure(error))}`);
     processImpl.exitCode = 1;
   }
 }

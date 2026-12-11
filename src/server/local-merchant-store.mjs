@@ -11,6 +11,9 @@ import { assertLocalAuthenticationMode, initializeLocalWechatAuth, localWechatAu
 import { isMerchantExpired, resolveUiConfig, UiConfigError, validateExpireAt, validateSceneType, validateUiConfig } from './local-ui-config.mjs';
 import { MerchantStoreError } from './storage/errors.mjs';
 import { createContentRules } from './storage/domain/content.mjs';
+import { initializeLocalAdminContent, localAdminContent } from './local-admin-content.mjs';
+import { installLocalMediaQuota } from './local-media-quota.mjs';
+import { localContactMode } from './local-contact-mode.mjs';
 
 export { MerchantStoreError } from './storage/errors.mjs';
 
@@ -111,6 +114,7 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
     initializeLocalNotifications(database);
     initializeLocalOperations(database);
     initializeLocalWechatAuth(database, authMode);
+    initializeLocalAdminContent(database);
   } catch (error) {
     database.close();
     throw error;
@@ -124,16 +128,20 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
     WHERE merchant_users.open_id = ?
   `);
 
+  let transactionDepth = 0;
   function transaction(operation) {
-    database.exec('BEGIN IMMEDIATE');
+    const savepoint = transactionDepth ? `ui2_nested_${transactionDepth}` : null;
+    database.exec(savepoint ? `SAVEPOINT ${savepoint}` : 'BEGIN IMMEDIATE');
+    transactionDepth++;
     try {
       const result = operation();
-      database.exec('COMMIT');
+      database.exec(savepoint ? `RELEASE SAVEPOINT ${savepoint}` : 'COMMIT');
       return result;
     } catch (error) {
-      database.exec('ROLLBACK');
+      database.exec(savepoint ? `ROLLBACK TO SAVEPOINT ${savepoint}` : 'ROLLBACK');
+      if (savepoint) database.exec(`RELEASE SAVEPOINT ${savepoint}`);
       throw error;
-    }
+    } finally { transactionDepth--; }
   }
 
   const operations = localOperations(database, now);
@@ -188,7 +196,12 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
         projectMerchant(current);
         const scene = Object.hasOwn(input, 'sceneType') ? validateSceneType(input.sceneType) : current.scene_type;
         const expiry = Object.hasOwn(input, 'expireAt') ? validateExpireAt(input.expireAt) : current.expire_at;
-        const config = Object.hasOwn(input, 'uiConfig') ? validateUiConfig(input.uiConfig) : undefined;
+        let config = Object.hasOwn(input, 'uiConfig') ? validateUiConfig(input.uiConfig) : undefined;
+        if (config !== undefined && current.ui_config) {
+          const previousConfig = JSON.parse(current.ui_config);
+          const retained = Object.fromEntries(['homeModules', 'catalogPublicGroups'].filter(key => Object.hasOwn(previousConfig, key)).map(key => [key, previousConfig[key]]));
+          if (Object.keys(retained).length) config = { ...(config ?? {}), ...retained };
+        }
         database.prepare('UPDATE merchants SET scene_type = ?, expire_at = ?, ui_config = ? WHERE id = ?')
           .run(scene, expiry, config === undefined ? current.ui_config : config === null ? null : JSON.stringify(config), id);
         return store.getMerchant(id);
@@ -294,7 +307,13 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
     const leads = localLeads(database, {
       transaction, cards, content, enqueueLeadNotification: notifications.enqueueLeadNotification, StoreError: MerchantStoreError, now,
     });
-    return { ...store, ...wechatAuth, ...content, ...cards, ...leads, ...notifications, ...platform, getAdminOperations: operations.getAdminOperations };
+    const composed = { ...store, ...wechatAuth, ...content, ...cards, ...leads, ...notifications, ...platform,
+      getAdminOperations: operations.getAdminOperations };
+    const quota = installLocalMediaQuota(database, { StoreError: MerchantStoreError, getMerchant: store.getMerchant });
+    composed.uploadMedia = quota.wrapUploadMedia(content.uploadMedia);
+    composed.getMediaUsage = quota.getMediaUsage;
+    return { ...composed, ...localAdminContent(database, { transaction, now, store: composed, operations, quota }),
+      ...localContactMode(database, { transaction, getCompany: store.getCompany, getUiConfigV2: content.getUiConfigV2 }) };
   } catch (error) {
     // A failed startup backfill must not leave an open database or a partially usable store.
     database.close();

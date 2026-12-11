@@ -10,7 +10,6 @@ import { LINEAR_RUNTIME_RPC_DESCRIPTORS } from './linear-runtime-registry.mjs';
 import { MEDIA_RUNTIME_RPC_DESCRIPTORS } from './media-runtime-registry.mjs';
 import { decodeRuntimeError } from './runtime-errors.mjs';
 import { createLinearRuntimeQuery } from './linear-runtime-query.mjs';
-import { PUBLIC_READ_MIGRATION_CONTRACT } from './public-read-schema-contract.mjs';
 import { PUBLIC_READ_RPC_DESCRIPTORS } from './public-read-registry.mjs';
 import { createPublicReadQuery } from './public-read-query.mjs';
 import { createProductionCardExtension } from './production-card-adapter.mjs';
@@ -18,6 +17,13 @@ import { createProductionContentExtension } from './production-content-adapter.m
 import { createProductionMediaExtension } from './production-media-adapter.mjs';
 import { createCloudbasePgBlobStore } from './blob-store.mjs';
 import { ENGAGEMENT_OPERATIONS } from './engagement-registry.mjs';
+import { createStartupDiagnostics } from '../../startup-diagnostics.mjs';
+import { UI3_RPC_DESCRIPTORS, UI3_MIGRATION_VERSIONS, createUi3OwnerExtension } from './ui3-owner-bridge.mjs';
+import { ui2Read } from './ui2-client.mjs';
+import { createUi2ContentExtension } from './ui2-content-adapter.mjs';
+import { createUi2CardExtension } from './ui2-cards-adapter.mjs';
+import { createUi2MediaExtension } from './ui2-media-adapter.mjs';
+import { createUi2AdminExtension } from './ui2-admin-adapter.mjs';
 
 const REPLACED = new Set([
   'card_cards_v1_owner_inputs', 'card_cards_v1_template_save', 'card_cards_v1_template_refresh',
@@ -32,9 +38,9 @@ const withPublicRead = descriptors => Object.freeze([
 ]);
 export const PRODUCTION_RPC_DESCRIPTORS = withPublicRead([
   ...BUSINESS_RPC_DESCRIPTORS.filter(item => !REPLACED.has(item.name)),
-  ...RUNTIME_RPC_DESCRIPTORS, ...MEDIA_RUNTIME_RPC_DESCRIPTORS, ...LINEAR_RUNTIME_RPC_DESCRIPTORS,
+  ...RUNTIME_RPC_DESCRIPTORS, ...MEDIA_RUNTIME_RPC_DESCRIPTORS, ...LINEAR_RUNTIME_RPC_DESCRIPTORS, ...UI3_RPC_DESCRIPTORS,
 ]);
-const BUS_DESCRIPTORS = withPublicRead([...BUSINESS_RPC_DESCRIPTORS, ...RUNTIME_RPC_DESCRIPTORS, ...MEDIA_RUNTIME_RPC_DESCRIPTORS, ...LINEAR_RUNTIME_RPC_DESCRIPTORS]);
+const BUS_DESCRIPTORS = withPublicRead([...BUSINESS_RPC_DESCRIPTORS, ...RUNTIME_RPC_DESCRIPTORS, ...MEDIA_RUNTIME_RPC_DESCRIPTORS, ...LINEAR_RUNTIME_RPC_DESCRIPTORS, ...UI3_RPC_DESCRIPTORS]);
 
 export function createCloudbasePgProductionClient(options = {}) {
   return createCloudbasePgClient({ ...options, rpcDescriptors: PRODUCTION_RPC_DESCRIPTORS,
@@ -56,10 +62,11 @@ export async function createCloudbasePgProductionRuntime({ environment = process
   const enabled = options.notificationSendingEnabled ?? environment.CARD_NOTIFICATION_SEND_ENABLED === '1';
   const workerEnabled = options.workerEnabled ?? environment.CARD_NOTIFICATION_WORKER_ENABLED === '1';
   if (typeof enabled !== 'boolean' || typeof workerEnabled !== 'boolean' || workerEnabled && !enabled) throw new StorageConfigurationError();
-  const client = createCloudbasePgProductionClient({ environment, ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
+  const startup = createStartupDiagnostics();
+  const client = createCloudbasePgProductionClient({ environment, fetchImpl: startup.wrapFetch(options.fetchImpl || globalThis.fetch),
     ...(options.rpcTimeoutMs ? { timeoutMs: options.rpcTimeoutMs } : {}) });
-  const blobStore = createCloudbasePgBlobStore({ environment, ...(options.blobFetchImpl || options.fetchImpl
-    ? { fetchImpl: options.blobFetchImpl ?? options.fetchImpl } : {}) });
+  const blobFetch = options.blobFetchImpl || options.fetchImpl ? options.blobFetchImpl ?? options.fetchImpl : globalThis.fetch;
+  const blobStore = createCloudbasePgBlobStore({ environment, fetchImpl: startup.wrapFetch(blobFetch) });
   const preflight = createBusinessBus({ client, descriptors: BUS_DESCRIPTORS, blobStore });
   let runtime, bus, claimsStopped = false;
   const guardedClient = Object.freeze({
@@ -70,10 +77,12 @@ export async function createCloudbasePgProductionRuntime({ environment = process
     close: () => client.close?.(),
   });
   try {
+    startup.enter('private-bucket');
     await blobStore.verifyPrivateBucket();
-    const readiness = await preflight.runWithContext({ actor: { kind: 'service' } }, () => createLinearRuntimeQuery({ bus: preflight.bus }).checkReadiness());
-    const requiredVersions = PUBLIC_READ_MIGRATION_CONTRACT.map(item => item.version);
-    if (readiness.ready !== true || readiness.rpcCount !== 79 || readiness.migrations.length !== requiredVersions.length
+    startup.enter('pg-readiness');
+    const readiness = await preflight.runWithContext({ actor: { kind: 'service' } }, () => ui2Read(preflight.bus, 'readiness', null));
+    const requiredVersions = UI3_MIGRATION_VERSIONS;
+    if (readiness.ready !== true || readiness.rpcCount !== 81 || readiness.tableCount !== 24 || readiness.migrations.length !== requiredVersions.length
       || readiness.migrations.some((version, index) => version !== requiredVersions[index])) {
       throw new StorageConfigurationError('storage_backend_unavailable');
     }
@@ -86,12 +95,13 @@ export async function createCloudbasePgProductionRuntime({ environment = process
         return credentials.open(Buffer.from(record.secretHex ?? '', 'hex'), merchantId, bindingId);
       },
     }) : undefined;
+    startup.enter('administrator-bootstrap');
     runtime = await createCloudbasePgRuntimeCore({ client: guardedClient, blobStore, adminConfiguration: administrator,
       now: options.now ?? Date.now, platformContactDefaults: options.platformContactDefaults ?? {}, credentials,
       ...(sender ? { sendNotification: sender } : {}),
       ...(options.randomBytes ? { randomBytes: options.randomBytes } : {}),
       ...(options.randomUUID ? { randomUUID: options.randomUUID } : {}),
-    }, { production: true, descriptors: BUS_DESCRIPTORS, notificationSendingEnabled: enabled,
+    }, { production: true, ui2: true, ui3: true, descriptors: BUS_DESCRIPTORS, notificationSendingEnabled: enabled,
       extend(value, { runService }) {
         bus = value;
         const linearQuery = createLinearRuntimeQuery({ bus, compactPreview: true });
@@ -100,9 +110,10 @@ export async function createCloudbasePgProductionRuntime({ environment = process
         const card = createProductionCardExtension(bus, { query, client });
         const content = createProductionContentExtension(bus, { query });
         const media = createProductionMediaExtension(bus, { blobStore, client, runMaintenance: runService });
-        return { extensions: [content, card, media], publicationControls: card.controls, mediaControls: media.controls };
+        return { extensions: [content, card, media, createUi2ContentExtension(bus), createUi2CardExtension(bus), createUi2MediaExtension(bus), createUi2AdminExtension(bus), createUi3OwnerExtension(bus)], publicationControls: card.controls, mediaControls: media.controls };
       },
     });
+    startup.stop();
     let closing;
     const stopNotificationClaims = () => { claimsStopped = true; };
     const close = () => {
@@ -115,6 +126,8 @@ export async function createCloudbasePgProductionRuntime({ environment = process
       close: () => adminClosing ??= close().catch(() => { throw storeUnavailable(); }) });
     return Object.freeze({ ...runtime, store, adminAuth, ready: true, close, stopNotificationClaims });
   } catch (error) {
+    startup.annotate(error);
+    startup.stop();
     await Promise.allSettled([preflight.close(), runtime?.close(), blobStore.close(), client.close?.()]);
     throw error;
   }

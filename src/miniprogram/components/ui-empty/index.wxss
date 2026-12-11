@@ -1,0 +1,8 @@
+@import "../../lib/ui-foundation.wxss";
+:host { display: block; font-family: inherit; }
+.ui-empty { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 128px; padding: 16px; color: #71717A; text-align: center; font-family: inherit; }
+.ui-empty-image { display: block; width: 32px; height: 32px; opacity: .45; }
+.ui-empty-title { font-size: 14px; line-height: 1.5; }
+.ui-empty-description { font-size: 12px; line-height: 1.6; color: #71717a; }
+.ui-empty-action { width: auto; min-height: 30px; margin: 0; padding: 4px 12px; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; color: #18181b; font: inherit; font-size: 11px; line-height: 20px; }
+.ui-empty-action::after { border: 0; }

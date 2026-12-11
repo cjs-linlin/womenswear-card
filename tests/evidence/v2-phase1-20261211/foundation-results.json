@@ -1,0 +1,44 @@
+{
+  "passed": true,
+  "fontLoaded": true,
+  "icons": true,
+  "iconCount": 20,
+  "size": 12546,
+  "dimensions": [
+    1200,
+    1600
+  ],
+  "smallDimensions": [
+    240,
+    320
+  ],
+  "croppedDimensions": [
+    240,
+    135
+  ],
+  "busyRetained": true,
+  "busyEscBlocked": true,
+  "switchWidth": "32px",
+  "invalid": true,
+  "aborted": true,
+  "video": true,
+  "focused": true,
+  "scrollLocked": true,
+  "restored": true,
+  "cropPortrait": {
+    "x": 525,
+    "y": 0,
+    "width": 1350,
+    "height": 1800
+  },
+  "cropLandscape": {
+    "x": 0,
+    "y": 693.75,
+    "width": 1800,
+    "height": 1012.5
+  },
+  "background": "rgb(245, 246, 248)",
+  "qrDecoded": true,
+  "fontSha256": "c020610e69e215a57846ee9da15b644c67dfcaa5219d48168023cdd4bdfa065b",
+  "method": "fresh loopback SQLite and temporary headless browser; no production or user UI"
+}

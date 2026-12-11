@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { detectMedia, IMAGE_BYTES } from './local-merchant-content.mjs';
+import { validateUi2MediaUpload } from './storage/cloudbase-pg/ui2-media-policy.mjs';
 
 // Merchant media has a mandatory merchant FK. Platform resources must not create
 // a fake merchant or make an arbitrary merchant asset public.
@@ -80,6 +81,7 @@ export function localPlatformContact(database, { transaction, StoreError, defaul
     if (!raw.length || raw.length > IMAGE_BYTES) throw new StoreError('media_too_large', 413, '二维码图片不能超过 5 MB。');
     const type = detectMedia(raw);
     if (!type?.startsWith('image/') || (contentType && contentType !== type)) throw new StoreError('unsupported_media', 415, '请上传 JPEG、PNG、WebP 或 GIF 图片。');
+    validateUi2MediaUpload({ schemaVersion: 2, kind: 'image', bytes: raw, contentType: type });
     const id = randomUUID();
     database.prepare('INSERT INTO platform_media (id, content_type, bytes, content) VALUES (?, ?, ?, ?)').run(id, type, raw.length, raw);
     return { id, kind: 'image', contentType: type, bytes: raw.length, previewUrl: `/api/admin/platform-contact/media/${id}` };

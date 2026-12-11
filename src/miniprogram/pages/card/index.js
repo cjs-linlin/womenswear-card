@@ -1,10 +1,14 @@
+const { uiActionMethods } = require('../../lib/ui-action');
 const { developmentApi, request } = require('../../lib/api');
 const { navigationMetrics } = require('../../lib/navigation');
 const { downloadMedia } = require('../../lib/media');
 const { cardShareMessage, pendingCardShare } = require('../../lib/card-share');
 const { contactData, contactMethods } = require('./contact');
 const { makeCompanyView } = require('../enterprise/model');
-const { configFor, navigationTabs } = require('../../lib/ui-config');
+const { configFor, navigationTabs, configForV2, navigationTabsV2 } = require('../../lib/ui-config');
+const { v2Data, v2Methods, homePreviewProjection } = require('./v2');
+const { cleanDraft } = require('../templates/model');
+const { uiDialogData, uiDialogMethods, showModal } = require('../../lib/ui-dialog');
 
 const tabs = navigationTabs();
 const pageSize = 12;
@@ -42,7 +46,9 @@ function categoryRows(products) {
 }
 
 Page({
+  ...uiActionMethods,
   data: {
+    ...uiDialogData,
     statusBarHeight: 0, navigationHeight: 48, navigationPadding: 90,
     tabs, selectedTab: 'company', mode: 'legacy',
     uiConfig: configFor(null),
@@ -54,9 +60,12 @@ Page({
     detail: null, detailKind: '', detailTitle: '', detailError: '', detailLoading: false,
     photos: [], activePhoto: 0, video: null, videoPlaying: false, savingPhoto: false,
     ...contactData,
+    ...v2Data,
   },
 
   ...contactMethods,
+  ...uiDialogMethods,
+  ...v2Methods,
 
   onLoad(options = {}) {
     this.live = true;
@@ -110,6 +119,7 @@ Page({
   },
 
   onUnload() {
+    this.disposeUiDialogs();
     this.live = false;
     this.publicationEpoch = Symbol();
     this.contactEpoch = Symbol();
@@ -128,7 +138,7 @@ Page({
       clearTimeout(this.previewTimer);
       if (!context?.merchantId || !context.sessionToken || (!context.templateId && !context.draft)) return unavailable();
       this.previewContext = context;
-      this.setData({ loading: false, draftPreview: Boolean(context.draft), canShare: Boolean(context.templateId && !context.draft) });
+      this.setData({ loading: false, homePreview: context.source === 'home', draftPreview: Boolean(context.draft), canShare: Boolean(context.templateId && !context.draft && context.source !== 'home') });
       return this.loadCard();
     });
   },
@@ -147,8 +157,12 @@ Page({
     if (mode === 'legacy') return request('/api/dev/cards/' + encodeURIComponent(this.cardToken));
     if (mode === 'guest') return request(this.guestPath());
 
+    if (this.previewContext.source === 'home') return homePreviewProjection(this.previewContext);
+
     const { draft, templateId, sessionToken } = this.previewContext;
-    const data = draft || await request(this.merchantPath('/templates/' + encodeURIComponent(templateId)), { token: sessionToken });
+    const template = draft || await request(this.merchantPath('/templates/' + encodeURIComponent(templateId)), { token: sessionToken });
+    // Read DTOs include summary metadata that the strict write contract rejects.
+    const data = cleanDraft(template);
     const projection = await request(this.merchantPath('/preview'), { method: 'POST', token: sessionToken, data });
     return { ...projection, previewName: data.name };
   },
@@ -173,22 +187,25 @@ Page({
   },
 
   applyProjection(card, { refreshContact = true } = {}) {
-    const uiConfig = configFor(card);
+    const uiConfig = card.schemaVersion === 2 ? configForV2(card) : configFor(card);
     card = { ...card, assets: Array.isArray(card.assets) ? card.assets : [], products: Array.isArray(card.products) ? card.products : [], uiConfig };
     this.media = new Map(card.assets.map(asset => [asset.id, asset]));
     this.downloads = new Map();
     const sameCard = !this.data.card?.card || !card.card || this.data.card.card === card.card;
     this.resetContactView({ preserveDraft: sameCard && uiConfig.contact.questionnaireMode !== 'off' && this.data.selectedTab === 'contact' });
     this.setData({
-      card, uiConfig, tabs: navigationTabs(uiConfig), companyView: this.buildCompany(card), categories: categoryRows(card.products),
+      card, uiConfig, tabs: card.schemaVersion === 2 ? navigationTabsV2(uiConfig) : navigationTabs(uiConfig), companyView: this.buildCompany(card), homeView: this.v2HomeView(card), homeMedia: Object.fromEntries(this.media), categories: card.schemaVersion === 2 ? [] : categoryRows(card.products),
+      publicGroupId: '',
       categoryId: null, limit: pageSize, introIndex: 0, selectedService: 0,
       previewName: card.previewName || '', query: '',
     });
+    this.updateContactCardView();
+    if (card.schemaVersion === 2) this.rebuildFavoriteState();
     if (this.data.mode === 'guest' || this.data.canShare) wx.showShareMenu?.({ menus: ['shareAppMessage'] });
     else wx.hideShareMenu?.({ menus: ['shareAppMessage'] });
     this.filterProducts();
     this.loadCompanyCovers();
-    if (refreshContact && this.data.selectedTab === 'contact') this.refreshContact();
+    if (refreshContact && this.data.selectedTab === 'contact' && !this.data.homePreview) this.refreshContact();
   },
 
   applyUpdatedPublication(projection, options) {
@@ -199,14 +216,16 @@ Page({
 
   applyLiveConfig(projection) {
     // A guest revision is immutable. Only a new publication may replace its configuration.
-    const uiConfig = configFor(this.data.mode === 'guest' ? this.data.card : projection);
+    const source = this.data.mode === 'guest' ? this.data.card : projection;
+    const uiConfig = source.schemaVersion === 2 ? configForV2(source) : configFor(source);
     const previousMode = this.data.uiConfig.contact.questionnaireMode;
     const changedMode = previousMode !== uiConfig.contact.questionnaireMode;
     // 同版刷新保留浏览状态；owner 预览依然读取实时配置。
     if (changedMode) this.resetContactView();
     const card = { ...this.data.card, uiConfig, contact: projection.contact };
-    const changes = { card, uiConfig, tabs: navigationTabs(uiConfig), companyView: this.buildCompany(card) };
+    const changes = { card, uiConfig, tabs: card.schemaVersion === 2 ? navigationTabsV2(uiConfig) : navigationTabs(uiConfig), companyView: this.buildCompany(card), homeView: this.v2HomeView(card) };
     this.setData(changes);
+    this.updateContactCardView();
   },
 
   async loadCard() {
@@ -231,6 +250,7 @@ Page({
   },
 
   buildCompany(card = this.data.card) {
+    if (card.schemaVersion === 2) return null;
     return makeCompanyView(card.company, Object.fromEntries(this.media || []), configFor(card));
   },
 
@@ -264,6 +284,7 @@ Page({
   },
 
   async loadCompanyCovers() {
+    if (this.data.card?.schemaVersion === 2) return this.loadV2HomeMedia();
     const current = this.media;
     const { companyView } = this.data;
     const ids = companyView.introMedia.filter(asset => asset.kind === 'image').map(asset => asset.id);
@@ -285,14 +306,15 @@ Page({
   selectTab(event) {
     const id = event.currentTarget.dataset.tab;
     if (this.data.questionnaireOpen) return;
-    if (tabs.some(tab => tab.id === id) && (id !== this.data.selectedTab || this.data.detailKind === 'module')) {
+    if (tabs.some(tab => tab.id === id) && (id !== this.data.selectedTab || this.data.detailKind)) {
       this.stopInlineVideo();
-      if (this.data.detailKind === 'module') this.detailView = null;
+      if (this.data.detailKind) this.detailView = null;
       this.setData({ selectedTab: id, detail: null, detailKind: '', detailLoading: false, photos: [], mediaError: '', detailError: '' });
       if (id === 'products' && this.data.mode !== 'legacy') this.filterProducts();
-      if (id === 'contact' && this.data.mode !== 'legacy') {
+      if (id === 'contact' && this.data.mode !== 'legacy' && !this.data.homePreview) {
         this.hideUnlockedContact();
         this.refreshContact();
+        if (this.data.card?.schemaVersion === 2) this.loadFavoriteCovers();
       }
       this.resetScroll();
     }
@@ -334,10 +356,11 @@ Page({
   },
 
   productRows(products) {
-    return products.map(product => ({ ...product, cover: this.media.get(product.mediaIds[0])?.src || '' }));
+    return products.map(product => ({ ...product, cover: this.media?.get(product.mediaIds?.[0])?.src || '' }));
   },
 
   filterProducts() {
+    if (this.data.card?.schemaVersion === 2) return this.v2FilterProducts();
     const { card, categoryId, query, limit } = this.data;
     const keyword = query.trim().toLowerCase();
     const matches = card.products.filter(product => (categoryId === null || product.categoryId === categoryId)
@@ -370,6 +393,7 @@ Page({
 
   toggleLike(event) {
     const { id } = event.currentTarget.dataset;
+    if (this.data.card?.schemaVersion === 2) return this.v2ToggleFavorite(id);
     if (!this.data.card?.products?.some(product => product.id === id)) return;
     this.setData({ likes: { ...this.data.likes, [id]: !this.data.likes[id] } });
   },
@@ -485,7 +509,7 @@ Page({
   inlineVideoPlay() { this.setData({ mediaError: '' }); },
   inlineVideoError() {
     this.stopInlineVideo();
-    wx.showModal?.({ title: '播放失败', content: '视频暂时无法播放，请重试。', showCancel: false });
+    showModal(this, { title: '播放失败', content: '视频暂时无法播放，请重试。', showCancel: false });
   },
 
   videoError() {

@@ -1,0 +1,4 @@
+{
+  "component": true,
+  "usingComponents": { "ui-sheet": "/components/ui-sheet/index" }
+}

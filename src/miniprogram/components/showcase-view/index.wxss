@@ -1,0 +1,20 @@
+@import "../../lib/ui-foundation.wxss";
+.album { display:flex; flex-direction:column; min-height:100%; background:#F5F6F8; color:#18181B; font-family:var(--body); }
+.album-empty-space { flex:1; min-height:128px; display:flex; align-items:center; justify-content:center; }
+.album-tabs { width: 100%; white-space: nowrap; padding: 18rpx 0 38rpx; }
+.album-tabs-inner { display: flex; justify-content: center; gap: 108rpx; padding: 0 35rpx; }
+.album-tab { flex: none; width: auto; min-height: 56rpx; padding: 0 0 14rpx; margin: 0; border: 0; border-bottom: 2rpx solid transparent; border-radius: 0; background: transparent; color: #6B7280; font-size: 25rpx; line-height: 40rpx; }
+.album-tab.active { color: #18181B; border-bottom-color: #18181B; }
+.album-tab::after, .album-contact .ui-action::after { border: 0; }
+.album-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14.2857rpx; row-gap: 42.8571rpx; }
+.album-product, .album-open { min-width: 0; }
+.album-cover { position: relative; width: 100%; height: 0; padding-bottom: 133.333333%; background: #E5E7EB; overflow: hidden; }
+.album-cover image { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.album-cover text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #6B7280; font-size: 22rpx; }
+.album-info { padding: 18rpx 14rpx 8rpx; background: #FFFFFF; }
+.album-name, .album-code { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.album-name { font-size: 25rpx; line-height: 36rpx; }
+.album-code { margin-top: 8rpx; color: #6B7280; font: 20rpx/30rpx var(--brand); }
+.album-empty { padding: 110rpx 35rpx; color: #6B7280; text-align: center; font-size: 25rpx; }
+.album-contact { padding: 100rpx 35rpx; }
+.album-contact .ui-action { width: 250rpx; min-height: 78rpx; margin: 0 auto; border: 1rpx solid #E5E7EB; border-radius: 11rpx; background: #FFFFFF; color: #18181B; font-size: 24rpx; line-height: 76rpx; }

@@ -109,3 +109,44 @@ export function isMerchantExpired(expireAt, time = Date.now()) {
 export function isMerchantAvailable({ enabled, expireAt }, time = Date.now()) {
   return (enabled === true || enabled === 1) && !isMerchantExpired(expireAt, time);
 }
+
+export const UI2_HOME_MODULE_IDS = Object.freeze(['hero','business','categories','featured','factory','cooperation']);
+const HOME_TITLES = ['品牌门面','主营业务','生产品类','主打款式','工厂实力','合作须知'];
+const HOME_ENGLISH = ['BRAND','BUSINESS','CATEGORIES','FEATURED','FACTORY','COOPERATION'];
+export function validateUiConfigV2(value) {
+  if (!isObject(value)) throw new UiConfigError('界面配置必须为对象。');
+  const legacy = Object.fromEntries(Object.entries(value).filter(([key])=>!['homeModules','catalogPublicGroups'].includes(key)));
+  const result = validateUiConfig(legacy) || {};
+  if(Object.hasOwn(value,'homeModules')) {
+    if(!isObject(value.homeModules)||Object.keys(value.homeModules).some(key=>!UI2_HOME_MODULE_IDS.includes(key)))throw new UiConfigError('首页配置无效。');
+    result.homeModules={};
+    for(const [key,row] of Object.entries(value.homeModules)) {
+      if(!isObject(row)||Object.keys(row).some(field=>!['titleZh','subtitleEn','defaultVisible'].includes(field)))throw new UiConfigError('首页配置字段无效。');
+      result.homeModules[key]={};
+      if(Object.hasOwn(row,'titleZh'))result.homeModules[key].titleZh=fieldValue(row.titleZh,20,'中文标题');
+      if(Object.hasOwn(row,'subtitleEn')) {if(typeof row.subtitleEn!=='string'||row.subtitleEn.trim().length>80)throw new UiConfigError('英文副标无效。');result.homeModules[key].subtitleEn=row.subtitleEn.trim();}
+      if(Object.hasOwn(row,'defaultVisible'))result.homeModules[key].defaultVisible=fieldValue(row.defaultVisible,'boolean','默认显隐');
+      if(key==='hero'&&row.defaultVisible===false)throw new UiConfigError('品牌门面必须显示。');
+    }
+  }
+  if(Object.hasOwn(value,'catalogPublicGroups')) {
+    const groups=value.catalogPublicGroups;
+    if(!Array.isArray(groups)||groups.length>3)throw new UiConfigError('对外分组最多三项。');
+    result.catalogPublicGroups=groups.map(row=>{
+      if(!isObject(row)||Object.keys(row).sort().join(',')!=='enabled,id,name,order'||typeof row.id!=='string'||!/^[-\w]{1,128}$/.test(row.id)||!Number.isSafeInteger(row.order)||row.order<0||row.order>2)throw new UiConfigError('对外分组无效。');
+      return {id:row.id,name:fieldValue(row.name,40,'分组名称'),enabled:fieldValue(row.enabled,'boolean','分组显隐'),order:row.order};
+    });
+    if(new Set(groups.map(row=>row.id)).size!==groups.length||new Set(groups.map(row=>row.order)).size!==groups.length)throw new UiConfigError('分组ID或排序重复。');
+  }
+  return result;
+}
+export function resolveUiConfigV2(sceneType, rawUiConfig) {
+  let raw=rawUiConfig;if(typeof raw==='string') {try{raw=JSON.parse(raw);}catch{raw={};}}
+  const result=resolveUiConfig(sceneType,raw);result.homeModules={};
+  for(const [index,key] of UI2_HOME_MODULE_IDS.entries()) {
+    const defaults={titleZh:HOME_TITLES[index],subtitleEn:HOME_ENGLISH[index],defaultVisible:!['factory','cooperation'].includes(key)};
+    try{result.homeModules[key]={...defaults,...validateUiConfigV2({homeModules:{[key]:raw?.homeModules?.[key]||{}}}).homeModules[key]};}catch{result.homeModules[key]=defaults;}
+  }
+  try{result.catalogPublicGroups=validateUiConfigV2({catalogPublicGroups:raw?.catalogPublicGroups||[]}).catalogPublicGroups;}catch{result.catalogPublicGroups=[];}
+  return result;
+}

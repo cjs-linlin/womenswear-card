@@ -5,17 +5,17 @@ const modules = [
   {
     key: 'services', noun: '内容', unit: '项内容',
     mediaLabel: '展示图片', mediaLimit: 9, titlePlaceholder: '请输入内容名称',
-    descriptionLabel: '内容说明（选填）', descriptionPlaceholder: '填写具体内容或补充说明。',
+    descriptionLabel: '内容说明', descriptionPlaceholder: '填写具体内容或补充说明。',
   },
   {
     key: 'series', noun: '作品', unit: '个作品',
     mediaLabel: '封面与作品图片', mediaLimit: 20, titlePlaceholder: '请输入作品名称',
-    descriptionLabel: '作品说明（选填）', descriptionPlaceholder: '介绍作品内容、背景或特点。',
+    descriptionLabel: '作品说明', descriptionPlaceholder: '介绍作品内容、背景或特点。',
   },
   {
     key: 'cases', noun: '项目', unit: '个项目',
     mediaLabel: '项目图片', mediaLimit: 20, titlePlaceholder: '请输入项目名称',
-    descriptionLabel: '项目说明（选填）', descriptionPlaceholder: '介绍项目内容、过程或成果。',
+    descriptionLabel: '项目说明', descriptionPlaceholder: '介绍项目内容、过程或成果。',
   },
   {
     key: 'qualifications', noun: '资料', unit: '份资料',

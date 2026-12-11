@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { markConfigurationRule } from '../../configuration-diagnostics.mjs';
 
 const deriveKey = promisify(scrypt);
 const SCRYPT_OPTIONS = Object.freeze({ N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 });
@@ -19,21 +20,21 @@ export class AdminAuthError extends Error {
   }
 }
 
-export const configurationError = () => new AdminAuthError(503, 'admin_configuration_error',
-  '管理员登录未正确配置，请设置 ADMIN_USERNAME 和 ADMIN_PASSWORD 或 ADMIN_PASSWORD_HASH。');
+export const configurationError = rule => markConfigurationRule(new AdminAuthError(503, 'admin_configuration_error',
+  '管理员登录未正确配置，请设置 ADMIN_USERNAME 和 ADMIN_PASSWORD 或 ADMIN_PASSWORD_HASH。'), rule);
 export const sessionRequired = () => new AdminAuthError(401, 'admin_session_required', '登录已过期，请重新登录。');
 export const storeUnavailable = () => new AdminAuthError(503, 'admin_store_unavailable', '管理员会话存储暂不可用，请稍后重试。');
 export const rateLimited = () => new AdminAuthError(429, 'admin_rate_limited', '登录尝试过于频繁，请稍后重试。');
 export const digest = value => createHash('sha256').update(value).digest('hex');
 
 export function parsePasswordHash(value) {
-  if (typeof value !== 'string') throw configurationError();
+  if (typeof value !== 'string') throw configurationError('ADMIN_PASSWORD_HASH');
   const match = /^scrypt\$32768\$8\$3\$([A-Za-z0-9_-]{22})\$([A-Za-z0-9_-]{86})$/.exec(value);
-  if (!match) throw configurationError();
+  if (!match) throw configurationError('ADMIN_PASSWORD_HASH');
   const salt = Buffer.from(match[1], 'base64url');
   const key = Buffer.from(match[2], 'base64url');
   if (salt.length !== 16 || key.length !== 64 || salt.toString('base64url') !== match[1]
-    || key.toString('base64url') !== match[2]) throw configurationError();
+    || key.toString('base64url') !== match[2]) throw configurationError('ADMIN_PASSWORD_HASH');
   return { salt, key };
 }
 
@@ -58,38 +59,38 @@ export async function verifyPassword(password, verifier) {
 export function validateAdminConfiguration(input = {}, {
   production = process.env.NODE_ENV === 'production', businessFilename,
 } = {}) {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) throw configurationError();
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw configurationError('ADMIN_CONFIGURATION_SHAPE');
   const allowed = new Set(['username', 'password', 'passwordHash', 'sessionFilename', 'publicOrigin', 'sessionTtlMs']);
-  if (Object.keys(input).some(key => !allowed.has(key))) throw configurationError();
+  if (Object.keys(input).some(key => !allowed.has(key))) throw configurationError('ADMIN_CONFIGURATION_SHAPE');
   if (Object.keys(input).length === 0) {
-    if (production) throw configurationError();
+    if (production) throw configurationError('ADMIN_USERNAME');
     return { enabled: false };
   }
   const { username, password, passwordHash, sessionFilename, publicOrigin } = input;
   if (typeof username !== 'string' || !username.trim() || username.trim().length > 100
-    || /[\x00-\x1f\x7f]/.test(username)) throw configurationError();
-  if ((password !== undefined) === (passwordHash !== undefined)) throw configurationError();
-  if (password !== undefined && !validConfiguredPassword(password)) throw configurationError();
+    || /[\x00-\x1f\x7f]/.test(username)) throw configurationError('ADMIN_USERNAME');
+  if ((password !== undefined) === (passwordHash !== undefined)) throw configurationError('ADMIN_PASSWORD_MODE');
+  if (password !== undefined && !validConfiguredPassword(password)) throw configurationError('ADMIN_PASSWORD');
   if (passwordHash !== undefined) parsePasswordHash(passwordHash);
   if (sessionFilename !== undefined && (typeof sessionFilename !== 'string' || !sessionFilename.trim()
-    || sessionFilename.includes('\0') || (production && sessionFilename === ':memory:'))) throw configurationError();
+    || sessionFilename.includes('\0') || (production && sessionFilename === ':memory:'))) throw configurationError('ADMIN_SESSION_DB_PATH');
   if (sessionFilename !== undefined && sessionFilename !== ':memory:' && typeof businessFilename === 'string') {
     const pathKey = value => process.platform === 'win32' ? value.toLowerCase() : value;
-    if (pathKey(resolve(sessionFilename)) === pathKey(resolve(businessFilename))) throw configurationError();
+    if (pathKey(resolve(sessionFilename)) === pathKey(resolve(businessFilename))) throw configurationError('ADMIN_SESSION_DB_PATH');
   }
   const sessionTtlMs = input.sessionTtlMs ?? DEFAULT_TTL_MS;
-  if (!Number.isSafeInteger(sessionTtlMs) || sessionTtlMs < 1 || sessionTtlMs > 86_400_000) throw configurationError();
+  if (!Number.isSafeInteger(sessionTtlMs) || sessionTtlMs < 1 || sessionTtlMs > 86_400_000) throw configurationError('ADMIN_SESSION_TTL_SECONDS');
   if (publicOrigin !== undefined) {
-    if (typeof publicOrigin !== 'string') throw configurationError();
+    if (typeof publicOrigin !== 'string') throw configurationError('ADMIN_PUBLIC_ORIGIN');
     let origin;
-    try { origin = new URL(publicOrigin); } catch { throw configurationError(); }
+    try { origin = new URL(publicOrigin); } catch { throw configurationError('ADMIN_PUBLIC_ORIGIN'); }
     if (origin.origin !== publicOrigin || origin.username || origin.password
       || !['http:', 'https:'].includes(origin.protocol)
       || (origin.protocol === 'http:' && (production || !['127.0.0.1', 'localhost'].includes(origin.hostname)))) {
-      throw configurationError();
+      throw configurationError('ADMIN_PUBLIC_ORIGIN');
     }
   } else if (production) {
-    throw configurationError();
+    throw configurationError('ADMIN_PUBLIC_ORIGIN');
   }
   return { enabled: true, username: username.trim(), password, passwordHash, sessionFilename, publicOrigin, sessionTtlMs };
 }
@@ -105,7 +106,7 @@ export function readAdminConfiguration(environment = process.env) {
   }
   if (environment.ADMIN_SESSION_TTL_SECONDS !== undefined) {
     const seconds = environment.ADMIN_SESSION_TTL_SECONDS;
-    if (typeof seconds !== 'string' || !/^[1-9]\d{0,4}$/.test(seconds)) throw configurationError();
+    if (typeof seconds !== 'string' || !/^[1-9]\d{0,4}$/.test(seconds)) throw configurationError('ADMIN_SESSION_TTL_SECONDS');
     configuration.sessionTtlMs = Number(seconds) * 1000;
   }
   validateAdminConfiguration(configuration);

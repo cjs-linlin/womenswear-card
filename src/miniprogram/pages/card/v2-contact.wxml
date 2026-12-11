@@ -1,0 +1,15 @@
+<view class="v2-contact-page">
+  <contact-card view="{{contactCardView}}" bindunlock="v2Unlock" bindcopyphone="copyContactPhone" bindcopywechat="copyContactWechat" bindpreviewqr="openContactQr" bindcallphone="callContactPhone" />
+  <text wx:if="{{contactLoading}}" class="v2-contact-state">正在读取联系方式</text>
+  <view wx:if="{{contactError}}" class="v2-contact-state error" aria-role="alert"><text>{{contactError}}</text><view class="quiet ui-action" catchtap="onUiAction" data-ui-handler="refreshContact" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重试</view></view>
+  <view wx:if="{{contactQrError && !contactCardView.locked}}" class="v2-contact-state"><view class="quiet ui-action" catchtap="onUiAction" data-ui-handler="loadContactQr" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重试二维码</view></view>
+  <view class="v2-favorites-head"><text>收藏款式</text><view wx:if="{{favoriteCodes.length}}" class="v2-copy-codes-head ui-action" catchtap="onUiAction" data-ui-handler="copyFavoriteCodes" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image src="/assets/lucide/copy.svg" />复制全部款号</view></view>
+  <view wx:if="{{favoriteProducts.length}}" class="v2-favorites-list">
+    <view wx:for="{{favoriteProducts}}" wx:key="id" class="v2-favorite-row">
+      <view class="v2-favorite-open ui-action" data-id="{{item.id}}" catchtap="onUiAction" data-ui-handler="openProduct" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFill" /><view class="v2-favorite-label"><text>{{item.name}}</text><text wx:if="{{uiConfig.showcase.showCode && item.sku}}">NO. {{item.sku}}</text></view></view>
+      <view class="v2-favorite-remove ui-action" data-id="{{item.id}}" catchtap="onUiAction" aria-label="取消收藏{{item.name}}" aria-pressed="{{true}}" data-ui-handler="removeFavoriteProduct" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image src="/assets/lucide/heart-filled.svg" /></view>
+    </view>
+  </view>
+  <ui-empty wx:else title="还没有收藏的款式" image="/assets/lucide/heart.svg" action-text="去画册看看" bind:action="v2Catalog" />
+  <view wx:if="{{uiConfig.contact.questionnaireMode === 'optional' && !homePreview}}" class="control v2-leave-message ui-action" catchtap="onUiAction" data-ui-handler="v2Unlock" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">留言</view>
+</view>

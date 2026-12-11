@@ -1,0 +1,126 @@
+{
+  "merchants": {
+    "rows": 1,
+    "sha256": "f3d0f728095f77778badd2123842488c8d6c12f83dbddc50631f86efa6160f32"
+  },
+  "company_profiles": {
+    "rows": 1,
+    "sha256": "d1b3ee3b36f66ab355376f86b79a5d17d68398ad17f461760fcb77a69da03bff"
+  },
+  "merchant_users": {
+    "rows": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "company_details": {
+    "rows": 1,
+    "sha256": "81bc65f7c61468f96048949460f41cdae1ac4b928886adf4c65ce8d72135dcc6"
+  },
+  "company_contacts": {
+    "rows": 1,
+    "sha256": "440238a8a3da40c3aac614d5b2ae1116641d4d2392649710e8ccc061418f6be6"
+  },
+  "company_questionnaires": {
+    "rows": 1,
+    "sha256": "352180389de62ce3e5487277aa38ba21089dcb7226649a05f93c9e7b0a148bc2"
+  },
+  "merchant_media": {
+    "rows": 11,
+    "sha256": "797f9523d9cc55c17063a355ce049430f82d5d82927c67d70ae3183e0ec47755"
+  },
+  "merchant_image_sources": {
+    "rows": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "merchant_media_posters": {
+    "rows": 1,
+    "sha256": "01a9b5639b906c4e371f2402da944f7e0496ed1c535a64375a040553e23e7789"
+  },
+  "catalog_categories": {
+    "rows": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "catalog_tags": {
+    "rows": 2,
+    "sha256": "efabfa33c07d5b5dbb74f0e9a41c947e91769ab0a7ca1599e7bcffce9342f716"
+  },
+  "catalog_products": {
+    "rows": 1,
+    "sha256": "117866d609776fac3e4100c4c928bfdd5084d2a02ef0882cba8619504b0ccd64"
+  },
+  "catalog_product_tags": {
+    "rows": 1,
+    "sha256": "d4e1a49e7b967dc848dc4b52e84fcd21886fb464af4986ae45d53514ba1c671d"
+  },
+  "ui2_public_group_ids": {
+    "rows": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "platform_media": {
+    "rows": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "platform_settings": {
+    "rows": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "card_templates": {
+    "rows": 2,
+    "sha256": "f85d254320f591f922658d0f0e14b066340586e98b1988b2b70188578b8c7f7a"
+  },
+  "card_publications": {
+    "rows": 1,
+    "sha256": "b93e66008b7282ea450521a2e7e2c06bb945ffc184399caf4b02106873b7747e"
+  },
+  "shared_cards": {
+    "rows": 1,
+    "sha256": "9a2b1251b1ea3a6478e2838122961248b9c4a5476371e444cebbcafc82a4528d"
+  },
+  "card_contact_revisions": {
+    "rows": 1,
+    "sha256": "d725ec61d9482b3095ffaeebf26ccb97e98d862b22f66293f1534624dd9cf230"
+  },
+  "card_visitors": {
+    "rows": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "card_leads": {
+    "rows": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "card_contact_grants": {
+    "rows": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "notification_settings": {
+    "rows": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "notification_outbox": {
+    "rows": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "notification_attempts": {
+    "rows": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "notification_simulated_receipts": {
+    "rows": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "local_admin_audit": {
+    "rows": 2,
+    "sha256": "46e99d4a66276f6adce860598f33d2653325622e5415c860c906081d16ed03b5"
+  },
+  "wechat_identities": {
+    "rows": 1,
+    "sha256": "b161f341719ba8aef4e72f696a6562dcb4d1296017f1c5601479b5055648552a"
+  },
+  "ui2_admin_requests": {
+    "rows": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "ui2_content_previews": {
+    "rows": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

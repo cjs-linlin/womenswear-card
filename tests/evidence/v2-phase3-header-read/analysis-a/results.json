@@ -1,0 +1,192 @@
+{
+  "platform": "v24.19.0",
+  "scope": "Node isolation only; not native WeChat evidence",
+  "sourceHashes": {
+    "src/miniprogram/lib/image-compress.js": "8205b3217923e459da818c8a87ed7daf375a8b420ba4577e91cafcd9fb146274",
+    "src/miniprogram/lib/media-upload.js": "46798431e33b3e96f818bbfb30b8a3b24110850e2c96002599f636f7bdb999a5",
+    "src/miniprogram/pages/home/editor.js": "1dfb84ea0bc4a422015c66ff760803296d4d69f6e591fed5902c3b7d037ebb2a",
+    "src/miniprogram/pages/media/crop.js": "0df68d55d0772ae2b1e479b341a9c99d0d75b8350b8d12be09cc4da7a0ee82d4",
+    "tests/miniprogram/upload-format.test.mjs": "60099e0c569a9dd976620fb4a57d7e6f8ffdcd9f5af78f883a38cb2958a07aea",
+    "tests/miniprogram/scene-harness.mjs": "d8fe7a100da2329882c887785377ede68efbbe2a681d90d36d5927a0859bc12b"
+  },
+  "headerByteLength": 32,
+  "matrix": [
+    {
+      "name": "same-realm ArrayBuffer",
+      "type": "object",
+      "tag": "[object ArrayBuffer]",
+      "instanceofLocalArrayBuffer": true,
+      "isView": false,
+      "brandedArrayBufferLength": 32,
+      "format": "image/jpeg"
+    },
+    {
+      "name": "same-realm Uint8Array",
+      "type": "object",
+      "tag": "[object Uint8Array]",
+      "instanceofLocalArrayBuffer": false,
+      "isView": true,
+      "brandedArrayBufferLength": null,
+      "format": "image/jpeg"
+    },
+    {
+      "name": "same-realm Buffer",
+      "type": "object",
+      "tag": "[object Uint8Array]",
+      "instanceofLocalArrayBuffer": false,
+      "isView": true,
+      "brandedArrayBufferLength": null,
+      "format": "image/jpeg"
+    },
+    {
+      "name": "foreign-realm ArrayBuffer",
+      "type": "object",
+      "tag": "[object ArrayBuffer]",
+      "instanceofLocalArrayBuffer": false,
+      "isView": false,
+      "brandedArrayBufferLength": 32,
+      "error": "文件实际格式无法读取，请重新选择。"
+    },
+    {
+      "name": "foreign-realm Uint8Array",
+      "type": "object",
+      "tag": "[object Uint8Array]",
+      "instanceofLocalArrayBuffer": false,
+      "isView": true,
+      "brandedArrayBufferLength": null,
+      "format": "image/jpeg"
+    },
+    {
+      "name": "same-realm DataView with offset",
+      "type": "object",
+      "tag": "[object DataView]",
+      "instanceofLocalArrayBuffer": false,
+      "isView": true,
+      "brandedArrayBufferLength": null,
+      "format": "image/jpeg"
+    },
+    {
+      "name": "binary string (undocumented for unencoded read)",
+      "type": "string",
+      "tag": "[object String]",
+      "instanceofLocalArrayBuffer": false,
+      "isView": false,
+      "brandedArrayBufferLength": null,
+      "error": "文件实际格式无法读取，请重新选择。"
+    },
+    {
+      "name": "base64 string (undocumented for unencoded read)",
+      "type": "string",
+      "tag": "[object String]",
+      "instanceofLocalArrayBuffer": false,
+      "isView": false,
+      "brandedArrayBufferLength": null,
+      "error": "文件实际格式无法读取，请重新选择。"
+    },
+    {
+      "name": "plain array (not supported native contract)",
+      "type": "object",
+      "tag": "[object Array]",
+      "instanceofLocalArrayBuffer": false,
+      "isView": false,
+      "brandedArrayBufferLength": null,
+      "error": "文件实际格式无法读取，请重新选择。"
+    },
+    {
+      "name": "missing data",
+      "type": "undefined",
+      "tag": "[object Undefined]",
+      "instanceofLocalArrayBuffer": false,
+      "isView": false,
+      "brandedArrayBufferLength": null,
+      "error": "文件实际格式无法读取，请重新选择。"
+    },
+    {
+      "name": "raw ArrayBuffer without envelope",
+      "type": "undefined",
+      "tag": "[object Undefined]",
+      "instanceofLocalArrayBuffer": false,
+      "isView": false,
+      "brandedArrayBufferLength": null,
+      "error": "文件实际格式无法读取，请重新选择。"
+    }
+  ],
+  "nativeFailControl": "图片实际格式读取失败，请重新选择。",
+  "emptyHeaderControl": "图片实际格式不支持，请选择 JPG、PNG 或 WebP 图片。",
+  "candidateConversion": {
+    "foreignBufferFormat": "image/jpeg",
+    "spoofedObjectRejected": true
+  },
+  "queueBeforeRetry": {
+    "uploadedCount": 1,
+    "transportCount": 1,
+    "state": {
+      "choosing": false,
+      "uploading": false,
+      "jobs": [
+        {
+          "id": "upload-2",
+          "kind": "image",
+          "src": "second-input-cropped.jpg",
+          "state": "failed",
+          "progress": 0,
+          "error": "文件实际格式无法读取，请重新选择。",
+          "busy": false,
+          "label": "文件实际格式无法读取，请重新选择。"
+        }
+      ]
+    }
+  },
+  "queueAfterRetry": {
+    "uploadedCount": 2,
+    "transportCount": 2,
+    "state": {
+      "choosing": false,
+      "uploading": false,
+      "jobs": []
+    },
+    "errors": [
+      "文件实际格式无法读取，请重新选择。"
+    ],
+    "reads": [
+      {
+        "read": 1,
+        "path": "first-input-cropped-compressed-1.jpg",
+        "type": "object",
+        "tag": "[object ArrayBuffer]",
+        "instanceofLocalArrayBuffer": true,
+        "isView": false,
+        "brandedArrayBufferLength": 32
+      },
+      {
+        "read": 2,
+        "path": "second-input-cropped-compressed-2.jpg",
+        "type": "object",
+        "tag": "[object ArrayBuffer]",
+        "instanceofLocalArrayBuffer": false,
+        "isView": false,
+        "brandedArrayBufferLength": 32
+      },
+      {
+        "read": 3,
+        "path": "second-input-cropped-compressed-3.jpg",
+        "type": "object",
+        "tag": "[object ArrayBuffer]",
+        "instanceofLocalArrayBuffer": true,
+        "isView": false,
+        "brandedArrayBufferLength": 32
+      }
+    ],
+    "crops": [
+      "first-input-cropped.jpg",
+      "second-input-cropped.jpg"
+    ],
+    "removed": [
+      "first-input-cropped-compressed-1.jpg",
+      "second-input-cropped-compressed-2.jpg",
+      "second-input-cropped-compressed-3.jpg"
+    ],
+    "originalFilesPreserved": true
+  },
+  "formalFilesUnchanged": true
+}

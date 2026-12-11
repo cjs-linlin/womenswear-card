@@ -20,7 +20,13 @@ function requireAvailableBackend(backend, environment) {
   // provider imports, filesystem creation or any network side effect.
   if (!environment || environment.CARD_CLOUDBASE_PG_ENABLED !== '1'
     || ['CARD_CLOUDBASE_ENV_ID', 'CARD_CLOUDBASE_REGION', 'CARD_CLOUDBASE_BASE_URL', 'CLOUDBASE_APIKEY',
-      'CARD_CLOUDBASE_STORAGE_BUCKET'].some(key => typeof environment[key] !== 'string' || !environment[key])) {
+      'CARD_CLOUDBASE_STORAGE_BUCKET'].some(key => {
+        if (key === 'CLOUDBASE_APIKEY') {
+          const applicationApiKey = environment.CARD_CLOUDBASE_APIKEY;
+          if (applicationApiKey !== undefined) return typeof applicationApiKey !== 'string' || !applicationApiKey;
+        }
+        return typeof environment[key] !== 'string' || !environment[key];
+      })) {
     throw new StorageConfigurationError('storage_backend_unavailable');
   }
 }

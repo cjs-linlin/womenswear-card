@@ -1,0 +1,332 @@
+{
+  "before": [
+    {
+      "name": "activation_invites",
+      "count": 1,
+      "sha256": "557d715ae436d1c4313d1de5b0c88fdc3244f8858ed3edc232ef3b77de09aa25"
+    },
+    {
+      "name": "card_contact_grants",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "card_contact_revisions",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "card_leads",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "card_publications",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "card_templates",
+      "count": 1,
+      "sha256": "a879c6d4a4c92e6b6403d13a8ffe8513ebcd01623e1b0a552c59ef3f00f67076"
+    },
+    {
+      "name": "card_visitors",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "catalog_categories",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "catalog_product_tags",
+      "count": 1,
+      "sha256": "8c325986e6cff9d9d8cfdd71e21a7fdaabf9d506a9b93f4b0a94fa15c31d2169"
+    },
+    {
+      "name": "catalog_products",
+      "count": 1,
+      "sha256": "dbd3e8f4ac18f8d3383c4426ddf074d1861cf8e4b6582d7697ae9d4a9b51e6c2"
+    },
+    {
+      "name": "catalog_tags",
+      "count": 1,
+      "sha256": "5ac4974ea83477f05dadc618cd00f1bb81106a361a82b949e67d865f0a876faa"
+    },
+    {
+      "name": "company_contacts",
+      "count": 1,
+      "sha256": "ffc262938c7c5729b78c0aa77e21830de92be219e1cdc1b8b9c7977a84b6a5c5"
+    },
+    {
+      "name": "company_details",
+      "count": 1,
+      "sha256": "2c5985a4aa5358ba18ae1339ff10d040f7ba52daf377063ebb420b64e0fed783"
+    },
+    {
+      "name": "company_profiles",
+      "count": 1,
+      "sha256": "f72706a7dda80c9c9d212f91ecca27c75448629f6fd1fd233fed9505036dac00"
+    },
+    {
+      "name": "company_questionnaires",
+      "count": 1,
+      "sha256": "7caa2dad95a480ac9499b86d6c6244cb679c6a61e4a901022ae98b81e7ea153a"
+    },
+    {
+      "name": "local_admin_audit",
+      "count": 2,
+      "sha256": "5ccc40cbd2da28fbd7b58078830be0dad947c864496492813dc48ce5512d5ccf"
+    },
+    {
+      "name": "local_authentication_policy",
+      "count": 1,
+      "sha256": "dcc179af925c4585026cda5f768894cfcee7b1ea26d5473c53da30a681376ae5"
+    },
+    {
+      "name": "merchant_image_sources",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "merchant_media",
+      "count": 8,
+      "sha256": "d314a71fd90f475e2df1235d2a26835fec60dd3d47fb0ec71018bf4c8b55c214"
+    },
+    {
+      "name": "merchant_media_posters",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "merchant_users",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "merchants",
+      "count": 1,
+      "sha256": "91f71e39d61cffa7778116972ede62e36cc141e1d90b232735aa39e9f9d0ea8b"
+    },
+    {
+      "name": "notification_attempts",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "notification_outbox",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "notification_settings",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "notification_simulated_receipts",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "platform_media",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "platform_settings",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "shared_cards",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "ui2_admin_requests",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "ui2_content_previews",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "ui2_public_group_ids",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "excluded": [
+    "wechat_sessions",
+    "wechat_identities"
+  ],
+  "after": [
+    {
+      "name": "activation_invites",
+      "count": 1,
+      "sha256": "557d715ae436d1c4313d1de5b0c88fdc3244f8858ed3edc232ef3b77de09aa25"
+    },
+    {
+      "name": "card_contact_grants",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "card_contact_revisions",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "card_leads",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "card_publications",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "card_templates",
+      "count": 1,
+      "sha256": "a879c6d4a4c92e6b6403d13a8ffe8513ebcd01623e1b0a552c59ef3f00f67076"
+    },
+    {
+      "name": "card_visitors",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "catalog_categories",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "catalog_product_tags",
+      "count": 1,
+      "sha256": "8c325986e6cff9d9d8cfdd71e21a7fdaabf9d506a9b93f4b0a94fa15c31d2169"
+    },
+    {
+      "name": "catalog_products",
+      "count": 1,
+      "sha256": "dbd3e8f4ac18f8d3383c4426ddf074d1861cf8e4b6582d7697ae9d4a9b51e6c2"
+    },
+    {
+      "name": "catalog_tags",
+      "count": 1,
+      "sha256": "5ac4974ea83477f05dadc618cd00f1bb81106a361a82b949e67d865f0a876faa"
+    },
+    {
+      "name": "company_contacts",
+      "count": 1,
+      "sha256": "ffc262938c7c5729b78c0aa77e21830de92be219e1cdc1b8b9c7977a84b6a5c5"
+    },
+    {
+      "name": "company_details",
+      "count": 1,
+      "sha256": "2c5985a4aa5358ba18ae1339ff10d040f7ba52daf377063ebb420b64e0fed783"
+    },
+    {
+      "name": "company_profiles",
+      "count": 1,
+      "sha256": "f72706a7dda80c9c9d212f91ecca27c75448629f6fd1fd233fed9505036dac00"
+    },
+    {
+      "name": "company_questionnaires",
+      "count": 1,
+      "sha256": "7caa2dad95a480ac9499b86d6c6244cb679c6a61e4a901022ae98b81e7ea153a"
+    },
+    {
+      "name": "local_admin_audit",
+      "count": 2,
+      "sha256": "5ccc40cbd2da28fbd7b58078830be0dad947c864496492813dc48ce5512d5ccf"
+    },
+    {
+      "name": "local_authentication_policy",
+      "count": 1,
+      "sha256": "dcc179af925c4585026cda5f768894cfcee7b1ea26d5473c53da30a681376ae5"
+    },
+    {
+      "name": "merchant_image_sources",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "merchant_media",
+      "count": 8,
+      "sha256": "d314a71fd90f475e2df1235d2a26835fec60dd3d47fb0ec71018bf4c8b55c214"
+    },
+    {
+      "name": "merchant_media_posters",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "merchant_users",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "merchants",
+      "count": 1,
+      "sha256": "91f71e39d61cffa7778116972ede62e36cc141e1d90b232735aa39e9f9d0ea8b"
+    },
+    {
+      "name": "notification_attempts",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "notification_outbox",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "notification_settings",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "notification_simulated_receipts",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "platform_media",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "platform_settings",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "shared_cards",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "ui2_admin_requests",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "ui2_content_previews",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "ui2_public_group_ids",
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "changed": [],
+  "passed": true
+}

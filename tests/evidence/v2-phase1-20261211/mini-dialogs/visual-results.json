@@ -1,0 +1,658 @@
+{
+  "method": "Current official WCC nodes and component WXSS; synthetic data and fresh headless profile; NOT native WeChat",
+  "compilation": [
+    {
+      "binary": "wcc.exe",
+      "count": 19,
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "binary": "wcsc.exe",
+      "count": 20,
+      "exitCode": 0,
+      "stderr": ""
+    }
+  ],
+  "scenes": [
+    {
+      "name": "modal",
+      "width": 320,
+      "rect": {
+        "x": 15.359375,
+        "y": 344.796875,
+        "width": 289.28125,
+        "height": 154.390625,
+        "top": 344.796875,
+        "right": 304.640625,
+        "bottom": 499.1875,
+        "left": 15.359375
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 1,
+      "buttonColors": [
+        "rgb(255, 255, 255)",
+        "rgb(24, 24, 27)"
+      ],
+      "disabled": false,
+      "backgroundHit": "ui-modal-mask",
+      "backgroundX": 43.8828125,
+      "backgroundY": 92,
+      "lastButtonBottom": 478.1875,
+      "scrollable": false,
+      "missingImages": []
+    },
+    {
+      "name": "modal-long",
+      "width": 320,
+      "rect": {
+        "x": 15.359375,
+        "y": 150.203125,
+        "width": 289.28125,
+        "height": 543.59375,
+        "top": 150.203125,
+        "right": 304.640625,
+        "bottom": 693.796875,
+        "left": 15.359375
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 1,
+      "buttonColors": [
+        "rgb(255, 255, 255)",
+        "rgb(24, 24, 27)"
+      ],
+      "disabled": false,
+      "backgroundHit": "ui-modal-mask",
+      "backgroundX": 43.8828125,
+      "backgroundY": 92,
+      "lastButtonBottom": 672.796875,
+      "scrollable": true,
+      "missingImages": []
+    },
+    {
+      "name": "modal-busy",
+      "width": 320,
+      "rect": {
+        "x": 15.359375,
+        "y": 344.796875,
+        "width": 289.28125,
+        "height": 154.390625,
+        "top": 344.796875,
+        "right": 304.640625,
+        "bottom": 499.1875,
+        "left": 15.359375
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 0,
+      "buttonColors": [
+        "rgb(245, 246, 248)",
+        "rgb(245, 246, 248)"
+      ],
+      "disabled": true,
+      "backgroundHit": "ui-modal-mask",
+      "backgroundX": 43.8828125,
+      "backgroundY": 92,
+      "lastButtonBottom": 478.1875,
+      "scrollable": false,
+      "missingImages": []
+    },
+    {
+      "name": "modal-error",
+      "width": 320,
+      "rect": {
+        "x": 15.359375,
+        "y": 330.796875,
+        "width": 289.28125,
+        "height": 182.390625,
+        "top": 330.796875,
+        "right": 304.640625,
+        "bottom": 513.1875,
+        "left": 15.359375
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 1,
+      "buttonColors": [
+        "rgb(255, 255, 255)",
+        "rgb(24, 24, 27)"
+      ],
+      "disabled": false,
+      "backgroundHit": "ui-modal-mask",
+      "backgroundX": 43.8828125,
+      "backgroundY": 92,
+      "lastButtonBottom": 492.1875,
+      "scrollable": false,
+      "missingImages": []
+    },
+    {
+      "name": "sheet",
+      "width": 320,
+      "rect": {
+        "x": 0,
+        "y": 531.625,
+        "width": 320,
+        "height": 312.375,
+        "top": 531.625,
+        "right": 320,
+        "bottom": 844,
+        "left": 0
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 0,
+      "buttonColors": [
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "disabled": false,
+      "backgroundHit": "ui-sheet-mask",
+      "backgroundX": 43.8828125,
+      "backgroundY": 92,
+      "lastButtonBottom": 824,
+      "scrollable": false,
+      "missingImages": []
+    },
+    {
+      "name": "sheet-long",
+      "width": 320,
+      "rect": {
+        "x": 0,
+        "y": 217.8125,
+        "width": 320,
+        "height": 626.1875,
+        "top": 217.8125,
+        "right": 320,
+        "bottom": 844,
+        "left": 0
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 0,
+      "buttonColors": [
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "disabled": false,
+      "backgroundHit": "ui-sheet-mask",
+      "backgroundX": 43.8828125,
+      "backgroundY": 92,
+      "lastButtonBottom": 824,
+      "scrollable": true,
+      "missingImages": []
+    },
+    {
+      "name": "empty",
+      "width": 320,
+      "rect": {
+        "x": 20,
+        "y": 204,
+        "width": 280,
+        "height": 128,
+        "top": 204,
+        "right": 300,
+        "bottom": 332,
+        "left": 20
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 0,
+      "buttonColors": [],
+      "disabled": true,
+      "backgroundHit": "",
+      "backgroundX": 43.8828125,
+      "backgroundY": 92,
+      "scrollable": false,
+      "missingImages": []
+    },
+    {
+      "name": "modal",
+      "width": 390,
+      "rect": {
+        "x": 18.71875,
+        "y": 344.796875,
+        "width": 352.5625,
+        "height": 154.390625,
+        "top": 344.796875,
+        "right": 371.28125,
+        "bottom": 499.1875,
+        "left": 18.71875
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 1,
+      "buttonColors": [
+        "rgb(255, 255, 255)",
+        "rgb(24, 24, 27)"
+      ],
+      "disabled": false,
+      "backgroundHit": "ui-modal-mask",
+      "backgroundX": 49.125,
+      "backgroundY": 92,
+      "lastButtonBottom": 478.1875,
+      "scrollable": false,
+      "missingImages": []
+    },
+    {
+      "name": "modal-long",
+      "width": 390,
+      "rect": {
+        "x": 18.71875,
+        "y": 162.203125,
+        "width": 352.5625,
+        "height": 519.59375,
+        "top": 162.203125,
+        "right": 371.28125,
+        "bottom": 681.796875,
+        "left": 18.71875
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 1,
+      "buttonColors": [
+        "rgb(255, 255, 255)",
+        "rgb(24, 24, 27)"
+      ],
+      "disabled": false,
+      "backgroundHit": "ui-modal-mask",
+      "backgroundX": 49.125,
+      "backgroundY": 92,
+      "lastButtonBottom": 660.796875,
+      "scrollable": true,
+      "missingImages": []
+    },
+    {
+      "name": "modal-busy",
+      "width": 390,
+      "rect": {
+        "x": 18.71875,
+        "y": 344.796875,
+        "width": 352.5625,
+        "height": 154.390625,
+        "top": 344.796875,
+        "right": 371.28125,
+        "bottom": 499.1875,
+        "left": 18.71875
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 0,
+      "buttonColors": [
+        "rgb(245, 246, 248)",
+        "rgb(245, 246, 248)"
+      ],
+      "disabled": true,
+      "backgroundHit": "ui-modal-mask",
+      "backgroundX": 49.125,
+      "backgroundY": 92,
+      "lastButtonBottom": 478.1875,
+      "scrollable": false,
+      "missingImages": []
+    },
+    {
+      "name": "modal-error",
+      "width": 390,
+      "rect": {
+        "x": 18.71875,
+        "y": 330.796875,
+        "width": 352.5625,
+        "height": 182.390625,
+        "top": 330.796875,
+        "right": 371.28125,
+        "bottom": 513.1875,
+        "left": 18.71875
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 1,
+      "buttonColors": [
+        "rgb(255, 255, 255)",
+        "rgb(24, 24, 27)"
+      ],
+      "disabled": false,
+      "backgroundHit": "ui-modal-mask",
+      "backgroundX": 49.125,
+      "backgroundY": 92,
+      "lastButtonBottom": 492.1875,
+      "scrollable": false,
+      "missingImages": []
+    },
+    {
+      "name": "sheet",
+      "width": 390,
+      "rect": {
+        "x": 0,
+        "y": 531.625,
+        "width": 390,
+        "height": 312.375,
+        "top": 531.625,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 0,
+      "buttonColors": [
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "disabled": false,
+      "backgroundHit": "ui-sheet-mask",
+      "backgroundX": 49.125,
+      "backgroundY": 92,
+      "lastButtonBottom": 824,
+      "scrollable": false,
+      "missingImages": []
+    },
+    {
+      "name": "sheet-long",
+      "width": 390,
+      "rect": {
+        "x": 0,
+        "y": 217.8125,
+        "width": 390,
+        "height": 626.1875,
+        "top": 217.8125,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 0,
+      "buttonColors": [
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "disabled": false,
+      "backgroundHit": "ui-sheet-mask",
+      "backgroundX": 49.125,
+      "backgroundY": 92,
+      "lastButtonBottom": 824,
+      "scrollable": true,
+      "missingImages": []
+    },
+    {
+      "name": "empty",
+      "width": 390,
+      "rect": {
+        "x": 20,
+        "y": 204,
+        "width": 350,
+        "height": 128,
+        "top": 204,
+        "right": 370,
+        "bottom": 332,
+        "left": 20
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 0,
+      "buttonColors": [],
+      "disabled": true,
+      "backgroundHit": "",
+      "backgroundX": 49.125,
+      "backgroundY": 92,
+      "scrollable": false,
+      "missingImages": []
+    },
+    {
+      "name": "modal",
+      "width": 430,
+      "rect": {
+        "x": 25,
+        "y": 344.796875,
+        "width": 380,
+        "height": 154.390625,
+        "top": 344.796875,
+        "right": 405,
+        "bottom": 499.1875,
+        "left": 25
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 1,
+      "buttonColors": [
+        "rgb(255, 255, 255)",
+        "rgb(24, 24, 27)"
+      ],
+      "disabled": false,
+      "backgroundHit": "ui-modal-mask",
+      "backgroundX": 52.1015625,
+      "backgroundY": 92,
+      "lastButtonBottom": 478.1875,
+      "scrollable": false,
+      "missingImages": []
+    },
+    {
+      "name": "modal-long",
+      "width": 430,
+      "rect": {
+        "x": 25,
+        "y": 162.203125,
+        "width": 380,
+        "height": 519.59375,
+        "top": 162.203125,
+        "right": 405,
+        "bottom": 681.796875,
+        "left": 25
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 1,
+      "buttonColors": [
+        "rgb(255, 255, 255)",
+        "rgb(24, 24, 27)"
+      ],
+      "disabled": false,
+      "backgroundHit": "ui-modal-mask",
+      "backgroundX": 52.1015625,
+      "backgroundY": 92,
+      "lastButtonBottom": 660.796875,
+      "scrollable": true,
+      "missingImages": []
+    },
+    {
+      "name": "modal-busy",
+      "width": 430,
+      "rect": {
+        "x": 25,
+        "y": 344.796875,
+        "width": 380,
+        "height": 154.390625,
+        "top": 344.796875,
+        "right": 405,
+        "bottom": 499.1875,
+        "left": 25
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 0,
+      "buttonColors": [
+        "rgb(245, 246, 248)",
+        "rgb(245, 246, 248)"
+      ],
+      "disabled": true,
+      "backgroundHit": "ui-modal-mask",
+      "backgroundX": 52.1015625,
+      "backgroundY": 92,
+      "lastButtonBottom": 478.1875,
+      "scrollable": false,
+      "missingImages": []
+    },
+    {
+      "name": "modal-error",
+      "width": 430,
+      "rect": {
+        "x": 25,
+        "y": 330.796875,
+        "width": 380,
+        "height": 182.390625,
+        "top": 330.796875,
+        "right": 405,
+        "bottom": 513.1875,
+        "left": 25
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 1,
+      "buttonColors": [
+        "rgb(255, 255, 255)",
+        "rgb(24, 24, 27)"
+      ],
+      "disabled": false,
+      "backgroundHit": "ui-modal-mask",
+      "backgroundX": 52.1015625,
+      "backgroundY": 92,
+      "lastButtonBottom": 492.1875,
+      "scrollable": false,
+      "missingImages": []
+    },
+    {
+      "name": "sheet",
+      "width": 430,
+      "rect": {
+        "x": 0,
+        "y": 531.625,
+        "width": 430,
+        "height": 312.375,
+        "top": 531.625,
+        "right": 430,
+        "bottom": 844,
+        "left": 0
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 0,
+      "buttonColors": [
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "disabled": false,
+      "backgroundHit": "ui-sheet-mask",
+      "backgroundX": 52.1015625,
+      "backgroundY": 92,
+      "lastButtonBottom": 824,
+      "scrollable": false,
+      "missingImages": []
+    },
+    {
+      "name": "sheet-long",
+      "width": 430,
+      "rect": {
+        "x": 0,
+        "y": 217.8125,
+        "width": 430,
+        "height": 626.1875,
+        "top": 217.8125,
+        "right": 430,
+        "bottom": 844,
+        "left": 0
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 0,
+      "buttonColors": [
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "disabled": false,
+      "backgroundHit": "ui-sheet-mask",
+      "backgroundX": 52.1015625,
+      "backgroundY": 92,
+      "lastButtonBottom": 824,
+      "scrollable": true,
+      "missingImages": []
+    },
+    {
+      "name": "empty",
+      "width": 430,
+      "rect": {
+        "x": 20,
+        "y": 204,
+        "width": 380,
+        "height": 128,
+        "top": 204,
+        "right": 400,
+        "bottom": 332,
+        "left": 20
+      },
+      "overflow": false,
+      "font": "\"Songti SC\", \"Noto Serif SC\", serif",
+      "darkButtons": 0,
+      "buttonColors": [],
+      "disabled": true,
+      "backgroundHit": "",
+      "backgroundX": 52.1015625,
+      "backgroundY": 92,
+      "scrollable": false,
+      "missingImages": []
+    }
+  ],
+  "runtimeExceptions": [],
+  "browserClosed": true,
+  "serverClosed": true
+}

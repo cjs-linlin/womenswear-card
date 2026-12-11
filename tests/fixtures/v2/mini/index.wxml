@@ -1,0 +1,11 @@
+<view class="fixture">
+  <text class="heading">公共组件验收</text><text class="brand-english">DAYOU · FOUNDATION</text>
+  <text class="hint">{{message}}</text>
+  <view class="actions"><button class="control primary" bindtap="modal">确认弹窗</button><button class="control" bindtap="asyncModal">异步弹窗</button><button class="control" bindtap="sheet">半屏菜单</button></view>
+  <view class="actions"><button class="control" bindtap="portrait">3:4 图片</button><button class="control" bindtap="landscape">16:9 图片</button><button class="control" bindtap="video">视频校验</button></view>
+  <button class="control" bindtap="qr">二维码压缩（保留比例）</button>
+  <view class="icons"><view wx:for="{{icons}}" wx:key="key"><image src="{{item.src}}"/><text>{{item.label}}</text></view></view>
+  <ui-empty title="暂无内容" description="检查少量内容不拉伸与长文本换行。" />
+  <media-uploads jobs="{{jobs}}" bindretry="retry" bindremove="remove" bindcancel="cancel" />
+</view>
+<ui-modal dialog="{{uiDialog}}" bind:action="onUiDialogAction" />

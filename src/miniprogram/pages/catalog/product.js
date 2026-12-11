@@ -1,7 +1,12 @@
+const { uiActionMethods } = require('../../lib/ui-action');
 const { request } = require('../../lib/api');
 const { navigationMetrics } = require('../../lib/navigation');
-const { createMediaQueue, hydrateMedia } = require('../../lib/media');
-const { resolveUiConfig } = require('../../lib/ui-config');
+const { createMediaQueue, createMediaControl, hydrateMedia } = require('../../lib/media');
+const { requestImageCrop } = require('../../lib/image-crop');
+const { productPayload } = require('../../lib/catalog-model-v2');
+const uiConfigs = require('../../lib/ui-config');
+const resolveUiConfig = (...args) => (uiConfigs.resolveUiConfigV2 || uiConfigs.resolveUiConfig)(...args);
+const { uiDialogData, uiDialogMethods, confirmModal } = require('../../lib/ui-dialog');
 
 const MAX_PHOTOS = 9;
 
@@ -9,14 +14,10 @@ function blankProduct() {
   return { name: '', sku: '', description: '', categoryId: '', tagIds: [], mediaIds: [] };
 }
 
-function confirm(options) {
-  return new Promise((resolve) => wx.showModal({
-    ...options, success: ({ confirm }) => resolve(confirm), fail: () => resolve(false),
-  }));
-}
-
 Page({
+  ...uiActionMethods,
   data: {
+    ...uiDialogData,
     uiConfig: resolveUiConfig(),
     statusBarHeight: 0, navigationHeight: 48, navigationPadding: 90,
     merchantId: '', sessionToken: '',
@@ -27,10 +28,14 @@ Page({
     photos: [], photoIndex: 0, maxPhotos: MAX_PHOTOS,
     uploading: false, saving: false, categoryCreating: false,
     mediaJobs: [], mediaChoosing: false,
+    recropping: false,
   },
+
+  ...uiDialogMethods,
 
   onLoad() {
     this.active = true;
+    this.sequence = 0;
     this.mediaById = {};
     this.setData(navigationMetrics());
     this.channel = this.getOpenerEventChannel();
@@ -47,7 +52,9 @@ Page({
     });
   },
 
-  onUnload() { this.active = false; this.mediaQueue?.dispose(); },
+  onUnload() { this.active = false; this.sequence = (this.sequence || 0) + 1; this.disposeUiDialogs(); this.cropControl?.cancel(); this.mediaQueue?.dispose(); if (this.editStateSent) this.channel?.emit('catalogEditState', { active: false, title: '' }); },
+
+  identity() { return `${this.merchantId}/${this.sessionToken}/${this.sequence || 0}`; },
 
   api(path, options) {
     return request(`/api/merchants/${encodeURIComponent(this.merchantId)}/catalog${path}`, {
@@ -59,6 +66,7 @@ Page({
     if (error.status !== 401 && error.status !== 403) return false;
     this.mediaQueue?.dispose();
     this.mediaQueue = null;
+    this.cropControl?.cancel();
     this.setData({ blocked: true, error: error.message, loadingError: error.message, categorySheet: null, uploading: false, mediaChoosing: false, mediaJobs: [] });
     this.channel?.emit('catalogAccessError', { status: error.status, message: error.message });
     return true;
@@ -66,25 +74,31 @@ Page({
 
   async reload() {
     if (!this.merchantId || !this.sessionToken) return;
+    this.sequence = (this.sequence || 0) + 1;
+    const identity = this.identity();
+    const current = () => this.active && identity === this.identity();
+    this.cropControl?.cancel();
+    this.mediaQueue?.dispose(); this.mediaQueue = null;
     const { id } = this.data;
-    this.setData({ loading: true, loadingError: '', error: '', blocked: false, categorySheet: null });
+    this.setData({ loading: true, loadingError: '', error: '', blocked: false, categorySheet: null, uploading: false, mediaChoosing: false, mediaJobs: [], recropping: false });
     try {
       const [categories, tags, stored] = await Promise.all([
         this.api('/categories'), this.api('/tags'), id ? this.api(`/products/${encodeURIComponent(id)}`) : blankProduct(),
       ]);
-      if (!this.active) return;
+      if (!current()) return;
       const { name, sku, description, categoryId, tagIds, mediaIds } = stored;
       const draft = { name, sku, description, categoryId: categoryId || '', tagIds, mediaIds };
-      this.mediaById = stored.assets?.length ? await hydrateMedia(this.merchantId, this.sessionToken, stored.assets) : {};
-      if (!this.active) return;
+      const media = stored.assets?.length ? await hydrateMedia(this.merchantId, this.sessionToken, stored.assets) : {};
+      if (!current()) return;
+      this.mediaById = media;
       this.baseline = JSON.stringify(draft);
       this.setData({ categories: [{ id: '', name: '未分类' }, ...categories.items], tags: tags.items, archived: Boolean(stored.archived) });
       this.updateDraft(draft);
       this.switchMode(this.initialMode);
     } catch (error) {
-      if (this.active && !this.accessError(error)) this.setData({ loadingError: error.message });
+      if (current() && !this.accessError(error)) this.setData({ loadingError: error.message });
     } finally {
-      if (this.active) this.setData({ loading: false });
+      if (current()) this.setData({ loading: false });
     }
   },
 
@@ -214,25 +228,50 @@ Page({
 
   taxonomyAccessError({ detail }) { this.accessError(detail); },
 
-  addUploaded(media) {
+  addUploaded(media, replaceId) {
     if (!media?.length) return;
     const { draft } = this.data;
     for (const photo of media) this.mediaById[photo.id] = photo;
-    this.updateDraft({ ...draft, mediaIds: [...new Set([...draft.mediaIds, ...media.map((photo) => photo.id)])].slice(0, MAX_PHOTOS) });
+    const ids = replaceId ? draft.mediaIds.map(id => id === replaceId ? media[0].id : id) : [...draft.mediaIds, ...media.map(photo => photo.id)];
+    this.updateDraft({ ...draft, mediaIds: [...new Set(ids)].slice(0, MAX_PHOTOS) });
+  },
+
+  ensureMediaQueue() {
+    if (this.mediaQueue) return this.mediaQueue;
+    const identity = this.identity();
+    const current = () => this.active && identity === this.identity() && !this.data.blocked;
+    this.mediaQueue = createMediaQueue({
+      merchantId: this.merchantId, token: this.sessionToken,
+      prepareFile: (file, kind, control) => kind === 'image'
+        ? requestImageCrop(file, control, { ratio: 3 / 4, title: '调整款式图片' }) : Promise.reject(new Error('请选择图片。')),
+      onChange: state => { if (current()) this.setData({ uploading: state.choosing || state.uploading || this.data.recropping, mediaChoosing: state.choosing, mediaJobs: state.jobs }); },
+      onUploaded: (asset, context) => { if (current()) this.addUploaded([asset], context?.replaceId); },
+      onError: error => { if (current() && !this.accessError(error)) this.setData({ error: error.message }); },
+    });
+    return this.mediaQueue;
   },
 
   async addPhoto() {
     const { uploading, saving, draft } = this.data;
     const remaining = MAX_PHOTOS - draft.mediaIds.length - this.data.mediaJobs.length;
-    if (uploading || saving || remaining <= 0) return;
+    if (uploading || saving || this.data.blocked || this.data.recropping || remaining <= 0) return;
     this.setData({ error: '' });
-    if (!this.mediaQueue) this.mediaQueue = createMediaQueue({
-      merchantId: this.merchantId, token: this.sessionToken,
-      onChange: state => { if (this.active) this.setData({ uploading: state.choosing || state.uploading, mediaChoosing: state.choosing, mediaJobs: state.jobs }); },
-      onUploaded: asset => { if (this.active) this.addUploaded([asset]); },
-      onError: error => { if (this.active && !this.accessError(error)) this.setData({ error: error.message }); },
-    });
-    return this.mediaQueue.choose('image', remaining);
+    return this.ensureMediaQueue().choose('image', remaining);
+  },
+
+  async recropPhoto(event) {
+    if (this.data.uploading || this.data.saving || this.data.blocked || this.data.recropping || this.data.mediaJobs.length) return;
+    const photo = this.data.photos.find(row => row.id === event.currentTarget.dataset.id);
+    if (!photo?.src) return;
+    const identity = this.identity();
+    const control = this.cropControl = createMediaControl();
+    this.setData({ recropping: true, uploading: true, error: '' });
+    try {
+      const file = await requestImageCrop({ tempFilePath: photo.src, sourceMediaId: photo.id }, control, { ratio: 3 / 4, title: '调整款式图片' });
+      if (!file || !this.active || identity !== this.identity() || control.cancelled) return;
+      await this.ensureMediaQueue().add('image', file, { replaceId: photo.id });
+    } catch (error) { if (this.active && identity === this.identity() && !error.cancelled && !this.accessError(error)) this.setData({ error: error.message }); }
+    finally { if (this.active && identity === this.identity()) this.setData({ recropping: false, uploading: false }); }
   },
 
   retryMediaUpload(event) { this.setData({ error: '' }); return this.mediaQueue?.retry(event.detail.id); },
@@ -259,8 +298,10 @@ Page({
 
   switchMode(mode) {
     const name = typeof this.data.draft.name === 'string' ? this.data.draft.name.trim() : '';
-    const pageTitle = mode === 'edit' ? (this.data.id ? '编辑内容' : '新增内容') : (name || '内容详情');
+    const pageTitle = mode === 'edit' ? (this.data.id ? '编辑内容' : '新增内容') : '款式详情';
     this.setData({ mode, pageTitle, draftPreview: false, photoIndex: 0, error: '', categorySheet: null });
+    this.editStateSent = true;
+    this.channel?.emit('catalogEditState', { active: mode === 'edit', title: pageTitle });
   },
 
   preview() {
@@ -278,7 +319,7 @@ Page({
     if (saving || uploading) return;
     if (mode === 'view' && draftPreview) return this.switchMode('edit');
     const dirty = mode === 'edit' && this.baseline && JSON.stringify(this.data.draft) !== this.baseline;
-    if (dirty && !(await confirm({ title: '放弃修改？', content: '离开后将保留上次保存的内容资料。', confirmText: '放弃修改' }))) return;
+    if (dirty && !(await confirmModal(this, { title: '放弃修改？', content: '离开后将保留上次保存的内容资料。', confirmText: '放弃修改' }))) return;
     wx.navigateBack();
   },
 
@@ -291,7 +332,7 @@ Page({
     const { id, draft, draftPreview, archived, saving, uploading, blocked } = this.data;
     if (archived || saving || uploading || blocked) return;
     if (draftPreview && (!id || JSON.stringify(draft) !== this.baseline)) {
-      const accepted = await confirm({
+      const accepted = await confirmModal(this, {
         title: '先保存内容？', content: '保存后可以在名片模板中选择这项内容。', confirmText: '保存',
       });
       if (accepted && this.active) return this.persistProduct(true);
@@ -306,44 +347,46 @@ Page({
     const { draft, saving, uploading, id, blocked } = this.data;
     if (saving || uploading || blocked) return;
     const name = draft.name.trim();
-    if (!name) return this.setData({ error: '请输入内容名称。' });
-    if (!draft.mediaIds.length) return this.setData({ error: '请至少添加一张内容图片。' });
+    if (!name) return this.setData({ error: '请输入款式名称。' });
+    if (!draft.mediaIds.length) return this.setData({ error: '请至少添加一张款式图片。' });
+    const identity = this.identity();
     this.setData({ saving: true, error: '' });
     try {
       const result = await this.api(`/products${id ? `/${encodeURIComponent(id)}` : ''}`, {
-        method: id ? 'PUT' : 'POST', data: { ...draft, name },
+        method: id ? 'PUT' : 'POST', data: productPayload({ ...draft, name }),
       });
-      if (!this.active) return;
+      if (!this.active || identity !== this.identity()) return;
       this.baseline = JSON.stringify(this.data.draft);
       this.setData({ id: result.id });
       this.channel?.emit(openCards ? 'catalogCardsRequested' : 'catalogUpdated');
       wx.navigateBack();
     } catch (error) {
-      if (this.active && !this.accessError(error)) this.setData({ error: error.message });
+      if (this.active && identity === this.identity() && !this.accessError(error)) this.setData({ error: error.message });
     } finally {
-      if (this.active) this.setData({ saving: false });
+      if (this.active && identity === this.identity()) this.setData({ saving: false });
     }
   },
 
   async toggleArchive() {
     const { id, draft, blocked, saving, uploading, archived, draftPreview } = this.data;
     if (!id || blocked || saving || uploading || draftPreview) return;
-    const accepted = await confirm({
+    const identity = this.identity();
+    const accepted = await confirmModal(this, {
       title: archived ? '恢复内容？' : '归档内容？',
       content: archived ? `恢复后可在新名片中选择「${draft.name}」。` : `归档后，新名片的可选内容中将隐藏「${draft.name}」。`,
       confirmText: archived ? '恢复' : '归档', confirmColor: '#242424',
     });
-    if (!accepted || !this.active || this.data.saving) return;
+    if (!accepted || !this.active || identity !== this.identity() || this.data.saving) return;
     this.setData({ saving: true, error: '' });
     try {
       await this.api(`/products/${encodeURIComponent(id)}/status`, { method: 'PATCH', data: { archived: !archived } });
-      if (!this.active) return;
+      if (!this.active || identity !== this.identity()) return;
       this.channel?.emit('catalogUpdated');
       wx.navigateBack();
     } catch (error) {
-      if (this.active && !this.accessError(error)) this.setData({ error: error.message });
+      if (this.active && identity === this.identity() && !this.accessError(error)) this.setData({ error: error.message });
     } finally {
-      if (this.active) this.setData({ saving: false });
+      if (this.active && identity === this.identity()) this.setData({ saving: false });
     }
   },
 });

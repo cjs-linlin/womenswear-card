@@ -1,0 +1,184 @@
+[
+  {
+    "id": "BxL1C",
+    "name": "01 品牌介绍（访客态）",
+    "width": 420,
+    "height": 3152,
+    "group": "home"
+  },
+  {
+    "id": "XYjIU",
+    "name": "07 首页管理（商家态）",
+    "width": 420,
+    "height": 1040,
+    "group": "home"
+  },
+  {
+    "id": "E8XPRa",
+    "name": "08-A 编辑品牌门面",
+    "width": 420,
+    "height": 1040,
+    "group": "home"
+  },
+  {
+    "id": "D43KAs",
+    "name": "08-B 编辑主营业务",
+    "width": 420,
+    "height": 1040,
+    "group": "home"
+  },
+  {
+    "id": "v4rQxJ",
+    "name": "08-C 编辑生产品类",
+    "width": 420,
+    "height": 1040,
+    "group": "home"
+  },
+  {
+    "id": "PHKLu",
+    "name": "08-D 编辑主打款式",
+    "width": 420,
+    "height": 1040,
+    "group": "home"
+  },
+  {
+    "id": "Isv81",
+    "name": "08-D2 编辑单条图文项",
+    "width": 420,
+    "height": 1040,
+    "group": "home"
+  },
+  {
+    "id": "cV00q",
+    "name": "08-E 编辑工厂实力",
+    "width": 420,
+    "height": 1040,
+    "group": "home"
+  },
+  {
+    "id": "UOIbu",
+    "name": "08-F 编辑合作须知",
+    "width": 420,
+    "height": 1040,
+    "group": "home"
+  },
+  {
+    "id": "EEu7l",
+    "name": "02 款式画册（访客态）",
+    "width": 420,
+    "height": 1400,
+    "group": "catalog"
+  },
+  {
+    "id": "UT5Lf",
+    "name": "03 款式详情（访客态）",
+    "width": 420,
+    "height": 1040,
+    "group": "catalog"
+  },
+  {
+    "id": "Ve1CH",
+    "name": "04 展示管理",
+    "width": 420,
+    "height": 1040,
+    "group": "catalog"
+  },
+  {
+    "id": "n9xHS",
+    "name": "04-A 新增 / 编辑内容",
+    "width": 420,
+    "height": 1040,
+    "group": "catalog"
+  },
+  {
+    "id": "gThzz",
+    "name": "02 画册分组显示规则 · 画布附注",
+    "width": 420,
+    "height": 56,
+    "group": "catalog"
+  },
+  {
+    "id": "jvQlj",
+    "name": "03 收藏与咨询规则 · 画布附注",
+    "width": 420,
+    "height": 88,
+    "group": "catalog"
+  },
+  {
+    "id": "p9EJ8",
+    "name": "04 筛选抽屉交互 · 画布标注",
+    "width": 420,
+    "height": 216,
+    "group": "catalog"
+  },
+  {
+    "id": "dbeyK",
+    "name": "04 单款更多菜单 · 画布标注",
+    "width": 420,
+    "height": 196,
+    "group": "catalog"
+  },
+  {
+    "id": "cGoma",
+    "name": "05-V 联系（访客态）",
+    "width": 420,
+    "height": 1040,
+    "group": "contact"
+  },
+  {
+    "id": "YmfOA",
+    "name": "05 联系（商家态）",
+    "width": 420,
+    "height": 1040,
+    "group": "contact"
+  },
+  {
+    "id": "k8yzS",
+    "name": "05-C 编辑联系方式",
+    "width": 420,
+    "height": 1040,
+    "group": "contact"
+  },
+  {
+    "id": "RV0zG",
+    "name": "05-A 联系前问卷配置",
+    "width": 420,
+    "height": 1040,
+    "group": "contact"
+  },
+  {
+    "id": "rArPO",
+    "name": "05-B 留言通知",
+    "width": 420,
+    "height": 1040,
+    "group": "contact"
+  },
+  {
+    "id": "DiMUK",
+    "name": "09 联系前问卷（半屏态）",
+    "width": 420,
+    "height": 1040,
+    "group": "contact"
+  },
+  {
+    "id": "wkpkt",
+    "name": "06 名片模板列表",
+    "width": 420,
+    "height": 1040,
+    "group": "cards"
+  },
+  {
+    "id": "y71cr",
+    "name": "06-A 新建 / 编辑名片",
+    "width": 420,
+    "height": 1040,
+    "group": "cards"
+  },
+  {
+    "id": "LZynC",
+    "name": "06-P 名片预览（商家态）",
+    "width": 420,
+    "height": 1040,
+    "group": "cards"
+  }
+]

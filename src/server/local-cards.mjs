@@ -1,5 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { resolveUiConfig } from './local-ui-config.mjs';
+import { resolveUiConfig, resolveUiConfigV2, validateUiConfig } from './local-ui-config.mjs';
+
+import { isUi2CardSnapshot } from './storage/cloudbase-pg/ui2-cards-adapter.mjs';
+import { isEngagementQuestions } from './storage/cloudbase-pg/engagement-registry.mjs';
 
 import { DETAIL_SECTIONS, MAX_PRODUCT_SELECTION, isObject, maskPhone, canonicalJson, publicationIdentity,
   publicationFingerprint, createCardRules, resolvePublication as resolveCardPublication,
@@ -42,7 +45,11 @@ export function initializeLocalCards(database) {
       card_name TEXT NOT NULL
     );
   `);
+  const columns = table => new Set(database.prepare('PRAGMA table_info('+table+')').all().map(row=>row.name));
+  if(!columns('card_templates').has('deleted_at')) database.exec('ALTER TABLE card_templates ADD COLUMN deleted_at INTEGER');
+  if(!columns('card_contact_revisions').has('questionnaire_schema_version')) database.exec('ALTER TABLE card_contact_revisions ADD COLUMN questionnaire_schema_version INTEGER NOT NULL DEFAULT 1');
 }
+
 
 export function localCards(database, { transaction, content, getMerchant, StoreError, now }) {
   const { ids, normalizeTemplate } = createCardRules(StoreError);
@@ -52,7 +59,7 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
   }
 
   function loadTemplate(merchantId, templateId) {
-    const row = database.prepare('SELECT id, name, selection FROM card_templates WHERE merchant_id = ? AND id = ?')
+    const row = database.prepare('SELECT id, name, selection FROM card_templates WHERE merchant_id = ? AND id = ? AND deleted_at IS NULL')
       .get(merchantId, templateId);
     if (!row) throw new StoreError('template_not_found', 404, '该名片模板不存在。');
     return getSelection(row);
@@ -83,7 +90,8 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
     const { items: categories } = content.listTerms(merchantId, 'categories');
     const { items: tags } = content.listTerms(merchantId, 'tags');
     return {
-      sceneType, uiConfig: resolveUiConfig(sceneType, uiConfig),
+      ...(typeof content.getHome === 'function' ? {home:content.getHome(merchantId).home,homeAssets:content.getHome(merchantId).assets} : {}),
+      sceneType, uiConfig: typeof content.getUiConfigV2 === 'function' ? content.getUiConfigV2(merchantId).config : resolveUiConfig(sceneType, uiConfig),
       profile,
       contact,
       privateContact,
@@ -93,16 +101,16 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
   }
 
   function readPrivateContact(merchantId) {
-    const { name, phone, address, qrMediaId } = content.getContact(merchantId);
-    return { name, phone, address, qrMediaId };
+    const { name, phone, address, qrMediaId, wechatId } = (typeof content.getContactV2 === 'function' ? content.getContactV2(merchantId) : content.getContact(merchantId));
+    return { name, phone, address, qrMediaId, ...(wechatId === undefined ? {} : {wechatId}) };
   }
 
-  function savePrivateRevision(revision, profile, questions, cardName) {
+  function savePrivateRevision(revision, profile, questions, cardName, questionnaireSchemaVersion = 1) {
     database.prepare(`
-      INSERT INTO card_contact_revisions (revision_id, profile, questions, card_name)
-      VALUES (?, ?, ?, ?)
+      INSERT INTO card_contact_revisions (revision_id, profile, questions, card_name, questionnaire_schema_version)
+      VALUES (?, ?, ?, ?, ?)
       ON CONFLICT (revision_id) DO NOTHING
-    `).run(revision, JSON.stringify(profile), JSON.stringify(questions), cardName);
+    `).run(revision, JSON.stringify(profile), JSON.stringify(questions), cardName, questionnaireSchemaVersion);
   }
 
   function backfillPrivateRevisions() {
@@ -123,74 +131,51 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
         if (merchantId !== row.merchantId) {
           merchantId = row.merchantId;
           profile = readPrivateContact(merchantId);
-          ({ questions } = content.getQuestionnaire(merchantId));
+          const questionnaire = content.getQuestionnaire(merchantId);
+          questions = questionnaire.schemaVersion === 2 ? [] : questionnaire.questions;
         }
         savePrivateRevision(row.revision, profile, questions, row.cardName);
       }
     });
   }
 
-  function backfillPublicConfiguration() {
-    // Startup-only compatibility freeze. Unknown original configuration cannot be reconstructed.
-    // Keep every revision, original fingerprint and non-configuration snapshot field intact.
-    transaction(() => {
-      const rows = database.prepare(`
-        SELECT publication.id, publication.snapshot, template.merchant_id AS merchantId,
-          details.profile, details.questions, details.card_name AS cardName
-        FROM card_publications publication JOIN card_templates template ON template.id = publication.template_id
-        LEFT JOIN card_contact_revisions details ON details.revision_id = publication.id
-      `).all();
-      const accounts = new Map();
-      for (const row of rows) {
-        const snapshot = validateHistoricalPublication(row);
-        const knownScene = snapshot.sceneType === 'merchant' || snapshot.sceneType === 'personal';
-        const resolved = resolveUiConfig(snapshot.sceneType, snapshot.uiConfig);
-        if (knownScene && canonicalJson(snapshot.uiConfig) === canonicalJson(resolved)) continue;
-        if (!accounts.has(row.merchantId)) accounts.set(row.merchantId, getMerchant(row.merchantId));
-        const current = accounts.get(row.merchantId);
-        const sceneType = knownScene ? snapshot.sceneType : current.sceneType;
-        // Preserve reliably recorded fields; fill missing legacy fields at this migration point.
-        const combined = Object.fromEntries(Object.entries(current.uiConfig).map(([group, values]) => [group, {
-          ...values, ...(isObject(snapshot.uiConfig?.[group]) ? snapshot.uiConfig[group] : {}),
-        }]));
-        const uiConfig = resolveUiConfig(sceneType, combined);
-        database.prepare('UPDATE card_publications SET snapshot = ? WHERE id = ?')
-          .run(JSON.stringify({ ...snapshot, sceneType, uiConfig }), row.id);
-      }
-    });
-  }
-
   function validateHistoricalPublication(row) {
-    // Configuration backfill must never make malformed historical content look migrated.
-    const strings = value => Array.isArray(value) && value.every(item => typeof item === 'string');
-    const contentItem = item => isObject(item) && typeof item.id === 'string' && typeof item.title === 'string' && strings(item.mediaIds);
+    // Validate the frozen tuple on every read. Startup neither repairs a damaged
+    // revision nor lets it prevent other, healthy cards from being served.
+    const text = (value, maximum) => typeof value === 'string' && value.length <= maximum;
+    const keys = (value, required, optional = []) => isObject(value) && required.every(key => Object.hasOwn(value, key))
+      && Object.keys(value).every(key => required.includes(key) || optional.includes(key));
     try {
-      const snapshot = JSON.parse(row.snapshot), contact = JSON.parse(row.profile), questions = JSON.parse(row.questions);
-      const company = snapshot?.company;
-      const valid = isObject(snapshot) && isObject(company) && typeof company.name === 'string'
-        && typeof company.description === 'string' && isObject(company.intro) && typeof company.intro.enabled === 'boolean'
-        && strings(company.intro.mediaIds) && DETAIL_SECTIONS.every(section => isObject(company[section])
-          && typeof company[section].enabled === 'boolean' && Array.isArray(company[section].items) && company[section].items.every(contentItem))
-        && Array.isArray(snapshot.products) && snapshot.products.every(item => isObject(item)
-          && typeof item.id === 'string' && typeof item.name === 'string' && strings(item.mediaIds))
-        && Array.isArray(snapshot.assets) && snapshot.assets.every(item => isObject(item) && typeof item.id === 'string'
-          && ['image', 'video'].includes(item.kind))
-        && isObject(snapshot.contact) && snapshot.contact.locked === true && typeof snapshot.contact.maskedPhone === 'string'
-        && Number.isSafeInteger(snapshot.productCount) && snapshot.productCount >= 0
-        && Number.isSafeInteger(snapshot.moduleCount) && snapshot.moduleCount >= 0
-        && isObject(contact) && ['name', 'phone', 'address', 'qrMediaId'].every(key => typeof contact[key] === 'string')
-        && Array.isArray(questions) && questions.every(question => isObject(question) && typeof question.id === 'string'
-          && typeof question.title === 'string' && ['text', 'textarea', 'select', 'multiple'].includes(question.type)
-          && typeof question.required === 'boolean' && strings(question.options)) && typeof row.cardName === 'string';
-      if (!valid) throw new Error('Malformed publication');
-      return snapshot;
+      const rawSnapshot = JSON.parse(row.snapshot);
+      const contact = JSON.parse(row.profile);
+      const questions = JSON.parse(row.questions);
+      const questionnaireSchemaVersion = row.questionnaireSchemaVersion;
+      if (!isObject(rawSnapshot) || rawSnapshot.schemaVersion !== undefined && rawSnapshot.schemaVersion !== 2
+        || !keys(contact, ['name','phone','address','qrMediaId'], ['wechatId'])
+        || !text(contact.name,100) || !text(contact.phone,40) || !text(contact.address,240) || !text(contact.qrMediaId,128)
+        || Object.hasOwn(contact,'wechatId') && !text(contact.wechatId,80)
+        || ![1,2].includes(questionnaireSchemaVersion) || !text(row.cardName,100) || !row.cardName.trim()) throw new Error('Malformed private revision');
+      if (questionnaireSchemaVersion === 2) {
+        if (!Array.isArray(questions) || !questions.every(question => isObject(question) && typeof question.visible === 'boolean')
+          || !isEngagementQuestions(questions.map(({visible,...question})=>question))
+          || !questions.some(question => question.id === 'contact' && question.type === 'text' && question.required && question.visible)) throw new Error('Malformed v2 questionnaire');
+      } else if (!isEngagementQuestions(questions)) throw new Error('Malformed v1 questionnaire');
+      // Missing configuration is a legitimate v1 shape. Existing malformed
+      // configuration and any malformed v2 snapshot must never be normalized.
+      if (rawSnapshot.schemaVersion !== 2) {
+        if (rawSnapshot.sceneType !== undefined && !['merchant','personal'].includes(rawSnapshot.sceneType)) throw new Error('Malformed scene');
+        validateUiConfig(rawSnapshot.uiConfig);
+      }
+      const snapshot = rawSnapshot.schemaVersion === 2 ? rawSnapshot : projectHistoricalSnapshot(rawSnapshot);
+      if (!isUi2CardSnapshot(snapshot) || !keys(snapshot.contact,['maskedPhone','locked']) || snapshot.contact.locked !== true) throw new Error('Malformed public snapshot');
+      return {snapshot,contact,questions,cardName:row.cardName,questionnaireSchemaVersion};
     } catch {
-      throw new StoreError('invalid_card_snapshot', 500, '名片历史版本数据不完整，配置迁移已停止。');
+      throw new StoreError('card_not_found',404,'这张名片的历史版本不可用，请重新打开。');
     }
   }
 
   function resolvePublication(merchantId, template, context) {
-    return resolveCardPublication(merchantId, template, context, content.listSelectedProducts);
+    return resolveCardPublication(merchantId, template, template.schemaVersion === 2 ? context : {...context,uiConfig:resolveUiConfig(context.sceneType,context.uiConfig)}, (id,category,productIds,cap)=> template.schemaVersion === 2 ? productIds.map(productId=>{ try { const product = content.getProduct(id,productId); return product.archived ? null : product; } catch(error) {if(error.status===404)return null;throw error;} }).filter(Boolean) : content.listSelectedProducts(id,category,productIds,cap));
   }
 
   function sentCount(templateId) {
@@ -205,6 +190,7 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
   function templateDetail(merchantId, template) {
     const context = publicationContext(merchantId);
     const snapshot = resolvePublication(merchantId, template, context);
+    if(template.schemaVersion === 2) return describeTemplate(template,{},snapshot,sentCount(template.id));
     const categoryIds = new Set(context.categories.map(item => item.id));
     const products = template.categories.filter(entry => categoryIds.has(entry.categoryId)).flatMap(entry =>
       entry.productIds.length ? content.listProductIds(merchantId, { categoryId: entry.categoryId },
@@ -218,7 +204,7 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
   }
 
   function listTemplates(merchantId) {
-    const rows = database.prepare('SELECT id, name, selection FROM card_templates WHERE merchant_id = ? ORDER BY updated_at DESC, id')
+    const rows = database.prepare('SELECT id, name, selection FROM card_templates WHERE merchant_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC, id')
       .all(merchantId);
     if (!rows.length) return { items: [] };
     const context = publicationContext(merchantId);
@@ -230,27 +216,28 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
   }
 
   function saveTemplate(merchantId, templateId, body) {
-    const { name, sections, categories } = normalizeTemplate(body);
-    const selection = JSON.stringify({ sections, categories });
+    const normalized = normalizeTemplate(body);
+    const { name, ...fields } = normalized;
+    const selection = JSON.stringify(fields);
     const id = templateId || randomUUID();
     return transaction(() => {
       if (templateId) {
         const result = database.prepare(
-          'UPDATE card_templates SET name = ?, selection = ?, updated_at = ? WHERE merchant_id = ? AND id = ?',
+          'UPDATE card_templates SET name = ?, selection = ?, updated_at = ? WHERE merchant_id = ? AND id = ? AND deleted_at IS NULL',
         ).run(name, selection, now(), merchantId, id);
         if (!result.changes) throw new StoreError('template_not_found', 404, '该名片模板不存在。');
       } else {
         database.prepare('INSERT INTO card_templates (id, merchant_id, name, selection, updated_at) VALUES (?, ?, ?, ?, ?)')
           .run(id, merchantId, name, selection, now());
       }
-      return templateDetail(merchantId, { id, name, sections, categories });
+      return templateDetail(merchantId, { id, ...normalized });
     });
   }
 
   function previewCard(merchantId, body) {
     const context = publicationContext(merchantId);
     const snapshot = resolvePublication(merchantId, normalizeTemplate(body, { draft: true }), context);
-    return publicProjection(snapshot, context.privateContact);
+    return snapshot;
   }
 
   function refreshTemplate(merchantId, templateId) {
@@ -258,23 +245,23 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
       const template = loadTemplate(merchantId, templateId);
       const current = templateDetail(merchantId, template);
       // Refresh current content without changing even temporarily unavailable selections.
-      database.prepare('UPDATE card_templates SET updated_at = ? WHERE merchant_id = ? AND id = ?')
+      database.prepare('UPDATE card_templates SET updated_at = ? WHERE merchant_id = ? AND id = ? AND deleted_at IS NULL')
         .run(now(), merchantId, templateId);
       return current;
     });
   }
 
-  function getOrCreateRevision(templateId, snapshot, privateContact, questions, cardName) {
+  function getOrCreateRevision(templateId, snapshot, privateContact, questions, cardName, questionnaireSchemaVersion = 1) {
     const contents = JSON.stringify(snapshot);
-    const identity = publicationIdentity(snapshot, privateContact, questions, cardName);
+    const identity = publicationIdentity(snapshot, privateContact, questions, cardName, snapshot.schemaVersion === 2 || questionnaireSchemaVersion === 2 ? questionnaireSchemaVersion : undefined);
     const fingerprint = publicationFingerprint(identity);
     const existing = database.prepare(`
-      SELECT publication.id, publication.snapshot, details.profile, details.questions, details.card_name AS cardName
+      SELECT publication.id, publication.snapshot, details.profile, details.questions, details.card_name AS cardName, details.questionnaire_schema_version AS questionnaireSchemaVersion
       FROM card_publications publication JOIN card_contact_revisions details ON details.revision_id = publication.id
       WHERE publication.template_id = ? AND publication.fingerprint = ?
     `)
       .get(templateId, fingerprint);
-    const matches = row => publicationIdentity(JSON.parse(row.snapshot), JSON.parse(row.profile), JSON.parse(row.questions), row.cardName) === identity;
+    const matches = row => publicationIdentity(JSON.parse(row.snapshot), JSON.parse(row.profile), JSON.parse(row.questions), row.cardName, JSON.parse(row.snapshot).schemaVersion === 2 || row.questionnaireSchemaVersion === 2 ? row.questionnaireSchemaVersion : undefined) === identity;
     if (existing) {
       if (!matches(existing)) throw new StoreError('card_revision_conflict', 500, '名片版本校验失败，请联系管理员。');
       return existing.id;
@@ -282,7 +269,7 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
     // Legacy hashes predate configuration and canonical JSON. Do not rewrite their UNIQUE keys
     // or merge IDs referenced by old links, leads and grants. Prefer the original active link.
     const legacy = database.prepare(`
-      SELECT publication.id, publication.snapshot, details.profile, details.questions, details.card_name AS cardName
+      SELECT publication.id, publication.snapshot, details.profile, details.questions, details.card_name AS cardName, details.questionnaire_schema_version AS questionnaireSchemaVersion
       FROM card_publications publication JOIN card_contact_revisions details ON details.revision_id = publication.id
       LEFT JOIN shared_cards shared ON shared.revision_id = publication.id AND shared.active = 1
       WHERE publication.template_id = ? AND publication.fingerprint NOT LIKE 'v2:%'
@@ -292,7 +279,7 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
     const revision = randomUUID();
     database.prepare('INSERT INTO card_publications (id, template_id, fingerprint, snapshot) VALUES (?, ?, ?, ?)')
       .run(revision, templateId, fingerprint, contents);
-    savePrivateRevision(revision, privateContact, questions, cardName);
+    savePrivateRevision(revision, privateContact, questions, cardName, questionnaireSchemaVersion);
     return revision;
   }
 
@@ -301,8 +288,8 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
       const template = loadTemplate(merchantId, templateId);
       const context = publicationContext(merchantId);
       const snapshot = resolvePublication(merchantId, template, context);
-      const { questions } = content.getQuestionnaire(merchantId);
-      const revision = getOrCreateRevision(templateId, snapshot, context.privateContact, questions, template.name);
+      const { questions, schemaVersion:questionnaireSchemaVersion = 1 } = content.getQuestionnaire(merchantId);
+      const revision = getOrCreateRevision(templateId, snapshot, context.privateContact, questions, template.name, questionnaireSchemaVersion);
       const existing = database.prepare(
         'SELECT card FROM shared_cards WHERE template_id = ? AND revision_id = ? AND active = 1 ORDER BY created_at, card LIMIT 1',
       ).get(templateId, revision);
@@ -321,8 +308,8 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
       if (!sentCount(templateId)) return { updated: 0, revision: null };
       const context = publicationContext(merchantId);
       const snapshot = resolvePublication(merchantId, template, context);
-      const { questions } = content.getQuestionnaire(merchantId);
-      const revision = getOrCreateRevision(templateId, snapshot, context.privateContact, questions, template.name);
+      const { questions, schemaVersion:questionnaireSchemaVersion = 1 } = content.getQuestionnaire(merchantId);
+      const revision = getOrCreateRevision(templateId, snapshot, context.privateContact, questions, template.name, questionnaireSchemaVersion);
       const { changes } = database.prepare(
         'UPDATE shared_cards SET revision_id = ? WHERE template_id = ? AND active = 1 AND revision_id <> ?',
       ).run(revision, templateId, revision);
@@ -332,40 +319,43 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
 
   function loadPublishedCard(card, version = null) {
     const row = database.prepare(
-      'SELECT card_templates.merchant_id AS merchantId, shared_cards.revision_id AS revision, card_publications.snapshot '
+      'SELECT card_templates.merchant_id AS merchantId, shared_cards.revision_id AS revision, card_publications.snapshot, '
+      + 'details.profile, details.questions, details.card_name AS cardName, details.questionnaire_schema_version AS questionnaireSchemaVersion '
       + 'FROM shared_cards JOIN card_templates ON card_templates.id = shared_cards.template_id '
       + 'JOIN card_publications ON card_publications.template_id = shared_cards.template_id '
-      + 'AND card_publications.id = shared_cards.revision_id WHERE shared_cards.card = ? AND shared_cards.active = 1',
+      + 'AND card_publications.id = shared_cards.revision_id '
+      + 'LEFT JOIN card_contact_revisions details ON details.revision_id = card_publications.id '
+      + 'WHERE shared_cards.card = ? AND shared_cards.active = 1',
     ).get(card);
     if (!row || (version !== null && version !== row.revision)) {
       throw new StoreError('card_not_found', 404, '这张名片已失效或已更新，请重新打开。');
     }
-    return { merchantId: row.merchantId, revision: row.revision, snapshot: JSON.parse(row.snapshot) };
+    const details = validateHistoricalPublication(row);
+    return { merchantId: row.merchantId, revision: row.revision, snapshot:details.snapshot, details };
   }
 
   function readPublishedCard(card, version) {
-    const { merchantId, revision, snapshot } = loadPublishedCard(card, version);
-    const { contact } = publishedLeadContext(merchantId, revision, snapshot);
+    const { merchantId, revision, snapshot, details } = loadPublishedCard(card, version);
+    const { contact } = publishedLeadContext(merchantId, revision, snapshot, details);
     return { card, revision, ...publicProjection(snapshot, contact) };
   }
 
   function getPublishedLeadContext(card, expectedRevision = null) {
-    const { merchantId, revision, snapshot } = loadPublishedCard(card, null);
+    const { merchantId, revision, snapshot, details } = loadPublishedCard(card, null);
     if (expectedRevision !== null && expectedRevision !== revision) {
       throw new StoreError('card_revision_changed', 409, '名片已更新，请核对后再继续。');
     }
-    return publishedLeadContext(merchantId, revision, snapshot);
+    return publishedLeadContext(merchantId, revision, snapshot, details);
   }
 
-  function publishedLeadContext(merchantId, revision, snapshot) {
-    const row = database.prepare(`
-      SELECT profile, questions, card_name AS cardName FROM card_contact_revisions WHERE revision_id = ?
-    `).get(revision);
-    if (!row) throw new StoreError('card_not_found', 404, '这张名片的联系资料不可用。');
-    const contact = JSON.parse(row.profile);
+  function publishedLeadContext(merchantId, revision, snapshot, details) {
+    const {questions,cardName,questionnaireSchemaVersion} = details;
+    const contact = {...details.contact};
+    const versioned = snapshot.schemaVersion === 2 || questionnaireSchemaVersion === 2;
+    if (!versioned && contact.wechatId === '') delete contact.wechatId;
     return {
-      merchantId, revision, contact, questions: JSON.parse(row.questions), uiConfig: snapshot.uiConfig,
-      maskedPhone: maskPhone(contact.phone), cardName: row.cardName, merchantName: snapshot.company.name,
+      merchantId, revision, contact, ...(versioned ? {questionnaireSchemaVersion} : {}), products:snapshot.products, questions, uiConfig:snapshot.uiConfig,
+      maskedPhone:maskPhone(contact.phone),cardName,merchantName:snapshot.company.name,
     };
   }
 
@@ -378,26 +368,36 @@ export function localCards(database, { transaction, content, getMerchant, StoreE
 
   function findPublishedSectionItem(card, section, itemId, version) {
     const { snapshot } = loadPublishedCard(card, version);
-    const item = snapshot.company[section].items.find((item) => item.id === itemId);
+    const item = (snapshot.company[section]?.items ?? snapshot.company.home?.modules[section]?.items ?? []).find((item) => item.id === itemId);
     if (!item) throw new StoreError('company_item_not_found', 404, '当前名片未展示该内容。');
     return item;
   }
 
   function readPublishedMedia(card, mediaId, version, poster = false) {
-    const { merchantId, revision, snapshot } = loadPublishedCard(card, version);
-    const row = database.prepare('SELECT profile FROM card_contact_revisions WHERE revision_id = ?').get(revision);
-    const privateQr = row && JSON.parse(row.profile).qrMediaId;
+    const { merchantId, snapshot, details } = loadPublishedCard(card, version);
+    const privateQr = details.contact.qrMediaId;
     if (privateQr === mediaId || !snapshot.assets.some((asset) => asset.id === mediaId)) {
       throw new StoreError('media_not_found', 404, '当前名片未展示该媒体。');
     }
     return poster ? content.getMediaPoster(merchantId, mediaId) : content.getMedia(merchantId, mediaId);
   }
 
+  function projectHistoricalSnapshot(snapshot) {
+    const sceneType = ['merchant','personal'].includes(snapshot.sceneType) ? snapshot.sceneType : 'merchant';
+    // Early v1 media DTOs omitted the poster flag. Supply the safe read-only
+    // default for that absent field; present invalid values still fail validation.
+    const assets = snapshot.schemaVersion !== 2 && Array.isArray(snapshot.assets)
+      ? snapshot.assets.map(asset => isObject(asset) && !Object.hasOwn(asset,'hasPoster') ? {...asset,hasPoster:false} : asset)
+      : snapshot.assets;
+    return {...snapshot,assets,sceneType,uiConfig:snapshot.schemaVersion === 2 ? resolveUiConfigV2(sceneType,snapshot.uiConfig) : resolveUiConfig(sceneType,snapshot.uiConfig)};
+  }
+  function deleteTemplate(merchantId,templateId) {
+    return transaction(()=>{loadTemplate(merchantId,templateId);database.prepare('UPDATE card_templates SET deleted_at=?,updated_at=? WHERE merchant_id=? AND id=? AND deleted_at IS NULL').run(now(),now(),merchantId,templateId);return {id:templateId,deleted:true};});
+  }
   backfillPrivateRevisions();
-  backfillPublicConfiguration();
 
   return {
-    listTemplates, getTemplate, saveTemplate, refreshTemplate, previewCard, publishCard, syncCards,
+    deleteTemplate, listTemplates, getTemplate, saveTemplate, refreshTemplate, previewCard, publishCard, syncCards,
     listPickerCategories, listPickerProducts, listPickerProductIds,
     readPublishedCard, findPublishedProduct, findPublishedSectionItem, readPublishedMedia, getPublishedLeadContext,
   };

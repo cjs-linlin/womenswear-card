@@ -112,34 +112,44 @@ test('F–J: config-only publications, unchanged reuse, template refresh and sco
   assert.equal(f.store.readPublishedCard(a.published.card, null).company.services.title, '显式模块标题');
 });
 
-test('K: startup freezes legacy effective configuration once without altering content, private revisions, IDs or publication counts', async t => {
+test('K: startup leaves legacy snapshot bytes, private revisions, hashes and share tokens unchanged; missing config is projected only when read', async t => {
   const f = await fixture(t), a = seed(f.store);
-  const before = f.store.readPublishedCard(a.published.card, null);
+  const original = f.store.readPublishedCard(a.published.card, null);
   const row = f.inspector.prepare('SELECT * FROM card_publications WHERE id = ?').get(a.published.revision);
   const legacy = JSON.parse(row.snapshot);
   delete legacy.uiConfig; delete legacy.sceneType;
   const details = f.inspector.prepare('SELECT * FROM card_contact_revisions WHERE revision_id = ?').get(row.id);
   f.inspector.prepare('UPDATE card_publications SET snapshot = ?, fingerprint = ? WHERE id = ?')
     .run(JSON.stringify(legacy), oldFingerprint(legacy, JSON.parse(details.profile), JSON.parse(details.questions), details.card_name), row.id);
-  f.store.updateMerchantConfig(a.merchant.id, { sceneType: 'personal', uiConfig: { tabs: { company: '迁移时首页' } } });
-  f.reopen();
-  const frozen = f.store.readPublishedCard(a.published.card, null);
-  assert.equal(frozen.revision, row.id);
-  assert.equal(frozen.sceneType, 'personal');
-  assert.deepEqual(frozen.uiConfig, resolveUiConfig('personal', { tabs: { company: '迁移时首页' } }));
-  assert.deepEqual(frozen.company, before.company);
-  assert.deepEqual(frozen.products, before.products);
+  const preserved = f.inspector.prepare('SELECT * FROM card_publications WHERE id = ?').get(row.id);
+  const shares = f.inspector.prepare('SELECT * FROM shared_cards ORDER BY card').all();
+  f.store.updateMerchantConfig(a.merchant.id, { sceneType: 'personal', uiConfig: { tabs: { company: '当前账号标题' } } });
+  f.reopen(); f.reopen();
+  const projected = f.store.readPublishedCard(a.published.card, null);
+  assert.equal(projected.revision, row.id);
+  assert.equal(projected.sceneType, 'merchant', 'absent historical scene uses the frozen legacy default, not the current account');
+  assert.deepEqual(projected.uiConfig, resolveUiConfig('merchant'));
+  assert.deepEqual(projected.company, original.company);
+  assert.deepEqual(projected.products, original.products);
+  assert.deepEqual(f.inspector.prepare('SELECT * FROM card_publications WHERE id = ?').get(row.id), preserved);
   assert.deepEqual(f.inspector.prepare('SELECT * FROM card_contact_revisions WHERE revision_id = ?').get(row.id), details);
-  assert.deepEqual(f.store.publishCard(a.merchant.id, a.template.id), a.published, 'legacy semantic identity retains its existing link');
-  const migrated = f.inspector.prepare('SELECT * FROM card_publications WHERE id = ?').get(row.id);
+  assert.deepEqual(f.inspector.prepare('SELECT * FROM shared_cards ORDER BY card').all(), shares);
+  assert.equal(f.inspector.prepare('SELECT COUNT(*) AS n FROM card_publications').get().n, 1);
+  const next = f.store.publishCard(a.merchant.id, a.template.id);
+  assert.notEqual(next.revision, row.id, 'an explicit publication may create a version containing the current config');
+  assert.notEqual(next.card, a.published.card);
+  assert.deepEqual(f.store.readPublishedCard(a.published.card, null), projected, 'publishing does not synchronize an old share');
+  assert.deepEqual(f.store.publishCard(a.merchant.id, a.template.id), next);
   f.store.updateMerchantConfig(a.merchant.id, { sceneType: 'merchant', uiConfig: null });
   f.reopen();
-  for (let i = 0; i < 4; i++) assert.deepEqual(f.store.readPublishedCard(a.published.card, null), frozen);
-  assert.deepEqual(f.inspector.prepare('SELECT * FROM card_publications WHERE id = ?').get(row.id), migrated);
-  assert.equal(f.inspector.prepare('SELECT COUNT(*) AS n FROM card_publications').get().n, 1);
+  for (let i = 0; i < 4; i++) assert.deepEqual(f.store.readPublishedCard(a.published.card, null), projected);
+  assert.deepEqual(f.inspector.prepare('SELECT * FROM card_publications WHERE id = ?').get(row.id), preserved);
+  assert.deepEqual(f.inspector.prepare('SELECT * FROM card_contact_revisions WHERE revision_id = ?').get(row.id), details);
+  assert.deepEqual(f.inspector.prepare('SELECT * FROM shared_cards WHERE card = ?').get(a.published.card), shares[0]);
+  assert.equal(f.inspector.prepare('SELECT COUNT(*) AS n FROM card_publications').get().n, 2);
 });
 
-test('K/G: equivalent legacy revisions with different JSON key order survive migration without unique-key collisions or replacement links', async t => {
+test('K/G: equivalent legacy JSON key orders remain byte-identical on restart and explicit publication creates an independent reusable revision', async t => {
   const f = await fixture(t), a = seed(f.store);
   const row = f.inspector.prepare('SELECT * FROM card_publications WHERE id = ?').get(a.published.revision);
   const body = JSON.parse(row.snapshot); delete body.uiConfig; delete body.sceneType;
@@ -156,18 +166,26 @@ test('K/G: equivalent legacy revisions with different JSON key order survive mig
   const time = f.inspector.prepare('SELECT created_at FROM shared_cards WHERE card = ?').get(a.published.card).created_at;
   f.inspector.prepare('INSERT INTO shared_cards (card, template_id, revision_id, created_at) VALUES (?, ?, ?, ?)')
     .run(otherCard, a.template.id, otherRevision, time + 1);
+  const before = f.inspector.prepare('SELECT * FROM card_publications ORDER BY id').all();
+  const privateBefore = f.inspector.prepare('SELECT * FROM card_contact_revisions ORDER BY revision_id').all();
+  const sharesBefore = f.inspector.prepare('SELECT * FROM shared_cards ORDER BY card').all();
   f.reopen(); f.reopen();
-  assert.equal(f.store.readPublishedCard(a.published.card, null).revision, row.id);
-  assert.equal(f.store.readPublishedCard(otherCard, null).revision, otherRevision);
-  assert.deepEqual(f.store.publishCard(a.merchant.id, a.template.id), a.published);
-  assert.equal(f.inspector.prepare('SELECT COUNT(*) AS n FROM card_publications').get().n, 2);
-  assert.equal(f.inspector.prepare('SELECT COUNT(*) AS n FROM shared_cards').get().n, 2);
-  for (const publication of f.inspector.prepare('SELECT snapshot FROM card_publications').all()) {
-    assert.deepEqual(JSON.parse(publication.snapshot).uiConfig, resolveUiConfig('merchant'));
-  }
+  const first = f.store.readPublishedCard(a.published.card, null), second = f.store.readPublishedCard(otherCard, null);
+  assert.equal(first.revision, row.id); assert.equal(second.revision, otherRevision);
+  assert.deepEqual(first.company, second.company); assert.deepEqual(first.uiConfig, resolveUiConfig('merchant'));
+  assert.deepEqual(f.inspector.prepare('SELECT * FROM card_publications ORDER BY id').all(), before);
+  assert.deepEqual(f.inspector.prepare('SELECT * FROM card_contact_revisions ORDER BY revision_id').all(), privateBefore);
+  assert.deepEqual(f.inspector.prepare('SELECT * FROM shared_cards ORDER BY card').all(), sharesBefore);
+  const next = f.store.publishCard(a.merchant.id, a.template.id);
+  assert.ok(![row.id, otherRevision].includes(next.revision));
+  assert.deepEqual(f.store.publishCard(a.merchant.id, a.template.id), next);
+  assert.equal(f.inspector.prepare('SELECT COUNT(*) AS n FROM card_publications').get().n, 3);
+  assert.equal(f.inspector.prepare('SELECT COUNT(*) AS n FROM shared_cards').get().n, 3);
+  for (const historical of before) assert.deepEqual(f.inspector.prepare('SELECT * FROM card_publications WHERE id = ?').get(historical.id), historical);
+  for (const share of sharesBefore) assert.deepEqual(f.inspector.prepare('SELECT * FROM shared_cards WHERE card = ?').get(share.card), share);
 });
 
-test('K: incomplete historical configuration preserves known fields; a startup write failure rolls back the entire configuration batch', async t => {
+test('K: partial historical config is projected without UPDATE, so an aborting snapshot trigger cannot prevent startup', async t => {
   const f = await fixture(t), a = seed(f.store, { sceneType: 'personal' });
   const other = f.store.saveTemplate(a.merchant.id, null, { name: '第二模板' });
   f.store.publishCard(a.merchant.id, other.id);
@@ -177,24 +195,27 @@ test('K: incomplete historical configuration preserves known fields; a startup w
     snapshot.uiConfig = { tabs: { company: '可追溯旧标题' } };
     f.inspector.prepare('UPDATE card_publications SET snapshot = ? WHERE id = ?').run(JSON.stringify(snapshot), row.id);
   }
-  f.store.updateMerchantConfig(a.merchant.id, { uiConfig: { tabs: { company: '不覆盖旧标题', contact: '迁移时联系' } } });
+  f.store.updateMerchantConfig(a.merchant.id, { uiConfig: { tabs: { company: '不覆盖旧标题', contact: '当前账号联系' } } });
   const before = f.inspector.prepare('SELECT * FROM card_publications ORDER BY id').all();
-  f.inspector.exec(`CREATE TRIGGER isolated_config_failure BEFORE UPDATE OF snapshot ON card_publications
-    WHEN OLD.id = '${rows[1].id}' BEGIN SELECT RAISE(ABORT, 'isolated startup migration failure'); END`);
-  assert.throws(() => f.reopen(), /isolated startup migration failure/);
-  assert.deepEqual(f.inspector.prepare('SELECT * FROM card_publications ORDER BY id').all(), before);
-  f.inspector.exec('DROP TRIGGER isolated_config_failure');
-  f.reopen();
+  const privateBefore = f.inspector.prepare('SELECT * FROM card_contact_revisions ORDER BY revision_id').all();
+  const sharesBefore = f.inspector.prepare('SELECT * FROM shared_cards ORDER BY card').all();
+  f.inspector.exec(`CREATE TRIGGER isolated_config_failure BEFORE UPDATE ON card_publications
+    BEGIN SELECT RAISE(ABORT, 'startup must not UPDATE historical publications'); END`);
+  assert.doesNotThrow(() => f.reopen());
   const result = f.store.readPublishedCard(a.published.card, null);
   assert.equal(result.sceneType, 'personal');
   assert.equal(result.uiConfig.tabs.company, '可追溯旧标题');
-  assert.equal(result.uiConfig.tabs.contact, '迁移时联系');
+  assert.equal(result.uiConfig.tabs.contact, '联系', 'missing fields use the frozen preset, not the current account override');
   assert.equal(result.uiConfig.contact.questionnaireMode, 'off');
   assert.deepEqual(result.company, JSON.parse(before.find(row => row.id === a.published.revision).snapshot).company);
+  f.reopen();
+  assert.deepEqual(f.inspector.prepare('SELECT * FROM card_publications ORDER BY id').all(), before);
+  assert.deepEqual(f.inspector.prepare('SELECT * FROM card_contact_revisions ORDER BY revision_id').all(), privateBefore);
+  assert.deepEqual(f.inspector.prepare('SELECT * FROM shared_cards ORDER BY card').all(), sharesBefore);
   assert.deepEqual(f.inspector.prepare('PRAGMA foreign_key_check').all(), []);
 });
 
-test('K: malformed historical snapshot or private identity aborts configuration migration without normalizing or replacing its content', async t => {
+test('K: malformed legacy revisions remain unmodified and fail closed when read while healthy shares and startup stay available', async t => {
   for (const [label, snapshotValue, privateValue] of [
     ['invalid JSON', '{', undefined], ['array', '[]', undefined], ['missing company', '{}', undefined],
     ['JSON string', '"invalid-snapshot"', undefined], ['invalid private profile', undefined, '[]'],
@@ -209,9 +230,17 @@ test('K: malformed historical snapshot or private identity aborts configuration 
     if (privateValue !== undefined) f.inspector.prepare('UPDATE card_contact_revisions SET profile = ? WHERE revision_id = ?').run(privateValue, b.published.revision);
     const before = f.inspector.prepare('SELECT * FROM card_publications ORDER BY id').all();
     const privateBefore = f.inspector.prepare('SELECT * FROM card_contact_revisions ORDER BY revision_id').all();
-    assert.throws(() => f.reopen(), { code: 'invalid_card_snapshot' });
+    const sharesBefore = f.inspector.prepare('SELECT * FROM shared_cards ORDER BY card').all();
+    assert.doesNotThrow(() => f.reopen());
+    assert.equal(f.store.readPublishedCard(a.published.card, null).revision, a.published.revision);
+    for (const read of [
+      () => f.store.readPublishedCard(b.published.card, null),
+      () => f.store.getPublishedLeadContext(b.published.card),
+      () => f.store.readPublishedMedia(b.published.card, b.company.assets[0].id, null),
+    ]) assert.throws(read, { code: 'card_not_found', status: 404 });
     assert.deepEqual(f.inspector.prepare('SELECT * FROM card_publications ORDER BY id').all(), before);
     assert.deepEqual(f.inspector.prepare('SELECT * FROM card_contact_revisions ORDER BY revision_id').all(), privateBefore);
+    assert.deepEqual(f.inspector.prepare('SELECT * FROM shared_cards ORDER BY card').all(), sharesBefore);
   });
 });
 

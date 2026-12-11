@@ -1,3 +1,4 @@
+const { uiActionMethods } = require('../../lib/ui-action');
 const { request } = require('../../lib/api');
 const { loginWithWeChat, restoreMerchantSession, redeemMerchantInvite, clearMerchantSession } = require('../../lib/auth');
 const { navigationMetrics } = require('../../lib/navigation');
@@ -5,12 +6,17 @@ const { createMediaQueue, createMediaControl, downloadMedia, hydrateMedia } = re
 const { cardShareMessage } = require('../../lib/card-share');
 const { makeCompanyView, makeDraft, mediaList, configuredModules } = require('../enterprise/model');
 const { INTRO_MEDIA_RATIO, requestImageCrop } = require('../../lib/image-crop');
-const { configFor, navigationTabs } = require('../../lib/ui-config');
+const { configFor, navigationTabs, configForV2, navigationTabsV2 } = require('../../lib/ui-config');
+const v2Methods = require('./v2');
+const { uiDialogData, uiDialogMethods, showModal } = require('../../lib/ui-dialog');
 
 const tabs = navigationTabs(null, true);
 
 Page({
+  ...uiActionMethods,
+  ...v2Methods,
   data: {
+    ...uiDialogData,
     statusBarHeight: 0,
     navigationHeight: 48,
     navigationPadding: 90,
@@ -67,6 +73,8 @@ Page({
     feedback: '',
   },
 
+  ...uiDialogMethods,
+
   onLoad() {
     this.live = true;
     this.setData(navigationMetrics());
@@ -75,10 +83,11 @@ Page({
   },
 
   onShow() {
-    if (this.data.workspace && !this.data.editing) this.loadCompany();
+    if (this.data.workspace && !this.data.editing) { this.loadCompany(); this.loadUiConfig(); }
   },
 
   onUnload() {
+    this.disposeUiDialogs();
     this.live = false;
     this.mediaQueue?.dispose();
     this.mediaOperation = null;
@@ -192,7 +201,8 @@ Page({
     this.cancelCompanyMediaSelection();
     this.merchantId = merchantId;
     this.sceneType = merchant?.sceneType;
-    const uiConfig = configFor(merchant);
+    this.ownerUiConfig = null;
+    const uiConfig = configForV2(merchant);
     this.setData({
       workspace: true, inviteOpen: false, adminContactOpen: false, inviteCode: '', inviteError: '', selectedTab: 'company',
       activeMerchantId: merchantId, activeSessionToken: this.sessionToken,
@@ -200,7 +210,7 @@ Page({
       companyLoading: false, companyError: '', editing: false, companyDraft: null, previewView: null,
       detail: null, videoPreview: null, saveBusy: false, contactEditing: false, contactTitle: '', openingMedia: false, mediaError: '',
     });
-    await this.loadCompany();
+    await Promise.allSettled([this.loadCompany(), this.loadUiConfig()]);
   },
 
   profilePath() {
@@ -236,7 +246,7 @@ Page({
     const downloaded = missing.length ? await hydrateMedia(merchantId, sessionToken, missing) : {};
     if (!this.currentWorkspace(epoch, merchantId, sessionToken)) return;
     const media = { ...current, ...downloaded };
-    const uiConfig = configFor(company, this.sceneType);
+    const uiConfig = configForV2({ ...company, uiConfig: { ...(this.ownerUiConfig || {}), ...(company.uiConfig || {}) } }, this.sceneType);
     const companyView = makeCompanyView(company, media, uiConfig);
     this.setData({
       company, companyView, companyMedia: media, uiConfig, tabs: navigationTabs(uiConfig, true),
@@ -260,6 +270,7 @@ Page({
   resetLogin(message = '') {
     this.workspaceEpoch = Symbol();
     this.sceneType = undefined;
+    this.ownerUiConfig = null;
     clearMerchantSession();
     this.cancelCompanyMediaSelection();
     this.sessionToken = '';
@@ -440,7 +451,7 @@ Page({
     const { editorMode, editorModule, editorItemIndex, uploadBusy } = this.data;
     if (uploadBusy) return;
     this.cancelCompanyMediaSelection();
-    wx.showModal({
+    showModal(this, {
       title: '删除此' + editorModule.noun + '？',
       content: '保存后将从本页移除此项。',
       confirmText: '删除',
@@ -588,14 +599,13 @@ Page({
   presentUploadError(error, job, queue) {
     if (this.handleAccessError(error)) return;
     if (error.cancelled) { if (job) queue?.remove(job.id); return; }
-    if (!wx.showModal) { this.setData({ saveError: error.message }); return; }
     this.setData({ saveError: '', mediaError: '' });
     const unsupported = error.status === 415 || error.code === 'unsupported_media';
     const content = unsupported ? (job?.kind === 'video' ? '视频格式不支持，请换一个视频。' : '图片格式不支持，请换一张图片。')
       : (error.message || '上传失败，请重试。').slice(0, 70);
     return new Promise(resolve => {
       const finish = retry => { if (job) { if (retry) queue?.retry(job.id); else queue?.remove(job.id); } resolve(); };
-      wx.showModal({
+      showModal(this, {
         title: '上传失败', content, showCancel: Boolean(job && !unsupported),
         confirmText: job && !unsupported ? '重试' : '知道了', cancelText: '移除',
         success: result => finish(Boolean(job && !unsupported && result.confirm)),
@@ -728,7 +738,7 @@ Page({
   inlineVideoPlay() { this.setData({ mediaError: '' }); },
   inlineVideoError() {
     this.stopInlineVideo();
-    wx.showModal?.({ title: '播放失败', content: '视频暂时无法播放，请重试。', showCancel: false });
+    showModal(this, { title: '播放失败', content: '视频暂时无法播放，请重试。', showCancel: false });
   },
 
   goCompanyBack() {
@@ -757,7 +767,7 @@ Page({
       this.closeCompanyEditor();
       return;
     }
-    wx.showModal({
+    showModal(this, {
       title: '放弃修改？',
       content: '返回后将继续显示上次保存的资料。',
       confirmText: '放弃修改',

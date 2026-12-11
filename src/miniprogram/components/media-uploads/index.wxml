@@ -7,9 +7,9 @@
       <view wx:if="{{item.state === 'uploading' && item.progress !== null}}" class="upload-track"><view class="upload-fill" style="width: {{item.progress}}%;" /></view>
       <text wx:if="{{item.progress === 100 && item.busy}}" class="upload-note">正在保存文件</text>
       <view class="upload-actions">
-        <button wx:if="{{item.busy}}" class="upload-action" data-id="{{item.id}}" bindtap="cancel">取消上传</button>
-        <button wx:else class="upload-action" data-id="{{item.id}}" bindtap="retry">重试</button>
-        <button class="upload-action" data-id="{{item.id}}" bindtap="remove">移除</button>
+        <view wx:if="{{item.busy}}" class="upload-action ui-action" data-id="{{item.id}}" catchtap="onUiAction" data-ui-handler="cancel" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">取消上传</view>
+        <view wx:else class="upload-action ui-action" data-id="{{item.id}}" catchtap="onUiAction" data-ui-handler="retry" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重试</view>
+        <view class="upload-action ui-action" data-id="{{item.id}}" catchtap="onUiAction" data-ui-handler="remove" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">移除</view>
       </view>
     </view>
   </view>

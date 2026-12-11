@@ -1,3 +1,5 @@
+import { openDialog, closeDialog } from './ui-dialog.js';
+import { makeUploadForm } from './media-upload.js';
 // Standalone DOM module; authentication remains owned by app.js and the server.
 const element = id => document.getElementById(id);
 const dialog = element('platform-contact-dialog');
@@ -31,7 +33,7 @@ async function api(path, options, turn) {
   const result = await response.json().catch(() => null);
   if (!current(turn)) return null;
   if (response.status === 401) {
-    dialog.close();
+    closeDialog(dialog);
     document.dispatchEvent(new CustomEvent('admin-session-expired'));
     return null;
   }
@@ -67,12 +69,11 @@ async function load() {
 }
 element('open-platform-contact').addEventListener('click', () => {
   if (element('admin-nav').hidden || dialog.open) return;
-  dialog.showModal();
+  openDialog(dialog);
   void load();
 });
 element('platform-contact-retry').addEventListener('click', load);
-for (const button of dialog.querySelectorAll('[data-platform-close]')) button.addEventListener('click', () => dialog.close());
-dialog.addEventListener('click', event => { if (event.target === dialog) { const r = dialog.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close(); } });
+for (const button of dialog.querySelectorAll('[data-platform-close]')) button.addEventListener('click', () => closeDialog(dialog));
 dialog.addEventListener('close', () => {
   // A queued close from the previous opening must not erase a reopened drawer.
   if (dialog.open) return;
@@ -91,11 +92,12 @@ element('platform-contact-qr').addEventListener('change', async () => {
   const input = element('platform-contact-qr'), file = input.files?.[0];
   if (!file || !loaded || busy) return;
   input.value = '';
-  if (!file.size || file.size > 5 * 1024 * 1024) { feedback('请选择不超过 5 MB 的图片。', true); return; }
-  const body = new FormData(); body.append('kind', 'image'); body.append('file', file);
+  if (!file.size) { feedback('请选择有效图片。', true); return; }
   const turn = generation;
   controls(true); feedback('正在上传…');
   try {
+    const body = await makeUploadForm(file, { signal: controller.signal });
+    if (!current(turn)) return;
     const uploaded = await api('/api/admin/platform-contact/qr', { method: 'POST', body }, turn);
     if (!uploaded || !current(turn)) return;
     qrAssetId = uploaded.id;
@@ -113,7 +115,7 @@ form.addEventListener('submit', async event => {
   try {
     const contact = await api('/api/admin/platform-contact', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, turn);
     if (!contact || !current(turn)) return;
-    dialog.close();
+    closeDialog(dialog);
     element('admin-status').hidden = false;
     element('admin-status').textContent = '开通联系方式已保存。';
     element('admin-status').classList.remove('error');

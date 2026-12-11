@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "选择内容"
+  "navigationBarTitleText": "选择内容",
+  "usingComponents": {
+    "ui-empty": "/components/ui-empty/index"
+  }
 }

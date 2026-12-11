@@ -1,3 +1,4 @@
+const { uiActionMethods } = require('../../lib/ui-action');
 const { navigationMetrics } = require('../../lib/navigation');
 const { downloadMedia } = require('../../lib/media');
 const { merchantCards, limitForm, submitLimit } = require('./model');
@@ -6,6 +7,7 @@ const { resolveUiConfig } = require('../../lib/ui-config');
 const pageSize = 20;
 
 Page({
+  ...uiActionMethods,
   data: {
     uiConfig: resolveUiConfig(),
     statusBarHeight: 0, navigationHeight: 48, navigationPadding: 90,

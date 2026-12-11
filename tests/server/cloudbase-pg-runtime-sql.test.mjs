@@ -75,13 +75,31 @@ test('set snapshot and canonical equal the frozen Node publication for both scen
   }
 });
 
-test('runtime errors add only three finite controlled tuples without leaking raw upstream data', () => {
-  assert.equal(RUNTIME_ERROR_TUPLES.length, 3);
+test('runtime errors keep the three historical 409 tuples and exactly three UI2 status-specific additions without leaking upstream data', () => {
+  assert.deepEqual(RUNTIME_ERROR_TUPLES.map(({code,status})=>[code,status]),[
+    ['runtime_operation_expired',409],
+    ['runtime_operation_sealed',409],
+    ['runtime_page_changed',409],
+    ['quota_exceeded',413],
+    ['media_usage_unavailable',503],
+    ['preview_not_found',404],
+  ]);
   for (const tuple of RUNTIME_ERROR_TUPLES) {
-    const input = { status: 409, payload: { code: 'DATABASE_PT409', message: 'CARD_ERROR_V1:' + JSON.stringify({ code: tuple.code, messageKey: 'default' }), details: 'secret' } };
-    const error = decodeRuntimeError(input); assert.equal(error.code, tuple.code); assert.equal(error.message, tuple.message); assert.ok(!JSON.stringify(error).includes('secret'));
-    assert.equal(decodeRuntimeError({ ...input, status: 400 }), null);
+    assert.equal(tuple.messageKey,'default');
+    const input = { status: tuple.status, payload: { code: `DATABASE_PT${tuple.status}`, message: 'CARD_ERROR_V1:' + JSON.stringify({ code: tuple.code, messageKey: 'default' }), details: 'secret', hint:'private upstream diagnostic' } };
+    const error = decodeRuntimeError(input);
+    assert.equal(error.code, tuple.code); assert.equal(error.status,tuple.status); assert.equal(error.message, tuple.message);
+    assert.ok(!JSON.stringify(error).includes('secret')); assert.ok(!JSON.stringify(error).includes('private upstream diagnostic'));
+    for(const status of [400,401,403,404,409,413,500,503].filter(status=>status!==tuple.status)) {
+      assert.equal(decodeRuntimeError({...input,status,payload:{...input.payload,code:`DATABASE_PT${status}`}}),null,`${tuple.code} cannot be decoded under status ${status}`);
+    }
+    assert.equal(decodeRuntimeError({ ...input, payload: { ...input.payload, code:'DATABASE_PT400' } }), null);
     assert.equal(decodeRuntimeError({ ...input, payload: { ...input.payload, message: `CARD_ERROR_V1:{"code":"${tuple.code}","code":"${tuple.code}","messageKey":"default"}` } }), null);
+    for(const value of [
+      {code:'unlisted_runtime_error',messageKey:'default'},
+      {code:tuple.code,messageKey:'unlisted_message'},
+      {code:tuple.code,messageKey:'default',raw:'secret'},
+    ]) assert.equal(decodeRuntimeError({...input,payload:{...input.payload,message:'CARD_ERROR_V1:'+JSON.stringify(value)}}),null);
   }
 });
 

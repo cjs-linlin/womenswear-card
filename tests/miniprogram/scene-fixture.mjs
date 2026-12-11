@@ -8,12 +8,12 @@ import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
 import { adminTestOptions, fetchAsFixtureAdmin } from '../support/admin-fixture.mjs';
 import { installWx } from './scene-harness.mjs';
 
-export async function sceneFixture(t) {
+export async function sceneFixture(t, { wecomEncryptionKey, wecomFetch } = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'mini-scenes-'));
   const filename = join(directory, 'test.sqlite');
   const adminToken = randomBytes(32).toString('base64url');
   let time = Date.now();
-  const service = await startLocalMerchantServer({ ...adminTestOptions(adminToken), filename, port: 0, adminToken, authMode: 'development', now: () => time });
+  const service = await startLocalMerchantServer({ ...adminTestOptions(adminToken), filename, port: 0, adminToken, authMode: 'development', now: () => time, wecomEncryptionKey, wecomFetch });
   const inspector = new DatabaseSync(filename);
   t.after(async () => {
     inspector.close();

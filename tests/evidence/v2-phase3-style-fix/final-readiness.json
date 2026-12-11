@@ -1,0 +1,11 @@
+{
+  "compilation": true,
+  "visual": true,
+  "screenshots": 117,
+  "sourceFilesVerified": 152,
+  "candidateFilesVerified": 150,
+  "expectedCandidateChanges": "API_ORIGIN loopback; nested project configs excluded; root AppID preserved",
+  "drift": [],
+  "miniChangedFiles": 80,
+  "formalApiUnchanged": true
+}

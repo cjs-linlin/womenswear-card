@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "resources": 8,
+  "mockUploadBytes": 100,
+  "method": "temporary fixture server only, uploads not persisted, no production"
+}

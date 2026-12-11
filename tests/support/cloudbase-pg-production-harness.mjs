@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { RUNTIME_ENVIRONMENT } from './cloudbase-pg-runtime-harness.mjs';
-import { createPublicReadDatabase } from './cloudbase-pg-public-read-harness.mjs';
+import { createUi3Database } from './cloudbase-pg-ui3-harness.mjs';
 import { createStorageServices } from '../../src/server/storage/create-store.mjs';
 import { PRODUCTION_RPC_DESCRIPTORS } from '../../src/server/storage/cloudbase-pg/production-runtime.mjs';
 
@@ -11,8 +11,8 @@ export const PRODUCTION_TEST_ENVIRONMENT = Object.freeze({ ...RUNTIME_ENVIRONMEN
 });
 // A real versioned PG database and the production factories/provider are used.
 // Only HTTP delivery is simulated; no MemoryBlobStore or real network is used.
-export async function createProductionHarness(t,{beforeFetch,afterFetch,now=Date.now,environment:patch={},includeCapacity=true,includeLinear=includeCapacity,includeProjection=includeLinear,includeReadBudget=includeProjection,includeCommitSlots=includeReadBudget,includeGatewayBudget=includeCommitSlots,includeLockBudget=includeGatewayBudget,includeTemplateVisibility=includeLockBudget,includePublicRead=includeTemplateVisibility}={}) {
-  const db=await createPublicReadDatabase({includeCapacity,includeLinear,includeProjection,includeReadBudget,includeCommitSlots,includeGatewayBudget,includeLockBudget,includeTemplateVisibility,includePublicRead}),environment={...PRODUCTION_TEST_ENVIRONMENT,...patch};
+export async function createProductionHarness(t,{beforeFetch,afterFetch,now=Date.now,environment:patch={},includeCapacity=true,includeLinear=includeCapacity,includeProjection=includeLinear,includeReadBudget=includeProjection,includeCommitSlots=includeReadBudget,includeGatewayBudget=includeCommitSlots,includeLockBudget=includeGatewayBudget,includeTemplateVisibility=includeLockBudget,includePublicRead=includeTemplateVisibility,includeUi2=includePublicRead,includeUi3=includeUi2}={}) {
+  const db=await createUi3Database({includeCapacity,includeLinear,includeProjection,includeReadBudget,includeCommitSlots,includeGatewayBudget,includeLockBudget,includeTemplateVisibility,includePublicRead,includeUi2,includeUi3}),environment={...PRODUCTION_TEST_ENVIRONMENT,...patch};
   const requests=[],objects=new Map(),services=[];
   const allowed=new Set(PRODUCTION_RPC_DESCRIPTORS.map(d=>d.name));
   const fetchImpl=async(url,init={})=>{

@@ -1,0 +1,16 @@
+<ui-sheet wx:if="{{dialog && dialog.kind === 'sheet'}}" dialog="{{dialog}}" bind:action="sheetAction" />
+<root-portal wx:elif="{{dialog}}">
+  <view class="ui-modal-layer" catchtouchmove="keepOpen">
+    <view class="ui-modal-mask" data-action="mask" catchtap="action" aria-hidden="true" />
+    <view class="ui-modal" catchtap="keepOpen" aria-role="dialog" aria-modal="true" aria-label="{{dialog.title || '提示'}}" aria-busy="{{dialog.busy}}">
+      <text wx:if="{{dialog.title}}" class="ui-modal-title">{{dialog.title}}</text>
+      <scroll-view wx:if="{{dialog.content && !dialog.editable}}" class="ui-modal-content" scroll-y>{{dialog.content}}</scroll-view>
+      <input wx:if="{{dialog.editable}}" class="ui-modal-input ui-input" value="{{dialog.value}}" placeholder="{{dialog.placeholderText}}" bindinput="input" disabled="{{dialog.busy}}" maxlength="-1" focus aria-label="{{dialog.placeholderText || dialog.title}}" style=";--ui-input-height:88rpx;"/>
+      <text wx:if="{{dialog.error}}" class="ui-modal-error" aria-role="alert">{{dialog.error}}</text>
+      <view class="ui-modal-actions">
+        <view wx:if="{{dialog.showCancel}}" class="ui-modal-button ui-action {{(dialog.busy) || (false) ? 'is-disabled' : ''}}" data-action="cancel" catchtap="onUiAction" data-ui-handler="action" data-ui-disabled="{{(dialog.busy) || (false)}}" aria-disabled="{{(dialog.busy) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">{{dialog.cancelText}}</view>
+        <view class="ui-modal-button ui-modal-primary ui-action {{(dialog.busy) || (dialog.busy) ? 'is-disabled' : ''}}" data-action="confirm" catchtap="onUiAction" data-ui-handler="action" data-ui-disabled="{{(dialog.busy) || (dialog.busy)}}" aria-disabled="{{(dialog.busy) || (dialog.busy)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true" aria-busy="{{dialog.busy}}"><view wx:if="{{dialog.busy}}" class="ui-action-spinner" aria-hidden="true" />{{dialog.confirmText}}</view>
+      </view>
+    </view>
+  </view>
+</root-portal>

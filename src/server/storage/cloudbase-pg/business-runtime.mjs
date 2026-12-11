@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { MERCHANT_STORE_METHODS } from '../contracts.mjs';
+import { MERCHANT_STORE_METHODS, UI2_STORE_METHODS, UI3_STORE_METHODS } from '../contracts.mjs';
 import { MerchantStoreError, StorageConfigurationError } from '../errors.mjs';
 import { TOKEN_PATTERN, storeUnavailable } from '../domain/admin-auth.mjs';
 import { createCloudbasePgClient } from './client.mjs';
@@ -86,15 +86,21 @@ export async function createCloudbasePgRuntimeCore(options = {}, composition = {
     if (!MERCHANT_STORE_METHODS.includes(name) || Object.hasOwn(implementations, name)) throw new StorageConfigurationError();
     implementations[name] = method;
   }
+  const ui2Implemented = new Set();
+  if (composition.ui2 === true) for (const name of UI2_STORE_METHODS) implementations[name] = () => { throw new StorageConfigurationError(); };
+  if (composition.ui3 === true) for (const name of UI3_STORE_METHODS) implementations[name] = () => { throw new StorageConfigurationError(); };
   const specialized = await composition.extend?.(runtime.bus, {
     runService: fn => track(() => runtime.runWithContext({ actor: { kind: 'service' } }, fn)),
   }) ?? {};
   for (const extension of specialized.extensions ?? []) for (const [name, method] of Object.entries(extension.methods)) {
     if (!Object.hasOwn(implementations, name) || typeof method !== 'function') throw new StorageConfigurationError();
     implementations[name] = method;
+    if (UI2_STORE_METHODS.includes(name) || UI3_STORE_METHODS.includes(name)) ui2Implemented.add(name);
   }
   if (MERCHANT_STORE_METHODS.some(name => !POLICY.includes(name) && !Object.hasOwn(implementations, name))
-    || Object.keys(implementations).length !== 63) throw new StorageConfigurationError();
+    || Object.keys(implementations).filter(name => MERCHANT_STORE_METHODS.includes(name)).length !== MERCHANT_STORE_METHODS.length - POLICY.length
+    || composition.ui2 === true && UI2_STORE_METHODS.some(name => !ui2Implemented.has(name))
+    || composition.ui3 === true && UI3_STORE_METHODS.some(name => !ui2Implemented.has(name))) throw new StorageConfigurationError();
   function runWithContext(context, fn) {
     return track(() => runtime.runWithContext(context, () => {
       const identityContext = { ...context };
@@ -116,7 +122,8 @@ export async function createCloudbasePgRuntimeCore(options = {}, composition = {
       }
     })();
   }
-  const store = Object.fromEntries(MERCHANT_STORE_METHODS.map(name => [name, (...args) => {
+  const storeMethods = [...MERCHANT_STORE_METHODS, ...(composition.ui2 === true ? UI2_STORE_METHODS : []), ...(composition.ui3 === true ? UI3_STORE_METHODS : [])];
+  const store = Object.fromEntries(storeMethods.map(name => [name, (...args) => {
     if (composition.production === true && ['testNotification', 'drainNotifications'].includes(name)
       && composition.notificationSendingEnabled !== true) {
       return track(() => { throw new MerchantStoreError('notification_sending_disabled', 503, '通知发送尚未启用。'); });
@@ -137,7 +144,7 @@ export async function createCloudbasePgRuntimeCore(options = {}, composition = {
   let adminClosePromise;
   const adminAuth = { ...identity.adminAuth, close: () => adminClosePromise ??= close().catch(() => { throw storeUnavailable(); }) };
   for (const name of ['login', 'requireSession', 'revoke']) adminAuth[name] = (...args) => track(() => identity.adminAuth[name](...args), true);
-  const capabilities = Object.freeze({ total: 66, implemented: Object.freeze(MERCHANT_STORE_METHODS.filter(name => !POLICY.includes(name))),
+  const capabilities = Object.freeze({ total: storeMethods.length, implemented: Object.freeze(storeMethods.filter(name => !POLICY.includes(name))),
     policyUnsupported: POLICY, unimplemented: Object.freeze([]), byteMethods: BYTE_METHODS,
     blobStoreInjected: Boolean(blobStore), productionEnabled: composition.production === true,
     privateCloudStorageVerified: composition.production === true });

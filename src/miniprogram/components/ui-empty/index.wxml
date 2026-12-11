@@ -1,0 +1,6 @@
+<view class="ui-empty" aria-role="status">
+  <image wx:if="{{image}}" class="ui-empty-image" src="{{image}}" mode="aspectFit" aria-hidden="true" />
+  <text class="ui-empty-title">{{title}}</text>
+  <text wx:if="{{description}}" class="ui-empty-description">{{description}}</text>
+  <view wx:if="{{actionText}}" class="ui-empty-action ui-action" catchtap="onUiAction" data-ui-handler="action" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">{{actionText}}</view>
+</view>

@@ -3,9 +3,10 @@ import { MerchantStoreError } from '../errors.mjs';
 export const LOCAL_CONTACT_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_ANSWER_LENGTH = 1000;
 
-export function contactProjection({ revision, questions, maskedPhone, contact, uiConfig }, unlocked) {
+export function contactProjection({ revision, questions, maskedPhone, contact, uiConfig, questionnaireSchemaVersion }, unlocked) {
   return {
     revision,
+    ...(questionnaireSchemaVersion === undefined ? {} : {questionnaireSchemaVersion}),
     questions: uiConfig.contact.questionnaireMode === 'off' ? [] : questions,
     contact: unlocked
       ? { locked: false, maskedPhone, ...contact }
@@ -15,10 +16,11 @@ export function contactProjection({ revision, questions, maskedPhone, contact, u
 
 
 export function createLeadRules({ StoreError = MerchantStoreError } = {}) {
-  function readAnswers(questions, value) {
+  function readAnswers(questions, value, questionnaireSchemaVersion = 1) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       throw new StoreError('invalid_card_answers', 400, '请填写留言内容。');
     }
+    questions = questionnaireSchemaVersion === 2 ? questions.filter(question=>question.visible !== false) : questions;
     const supported = new Set(questions.map(({ id }) => id));
     if (Object.keys(value).some((id) => !supported.has(id))) {
       throw new StoreError('invalid_card_answers', 400, '答案中有当前问卷未包含的题目。');
@@ -45,7 +47,7 @@ export function createLeadRules({ StoreError = MerchantStoreError } = {}) {
         }
       }
       if (!answer.length) {
-        if (required && id !== 'contact') throw new StoreError('card_answer_required', 400, '请填写「' + title + '」。');
+        if (required && (id !== 'contact' || questionnaireSchemaVersion === 2)) throw new StoreError('card_answer_required', 400, '请填写「' + title + '」。');
         continue;
       }
       normalized.push([id, answer]);
@@ -55,4 +57,10 @@ export function createLeadRules({ StoreError = MerchantStoreError } = {}) {
 
 
   return Object.freeze({ readAnswers });
+}
+
+export function freezeIntentProducts(products, ids = []) {
+  if(!Array.isArray(ids) || ids.length>20000 || ids.some(id=>typeof id!=='string') || new Set(ids).size!==ids.length) throw new MerchantStoreError('invalid_card_answers',400,'意向款式不正确。');
+  const byId=new Map(products.map(product=>[product.id,product]));
+  return ids.map(id=>{const product=byId.get(id);if(!product)throw new MerchantStoreError('invalid_card_answers',400,'当前名片未展示该意向款式。');return {id:product.id,name:product.name,sku:product.sku};});
 }

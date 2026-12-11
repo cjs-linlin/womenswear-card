@@ -6,7 +6,10 @@ export const RUNTIME_ERROR_TUPLES = Object.freeze([
   ['runtime_operation_expired', '当前操作已过期，请重新发起。'],
   ['runtime_operation_sealed', '当前操作已封存，请重新发起。'],
   ['runtime_page_changed', '资料已更新，请重新读取。'],
-].map(([code, message]) => Object.freeze({ code, messageKey: 'default', status: 409, message })));
+  ['quota_exceeded', '媒体空间不足，请清理后重试。', 413],
+  ['media_usage_unavailable', '暂时无法核实媒体用量，请稍后重试。', 503],
+  ['preview_not_found', '预览已失效。', 404],
+].map(([code, message, status = 409]) => Object.freeze({ code, messageKey: 'default', status, message })));
 
 export function runtimeError(code) {
   const value = RUNTIME_ERROR_TUPLES.find(value => value.code === code);
@@ -19,8 +22,8 @@ export function decodeRuntimeError(input = {}) {
   if (previous) return previous;
   try {
     const { status, payload } = input;
-    if (status !== 409 || !payload || typeof payload !== 'object' || Array.isArray(payload)
-      || !['DATABASE_PT409', 'PT409'].includes(payload.code) || typeof payload.message !== 'string'
+    if (!RUNTIME_ERROR_TUPLES.some(tuple => tuple.status === status) || !payload || typeof payload !== 'object' || Array.isArray(payload)
+      || ![`DATABASE_PT${status}`, `PT${status}`].includes(payload.code) || typeof payload.message !== 'string'
       || !payload.message.startsWith(ERROR_PROTOCOL_PREFIX)) return null;
     const suffix = payload.message.slice(ERROR_PROTOCOL_PREFIX.length);
     if (Buffer.byteLength(suffix) > 2048) return null;
@@ -28,7 +31,7 @@ export function decodeRuntimeError(input = {}) {
     const fields = [...suffix.matchAll(/"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"\s*:/g)];
     const value = JSON.parse(suffix);
     if (fields.length !== 2 || !value || Array.isArray(value) || Object.keys(value).sort().join(',') !== 'code,messageKey'
-      || value.messageKey !== 'default' || !RUNTIME_ERROR_TUPLES.some(tuple => tuple.code === value.code)) return null;
+      || value.messageKey !== 'default' || !RUNTIME_ERROR_TUPLES.some(tuple => tuple.code === value.code && tuple.status === status)) return null;
     const error = runtimeError(value.code), requestId = controlledRequestId(payload.requestId);
     if (requestId !== undefined) error.requestId = requestId;
     return error;

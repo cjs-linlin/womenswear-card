@@ -14,6 +14,16 @@ function hasAnswer(value) {
   return Array.isArray(value) ? value.length > 0 : typeof value === 'string' && value.trim() !== '';
 }
 
+// v1 does not have visibility and keeps its published required rules.
+function orderedQuestions(questions) {
+  const order = ['businessType', 'purpose', 'customerName', 'name', 'contact', 'company', 'requirement', 'message', 'quantity', 'extra'];
+  const rank = id => { const index = order.indexOf(id); return index < 0 ? order.length : index; };
+  return [...(Array.isArray(questions) ? questions : [])].sort((a, b) => rank(a.id) - rank(b.id));
+}
+function visibleQuestions(questions, schemaVersion = 1) {
+  return orderedQuestions(questions).filter(question => schemaVersion !== 2 || question.visible !== false);
+}
+
 const questionMenuMethods = {
   showQuestionMenu(question, value) {
     if (this.data.questionMenu || question?.type !== 'select' || !question.options.length) return;
@@ -49,4 +59,4 @@ const questionMenuMethods = {
   },
 };
 
-module.exports = { isChoiceQuestion, selectedOptions, checkboxOptions, hasAnswer, questionMenuMethods };
+module.exports = { isChoiceQuestion, selectedOptions, checkboxOptions, hasAnswer, visibleQuestions, orderedQuestions, questionMenuMethods };

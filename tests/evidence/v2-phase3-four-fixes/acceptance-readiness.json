@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "url": "http://127.0.0.1:18983",
+  "ownerLogin": true,
+  "notificationSettings": true,
+  "canBindWeCom": true,
+  "mode": "simulated",
+  "realMessagesSent": 0,
+  "transport": "isolated fake WeCom only"
+}

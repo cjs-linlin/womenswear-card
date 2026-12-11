@@ -1,0 +1,7 @@
+{
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "ui-modal": "/components/ui-modal/index",
+    "business-icon-picker": "/components/business-icon-picker/index"
+  }
+}

@@ -13,6 +13,8 @@ import { createWechatCodeExchange, readWechatConfiguration, WechatLoginError } f
 import { isMerchantAvailable, UiConfigError } from './local-ui-config.mjs';
 import { AdminAuthError, readAdminConfiguration, validateAdminConfiguration } from './storage/domain/admin-auth.mjs';
 import { dispatchPlatformContact } from './local-platform-contact-routes.mjs';
+import { dispatchAdminContent } from './admin-content-routes.mjs';
+import { dispatchContentPreview } from './content-preview-routes.mjs';
 
 const LOOPBACK = '127.0.0.1';
 const DEFAULT_PORT = 8787;
@@ -27,6 +29,12 @@ const ADMIN_ASSETS = new Map([
   ['/admin/styles.css', { file: 'styles.css', contentType: 'text/css; charset=utf-8' }],
   ['/admin/app.js', { file: 'app.js', contentType: 'text/javascript; charset=utf-8' }],
   ['/admin/platform-contact.js', { file: 'platform-contact.js', contentType: 'text/javascript; charset=utf-8' }],
+  ...['ui-dialog.js','media-upload.js','image-crop.js','icon-catalog.js'].map(file=>['/admin/'+file,{file,contentType:'text/javascript; charset=utf-8'}]),
+  ['/admin/media-policy.js',{file:'../miniprogram/lib/media-policy.js',contentType:'text/javascript; charset=utf-8'}],
+  ['/admin/assets/fonts/cormorant-garamond.ttf',{file:'assets/fonts/cormorant-garamond.ttf',contentType:'font/ttf'}],
+  ['/admin/assets/fonts/OFL.txt',{file:'assets/fonts/OFL.txt',contentType:'text/plain; charset=utf-8'}],
+  ['/admin/assets/lucide/LICENSE.txt',{file:'assets/lucide/LICENSE.txt',contentType:'text/plain; charset=utf-8'}],
+  ...["pen-tool","scissors","factory","truck","badge-check","sliders-horizontal","boxes","shirt","ruler","package","gem","swatch-book","handshake","warehouse","shopping-bag","tags","palette","layers","pencil-ruler","sparkles","chevron-left","x","plus","search","check","trash-2","ellipsis","grip-vertical","image","upload","crop","phone","copy","heart","archive","eye","send"].map(key=>['/admin/assets/lucide/'+key+'.svg',{file:'assets/lucide/'+key+'.svg',contentType:'image/svg+xml'}]),
 ]);
 
 class HttpError extends Error {
@@ -46,12 +54,13 @@ function sendJson(response, status, body) {
 }
 
 async function sendAdminAsset(response, { file, contentType }) {
-  const body = await readFile(new URL(file, ADMIN_WEB_ROOT), 'utf8');
+  const body = await readFile(new URL(file, ADMIN_WEB_ROOT));
   response.writeHead(200, {
     'Content-Type': contentType,
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy': "frame-ancestors 'none'",
+    ...(contentType === 'font/ttf' ? {'Access-Control-Allow-Origin':'*'} : {}),
   });
   response.end(body);
 }
@@ -193,6 +202,8 @@ export function createMerchantHttpHandler({
     }
     let adminSession;
     if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) adminSession = await authorizeAdmin(request);
+    if (await dispatchAdminContent({ request, response, pathname, url, store, authorizeAdmin, readJson, sendJson })) return;
+    if (await dispatchContentPreview({ request, response, pathname, store, sendJson })) return;
     if (await dispatchPlatformContact({ request, response, pathname, store, readJson, sendJson, authorizeAdmin, mediaControls })) return;
     if (pathname === '/api/admin/auth/session' && method === 'GET') {
       return sendJson(response, 200, adminSession);

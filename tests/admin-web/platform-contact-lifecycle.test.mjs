@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 import {test} from 'node:test';
+import {withUiDependencies,fixtureDialogs} from '../support/admin-ui-module-fixture.mjs';
 
-const source=await readFile(new URL('../../src/admin-web/platform-contact.js',import.meta.url),'utf8');
+const source=withUiDependencies(await readFile(new URL('../../src/admin-web/platform-contact.js',import.meta.url),'utf8'));
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 function deferred(){let resolve;const promise=new Promise(done=>{resolve=done;});return {promise,resolve};}
 function fixture(){
@@ -18,7 +19,7 @@ function fixture(){
     });return nodes.get(id);
   }
   const document={getElementById:node,dispatchEvent(){}};
-  runInNewContext(source,{document,AbortController,fetch:async(path,options)=>{
+  runInNewContext(source,{...fixtureDialogs,document,AbortController,fetch:async(path,options)=>{
     const response=deferred();calls.push({path,options,...response});return response.promise;
   }});
   const reply=(index,wechatId)=>calls[index].resolve({status:200,ok:true,json:async()=>({note:'saved',wechatId,phone:'',qrAssetId:null,qrUrl:''})});

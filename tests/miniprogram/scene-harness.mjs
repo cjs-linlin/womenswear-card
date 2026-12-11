@@ -1,4 +1,7 @@
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+
+const JPEG_FIXTURE = readFileSync(new URL('../fixtures/v2/jpeg-72x72.jpg', import.meta.url));
 
 const require = createRequire(import.meta.url);
 const root = '../../src/miniprogram/';
@@ -37,6 +40,72 @@ export function mountComponent(path, properties = {}) {
   return instance;
 }
 
+// Platform adapter only: generated files have their own bytes and paths, so the
+// application must compress and measure them exactly as it does in WeChat.
+export function installMediaFiles(api, fixtures = {}, { interceptReads = true } = {}) {
+  const files = new Map(Object.entries(fixtures));
+  const processed = [];
+  const previousManager = api.getFileSystemManager;
+  const getFile = path => {
+    const file = files.get(path);
+    if (!file || !Buffer.isBuffer(file.bytes)) throw new Error('Unknown media fixture: ' + path);
+    return file;
+  };
+  const resultFile = (sourcePath, width, height, quality) => {
+    const source = getFile(sourcePath);
+    const bytes = Buffer.from(source.jpegBytes || (source.bytes[0] === 0xff && source.bytes[1] === 0xd8 ? source.bytes : JPEG_FIXTURE));
+    const tempFilePath = '/isolated/processed-' + (processed.length + 1) + '.jpg';
+    files.set(tempFilePath, { bytes, width, height, type: 'jpeg', jpegBytes: bytes });
+    processed.push({ sourcePath, tempFilePath, width, height, quality, bytes: bytes.length });
+    return { tempFilePath };
+  };
+  api.getImageInfo = options => {
+    try { const { width, height, type } = getFile(options.src); options.success({ width, height, type }); }
+    catch (error) { options.fail?.(error); }
+  };
+  api.getFileInfo = options => {
+    try { options.success({ size: getFile(options.filePath).bytes.length }); }
+    catch (error) { options.fail?.(error); }
+  };
+  api.compressImage = options => {
+    try { options.success(resultFile(options.src, options.compressedWidth, options.compressedHeight, options.quality)); }
+    catch (error) { options.fail?.(error); }
+  };
+  api.createOffscreenCanvas = options => {
+    const canvas = { ...options,
+      createImage: () => ({ set src(path) { this.path = path; queueMicrotask(() => this.onload()); } }),
+      getContext: () => ({ fillRect() {}, drawImage(image) { canvas.sourcePath = image.path; } }),
+    };
+    return canvas;
+  };
+  api.canvasToTempFilePath = options => {
+    try {
+      if (options.fileType !== 'jpg') throw new Error('Expected JPEG export');
+      options.success(resultFile(options.canvas.sourcePath, options.canvas.width, options.canvas.height, options.quality * 100));
+    } catch (error) { options.fail?.(error); }
+  };
+  api.getFileSystemManager = () => {
+    const previous = previousManager?.() || {};
+    return { ...previous,
+      readFile(options) {
+        if (!interceptReads && options.encoding === 'base64') return previous.readFile(options);
+        try { const bytes = getFile(options.filePath).bytes;
+          const slice = bytes.subarray(options.position || 0, options.length ? (options.position || 0) + options.length : undefined);
+          options.success({ data: options.encoding ? slice.toString(options.encoding) : Uint8Array.from(slice).buffer }); }
+        catch (error) { options.fail?.(error); }
+      },
+      copyFile(options) {
+        try { const source = getFile(options.srcPath); files.set(options.destPath, { ...source, bytes: Buffer.from(source.bytes) }); options.success?.({}); }
+        catch (error) { options.fail?.(error); }
+      },
+      getFileInfo: api.getFileInfo,
+      unlink(options) { files.delete(options.filePath); options.success?.(); },
+    };
+  };
+  api.env = { USER_DATA_PATH: '/isolated', ...(api.env || {}) };
+  return { files, processed };
+}
+
 export function installWx(t, handler) {
   const previous = { wx: globalThis.wx, Page: globalThis.Page, Component: globalThis.Component };
   t.after(() => Object.assign(globalThis, previous));
@@ -64,7 +133,7 @@ export function installWx(t, handler) {
       options.success({ statusCode: 200, tempFilePath: '/isolated/' + calls.length + '.png' });
     },
   };
-  return { storage, calls };
+  return { storage, calls, media: installMediaFiles(globalThis.wx) };
 }
 
 export const event = (dataset, value) => ({ currentTarget: { dataset }, detail: { value } });

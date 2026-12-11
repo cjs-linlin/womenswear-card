@@ -1,0 +1,696 @@
+{
+  "method": "Compared SHA-256 with pre-phase1 working tree, preserving pre-existing uncommitted work",
+  "changed": [
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\support\\admin-ui-module-fixture.mjs",
+      "Hash": "8054FE40F17739BA254F307907C48085D88897BFEFF2996443E834C396FF96F5"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\miniprogram\\ui-dialog.test.mjs",
+      "Hash": "CE3EDCC4C9B66FF63D737D03DF707A3B9E9CEC1C5B436E250272C588ED315040"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\miniprogram\\template-sync-menu.test.mjs",
+      "Hash": "2171C88EB0F6738C79C185B20503E7D09E9578C43012F030CBE0A599B7716F83"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\miniprogram\\scene-harness.mjs",
+      "Hash": "396830F3DD32D41E41806576D4CFFBACB3D5869EC015A771E7C1AC8DDF034E8D"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\miniprogram\\media-upload.test.mjs",
+      "Hash": "1A0567501242E715E18449A15504B803EE7D5E28F46080F2BAA2148164F90C8F"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\miniprogram\\lookbook-presentation.test.mjs",
+      "Hash": "104D600818B5E479776E328E51145AC899F6EA72F4050B69305AC6559D90A482"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\miniprogram\\local-pages.test.mjs",
+      "Hash": "6D0969CE5BA7DAF3E252F334D042BAFE16276ADAEDE42BC4482A63CC684B2A0D"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\miniprogram\\image-crop.test.mjs",
+      "Hash": "1306B1716719891420AC0FAC61DB65D173F23F2F7F5F8AC6BE6D5693C34A3C71"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\miniprogram\\image-compress.test.mjs",
+      "Hash": "76D8DFF1B7AC20EA8141D0B98081749F68CADF24A0FF0494B4299A3BDFFE3211"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\server\\local-server.mjs",
+      "Hash": "2C6043C830F08EF4F3867CBEF88FB8DA971E25A18CBC3DF9641110608B5F3B6A"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\app.js",
+      "Hash": "DC6A319227D70D5750C97E234CF5CCB0AB2550433023062C2CA39D5B36899036"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\fixtures\\v2\\web.html",
+      "Hash": "2EADBBA5E214581DE92A1E4EF7A18FAD111211434F67E9A5DA7A88EAFBB790D6"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\fixtures\\v2\\qr-source.png",
+      "Hash": "E6DCCDFE20E72054454B492520FC806655D093B6C4E58592DC31EB9AFB5597F4"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\fixtures\\v2\\preview-server.mjs",
+      "Hash": "78AF6577F1C954130EE15D40596427139A926AD483B7616C60DAD22F37363285"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\admin-web\\v2-foundation.test.mjs",
+      "Hash": "3091A9D1C815BAA5625114522F760FC5BFCB37D3EEF4751A5E86987A29641B13"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\admin-web\\scene-config.test.mjs",
+      "Hash": "2E771192D23D1AE1FDCEFEE560DC9216E94B0B3F865A21166B124E3C5A9240A5"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\admin-web\\platform-contact-lifecycle.test.mjs",
+      "Hash": "9604F8646FEBD37D93443CFAB96126707A4CD6617086EBEB37D6E96830E6F461"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\admin-web\\admin-auth.test.mjs",
+      "Hash": "B087A74C5B5A62C0124BD7350471290A0376A2D1385256F3030E3F206F93669B"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\image-crop.js",
+      "Hash": "41DE55D002F347F5A7AABFECC0AD593ADCD4D366DEDAC31AEB91F4A3CB7A524E"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\ui-dialog.js",
+      "Hash": "293F7DA86FF2CB40A6ED25411055FF5310CA89C15244CCE869B10FF493C2A01D"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\icon-catalog.js",
+      "Hash": "46C551EF685B67B7B4C74A3CC700819D9A25FFB6D1A51D9CDE8BFC4DF28AEFCB"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\styles.css",
+      "Hash": "B9E2F42EC2DE78852A3A3F02455D403A3A80C8B469EAFA168C4B32B9DBAFD6A0"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\platform-contact.js",
+      "Hash": "21D4675448D0FAFEDF43AEBEB0A68F930497965B286897EAF3F92A1503155309"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\media-upload.js",
+      "Hash": "16531B971F259425B237281EBFD0F82E7491D357C82FE3B402F8E592058E370A"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\index.html",
+      "Hash": "A0AF7F3A3613FBE6826FD17C59A0551B86B4BF644F0051A462E1E87717AC3D64"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\fixtures\\v2\\mini\\index.js",
+      "Hash": "5D9F69B62E4F9AF9988800C94F2A938A092B0F8C4328AD11F18E555FED4B3A91"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\app.js",
+      "Hash": "22565D6A60B5E731DFC37077E40DBE8C432E8079F8233FD6DE4A79154565DE93"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\fixtures\\v2\\mini\\index.wxss",
+      "Hash": "BA952A740EF845159E6AB12DD81E42B3888F86C817E85992B66FFC5A86A06AF7"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\fixtures\\v2\\mini\\index.wxml",
+      "Hash": "3CED93177A21962279BA5EB1C4403D109D7FE4AA8C10E822ADC815A2A6B0CCA6"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\fixtures\\v2\\mini\\index.json",
+      "Hash": "4E052B9D0D5223AF57D1D3FA2EBA02DBDFB5F727AD9B3AD419D520317D898E2E"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\manifest.json",
+      "Hash": "0066691B35CE76BA353B2D5FD950F4F583FEBE226E298032AE9F448459D145E6"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\templates\\picker.wxml",
+      "Hash": "08371C59EB6ADB9F9D4346B7AE86FFACEC51F39160AB9D123D37453C73FF0B03"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\templates\\model.js",
+      "Hash": "FFBB4A5A3AB86E8E354336B119293710331B85D2AF5D62B502066B6DD2C6A064"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\templates\\limit.wxml",
+      "Hash": "1EAAC1A1A68622A648845BA483281F6CC25F59C626B41B3326FC8318DAF0CF23"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\templates\\editor.wxml",
+      "Hash": "9DAE1B1001AEE46378A8533EC32E55552C041D8E1FA003F91FF09F1DB496047C"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\templates\\editor.json",
+      "Hash": "84C0E299F1946845F766690F9558C4C6CF7221C7321C150C1911556E2A72B7E7"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\templates\\editor.js",
+      "Hash": "8EEAF293FADC7583623322205DCDD8C6404F1B65E330B508D9495E896A26ED83"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\media\\crop.wxss",
+      "Hash": "1B10F04496F8DF0579021858BD98FEE40346089819BE44448BCA029222310F30"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\x.svg",
+      "Hash": "4112688491752E540C3560A5EE87DCD1989AB5EBE41AEC78101C350AF8AF320F"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\warehouse.svg",
+      "Hash": "48D506F144E35AA4D9C72B5FB72183E2111A12BA03009A0373CEB5D47E0D9EE0"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\upload.svg",
+      "Hash": "457A6F16C8E8C6BD0593D5C5018DF4801CDFBC058E8DF471B86FF275012F0FFD"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\media\\crop.js",
+      "Hash": "6555935CE4017EA29924DF0CB5074E51A0069229C68E8E676FDE090FEEF61D83"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\truck.svg",
+      "Hash": "55BBEACFCFC60A7F65464AC4D80C885C47881F8CA8D7B4DC06F17BCBFB907072"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\trash-2.svg",
+      "Hash": "BA336747C2B35C018D0EBCA120EADB5A916FDF521E84813E9A05014AE91A6EF3"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\tags.svg",
+      "Hash": "8A7F02EB714D5FDF49443B9C019B694FEA8D38CCCDABFDBF87C330A3E90E01D3"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\swatch-book.svg",
+      "Hash": "B98C91E559D04347D582E3EAEA916FDB463633B394C409DED096482088E9361E"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\sparkles.svg",
+      "Hash": "EA5C1C3DB7B7E0AED5A78BD98BD1EDB47E6B1226966D29DFCBE4A79906E1C705"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\sliders-horizontal.svg",
+      "Hash": "59CED12EE5B90D2D30E9BDC34652BC8339D563BD1DBC34F83926952C770DDF25"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\shopping-bag.svg",
+      "Hash": "81144C03D2DAD0A9069AD09D32092FCB39E6B35A11571036F8C92C3AD915F55A"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\shirt.svg",
+      "Hash": "E6F69D5B738BCD2D687AC0D3810B714456AEBC43FFE08899D22A51966ABE30EB"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\send.svg",
+      "Hash": "C58F8B870F450E10ECF63E97AE43A8BF7053958F7ABF40AB82691E5FE88959C7"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\search.svg",
+      "Hash": "E5F74E12C1E0D6BD5FAC639161482D8104647686B0454D4D4FAD6613DD9473F7"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\scissors.svg",
+      "Hash": "1A73C09FCF3E4DF6E9CBCDEEEC6BDB9706E9BAFE8A2494905DDCCA1E0AB36A95"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\ruler.svg",
+      "Hash": "BE08940AF1CA96D91DB822B79648A6AD0CBC1AF037B4CBBCF0FFB561016891EC"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\plus.svg",
+      "Hash": "FDFDCE7A8F930AABB75138D84D0333CC26106D098753C9FBE314A48467E0C63C"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\phone.svg",
+      "Hash": "8119307378298F3ECDDC0B6A57F8BF21D04CBC550635FF0913E3830ADC1C32A2"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\pencil-ruler.svg",
+      "Hash": "D6AF67032D5EB23F272F874716A8F1FEA1274D7EABFF3B0BF797D0E80B84FB32"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\pen-tool.svg",
+      "Hash": "E6FC43802151FC7E2C305C964C7B9A3957605DC42474BE30FFECF77ACC97D681"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\palette.svg",
+      "Hash": "2CE694517A4B014ED108C73DDD35B1B5448B02082E318D60707CCDCA02A56A89"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\package.svg",
+      "Hash": "3C1AE3ECB0FADCA76E1D5633413DEDBDDA92C97C8B83AE5BF5B914B4994B64D1"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\LICENSE.txt",
+      "Hash": "1E7290B35280A048667BBF0EBABAC1C7FD52A75300E8B2946AC165715997F2BC"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\layers.svg",
+      "Hash": "A2AA84AE2AECF8D052A044867AC7B0709C61F21877E75F1219D760E91906724D"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\image.svg",
+      "Hash": "489769C3E77406F22237A24C73E0700619751807DF7A38942E4CA874DB93AF8D"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\heart.svg",
+      "Hash": "A9895C3C74F54D8DD388ED35FCDBEE90460527E6ECAC0A4B2FE23ABB907F55DA"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\handshake.svg",
+      "Hash": "7AA003830F7F7B465CFA9CAEF182D6B5BE2710EC6F5C611A1D2FA02E154BDCAA"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\grip-vertical.svg",
+      "Hash": "45329CE7D573106344948586007044E84138BED10D72B9868493037C2C4A547A"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\gem.svg",
+      "Hash": "F7D488779820897BEAED5DDE8F8A8F6A435450ADD0DC5B61E9D914739808689A"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\factory.svg",
+      "Hash": "CC23B02F0CDE3B708840BF6697E5CBDE7EE6B49F0B288CDB03EE967080159699"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\eye.svg",
+      "Hash": "C9D5813DB72B1A26975CCBE6715DE2D54B684AA0412D810273C2573D5A09F99F"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\ellipsis.svg",
+      "Hash": "896FF9035DF08315517358B3408087113068B091AA09D69543DCE5330575D1EC"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\crop.svg",
+      "Hash": "0325B65D7CE9A4413CF1435FDC2CDC2E9694F4EE750281D680BEAFC87FF14527"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\copy.svg",
+      "Hash": "8FB0C556DB7F3ED78CCC4646FD9AD8CEC4206C42B7C82CC7F8EA39CEDCD053CD"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\chevron-left.svg",
+      "Hash": "DFCFB73EF55350D21F36C336324D7C535BCD0418E5E92610A30A3A38B0585F04"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\check.svg",
+      "Hash": "92F296EFA462ACF5B8BF99CBFE4C6171DCDBCE7E157C0C3B1DC1EC2684BEDEB0"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\boxes.svg",
+      "Hash": "A18645B6BFDA659F6253494C4CCB578CE485DA11B0D337DB47B76D3BF37CF411"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\badge-check.svg",
+      "Hash": "9ACCBEBBDFDADA9D435D78033833F23B539BA77794B195E408331B8F0C8EBCC8"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\assets\\lucide\\archive.svg",
+      "Hash": "BA6D1C05C999BF14FEA76577924DC14401F43D61F48A9DA28F678E8EB21D0832"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\app.wxss",
+      "Hash": "8FB174D87ED4FEA6AE66AF15BDC3C7AED255A9FC36413EB3F23CAA0F4C3D91F2"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\app.json",
+      "Hash": "177F950F3473C04FFE9C7A53491A6E98249093251DDB2BB763F06AED50FACAD7"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\index\\index.wxml",
+      "Hash": "C8D9CCE30B2D214FBF5FB3F88D1E8D124ECE2795C196656172A2F9D333FFD722"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\index\\index.json",
+      "Hash": "F9222E830BE42FCF3A2562BA5334C7ADC7DBA0DE535E1277EC8CF56E21B61198"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\index\\index.js",
+      "Hash": "C29E7D91CCE33AF5F9CCE2919AE95DCF26E3F136D18798BB6B6FAD756812B7EE"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\fonts\\OFL.txt",
+      "Hash": "60700D351CAC4650C51F3F9DB318D2A420F8B45052DBA2715EB5FEC41F0F6956"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\fonts\\cormorant-garamond.ttf",
+      "Hash": "C020610E69E215A57846EE9DA15B644C67DFCAA5219D48168023CDD4BDFA065B"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\badge-check.svg",
+      "Hash": "9ACCBEBBDFDADA9D435D78033833F23B539BA77794B195E408331B8F0C8EBCC8"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\archive.svg",
+      "Hash": "BA6D1C05C999BF14FEA76577924DC14401F43D61F48A9DA28F678E8EB21D0832"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\boxes.svg",
+      "Hash": "A18645B6BFDA659F6253494C4CCB578CE485DA11B0D337DB47B76D3BF37CF411"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\check.svg",
+      "Hash": "92F296EFA462ACF5B8BF99CBFE4C6171DCDBCE7E157C0C3B1DC1EC2684BEDEB0"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\enterprise\\model.js",
+      "Hash": "73CA6A16A60EB9E87AF5011818AEB91E2B2E98A73F11735689E3BFCD8A6AC0DF"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\x.svg",
+      "Hash": "4112688491752E540C3560A5EE87DCD1989AB5EBE41AEC78101C350AF8AF320F"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\warehouse.svg",
+      "Hash": "48D506F144E35AA4D9C72B5FB72183E2111A12BA03009A0373CEB5D47E0D9EE0"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\upload.svg",
+      "Hash": "457A6F16C8E8C6BD0593D5C5018DF4801CDFBC058E8DF471B86FF275012F0FFD"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\truck.svg",
+      "Hash": "55BBEACFCFC60A7F65464AC4D80C885C47881F8CA8D7B4DC06F17BCBFB907072"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\trash-2.svg",
+      "Hash": "BA336747C2B35C018D0EBCA120EADB5A916FDF521E84813E9A05014AE91A6EF3"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\tags.svg",
+      "Hash": "8A7F02EB714D5FDF49443B9C019B694FEA8D38CCCDABFDBF87C330A3E90E01D3"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\swatch-book.svg",
+      "Hash": "B98C91E559D04347D582E3EAEA916FDB463633B394C409DED096482088E9361E"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\sparkles.svg",
+      "Hash": "EA5C1C3DB7B7E0AED5A78BD98BD1EDB47E6B1226966D29DFCBE4A79906E1C705"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\sliders-horizontal.svg",
+      "Hash": "59CED12EE5B90D2D30E9BDC34652BC8339D563BD1DBC34F83926952C770DDF25"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\shopping-bag.svg",
+      "Hash": "81144C03D2DAD0A9069AD09D32092FCB39E6B35A11571036F8C92C3AD915F55A"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\shirt.svg",
+      "Hash": "E6F69D5B738BCD2D687AC0D3810B714456AEBC43FFE08899D22A51966ABE30EB"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\send.svg",
+      "Hash": "C58F8B870F450E10ECF63E97AE43A8BF7053958F7ABF40AB82691E5FE88959C7"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\search.svg",
+      "Hash": "E5F74E12C1E0D6BD5FAC639161482D8104647686B0454D4D4FAD6613DD9473F7"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\scissors.svg",
+      "Hash": "1A73C09FCF3E4DF6E9CBCDEEEC6BDB9706E9BAFE8A2494905DDCCA1E0AB36A95"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\ruler.svg",
+      "Hash": "BE08940AF1CA96D91DB822B79648A6AD0CBC1AF037B4CBBCF0FFB561016891EC"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\plus.svg",
+      "Hash": "FDFDCE7A8F930AABB75138D84D0333CC26106D098753C9FBE314A48467E0C63C"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\phone.svg",
+      "Hash": "8119307378298F3ECDDC0B6A57F8BF21D04CBC550635FF0913E3830ADC1C32A2"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\pencil-ruler.svg",
+      "Hash": "D6AF67032D5EB23F272F874716A8F1FEA1274D7EABFF3B0BF797D0E80B84FB32"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\pen-tool.svg",
+      "Hash": "E6FC43802151FC7E2C305C964C7B9A3957605DC42474BE30FFECF77ACC97D681"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\palette.svg",
+      "Hash": "2CE694517A4B014ED108C73DDD35B1B5448B02082E318D60707CCDCA02A56A89"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\package.svg",
+      "Hash": "3C1AE3ECB0FADCA76E1D5633413DEDBDDA92C97C8B83AE5BF5B914B4994B64D1"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\LICENSE.txt",
+      "Hash": "1E7290B35280A048667BBF0EBABAC1C7FD52A75300E8B2946AC165715997F2BC"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\layers.svg",
+      "Hash": "A2AA84AE2AECF8D052A044867AC7B0709C61F21877E75F1219D760E91906724D"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\image.svg",
+      "Hash": "489769C3E77406F22237A24C73E0700619751807DF7A38942E4CA874DB93AF8D"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\heart.svg",
+      "Hash": "A9895C3C74F54D8DD388ED35FCDBEE90460527E6ECAC0A4B2FE23ABB907F55DA"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\handshake.svg",
+      "Hash": "7AA003830F7F7B465CFA9CAEF182D6B5BE2710EC6F5C611A1D2FA02E154BDCAA"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\grip-vertical.svg",
+      "Hash": "45329CE7D573106344948586007044E84138BED10D72B9868493037C2C4A547A"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\gem.svg",
+      "Hash": "F7D488779820897BEAED5DDE8F8A8F6A435450ADD0DC5B61E9D914739808689A"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\factory.svg",
+      "Hash": "CC23B02F0CDE3B708840BF6697E5CBDE7EE6B49F0B288CDB03EE967080159699"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\eye.svg",
+      "Hash": "C9D5813DB72B1A26975CCBE6715DE2D54B684AA0412D810273C2573D5A09F99F"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\ellipsis.svg",
+      "Hash": "896FF9035DF08315517358B3408087113068B091AA09D69543DCE5330575D1EC"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\crop.svg",
+      "Hash": "0325B65D7CE9A4413CF1435FDC2CDC2E9694F4EE750281D680BEAFC87FF14527"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\copy.svg",
+      "Hash": "8FB0C556DB7F3ED78CCC4646FD9AD8CEC4206C42B7C82CC7F8EA39CEDCD053CD"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\admin-web\\assets\\lucide\\chevron-left.svg",
+      "Hash": "DFCFB73EF55350D21F36C336324D7C535BCD0418E5E92610A30A3A38B0585F04"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\lib\\ui-dialog.js",
+      "Hash": "219773302EE1D0383C4BC945EF55CAD1BAB291568C5FAAA8BD44758A4857B46A"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\lib\\question-menu.wxml",
+      "Hash": "AB12F9A2239338B4F505198BFFC6053CF11CA17C87B2FB911BB1020D42364CA2"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\lib\\media-upload.js",
+      "Hash": "F2CF8B39773F7D8498C4099122A1B33FE621E2B579CEB022972893DBDDF78ED1"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\lib\\media-policy.js",
+      "Hash": "DECF7FFF4CF31A19BA27922915A86770558560D24001DE5B21DC0C07B93B1CD5"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\lib\\image-crop.js",
+      "Hash": "5C274469CDEF8383BA279E397DDCE8CA88F5D43B414C661138E32B5631E0290A"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\lib\\image-compress.js",
+      "Hash": "9CE486735BF759BB32E83A98483162888C8B067A2DB590B5FB185B26ED5B0193"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\lib\\icons.js",
+      "Hash": "BF7C045215CD14326E89C9B7D47F2F4BEB406A721C57DA5B6A3BA1746C701552"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\lib\\fonts.js",
+      "Hash": "BC77EF91CC08C5CE09961BCA223F78E81D3AFDA06608066051D3EFF3570300DF"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\catalog\\product.wxml",
+      "Hash": "F76ED1A3783765F175358F433FE5D9849D15393530B6C793B4514054F626B802"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\catalog\\product.json",
+      "Hash": "EA38AB5BEE565D6C891F2DDF2D09FB02A9BC27143C5166E28972C2398B2C510C"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\catalog\\product.js",
+      "Hash": "978A6FC6202A822DE9891781492C0136E4FD3FF5FCCB10EA158B5970E07C4DBD"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\card\\index.wxml",
+      "Hash": "96F9C5E4B63BA4F765C6FF6683BA4652E9C337A1C9AD2755282FCCE9B14834B9"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\card\\index.json",
+      "Hash": "F598DD2B497243616BCF479D9ECA956C793F6644928DBD2EDDE2FE9F4D0944DE"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\pages\\card\\index.js",
+      "Hash": "503F4B04A1DB4C35DEA784E5DC32EF7970E870350B5C372B735C26BE8B333622"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\ui-sheet\\index.wxss",
+      "Hash": "CB2FD96B46DCAB8713F0F6F77AB3C4AD8570293B5D272A4255969A9753184977"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\ui-sheet\\index.wxml",
+      "Hash": "880D13F1DA340328014E34C78A19F4B8EEC19DA89ECFA526E9E7430D7F65DBEE"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\ui-sheet\\index.json",
+      "Hash": "E7B657F5A4B032A68E9E084639B3A5564CE552896D269C3F8C4463BF7A7FA3B5"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\ui-sheet\\index.js",
+      "Hash": "C07E5651EE36E9E6CEA4EAA859E2267CC2EC340260E8A24653CF49C95DA02173"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\merchant-contact\\index.wxml",
+      "Hash": "04CAF3A0DC99670053786450D714209273A9ABBC1357DA5E99D0117B3ECE2FAB"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\merchant-contact\\index.json",
+      "Hash": "0666C0C8F3018066288C49ED18F1829A5F6B2E04CE1EDD9CB86E0C78D24B9399"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\merchant-contact\\index.js",
+      "Hash": "E9FADA704A621956CB57ABB0829137DF1C3C14695B6D09D00D0EFDEECBC1AD7B"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\ui-modal\\index.wxss",
+      "Hash": "45D4A2CBF9F4A6D1E3DE194B97663FA7EE5A51862ECD7F35472C7FBBA3AD7050"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\ui-modal\\index.wxml",
+      "Hash": "3B00E669BBFFC39C31A376E6CBC9157AC42A6AE05B9ABDB470860836ABE55D07"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\ui-modal\\index.json",
+      "Hash": "36DC876E10B4A33D94BD620DEA9566279E1A9C3BDBF8697BC88791A4CD049DF6"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\ui-modal\\index.js",
+      "Hash": "D74845373F34FE7999C1139947C18A0E0986C9E8DBF6D59B0E6C3C4F52B464A5"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\merchant-catalog\\index.wxml",
+      "Hash": "40BBB54E4AC9D23D2DEE28ABF144A047550AB584C396AF6B1C4570AF03AC54DD"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\merchant-catalog\\index.json",
+      "Hash": "187D7AC6EC3B46F915D86D4C44A6E392345D99FAAE50F3A7BD95DCFF06308CCF"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\merchant-catalog\\index.js",
+      "Hash": "FA7E1A79CB9DED1482E2D3A6B7E6080B91EF6FFB5761E1A982A9EBC92187A9AA"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\ui-empty\\index.wxss",
+      "Hash": "3F51E20C6DE659FD76ADC826638EF2EE3C463B30A87DE20E2B382368238FBFC2"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\ui-empty\\index.wxml",
+      "Hash": "64E7693C63B556B5C16369BDDE495BD16BBB317759DC24C4596CCE2B76330C2C"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\ui-empty\\index.json",
+      "Hash": "E7B657F5A4B032A68E9E084639B3A5564CE552896D269C3F8C4463BF7A7FA3B5"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\ui-empty\\index.js",
+      "Hash": "2EDCC6D7635E944E1705EB94EEA337EE9D8339FEF40401E170DEACDC4C05DB02"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\merchant-cards\\index.wxml",
+      "Hash": "410581C81B94894E1AA78B85AAD8AC794CA80B544AA897298EDA00B084500482"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\merchant-cards\\index.json",
+      "Hash": "07F3BBD3208D5C57A237CFB0B27371AC9D635E94C6F301BF0948C42E18152396"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\merchant-cards\\index.js",
+      "Hash": "D812823534AE4B9FCA7AF32B785E91405F2C612F7FB84949F077B4AA899C81CE"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\merchant-notification\\index.wxml",
+      "Hash": "BE879C832642884D039BA13852D934B5555BC907EAFCE80512DFB8206279C6D6"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\merchant-notification\\index.json",
+      "Hash": "07F3BBD3208D5C57A237CFB0B27371AC9D635E94C6F301BF0948C42E18152396"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\src\\miniprogram\\components\\merchant-notification\\index.js",
+      "Hash": "C2AB4E7085820E596582948B50619CAE9EDD855BE2C698E537C7B3111521C1CF"
+    }
+  ],
+  "removed": [],
+  "additionalBuildScriptsAndDocuments": [
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\.dockerignore",
+      "Hash": "42C9FB9A3587EDCE34F58F875ABC6B4786F04160A6C66DF10E682C2AF4337820"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\Dockerfile",
+      "Hash": "CE737C161ECE2A01679C273B1D2B958855E1D7A9D76C8963DEBF4CE98666C4B4"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\scripts\\prepare-v2-assets.mjs",
+      "Hash": "8DFA2A4988C6BB68A360FEAF1A0AA20FABE747619E1E066705F4195291F03DD7"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\scripts\\package-v2-phase1.mjs",
+      "Hash": "A0D7FF67555DA4E90FA0BDDE20AC82300446D3B7746A9D5592FF69C5428184A8"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\scripts\\check-v2-phase1.mjs",
+      "Hash": "FE0CCBE219DF39B3640E5727685DBF0D48A336CE52E122DC3D1B3A0C214706EC"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\docs\\development-plan.md",
+      "Hash": "B60971E6A367ED477DEB778E5499E75FCE06BCF5A8F57B10560E18400F1B23C8"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\docs\\v2-refactor-plan.md",
+      "Hash": "B563201635B045D7430A0D33FC0B9850CCD8C50C771B786D751558B3876E50CE"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\docs\\v2-phase1-delivery.md",
+      "Hash": "BEB5313F5D58536967E057165834F2691AB8080C2CA062731359E6166200B3C3"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\docs\\项目记忆.md",
+      "Hash": "4659841468F66D2D59103ECE79B8AD855277C21F1740A44A7C85A57C8F91C041"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\docs\\项目索引.md",
+      "Hash": "B609309ED64109664257F79146013EA57AE931FF992AEEF42BE3E8ADA79AEFFC"
+    },
+    {
+      "Path": "D:\\AI-Workspace\\Projects\\服装平台\\docs\\里程碑.md",
+      "Hash": "1BFE0030452EE232473AFEF14161CA6804E4F58E0B2B5E9273735C34DBF91439"
+    }
+  ]
+}

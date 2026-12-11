@@ -5,7 +5,7 @@ import { resolveUiConfig as serverConfig } from '../../src/server/local-ui-confi
 import { mountPage, mountComponent, installWx, event, deferred, until } from './scene-harness.mjs';
 
 const require = createRequire(import.meta.url);
-const { resolveUiConfig, configFor, navigationTabs } = require('../../src/miniprogram/lib/ui-config.js');
+const { resolveUiConfig, resolveUiConfigV2, configFor, navigationTabs } = require('../../src/miniprogram/lib/ui-config.js');
 const { makeDraft, makeCompanyView, configuredModules } = require('../../src/miniprogram/pages/enterprise/model.js');
 const company = () => ({ name: '合成资料', englishName: 'SAMPLE', slogan: '合成简介', description: '已有正文',
   intro: { enabled: true, mediaIds: [] }, services: { enabled: true, items: [] }, series: { enabled: true, items: [] },
@@ -254,7 +254,7 @@ test('catalog context, product editor and template picker receive one configurat
   let context;
   globalThis.wx.navigateTo = options => { options.success({ eventChannel: { emit: (name, data) => { context = data; } } }); options.complete(); };
   catalog.openProduct(event({ mode: 'view', id: 'content' }));
-  assert.deepEqual(context.uiConfig, config);
+  assert.deepEqual(context.uiConfig, resolveUiConfigV2('personal'));
   const product = mountPage('pages/catalog/product.js');
   product.getOpenerEventChannel = () => ({ once: (name, callback) => callback(context) });
   product.reload = () => {};

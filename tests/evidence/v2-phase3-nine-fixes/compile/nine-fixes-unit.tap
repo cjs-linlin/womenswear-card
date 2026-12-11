@@ -1,0 +1,18 @@
+✔ every business icon actual WCC action opens its registered picker; confirm updates the right row and explicit save persists it (427.5319ms)
+✔ business route initializes from real local APIs and numeric-looking WCC IDs survive icon confirmation and SQLite save/reload (586.0067ms)
+✔ questionnaire owner configuration and v2 visitor preserve field IDs but show contact third and permanently required (15.0276ms)
+✔ purpose tags use actual pill add/remove actions, reject duplicates, and retain options through completion (6.9383ms)
+✔ cancelled tag edits preserve published draft options and late input from a previous owner or detached component cannot apply (2.9252ms)
+✔ unbound notifications have one binding state, no bound-only hint, and a usable guide while readonly text remains explicit (2.4064ms)
+✔ v2 template name and limit advertise editable fields while a single group does not render a tab underline (4.3339ms)
+✔ homepage has no hero search or category all-products link and manager locks hero without a duplicate always-visible label (3.1779ms)
+✔ expanded filter prioritizes tags, edits them inline, and carries actual tag and archive parameters into product reads (7.9685ms)
+✔ product menu variant keeps edit/archive/delete dispatch and deletion still waits for confirmation (2.4337ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1194.1475

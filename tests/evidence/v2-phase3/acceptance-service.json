@@ -1,0 +1,11 @@
+{
+  "result": "passed",
+  "url": "http://127.0.0.1:18983",
+  "storage": "dedicated SQLite/local media",
+  "identity": "synthetic, no WeChat exchange",
+  "fakeNotifications": 0,
+  "productionAccess": false,
+  "smoke": false,
+  "candidate": "D:\\AI-Workspace\\Projects\\服装平台\\.tmp\\v2-phase3\\acceptance",
+  "appidPreserved": true
+}

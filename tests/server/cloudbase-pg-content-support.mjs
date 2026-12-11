@@ -94,7 +94,7 @@ export function createContentSqlite(t, { merchantId = 'content-owner', sceneType
   };
   const addTerm = (id, name, type = 'categories', merchant = merchantId) => database.prepare(`INSERT INTO ${type === 'categories' ? 'catalog_categories' : 'catalog_tags'} VALUES(?,?,?)`).run(id, merchant, name);
   const addProduct = (id, { merchant = merchantId, name = id, sku = '', description = '', categoryId = null, mediaIds = ['photo'], tagIds = [], archived = false, createdAt = CONTENT_TEST_NOW } = {}) => {
-    database.prepare('INSERT INTO catalog_products VALUES(?,?,?,?,?,?,?,?,?)').run(id, merchant, name, sku, description, categoryId, JSON.stringify(mediaIds), Number(archived), createdAt);
+    database.prepare('INSERT INTO catalog_products(id,merchant_id,name,sku,description,category_id,media_ids,archived,created_at) VALUES(?,?,?,?,?,?,?,?,?)').run(id, merchant, name, sku, description, categoryId, JSON.stringify(mediaIds), Number(archived), createdAt);
     for (const tagId of tagIds) database.prepare('INSERT INTO catalog_product_tags VALUES(?,?,?)').run(merchant, id, tagId);
   };
   return { database, store, merchantId, addMedia, addTerm, addProduct };

@@ -49,7 +49,11 @@ export function leadMessage(lead) {
     '来源：' + (source || '名片工具'),
     '提交时间：' + wecomDate.format(lead.submittedAt) + '（北京时间）',
   ];
-  const questions = new Map(lead.questions.map(question => [question.id, question.title]));
+  if (Array.isArray(lead.intentProducts) && lead.intentProducts.length) {
+    const names=lead.intentProducts.slice(0,4).map(product=>inline(product.name)+(inline(product.sku)?'（'+inline(product.sku)+'）':''));
+    heading.push('意向：'+truncateUtf8(names.join('、')+(lead.intentProducts.length>4?'…':''),400));
+  }
+  const questions = new Map(lead.questions.filter(question=>lead.questionnaireSchemaVersion!==2||question.visible!==false).map(question => [question.id, question.title]));
   const remaining = MESSAGE_BYTES - Buffer.byteLength(heading.join('\n')) - 1;
   const fields = Object.entries(DEFAULT_FIELD_LABELS).map(([id, fallback]) => [
     truncateUtf8(inline(questions.get(id)) || fallback, 72),

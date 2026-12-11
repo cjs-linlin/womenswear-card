@@ -1,15 +1,15 @@
-const LOCAL_API = 'http://127.0.0.1:8787';
-// Set only in an isolated preview build with a same-network test service.
-const PHONE_PREVIEW_API = '';
+// All supported builds share the verified HTTPS service.
+const API_ORIGIN = 'https://card.zisen.work';
 
 function developmentApi() {
   try {
     const device = wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync();
     const account = wx.getAccountInfoSync ? wx.getAccountInfoSync() : {};
     const version = account.miniProgram && account.miniProgram.envVersion;
+    if (version === 'trial' || version === 'release') return API_ORIGIN;
     if (version && version !== 'develop') return '';
-    if (device.platform === 'devtools') return PHONE_PREVIEW_API || LOCAL_API;
-    return version === 'develop' && ['ios', 'android'].includes(device.platform) ? PHONE_PREVIEW_API : '';
+    if (device.platform === 'devtools') return API_ORIGIN;
+    return version === 'develop' && ['ios', 'android'].includes(device.platform) ? API_ORIGIN : '';
   } catch {
     return '';
   }

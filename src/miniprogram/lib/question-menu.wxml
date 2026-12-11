@@ -1,18 +1,18 @@
 <template name="question-menu">
-  <view wx:if="{{menu}}" id="question-menu" class="question-menu-layer">
+  <view wx:if="{{menu}}" id="question-menu" class="question-menu-layer" catchtouchmove="keepUiLayer">
     <view class="question-menu-shade" bindtap="closeQuestionMenu" aria-hidden="true" />
-    <view class="question-menu-sheet" aria-role="dialog" aria-label="{{menu.title}}">
+    <view class="question-menu-sheet" catchtap="keepUiLayer" aria-role="dialog" aria-label="{{menu.title}}">
       <view class="question-menu-grip" aria-hidden="true" />
       <text class="heading question-menu-title">{{menu.title}}</text>
       <scroll-view class="question-menu-list" style="height: {{menu.height}}rpx;" scroll-y enhanced show-scrollbar="{{false}}" scroll-into-view="{{menu.scrollTo}}" aria-role="radiogroup" aria-label="{{menu.title}}">
-        <button wx:for="{{menu.options}}" wx:key="value" id="question-menu-row-{{index}}" class="question-menu-row {{menu.selected === index ? 'selected' : ''}}" style="width: 100%; margin: 0;" data-index="{{index}}" bindtap="chooseQuestionOption" aria-role="radio" aria-checked="{{menu.selected === index}}">
+        <view wx:for="{{menu.options}}" wx:key="value" id="question-menu-row-{{index}}" class="question-menu-row {{menu.selected === index ? 'selected' : ''}} ui-action" style="width: 100%; margin: 0;" data-index="{{index}}" catchtap="onUiAction" aria-role="radio" aria-checked="{{menu.selected === index}}" data-ui-handler="chooseQuestionOption" hover-class="ui-action-hover" hover-stop-propagation="true">
           <text class="question-menu-option">{{item.label}}</text>
           <view class="question-menu-radio" aria-hidden="true"><view wx:if="{{menu.selected === index}}" class="question-menu-tick" /></view>
-        </button>
+        </view>
       </scroll-view>
       <view class="question-menu-actions">
-        <button id="question-menu-cancel" class="control" style="width: 100%; margin: 0;" bindtap="closeQuestionMenu">取消</button>
-        <button id="question-menu-confirm" class="control primary" style="width: 100%; margin: 0;" bindtap="confirmQuestionMenu" disabled="{{menu.selected < 0}}">确定</button>
+        <view id="question-menu-cancel" class="control ui-action" style="width: 100%; margin: 0;" catchtap="onUiAction" data-ui-handler="closeQuestionMenu" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">取消</view>
+        <view id="question-menu-confirm" class="control primary ui-action {{(menu.selected < 0) || (false) ? 'is-disabled' : ''}}" style="width: 100%; margin: 0;" catchtap="onUiAction" data-ui-handler="confirmQuestionMenu" data-ui-disabled="{{(menu.selected < 0) || (false)}}" aria-disabled="{{(menu.selected < 0) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">确定</view>
       </view>
     </view>
   </view>

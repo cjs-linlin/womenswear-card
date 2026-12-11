@@ -15,7 +15,7 @@ test('anonymous contact loads a trusted absolute QR and supports exact copies an
   const copies=[],phones=[];wx.setClipboardData=options=>copies.push(options.data);wx.makePhoneCall=options=>phones.push(options.phoneNumber);
   const card=component();card.lifetimes.attached.call(card);await until(()=>!card.data.loading);
   assert.equal(calls.length,1);assert.equal(calls[0].path,'/api/public/platform-contact');assert.equal(calls[0].token,undefined);
-  assert.equal(card.data.contact.qrUrl,'http://127.0.0.1:8787/api/public/platform-contact/qr/sample-id');assert.equal(card.data.hasContact,true);
+  assert.equal(card.data.contact.qrUrl,'https://card.zisen.work/api/public/platform-contact/qr/sample-id');assert.equal(card.data.hasContact,true);
   card.copy(event({kind:'wechatId'}));card.copy(event({kind:'phone'}));card.copy(event({kind:'private'}));card.call();
   assert.deepEqual(copies,['sample_admin','+86 13800000000']);assert.deepEqual(phones,['+8613800000000']);
 });
