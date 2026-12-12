@@ -18,7 +18,6 @@
       <text wx:if="{{view.englishName}}" class="brand-english">{{view.englishName}}</text>
       <text wx:if="{{view.slogan}}" class="brand-slogan">{{view.slogan}}</text>
     </view>
-    <view wx:if="{{editable}}" id="edit-company" class="control primary merchant-main-action ui-action {{(companyLoading) || (false) ? 'is-disabled' : ''}}" style="margin: 0 0 0 auto;" catchtap="onUiAction" aria-label="编辑资料" data-ui-handler="editCompany" data-ui-disabled="{{(companyLoading) || (false)}}" aria-disabled="{{(companyLoading) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image class="merchant-main-edit" src="/assets/lucide/pencil.svg" mode="aspectFit" aria-hidden="true" />编辑</view>
   </view>
 
   <view wx:if="{{view.introMedia.length}}" class="intro-section">

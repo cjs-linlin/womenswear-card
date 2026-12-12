@@ -1,10 +1,11 @@
 {
-  "navigationBarTitleText": "访客名片",
+  "navigationBarTitleText": "展厅",
   "usingComponents": {
     "home-view": "/components/home-view/index",
     "showcase-view": "/components/showcase-view/index",
     "contact-card": "/components/contact-card/index",
     "ui-modal": "/components/ui-modal/index",
-    "ui-empty": "/components/ui-empty/index"
+    "ui-empty": "/components/ui-empty/index",
+    "merchant-cards": "/components/merchant-cards/index"
   }
 }

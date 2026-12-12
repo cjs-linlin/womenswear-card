@@ -1,0 +1,298 @@
+TAP version 13
+# Subtest: local publication retains its original single request without a protocol advertisement
+ok 1 - local publication retains its original single request without a protocol advertisement
+  ---
+  duration_ms: 5.4246
+  type: 'test'
+  ...
+# Subtest: PG precondition prepares and persists a handle before commit; lost response recovers the frozen receipt after reload
+ok 2 - PG precondition prepares and persists a handle before commit; lost response recovers the frozen receipt after reload
+  ---
+  duration_ms: 3.742
+  type: 'test'
+  ...
+# Subtest: storage failure refuses PG dispatch before the commit can be sent
+ok 3 - storage failure refuses PG dispatch before the commit can be sent
+  ---
+  duration_ms: 0.9485
+  type: 'test'
+  ...
+# Subtest: concurrent publication callers use one persisted handle and one commit
+ok 4 - concurrent publication callers use one persisted handle and one commit
+  ---
+  duration_ms: 18.3975
+  type: 'test'
+  ...
+# Subtest: a definite initial source conflict is sealed before preparing a replacement
+ok 5 - a definite initial source conflict is sealed before preparing a replacement
+  ---
+  duration_ms: 1.3921
+  type: 'test'
+  ...
+# Subtest: owner token namespaces match SHA256 and contain no raw token
+ok 6 - owner token namespaces match SHA256 and contain no raw token
+  ---
+  duration_ms: 1.5751
+  type: 'test'
+  ...
+# Subtest: the same verified owner recovers a pending result after a new login token
+ok 7 - the same verified owner recovers a pending result after a new login token
+  ---
+  duration_ms: 1.6547
+  type: 'test'
+  ...
+# Subtest: a different verified owner cannot pick up another owner pending handle
+ok 8 - a different verified owner cannot pick up another owner pending handle
+  ---
+  duration_ms: 1.3173
+  type: 'test'
+  ...
+# Subtest: 名片列表仅读取已有模板及封面，不自动发布、生成或保存海报
+ok 9 - 名片列表仅读取已有模板及封面，不自动发布、生成或保存海报
+  ---
+  duration_ms: 2.4541
+  type: 'test'
+  ...
+# Subtest: 旧商家的列表结果不会写入新商家
+ok 10 - 旧商家的列表结果不会写入新商家
+  ---
+  duration_ms: 1.4782
+  type: 'test'
+  ...
+# Subtest: 旧商家的列表鉴权错误不会退出新商家
+ok 11 - 旧商家的列表鉴权错误不会退出新商家
+  ---
+  duration_ms: 1.2631
+  type: 'test'
+  ...
+# Subtest: 旧商家的封面鉴权错误不会退出新商家
+ok 12 - 旧商家的封面鉴权错误不会退出新商家
+  ---
+  duration_ms: 1.165
+  type: 'test'
+  ...
+# Subtest: 一键转发沿用发布协议并返回真实名片路径
+ok 13 - 一键转发沿用发布协议并返回真实名片路径
+  ---
+  duration_ms: 2.1206
+  type: 'test'
+  ...
+# Subtest: 当前商家转发失败可见并解除忙碌状态
+ok 14 - 当前商家转发失败可见并解除忙碌状态
+  ---
+  duration_ms: 1.2142
+  type: 'test'
+  ...
+# Subtest: 切换商家后迟到分享不返回旧商家名片
+ok 15 - 切换商家后迟到分享不返回旧商家名片
+  ---
+  duration_ms: 1.213
+  type: 'test'
+  ...
+# Subtest: 切换商家后迟到分享鉴权错误不影响新商家
+ok 16 - 切换商家后迟到分享鉴权错误不影响新商家
+  ---
+  duration_ms: 1.1927
+  type: 'test'
+  ...
+# Subtest: 点击预览后才读取品牌并生成海报，同商家可复用海报
+ok 17 - 点击预览后才读取品牌并生成海报，同商家可复用海报
+  ---
+  duration_ms: 2.0763
+  type: 'test'
+  ...
+# Subtest: 相册拒绝给出权限提示并清理海报缓存，允许下次重试
+ok 18 - 相册拒绝给出权限提示并清理海报缓存，允许下次重试
+  ---
+  duration_ms: 1.6659
+  type: 'test'
+  ...
+# Subtest: 切换商家后迟到品牌读取不会继续生成或保存海报
+ok 19 - 切换商家后迟到品牌读取不会继续生成或保存海报
+  ---
+  duration_ms: 1.1325
+  type: 'test'
+  ...
+# Subtest: 切换商家后迟到海报不会触发原生预览
+ok 20 - 切换商家后迟到海报不会触发原生预览
+  ---
+  duration_ms: 1.1221
+  type: 'test'
+  ...
+# Subtest: 查看自己的展厅仅向父页发送只读导航事件
+ok 21 - 查看自己的展厅仅向父页发送只读导航事件
+  ---
+  duration_ms: 1.0735
+  type: 'test'
+  ...
+# Subtest: 本地Canvas海报按尺寸导出，长文案截断且保留真实转发提示
+ok 22 - 本地Canvas海报按尺寸导出，长文案截断且保留真实转发提示
+  ---
+  duration_ms: 1.8905
+  type: 'test'
+  ...
+# Subtest: 迟到Canvas导出以取消结束，无法作为新商家海报使用
+ok 23 - 迟到Canvas导出以取消结束，无法作为新商家海报使用
+  ---
+  duration_ms: 1.3228
+  type: 'test'
+  ...
+# Subtest: 正式小程序只注册两条展示路由，编辑上传页面和相关原生能力从包中移除
+ok 24 - 正式小程序只注册两条展示路由，编辑上传页面和相关原生能力从包中移除
+  ---
+  duration_ms: 34.1554
+  type: 'test'
+  ...
+# Subtest: 正式包页面、组件与WXML/WXSS引用完整，搜索和开通码之外没有文本输入
+ok 25 - 正式包页面、组件与WXML/WXSS引用完整，搜索和开通码之外没有文本输入
+  ---
+  duration_ms: 29.0903
+  type: 'test'
+  ...
+# Subtest: API拒绝内容写入和访客表单请求，合法读取、登录绑定和已有发布仍可调用
+ok 26 - API拒绝内容写入和访客表单请求，合法读取、登录绑定和已有发布仍可调用
+  ---
+  duration_ms: 5.3432
+  type: 'test'
+  ...
+# Subtest: 分享载荷只包含公开card参数，拒绝非法标识且不带会话或商家身份
+ok 27 - 分享载荷只包含公开card参数，拒绝非法标识且不带会话或商家身份
+  ---
+  duration_ms: 1.0578
+  type: 'test'
+  ...
+# Subtest: 实际WCC首页品类为横滑条，四个品类均可到达详情事件且不会触发编辑
+ok 28 - 实际WCC首页品类为横滑条，四个品类均可到达详情事件且不会触发编辑
+  ---
+  duration_ms: 224.9445
+  type: 'test'
+  ...
+# Subtest: 名片组件只读列表后转发已有模板，未知模板不能发布且身份变更拦截迟到分享
+ok 29 - 名片组件只读列表后转发已有模板，未知模板不能发布且身份变更拦截迟到分享
+  ---
+  duration_ms: 23.7103
+  type: 'test'
+  ...
+# Subtest: 名片海报只读已存资料并本地导出保存，文案不伪称扫码展厅且不包含会话
+ok 30 - 名片海报只读已存资料并本地导出保存，文案不伪称扫码展厅且不包含会话
+  ---
+  duration_ms: 16.7469
+  type: 'test'
+  ...
+# Subtest: 名片海报读取中退出后不导出、不预览、不保存，也不回填旧身份状态
+ok 31 - 名片海报读取中退出后不导出、不预览、不保存，也不回填旧身份状态
+  ---
+  duration_ms: 13.7561
+  type: 'test'
+  ...
+# Subtest: 海报相册权限拒绝给出可操作错误，重复点击只生成一次且不会调用发布
+ok 32 - 海报相册权限拒绝给出可操作错误，重复点击只生成一次且不会调用发布
+  ---
+  duration_ms: 16.6291
+  type: 'test'
+  ...
+# Subtest: 根入口无参数显示完整官方示例，介绍/画册/详情/收藏/转发无需网络或微信登录
+ok 33 - 根入口无参数显示完整官方示例，介绍/画册/详情/收藏/转发无需网络或微信登录
+  ---
+  duration_ms: 17.458
+  type: 'test'
+  ...
+# Subtest: 访客v2画册分组、搜索、版本详情、收藏重进和转发都只作用当前发布范围
+ok 34 - 访客v2画册分组、搜索、版本详情、收藏重进和转发都只作用当前发布范围
+  ---
+  duration_ms: 3.8491
+  type: 'test'
+  ...
+# Subtest: schema1既有43位分享名片仍按公开投影展示、查详情和转发
+ok 35 - schema1既有43位分享名片仍按公开投影展示、查详情和转发
+  ---
+  duration_ms: 1.7782
+  type: 'test'
+  ...
+# Subtest: 非法或缺损card参数显示无效链接，不回退示例、不登录、不访问服务
+ok 36 - 非法或缺损card参数显示无效链接，不回退示例、不登录、不访问服务
+  ---
+  duration_ms: 3.48
+  type: 'test'
+  ...
+# Subtest: 公开联系方式提供拨号、复制微信和受限QR下载，required投影不暴露字段或提交入口
+ok 37 - 公开联系方式提供拨号、复制微信和受限QR下载，required投影不暴露字段或提交入口
+  ---
+  duration_ms: 6.4338
+  type: 'test'
+  ...
+# Subtest: 微信登录和开通码绑定仅在名片Tab显式执行，绑定后重新验证身份并只读自有展厅
+ok 38 - 微信登录和开通码绑定仅在名片Tab显式执行，绑定后重新验证身份并只读自有展厅
+  ---
+  duration_ms: 2.672
+  type: 'test'
+  ...
+# Subtest: 缓存会话先由服务校验，禁用账号不读取自有资料，访客入口不恢复商家会话
+ok 39 - 缓存会话先由服务校验，禁用账号不读取自有资料，访客入口不恢复商家会话
+  ---
+  duration_ms: 1.6568
+  type: 'test'
+  ...
+# Subtest: 退出登录后迟到的自有展厅读取不覆盖官方示例，页面卸载后迟到登录不启动读取
+ok 40 - 退出登录后迟到的自有展厅读取不覆盖官方示例，页面卸载后迟到登录不启动读取
+  ---
+  duration_ms: 9.2336
+  type: 'test'
+  ...
+# Subtest: 访客详情和联系方式卸载后到达不会回填或触发拨号复制与新请求
+ok 41 - 访客详情和联系方式卸载后到达不会回填或触发拨号复制与新请求
+  ---
+  duration_ms: 1.4464
+  type: 'test'
+  ...
+# Subtest: wx.login迟到发生在退出之后时不再交换code或复活缓存会话
+ok 42 - wx.login迟到发生在退出之后时不再交换code或复活缓存会话
+  ---
+  duration_ms: 1.6854
+  type: 'test'
+  ...
+# Subtest: 登录POST迟到发生在退出之后时不写缓存、不进入自有展厅
+ok 43 - 登录POST迟到发生在退出之后时不写缓存、不进入自有展厅
+  ---
+  duration_ms: 11.6965
+  type: 'test'
+  ...
+# Subtest: 旧会话GET校验迟到200不会覆盖或清除新登录身份缓存
+ok 44 - 旧会话GET校验迟到200不会覆盖或清除新登录身份缓存
+  ---
+  duration_ms: 1.78
+  type: 'test'
+  ...
+# Subtest: 旧会话GET校验迟到401不会覆盖或清除新登录身份缓存
+ok 45 - 旧会话GET校验迟到401不会覆盖或清除新登录身份缓存
+  ---
+  duration_ms: 1.119
+  type: 'test'
+  ...
+# Subtest: 联系方式读取失败后保持锁态，不回退旧投影中的明文电话或微信
+ok 46 - 联系方式读取失败后保持锁态，不回退旧投影中的明文电话或微信
+  ---
+  duration_ms: 1.1074
+  type: 'test'
+  ...
+# Subtest: 已失效的合法分享链接显示失效状态，不回退官方示例或读取商家接口
+ok 47 - 已失效的合法分享链接显示失效状态，不回退官方示例或读取商家接口
+  ---
+  duration_ms: 1.0842
+  type: 'test'
+  ...
+# Subtest: 名片Tab通过父入口转发已有模板，旧账号错误不能退出新身份，当前账号拒绝会回到安全示例
+ok 48 - 名片Tab通过父入口转发已有模板，旧账号错误不能退出新身份，当前账号拒绝会回到安全示例
+  ---
+  duration_ms: 1.5796
+  type: 'test'
+  ...
+1..48
+# tests 48
+# suites 0
+# pass 48
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 552.3158

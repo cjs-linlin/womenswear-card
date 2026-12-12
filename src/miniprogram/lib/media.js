@@ -1,5 +1,4 @@
 const { developmentApi } = require('./api');
-const { chooseAndUpload, createMediaQueue, createMediaControl } = require('./media-upload');
 const downloads = new Map();
 function mediaPath(merchantId, id) {
   const prefix = '/api/merchants/' + encodeURIComponent(merchantId) + '/media';
@@ -66,4 +65,4 @@ async function hydrateMedia(merchantId, token, assets) {
   return results;
 }
 
-module.exports = { chooseAndUpload, createMediaQueue, createMediaControl, downloadMedia, hydrateMedia };
+module.exports = { downloadMedia, hydrateMedia };

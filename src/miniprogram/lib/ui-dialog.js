@@ -44,7 +44,7 @@ function open(owner, kind, options = {}) {
       id, kind, title: String(options.title || ''), content: String(options.content || ''),
       showCancel: options.showCancel !== false, confirmText: options.confirmText || '确定', cancelText: options.cancelText || '取消',
       maskClosable: options.maskClosable !== false, busy: false, error: '',
-      editable: Boolean(options.editable), placeholderText: options.placeholderText || '', value: String(options.content || ''),
+      editable: false, placeholderText: options.placeholderText || '', value: String(options.content || ''),
       items: (options.itemList || []).map((item, index) => typeof item === 'string' ? { label: item, index } : { ...item, index }),
     } };
     stack.push(entry);

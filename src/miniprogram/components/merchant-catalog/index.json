@@ -1,8 +1,0 @@
-{
-  "component": true,
-  "usingComponents": {
-    "ui-sheet": "/components/ui-sheet/index",
-    "ui-modal": "/components/ui-modal/index",
-    "ui-empty": "/components/ui-empty/index"
-  }
-}

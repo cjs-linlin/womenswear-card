@@ -1,0 +1,47 @@
+{
+  "passed": true,
+  "baseline": "0872822",
+  "branch": "fix/mini-pure-showcase",
+  "sourceFiles": 145,
+  "formalSynchronized": true,
+  "formalApi": "https://card.zisen.work",
+  "formalUrlCheck": true,
+  "registeredPages": [
+    "pages/index/index",
+    "pages/card/index"
+  ],
+  "removedRegisteredPages": [
+    "pages/catalog/product",
+    "pages/templates/editor",
+    "pages/templates/picker",
+    "pages/media/crop",
+    "pages/home/hero",
+    "pages/home/business",
+    "pages/home/categories",
+    "pages/home/featured",
+    "pages/home/item",
+    "pages/home/factory",
+    "pages/home/cooperation"
+  ],
+  "independentBehaviorTests": 25,
+  "cardsPosterTests": 15,
+  "publicationRecoveryTests": 8,
+  "wccTemplates": 13,
+  "wcscStylesheets": 14,
+  "javascriptFiles": 32,
+  "formalJsonFiles": 12,
+  "visualCases": 24,
+  "visualWidths": [
+    320,
+    390,
+    430
+  ],
+  "sourceDigestsMatchIndependentEvidence": true,
+  "backendSourceChanged": false,
+  "productionCalls": 0,
+  "backendDeployments": 0,
+  "productionMigrations": 0,
+  "nativeWeChatOrPhoneTested": false,
+  "scanToMiniProgramCodeImplemented": false,
+  "localPosterImplemented": true
+}

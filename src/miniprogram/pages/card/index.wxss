@@ -1,6 +1,5 @@
 @import "../../lib/ui-foundation.wxss";
 @import "../enterprise/company-view.wxss";
-@import "../../lib/question-menu.wxss";
 @import "../../lib/showcase-view.wxss";
 @import "./v2.wxss";
 
@@ -247,3 +246,13 @@
 .preview-tabbar { padding-bottom: 19rpx; }
 .guest-share-feedback { display: block; margin: 6rpx 32rpx; text-align: center; }
 
+
+.showroom-account { min-height: 100%; padding: 36rpx; background: #F5F6F8; }
+.showroom-account-heading { display: flex; align-items: center; justify-content: space-between; gap: 24rpx; }
+.showroom-account-heading > text { font-size: 36rpx; }
+.showroom-management-note { display: block; margin: 24rpx 0 36rpx; color: #71717A; font-size: 24rpx; line-height: 1.7; }
+.showroom-auth-panel { display: flex; flex-direction: column; gap: 24rpx; margin-top: 64rpx; padding: 36rpx; border-radius: 18rpx; background: #fff; }
+.showroom-auth-title { font-size: 34rpx; font-weight: 500; }
+.showroom-auth-description { color: #71717A; font-size: 26rpx; line-height: 1.6; }
+.showroom-auth-panel .control { width: 100%; margin: 12rpx 0 0; }
+.showroom-login-error { display: block; margin-top: 28rpx; }

@@ -1,0 +1,198 @@
+<import src="../enterprise/company-view.wxml" />
+<import src="../../lib/showcase-view.wxml" />
+
+<view class="shell" style="padding-top: {{statusBarHeight}}px;">
+  <view class="topbar {{(detailKind && detailKind !== 'service') || video ? 'secondary-nav' : ''}}" style="height: {{navigationHeight}}px; padding-left:{{(detailKind && detailKind !== 'service') || video ? '77rpx' : navigationPadding + 'px'}};padding-right:{{navigationPadding}}px;">
+    <view wx:if="{{(detailKind && detailKind !== 'service') || video}}" id="guest-back" class="back ui-action" catchtap="onUiAction" aria-label="返回" data-ui-handler="back" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image class="back-mark" src="/assets/lucide/chevron-left.svg" mode="aspectFit" aria-hidden="true" /></view>
+    <text class="topbar-title {{!detailKind && !video ? 'brand-heading brand-serif' : ''}}">{{video ? '视频' : (detailKind === 'module' ? '内容详情' : (detailKind === 'product' ? detailTitle : (brandHeaderText ? '— ' + brandHeaderText + ' —' : '')))}}</text>
+  </view>
+
+  <scroll-view class="content {{(companyView || homeView) && selectedTab === 'company' && !detailKind && !video ? 'company-canvas' : ''}} {{card.schemaVersion === 2 ? 'v2-public-content' : ''}}" scroll-y="{{!uiDialog && detailKind !== 'service'}}" scroll-top="{{scrollTop}}">
+    <view wx:if="{{merchantEntry && selectedTab === 'cards'}}" class="showroom-account">
+      <view class="showroom-account-heading"><text class="heading">我的展厅</text><view wx:if="{{loggedIn}}" class="quiet ui-action" catchtap="onUiAction" data-ui-handler="logout" aria-role="button">退出登录</view></view>
+      <text wx:if="{{!activeMerchantId}}" class="showroom-management-note">款式上新与内容管理请通过电脑/手机浏览器登录网页版后台操作</text>
+      <block wx:if="{{activeMerchantId}}">
+        <merchant-cards id="merchant-cards" merchant-id="{{activeMerchantId}}" session-token="{{activeSessionToken}}" bindviewshowroom="showOwnShowroom" data-merchant-id="{{activeMerchantId}}" bindaccesserror="onCardsAccessError" />
+      </block>
+      <view wx:elif="{{loggedIn}}" class="showroom-auth-panel">
+        <text class="showroom-auth-title">绑定展厅</text><text class="showroom-auth-description">输入管理员提供的开通码。</text>
+        <input id="showroom-invite-code" class="field ui-input" value="{{inviteCode}}" bindinput="inputInvite" maxlength="128" placeholder="开通码" disabled="{{authBusy}}" aria-label="开通码" />
+        <text wx:if="{{inviteError}}" class="error" aria-role="alert">{{inviteError}}</text>
+        <view id="showroom-bind" class="control primary ui-action {{authBusy ? 'is-disabled' : ''}}" catchtap="onUiAction" data-ui-handler="bindInvite" data-ui-disabled="{{authBusy}}" aria-disabled="{{authBusy}}" aria-role="button">{{authBusy ? '正在绑定' : '绑定展厅'}}</view>
+      </view>
+      <view wx:else class="showroom-auth-panel">
+        <text class="showroom-auth-title">查看我的名片</text><text class="showroom-auth-description">微信登录后查看已绑定的展厅与名片。</text>
+        <view id="showroom-login" class="control primary ui-action {{authBusy ? 'is-disabled' : ''}}" catchtap="onUiAction" data-ui-handler="login" data-ui-disabled="{{authBusy}}" aria-disabled="{{authBusy}}" aria-role="button">{{authBusy ? '正在读取登录状态' : '微信登录'}}</view>
+      </view>
+      <text wx:if="{{loginError}}" class="error showroom-login-error" aria-role="alert">{{loginError}}</text>
+    </view>
+    <view wx:elif="{{loading}}" class="state">正在读取展厅</view>
+    <view wx:elif="{{error}}" id="card-unavailable" class="state" aria-role="alert">
+      <text>{{error}}</text>
+      <view wx:if="{{retryable}}"><view class="control ui-action" catchtap="onUiAction" data-ui-handler="loadCard" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重新读取</view></view>
+    </view>
+
+    <view wx:elif="{{video}}" class="guest-detail">
+      <video id="guest-video" class="guest-video" src="{{video.src}}" controls autoplay object-fit="contain" bindplay="videoPlay" binderror="videoError" />
+      <text wx:if="{{mediaError}}" class="error guest-media-error" aria-role="alert">{{mediaError}}</text>
+    </view>
+
+    <block wx:elif="{{detailKind && detailKind !== 'service'}}">
+      <view wx:if="{{detailError}}" id="guest-detail-unavailable" class="state" aria-role="alert">
+        <text>{{detailError}}</text>
+        <view><view class="control ui-action" catchtap="onUiAction" data-ui-handler="loadCard" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重新读取名片</view></view>
+      </view>
+      <view wx:elif="{{detailLoading && !detail}}" class="state">正在读取详情</view>
+      <view wx:elif="{{detailKind === 'module' && detail}}" class="guest-detail guest-module-detail">
+        <text class="heading guest-section-title guest-module-heading">{{detailTitle}}</text>
+        <view wx:if="{{photos.length}}" id="guest-module-photo-0" class="guest-module-hero" data-id="{{photos[0].id}}" bindtap="previewDetailPhoto" aria-role="button" aria-label="放大主图">
+          <image wx:if="{{photos[0].src}}" src="{{photos[0].src}}" mode="aspectFill" />
+          <text wx:else class="photo-empty">点击加载图片</text>
+        </view>
+        <text id="guest-module-title" class="heading guest-detail-name">{{detail.title}}</text>
+        <text wx:if="{{detail.description}}" class="guest-detail-description">{{detail.description}}</text>
+        <view wx:if="{{photos.length > 1}}" class="guest-module-grid">
+          <block wx:for="{{photos}}" wx:key="id">
+            <view wx:if="{{index > 0}}" id="guest-module-photo-{{index}}" class="guest-module-thumb" data-id="{{item.id}}" bindtap="previewDetailPhoto" aria-role="button" aria-label="放大第 {{index + 1}} 张">
+              <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" />
+              <text wx:else class="photo-empty">点击加载图片</text>
+            </view>
+          </block>
+        </view>
+        <text class="hint guest-detail-end">以发布者提供的资料为准。</text>
+        <text wx:if="{{mediaError}}" class="error guest-media-error" aria-role="alert">{{mediaError}}</text>
+      </view>
+      <view wx:elif="{{detail}}" class="guest-detail guest-product-detail">
+        <view wx:if="{{photos.length}}" class="guest-product-gallery">
+          <swiper id="guest-product-swiper" class="guest-product-swiper" current="{{activePhoto}}" bindchange="changePhoto">
+            <swiper-item wx:for="{{photos}}" wx:key="id">
+              <view id="guest-product-photo-{{index}}" class="guest-product-slide" data-id="{{item.id}}" bindtap="previewDetailPhoto" aria-role="button" aria-label="放大第 {{index + 1}} 张">
+                <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" />
+                <text wx:else class="photo-empty">点击加载图片</text>
+              </view>
+            </swiper-item>
+          </swiper>
+          <text wx:if="{{card.schemaVersion !== 2 && photos.length > 1}}" class="guest-photo-counter">{{activePhoto + 1}}/{{photos.length}}</text>
+        </view>
+        <scroll-view wx:if="{{photos.length > 1}}" class="guest-thumbnail-scroll" scroll-x show-scrollbar="{{false}}">
+          <view class="guest-thumbnails">
+            <view wx:for="{{photos}}" wx:key="id" id="guest-product-thumb-{{index}}" class="guest-product-thumb {{index === activePhoto ? 'active' : ''}}" data-index="{{index}}" bindtap="selectPhoto" aria-role="button" aria-pressed="{{index === activePhoto}}" aria-label="浏览第 {{index + 1}} 张">
+              <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" />
+            </view>
+          </view>
+        </scroll-view>
+        <view wx:if="{{card.schemaVersion === 2}}" class="v2-product-info">
+          <text id="guest-product-title" class="v2-product-title">{{detail.name || detailTitle}}</text>
+          <text wx:if="{{uiConfig.showcase.showCode && detail.sku}}" class="v2-product-code">{{uiConfig.showcase.codeLabel}} {{detail.sku}}</text>
+          <text wx:if="{{detail.description}}" class="v2-product-description">{{detail.description}}</text>
+        </view>
+        <template wx:else is="showcase-detail-info" data="{{product: detail, uiConfig: uiConfig, titleId: 'guest-product-title', fallbackTitle: detailTitle, copyCode: true}}" />
+        <text wx:if="{{card.schemaVersion !== 2}}" class="hint guest-detail-end">以发布者提供的资料为准</text>
+        <text wx:if="{{mediaError}}" class="error guest-media-error" aria-role="alert">{{mediaError}}</text>
+      </view>
+    </block>
+
+    <block wx:elif="{{card.schemaVersion === 2}}">
+      <home-view wx:if="{{selectedTab === 'company'}}" view="{{homeView}}" media="{{homeMedia}}" bindopenmedia="v2OpenMedia" bindplayfactory="v2PlayFactory" bindopendetail="v2HomeDetail" bindopencatalog="v2Catalog" bindopencontact="v2Contact" bindsearch="v2Catalog" />
+      <view wx:elif="{{selectedTab === 'products'}}" class="v2-public-album">
+        <showcase-view style="display:block;height:100%;" products="{{albumProducts}}" groups="{{card.publicGroups}}" show-tabs="{{card.showTabs}}" group-id="{{publicGroupId}}" query="{{query}}" limit="{{limit}}" likes="{{likes}}" show-code="{{uiConfig.showcase.showCode}}" bindopendetail="v2Product" bindtogglefavorite="v2Favorite" bindchangegroup="v2Group" bindsearch="v2Search" bindopencontact="v2Contact" />
+        <view wx:if="{{products.length < filterCount}}" class="control v2-album-more ui-action" catchtap="onUiAction" data-ui-handler="moreProducts" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">加载更多</view>
+      </view>
+      <include wx:else src="./v2-contact.wxml" />
+      <text wx:if="{{mediaError}}" class="error guest-inline-error" aria-role="alert">{{mediaError}}</text>
+    </block>
+    <block wx:elif="{{companyView}}">
+      <view wx:if="{{selectedTab === 'company'}}" id="guest-company" >
+        <template is="company-view" data="{{view: companyView, mediaIndex: introIndex, serviceIndex: selectedService, inlineVideoId: inlineVideoId, inlineVideoSrc: inlineVideoSrc}}" />
+        <text wx:if="{{mediaError}}" class="error guest-inline-error" aria-role="alert">{{mediaError}}</text>
+      </view>
+      <view wx:elif="{{selectedTab === 'products'}}" id="guest-products" class="guest-main">
+        <text id="guest-catalog-title" class="heading guest-section-title">{{uiConfig.tabs.products}}</text>
+        <view class="guest-search">
+          <view class="guest-search-icon" />
+          <input id="guest-search" class="guest-search-input ui-input" value="{{query}}" maxlength="100" bindinput="inputSearch" confirm-type="search" aria-label="{{uiConfig.showcase.searchPlaceholder}}" placeholder="{{uiConfig.showcase.searchPlaceholder}}" style=";--ui-input-height:62rpx;"/>
+        </view>
+        <scroll-view wx:if="{{categories.length}}" class="guest-filters" scroll-x show-scrollbar="{{false}}">
+          <view class="guest-filter-strip">
+            <view id="guest-category-all" class="guest-filter {{categoryId === null ? 'active' : ''}}" data-all="{{true}}" bindtap="selectCategory" aria-role="button" aria-pressed="{{categoryId === null}}">全部 {{card.productCount}}</view>
+            <view wx:for="{{categories}}" wx:key="id" id="guest-category-{{item.id}}" class="guest-filter {{categoryId === item.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="selectCategory" aria-role="button" aria-pressed="{{categoryId === item.id}}">{{item.name}} {{item.count}}</view>
+          </view>
+        </scroll-view>
+        <view wx:if="{{products.length}}" class="guest-product-grid">
+          <view wx:for="{{products}}" wx:key="id" class="guest-product-card">
+            <view id="guest-open-product-{{item.id}}" class="guest-product-tile" data-id="{{item.id}}" bindtap="openProduct" aria-role="button" aria-label="查看 {{item.name}}">
+              <view class="guest-card-photo">
+                <image wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFill" />
+                <view id="guest-like-{{item.id}}" class="guest-like {{likes[item.id] ? 'is-liked' : ''}}" data-id="{{item.id}}" catchtap="toggleLike" aria-role="button" aria-pressed="{{likes[item.id] || false}}" aria-label="{{likes[item.id] ? '取消感兴趣' : '感兴趣'}}"><image class="guest-like-icon" src="/assets/guest-heart{{likes[item.id] ? '-filled' : ''}}.png" mode="aspectFit" aria-hidden="true" /></view>
+              </view>
+              <template is="showcase-card-info" data="{{product: item, uiConfig: uiConfig}}" />
+            </view>
+          </view>
+        </view>
+        <ui-empty wx:else id="guest-empty-products" title="{{card.productCount ? '暂无符合条件的内容' : '本张名片暂未展示内容'}}" image="/assets/lucide/image.svg" />
+        <view wx:if="{{products.length < filterCount}}" id="guest-more-products" class="control guest-more ui-action" style="width: 100%; margin: 48rpx 0 0;" catchtap="onUiAction" data-ui-handler="moreProducts" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">加载更多</view>
+      </view>
+      <view wx:else id="guest-contact" class="guest-main guest-contact-page">
+        <text class="heading guest-section-title">{{uiConfig.tabs.contact}}</text>
+        <contact-card view="{{contactCardView}}" bindcopyphone="copyContactPhone" bindcopywechat="copyContactWechat" bindpreviewqr="openContactQr" bindcallphone="callContactPhone" />
+        <text wx:if="{{contactLoading}}" class="hint guest-contact-hint">正在读取联系方式</text>
+        <view wx:if="{{contactError}}" class="error guest-contact-hint" aria-role="alert"><text>{{contactError}}</text><view class="quiet ui-action" catchtap="onUiAction" data-ui-handler="refreshContact" aria-role="button">重试</view></view>
+        <view wx:if="{{contactQrError && !contactCardView.locked}}" class="guest-contact-hint quiet ui-action" catchtap="onUiAction" data-ui-handler="loadContactQr" aria-role="button">重试二维码</view>
+      </view>
+    </block>
+  </scroll-view>
+
+  <view wx:if="{{detailKind === 'product' && detail && !video && card.schemaVersion === 2}}" class="v2-detail-actions">
+    <view class="v2-detail-favorite {{likes[detail.id] ? 'is-favorited' : ''}} ui-action" data-id="{{detail.id}}" catchtap="onUiAction" aria-pressed="{{likes[detail.id] || false}}" aria-label="{{likes[detail.id] ? '取消收藏' : '收藏这款'}}" data-ui-handler="toggleLike" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image src="/assets/lucide/heart{{likes[detail.id] ? '-filled' : ''}}.svg" /><text>{{likes[detail.id] ? '已收藏' : '收藏'}}</text></view>
+    <view class="control primary v2-detail-consult ui-action" catchtap="onUiAction" data-ui-handler="consultDetail" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">咨询这款</view>
+  </view>
+  <view wx:elif="{{detailKind === 'product' && detail && !video}}" class="v2-detail-actions">
+    <view class="v2-detail-favorite ui-action" data-id="{{detail.id}}" catchtap="onUiAction" data-ui-handler="toggleLike" aria-role="button"><image src="/assets/lucide/heart{{likes[detail.id] ? '-filled' : ''}}.svg" /><text>{{likes[detail.id] ? '已收藏' : '收藏'}}</text></view>
+    <view class="control primary v2-detail-consult ui-action" catchtap="onUiAction" data-ui-handler="consultDetail" aria-role="button">联系</view>
+  </view>
+
+  <view wx:elif="{{(card || merchantEntry) && detailKind !== 'product' && !video}}" class="guest-footer">
+    <view class="tabbar guest-tabbar">
+      <view wx:for="{{tabs}}" wx:key="id" id="guest-tab-{{item.id}}" data-tab="{{item.id}}" class="tabbar-item {{selectedTab === item.id ? 'active' : ''}}" bindtap="selectTab" aria-role="tab" aria-label="{{item.label}}" aria-selected="{{selectedTab === item.id}}">
+        <view class="tab-icon"><image class="{{item.staticIcon && selectedTab !== item.id ? 'tab-icon-muted' : ''}}" src="/assets/lucide/{{item.id === 'company' ? 'book-open' : (item.id === 'products' ? 'image' : (item.id === 'cards' ? 'layers' : 'phone'))}}.svg" mode="aspectFit" /></view>
+        <text class="tab-label">{{item.label}}</text>
+      </view>
+    </view>
+
+  </view>
+
+  <view wx:if="{{detailKind === 'service'}}" id="guest-service-dialog" class="guest-questionnaire-layer" catchtouchmove="keepUiLayer">
+    <view class="guest-questionnaire-shade" bindtap="closeServiceDetail" />
+    <view class="guest-service-sheet" catchtap="keepUiLayer" aria-role="dialog" aria-label="{{detailTitle}}">
+      <view class="guest-questionnaire-grip" />
+      <view class="guest-questionnaire-title-row">
+        <text id="guest-module-title" class="heading guest-questionnaire-title">{{detail.title || detailTitle}}</text>
+        <view id="guest-dismiss-service-detail" class="guest-questionnaire-close" bindtap="closeServiceDetail" aria-role="button" aria-label="关闭内容说明">×</view>
+      </view>
+      <view wx:if="{{detailError}}" id="guest-detail-unavailable" class="guest-service-error" aria-role="alert">
+        <text>{{detailError}}</text>
+        <view class="control ui-action" style="width: 214rpx; margin: 18rpx 0 0;" catchtap="onUiAction" data-ui-handler="loadCard" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重新读取名片</view>
+      </view>
+      <view wx:elif="{{detailLoading && !detail}}" class="guest-service-error">正在读取详情</view>
+      <view wx:elif="{{detail}}" class="guest-service-body">
+        <view wx:if="{{photos.length}}" id="guest-module-photo-0" class="guest-service-photo" data-id="{{photos[0].id}}" bindtap="previewDetailPhoto" aria-role="button" aria-label="放大内容图片">
+          <image wx:if="{{photos[0].src}}" src="{{photos[0].src}}" mode="widthFix" />
+          <text wx:else class="photo-empty">{{detailLoading ? '读取图片' : '点击加载图片'}}</text>
+        </view>
+        <view wx:if="{{photos.length > 1}}" class="guest-service-gallery">
+          <block wx:for="{{photos}}" wx:key="id">
+            <view wx:if="{{index > 0}}" id="guest-module-photo-{{index}}" class="guest-service-thumb" data-id="{{item.id}}" bindtap="previewDetailPhoto" aria-role="button" aria-label="放大内容图片">
+              <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" />
+              <text wx:else class="photo-empty">{{detailLoading ? '读取图片' : '点击加载图片'}}</text>
+            </view>
+          </block>
+        </view>
+        <text wx:if="{{detail.description}}" class="guest-service-description">{{detail.description}}</text>
+        <text wx:if="{{mediaError}}" class="error guest-media-error" aria-role="alert">{{mediaError}}</text>
+      </view>
+    </view>
+  </view>
+
+</view>
+
+<ui-modal dialog="{{uiDialog}}" bind:action="onUiDialogAction" />

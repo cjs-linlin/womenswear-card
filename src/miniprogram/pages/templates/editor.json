@@ -1,7 +1,0 @@
-{
-  "navigationBarTitleText": "编辑名片模板",
-  "usingComponents": {
-    "ui-modal": "/components/ui-modal/index",
-    "ui-empty": "/components/ui-empty/index"
-  }
-}

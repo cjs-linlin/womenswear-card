@@ -1,5 +1,5 @@
 <view class="v2-contact-page">
-  <contact-card view="{{contactCardView}}" bindunlock="v2Unlock" bindcopyphone="copyContactPhone" bindcopywechat="copyContactWechat" bindpreviewqr="openContactQr" bindcallphone="callContactPhone" />
+  <contact-card view="{{contactCardView}}" bindcopyphone="copyContactPhone" bindcopywechat="copyContactWechat" bindpreviewqr="openContactQr" bindcallphone="callContactPhone" />
   <text wx:if="{{contactLoading}}" class="v2-contact-state">正在读取联系方式</text>
   <view wx:if="{{contactError}}" class="v2-contact-state error" aria-role="alert"><text>{{contactError}}</text><view class="quiet ui-action" catchtap="onUiAction" data-ui-handler="refreshContact" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重试</view></view>
   <view wx:if="{{contactQrError && !contactCardView.locked}}" class="v2-contact-state"><view class="quiet ui-action" catchtap="onUiAction" data-ui-handler="loadContactQr" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重试二维码</view></view>
@@ -11,5 +11,4 @@
     </view>
   </view>
   <ui-empty wx:else title="还没有收藏的款式" image="/assets/lucide/heart.svg" action-text="去画册看看" bind:action="v2Catalog" />
-  <view wx:if="{{uiConfig.contact.questionnaireMode === 'optional' && !homePreview}}" class="control v2-leave-message ui-action" catchtap="onUiAction" data-ui-handler="v2Unlock" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">留言</view>
 </view>

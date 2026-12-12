@@ -14,8 +14,11 @@ function validateMerchant(merchant) {
   return merchant;
 }
 
-function clearMerchantSession() {
-  try { wx.removeStorageSync?.(SESSION_KEY); } catch { /* Login can continue without persistent storage. */ }
+function clearMerchantSession(expectedToken) {
+  try {
+    if (expectedToken && wx.getStorageSync?.(SESSION_KEY)?.token !== expectedToken) return;
+    wx.removeStorageSync?.(SESSION_KEY);
+  } catch { /* Login can continue without persistent storage. */ }
 }
 
 function saveSession(session) {
@@ -32,14 +35,17 @@ function loginCode() {
   }));
 }
 
-async function loginWithWeChat() {
+async function loginWithWeChat(isCurrent = () => true) {
   const code = await loginCode();
+  if (!isCurrent()) return null;
   let session;
   try { session = await request('/api/auth/wechat', { method: 'POST', data: { code } }); }
   catch (error) {
+    if (!isCurrent()) return null;
     if (error.status === 403) throw new Error('工作台已停用，请联系管理员。');
     throw unavailable();
   }
+  if (!isCurrent()) return null;
   if (!session || !validToken(session.token) || !Number.isFinite(Date.parse(session.expiresAt))
     || Date.parse(session.expiresAt) <= Date.now()) throw unavailable();
   const verified = { token: session.token, expiresAt: session.expiresAt, merchant: validateMerchant(session.merchant) };
@@ -47,24 +53,27 @@ async function loginWithWeChat() {
   return verified;
 }
 
-async function restoreMerchantSession() {
+async function restoreMerchantSession(isCurrent = () => true) {
+  if (!isCurrent()) return null;
   let saved;
   try { saved = wx.getStorageSync?.(SESSION_KEY); } catch { return null; }
   if (!saved) return null;
   if (!validToken(saved.token) || !Number.isFinite(Date.parse(saved.expiresAt)) || Date.parse(saved.expiresAt) <= Date.now()) {
-    clearMerchantSession();
+    clearMerchantSession(saved.token);
     return null;
   }
   try {
     const result = await request('/api/auth/session', { token: saved.token });
+    if (!isCurrent()) return null;
     const session = { token: saved.token, expiresAt: saved.expiresAt, merchant: validateMerchant(result?.merchant) };
     if (session.merchant?.enabled === false) {
-      clearMerchantSession();
+      clearMerchantSession(saved.token);
       throw Object.assign(new Error('工作台已停用，请联系管理员。'), { status: 403 });
     }
     return session;
   } catch (error) {
-    clearMerchantSession();
+    if (!isCurrent()) return null;
+    clearMerchantSession(saved.token);
     if (error.status === 401) return null;
     if (error.status === 403) throw new Error('工作台已停用，请联系管理员。');
     throw unavailable();

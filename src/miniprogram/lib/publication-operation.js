@@ -37,7 +37,7 @@ function operationKey(origin,path,ownerScope) {
   return 'card:publication:v2:' + ownerScope + ':' + encodeURIComponent(origin + path);
 }
 async function runPublicationRequest(send,origin,path,options,retried=false) {
-  const match = /^(\/api\/merchants\/[^/]+\/cards\/templates\/[^/]+)\/(publish|sync)$/.exec(path);
+  const match = /^(\/api\/merchants\/[^/]+\/cards\/templates\/[^/]+)\/(publish)$/.exec(path);
   if (!match) throw unavailable();
   const key=operationKey(origin,path,options.ownerScope), operation=match[2], controls=match[1]+'/operations';
   let handle;

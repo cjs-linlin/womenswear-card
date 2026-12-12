@@ -1,0 +1,336 @@
+{
+  "passed": true,
+  "method": "official WCC tree + repository WXSS, fresh isolated headless profile; not native WeChat",
+  "results": [
+    {
+      "scene": "home",
+      "width": 320,
+      "text": "— 示例展厅 —\nSHOWROOM\n官方示例展厅\n让好款式被看见\n⌄\n这里是名片工具的官方示例展厅。浏览品牌介绍、款式画册与详情，体验收藏和转发。\n主营业务\nWHAT WE DO\n款式展示\n画册浏览\n名片转发\n生产品类\nCOLLECTIONS\n衬衫\n示例品类\n外套\n示例品类\n连衣裙\n示例品类\n长裤\n示例品类\n主打款式\nFEATURED STYLES\n棉质衬衫\n官方示例款式\n查看详情\n合作须知\nCOOPERATION\n示例说明\n本展厅仅演示展示功能，不提供交易或私人联系方式。\n联系合作\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [
+        {
+          "width": 123.28125,
+          "height": 164.390625
+        },
+        {
+          "width": 123.28125,
+          "height": 164.390625
+        },
+        {
+          "width": 123.28125,
+          "height": 164.390625
+        },
+        {
+          "width": 123.28125,
+          "height": 164.390625
+        }
+      ],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "album",
+      "width": 320,
+      "text": "— 示例展厅 —\n棉质衬衫\nNO. DEMO-001\n简约外套\nNO. DEMO-002\n日常连衣裙\nNO. DEMO-003\n直筒长裤\nNO. DEMO-004\n联系我们\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "contact",
+      "width": 320,
+      "text": "— 示例展厅 —\n官方示例展厅\nSHOWROOM\n联系方式尚未公开\n收藏款式\n还没有收藏的款式\n去画册看看\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "merchant-login",
+      "width": 320,
+      "text": "— 示例展厅 —\n我的展厅\n款式上新与内容管理请通过电脑/手机浏览器登录网页版后台操作\n查看我的名片\n微信登录后查看已绑定的展厅与名片。\n微信登录\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "invite",
+      "width": 320,
+      "text": "— 示例展厅 —\n我的展厅\n退出登录\n款式上新与内容管理请通过电脑/手机浏览器登录网页版后台操作\n绑定展厅\n输入管理员提供的开通码。\n绑定展厅\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "merchant-cards",
+      "width": 320,
+      "text": "— 示例展厅 —\n我的展厅\n退出登录\n名片 · 1\n查看自己的展厅\n款式上新与内容管理请通过电脑/手机浏览器登录网页版后台操作\n春夏精选\n含3款\n一键转发\n预览海报\n保存海报\n海报用于介绍展示；查看完整内容，请通过微信转发的名片卡片打开。\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [
+        {
+          "text": "一键转发",
+          "width": 85.59375
+        }
+      ],
+      "expectedMissing": []
+    },
+    {
+      "scene": "product-detail",
+      "width": 320,
+      "text": "棉质衬衫\n棉质衬衫\n款号 DEMO-001\n官方示例款式，用于体验展厅浏览与收藏。\n收藏\n咨询这款",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "locked-contact",
+      "width": 320,
+      "text": "— 示例展厅 —\n合成品牌\n联系方式尚未公开\n收藏款式\n还没有收藏的款式\n去画册看看\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "home",
+      "width": 390,
+      "text": "— 示例展厅 —\nSHOWROOM\n官方示例展厅\n让好款式被看见\n⌄\n这里是名片工具的官方示例展厅。浏览品牌介绍、款式画册与详情，体验收藏和转发。\n主营业务\nWHAT WE DO\n款式展示\n画册浏览\n名片转发\n生产品类\nCOLLECTIONS\n衬衫\n示例品类\n外套\n示例品类\n连衣裙\n示例品类\n长裤\n示例品类\n主打款式\nFEATURED STYLES\n棉质衬衫\n官方示例款式\n查看详情\n合作须知\nCOOPERATION\n示例说明\n本展厅仅演示展示功能，不提供交易或私人联系方式。\n联系合作\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [
+        {
+          "width": 150.265625,
+          "height": 200.34375
+        },
+        {
+          "width": 150.265625,
+          "height": 200.34375
+        },
+        {
+          "width": 150.265625,
+          "height": 200.34375
+        },
+        {
+          "width": 150.265625,
+          "height": 200.34375
+        }
+      ],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "album",
+      "width": 390,
+      "text": "— 示例展厅 —\n棉质衬衫\nNO. DEMO-001\n简约外套\nNO. DEMO-002\n日常连衣裙\nNO. DEMO-003\n直筒长裤\nNO. DEMO-004\n联系我们\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "contact",
+      "width": 390,
+      "text": "— 示例展厅 —\n官方示例展厅\nSHOWROOM\n联系方式尚未公开\n收藏款式\n还没有收藏的款式\n去画册看看\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "merchant-login",
+      "width": 390,
+      "text": "— 示例展厅 —\n我的展厅\n款式上新与内容管理请通过电脑/手机浏览器登录网页版后台操作\n查看我的名片\n微信登录后查看已绑定的展厅与名片。\n微信登录\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "invite",
+      "width": 390,
+      "text": "— 示例展厅 —\n我的展厅\n退出登录\n款式上新与内容管理请通过电脑/手机浏览器登录网页版后台操作\n绑定展厅\n输入管理员提供的开通码。\n绑定展厅\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "merchant-cards",
+      "width": 390,
+      "text": "— 示例展厅 —\n我的展厅\n退出登录\n名片 · 1\n查看自己的展厅\n款式上新与内容管理请通过电脑/手机浏览器登录网页版后台操作\n春夏精选\n含3款\n一键转发\n预览海报\n保存海报\n海报用于介绍展示；查看完整内容，请通过微信转发的名片卡片打开。\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [
+        {
+          "text": "一键转发",
+          "width": 104.46875
+        }
+      ],
+      "expectedMissing": []
+    },
+    {
+      "scene": "product-detail",
+      "width": 390,
+      "text": "棉质衬衫\n棉质衬衫\n款号 DEMO-001\n官方示例款式，用于体验展厅浏览与收藏。\n收藏\n咨询这款",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "locked-contact",
+      "width": 390,
+      "text": "— 示例展厅 —\n合成品牌\n联系方式尚未公开\n收藏款式\n还没有收藏的款式\n去画册看看\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "home",
+      "width": 430,
+      "text": "— 示例展厅 —\nSHOWROOM\n官方示例展厅\n让好款式被看见\n⌄\n这里是名片工具的官方示例展厅。浏览品牌介绍、款式画册与详情，体验收藏和转发。\n主营业务\nWHAT WE DO\n款式展示\n画册浏览\n名片转发\n生产品类\nCOLLECTIONS\n衬衫\n示例品类\n外套\n示例品类\n连衣裙\n示例品类\n长裤\n示例品类\n主打款式\nFEATURED STYLES\n棉质衬衫\n官方示例款式\n查看详情\n合作须知\nCOOPERATION\n示例说明\n本展厅仅演示展示功能，不提供交易或私人联系方式。\n联系合作\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [
+        {
+          "width": 165.671875,
+          "height": 220.890625
+        },
+        {
+          "width": 165.671875,
+          "height": 220.890625
+        },
+        {
+          "width": 165.671875,
+          "height": 220.890625
+        },
+        {
+          "width": 165.671875,
+          "height": 220.890625
+        }
+      ],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "album",
+      "width": 430,
+      "text": "— 示例展厅 —\n棉质衬衫\nNO. DEMO-001\n简约外套\nNO. DEMO-002\n日常连衣裙\nNO. DEMO-003\n直筒长裤\nNO. DEMO-004\n联系我们\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "contact",
+      "width": 430,
+      "text": "— 示例展厅 —\n官方示例展厅\nSHOWROOM\n联系方式尚未公开\n收藏款式\n还没有收藏的款式\n去画册看看\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "merchant-login",
+      "width": 430,
+      "text": "— 示例展厅 —\n我的展厅\n款式上新与内容管理请通过电脑/手机浏览器登录网页版后台操作\n查看我的名片\n微信登录后查看已绑定的展厅与名片。\n微信登录\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "invite",
+      "width": 430,
+      "text": "— 示例展厅 —\n我的展厅\n退出登录\n款式上新与内容管理请通过电脑/手机浏览器登录网页版后台操作\n绑定展厅\n输入管理员提供的开通码。\n绑定展厅\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "merchant-cards",
+      "width": 430,
+      "text": "— 示例展厅 —\n我的展厅\n退出登录\n名片 · 1\n查看自己的展厅\n款式上新与内容管理请通过电脑/手机浏览器登录网页版后台操作\n春夏精选\n含3款\n一键转发\n预览海报\n保存海报\n海报用于介绍展示；查看完整内容，请通过微信转发的名片卡片打开。\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [
+        {
+          "text": "一键转发",
+          "width": 115.265625
+        }
+      ],
+      "expectedMissing": []
+    },
+    {
+      "scene": "product-detail",
+      "width": 430,
+      "text": "棉质衬衫\n棉质衬衫\n款号 DEMO-001\n官方示例款式，用于体验展厅浏览与收藏。\n收藏\n咨询这款",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    },
+    {
+      "scene": "locked-contact",
+      "width": 430,
+      "text": "— 示例展厅 —\n合成品牌\n联系方式尚未公开\n收藏款式\n还没有收藏的款式\n去画册看看\n介绍\n展示\n联系\n名片",
+      "overflow": false,
+      "missingImages": [],
+      "unsafeInputs": [],
+      "categoryCards": [],
+      "buttons": [],
+      "expectedMissing": []
+    }
+  ]
+}

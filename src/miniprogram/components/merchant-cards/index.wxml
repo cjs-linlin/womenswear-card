@@ -1,11 +1,27 @@
-<view class="template-list" aria-hidden="{{!!syncMenu}}">
-  <view class="list-head"><text class="template-count">名片 · {{items.length}}</text><view id="template-new" class="control primary ui-action {{(!!syncing || !!publishing) || (false) ? 'is-disabled' : ''}}" catchtap="onUiAction" aria-label="新建名片" data-ui-handler="editor" data-ui-disabled="{{(!!syncing || !!publishing) || (false)}}" aria-disabled="{{(!!syncing || !!publishing) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image src="/assets/lucide/plus.svg" />新建</view></view>
-  <text wx:if="{{feedback}}" id="template-feedback" class="feedback message" aria-role="status">{{feedback}}</text><text wx:if="{{formError}}" id="template-error" class="error message" aria-role="alert">{{formError}}</text>
-  <view wx:if="{{loadError}}" class="state"><text>{{loadError}}</text><view class="control ui-action" catchtap="onUiAction" data-ui-handler="load" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">重新读取</view></view>
-  <view wx:elif="{{!items.length}}" class="list-empty" aria-role="status"><ui-empty title="{{loading ? '正在读取模板' : '还没有名片模板'}}" image="/assets/lucide/layers.svg" /></view>
-  <view wx:else class="list-items"><view wx:for="{{items}}" wx:key="id" class="template-card">
-    <view id="template-view-{{item.id}}" class="template-preview-entry ui-action {{(!!syncing || !!publishing) || (false) ? 'is-disabled' : ''}}" data-id="{{item.id}}" catchtap="onUiAction" aria-label="预览{{item.name}}" data-ui-handler="preview" data-ui-disabled="{{(!!syncing || !!publishing) || (false)}}" aria-disabled="{{(!!syncing || !!publishing) || (false)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image wx:if="{{item.cover}}" class="template-cover" src="{{item.cover}}" mode="aspectFill" /><view wx:else class="template-cover placeholder-cover"><image src="/assets/lucide/image.svg" /></view><view class="template-summary"><text class="template-title">{{item.name}}</text><text class="template-description">{{item.summary}}</text></view><image class="template-chevron" src="/assets/lucide/chevron-right.svg" /></view>
-    <view class="template-footer"><button id="template-share-{{item.id}}" class="share-template ui-action ui-native-share" data-id="{{item.id}}" open-type="share" loading="{{publishing === item.id}}" disabled="{{!!syncing || !!publishing}}"><image src="/assets/lucide/send.svg" />转发</button><view id="template-update-{{item.id}}" class="sync-template ui-action {{(!!syncing || !!publishing) || (syncing === item.id) ? 'is-disabled' : ''}}" data-id="{{item.id}}" catchtap="onUiAction" data-ui-handler="openSyncMenu" data-ui-disabled="{{(!!syncing || !!publishing) || (syncing === item.id)}}" aria-disabled="{{(!!syncing || !!publishing) || (syncing === item.id)}}" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true" aria-busy="{{syncing === item.id}}"><view wx:if="{{syncing === item.id}}" class="ui-action-spinner" aria-hidden="true" /><image src="/assets/lucide/refresh-cw.svg" />更新同步</view></view>
-  </view></view>
+<view class="template-list">
+  <view class="list-head">
+    <text class="template-count">名片 · {{items.length}}</text>
+    <view id="view-showroom" class="showroom-entry ui-action {{publishing || posterBusy ? 'is-disabled' : ''}}" catchtap="onUiAction" data-ui-handler="viewShowroom" data-ui-disabled="{{!!publishing || !!posterBusy}}" aria-disabled="{{!!publishing || !!posterBusy}}" aria-role="button" hover-class="ui-action-hover">查看自己的展厅<image src="/assets/lucide/chevron-right.svg" /></view>
+  </view>
+  <text class="management-hint">款式上新与内容管理请通过电脑/手机浏览器登录网页版后台操作</text>
+  <text wx:if="{{feedback}}" id="template-feedback" class="feedback message" aria-role="status">{{feedback}}</text>
+  <text wx:if="{{formError}}" id="template-error" class="error message" aria-role="alert">{{formError}}</text>
+  <view wx:if="{{loadError}}" class="state" aria-role="alert"><text>{{loadError}}</text></view>
+  <view wx:elif="{{!items.length}}" class="list-empty" aria-role="status"><ui-empty title="{{loading ? '正在读取名片' : '还没有名片模板'}}" image="/assets/lucide/layers.svg" /></view>
+  <view wx:else class="list-items">
+    <view wx:for="{{items}}" wx:key="id" class="template-card">
+      <view class="template-preview-entry">
+        <image wx:if="{{item.cover}}" class="template-cover" src="{{item.cover}}" mode="aspectFill" />
+        <view wx:else class="template-cover placeholder-cover"><image src="/assets/lucide/image.svg" /></view>
+        <view class="template-summary"><text class="template-title">{{item.name}}</text><text wx:if="{{item.companyName}}" class="template-brand">{{item.companyName}}</text><text class="template-description">{{item.summary}}</text></view>
+      </view>
+      <view class="template-footer">
+        <button id="template-share-{{item.id}}" class="share-template ui-action ui-native-share" data-id="{{item.id}}" open-type="share" loading="{{publishing === item.id}}" disabled="{{!!publishing || !!posterBusy}}"><image src="/assets/lucide/send.svg" />一键转发</button>
+        <view id="template-poster-preview-{{item.id}}" class="poster-action ui-action {{publishing || posterBusy ? 'is-disabled' : ''}}" data-id="{{item.id}}" catchtap="onUiAction" data-ui-handler="previewPoster" data-ui-disabled="{{!!publishing || !!posterBusy}}" aria-disabled="{{!!publishing || !!posterBusy}}" aria-role="button" aria-busy="{{posterBusy === item.id && posterAction === 'preview'}}" hover-class="ui-action-hover"><view wx:if="{{posterBusy === item.id && posterAction === 'preview'}}" class="ui-action-spinner" />预览海报</view>
+        <view id="template-poster-save-{{item.id}}" class="poster-action ui-action {{publishing || posterBusy ? 'is-disabled' : ''}}" data-id="{{item.id}}" catchtap="onUiAction" data-ui-handler="savePoster" data-ui-disabled="{{!!publishing || !!posterBusy}}" aria-disabled="{{!!publishing || !!posterBusy}}" aria-role="button" aria-busy="{{posterBusy === item.id && posterAction === 'save'}}" hover-class="ui-action-hover"><view wx:if="{{posterBusy === item.id && posterAction === 'save'}}" class="ui-action-spinner" />保存海报</view>
+      </view>
+    </view>
+  </view>
+  <text wx:if="{{items.length}}" class="poster-hint">海报用于介绍展示；查看完整内容，请通过微信转发的名片卡片打开。</text>
+  <canvas type="2d" id="share-poster-canvas" class="poster-canvas" aria-hidden="true" />
 </view>
-<ui-modal dialog="{{uiDialog}}" bind:action="onUiDialogAction" />

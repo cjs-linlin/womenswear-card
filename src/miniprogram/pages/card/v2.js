@@ -1,34 +1,13 @@
-const { request } = require('../../lib/api');
-const { makeHomeView, moduleDraft, moduleOrder } = require('../../lib/home-model');
-const { configForV2 } = require('../../lib/ui-config');
+const { makeHomeView } = require('../../lib/home-model');
 const { albumModel } = require('../../lib/catalog-model-v2');
 const favorites = require('../../lib/favorites');
 const { showModal } = require('../../lib/ui-dialog');
 
-const v2Data = { homeView: null, homeMedia: {}, albumProducts: [], publicGroupId: '', favoriteProducts: [], favoriteCodes: [], homePreview: false };
-function homePreviewProjection(context) {
-  const record = context.homeRecord || {};
-  const source = record.home || {};
-  const order = moduleOrder(source);
-  const home = { schemaVersion: 2, moduleOrder: order, modules: Object.fromEntries(order.map(key => [key, moduleDraft(source, key)])) };
-  // This is an owner-only, local projection, never a publication or a draft DTO.
-  // Keep the read-only legacy projection without copying unknown/private fields.
-  if (source.legacy) {
-    const view = makeHomeView(source);
-    home.legacy = Object.fromEntries(view.legacySections.map(row => [row.id, { enabled: true, title: row.title, description: row.description,
-      mediaIds: row.mediaIds, items: row.items.map(item => ({ id: item.id, title: item.title, description: item.description, mediaIds: item.mediaIds })) }]));
-  }
-  const hero = home.modules.hero;
-  return { schemaVersion: 2, revision: 'home-preview', previewName: '首页预览', sceneType: record.sceneType || 'enterprise',
-    uiConfig: configForV2({ uiConfig: context.uiConfig }),
-    company: { name: hero.name || record.name || '', englishName: hero.englishName || record.englishName || '', slogan: hero.slogan, home },
-    assets: (record.assets || []).map(({ id, kind, hasPoster, src, posterSrc }) => ({ id, kind, hasPoster, ...(src ? { src } : {}), ...(posterSrc ? { posterSrc } : {}) })),
-    contact: { locked: true }, products: [], productCount: 0, publicGroups: [], showTabs: false };
-}
+const v2Data = { homeView: null, homeMedia: {}, albumProducts: [], publicGroupId: '', favoriteProducts: [], favoriteCodes: [] };
 const v2Methods = {
   v2HomeView(card) { return card?.schemaVersion === 2 ? makeHomeView(card.company?.home, card.company, card.uiConfig) : null; },
   async loadV2HomeMedia() {
-    const current = this.media;
+    const current = this.media, scope = this.showroomScope();
     const ids = new Set();
     for (const row of [...(this.data.homeView?.modules || []), ...(this.data.homeView?.legacySections || [])]) {
       if (row.enabled === false) continue;
@@ -37,10 +16,9 @@ const v2Methods = {
     }
     const assets = [...ids].map(id => current?.get(id)).filter(Boolean);
     await this.loadImages(assets.filter(asset => asset.kind === 'image').map(asset => asset.id));
+    if (!this.currentShowroom(scope) || this.media !== current) return;
     await Promise.allSettled(assets.filter(asset => asset.kind === 'video' && asset.hasPoster).map(async asset => {
-      const path = this.data.mode === 'guest' ? this.guestPath('/media/' + encodeURIComponent(asset.id) + '/poster', this.data.card.revision) : null;
-      const posterSrc = path ? await this.downloadGuestMedia(path) : await require('../../lib/media').downloadMedia(this.previewContext.merchantId, this.previewContext.sessionToken, asset.id, true);
-      if (this.live && this.media === current) current.set(asset.id, { ...current.get(asset.id), posterSrc });
+      await this.ensureMedia(asset.id, true);
     }));
     if (this.live && this.media === current) { this.setData({ homeMedia: Object.fromEntries(current) }); this.updateFavoritesView(); }
   },
@@ -56,7 +34,6 @@ const v2Methods = {
     await this.loadImages(this.getFavoriteProducts().map(row => row.mediaIds?.[0]));
     if (this.live && this.media === current) this.updateFavoritesView();
   },
-  currentIntentProductIds(detailId) { return [...new Set([...this.getFavoriteProducts().map(row => row.id), ...(detailId && this.data.card?.products.some(row => row.id === detailId) ? [detailId] : [])])]; },
   updateFavoritesView() {
     const products = this.productRows(this.getFavoriteProducts());
     this.setData({ favoriteProducts: products, favoriteCodes: favorites.favoriteSkus(products, this.data.uiConfig.showcase.showCode) });
@@ -67,8 +44,9 @@ const v2Methods = {
   },
   async clearFavoriteProducts() {
     if (!this.getFavoriteProducts().length) return;
+    const scope = this.showroomScope(), card = this.data.card;
     const result = await showModal(this, { title: '清空收藏', content: '清空当前名片的收藏清单？', confirmText: '清空' });
-    if (!result.confirm || !this.live) return;
+    if (!result.confirm || !this.currentShowroom(scope) || this.data.card !== card) return;
     if (this.data.mode === 'guest') favorites.clearFavorites(this.cardToken, this.data.card.revision);
     this.setData({ likes: {} }); this.updateFavoritesView();
   },
@@ -85,12 +63,12 @@ const v2Methods = {
     const id = event.currentTarget.dataset.id, card = this.data.card;
     if (this.removingFavorite || !this.data.likes[id] || !card?.products.some(row => row.id === id)) return;
     const token = this.cardToken, epoch = this.publicationEpoch;
-    const merchantId = this.previewContext?.merchantId, sessionToken = this.previewContext?.sessionToken;
+    const merchantId = this.ownerContext?.merchantId, sessionToken = this.ownerContext?.sessionToken;
     this.removingFavorite = true;
     try {
       const result = await showModal(this, { title: '取消收藏', content: '确认将该款式移出收藏清单？', cancelText: '取消', confirmText: '确认取消' });
       if (!result.confirm || !this.live || this.data.card !== card || this.cardToken !== token || this.publicationEpoch !== epoch
-        || this.previewContext?.merchantId !== merchantId || this.previewContext?.sessionToken !== sessionToken || !this.data.likes[id]) return;
+        || this.ownerContext?.merchantId !== merchantId || this.ownerContext?.sessionToken !== sessionToken || !this.data.likes[id]) return;
       this.v2ToggleFavorite(id);
     } finally { this.removingFavorite = false; }
   },
@@ -112,15 +90,8 @@ const v2Methods = {
   v2Favorite(event) { return this.toggleLike({ currentTarget: { dataset: { id: event.detail.id } } }); },
   v2Catalog(event) { this.selectTab({ currentTarget: { dataset: { tab: 'products' } } }); if (event?.detail?.query) return this.v2Search(event); },
   v2Contact() { this.selectTab({ currentTarget: { dataset: { tab: 'contact' } } }); },
-  v2Unlock() {
-    if (this.data.homePreview) return wx.showToast?.({ title: '当前为首页内容预览', icon: 'none' });
-    this.setIntentProducts(this.currentIntentProductIds()); return this.revealContact();
-  },
-  consultDetail() {
-    const ids = this.currentIntentProductIds(this.data.detail?.id);
-    this.v2Contact(); this.setIntentProducts(ids);
-    if (!this.data.homePreview) return this.revealContact();
-  },
+  v2Unlock() { this.v2Contact(); return this.revealContact(); },
+  consultDetail() { this.v2Contact(); return this.revealContact(); },
   async v2PlayFactory(event) {
     const id = event.detail.id, current = this.media;
     if (current?.get(id)?.kind !== 'video') return;
@@ -153,19 +124,5 @@ const v2Methods = {
     this.resetScroll(); await this.loadImages(item.mediaIds || []);
     if (this.live && this.detailView === scope) this.setData({ photos: (item.mediaIds || []).map(id => this.media.get(id)).filter(Boolean) });
   },
-  async deleteTemplate() {
-    const context = this.previewContext;
-    if (this.data.mode !== 'preview' || !context?.templateId || context.draft || this.deletingTemplate) return;
-    const scope = this.publicationEpoch;
-    const result = await showModal(this, { title: '删除模板', content: '已发出的名片链接仍可查看。', confirmText: '删除' });
-    if (!result.confirm || !this.live || scope !== this.publicationEpoch) return;
-    this.deletingTemplate = true;
-    try {
-      await request(this.merchantPath('/templates/' + encodeURIComponent(context.templateId)), { method: 'DELETE', token: context.sessionToken });
-      if (!this.live || scope !== this.publicationEpoch) return;
-      this.channel?.emit('cardTemplateSaved'); wx.navigateBack();
-    } catch (error) { if (this.live && scope === this.publicationEpoch) this.setData({ shareFeedback: error.message }); }
-    finally { this.deletingTemplate = false; }
-  },
 };
-module.exports = { v2Data, v2Methods, homePreviewProjection };
+module.exports = { v2Data, v2Methods };

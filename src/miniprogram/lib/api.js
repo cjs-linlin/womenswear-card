@@ -17,7 +17,19 @@ function developmentApi() {
 
 const { publicationRequest, tokenNamespace } = require('./publication-operation');
 let currentWx, protocols = new Map(), ownerScopes = new Map();
+// The mini program can authenticate, bind an invite and forward an existing
+// saved card. Content authoring is available only in the independent Web app.
+function permittedRequest(path, { method = 'GET', data } = {}) {
+  if (method === 'GET' || method === 'HEAD') return true;
+  if (method === 'POST' && ['/api/auth/wechat', '/api/auth/invite'].includes(path)) return true;
+  const template = /^\/api\/merchants\/[\w-]+\/cards\/templates\/[\w-]+/;
+  if (method === 'POST' && new RegExp(template.source + '/publish$').test(path)) return data === undefined;
+  if (method === 'POST' && new RegExp(template.source + '/operations$').test(path)) return data?.operation === 'publish' && Object.keys(data).length === 1;
+  // Abort only a pending forward receipt after an authoritative conflict.
+  return method === 'DELETE' && new RegExp(template.source + '/operations/[0-9a-f-]{36}\\?operation=publish&').test(path);
+}
 function rawRequest(path, { method = 'GET', token, data, timeout = 8000, onTask, extraHeaders } = {}) {
+  if (!permittedRequest(path, {method, data})) return Promise.reject(new Error('内容管理请使用网页版后台。'));
   const origin = developmentApi();
   if (!origin) {
     return Promise.reject(new Error('服务暂不可用，请稍后重试。'));
@@ -65,7 +77,7 @@ function rawRequest(path, { method = 'GET', token, data, timeout = 8000, onTask,
 
 async function request(path, options = {}) {
   if (currentWx !== wx) { currentWx = wx; protocols = new Map(); ownerScopes = new Map(); }
-  const publication = options.method === 'POST' && /^\/api\/merchants\/[^/]+\/cards\/templates\/[^/]+\/(publish|sync)$/.test(path);
+  const publication = options.method === 'POST' && /^\/api\/merchants\/[^/]+\/cards\/templates\/[^/]+\/publish$/.test(path);
   const origin = developmentApi();
   const publish = async () => {
     const scopeKey = origin + ':' + tokenNamespace(options.token);

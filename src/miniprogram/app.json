@@ -1,18 +1,7 @@
 {
   "pages": [
     "pages/index/index",
-    "pages/card/index",
-    "pages/catalog/product",
-    "pages/templates/editor",
-    "pages/templates/picker",
-    "pages/media/crop",
-    "pages/home/hero",
-    "pages/home/business",
-    "pages/home/categories",
-    "pages/home/featured",
-    "pages/home/item",
-    "pages/home/factory",
-    "pages/home/cooperation"
+    "pages/card/index"
   ],
   "window": {
     "navigationStyle": "custom",

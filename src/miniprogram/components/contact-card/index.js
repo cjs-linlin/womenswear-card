@@ -13,7 +13,6 @@ Component({
   data: { cardView: contactCardView() },
   methods: {
     ...uiActionMethods,
-    unlock() { if (this.data.cardView.locked) this.triggerEvent('unlock'); },
     copyPhone() { if (!this.data.cardView.locked && this.data.cardView.phone) this.triggerEvent('copyphone'); },
     callPhone() { if (!this.data.cardView.locked && this.data.cardView.phone) this.triggerEvent('callphone'); },
     copyWechat() { if (!this.data.cardView.locked && this.data.cardView.wechatId) this.triggerEvent('copywechat'); },
