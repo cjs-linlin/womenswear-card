@@ -1,0 +1,306 @@
+{
+  "passed": true,
+  "nativeWeChat": false,
+  "scenarios": [
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 320,
+      "count": 0,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 320,
+      "count": 1,
+      "ratio": 0.7499287140005703,
+      "visible": 2.1538656527249684,
+      "singleRow": true,
+      "scrollable": false,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 320,
+      "count": 2,
+      "ratio": 0.7499287140005703,
+      "visible": 2.200253485424588,
+      "singleRow": true,
+      "scrollable": false,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 320,
+      "count": 3,
+      "ratio": 0.7499287140005703,
+      "visible": 2.200253485424588,
+      "singleRow": true,
+      "scrollable": true,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 320,
+      "count": 6,
+      "ratio": 0.7499287140005703,
+      "visible": 2.200253485424588,
+      "singleRow": true,
+      "scrollable": true,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 375,
+      "count": 0,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 375,
+      "count": 1,
+      "ratio": 0.7499594484995945,
+      "visible": 2.1823294041310697,
+      "singleRow": true,
+      "scrollable": false,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 375,
+      "count": 2,
+      "ratio": 0.7499594484995945,
+      "visible": 2.200281172272088,
+      "singleRow": true,
+      "scrollable": false,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 375,
+      "count": 3,
+      "ratio": 0.7499594484995945,
+      "visible": 2.200281172272088,
+      "singleRow": true,
+      "scrollable": true,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 375,
+      "count": 6,
+      "ratio": 0.7499594484995945,
+      "visible": 2.200281172272088,
+      "singleRow": true,
+      "scrollable": true,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 390,
+      "count": 0,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 390,
+      "count": 1,
+      "ratio": 0.7500389954765248,
+      "visible": 2.1886243111157326,
+      "singleRow": true,
+      "scrollable": false,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 390,
+      "count": 2,
+      "ratio": 0.7500389954765248,
+      "visible": 2.200062389518561,
+      "singleRow": true,
+      "scrollable": false,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 390,
+      "count": 3,
+      "ratio": 0.7500389954765248,
+      "visible": 2.200062389518561,
+      "singleRow": true,
+      "scrollable": true,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 390,
+      "count": 6,
+      "ratio": 0.7500389954765248,
+      "visible": 2.200062389518561,
+      "singleRow": true,
+      "scrollable": true,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 430,
+      "count": 0,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 430,
+      "count": 1,
+      "ratio": 0.7500176840913914,
+      "visible": 2.2035273035933227,
+      "singleRow": true,
+      "scrollable": false,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 430,
+      "count": 2,
+      "ratio": 0.7500176840913914,
+      "visible": 2.200132038102424,
+      "singleRow": true,
+      "scrollable": false,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 430,
+      "count": 3,
+      "ratio": 0.7500176840913914,
+      "visible": 2.200132038102424,
+      "singleRow": true,
+      "scrollable": true,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "mini-WCC-mapping",
+      "width": 430,
+      "count": 6,
+      "ratio": 0.7500176840913914,
+      "visible": 2.200132038102424,
+      "singleRow": true,
+      "scrollable": true,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "web-preview",
+      "width": 1280,
+      "count": 0,
+      "overflow": false
+    },
+    {
+      "surface": "web-preview",
+      "width": 1280,
+      "count": 1,
+      "ratio": 0.75,
+      "visible": 2.2000270672621465,
+      "singleRow": true,
+      "scrollable": false,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "web-preview",
+      "width": 1280,
+      "count": 2,
+      "ratio": 0.75,
+      "visible": 2.2000270672621465,
+      "singleRow": true,
+      "scrollable": false,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "web-preview",
+      "width": 1280,
+      "count": 3,
+      "ratio": 0.75,
+      "visible": 2.2000270672621465,
+      "singleRow": true,
+      "scrollable": true,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "web-preview",
+      "width": 1280,
+      "count": 6,
+      "ratio": 0.75,
+      "visible": 2.2000270672621465,
+      "singleRow": true,
+      "scrollable": true,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "web-preview",
+      "width": 1440,
+      "count": 0,
+      "overflow": false
+    },
+    {
+      "surface": "web-preview",
+      "width": 1440,
+      "count": 1,
+      "ratio": 0.75,
+      "visible": 2.2000270672621465,
+      "singleRow": true,
+      "scrollable": false,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "web-preview",
+      "width": 1440,
+      "count": 2,
+      "ratio": 0.75,
+      "visible": 2.2000270672621465,
+      "singleRow": true,
+      "scrollable": false,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "web-preview",
+      "width": 1440,
+      "count": 3,
+      "ratio": 0.75,
+      "visible": 2.2000270672621465,
+      "singleRow": true,
+      "scrollable": true,
+      "reached": true,
+      "overflow": false
+    },
+    {
+      "surface": "web-preview",
+      "width": 1440,
+      "count": 6,
+      "ratio": 0.75,
+      "visible": 2.2000270672621465,
+      "singleRow": true,
+      "scrollable": true,
+      "reached": true,
+      "overflow": false
+    }
+  ]
+}

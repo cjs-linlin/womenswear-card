@@ -24,12 +24,13 @@ export function renderHomePreview(container, home, config, mediaUrl, assets = []
       section.append(heading);
       if (id === 'factory') { image(data.mediaIds, section, data.title || '工厂实力'); section.append(element('h4', {}, data.title || ''), element('p', {}, data.description || '')); }
       else {
-        const grid = element('div', { className: 'phone-items' });
+        const grid = element('div', { className: 'phone-items', ...(id === 'categories' ? { tabindex: 0, 'aria-label': '生产品类，可左右滑动' } : {}) });
         for (const item of data.items || []) {
           const card = element('div', { className: 'phone-item' });
           if (id === 'business') { const icon = businessIcons.find(icon => icon.key === item.icon); if (icon) card.append(element('img', { src: icon.src, alt: '', className: 'business-icon' })); }
           else image(item.mediaIds, card, item.title);
-          card.append(element('strong', {}, item.title), element('p', {}, item.description || '')); grid.append(card);
+          const copy = id === 'categories' ? element('div', { className: 'phone-category-copy' }) : card;
+          copy.append(element('strong', {}, item.title), element('p', {}, item.description || '')); if (copy !== card) card.append(copy); grid.append(card);
         }
         section.append(grid);
       }

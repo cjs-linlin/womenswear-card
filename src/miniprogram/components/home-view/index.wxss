@@ -23,8 +23,10 @@
 .business-cell image { display: block; width: 46.4286rpx; height: 46.4286rpx; }
 .business-cell text { display: block; width: 100%; margin-top: 21.4286rpx; font-size: 21.4286rpx; line-height: 30.3571rpx; overflow-wrap: anywhere; }
 .home-categories { padding: 50rpx 35.7143rpx 46.4286rpx; background: #F5F6F8; }
-.category-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 35.7143rpx 21.4286rpx; width: 100%; margin-top: 46.4286rpx; }
-.category-card { position: relative; box-sizing: border-box; width: 100%; height: 0; padding-bottom: 133.333333%; overflow: hidden; text-align: left; }
+.category-strip { width: 100%; margin-top: 46.4286rpx; white-space: nowrap; }
+.category-strip::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.category-card { display: inline-block; vertical-align: top; position: relative; box-sizing: border-box; width: calc((100% - 42.8572rpx) / 2.2); height: 0; padding-bottom: calc((100% - 42.8572rpx) / 1.65); margin-right: 21.4286rpx; overflow: hidden; text-align: left; white-space: normal; }
+.category-card:last-child { margin-right: 0; }
 .category-card > image { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .category-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 64.2857%; background: linear-gradient(0deg, #000000A6, #00000000); }
 .category-copy { position: absolute; left: 28.5714rpx; right: 28.5714rpx; bottom: 28.5714rpx; color: #FFFFFF; }
