@@ -1,0 +1,29 @@
+✔ admin browser authenticates, restores cookies, expires safely and synchronizes logout (4664.8253ms)
+✔ admin starts with the login form and submits username without a local-header bypass (20.1495ms)
+✔ bad credentials, rate limiting and unavailable configuration remain recoverable (2.7711ms)
+✔ an expired business request clears account, invite, audit, configuration and dialog data (3.2194ms)
+✔ late success and 401 responses cannot refill data, expire a new identity or unlock its operation (4.1491ms)
+✔ cross-tab logout clears immediately and a deferred visibility check resumes after an operation (2.1026ms)
+✔ contact drawer expires into the main login without replaying or losing its saved public projection (3374.0879ms)
+✔ P4 browser account → three tabs → six modules/media → batch lost-response retry → owner read/preview/assets/layout (6700.1248ms)
+✔ P4 sqlite admin resources, scoped media/tag/catalog, private notes, cursor audit and preview contracts (1223.3579ms)
+✔ P4 pglite admin resources, scoped media/tag/catalog, private notes, cursor audit and preview contracts (2744.0847ms)
+✔ Web administrator uploads, replaces, clears and saves platform contact with session recovery (2785.2867ms)
+✔ a queued old dialog close cannot disable a reopened contact drawer after its read resolves (2.7369ms)
+✔ a queued old dialog close cannot cancel a reopened contact read still in flight (1.5336ms)
+✔ a current closed drawer still aborts its read and clears private values (1.0313ms)
+Admin browser: 69 checks passed; 14 screenshots; no external sends.
+✔ admin scene configuration works through real DOM controls and isolated HTTP endpoints (10130.9048ms)
+✔ admin presets exactly match both backend presets and return independent drafts (1.2198ms)
+✔ every browser text limit agrees with backend Unicode validation at both boundaries (1.2896ms)
+✔ date input expires at the end of the chosen Beijing day and round-trips independently of host timezone (0.691ms)
+✔ saving a full draft replaces all sparse overrides and restoring defaults sends null (0.3286ms)
+✔ phase1 real assets, font bytes, custom dialog, crop geometry and bounded image upload (2349.2534ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 35230.0968

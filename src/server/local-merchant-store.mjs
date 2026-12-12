@@ -199,11 +199,12 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
         let config = Object.hasOwn(input, 'uiConfig') ? validateUiConfig(input.uiConfig) : undefined;
         if (config !== undefined && current.ui_config) {
           const previousConfig = JSON.parse(current.ui_config);
-          const retained = Object.fromEntries(['homeModules', 'catalogPublicGroups'].filter(key => Object.hasOwn(previousConfig, key)).map(key => [key, previousConfig[key]]));
+          const retained = Object.fromEntries(['homeModules', 'catalogPublicGroups', 'navBrandTitle'].filter(key => Object.hasOwn(previousConfig, key)).map(key => [key, previousConfig[key]]));
           if (Object.keys(retained).length) config = { ...(config ?? {}), ...retained };
         }
         database.prepare('UPDATE merchants SET scene_type = ?, expire_at = ?, ui_config = ? WHERE id = ?')
           .run(scene, expiry, config === undefined ? current.ui_config : config === null ? null : JSON.stringify(config), id);
+          operations.recordAdminOperation('content_saved', id);
         return store.getMerchant(id);
       });
     },

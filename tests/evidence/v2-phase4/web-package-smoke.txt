@@ -1,0 +1,4 @@
+阶段4隔离后台：http://127.0.0.1:30225/admin/
+合成账号：phase4-admin
+合成密码：local-only-phase4-20261212
+仅本地 SQLite / 假微信 / 假通知。Ctrl+C停止。

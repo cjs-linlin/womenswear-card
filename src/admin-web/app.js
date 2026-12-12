@@ -1,4 +1,7 @@
 import { openDialog, closeDialog } from './ui-dialog.js';
+import { confirmDialog } from './ui-dialog.js';
+import { mountAccountConfig } from './account-config.js';
+import { createContentBuilder } from './content-builder.js';
 // Keep these browser-side presets in sync with server/local-ui-config.mjs.
 const UI_PRESETS = {
   merchant: {
@@ -66,8 +69,10 @@ function configTextError(value, maximum) {
 }
 
 const byId = (id) => document.getElementById(id);
-const MERCHANTS_PER_PAGE = 13;
-const AUDIT_PER_PAGE = 5;
+const accountConfig = mountAccountConfig();
+const contentBuilder = createContentBuilder({ request, onClose: () => refreshMerchants(), onUnauthorized: () => logout('登录已过期，请重新登录。') });
+const MERCHANTS_PER_PAGE = 10;
+const AUDIT_PER_PAGE = 10;
 const workspaces = ['merchants', 'operations'];
 const state = {
   admin: null,
@@ -84,6 +89,9 @@ const state = {
   config: null,
   audit: [],
   auditPage: 0,
+  auditCursors: [null],
+  auditTotal: 0,
+  auditNext: null,
   pending: false,
 };
 let authGeneration = 0;
@@ -105,6 +113,10 @@ const auditActions = {
   invite_issued: '发放开通码',
   merchant_disabled: '停用工作台',
   merchant_reactivated: '启用工作台',
+  content_saved: '保存配置或资料',
+  merchant_unbound: '解绑微信',
+  preview_created: '生成只读预览',
+  preview_revoked: '撤销只读预览',
 };
 
 class AdminRequestError extends Error {
@@ -123,11 +135,12 @@ function requireCurrentGeneration(generation) {
 async function request(path, { method = 'GET', body } = {}) {
   const generation = authGeneration;
   const headers = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
 
   let response;
   try {
-    response = await fetch(path, { method, headers, credentials: 'same-origin', body: body === undefined ? undefined : JSON.stringify(body) });
+    response = await fetch(path, { method, headers, credentials: 'same-origin', body: body === undefined ? undefined : multipart ? body : JSON.stringify(body) });
   } catch {
     requireCurrentGeneration(generation);
     throw new AdminRequestError(0, '无法连接服务，请稍后重试。');
@@ -228,19 +241,27 @@ function updatePagination(id, page, total, pageSize) {
 }
 
 function renderAudit() {
-  const start = state.auditPage * AUDIT_PER_PAGE;
   const names = new Map(state.merchants.map(merchant => [merchant.id, merchant.name]));
-  const rows = state.audit.slice(start, start + AUDIT_PER_PAGE).map(({ action, merchantId, at }) => {
+  const rows = state.audit.map(({ action, merchantId, at, occurredAt }) => {
     const row = document.createElement('tr');
     row.insertCell().textContent = auditActions[action] || '权限操作';
     row.insertCell().textContent = names.get(merchantId) || '账号';
-    row.insertCell().textContent = expiresFormatter.format(new Date(at));
+    row.insertCell().textContent = expiresFormatter.format(new Date(at || occurredAt));
     return row;
   });
   byId('operations-audit-rows').replaceChildren(...rows);
   byId('operations-audit-table').hidden = rows.length === 0;
   byId('operations-empty-audit').hidden = rows.length > 0;
-  updatePagination('audit', state.auditPage, state.audit.length, AUDIT_PER_PAGE);
+  updatePagination('audit', state.auditPage, state.auditTotal, AUDIT_PER_PAGE);
+  byId('audit-next').disabled = state.pending || !state.auditNext;
+}
+
+async function loadAudit(page = 0) {
+  const cursor = state.auditCursors[page];
+  const result = await request('/api/admin/audit?limit=' + AUDIT_PER_PAGE + (cursor ? '&before=' + cursor : ''));
+  state.auditPage = page; state.audit = result.items; state.auditTotal = result.total; state.auditNext = result.nextCursor;
+  if (result.nextCursor) state.auditCursors[page + 1] = result.nextCursor;
+  renderAudit();
 }
 
 function renderMetrics(list, items) {
@@ -306,7 +327,7 @@ function renderOperations({ storage, notificationChannels, audit }) {
     channels.push(unavailable);
   }
   byId('operations-notifications').replaceChildren(...channels);
-  state.audit = audit;
+  state.audit = [];
   state.auditPage = 0;
   renderAudit();
   byId('operations-updated').textContent = '更新于 ' + operationsClock.format(new Date());
@@ -316,6 +337,7 @@ function renderOperations({ storage, notificationChannels, audit }) {
 function loadOperations() {
   void perform('operations-status', '正在读取运行状态…', async () => {
     renderOperations(await request('/api/admin/operations'));
+    state.auditCursors = [null]; await loadAudit(0);
     status('operations-status');
   });
 }
@@ -371,6 +393,8 @@ function createRow(merchant) {
     expiry.append(expired);
   }
   row.insertCell().append(expiry);
+  const usage = merchant.mediaUsage;
+  row.insertCell().textContent = usage?.reliable === false ? '待核对' : usage ? `${(usage.usedBytes / 1048576).toFixed(1)} / ${(usage.limitBytes / 1048576).toFixed(0)} MB` : '—';
   const permission = document.createElement('span');
   permission.className = merchant.enabled ? 'status-label' : 'status-label inactive';
   permission.textContent = permissionLabel(merchant);
@@ -378,7 +402,12 @@ function createRow(merchant) {
 
   const actions = document.createElement('div');
   actions.className = 'merchant-row-actions';
+  actions.append(rowAction(merchant, 'build', '内容代建', `代建 ${merchant.name}`, item => contentBuilder.open(item)));
   actions.append(rowAction(merchant, 'config', '配置', `配置 ${merchant.name}`, openMerchantConfig));
+  if (merchant.bound) actions.append(rowAction(merchant, 'unbind', '解绑', `解绑 ${merchant.name} 的微信`, async item => {
+    if (!await confirmDialog('解绑微信', '将撤销当前账号的微信绑定及会话，资料与已发名片保留。', { confirmText: '确认解绑', danger: true })) return;
+    await perform('admin-status', '正在解绑…', async () => { await request(merchantPath(item) + '/unbind', { method: 'POST', body: {} }); showMerchants(await request('/api/admin/merchants')); status('admin-status'); });
+  }));
   const invite = rowAction(merchant, 'invite', '发放开通码', `为 ${merchant.name} 发放开通码`, issueMerchantInvite);
   const inviteReason = !merchant.enabled && merchant.isExpired ? '启用并续期后可发放开通码'
     : !merchant.enabled ? '启用工作台后可发放开通码' : merchant.isExpired ? '续期后可发放开通码' : '';
@@ -407,7 +436,7 @@ function filteredMerchants() {
   const query = byId('merchant-search').value.trim().toLocaleLowerCase();
   return state.merchants.filter(merchant =>
     (!query || merchant.name.toLocaleLowerCase().includes(query)) &&
-    (state.merchantFilter === 'all' || (state.merchantFilter === 'enabled' ? merchant.enabled : !merchant.enabled)));
+    (state.merchantFilter === 'all' || (state.merchantFilter === 'expiring' ? merchant.enabled && merchant.expireAt && new Date(merchant.expireAt).getTime() > Date.now() && new Date(merchant.expireAt).getTime() <= Date.now() + 30 * 86400000 : state.merchantFilter === 'enabled' ? merchant.enabled : !merchant.enabled)));
 }
 
 function renderMerchantState(visibleCount) {
@@ -478,7 +507,8 @@ function refreshControls() {
   for (const id of ['merchant-retry', 'merchant-clear', 'merchant-empty-create', 'merchant-name', 'merchant-expire-at']) byId(id).disabled = pending;
   byId('create-scene-options').disabled = pending;
   updatePagination('merchant', state.merchantPage, filteredMerchants().length, MERCHANTS_PER_PAGE);
-  updatePagination('audit', state.auditPage, state.audit.length, AUDIT_PER_PAGE);
+  updatePagination('audit', state.auditPage, state.auditTotal, AUDIT_PER_PAGE);
+  byId('audit-next').disabled = pending || !state.auditNext;
   byId('logout').disabled = pending;
   byId('confirm-create').disabled = pending;
   byId('confirm-permissions').disabled = pending;
@@ -504,6 +534,7 @@ function setView(loggedIn) {
 }
 
 function logout(message = '', broadcast = false) {
+  contentBuilder.close(); accountConfig.clear();
   authGeneration++;
   activeOperation = null;
   sessionCheckNeeded = false;
@@ -708,8 +739,8 @@ for (const [action, turn] of [['prev', -1], ['next', 1]]) {
     byId('merchant-table-wrapper').scrollTop = 0;
   });
   byId('audit-' + action).addEventListener('click', () => {
-    state.auditPage += turn;
-    renderAudit();
+    if (state.pending || (turn > 0 && !state.auditNext) || (turn < 0 && state.auditPage <= 0)) return;
+    void perform('operations-status', '正在读取操作记录…', async () => { await loadAudit(state.auditPage + turn); status('operations-status'); });
   });
 }
 byId('refresh-operations').addEventListener('click', loadOperations);
@@ -819,6 +850,11 @@ async function loadMerchantConfig() {
     byId('config-expire-at').value = expireAtDate(detail.expireAt);
     byId('config-expire-at').setCustomValidity('');
     writeConfigForm(sceneUiConfig(sceneType, detail.uiConfig));
+    let loaded;
+    try { loaded = await accountConfig.load(id, request); }
+    catch (error) { if (state.config?.id === id) { state.config.loaded = false; byId('config-retry').hidden = false; } throw error; }
+    if (loaded === false) return;
+    if (state.config?.id !== id || !byId('config-dialog').open) return;
     byId('config-fields').hidden = false;
     status('config-status');
   });
@@ -846,6 +882,7 @@ function applyScene(sceneType) {
   byId('config-scene-type').value = sceneType;
   byId('config-scene-confirm').hidden = true;
   writeConfigForm(sceneUiConfig(sceneType));
+  accountConfig.reset();
   status('config-status', `已预填${sceneLabel(sceneType)}默认，保存后生效。`);
   refreshConfigControls();
 }
@@ -897,6 +934,7 @@ byId('config-dialog').addEventListener('close', () => {
   if (byId('config-dialog').open) return;
   const id = state.config?.id;
   state.config = null;
+  accountConfig.clear();
   status('config-status');
   if (id) byId('merchant-config-' + id)?.focus({ preventScroll: true });
 });
@@ -926,13 +964,16 @@ byId('merchant-config-form').addEventListener('submit', async event => {
       byId('config-expire-at').setCustomValidity(error.message);
     }
   }
+  accountConfig.revealInvalid();
   if (!form.reportValidity()) {
     status('config-status', '请检查标记字段。', 'error');
     return;
   }
   const id = state.config.id;
   await perform('config-status', '正在保存配置…', async () => {
+    accountConfig.validate();
     const updated = await request(merchantPath({ id }) + '/config', { method: 'PATCH', body });
+    await accountConfig.save(readConfigForm());
     const localRows = state.merchants.map(row => row.id === id ? { ...row, ...updated } : row);
     let rows;
     try { rows = await request('/api/admin/merchants'); } catch (error) {

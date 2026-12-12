@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { adminWrite, batchInput, pagination, previewInput, previewDigest, readonlyPreview, shape, writeDigest, invalid } from './storage/domain/admin-content.mjs';
+import { adminWrite, batchInput, pagination, previewInput, previewDigest, readonlyPreview, shape, writeDigest, invalid, adminCatalogInput } from './storage/domain/admin-content.mjs';
 import { MerchantStoreError } from './storage/errors.mjs';
 
 export function initializeLocalAdminContent(database) {
@@ -16,7 +16,7 @@ export function initializeLocalAdminContent(database) {
 export function localAdminContent(database, { transaction, now, store, operations, quota }) {
   const conflict = () => { throw new MerchantStoreError('business_source_changed', 409, '资料已更新，请重新读取。'); };
   const currentVersion = merchantId => {
-    store.getCompany(merchantId);
+    store.getMerchant(merchantId);
     return Number(database.prepare('SELECT data_version FROM merchants WHERE id=?').get(merchantId).data_version);
   };
   function adminGetContent(merchantId) {
@@ -51,7 +51,7 @@ export function localAdminContent(database, { transaction, now, store, operation
           shape(body.payload, ['product'], ['productId']);
           result = store.saveProduct(merchantId, body.payload.productId ?? null, body.payload.product); break;
         }
-        case 'uiConfig': result = store.saveUiConfigV2(merchantId, { expectedDataVersion: body.expectedDataVersion, config: body.payload }); break;
+        case 'uiConfig': result = store.saveUiConfigV2(merchantId, { expectedDataVersion: body.expectedDataVersion, config: body.payload }, { administrator: true }); break;
         case 'internalNote': {
           shape(body.payload, ['text']);
           if (typeof body.payload.text !== 'string' || body.payload.text.length > 2000) invalid();
@@ -137,6 +137,14 @@ export function localAdminContent(database, { transaction, now, store, operation
     return poster ? store.getMediaPoster(row.merchant_id, mediaId) : store.getMedia(row.merchant_id, mediaId);
   }
   return { adminGetContent, adminSaveContent, adminBatchContent, adminBatchStatus, adminUnbindMerchant,
+    adminCatalog(merchantId, input) {
+      const value = adminCatalogInput(input); store.getMerchant(merchantId);
+      if (value.kind === 'settings') return { schemaVersion: 2, dataVersion: currentVersion(merchantId), uiConfig: store.getUiConfigV2(merchantId), mediaUsage: quota.getMediaUsage(merchantId), internalNote: database.prepare('SELECT internal_note AS note FROM merchants WHERE id=?').get(merchantId).note };
+      if (value.kind === 'tags') return store.listTerms(merchantId, 'tags');
+      if (value.kind === 'tag.save') { const existing = store.listTerms(merchantId, 'tags').items.find(row => row.name.toLocaleLowerCase() === value.name.toLocaleLowerCase()); return existing || store.saveTerm(merchantId, 'tags', null, value.name); }
+      if (value.kind === 'media') return value.poster ? store.getMediaPoster(merchantId, value.mediaId) : store.getMedia(merchantId, value.mediaId);
+      return store.listProducts(merchantId, { page: String(value.page), limit: String(value.limit), q: value.q, archived: value.archived ? '1' : '0' });
+    },
     createContentPreview, revokeContentPreview, readContentPreview, readContentPreviewMedia,
     listAdminAudit: input => operations.listAdminAudit(pagination(input)) };
 }

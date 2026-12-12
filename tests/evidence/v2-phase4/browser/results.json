@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "checks": [
+    "real UI account creation",
+    "three tabs persisted, default 500 MiB, hero locked, private note",
+    "icon selection restores focus within isolated editor",
+    "six modules and both crop ratios persisted",
+    "actual QR decodes to readonly preview",
+    "partial failure replay does not duplicate product",
+    "refresh restores durable batch receipts",
+    "mini owner APIs read saved data without internal note",
+    "real UI unbind revokes owner session",
+    "real cursor audit next page through UI"
+  ],
+  "realMessages": 0,
+  "method": "fresh temporary SQLite and fresh headless profile; real DOM controls and local APIs",
+  "screenshots": [
+    "01-empty-1440",
+    "06-scene-1440",
+    "06-modules-1440",
+    "06-rules-1440",
+    "09-home-1440",
+    "09-preview-code",
+    "10-batch-1440",
+    "10-batch-980",
+    "01-list-1440",
+    "02-operations-1440",
+    "07-audit-1440"
+  ]
+}

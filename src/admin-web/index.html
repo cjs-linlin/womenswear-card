@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>名片工具 · 后台</title>
+  <link rel="stylesheet" href="/admin/ui-kit/ui-kit.css">
   <link rel="stylesheet" href="/admin/styles.css">
+  <link rel="stylesheet" href="/admin/content-builder.css">
   <script type="module" src="/admin/app.js"></script>
   <script type="module" src="/admin/platform-contact.js"></script>
 </head>
@@ -44,7 +46,7 @@
     <section id="merchants" class="workspace-panel merchant-workspace" aria-labelledby="admin-title">
       <div class="page-heading">
         <div class="title-line"><h1 id="admin-title" tabindex="-1">账号管理</h1><span id="merchant-total" class="total number">—</span></div>
-        <button type="button" class="button primary" id="create-merchant"><span class="plus" aria-hidden="true">＋</span>开通账号</button>
+        <button type="button" class="button primary" id="create-merchant"><img class="action-icon" src="/admin/assets/lucide/plus.svg" alt="">开通账号</button>
       </div>
       <p id="admin-status" class="status-message notice" role="status" hidden></p>
       <p id="merchant-count" class="sr-only" aria-live="polite"></p>
@@ -54,6 +56,7 @@
             <button type="button" class="filter" data-merchant-filter="all" aria-pressed="true">全部 <span id="count-all">—</span></button>
             <button type="button" class="filter" data-merchant-filter="enabled" aria-pressed="false">已开通 <span id="count-enabled">—</span></button>
             <button type="button" class="filter" data-merchant-filter="disabled" aria-pressed="false">已停用 <span id="count-disabled">—</span></button>
+            <button type="button" class="filter" data-merchant-filter="expiring" aria-pressed="false">即将到期</button>
           </div>
           <div class="search-tools">
             <input id="merchant-search" type="search" aria-label="搜索账号" placeholder="搜索账号名称" autocomplete="off">
@@ -69,7 +72,7 @@
       <div class="merchant-table-wrapper table-scroll" id="merchant-table-wrapper" hidden>
         <table class="merchant-table" aria-labelledby="admin-title">
           <thead>
-            <tr><th class="name-cell" scope="col">名称</th><th class="binding-cell" scope="col">微信绑定</th><th class="scene-cell" scope="col">场景类型</th><th class="expiry-cell" scope="col">有效期</th><th class="permission-cell" scope="col">使用权限</th><th class="action-cell" scope="col">操作</th></tr>
+            <tr><th class="name-cell" scope="col">名称</th><th class="binding-cell" scope="col">微信绑定</th><th class="scene-cell" scope="col">场景类型</th><th class="expiry-cell" scope="col">有效期</th><th class="usage-cell" scope="col">媒体用量</th><th class="permission-cell" scope="col">使用权限</th><th class="action-cell" scope="col">操作</th></tr>
           </thead>
           <tbody id="merchant-rows"></tbody>
         </table>
@@ -265,7 +268,7 @@
             <div class="platform-qr-preview" id="platform-qr-preview" hidden><img id="platform-qr-image" alt="管理员微信二维码"></div>
             <input id="platform-contact-qr" class="platform-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
             <div class="platform-upload-actions"><button type="button" class="button" id="platform-qr-upload">上传图片</button><button type="button" class="button subtle" id="platform-qr-clear" hidden>清空</button></div>
-            <span class="muted small">图片不超过 5 MB，保存后在小程序登录页展示。</span>
+            <span class="muted small">图片自动压缩至 300 KB 内，保存后在小程序登录页展示。</span>
           </div>
         </fieldset>
       </div>

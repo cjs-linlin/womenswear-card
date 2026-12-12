@@ -1,15 +1,15 @@
-const { readConfig } = require('../../lib/ui2-api');
-const { configForV2, navigationTabsV2 } = require('../../lib/ui-config');
+const { readConfig, getHome } = require('../../lib/ui2-api');
+const { configForV2, navigationTabsV2, brandHeaderText } = require('../../lib/ui-config');
 module.exports = {
   async loadUiConfig() {
     if (!this.data.workspace) return;
     const epoch = this.workspaceEpoch; const merchantId = this.merchantId; const sessionToken = this.sessionToken;
     try {
-      const record = await readConfig({ merchantId, sessionToken });
+      const [record, homeRecord] = await Promise.all([readConfig({ merchantId, sessionToken }), getHome({ merchantId, sessionToken })]);
       if (!this.currentWorkspace(epoch, merchantId, sessionToken)) return;
       this.ownerUiConfig = record.config || record.uiConfig || record;
       const uiConfig = configForV2({ uiConfig: this.ownerUiConfig }, this.sceneType);
-      this.setData({ uiConfig, tabs: navigationTabsV2(uiConfig, true) });
+      this.setData({ uiConfig, brandHeaderText: brandHeaderText(uiConfig, homeRecord.home), tabs: navigationTabsV2(uiConfig, true) });
     } catch (error) {
       if (this.currentWorkspace(epoch, merchantId, sessionToken)) this.handleAccessError(error);
     }

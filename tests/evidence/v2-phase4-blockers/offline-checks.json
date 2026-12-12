@@ -1,0 +1,9 @@
+{
+  "syntaxFiles": 19,
+  "syntax": "passed",
+  "diffWhitespace": "passed with existing CRLF accepted",
+  "newSqlLF": "passed",
+  "hardcodedBrandOccurrences": 0,
+  "miniCandidateDrift": [],
+  "nativeSelectRewritten": false
+}

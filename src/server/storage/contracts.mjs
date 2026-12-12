@@ -39,7 +39,7 @@ export const MERCHANT_STORE_METHODS = Object.freeze(Object.values(STORAGE_CAPABI
 export const UI2_STORE_METHODS = Object.freeze([
   'getHome', 'saveHomeModule', 'saveHomeLayout', 'getContactV2', 'getUiConfigV2', 'saveUiConfigV2',
   'deleteProduct', 'deleteTemplate', 'getMediaUsage', 'adminGetContent', 'adminSaveContent',
-  'adminBatchContent', 'adminBatchStatus', 'adminUnbindMerchant', 'listAdminAudit',
+  'adminBatchContent', 'adminBatchStatus', 'adminUnbindMerchant', 'listAdminAudit', 'adminCatalog',
   'createContentPreview', 'revokeContentPreview', 'readContentPreview', 'readContentPreviewMedia',
 ]);
 export const UI3_STORE_METHODS = Object.freeze(['saveContactMode']);

@@ -3,9 +3,9 @@ page {
   height: 100%;
   background: #F5F6F8;
 }
-.topbar .topbar-title.dayou-heading { font-family: "Cormorant Garamond", serif; font-size: 34rpx; letter-spacing: 5rpx; font-weight: 500; }
+.topbar .topbar-title.brand-heading { font-family: "Cormorant Garamond", serif; font-size: 34rpx; letter-spacing: 5rpx; font-weight: 500; }
 @media (max-width: 359px) {
-  .topbar .topbar-title.dayou-heading { font-size: 32rpx; letter-spacing: 1rpx; }
+  .topbar .topbar-title.brand-heading { font-size: 32rpx; letter-spacing: 1rpx; }
 }
 
 page, .portal-theme {

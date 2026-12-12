@@ -1,0 +1,17 @@
+{
+  "port": 18984,
+  "httpStatus": 200,
+  "running": true,
+  "currentResourcesVerified": [
+    "account-config.js",
+    "home-preview.js",
+    "content-builder.js",
+    "content-builder.css",
+    "catalog-batch.js"
+  ],
+  "miniOrigin": "http://127.0.0.1:18984",
+  "appIdPreserved": true,
+  "persistentTablesPreserved": 34,
+  "productionAccess": false,
+  "gitCommit": false
+}

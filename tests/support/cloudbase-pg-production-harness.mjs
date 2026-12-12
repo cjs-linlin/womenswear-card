@@ -12,7 +12,7 @@ export const PRODUCTION_TEST_ENVIRONMENT = Object.freeze({ ...RUNTIME_ENVIRONMEN
 // A real versioned PG database and the production factories/provider are used.
 // Only HTTP delivery is simulated; no MemoryBlobStore or real network is used.
 export async function createProductionHarness(t,{beforeFetch,afterFetch,now=Date.now,environment:patch={},includeCapacity=true,includeLinear=includeCapacity,includeProjection=includeLinear,includeReadBudget=includeProjection,includeCommitSlots=includeReadBudget,includeGatewayBudget=includeCommitSlots,includeLockBudget=includeGatewayBudget,includeTemplateVisibility=includeLockBudget,includePublicRead=includeTemplateVisibility,includeUi2=includePublicRead,includeUi3=includeUi2}={}) {
-  const db=await createUi3Database({includeCapacity,includeLinear,includeProjection,includeReadBudget,includeCommitSlots,includeGatewayBudget,includeLockBudget,includeTemplateVisibility,includePublicRead,includeUi2,includeUi3}),environment={...PRODUCTION_TEST_ENVIRONMENT,...patch};
+  const db=await createUi3Database({includeUi4:includeUi3!==false&&includeUi2!==false,includeCapacity,includeLinear,includeProjection,includeReadBudget,includeCommitSlots,includeGatewayBudget,includeLockBudget,includeTemplateVisibility,includePublicRead,includeUi2,includeUi3}),environment={...PRODUCTION_TEST_ENVIRONMENT,...patch};
   const requests=[],objects=new Map(),services=[];
   const allowed=new Set(PRODUCTION_RPC_DESCRIPTORS.map(d=>d.name));
   const fetchImpl=async(url,init={})=>{

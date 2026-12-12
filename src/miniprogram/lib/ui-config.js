@@ -73,11 +73,12 @@ function navigationTabs(uiConfig, owner = false) {
 
 const HOME_MODULE_IDS = ['hero', 'business', 'categories', 'featured', 'factory', 'cooperation'];
 const HOME_TITLES = ['品牌门面', '主营业务', '生产品类', '主打款式', '工厂实力', '合作须知'];
-const HOME_SUBTITLES = ['BRAND', 'WHAT WE DO', 'COLLECTIONS', 'FEATURED STYLES', 'FACTORY', 'WORK WITH DAYOU'];
+const HOME_SUBTITLES = ['BRAND', 'WHAT WE DO', 'COLLECTIONS', 'FEATURED STYLES', 'FACTORY', 'COOPERATION'];
 function resolveUiConfigV2(sceneType, input) {
   let raw = input;
   if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch { raw = {}; } }
   const result = resolveUiConfig(sceneType, raw);
+  if (typeof raw?.navBrandTitle === 'string' && Array.from(raw.navBrandTitle.trim()).length <= 80) result.navBrandTitle = raw.navBrandTitle.trim();
   result.homeModules = {};
   HOME_MODULE_IDS.forEach((id, index) => {
     const row = isObject(raw?.homeModules?.[id]) ? raw.homeModules[id] : {};
@@ -98,4 +99,8 @@ function navigationTabsV2(uiConfig, owner = false) {
   if (!owner && tabs[1].label === PRESETS.merchant.tabs.products) tabs[1] = { ...tabs[1], label: '画册' };
   return tabs;
 }
-module.exports = { resolveUiConfig, configFor, moduleTitle, navigationTabs, resolveUiConfigV2, configForV2, navigationTabsV2, HOME_MODULE_IDS };
+function brandHeaderText(config, company) {
+  const hero = company?.home?.modules?.hero || company?.modules?.hero || company || {};
+  return [config?.navBrandTitle, hero.englishName, hero.name].find(value => typeof value === 'string' && value.trim())?.trim() || '';
+}
+module.exports = { brandHeaderText, resolveUiConfig, configFor, moduleTitle, navigationTabs, resolveUiConfigV2, configForV2, navigationTabsV2, HOME_MODULE_IDS };

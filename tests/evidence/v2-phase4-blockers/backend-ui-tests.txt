@@ -1,0 +1,68 @@
+✔ UI2 sqlite admin CAS, durable row receipts, partial batch and SQL audit pagination (39.6207ms)
+✔ UI2 sqlite preview is frozen, private, scoped, revocable and expiring; unbind revokes sessions (33.8054ms)
+✔ UI2 pglite admin CAS, durable row receipts, partial batch and SQL audit pagination (9818.7006ms)
+✔ UI2 pglite preview is frozen, private, scoped, revocable and expiring; unbind revokes sessions (3635.6266ms)
+✔ UI2 PG preview, production prepare/commit, public whole/detail and template tombstones share the final ID selection (8865.0477ms)
+✔ UI2 PG frozen version requires contact, freezes intended ID/name/SKU, and stores one lead plus one outbox (2922.2627ms)
+✔ UI2 SQLite preserves historical snapshot bytes at startup, caps explicit group order and freezes questionnaire revisions (28.7628ms)
+✔ UI2 PG group order, explicit IDs, cross-group reuse, deleted/archived filtering and final tab count equal the JS publication oracle (2404.7405ms)
+✔ UI2 hidden required questions remain configured but cannot block or receive public answers (1835.6133ms)
+✔ UI2 SQLite freezes intended names/SKU into the transactional outbox and an injected sender failure leaves contact unlocked (33.9736ms)
+✔ UI2 real generic bus validates receipts and projections through production publication and engagement methods (1770.0603ms)
+✔ UI2 SQLite reads a real legacy v1 snapshot without hasPoster as false without changing its frozen tuple or accepting an old visitor (18.9341ms)
+✔ UI2 content dual-version questionnaire keeps v1 and requires a visible text contact for v2 (4.9634ms)
+✔ UI2 config is separate from the frozen v1 resolver and limits public groups (2.1039ms)
+✔ UI2 SQLite lazily adapts legacy data, CAS merges a single module, and old saves protect home (13.7437ms)
+✔ UI2 SQLite product tombstones disappear from list, picker, counts and get without clearing old category (6.7176ms)
+✔ UI2 PG migration installs real CAS, authorization, strict module and questionnaire SQL (8055.0445ms)
+✔ UI2 PG soft delete filters all legacy working catalog readers and preserves old category (2717.7591ms)
+✔ UI2 SQLite config updates preserve English subtitles and retired public-group IDs (9.1147ms)
+✔ UI2 SQL rejects injected layout keys, wrong media kinds and unknown profile fields (2226.516ms)
+✔ UI2 content response validators reject unlisted fields, forged receipts and unrelated assets (12.0632ms)
+✔ UI2 PG administrator sparse config preserves subtitles and rejects retired group IDs atomically (1841.9767ms)
+✔ UI2 production contact HTTP retries pre-execution pool misses with one immutable write and one durable effect (10089.713ms)
+▶ UI2 sqlite real HTTP authentication, content, previews, publication and unbind
+  ✔ administrator Cookie/Origin, owner scope, CAS and durable partial batch receipts (302.4969ms)
+  ✔ single-module CAS preserves unrelated modules and rejects stale or forged writes (77.7843ms)
+  ✔ preview GET/HEAD/media is frozen, scoped, read-only, revocable and expiring (291.7438ms)
+  ▶ publication final selection/media, required contact, durable unlock, template tombstone
+    ✔ excluded product detail is denied (13.4617ms)
+    ✔ excluded image and private QR are denied (16.5233ms)
+  ✔ publication final selection/media, required contact, durable unlock, template tombstone (373.7952ms)
+  ✔ explicit unbind revokes old WeChat session while preserving account content (79.9206ms)
+✔ UI2 sqlite real HTTP authentication, content, previews, publication and unbind (2464.2919ms)
+▶ UI2 pglite real HTTP authentication, content, previews, publication and unbind
+  ✔ administrator Cookie/Origin, owner scope, CAS and durable partial batch receipts (569.6202ms)
+  ✔ single-module CAS preserves unrelated modules and rejects stale or forged writes (84.4997ms)
+  ✔ preview GET/HEAD/media is frozen, scoped, read-only, revocable and expiring (375.8564ms)
+  ▶ publication final selection/media, required contact, durable unlock, template tombstone
+    ✔ excluded product detail is denied (18.0395ms)
+    ✔ excluded image and private QR are denied (26.4401ms)
+  ✔ publication final selection/media, required contact, durable unlock, template tombstone (505.2837ms)
+  ✔ explicit unbind revokes old WeChat session while preserving account content (94.0969ms)
+✔ UI2 pglite real HTTP authentication, content, previews, publication and unbind (4736.0821ms)
+✔ SQLite quota counts physical BLOBs, posters and old source objects exactly once and blocks bypass writes (9.3876ms)
+✔ SQLite main+poster failure rolls back the whole upload and schema2 validates actual dimensions/type/bytes (100.5245ms)
+✔ PG real stage transaction reserves main+poster, deduplicates retry and concurrent stages cannot exceed quota (8226.1676ms)
+✔ PG partial upload keeps full reservation across GC failure, releases only confirmed parts and commits reserved to used (2843.2484ms)
+✔ PG includes old posters, distinct source objects and Storage orphans; unreliable usage blocks writes but remains readable (2241.0412ms)
+✔ production adapter retains failed partial upload reservation, blocks next PUT and recovers only through original fenced GC (1859.5119ms)
+✔ persistent administrator stages merchant media explicitly, platform media is independent and public actors fail (1584.548ms)
+✔ platform multipart and SQLite/production stores enforce schema2 actual image bytes and dimensions before persistence (38.8791ms)
+✔ SQLite and PG quota limit helpers reject zero and increment draft version exactly once only for changed limits (1343.0404ms)
+✔ UI2 additive migration preserves populated v1 publication bytes, tokens, invites, expiry, bindings and queued jobs (8870.3533ms)
+✔ UI2 production readiness rejects missing migrations, low-role grants, unexpected functions and changed table names (12170.9602ms)
+✔ sqlite MP4/MOV native and JSON retain bytes, PNG cover and strict declarations (1698.0224ms)
+✔ pglite MP4/MOV native and JSON retain bytes, PNG cover and strict declarations (9288.7464ms)
+✔ additive MOV migration changes only MIME guards/version vectors, preserves data/ACLs and is idempotent (2584.74ms)
+✔ UI3 sqlite owner bridge is scoped, mode-only, CAS and preserves frozen publications (1758.6823ms)
+✔ UI3 pglite owner bridge is scoped, mode-only, CAS and preserves frozen publications (9940.0026ms)
+✔ UI4 additive admin bridge is repeatable, preserves tables and enforces its exact readiness vector (8859.3126ms)
+ℹ tests 56
+ℹ suites 0
+ℹ pass 56
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21400.1155

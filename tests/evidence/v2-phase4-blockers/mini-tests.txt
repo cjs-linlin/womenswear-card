@@ -1,0 +1,653 @@
+✔ development, trial and release resolve the formal origin on simulator and phones (9.0457ms)
+✔ supported builds exchange a WeChat code and retain authorization on formal business requests (5.3355ms)
+✔ unknown versions remain blocked without dispatching any request (6.6712ms)
+✔ supported builds handle network failure without falling back to a local or test service (3.8805ms)
+✔ missing build identity is accepted only in the developer-tools compatibility path (6.25ms)
+✔ brand header resolves custom, English, Chinese, then empty identically without shared merchant defaults (2.6413ms)
+✔ owner refresh follows remote header changes and a late old account cannot overwrite the new account (13.5959ms)
+✔ guest header uses its frozen publication and is cleared when the publication becomes unavailable (48.9499ms)
+✔ navigation metrics preserve the real capsule center for different status bars and capsule gaps (2.3119ms)
+✔ actual icon picker WCC tree contains only 20 accessible Lucide images without search or visible labels (770.5812ms)
+✔ owner icon confirmation targets a stable row ID after reorder and ignores canceled or unloaded scopes (22.1952ms)
+✔ a real queued factory transport failure renders exactly once and never overwrites a distinct CAS error (19.5426ms)
+✔ factory picker and crop failures before a job exists stay visible once while user cancellation stays silent (8.3605ms)
+✔ empty-state source no longer mounts the old 3D card or company illustration while keeping the login brand asset (39.2516ms)
+✔ L/M: foreground off→required publication sync refreshes the entire card before showing the required entry (1647.6835ms)
+✔ L/N: a foreground stale submission refreshes once, keeps compatible answers and requires a fresh explicit submission (1254.4622ms)
+✔ L/M: stale required→off submissions refresh out of the questionnaire without making another POST (1327.3051ms)
+✔ N: contact and QR endpoints reject an explicitly stale revision before returning any newer contact (1199.6414ms)
+✔ P: content details use their own names or scene-specific fallbacks while whole-card preview remains distinct (1072.2718ms)
+✔ L: a contact reply from another effective revision triggers bounded reconciliation and filters incompatible draft answers (2.8268ms)
+✔ L: repeated concurrent sync stops after one reconciliation and remains retryable (2.9591ms)
+✔ L/N: a QR version conflict clears its old unlocked display and reconciles before another private download (3.6378ms)
+✔ L/N: a late successful old POST cannot unlock a newer publication or mark its questionnaire submitted (1.6298ms)
+✔ L/N: contact GET and automatic QR downloads share one recovery budget across the entire interaction (12.7ms)
+✔ L: a late gallery-image failure from the old revision cannot place an error on its replacement (1.7802ms)
+✔ catalog quick filters, full sheets, management return and archive view share the same server filters (1700.0823ms)
+✔ sqlite direct preview/public contact renders full data and QR; required mode re-locks without changing frozen cards (2255.3565ms)
+✔ pg direct preview/public contact renders full data and QR; required mode re-locks without changing frozen cards (4342.7266ms)
+✔ preview direct mode fetches authorized full contact when an older preview API returns only a locked summary (2.5505ms)
+✔ direct contact mode alias resolves to the canonical off mode (0.1694ms)
+✔ guest favorite list requires custom modal confirmation and keeps a filled red heart (10.6151ms)
+✔ preview favorite list requires custom modal confirmation and keeps a filled red heart (4.2702ms)
+✔ favorite removal confirmation cannot remove an item from a replaced card or open duplicate dialogs (1.5142ms)
+✔ public actualFileFormat requests a 32-byte hex header and tolerates a foreign binary response (5.2535ms)
+✔ successive image and video reads accept hex data from foreign callback envelopes (31.6136ms)
+✔ public jpeg header accepts hex string and preserves exact format (0.8414ms)
+✔ public jpeg header accepts uppercase hex string and preserves exact format (0.5128ms)
+✔ public jpeg header accepts local ArrayBuffer and preserves exact format (0.5112ms)
+✔ public jpeg header accepts foreign ArrayBuffer and preserves exact format (1.3847ms)
+✔ public jpeg header accepts local Uint8Array offset and preserves exact format (0.4219ms)
+✔ public jpeg header accepts foreign Uint8Array offset and preserves exact format (2.4771ms)
+✔ public jpeg header accepts local DataView offset and preserves exact format (0.5693ms)
+✔ public jpeg header accepts foreign DataView offset and preserves exact format (2.8705ms)
+✔ public jpeg header accepts Buffer offset and preserves exact format (0.6536ms)
+✔ public png header accepts hex string and preserves exact format (0.3346ms)
+✔ public png header accepts uppercase hex string and preserves exact format (0.2607ms)
+✔ public png header accepts local ArrayBuffer and preserves exact format (0.2291ms)
+✔ public png header accepts foreign ArrayBuffer and preserves exact format (1.5759ms)
+✔ public png header accepts local Uint8Array offset and preserves exact format (0.3695ms)
+✔ public png header accepts foreign Uint8Array offset and preserves exact format (2.4755ms)
+✔ public png header accepts local DataView offset and preserves exact format (0.2977ms)
+✔ public png header accepts foreign DataView offset and preserves exact format (1.7435ms)
+✔ public png header accepts Buffer offset and preserves exact format (0.3594ms)
+✔ public webp header accepts hex string and preserves exact format (0.3969ms)
+✔ public webp header accepts uppercase hex string and preserves exact format (0.3629ms)
+✔ public webp header accepts local ArrayBuffer and preserves exact format (0.2702ms)
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'undefined',
+  tag: '[object Undefined]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'object',
+  tag: '[object Null]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'string',
+  tag: '[object String]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'string',
+  tag: '[object String]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'string',
+  tag: '[object String]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'string',
+  tag: '[object String]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'object',
+  tag: '[object Array]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'object',
+  tag: '[object Object]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'object',
+  tag: '[object ArrayBuffer]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'object',
+  tag: '[object Uint8Array]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'object',
+  tag: '[object ArrayBuffer]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: true,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'object',
+  tag: '[object ArrayBuffer]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: true,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'object',
+  tag: '[object Object]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'object',
+  tag: 'other',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'object',
+  tag: 'other',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'object',
+  tag: '[object Object]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'object',
+  tag: '[object ArrayBuffer]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: true,
+  bufferBrand: true,
+  headerBytes: 0
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'object',
+  tag: '[object Uint8Array]',
+  dataRead: true,
+  hasData: true,
+  isView: true,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: 0
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'object',
+  tag: '[object DataView]',
+  dataRead: true,
+  hasData: true,
+  isView: true,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'file-header',
+  valueType: 'object',
+  tag: '[object SharedArrayBuffer]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+✔ public webp header accepts foreign ArrayBuffer and preserves exact format (1.4388ms)
+✔ public webp header accepts local Uint8Array offset and preserves exact format (0.3417ms)
+✔ public webp header accepts foreign Uint8Array offset and preserves exact format (2.8381ms)
+✔ public webp header accepts local DataView offset and preserves exact format (0.4055ms)
+✔ public webp header accepts foreign DataView offset and preserves exact format (3.3712ms)
+✔ public webp header accepts Buffer offset and preserves exact format (0.6729ms)
+✔ public mp4 header accepts hex string and preserves exact format (0.6136ms)
+✔ public mp4 header accepts uppercase hex string and preserves exact format (0.4192ms)
+✔ public mp4 header accepts local ArrayBuffer and preserves exact format (0.3078ms)
+✔ public mp4 header accepts foreign ArrayBuffer and preserves exact format (1.7325ms)
+✔ public mp4 header accepts local Uint8Array offset and preserves exact format (0.339ms)
+✔ public mp4 header accepts foreign Uint8Array offset and preserves exact format (2.8489ms)
+✔ public mp4 header accepts local DataView offset and preserves exact format (0.3444ms)
+✔ public mp4 header accepts foreign DataView offset and preserves exact format (3.2769ms)
+✔ public mp4 header accepts Buffer offset and preserves exact format (0.4188ms)
+✔ public mov header accepts hex string and preserves exact format (0.3888ms)
+✔ public mov header accepts uppercase hex string and preserves exact format (0.4009ms)
+✔ public mov header accepts local ArrayBuffer and preserves exact format (0.4093ms)
+✔ public mov header accepts foreign ArrayBuffer and preserves exact format (2.3216ms)
+✔ public mov header accepts local Uint8Array offset and preserves exact format (0.5707ms)
+✔ public mov header accepts foreign Uint8Array offset and preserves exact format (3.0331ms)
+✔ public mov header accepts local DataView offset and preserves exact format (0.4831ms)
+✔ public mov header accepts foreign DataView offset and preserves exact format (2.9983ms)
+✔ public mov header accepts Buffer offset and preserves exact format (0.4912ms)
+✔ a local typed view cannot read a JPEG signature outside its own range (1.385ms)
+✔ a local DataView cannot read a JPEG signature outside its own range (0.5667ms)
+✔ a foreign typed view cannot read a JPEG signature outside its own range (3.7058ms)
+✔ a foreign DataView cannot read a JPEG signature outside its own range (2.9996ms)
+✔ public header safely rejects undefined (1.8382ms)
+✔ public header safely rejects null (0.9792ms)
+✔ public header safely rejects string (0.7319ms)
+✔ public header safely rejects odd-length hex (0.7197ms)
+✔ public header safely rejects non-hex suffix (3.0625ms)
+✔ public header safely rejects oversize hex (1.2707ms)
+✔ public header safely rejects numeric array (1.0114ms)
+✔ public header safely rejects array-like object (1.2355ms)
+✔ public header safely rejects forged ArrayBuffer tag (1.1312ms)
+✔ public header safely rejects forged Uint8Array tag (0.9902ms)
+✔ public header safely rejects forged ArrayBuffer prototype (0.6967ms)
+✔ public header safely rejects proxy around a real ArrayBuffer (0.7203ms)
+✔ public header safely rejects proxy around a real Uint8Array (0.6086ms)
+✔ public header safely rejects revoked proxy (0.6187ms)
+✔ public header safely rejects throwing tag getter (0.7507ms)
+✔ public header safely rejects throwing byteLength getter (0.7147ms)
+✔ public header safely rejects detached ArrayBuffer (1.865ms)
+✔ public header safely rejects detached Uint8Array (1.0345ms)
+✔ public header safely rejects detached DataView (0.876ms)
+✔ public header safely rejects SharedArrayBuffer (0.9912ms)
+✔ valid binary with empty image remains rejected by magic checks (1.8016ms)
+✔ valid binary with short JPEG remains rejected by magic checks (2.3575ms)
+✔ valid binary with wrong image magic remains rejected by magic checks (4.9144ms)
+✔ valid binary with empty video remains rejected by magic checks (2.1425ms)
+✔ valid binary with short ftyp remains rejected by magic checks (1.7327ms)
+✔ valid binary with wrong video magic remains rejected by magic checks (1.8252ms)
+✔ a genuine three-byte JPEG header remains accepted without requiring 32 returned bytes (1.8386ms)
+✔ untrusted diagnostic fields never leak input text or replace the application error (2.1008ms)
+✔ one pure policy runs in CommonJS and a browser global without platform objects (4.6775ms)
+✔ compression starts at 1200/80 and uses measured bytes through the bounded 1080/75 retry (5.9624ms)
+✔ small inputs are still compressed, never enlarged, padded or needlessly retried below 150 KiB (3.2228ms)
+✔ over-limit results stop after bounded attempts and delete generated files without returning the source (2.0068ms)
+✔ unsupported compression, unverifiable dimensions and unreadable file sizes all fail closed (2.4675ms)
+✔ cancelled and timed-out compression never returns late output, and cleans up that output (10.2244ms)
+✔ PNG and QR inputs use offscreen JPEG encoding, measured bytes and the same bounded retries (2.1147ms)
+✔ non-JPEG conversion has no original-file fallback if offscreen support is absent or export fails (1.6481ms)
+✔ lifting one finger after pinching preserves the crop scale and continues panning from the current position (8.9971ms)
+✔ portrait and landscape crops cover the full banner and clamp dragging to real image pixels (0.7039ms)
+✔ crop requests use 3:4 by default, accept both business ratios and measure returned files rather than trusting size:0 (5.2416ms)
+✔ crop cancellation stays cancelled if an earlier completed crop reports its size late (7.4918ms)
+✔ crop page locks portrait/landscape viewports to the available stage and never enlarges a small selection (6.0141ms)
+✔ crop export is withheld when the real output size cannot be read (3.1525ms)
+✔ registered WeChat pages and components include valid configuration (47.7253ms)
+✔ share parameters use the stable guest route and a packaged image (7.5851ms)
+✔ a retained guest page refreshes its publication when shown again (46.7552ms)
+✔ guest videos hydrate the authorized poster and play in the existing company region (4.9822ms)
+✔ the company editor recovers from cancelled or stalled media operations (32.2927ms)
+✔ company upload errors use a concise dialog and clear the failed item after dismissal (2.6152ms)
+✔ page authentication contracts preserve real local invitation, company and guest operations with an isolated identity adapter (1713.3281ms)
+✔ the normal crop entry and its default both open a 3:4 viewport and export an exact measured 3:4 image (34.0253ms)
+✔ catalog presentation separates category and every tag without changing search, filters or navigation payloads (14.6763ms)
+✔ preview taxonomy changes retain the latest unsaved fields and selected tag names (7.722ms)
+✔ text-only intro choices keep explicit limits on all/select/preview/save while picker quantity remains independent (21.9585ms)
+✔ release native media upload and download use the formal origin with authorization (25.8002ms)
+✔ native uploads show local previews and real progress, retain successes and retry only the failed file (10.3007ms)
+✔ video upload carries its thumbnail and returns a poster for immediate display (4.1141ms)
+✔ cropping cancellation uploads nothing and a confirmed crop uploads the resulting file (4.8264ms)
+✔ explicit image editing carries the original image and replacement identity through the queue (2.8548ms)
+✔ cancelling an active or queued file releases busy state and late responses cannot add media (2.8611ms)
+✔ upload timeout aborts the native task and permits retry or removal (3.8237ms)
+✔ cancelled selection cannot interfere with the next picker or upload a late selected file (1.4055ms)
+✔ all native image entry points upload a newly compressed, measured file and delete it after transport (3.6421ms)
+✔ JSON fallback reads only the processed image bytes and preserves authorization (3.1132ms)
+✔ video limit uses actual bytes for both transports rather than picker size (2.2034ms)
+✔ compression failure closes native and JSON uploads and retry reprocesses only the failed file (2.2867ms)
+✔ posterData cannot bypass image processing on native video uploads (5.2817ms)
+✔ duplicate selections are uploaded once and cancellation during compression uploads nothing (1.8933ms)
+✔ merchant login exchanges only the WeChat code and enters only a verified enabled merchant (41.4649ms)
+✔ unimplemented authentication returns an honest error with no development-session fallback (4.4475ms)
+✔ malformed or expired authentication replies never cache a session or open the workspace (8.5607ms)
+✔ WeChat cancellation and missing code issue no server request (4.3731ms)
+✔ repeated login taps share one active exchange and unloaded pages do not enter a workspace (2.8753ms)
+✔ a saved session is validated by the service before the workspace is restored (4.6159ms)
+✔ expired cache and server-rejected sessions are removed without silently creating an identity (3.2802ms)
+✔ an unbound verified account uses the opening code contract, while disabled accounts stay signed out (3.9045ms)
+✔ contact failure is visible in the active login or opening-code surface (1.645ms)
+✔ opening-code completion after leaving the page cannot start company requests (1.9273ms)
+✔ malformed opening-code replies show a short service error without internal exceptions (5.6129ms)
+✔ all source templates reserve native buttons solely for actual WeChat sharing (72.7418ms)
+✔ every isolated component imports its own action/font/native-share reset rather than relying on app.wxss (73.9938ms)
+✔ actual WCC modal views keep disabled, loading and cancellation semantics without native button behavior (619.6525ms)
+✔ actual WCC owner home switch reaches the real controller once and the fixed hero never toggles (13.9657ms)
+✔ every registered Page including the home factory and every Component owns the explicit dispatcher (90.0146ms)
+✔ WCC upload targets and back navigation remain views with their actual handlers and media ratios (6.7053ms)
+✔ factory cover activates an inline video with controls while featured images have no preview tap (702.2637ms)
+✔ every business icon actual WCC action opens its registered picker; confirm updates the right row and explicit save persists it (33.6768ms)
+✔ business route initializes from real local APIs and numeric-looking WCC IDs survive icon confirmation and SQLite save/reload (1365.1198ms)
+✔ questionnaire owner configuration and v2 visitor preserve field IDs but show contact third and permanently required (16.4871ms)
+✔ purpose tags use actual pill add/remove actions, reject duplicates, and retain options through completion (10.8026ms)
+✔ cancelled tag edits preserve published draft options and late input from a previous owner or detached component cannot apply (3.7035ms)
+✔ unbound notifications have one binding state, no bound-only hint, and a usable guide while readonly text remains explicit (3.601ms)
+✔ v2 template name and limit advertise editable fields while a single group does not render a tab underline (6.3858ms)
+✔ homepage has no hero search or category all-products link and manager locks hero without a duplicate always-visible label (4.1426ms)
+✔ expanded filter prioritizes tags, adds them on demand without edit icons, and keeps tag/archive reads (12.644ms)
+✔ product menu variant keeps edit/archive/delete dispatch and deletion still waits for confirmation (4.1333ms)
+✔ an enabled receiver stays enabled when its latest test fails or is unknown (18.4802ms)
+✔ unverified, failed and unknown receivers cannot enable notifications (2.3772ms)
+✔ successful verification enables and pauses the same binding revision (3.7887ms)
+✔ binding clears the address and help without losing the request contract (4.3824ms)
+✔ unavailable or unsupported environments do not expose writable actions (2.2557ms)
+✔ legacy simulation receipts never appear as real group delivery or writable page actions (2.1768ms)
+✔ nonzero delivery data remains visible while an empty history stays quiet (1.7553ms)
+✔ v2 guest detail with 1 photos has only product information and two footer actions (665.3903ms)
+✔ v2 guest detail with 2 photos has only product information and two footer actions (16.8885ms)
+✔ v2 preview detail with 1 photos has only product information and two footer actions (9.8774ms)
+✔ v2 preview detail with 2 photos has only product information and two footer actions (13.2325ms)
+✔ merchant notification WCC controls bind, test, enable, pause and replace through real authenticated local APIs (1424.1466ms)
+✔ notification owner changes clear stale permissions, binding drafts and late responses (1.2428ms)
+✔ filtered catalog empty state has no clear action and filter capsules have no edit action (5.202ms)
+✔ UI edit icon uses official 1.5px pencil while the business design pen remains available (18.2724ms)
+✔ both login entry points share one modal state and preserve activation-code input (34.9051ms)
+✔ anonymous contact loads a trusted absolute QR and supports exact copies and dialing (12.9405ms)
+✔ empty configuration hides meaningless actions and remote QR URLs are rejected (18.5907ms)
+✔ failed loads can retry and older replies cannot overwrite the current modal (15.8078ms)
+✔ closing or detaching prevents delayed data and native action failures from mutating a new view (5.7015ms)
+✔ network, image, copy and call failures retain available contact fields without crashing (14.1008ms)
+✔ local publication retains its original single request without a protocol advertisement (10.4866ms)
+✔ PG precondition prepares and persists a handle before commit; lost response recovers the frozen receipt after reload (7.0941ms)
+✔ storage failure refuses PG dispatch before the commit can be sent (2.8214ms)
+✔ concurrent publication callers use one persisted handle and one commit (28.0287ms)
+✔ a definite initial source conflict is sealed before preparing a replacement (3.1209ms)
+✔ owner token namespaces match SHA256 and contain no raw token (3.5854ms)
+✔ the same verified owner recovers a pending result after a new login token (4.0144ms)
+✔ a different verified owner cannot pick up another owner pending handle (6.84ms)
+✔ A–D/G: old merchant, new merchant and personal workbenches use server configuration and preserve titles on save/reset (1823.5626ms)
+✔ E: hidden SKU survives actual product editing, remains searchable and reappears when enabled (978.4718ms)
+✔ F/K: guest required/optional/off modes follow real server enforcement, retain questionnaires and never use owner endpoints (1520.2753ms)
+✔ H: unpublished UI and content changes leave old cards intact; refresh, publish and sync keep their distinct behavior (1179.0285ms)
+✔ template editor and authenticated preview use current titles/config; preview never creates guest leads (1234.3831ms)
+✔ I/J/K: two merchants/cards stay isolated, failure is recoverable, disabled/expired owners clear state while old shares remain readable (1041.8242ms)
+✔ sync menu opens and dismisses without requests and dispatches the selected template to the original methods (28.9657ms)
+✔ only-current choice keeps the refresh route, selected ID, POST payload and success toast (4.7243ms)
+✔ sent choice retains confirmation, cancel semantics and both original result messages (22.4838ms)
+✔ busy, removed, invalid and detached menu contexts cannot invoke a wrong operation; access errors retain the original event (6.2203ms)
+✔ a double selection or reopening the sheet cannot duplicate an in-flight refresh (2.9934ms)
+✔ the chooser refreshes only the current template, and confirmed sent-sync updates only that template old links (1771.5483ms)
+✔ mini defaults and per-field validation match the server schema, including legacy and malformed configurations (11.6809ms)
+✔ section titles survive a full profile draft, including explicit blanks, and all views share title precedence (2.918ms)
+✔ workbench ignores late profile responses across accounts and clears configuration on access loss (34.0358ms)
+✔ same-revision refresh keeps its configuration and browsing state; a new publication invalidates unlocked contact and QR (34.875ms)
+✔ late media success, 401 and 403 cannot replace or sign out another workbench or clear its busy state (52.7336ms)
+✔ optional questionnaire retains voluntary draft while direct contact is unlocked; off guards direct submission (4.9537ms)
+✔ a submission rejected after publication sync keeps the draft and asks the guest to review updated questions (6.651ms)
+✔ waiting for a visitor must not send an off-mode POST or store a token under another card (4.2974ms)
+✔ late contact, expired visitor retry and QR downloads cannot cross a card generation (3.675ms)
+✔ preview requires owner event-channel context and uses three tabs; off preview does not fetch a questionnaire (5.905ms)
+✔ catalog context, product editor and template picker receive one configuration without dropping SKU (16.0807ms)
+✔ modal callbacks, completion and promise preserve confirm/cancel and editable values without native calls (7.1435ms)
+✔ mask closure is configurable and a hidden older owner never handles the top layer (1.6238ms)
+✔ same-owner layers restore the previous prompt and ignore stale taps (1.8035ms)
+✔ async confirmation blocks repeated taps and mask closure, keeps errors retryable and settles once (5.8545ms)
+✔ unloading settles all owner promises as cancelled, restores another owner and ignores late async success (2.1198ms)
+✔ action sheet preserves selected index and routes dismissal to fail/complete, never to success (1.3196ms)
+✔ actual sync sheet selections use the existing current/sent routes and cannot hit native dialogs (51.466ms)
+✔ content back and nested taxonomy deletion keep their existing dirty checks and business requests (22.4743ms)
+✔ all business dialog owners register/mount the shared renderer and custom components consume overlay taps/swipes (113.2916ms)
+✔ generated labels omit required/optional suffixes and secondary actions keep a single dark primary per view (26.5059ms)
+✔ category creation trims the name, selects the response and preserves the entire unsaved product (31.478ms)
+✔ category empty, overlong and exact duplicate names are rejected before any request (2.269ms)
+✔ category creation handles concurrent duplicates and refreshes choices without dropping typed input (2.7527ms)
+✔ category network failure retains form and draft for retry; busy submission cannot duplicate or close (2.0954ms)
+✔ category access loss blocks editing and a late reply after unload cannot update the page (3.4501ms)
+✔ add and edit product pages create categories through the existing isolated API and retain SKU, tags and photos (1691.2949ms)
+✔ template view filters disabled and empty modules without mutating hidden selections or their explicit titles (8.1633ms)
+✔ JPEG bytes under a stale PNG path are verified and copied to an actual .jpg with authoritative metadata (7.3457ms)
+✔ wrong magic cannot be hidden by JPEG metadata, and copy failures never return or delete the original (3.4213ms)
+✔ cancelling or timing out normalization cleans partial and late-created JPEG copies (13.6564ms)
+✔ PNG output of 307200 bytes only needs lossy JPEG conversion above 300 KiB (2.0922ms)
+✔ PNG output of 307201 bytes only needs lossy JPEG conversion above 300 KiB (2.8788ms)
+✔ real SQLite multipart and JSON retain strict magic/MIME checks and generic MIME compatibility (1420.4048ms)
+✔ video native keeps MP4 media while its PNG poster becomes a verified JPEG and is cleaned after upload (896.1952ms)
+✔ video json keeps MP4 media while its PNG poster becomes a verified JPEG and is cleaned after upload (931.7677ms)
+✔ actual PNG → verified JPEG → native upload passes real HTTP and preserves exact bytes (1028.274ms)
+✔ actual PNG → verified JPEG → json upload passes real HTTP and preserves exact bytes (900.3722ms)
+✔ actual JPEG → verified JPEG → native upload passes real HTTP and preserves exact bytes (841.5756ms)
+✔ actual JPEG → verified JPEG → json upload passes real HTTP and preserves exact bytes (731.5564ms)
+✔ continuous JPEG/PNG/WebP then MOV with a PNG cover succeeds over real native HTTP without forcing JPEG (687.7298ms)
+✔ continuous JPEG/PNG/WebP then MOV with a PNG cover succeeds over real json HTTP without forcing JPEG (632.6382ms)
+✔ valid MP4 without a picker thumbnail or decoder uploads directly; forged MOV MIME remains rejected (502.5848ms)
+✔ home Page queue saves three JPG/PNG/JPG images then a factory MP4 with authoritative CAS via native (692.6095ms)
+✔ home Page queue saves three JPG/PNG/JPG images then a factory MP4 with authoritative CAS via json (626.2674ms)
+✔ optional decoder binds a real frame and rejected asynchronous cleanup never rejects a valid video (483.9052ms)
+✔ home Page saves and reloads three images with a foreign second binary read over native HTTP (621.5468ms)
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'image-output',
+  valueType: 'object',
+  tag: '[object ArrayBuffer]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+✔ home Page saves and reloads three images with a failed-retry second binary read over native HTTP (761.2788ms)
+✔ home Page saves and reloads three images with a foreign second binary read over json HTTP (611.7741ms)
+[media-header-read] {
+  reader: 'header-read-20261212',
+  code: 'MEDIA_HEADER_DATA',
+  kind: 'image',
+  stage: 'image-output',
+  valueType: 'object',
+  tag: '[object ArrayBuffer]',
+  dataRead: true,
+  hasData: true,
+  isView: false,
+  localBuffer: false,
+  bufferBrand: false,
+  headerBytes: null
+}
+✔ home Page saves and reloads three images with a failed-retry second binary read over json HTTP (597.1344ms)
+✔ v2 catalog save omits category and retains old category, SKU, media and published snapshot through restore/delete (1786.5918ms)
+✔ catalog late old-account lists and product saves cannot overwrite the current owner or navigate (2.307ms)
+✔ catalog selection is cropped 3:4 before bounded compression; failed retry/cancel/recrop retains all form fields (8.7693ms)
+✔ album uses only final public products, hides one group and blank/disabled codes, and preserves frozen archived rows (2.8998ms)
+✔ duplicate selection and save while crop is pending are blocked, and crop replies after unload cannot append media (10.4898ms)
+✔ matching IDs traverses every filtered page without category options and cancellation discards old results (0.7204ms)
+✔ album page window retains all public group tabs and changes only the selected group window (1.7518ms)
+✔ v2 visibility filters controls and validation while v1 published required rules stay intact (16.0616ms)
+✔ v1 optional contact still submits and a notification failure never undoes the persisted unlock (1.8408ms)
+✔ explicit inquiry can reopen the questionnaire after an earlier unlock without sending a lead automatically (4.4913ms)
+✔ questionnaire multiple-choice chips update answers and selected appearance on every tap (2.2092ms)
+✔ locked card presentation drops all private fields and never substitutes phone for wechat (7.8758ms)
+✔ intent IDs are effective snapshot products and changing intent reissues idempotency key (2.1887ms)
+✔ preview unlock reads owner contact and performs no lead POST or notification (2.8903ms)
+✔ owner contact uses v2 wechat field and questionnaire saves forced contact plus real restricted mode CAS (13.1255ms)
+✔ owner QR media queue retries failed uploads and preserves the whole QR with measured compression (28.8972ms)
+✔ notification mount only reads and toggle never carries a webhook or changes group binding (12.6977ms)
+✔ owner mode conflicts retain drafts and never retry or send notification tests implicitly (2.8924ms)
+✔ owner preserves customer name required and visible settings and permits changing its visibility (2.0973ms)
+✔ late owner and notification replies cannot cross an account or session change (2.0354ms)
+✔ favorites store only effective IDs and isolate card plus publication revision (5.9304ms)
+✔ copyable SKU selection obeys showCode, trims blanks and deduplicates (0.5543ms)
+✔ home model writes only current module DTO, retaining legacy read-only without truncation (17.321ms)
+✔ home view preserves supplied scope and configured subtitles, hero fixed visible, factory content title (0.7953ms)
+✔ hero-only published home never restores modules absent from its published scope (1.3302ms)
+✔ public home honors disabled modules and missing module records without adding defaults (1.634ms)
+✔ home DTO exact rules reject excessive business, image counts, factory mixed video and UTF16 overflow (3.7764ms)
+✔ home featured import is a new independent copy; source product untouched (0.6413ms)
+✔ CAS coalesces rapid local changes, single inflight and late acknowledgment never covers newer intent (12.9604ms)
+✔ CAS repeated same-tick layout toggles and moves send final intent with mandatory hero (1.4884ms)
+✔ CAS global version changed by media safely rereads and replays unchanged module once (1.1844ms)
+✔ CAS target conflict preserves latest draft and requires explicit overwrite (2.1174ms)
+✔ CAS response lost after server commit reconciles before retry, no duplicate write (1.5615ms)
+✔ CAS media refresh updates global version without replacing unsaved module draft (1.1425ms)
+✔ CAS detects remote target changes during media refresh and keeps draft (1.7476ms)
+✔ CAS disposed account ignores late success, access errors and clears scope (3.6431ms)
+✔ CAS access failure stops and preserves draft for owner recovery (0.8182ms)
+✔ CAS never accepts a response whose target changed after command but before response read (0.5779ms)
+✔ CAS accepts server text normalization without duplicate writes (0.5774ms)
+✔ independent home editor saves exactly one module using CAS and no legacy or config writes (8.4298ms)
+✔ D2 saves complete parent module draft with item edits and retained ordering (3.0107ms)
+✔ hero preview forwards unsaved data and private context through event channel only (1.7584ms)
+✔ home view is a request-free component and emits minimal public content events (3.8635ms)
+✔ hero uses P1 queue with forced 3:4 crop and compression; upload refreshes CAS version before save (12.0335ms)
+✔ factory forced 16:9 images, partial upload failure retains successes and only failed job retries (5.3303ms)
+✔ failed home compression never uploads original and preserves recoverable queue job (1.5405ms)
+✔ factory rejects measured video over 16MiB before upload (3.784ms)
+✔ home manager locks hero, silently saves merged visibility and provides accessible reorder actions (7.6284ms)
+✔ home manager ignores stale account GET error and clears old confirmed/desired scope at logout (1.7053ms)
+✔ home manager cancels interrupted drag without mutating layout (1.9251ms)
+✔ v2 owner config unwraps the API envelope, preserves subtitles/groups and ignores late account reads (27.8396ms)
+✔ v2 landing downloads only published home images; catalog detail images remain on demand (18.7436ms)
+✔ v2 favorites persist per frozen card revision, copy only visible codes and consult from the same contact tab (5.7572ms)
+✔ home draft preview remains local, read-only, allowlisted and never publishes or creates a lead (4.903ms)
+✔ v2 guest follows the real isolated publish/contact contract and template deletion preserves its old link (1611.9427ms)
+✔ v2 editor preview and create/update round-trip strict sqlite APIs with zero/ungrouped selections and blank/numeric limits (1811.9163ms)
+✔ v2 editor preview and create/update round-trip strict pg APIs with zero/ungrouped selections and blank/numeric limits (4474.5739ms)
+✔ v2 total limit never truncates selections and duplicate cross-group membership stays explicit (0.7606ms)
+✔ new template loads only v2 home/config/tag catalog paths, preserving the hero and schema (2.0153ms)
+✔ select all traverses every matching page and keeps its query, tag, active group and other group selections (3.0997ms)
+✔ late filtering results and select-all completion cannot replace a newer query (1.2684ms)
+✔ v1 saved templates stay on legacy sections/categories and never receive a v2 projection (1.4842ms)
+✔ v2 preview carries the same unsaved schema and save sends the full selection without publishing (1.3106ms)
+✔ template list body opens the current template preview without owner writes and secondary actions remain white (4.399ms)
+✔ template list and save ignore owner responses after session replacement (1.0126ms)
+✔ same template-list instance cancels old confirmation and can open a fresh sync menu after session replacement (30.6313ms)
+✔ an old in-flight template operation cannot clear or fail the new session scope (15.5052ms)
+ℹ tests 337
+ℹ suites 0
+ℹ pass 337
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13813.1433

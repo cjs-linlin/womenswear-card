@@ -31,7 +31,7 @@ export async function compressImage(file, { signal, crop } = {}) {
 }
 export function prepareVideo(file, { signal } = {}) {
   cancelled(signal); policy.assertFileSize('video',file.size);
-  if(file.type!=='video/mp4') throw new Error('请选择 MP4 视频。');
+  if(!['video/mp4','video/quicktime'].includes(file.type)) throw new Error('请选择 MP4 或 MOV 视频。');
   return file;
 }
 export async function makeUploadForm(file, { kind='image', signal, crop } = {}) {

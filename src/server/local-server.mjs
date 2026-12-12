@@ -29,7 +29,12 @@ const ADMIN_ASSETS = new Map([
   ['/admin/styles.css', { file: 'styles.css', contentType: 'text/css; charset=utf-8' }],
   ['/admin/app.js', { file: 'app.js', contentType: 'text/javascript; charset=utf-8' }],
   ['/admin/platform-contact.js', { file: 'platform-contact.js', contentType: 'text/javascript; charset=utf-8' }],
-  ...['ui-dialog.js','media-upload.js','image-crop.js','icon-catalog.js'].map(file=>['/admin/'+file,{file,contentType:'text/javascript; charset=utf-8'}]),
+  ...['ui-dialog.js','media-upload.js','image-crop.js','icon-catalog.js','admin-api.js','account-config.js','content-builder.js','catalog-batch.js','home-preview.js','qr-code.js','readonly-preview.js'].map(file=>['/admin/'+file,{file,contentType:'text/javascript; charset=utf-8'}]),
+  ['/admin/content-builder.css', { file: 'content-builder.css', contentType: 'text/css; charset=utf-8' }],
+  ['/admin/preview.html', { file: 'preview.html', contentType: 'text/html; charset=utf-8' }],
+  ...['ui-kit.css','tokens.css','components.css','loaders.css'].map(file => ['/admin/ui-kit/' + file, { file: 'ui-kit/' + file, contentType: 'text/css; charset=utf-8' }]),
+  ['/admin/ui-kit/assets/fonts/Inter-latin-1.woff2', { file: 'ui-kit/assets/fonts/Inter-latin-1.woff2', contentType: 'font/woff2' }],
+  ['/admin/ui-kit/assets/fonts/OFL.txt', { file: 'ui-kit/assets/fonts/OFL.txt', contentType: 'text/plain; charset=utf-8' }],
   ['/admin/media-policy.js',{file:'../miniprogram/lib/media-policy.js',contentType:'text/javascript; charset=utf-8'}],
   ['/admin/assets/fonts/cormorant-garamond.ttf',{file:'assets/fonts/cormorant-garamond.ttf',contentType:'font/ttf'}],
   ['/admin/assets/fonts/OFL.txt',{file:'assets/fonts/OFL.txt',contentType:'text/plain; charset=utf-8'}],
@@ -60,7 +65,7 @@ async function sendAdminAsset(response, { file, contentType }) {
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy': "frame-ancestors 'none'",
-    ...(contentType === 'font/ttf' ? {'Access-Control-Allow-Origin':'*'} : {}),
+    ...(contentType.startsWith('font/') ? {'Access-Control-Allow-Origin':'*'} : {}),
   });
   response.end(body);
 }
@@ -202,7 +207,7 @@ export function createMerchantHttpHandler({
     }
     let adminSession;
     if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) adminSession = await authorizeAdmin(request);
-    if (await dispatchAdminContent({ request, response, pathname, url, store, authorizeAdmin, readJson, sendJson })) return;
+    if (await dispatchAdminContent({ request, response, pathname, url, store, authorizeAdmin, readJson, sendJson, mediaControls })) return;
     if (await dispatchContentPreview({ request, response, pathname, store, sendJson })) return;
     if (await dispatchPlatformContact({ request, response, pathname, store, readJson, sendJson, authorizeAdmin, mediaControls })) return;
     if (pathname === '/api/admin/auth/session' && method === 'GET') {
@@ -277,7 +282,8 @@ export function createMerchantHttpHandler({
 
     if (pathname === '/api/admin/merchants' && method === 'GET') {
       await authorizeAdmin(request);
-      return sendJson(response, 200, wechat ? await store.listWechatMerchants(wechat.appId) : await store.listMerchants());
+      const merchants = wechat ? await store.listWechatMerchants(wechat.appId) : await store.listMerchants();
+      return sendJson(response, 200, await Promise.all(merchants.map(async merchant => ({ ...merchant, mediaUsage: await store.getMediaUsage(merchant.id) }))));
     }
     if (pathname === '/api/admin/merchants' && method === 'POST') {
       await authorizeAdmin(request);

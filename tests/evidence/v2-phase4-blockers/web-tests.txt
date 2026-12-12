@@ -1,0 +1,34 @@
+✔ admin browser authenticates, restores cookies, expires safely and synchronizes logout (10292.747ms)
+✔ admin starts with the login form and submits username without a local-header bypass (28.0124ms)
+✔ bad credentials, rate limiting and unavailable configuration remain recoverable (5.947ms)
+✔ an expired business request clears account, invite, audit, configuration and dialog data (5.4077ms)
+✔ late success and 401 responses cannot refill data, expire a new identity or unlock its operation (6.6305ms)
+✔ cross-tab logout clears immediately and a deferred visibility check resumes after an operation (3.6945ms)
+✔ contact drawer expires into the main login without replaying or losing its saved public projection (12933.8737ms)
+✔ P4 browser account → three tabs → six modules/media → batch lost-response retry → owner read/preview/assets/layout (13244.3284ms)
+✔ P4 sqlite admin resources, scoped media/tag/catalog, private notes, cursor audit and preview contracts (1920.8707ms)
+✔ P4 pglite admin resources, scoped media/tag/catalog, private notes, cursor audit and preview contracts (7469.8644ms)
+✔ P4 sqlite admin builds new account → mini old identity revoked → invite login → home/header read (1325.0494ms)
+✔ P4 pglite admin builds new account → mini old identity revoked → invite login → home/header read (7093.2214ms)
+✔ Web administrator uploads, replaces, clears and saves platform contact with session recovery (6087.2479ms)
+✔ a queued old dialog close cannot disable a reopened contact drawer after its read resolves (6.4658ms)
+✔ a queued old dialog close cannot cancel a reopened contact read still in flight (3.7922ms)
+✔ a current closed drawer still aborts its read and clears private values (3.0916ms)
+Admin browser: 69 checks passed; 14 screenshots; no external sends.
+✔ admin scene configuration works through real DOM controls and isolated HTTP endpoints (16706.4364ms)
+✔ admin presets exactly match both backend presets and return independent drafts (4.0605ms)
+✔ every browser text limit agrees with backend Unicode validation at both boundaries (4.1785ms)
+✔ date input expires at the end of the chosen Beijing day and round-trips independently of host timezone (2.0881ms)
+✔ saving a full draft replaces all sparse overrides and restoring defaults sends null (1.0613ms)
+✔ phase1 real assets, font bytes, custom dialog, crop geometry and bounded image upload (8989.7572ms)
+✔ scene presets match the mini-program keys and safely resolve legacy and partial configuration (5.1428ms)
+✔ configuration writes reject unknown keys, invalid enums, types and excessive labels (2.1144ms)
+✔ expiry uses strict timezone-aware calendar dates and the injected inclusive boundary (2.4938ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17053.9054

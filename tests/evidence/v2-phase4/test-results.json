@@ -1,0 +1,29 @@
+{
+  "web-regression.txt": {
+    "tests": 20,
+    "pass": 20,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "compatibility-regression.txt": {
+    "tests": 390,
+    "pass": 390,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "backend-regression.txt": {
+    "tests": 45,
+    "pass": 45,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "startup-smoke.txt": {},
+  "screenshots": 38,
+  "independentAgentReview": false,
+  "productionAccess": false,
+  "realMessagesSent": 0,
+  "startupSmoke": "passed, dedicated SQLite server started then closed"
+}

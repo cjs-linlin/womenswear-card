@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { adminWrite, batchInput, pagination, previewInput, previewDigest, shape, writeDigest, stableProductId, invalid } from '../domain/admin-content.mjs';
+import { adminWrite, batchInput, pagination, previewInput, previewDigest, shape, writeDigest, stableProductId, invalid, adminCatalogInput } from '../domain/admin-content.mjs';
+import { CONTENT_RPC_DESCRIPTORS } from './content-registry.mjs';
 import { createContentRules } from '../domain/content.mjs';
 import { createUi2ContentRules } from './ui2-content-rules.mjs';
 import { validateUiConfigV2 } from '../../local-ui-config.mjs';
@@ -7,8 +8,8 @@ import { ui2Read, ui2Command } from './ui2-client.mjs';
 import { MerchantStoreError } from '../errors.mjs';
 import { createCardRules } from '../domain/cards.mjs';
 
-export const UI2_ADMIN_READ_OPERATIONS = Object.freeze(['admin.content.get', 'admin.batch.status', 'admin.audit', 'preview.read', 'preview.media']);
-export const UI2_ADMIN_COMMAND_OPERATIONS = Object.freeze(['admin.content.save', 'admin.unbind', 'preview.create', 'preview.revoke']);
+export const UI2_ADMIN_READ_OPERATIONS = Object.freeze(['admin.content.get', 'admin.batch.status', 'admin.audit', 'preview.read', 'preview.media', 'admin.catalog']);
+export const UI2_ADMIN_COMMAND_OPERATIONS = Object.freeze(['admin.content.save', 'admin.unbind', 'preview.create', 'preview.revoke', 'admin.tag.save']);
 const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const keys = (v, required, optional = []) => object(v) && required.every(k => Object.hasOwn(v, k)) && Object.keys(v).every(k => [...required, ...optional].includes(k));
 const count = v => Number.isSafeInteger(v) && v >= 0;
@@ -16,6 +17,11 @@ const receipt = v => keys(v, ['saved', 'requestKey', 'dataVersion'], ['id', 'cli
   && typeof v.requestKey === 'string' && (!Object.hasOwn(v, 'id') || typeof v.id === 'string') && (!Object.hasOwn(v, 'clientItemId') || typeof v.clientItemId === 'string');
 export function validateUi2AdminResult(op, value) {
   if (!UI2_ADMIN_READ_OPERATIONS.includes(op) && !UI2_ADMIN_COMMAND_OPERATIONS.includes(op)) return undefined;
+  if (op === 'admin.tag.save') return keys(value, ['id','name']) && typeof value.id === 'string' && typeof value.name === 'string';
+  if (op === 'admin.catalog') return keys(value, ['schemaVersion','dataVersion','uiConfig','mediaUsage','internalNote']) && value.schemaVersion === 2 && count(value.dataVersion) && object(value.uiConfig) && object(value.mediaUsage) && typeof value.internalNote === 'string'
+    || CONTENT_RPC_DESCRIPTORS.find(row => row.name === 'card_content_v1_terms_list').validateResult(value)
+    || CONTENT_RPC_DESCRIPTORS.find(row => row.name === 'card_content_v1_products_list').validateResult(value)
+    || validateUi2AdminResult('preview.media', value);
   if (op === 'admin.content.save') return receipt(value);
   if (op === 'admin.unbind') return keys(value, ['unbound', 'identityCount']) && value.unbound === true && count(value.identityCount);
   if (op === 'preview.revoke') return keys(value, ['revoked']) && value.revoked === true;
@@ -64,6 +70,14 @@ export function createUi2AdminExtension(bus) {
       clientItemId: body.clientItemId ?? null, payloadHash: writeDigest(body), operation, payload });
   }
   return { methods: {
+    async adminCatalog(merchantId, input) {
+      const value = adminCatalogInput(input);
+      if (value.kind === 'tag.save') return ui2Command(bus, 'admin.tag.save', merchantId, { name: value.name, id: randomUUID() });
+      const result = await read('admin.catalog', merchantId, value);
+      if (value.kind !== 'media') return result;
+      const media = await bus.readBlob(result.ref);
+      return { contentType: media.contentType, bytes: media.bytes.length, content: media.bytes };
+    },
     adminGetContent: merchantId => read('admin.content.get', merchantId), adminSaveContent,
     async adminBatchContent(merchantId, input) {
       const items = [];

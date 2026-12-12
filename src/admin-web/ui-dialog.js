@@ -42,3 +42,19 @@ export function openDialog(dialog) {
   }
 }
 export function closeDialog(dialog, returnValue = '') { if (dialog.open) dialog.close(returnValue); }
+
+export function confirmDialog(title, message, { confirmText = '确认', danger = false } = {}) {
+  const dialog = document.createElement('dialog'); dialog.className = 'business-dialog';
+  const heading = document.createElement('h2'); heading.textContent = title;
+  const copy = document.createElement('p'); copy.textContent = message;
+  const actions = document.createElement('div'); actions.className = 'dialog-actions';
+  const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'button'; cancel.textContent = '取消';
+  const confirm = document.createElement('button'); confirm.type = 'button'; confirm.className = 'button primary' + (danger ? ' confirm-danger' : ''); confirm.textContent = confirmText;
+  actions.append(cancel, confirm); dialog.append(heading, copy, actions); document.body.append(dialog); openDialog(dialog); cancel.focus();
+  return new Promise(resolve => {
+    let accepted = false;
+    cancel.onclick = () => closeDialog(dialog);
+    confirm.onclick = () => { accepted = true; closeDialog(dialog); };
+    dialog.addEventListener('close', () => { dialog.remove(); resolve(accepted); }, { once: true });
+  });
+}

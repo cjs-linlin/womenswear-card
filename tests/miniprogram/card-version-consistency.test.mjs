@@ -112,7 +112,7 @@ test('P: content details use their own names or scene-specific fallbacks while w
   product.setData({ uiConfig: resolveUiConfig('merchant') }); product.switchMode('view');
   assert.equal(product.data.pageTitle, '款式详情');
   const wholeCard = await readFile(new URL('../../src/miniprogram/pages/card/index.wxml', import.meta.url), 'utf8');
-  assert.ok(wholeCard.includes('— DAYOU —'));
+  assert.ok(wholeCard.includes('brandHeaderText'));
   product.onUnload();
 });
 

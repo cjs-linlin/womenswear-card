@@ -4,6 +4,9 @@ export function withUiDependencies(source) {
   return source.replace(/^import .*?;\r?\n/gm, '') + '\n';
 }
 export const fixtureDialogs = {
+  mountAccountConfig: () => ({ load: async () => {}, save: async () => {}, validate: () => {}, revealInvalid: () => {}, clear: () => {}, reset: () => {} }),
+  createContentBuilder: () => ({ open: async () => {}, close: () => {} }),
+  confirmDialog: async () => false,
   openDialog: dialog => dialog.showModal(),
   closeDialog: dialog => dialog.close(),
   makeUploadForm: async () => { throw new Error('Upload is outside this lifecycle fixture'); },

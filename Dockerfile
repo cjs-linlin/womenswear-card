@@ -5,7 +5,7 @@ FROM node:24.22.3-bookworm-slim
 ENV NODE_ENV=production PORT=8080
 WORKDIR /app
 
-# .dockerignore permits only runtime .mjs files and the four admin assets.
+# .dockerignore permits runtime modules and explicitly listed admin assets only.
 COPY --chown=node:node src/server/ ./src/server/
 COPY --chown=node:node src/admin-web/ ./src/admin-web/
 COPY --chown=node:node src/miniprogram/lib/media-policy.js ./src/miniprogram/lib/media-policy.js

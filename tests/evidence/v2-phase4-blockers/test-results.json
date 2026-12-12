@@ -1,0 +1,31 @@
+{
+  "web-tests.txt": {
+    "tests": 25,
+    "pass": 25,
+    "fail": 0,
+    "skipped": 0
+  },
+  "mini-tests.txt": {
+    "tests": 337,
+    "pass": 337,
+    "fail": 0,
+    "skipped": 0
+  },
+  "backend-ui-tests.txt": {
+    "tests": 56,
+    "pass": 56,
+    "fail": 0,
+    "skipped": 0
+  },
+  "binding-tests.txt": {
+    "tests": 2,
+    "pass": 2,
+    "fail": 0,
+    "skipped": 0
+  },
+  "screenshots": 17,
+  "compilation": "WCC33/WCSC35/JS57/JSON31 passed",
+  "realNotifications": 0,
+  "productionAccess": false,
+  "independentAgentsUsed": false
+}

@@ -115,8 +115,12 @@ const HOME_TITLES = ['品牌门面','主营业务','生产品类','主打款式'
 const HOME_ENGLISH = ['BRAND','BUSINESS','CATEGORIES','FEATURED','FACTORY','COOPERATION'];
 export function validateUiConfigV2(value) {
   if (!isObject(value)) throw new UiConfigError('界面配置必须为对象。');
-  const legacy = Object.fromEntries(Object.entries(value).filter(([key])=>!['homeModules','catalogPublicGroups'].includes(key)));
+  const legacy = Object.fromEntries(Object.entries(value).filter(([key])=>!['homeModules','catalogPublicGroups','navBrandTitle'].includes(key)));
   const result = validateUiConfig(legacy) || {};
+  if(Object.hasOwn(value,'navBrandTitle')) {
+    if(typeof value.navBrandTitle!=='string'||Array.from(value.navBrandTitle.trim()).length>80)throw new UiConfigError('顶部品牌抬头最多80字。');
+    result.navBrandTitle=value.navBrandTitle.trim();
+  }
   if(Object.hasOwn(value,'homeModules')) {
     if(!isObject(value.homeModules)||Object.keys(value.homeModules).some(key=>!UI2_HOME_MODULE_IDS.includes(key)))throw new UiConfigError('首页配置无效。');
     result.homeModules={};
@@ -143,6 +147,7 @@ export function validateUiConfigV2(value) {
 export function resolveUiConfigV2(sceneType, rawUiConfig) {
   let raw=rawUiConfig;if(typeof raw==='string') {try{raw=JSON.parse(raw);}catch{raw={};}}
   const result=resolveUiConfig(sceneType,raw);result.homeModules={};
+  if(typeof raw?.navBrandTitle==='string'&&Array.from(raw.navBrandTitle.trim()).length<=80)result.navBrandTitle=raw.navBrandTitle.trim();
   for(const [index,key] of UI2_HOME_MODULE_IDS.entries()) {
     const defaults={titleZh:HOME_TITLES[index],subtitleEn:HOME_ENGLISH[index],defaultVisible:!['factory','cooperation'].includes(key)};
     try{result.homeModules[key]={...defaults,...validateUiConfigV2({homeModules:{[key]:raw?.homeModules?.[key]||{}}}).homeModules[key]};}catch{result.homeModules[key]=defaults;}

@@ -1,0 +1,55 @@
+✔ async SQLite factory preserves a business write/read and returns Promises (15.2803ms)
+✔ capability contract covers every original public method and exposes no database objects (8.0209ms)
+✔ all explicit business commands preserve arguments, provider receiver and result identity as Promises (1.2677ms)
+✔ a business error keeps its original type, fields and identity through rejection (7.5727ms)
+✔ SQLite business data, private grants, media and platform settings match the unchanged synchronous API after reopen (243.5374ms)
+✔ close waits for delayed reads and notification drains, rejects new work and closes once (1.1627ms)
+✔ a rejected in-flight operation still releases the provider exactly once and preserves both errors (0.4549ms)
+✔ SQLite shutdown waits until an actual simulated notification drain persists delivery (205.5033ms)
+✔ backend selection uses the explicit value, then environment, then SQLite and rejects empty or unknown values (7.1935ms)
+✔ invalid SQLite filenames fail with a controlled error before creating directories (2.4956ms)
+✔ unknown and CloudBase selections reject before SQLite/transport imports and cause no file or network side effects (156.9277ms)
+✔ disabled admin facade preserves synchronous HTTP errors, asynchronous 503/401 and creates no auth database (3.8573ms)
+✔ administrator facade preserves synchronous HTTP helpers and waits for durable asynchronous access (0.6315ms)
+✔ independent admin session calls return Promises, shutdown waits for login and logout stays revoked after reopen (705.6323ms)
+▶ A–E: account scene, tab, module, SKU and questionnaire edits leave the published configuration and rules immutable
+  ✔ scene (229.2428ms)
+  ✔ tabs (205.0555ms)
+  ✔ modules (205.1364ms)
+  ✔ code (181.6427ms)
+  ✔ mode (184.4352ms)
+✔ A–E: account scene, tab, module, SKU and questionnaire edits leave the published configuration and rules immutable (1007.2497ms)
+✔ F–J: config-only publications, unchanged reuse, template refresh and scoped sent-card sync retain their distinct link semantics (236.4908ms)
+✔ K: startup leaves legacy snapshot bytes, private revisions, hashes and share tokens unchanged; missing config is projected only when read (203.893ms)
+✔ K/G: equivalent legacy JSON key orders remain byte-identical on restart and explicit publication creates an independent reusable revision (202.4959ms)
+✔ K: partial historical config is projected without UPDATE, so an aborting snapshot trigger cannot prevent startup (217.1457ms)
+▶ K: malformed legacy revisions remain unmodified and fail closed when read while healthy shares and startup stay available
+  ✔ invalid JSON (373.3185ms)
+  ✔ array (271.993ms)
+  ✔ missing company (214.768ms)
+  ✔ JSON string (214.2621ms)
+  ✔ invalid private profile (230.3071ms)
+✔ K: malformed legacy revisions remain unmodified and fail closed when read while healthy shares and startup stay available (1305.9438ms)
+✔ M–O: all contact modes and QR grants follow the effective revision, while disabled/expired public sharing keeps its historical contract (229.4765ms)
+✔ official factories share one verified PG runtime, private byte provider and fail-closed notification policy (2410.7356ms)
+✔ private bucket or schema readiness failure prevents credential initialization and PG opening (1402.3343ms)
+✔ official PG opening requires the exact capacity migration before any administrator initialization (1142.1742ms)
+✔ official PG opening refuses a capacity-only database before administrator initialization (1080.2978ms)
+✔ official PG opening refuses the prior linear database before administrator initialization (1102.4118ms)
+✔ official PG opening refuses a prior projection database before administrator initialization (1153.741ms)
+✔ official PG opening refuses a prior read-budget database before administrator initialization (1107.9471ms)
+✔ official PG opening refuses a prior commit-slots database before administrator initialization (1098.8048ms)
+✔ official PG opening refuses a prior gateway-budget database before administrator initialization (1056.9564ms)
+✔ official PG opening refuses a prior lock-budget database before administrator initialization (1085.2475ms)
+✔ official PG opening refuses a prior template-visibility database before administrator initialization (1072.2709ms)
+✔ official PG client retries two pre-execution pool misses with one immutable write and one database effect (1754.3653ms)
+✔ shutdown stops further notification claims while waiting for the already accepted sender and finish (1676.002ms)
+✔ UI4 additive admin bridge is repeatable, preserves tables and enforces its exact readiness vector (1778.7341ms)
+ℹ tests 45
+ℹ suites 0
+ℹ pass 45
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18860.8774

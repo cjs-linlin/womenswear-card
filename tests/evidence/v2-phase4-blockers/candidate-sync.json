@@ -1,0 +1,25 @@
+{
+  "miniCandidate": "D:\\AI-Workspace\\Projects\\服装平台\\.tmp\\v2-phase3\\acceptance",
+  "apiOrigin": "http://127.0.0.1:18984",
+  "sourceFiles": [
+    "scripts/start-v2-phase4-acceptance.mjs",
+    "src/admin-web/account-config.js",
+    "src/admin-web/catalog-batch.js",
+    "src/admin-web/content-builder.css",
+    "src/admin-web/content-builder.js",
+    "src/admin-web/home-preview.js",
+    "src/server/storage/cloudbase-pg/ui4-admin-bridge.mjs",
+    "src/miniprogram/app.wxss",
+    "src/miniprogram/lib/ui-config.js",
+    "src/miniprogram/pages/card/index.js",
+    "src/miniprogram/pages/card/index.wxml",
+    "src/miniprogram/pages/index/index.js",
+    "src/miniprogram/pages/index/index.wxml",
+    "src/miniprogram/pages/index/v2.js",
+    "src/server/local-merchant-store.mjs",
+    "src/server/local-ui-config.mjs"
+  ],
+  "appIdAndProjectSettingsPreserved": true,
+  "formalApiUnchanged": true,
+  "phase3DatabaseUntouched": true
+}

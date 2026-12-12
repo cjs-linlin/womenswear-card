@@ -3,6 +3,23 @@ import { MerchantStoreError } from '../errors.mjs';
 
 export const ADMIN_CONTENT_RESOURCES = Object.freeze(['company', 'profile', 'contact', 'questionnaire',
   'home.module', 'home.layout', 'product', 'uiConfig', 'internalNote', 'mediaLimit']);
+export function adminCatalogInput(input) {
+  const kind = input?.kind;
+  if (kind === 'tags' || kind === 'settings') { shape(input, ['kind']); return input; }
+  if (kind === 'tag.save') {
+    shape(input, ['kind', 'name']); if (typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 40) invalid('标签名称需为1至40字。');
+    return { kind, name: input.name.trim() };
+  }
+  if (kind === 'media') {
+    shape(input, ['kind', 'mediaId', 'poster']); if (typeof input.mediaId !== 'string' || !/^[\w-]{1,128}$/.test(input.mediaId) || typeof input.poster !== 'boolean') invalid(); return input;
+  }
+  if (kind === 'products') {
+    shape(input, ['kind'], ['page','limit','q','archived']); const page = Number(input.page || 1), limit = Number(input.limit || 20), q = input.q || '';
+    if (!Number.isSafeInteger(page) || page < 1 || page > 1000000 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100 || typeof q !== 'string' || q.length > 100 || input.archived !== undefined && !['0','1'].includes(input.archived)) invalid();
+    return { kind, page, limit, q, archived: input.archived === '1' };
+  }
+  invalid();
+}
 export const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
   && [Object.prototype, null].includes(Object.getPrototypeOf(value));
 export function shape(value, fields, optional = []) {

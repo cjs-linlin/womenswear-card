@@ -5,7 +5,7 @@ const { downloadMedia } = require('../../lib/media');
 const { cardShareMessage, pendingCardShare } = require('../../lib/card-share');
 const { contactData, contactMethods } = require('./contact');
 const { makeCompanyView } = require('../enterprise/model');
-const { configFor, navigationTabs, configForV2, navigationTabsV2 } = require('../../lib/ui-config');
+const { configFor, navigationTabs, configForV2, navigationTabsV2, brandHeaderText } = require('../../lib/ui-config');
 const { v2Data, v2Methods, homePreviewProjection } = require('./v2');
 const { cleanDraft } = require('../templates/model');
 const { uiDialogData, uiDialogMethods, showModal } = require('../../lib/ui-dialog');
@@ -52,7 +52,7 @@ Page({
     statusBarHeight: 0, navigationHeight: 48, navigationPadding: 90,
     tabs, selectedTab: 'company', mode: 'legacy',
     uiConfig: configFor(null),
-    card: null, companyView: null, introIndex: 0, selectedService: 0, scrollTop: 0,
+    brandHeaderText: '', card: null, companyView: null, introIndex: 0, selectedService: 0, scrollTop: 0,
     loading: false, error: '', retryable: false, mediaError: '',
     previewName: '', draftPreview: false, canShare: false, shareFeedback: '',
     inlineVideoId: '', inlineVideoSrc: '',
@@ -182,7 +182,7 @@ Page({
     this.resetContactView();
     const unavailable = error.status === 404;
     const expired = '名片已失效，请联系分享者。';
-    this.setData({ card: null, companyView: null, uiConfig: configFor(null), tabs: navigationTabs(), error: unavailable ? expired : error.message, retryable: !unavailable });
+    this.setData({ brandHeaderText: '', card: null, companyView: null, uiConfig: configFor(null), tabs: navigationTabs(), error: unavailable ? expired : error.message, retryable: !unavailable });
     if (this.data.mode !== 'legacy') wx.hideShareMenu?.({ menus: ['shareAppMessage'] });
   },
 
@@ -194,7 +194,7 @@ Page({
     const sameCard = !this.data.card?.card || !card.card || this.data.card.card === card.card;
     this.resetContactView({ preserveDraft: sameCard && uiConfig.contact.questionnaireMode !== 'off' && this.data.selectedTab === 'contact' });
     this.setData({
-      card, uiConfig, tabs: card.schemaVersion === 2 ? navigationTabsV2(uiConfig) : navigationTabs(uiConfig), companyView: this.buildCompany(card), homeView: this.v2HomeView(card), homeMedia: Object.fromEntries(this.media), categories: card.schemaVersion === 2 ? [] : categoryRows(card.products),
+      card, uiConfig, brandHeaderText: brandHeaderText(uiConfig, card.company), tabs: card.schemaVersion === 2 ? navigationTabsV2(uiConfig) : navigationTabs(uiConfig), companyView: this.buildCompany(card), homeView: this.v2HomeView(card), homeMedia: Object.fromEntries(this.media), categories: card.schemaVersion === 2 ? [] : categoryRows(card.products),
       publicGroupId: '',
       categoryId: null, limit: pageSize, introIndex: 0, selectedService: 0,
       previewName: card.previewName || '', query: '',
@@ -223,7 +223,7 @@ Page({
     // 同版刷新保留浏览状态；owner 预览依然读取实时配置。
     if (changedMode) this.resetContactView();
     const card = { ...this.data.card, uiConfig, contact: projection.contact };
-    const changes = { card, uiConfig, tabs: card.schemaVersion === 2 ? navigationTabsV2(uiConfig) : navigationTabs(uiConfig), companyView: this.buildCompany(card), homeView: this.v2HomeView(card) };
+    const changes = { card, uiConfig, brandHeaderText: brandHeaderText(uiConfig, source.company), tabs: card.schemaVersion === 2 ? navigationTabsV2(uiConfig) : navigationTabs(uiConfig), companyView: this.buildCompany(card), homeView: this.v2HomeView(card) };
     this.setData(changes);
     this.updateContactCardView();
   },
@@ -238,7 +238,7 @@ Page({
       const card = await this.getProjection();
       if (!this.live || this.publicationEpoch !== epoch || this.cardToken !== cardToken) return;
       if (this.data.mode === 'legacy') {
-        this.setData({ card });
+        this.setData({ card, brandHeaderText: brandHeaderText(configFor(card), card.company || card) });
         return;
       }
       this.applyProjection(card);

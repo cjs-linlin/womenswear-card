@@ -37,6 +37,7 @@ test('admin scene configuration works through real DOM controls and isolated HTT
     const point = await page.evaluate(`(() => {
       const element = document.querySelector(${JSON.stringify(selector)});
       if (!element || element.disabled) throw new Error('Unavailable control: ' + ${JSON.stringify(selector)});
+      const panel=element.closest('[data-config-panel]'); if(panel?.hidden) document.querySelector('#config-tab-'+panel.dataset.configPanel).click();
       element.scrollIntoView({block:'nearest',inline:'nearest'});
       const box = element.getBoundingClientRect();
       if (!box.width || !box.height) throw new Error('Hidden control');
@@ -51,6 +52,7 @@ test('admin scene configuration works through real DOM controls and isolated HTT
   async function fill(selector, value) {
     await page.evaluate(`(() => {
       const element = document.querySelector(${JSON.stringify(selector)});
+      const panel=element.closest('[data-config-panel]'); if(panel?.hidden) document.querySelector('#config-tab-'+panel.dataset.configPanel).click();
       element.focus();
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(element,${JSON.stringify(value)});
       element.dispatchEvent(new Event('input',{bubbles:true}));
@@ -134,9 +136,9 @@ test('admin scene configuration works through real DOM controls and isolated HTT
     await click('#login-submit');
     await page.waitFor("document.querySelector('#login-view').hidden");
     await idle();
-    check('six list columns', await page.evaluate("[...document.querySelectorAll('#merchants thead th')].map(el=>el.textContent)"), ['名称', '微信绑定', '场景类型', '有效期', '使用权限', '操作']);
-    check('pagination retains thirteen rows', await page.evaluate("document.querySelectorAll('#merchant-rows tr').length"), 13);
-    await click('#merchant-next'); check('next page works', await page.evaluate("document.querySelector('#merchant-range').textContent"), '14–19 / 19 个');
+    check('seven list columns include actual media usage', await page.evaluate("[...document.querySelectorAll('#merchants thead th')].map(el=>el.textContent)"), ['名称', '微信绑定', '场景类型', '有效期', '媒体用量', '使用权限', '操作']);
+    check('pagination uses ten rows per Pen', await page.evaluate("document.querySelectorAll('#merchant-rows tr').length"), 10);
+    await click('#merchant-next'); check('next page works', await page.evaluate("document.querySelector('#merchant-range').textContent"), '11–19 / 19 个');
     await search(expired.name);
     check('expiry does not change enabled', await page.evaluate("[...document.querySelectorAll('#merchant-rows .status-label')].map(el=>el.textContent)"), ['已到期', '已开通']);
     check('expired invite disabled', await page.evaluate("document.querySelector('#merchant-rows [data-action=invite]').disabled"), true);
@@ -144,7 +146,7 @@ test('admin scene configuration works through real DOM controls and isolated HTT
     await capture('expired-list', 1440);
     await search(merchant.name);
     check('merchant tag and permanent expiry', await page.evaluate("document.querySelector('#merchant-rows').innerText.includes('商贸版') && document.querySelector('#merchant-rows').innerText.includes('永久有效')"), true);
-    check('configuration before invite', await page.evaluate("[...document.querySelectorAll('#merchant-rows [data-action]')].map(el=>el.dataset.action)"), ['config', 'invite', 'permission']);
+    check('builder and configuration precede invite', await page.evaluate("[...document.querySelectorAll('#merchant-rows [data-action]')].map(el=>el.dataset.action)"), ['build', 'config', 'invite', 'permission']);
     await click('#merchant-invite-' + merchant.id);
     await page.waitFor("document.querySelector('#invite-code').value.length === 22");
     await click('#invite-dialog [data-close]'); await idle();

@@ -6,7 +6,7 @@
   <view class="topbar {{(detailKind && detailKind !== 'service') || video ? 'secondary-nav' : ''}}" style="height: {{navigationHeight}}px; padding-left:{{(detailKind && detailKind !== 'service') || video ? '77rpx' : navigationPadding + 'px'}};padding-right:{{navigationPadding}}px;">
     <view wx:if="{{(detailKind && detailKind !== 'service') || video}}" id="guest-back" class="back ui-action" catchtap="onUiAction" aria-label="返回" data-ui-handler="back" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true"><image class="back-mark" src="/assets/lucide/chevron-left.svg" mode="aspectFit" aria-hidden="true" /></view>
     <view wx:if="{{mode === 'preview' && !detailKind && !video}}" id="preview-exit" class="back ui-action" style="width: auto; font-size: 24rpx;" catchtap="onUiAction" aria-label="退出预览" data-ui-handler="back" aria-role="button" hover-class="ui-action-hover" hover-stop-propagation="true">退出预览</view>
-    <text class="topbar-title {{!detailKind && !video ? 'dayou-heading brand-serif' : ''}}">{{video ? '视频' : (detailKind === 'module' ? '内容详情' : (detailKind === 'product' ? detailTitle : '— DAYOU —'))}}</text>
+    <text class="topbar-title {{!detailKind && !video ? 'brand-heading brand-serif' : ''}}">{{video ? '视频' : (detailKind === 'module' ? '内容详情' : (detailKind === 'product' ? detailTitle : (brandHeaderText ? '— ' + brandHeaderText + ' —' : '')))}}</text>
   </view>
 
   <scroll-view class="content {{(companyView || homeView) && selectedTab === 'company' && !detailKind && !video ? 'company-canvas' : ''}} {{card.schemaVersion === 2 ? 'v2-public-content' : ''}}" scroll-y="{{!uiDialog && !questionnaireOpen && detailKind !== 'service'}}" scroll-top="{{scrollTop}}">

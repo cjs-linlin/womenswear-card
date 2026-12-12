@@ -19,6 +19,7 @@ import { createCloudbasePgBlobStore } from './blob-store.mjs';
 import { ENGAGEMENT_OPERATIONS } from './engagement-registry.mjs';
 import { createStartupDiagnostics } from '../../startup-diagnostics.mjs';
 import { UI3_RPC_DESCRIPTORS, UI3_MIGRATION_VERSIONS, createUi3OwnerExtension } from './ui3-owner-bridge.mjs';
+import { UI4_RPC_DESCRIPTORS, UI4_MIGRATION_VERSIONS } from './ui4-admin-bridge.mjs';
 import { ui2Read } from './ui2-client.mjs';
 import { createUi2ContentExtension } from './ui2-content-adapter.mjs';
 import { createUi2CardExtension } from './ui2-cards-adapter.mjs';
@@ -38,9 +39,9 @@ const withPublicRead = descriptors => Object.freeze([
 ]);
 export const PRODUCTION_RPC_DESCRIPTORS = withPublicRead([
   ...BUSINESS_RPC_DESCRIPTORS.filter(item => !REPLACED.has(item.name)),
-  ...RUNTIME_RPC_DESCRIPTORS, ...MEDIA_RUNTIME_RPC_DESCRIPTORS, ...LINEAR_RUNTIME_RPC_DESCRIPTORS, ...UI3_RPC_DESCRIPTORS,
+  ...RUNTIME_RPC_DESCRIPTORS, ...MEDIA_RUNTIME_RPC_DESCRIPTORS, ...LINEAR_RUNTIME_RPC_DESCRIPTORS, ...UI4_RPC_DESCRIPTORS,
 ]);
-const BUS_DESCRIPTORS = withPublicRead([...BUSINESS_RPC_DESCRIPTORS, ...RUNTIME_RPC_DESCRIPTORS, ...MEDIA_RUNTIME_RPC_DESCRIPTORS, ...LINEAR_RUNTIME_RPC_DESCRIPTORS, ...UI3_RPC_DESCRIPTORS]);
+const BUS_DESCRIPTORS = withPublicRead([...BUSINESS_RPC_DESCRIPTORS, ...RUNTIME_RPC_DESCRIPTORS, ...MEDIA_RUNTIME_RPC_DESCRIPTORS, ...LINEAR_RUNTIME_RPC_DESCRIPTORS, ...UI4_RPC_DESCRIPTORS]);
 
 export function createCloudbasePgProductionClient(options = {}) {
   return createCloudbasePgClient({ ...options, rpcDescriptors: PRODUCTION_RPC_DESCRIPTORS,
@@ -81,7 +82,7 @@ export async function createCloudbasePgProductionRuntime({ environment = process
     await blobStore.verifyPrivateBucket();
     startup.enter('pg-readiness');
     const readiness = await preflight.runWithContext({ actor: { kind: 'service' } }, () => ui2Read(preflight.bus, 'readiness', null));
-    const requiredVersions = UI3_MIGRATION_VERSIONS;
+    const requiredVersions = UI4_MIGRATION_VERSIONS;
     if (readiness.ready !== true || readiness.rpcCount !== 81 || readiness.tableCount !== 24 || readiness.migrations.length !== requiredVersions.length
       || readiness.migrations.some((version, index) => version !== requiredVersions[index])) {
       throw new StorageConfigurationError('storage_backend_unavailable');

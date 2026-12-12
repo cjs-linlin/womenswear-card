@@ -37,6 +37,7 @@ Page({
     activeSessionToken: '',
     contactEditing: false,
     contactTitle: '',
+    brandHeaderText: '',
     companyLoading: false,
     companyError: '',
     editing: false,
@@ -83,7 +84,7 @@ Page({
   },
 
   onShow() {
-    if (this.data.workspace && !this.data.editing) { this.loadCompany(); this.loadUiConfig(); }
+    if (this.data.workspace && !this.data.editing) { this.loadCompany(); this.loadUiConfig(); this.selectComponent?.('#home-manager')?.load?.(); }
   },
 
   onUnload() {
@@ -205,7 +206,7 @@ Page({
     const uiConfig = configForV2(merchant);
     this.setData({
       workspace: true, inviteOpen: false, adminContactOpen: false, inviteCode: '', inviteError: '', selectedTab: 'company',
-      activeMerchantId: merchantId, activeSessionToken: this.sessionToken,
+      activeMerchantId: merchantId, activeSessionToken: this.sessionToken, brandHeaderText: '',
       uiConfig, tabs: navigationTabs(uiConfig, true), company: null, companyView: null, companyMedia: {},
       companyLoading: false, companyError: '', editing: false, companyDraft: null, previewView: null,
       detail: null, videoPreview: null, saveBusy: false, contactEditing: false, contactTitle: '', openingMedia: false, mediaError: '',
@@ -279,7 +280,7 @@ Page({
     this.setData({
       workspace: false, inviteOpen: false, selectedTab: 'company', editing: false,
       inviteCode: '', loginError: message, inviteError: '',
-      activeMerchantId: '', activeSessionToken: '',
+      activeMerchantId: '', activeSessionToken: '', brandHeaderText: '',
       contactEditing: false, contactTitle: '',
       company: null, companyView: null, companyMedia: {}, companyError: '',
       companyLoading: false, uiConfig: configFor(null), tabs: navigationTabs(null, true),
@@ -303,6 +304,7 @@ Page({
         contactEditing: false, contactTitle: '',
       });
       this.resetScroll();
+      if (this.data.workspace) void this.loadUiConfig();
     }
   },
 
