@@ -460,6 +460,7 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
   }
 
   const ui2Rules = createUi2ContentRules({StoreError,makeId:()=>randomUUID()});
+  const mobileHomeRules = createUi2ContentRules({StoreError,makeId:()=>randomUUID(),allowHeroHidden:true});
   const dataVersion = merchantId => Number(database.prepare('SELECT data_version FROM merchants WHERE id=?').get(merchantId)?.data_version ?? 0);
   function assertVersion(merchantId, expected) {
     ui2Rules.version(expected);
@@ -470,19 +471,21 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
     const raw=database.prepare('SELECT * FROM merchants WHERE id=?').get(merchantId);
     return {schemaVersion:2,dataVersion:dataVersion(merchantId),config:resolveUiConfigV2(raw.scene_type||merchant.sceneType,raw.ui_config||merchant.uiConfig)};
   }
-  function getHome(merchantId) {
+  function getHome(merchantId, options = {}) {
     const profile={...getCompany(merchantId),...initialProfile(),...readDocument('company_details',merchantId)};
-    const home=projectHome(profile,getUiConfigV2(merchantId).config);
+    const home=projectHome(profile,getUiConfigV2(merchantId).config,options);
     const current=mediaAssets(merchantId,homeMediaIds(home));
     const legacy=profileAssets(merchantId,profile);
     return {schemaVersion:2,dataVersion:dataVersion(merchantId),home,assets:[...new Map([...current,...legacy].map(row=>[row.id,row])).values()]};
   }
-  function saveHomeModule(merchantId,moduleId,body) {
-    const input=ui2Rules.moduleSave(body);const module=ui2Rules.module(moduleId,input.module);
+  function saveHomeModule(merchantId,moduleId,body, options = {}) {
+    const currentRules=options.allowHeroHidden ? mobileHomeRules : ui2Rules;
+    const input=currentRules.moduleSave(body);const module=currentRules.module(moduleId,input.module);
     return transaction(()=>{
       getCompany(merchantId);assertVersion(merchantId,input.expectedDataVersion);
       const raw=readDocument('company_details',merchantId)||initialProfile();
-      const home=projectHome({...getCompany(merchantId),...raw},getUiConfigV2(merchantId).config);delete home.legacy;
+      // Persistence keeps a mobile-hidden hero even when a legacy caller edits another module.
+      const home=projectHome({...getCompany(merchantId),...raw},getUiConfigV2(merchantId).config,{allowHeroHidden:true});delete home.legacy;
       home.modules[moduleId]=module;
       const media=mediaAssets(merchantId,homeMediaIds(home));
       if(['categories','featured'].includes(moduleId)&&media.some(row=>homeMediaIds({modules:{[moduleId]:module}}).includes(row.id)&&row.kind!=='image'))invalid('图文项只支持图片。');
@@ -491,12 +494,12 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
       if(moduleId==='hero') {database.prepare('UPDATE company_profiles SET name=?,description=? WHERE merchant_id=?').run(module.name,module.description,merchantId);raw.englishName=module.englishName;raw.slogan=module.slogan;}
       // Brand text is projected from the authoritative profile; never persist a second copy.
       for(const key of ['name','englishName','slogan','description'])delete home.modules.hero[key];
-      writeDocument('company_details',merchantId,{...raw,home});return getHome(merchantId);
+      writeDocument('company_details',merchantId,{...raw,home});return getHome(merchantId,options);
     });
   }
-  function saveHomeLayout(merchantId,body) {
-    const input=ui2Rules.layout(body);
-    return transaction(()=>{getCompany(merchantId);assertVersion(merchantId,input.expectedDataVersion);const raw=readDocument('company_details',merchantId)||initialProfile();const home=projectHome({...getCompany(merchantId),...raw},getUiConfigV2(merchantId).config);delete home.legacy;home.moduleOrder=input.moduleOrder;for(const key of Object.keys(input.visibility))home.modules[key].enabled=input.visibility[key];for(const key of ['name','englishName','slogan','description'])delete home.modules.hero[key];writeDocument('company_details',merchantId,{...raw,home});return getHome(merchantId);});
+  function saveHomeLayout(merchantId,body, options = {}) {
+    const input=(options.allowHeroHidden ? mobileHomeRules : ui2Rules).layout(body);
+    return transaction(()=>{getCompany(merchantId);assertVersion(merchantId,input.expectedDataVersion);const raw=readDocument('company_details',merchantId)||initialProfile();const home=projectHome({...getCompany(merchantId),...raw},getUiConfigV2(merchantId).config,{allowHeroHidden:true});delete home.legacy;home.moduleOrder=input.moduleOrder;for(const key of Object.keys(input.visibility))home.modules[key].enabled=input.visibility[key];for(const key of ['name','englishName','slogan','description'])delete home.modules.hero[key];writeDocument('company_details',merchantId,{...raw,home});return getHome(merchantId,options);});
   }
   function getContactV2(merchantId) {getCompany(merchantId);const stored=readDocument('company_contacts',merchantId)||{};return {...getContact(merchantId),schemaVersion:2,wechatId:stored.wechatId||''};}
   function saveUiConfigV2(merchantId,body,{administrator=false}={}) {

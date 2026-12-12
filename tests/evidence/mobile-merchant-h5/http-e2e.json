@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "createdAt": "2026-12-12T05:06:47.098Z",
+  "method": "real loopback HTTP + isolated persistent SQLite; no production traffic",
+  "checks": [
+    "总控实际Cookie登录、创建两商家、设置并读取手机登录摘要",
+    "手机号密码登录、统一失败响应、HttpOnly独立Token及固定30天",
+    "总控/商家/微信角色分离、跨站与缺Origin拦截、身份字段拒绝",
+    "真实双图上传上新、分类、私有媒体及跨租户读写/引用拦截",
+    "编辑、主打名称/首图同步、上下架及不自动恢复主打",
+    "五类首页维护、门面关闭持久化、其他保存保留关闭、旧版本409",
+    "联系方式更新与登录手机号独立、真实SQLite落库、只存密码hash/Token摘要",
+    "服务重启后免登录、密码重置撤销旧会话、其他租户不受影响",
+    "款式软删、主打清理、媒体保留",
+    "退出立即失效、30天前一毫秒有效、边界到期拒绝"
+  ],
+  "filename": "D:\\AI-Workspace\\Projects\\服装平台\\.tmp\\mobile-merchant-h5\\http-e2e-m1bW3b\\business.sqlite"
+}

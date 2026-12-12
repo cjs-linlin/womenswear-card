@@ -1,4 +1,8 @@
 @font-face { font-family:"Cormorant Garamond"; src:url("/admin/assets/fonts/cormorant-garamond.ttf") format("truetype"); font-style:normal; font-weight:300 700; font-display:swap; }
+.merchant-login-dialog{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+.merchant-login-dialog form{display:grid;gap:16px}.merchant-login-fields{display:grid;gap:16px;border:0;padding:0;margin:0;min-width:0}
+.merchant-login-fields input{width:100%}.merchant-login-message{font-size:13px;color:var(--card-muted);min-height:20px}
+.merchant-login-message[data-tone="error"]{color:var(--card-danger)}.merchant-login-message[data-tone="success"]{color:var(--card-ink)}
 :root {
   color-scheme:light;
   --card-ink:#18181B; --card-muted:#6B7280; --card-faint:#9CA3AF;

@@ -1,0 +1,153 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { request as httpRequest } from 'node:http';
+import { randomBytes } from 'node:crypto';
+import { mkdtemp, rm, rmdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { openLocalMerchantStore } from '../../src/server/local-merchant-store.mjs';
+import { startLocalMerchantServer, createMerchantHttpHandler } from '../../src/server/local-server.mjs';
+import { createAsyncMerchantStore } from '../../src/server/storage/contracts.mjs';
+import { readMobileToken, mobileCookie, checkMobileOrigin } from '../../src/server/mobile-merchant-routes.mjs';
+
+const password = 'Synthetic-http-mobile-2026!';
+const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII=', 'base64');
+
+async function fixture(t) {
+  const directory = await mkdtemp(join(tmpdir(), 'mobile-merchant-http-'));
+  const filename = join(directory, 'isolated.sqlite');
+  let raw, sessionRead;
+  let clock = Date.now();
+  const admin = { username: 'synthetic-admin', password: 'Synthetic-admin-http-2026!', sessionFilename: ':memory:' };
+  const service = await startLocalMerchantServer({ filename, port: 0, now: () => clock, authMode: 'development', adminConfiguration: admin,
+    storeFactory: async ({ filename, options }) => {
+      raw = openLocalMerchantStore(filename, options);
+      const facade = createAsyncMerchantStore(raw);
+      return { ...facade, mobileGetSession(...args) { sessionRead?.(); return facade.mobileGetSession(...args); } };
+    },
+  });
+  t.after(async () => {
+    await service.close();
+    for (const suffix of ['', '-journal', '-wal', '-shm']) await rm(filename + suffix, { force: true });
+    await rmdir(directory);
+  });
+  const a = raw.createMerchant('合成商家A'), b = raw.createMerchant('合成商家B');
+  await raw.setMobileCredentials(a.id, { phone: '13800000001', password });
+  await raw.setMobileCredentials(b.id, { phone: '13900000002', password });
+  async function send(path, { method = 'GET', body, cookie, origin = service.url, headers = {} } = {}) {
+    const response = await fetch(service.url + path, { method, headers: { ...(cookie ? { Cookie: cookie } : {}),
+      ...(origin === null ? {} : { Origin: origin }), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
+    body: body === undefined ? undefined : JSON.stringify(body) });
+    const bytes = await response.arrayBuffer();
+    let data; try { data = JSON.parse(Buffer.from(bytes).toString()); } catch {}
+    return { status: response.status, data, bytes, headers: response.headers, cookie: response.headers.get('set-cookie')?.split(';')[0] };
+  }
+  const authA = await send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000001', password } });
+  assert.equal(authA.status, 200, JSON.stringify(authA.data));
+  return { service, raw, a, b, send, authA, advance(ms) { clock += ms; }, onSessionRead(fn) { sessionRead = fn; } };
+}
+
+test('mobile Cookie is exact, rejects duplicate tokens and cross-site/missing Origin, adds Secure only with TLS', () => {
+  const token = randomBytes(32).toString('base64url');
+  const request = { socket: {}, headers: { host: '127.0.0.1:18999', origin: 'http://127.0.0.1:18999' } };
+  assert.equal(readMobileToken({ headers: { cookie: `card_mobile_session=${token}` } }), token);
+  assert.equal(readMobileToken({ headers: { cookie: `card_mobile_session=${token}; card_mobile_session=${token}` } }), '');
+  assert.equal(readMobileToken({ headers: { cookie: 'card_mobile_session=bad' } }), '');
+  const cookie = mobileCookie(request, token, '2027-01-11T04:00:00.000Z');
+  assert.match(cookie, /Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=2592000; Expires=Mon, 11 Jan 2027 04:00:00 GMT/);
+  assert.equal(cookie.includes('; Secure'), false);
+  assert.doesNotThrow(() => checkMobileOrigin(request));
+  for (const headers of [{ origin: undefined }, { origin: 'https://evil.invalid' }, { 'sec-fetch-site': 'same-site' }, { 'sec-fetch-site': 'cross-site' }, { 'sec-fetch-site': 'forged' }]) {
+    assert.throws(() => checkMobileOrigin({ ...request, headers: { ...request.headers, ...headers } }), { code: 'mobile_origin_denied' });
+  }
+  assert.match(mobileCookie({ socket: { encrypted: true }, headers: { host: 'example.invalid' } }, token, '2027-01-11T04:00:00Z'), /; Secure;/);
+  assert.throws(() => mobileCookie({ socket: {}, headers: { host: 'example.invalid' } }, token, '2027-01-11T04:00:00Z'), { code: 'mobile_origin_denied' });
+  assert.match(mobileCookie(request, ''), /Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0;/);
+});
+
+test('real HTTP keeps role/tenant/whitelist boundaries and private media HEAD/Range non-oracular', async t => {
+  const f = await fixture(t), { send, authA } = f, cookie = authA.cookie;
+  assert.deepEqual(Object.keys(authA.data).sort(), ['expiresAt', 'merchant']);
+  assert.match(authA.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/);
+  const admin = await send('/api/admin/auth/login', { method: 'POST', body: { username: 'synthetic-admin', password: 'Synthetic-admin-http-2026!' } });
+  assert.equal((await send('/api/mobile/products', { cookie: admin.cookie })).status, 401);
+  assert.equal((await send('/api/admin/merchants', { cookie })).status, 401);
+  assert.equal((await send(`/api/merchants/${f.a.id}/catalog/products`, { cookie })).status, 401);
+  assert.equal((await send('/api/mobile/products', { headers: { Authorization: 'Bearer ' + cookie.split('=')[1] } })).status, 401);
+  assert.equal((await send('/api/mobile/auth/session', { cookie: cookie + '; ' + cookie })).status, 401);
+  for (const path of ['/api/mobile/products?merchantId=' + f.b.id, '/api/mobile/products?role=admin', '/api/mobile/products?__proto__=attack', '/api/mobile/products?page=1&page=2']) {
+    assert.equal((await send(path, { cookie })).status, 400, path);
+  }
+  const ownMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: image, schemaVersion: 2 });
+  const otherMedia = f.raw.uploadMedia(f.b.id, { kind: 'image', bytes: image, schemaVersion: 2 });
+  const draft = { name: '隔离款式', description: '', categoryId: '', mediaIds: [ownMedia.id] };
+  assert.equal((await send('/api/mobile/products', { method: 'POST', cookie, body: { ...draft, merchantId: f.b.id } })).status, 400);
+  assert.equal((await send('/api/mobile/products', { method: 'POST', cookie, body: { ...draft, mediaIds: [otherMedia.id] } })).status, 400);
+  for (const method of ['GET', 'HEAD']) {
+    assert.equal((await send(`/api/mobile/media/${otherMedia.id}`, { method, cookie, headers: { Range: 'bytes=0-2' } })).status, 404);
+    const own = await send(`/api/mobile/media/${ownMedia.id}`, { method, cookie, headers: { Range: 'bytes=0-2' } });
+    assert.equal(own.status, 206); assert.equal(own.headers.get('content-length'), '3');
+    assert.equal(own.headers.get('cache-control'), 'no-store');
+  }
+  for (const path of ['/api/mobile/templates', '/api/mobile/notifications', '/api/mobile/publish', '/api/mobile/admin', '/api/mobile/questionnaire']) {
+    assert.equal((await send(path, { cookie })).status, 404, path);
+  }
+  for (const extra of [{ origin: null }, { origin: 'http://evil.invalid' }, { headers: { 'Sec-Fetch-Site': 'same-site' } }]) {
+    assert.equal((await send('/api/mobile/products', { method: 'POST', cookie, body: draft, ...extra })).status, 403);
+  }
+  assert.equal((await send('/api/mobile/auth/logout', { method: 'POST', cookie, origin: null })).status, 403);
+  assert.equal((await send('/api/mobile/auth/logout', { method: 'POST', cookie })).status, 204);
+  assert.equal((await send('/api/mobile/auth/logout', { method: 'POST', cookie })).status, 204);
+  assert.equal((await send('/api/mobile/products', { cookie })).status, 401);
+});
+
+test('revoke while HTTP body is suspended prevents final product commit', async t => {
+  const f = await fixture(t), token = f.authA.cookie;
+  const ownMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: image, schemaVersion: 2 });
+  const body = JSON.stringify({ name: '不得保存', description: '', categoryId: '', mediaIds: [ownMedia.id] });
+  let announceRead;
+  const reading = new Promise(resolve => { announceRead = resolve; });
+  let reads = 0;
+  f.onSessionRead(() => { if (++reads >= 2) announceRead(); });
+  let request;
+  const result = new Promise((resolve, reject) => {
+    request = httpRequest(f.service.url + '/api/mobile/products', { method: 'POST', headers: { Origin: f.service.url, Cookie: token, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } }, response => {
+      const chunks = [];
+      response.on('data', chunk => chunks.push(chunk));
+      response.on('end', () => resolve({ status: response.statusCode, data: JSON.parse(Buffer.concat(chunks)) }));
+    });
+    request.on('error', reject); request.write('{');
+  });
+  await reading;
+  await f.raw.setMobileCredentials(f.a.id, { phone: '13800000001', password: password + 'rotated' });
+  request.end(body.slice(1));
+  const response = await result;
+  assert.equal(response.status, 401, JSON.stringify(response.data));
+  assert.equal(f.raw.listProducts(f.a.id, {}).total, 0);
+});
+
+test('login rate limit covers unknown phones and recovers after fixed window', async t => {
+  const f = await fixture(t);
+  for (let i = 0; i < 10; i++) {
+    const failed = await f.send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000009', password } });
+    assert.equal(failed.status, 401); assert.equal(failed.data.error.code, 'mobile_login_failed');
+  }
+  const limited = await f.send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000009', password } });
+  assert.equal(limited.status, 429); assert.equal(limited.headers.get('retry-after'), '60');
+  f.advance(60_000);
+  assert.equal((await f.send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000009', password } })).status, 401);
+});
+
+test('PG or partial providers fail closed before reading body or calling any mobile business capability', async () => {
+  for (const store of [{}, { mobileLogin() { throw new Error('must not be called'); } }]) {
+    const handler = createMerchantHttpHandler({ store, adminAuth: { requireSession: () => ({}), checkOrigin() {} }, validateHost() {} });
+    for (const url of ['/api/mobile/auth/login', '/api/mobile/media/upload', '/api/admin/merchants/synthetic/mobile-credentials']) {
+      let status, result;
+      const request = { url, method: 'POST', headers: { host: '127.0.0.1', origin: 'http://127.0.0.1' }, socket: {}, resume() {},
+        iterator() { throw new Error('unsupported backend must never consume a body'); } };
+      const response = { destroyed: false, writableEnded: false, setHeader() {}, writeHead(value) { status = value; }, end(value) { result = JSON.parse(value); } };
+      await handler(request, response);
+      assert.equal(status, 503); assert.equal(result.error.code, 'mobile_backend_unsupported');
+    }
+  }
+});

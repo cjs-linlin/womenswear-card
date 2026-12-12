@@ -15,6 +15,7 @@ import { AdminAuthError, readAdminConfiguration, validateAdminConfiguration } fr
 import { dispatchPlatformContact } from './local-platform-contact-routes.mjs';
 import { dispatchAdminContent } from './admin-content-routes.mjs';
 import { dispatchContentPreview } from './content-preview-routes.mjs';
+import { createMobileMerchantDispatcher } from './mobile-merchant-routes.mjs';
 
 const LOOPBACK = '127.0.0.1';
 const DEFAULT_PORT = 8787;
@@ -23,13 +24,23 @@ const NOTIFICATION_RECHECK_MS = 3000;
 const MAX_JSON_BYTES = 16 * 1024;
 const DEFAULT_DATABASE = fileURLToPath(new URL('./local-data/merchants.sqlite', import.meta.url));
 const ADMIN_WEB_ROOT = new URL('../admin-web/', import.meta.url);
+const MOBILE_WEB_ROOT = new URL('../mobile-web/', import.meta.url);
+const MOBILE_ASSETS = new Map([
+  ['/m/', { file: 'index.html', contentType: 'text/html; charset=utf-8' }],
+  ['/m/index.html', { file: 'index.html', contentType: 'text/html; charset=utf-8' }],
+  ...['app.js', 'mobile-api.js', 'upload-queue.js', 'sw.js'].map(file => ['/m/' + file, { file, contentType: 'text/javascript; charset=utf-8' }]),
+  ['/m/styles.css', { file: 'styles.css', contentType: 'text/css; charset=utf-8' }],
+  ['/m/manifest.webmanifest', { file: 'manifest.webmanifest', contentType: 'application/manifest+json; charset=utf-8' }],
+  ['/m/manifest.json', { file: 'manifest.webmanifest', contentType: 'application/manifest+json; charset=utf-8' }],
+  ...['icon-192.png', 'icon-512.png'].map(file => ['/m/icons/' + file, { file: 'icons/' + file, contentType: 'image/png' }]),
+]);
 const ADMIN_ASSETS = new Map([
   ['/admin/', { file: 'index.html', contentType: 'text/html; charset=utf-8' }],
   ['/admin/index.html', { file: 'index.html', contentType: 'text/html; charset=utf-8' }],
   ['/admin/styles.css', { file: 'styles.css', contentType: 'text/css; charset=utf-8' }],
   ['/admin/app.js', { file: 'app.js', contentType: 'text/javascript; charset=utf-8' }],
   ['/admin/platform-contact.js', { file: 'platform-contact.js', contentType: 'text/javascript; charset=utf-8' }],
-  ...['ui-dialog.js','media-upload.js','image-crop.js','icon-catalog.js','admin-api.js','account-config.js','content-builder.js','catalog-batch.js','home-preview.js','qr-code.js','readonly-preview.js'].map(file=>['/admin/'+file,{file,contentType:'text/javascript; charset=utf-8'}]),
+  ...['ui-dialog.js','media-upload.js','image-crop.js','icon-catalog.js','admin-api.js','account-config.js','content-builder.js','catalog-batch.js','home-preview.js','qr-code.js','readonly-preview.js','merchant-login.js'].map(file=>['/admin/'+file,{file,contentType:'text/javascript; charset=utf-8'}]),
   ['/admin/content-builder.css', { file: 'content-builder.css', contentType: 'text/css; charset=utf-8' }],
   ['/admin/preview.html', { file: 'preview.html', contentType: 'text/html; charset=utf-8' }],
   ...['ui-kit.css','tokens.css','components.css','loaders.css'].map(file => ['/admin/ui-kit/' + file, { file: 'ui-kit/' + file, contentType: 'text/css; charset=utf-8' }]),
@@ -39,7 +50,7 @@ const ADMIN_ASSETS = new Map([
   ['/admin/assets/fonts/cormorant-garamond.ttf',{file:'assets/fonts/cormorant-garamond.ttf',contentType:'font/ttf'}],
   ['/admin/assets/fonts/OFL.txt',{file:'assets/fonts/OFL.txt',contentType:'text/plain; charset=utf-8'}],
   ['/admin/assets/lucide/LICENSE.txt',{file:'assets/lucide/LICENSE.txt',contentType:'text/plain; charset=utf-8'}],
-  ...["pen-tool","scissors","factory","truck","badge-check","sliders-horizontal","boxes","shirt","ruler","package","gem","swatch-book","handshake","warehouse","shopping-bag","tags","palette","layers","pencil-ruler","sparkles","chevron-left","x","plus","search","check","trash-2","ellipsis","grip-vertical","image","upload","crop","phone","copy","heart","archive","eye","send"].map(key=>['/admin/assets/lucide/'+key+'.svg',{file:'assets/lucide/'+key+'.svg',contentType:'image/svg+xml'}]),
+  ...["pen-tool","scissors","factory","truck","badge-check","sliders-horizontal","boxes","shirt","ruler","package","gem","swatch-book","handshake","warehouse","shopping-bag","tags","palette","layers","pencil","pencil-ruler","sparkles","chevron-left","x","plus","search","check","trash-2","ellipsis","grip-vertical","image","upload","crop","phone","copy","heart","archive","eye","send"].map(key=>['/admin/assets/lucide/'+key+'.svg',{file:'assets/lucide/'+key+'.svg',contentType:'image/svg+xml'}]),
 ]);
 
 class HttpError extends Error {
@@ -58,8 +69,8 @@ function sendJson(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-async function sendAdminAsset(response, { file, contentType }) {
-  const body = await readFile(new URL(file, ADMIN_WEB_ROOT));
+async function sendAdminAsset(response, { file, contentType }, root = ADMIN_WEB_ROOT) {
+  const body = await readFile(new URL(file, root));
   response.writeHead(200, {
     'Content-Type': contentType,
     'Cache-Control': 'no-store',
@@ -171,6 +182,7 @@ export function createMerchantHttpHandler({
     adminAuth.checkOrigin(request);
     return session;
   };
+  const dispatchMobileMerchant = createMobileMerchantDispatcher({ store, authorizeAdmin, readJson, sendJson, now });
 
   function limit(windows, key, maximum) {
     const time = now();
@@ -207,6 +219,7 @@ export function createMerchantHttpHandler({
     }
     let adminSession;
     if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) adminSession = await authorizeAdmin(request);
+    if (await dispatchMobileMerchant(request, response, url)) return;
     if (await dispatchAdminContent({ request, response, pathname, url, store, authorizeAdmin, readJson, sendJson, mediaControls })) return;
     if (await dispatchContentPreview({ request, response, pathname, store, sendJson })) return;
     if (await dispatchPlatformContact({ request, response, pathname, store, readJson, sendJson, authorizeAdmin, mediaControls })) return;
@@ -270,6 +283,12 @@ export function createMerchantHttpHandler({
       response.writeHead(302, { Location: '/admin/', 'Cache-Control': 'no-store' });
       return response.end();
     }
+    if (pathname === '/m' && method === 'GET') {
+      response.writeHead(302, { Location: '/m/', 'Cache-Control': 'no-store' });
+      return response.end();
+    }
+    const mobileAsset = MOBILE_ASSETS.get(pathname);
+    if (mobileAsset && method === 'GET') return sendAdminAsset(response, mobileAsset, MOBILE_WEB_ROOT);
     const adminAsset = ADMIN_ASSETS.get(pathname);
     if (adminAsset && method === 'GET') {
       return sendAdminAsset(response, adminAsset);

@@ -1,0 +1,21 @@
+✔ mobile Cookie is exact, rejects duplicate tokens and cross-site/missing Origin, adds Secure only with TLS (1.9481ms)
+✔ real HTTP keeps role/tenant/whitelist boundaries and private media HEAD/Range non-oracular (1213.3531ms)
+✔ revoke while HTTP body is suspended prevents final product commit (1057.8632ms)
+✔ login rate limit covers unknown phones and recovers after fixed window (2916.2551ms)
+✔ PG or partial providers fail closed before reading body or calling any mobile business capability (0.995ms)
+✔ mobile credentials/session persist as hashes, fixed TTL and reset do not affect another tenant (1636.7367ms)
+✔ KDF rechecks credential epoch and status; final business transaction checks token again (1056.1421ms)
+✔ process KDF concurrency is bounded and releases every failed attempt (895.5165ms)
+✔ disabled, observed expiry and unobserved expiry tokens cannot revive after renew/restart (1027.9106ms)
+✔ featured is synchronized for shared edits/status/delete, preserves manual entries and hero false (556.3745ms)
+✔ featured full capacity and injected sync failure roll back product, link, home and dataVersion (526.9298ms)
+✔ mobile edits and restart preserve complete publications, private contacts, share rows and media bytes (537.5304ms)
+✔ default hero rules stay strict, explicit mobile option accepts false, optional facade requires all methods (493.7156ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6843.8199

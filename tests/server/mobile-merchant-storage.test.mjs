@@ -1,0 +1,188 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { mkdtemp, rm, rmdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { openLocalMerchantStore } from '../../src/server/local-merchant-store.mjs';
+import { MOBILE_SESSION_TTL_MS } from '../../src/server/local-mobile-merchant.mjs';
+import { createUi2ContentRules, projectHome } from '../../src/server/storage/cloudbase-pg/ui2-content-rules.mjs';
+import { createAsyncMerchantStore, MOBILE_STORE_METHODS } from '../../src/server/storage/contracts.mjs';
+
+const password = 'Synthetic-mobile-2026!';
+const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII=', 'base64');
+const code = expected => error => error?.code === expected;
+
+async function fixture(t) {
+  const directory = await mkdtemp(join(tmpdir(), 'mobile-merchant-storage-'));
+  const filename = join(directory, 'isolated.sqlite');
+  let clock = Date.parse('2026-12-12T04:00:00.000Z');
+  const options = { now: () => clock, authMode: 'development' };
+  let store = openLocalMerchantStore(filename, options);
+  const db = new DatabaseSync(filename);
+  t.after(async () => {
+    store?.close(); db.close();
+    for (const suffix of ['', '-journal', '-wal', '-shm']) await rm(filename + suffix, { force: true });
+    await rmdir(directory);
+  });
+  const merchant = store.createMerchant('合成手机工作台');
+  await store.setMobileCredentials(merchant.id, { phone: '13800000001', password });
+  const session = await store.mobileLogin({ phone: '13800000001', password });
+  const media = store.mobileUploadMedia(session.token, { kind: 'image', bytes: image, contentType: 'image/png' });
+  return { get store() { return store; }, db, merchant, token: session.token, media,
+    clock: () => clock, advance: ms => { clock += ms; },
+    reopen() { store.close(); store = openLocalMerchantStore(filename, options); },
+    draft: (patch = {}) => ({ name: '春季款式', description: '宽松棉质款式', categoryId: '', mediaIds: [media.id], ...patch }),
+  };
+}
+
+test('mobile credentials/session persist as hashes, fixed TTL and reset do not affect another tenant', async t => {
+  const f = await fixture(t);
+  const raw = f.db.prepare('SELECT * FROM merchant_mobile_credentials').get();
+  assert.match(raw.password_verifier, /^scrypt\$32768\$8\$3\$/);
+  assert.equal(JSON.stringify(raw).includes(password), false);
+  assert.equal(f.db.prepare('SELECT token_digest FROM merchant_mobile_sessions').get().token_digest, createHash('sha256').update(f.token).digest('hex'));
+  const initial = f.store.mobileGetSession(f.token);
+  f.reopen(); assert.deepEqual(f.store.mobileGetSession(f.token), initial);
+  f.advance(MOBILE_SESSION_TTL_MS - 1); assert.equal(f.store.mobileGetSession(f.token).expiresAt, initial.expiresAt);
+  f.advance(1); assert.throws(() => f.store.mobileGetSession(f.token), code('mobile_session_required'));
+  assert.ok(f.db.prepare('SELECT revoked_at FROM merchant_mobile_sessions').get().revoked_at);
+  const a = await f.store.mobileLogin({ phone: '13800000001', password });
+  const b = f.store.createMerchant('另一合成商家');
+  await f.store.setMobileCredentials(b.id, { phone: '13900000002', password });
+  const bSession = await f.store.mobileLogin({ phone: '13900000002', password });
+  await assert.rejects(f.store.setMobileCredentials(b.id, { phone: '13800000001', password }), code('mobile_phone_in_use'));
+  await f.store.setMobileCredentials(f.merchant.id, { phone: '13800000003', password: password + 'new' });
+  assert.throws(() => f.store.mobileGetSession(a.token), code('mobile_session_required'));
+  assert.equal(f.store.mobileGetSession(bSession.token).merchant.id, b.id);
+  await assert.rejects(f.store.mobileLogin({ phone: '13800000001', password }), code('mobile_login_failed'));
+  const c = await f.store.mobileLogin({ phone: '13800000003', password: password + 'new' });
+  f.store.mobileLogout(c.token); f.store.mobileLogout(c.token);
+  assert.throws(() => f.store.mobileGetSession(c.token), code('mobile_session_required'));
+});
+
+test('KDF rechecks credential epoch and status; final business transaction checks token again', async t => {
+  const f = await fixture(t);
+  const pending = f.store.mobileLogin({ phone: '13800000001', password });
+  f.db.prepare('UPDATE merchant_mobile_credentials SET credential_epoch=? WHERE merchant_id=?').run(randomUUID(), f.merchant.id);
+  await assert.rejects(pending, code('mobile_login_failed'));
+  const active = await f.store.mobileLogin({ phone: '13800000001', password });
+  f.store.mobileGetSession(active.token);
+  f.db.prepare('UPDATE merchant_mobile_sessions SET revoked_at=? WHERE token_digest=?').run(f.clock(), createHash('sha256').update(active.token).digest('hex'));
+  const before = f.db.prepare('SELECT COUNT(*) n FROM catalog_products').get().n;
+  assert.throws(() => f.store.mobileSaveProduct(active.token, null, f.draft()), code('mobile_session_required'));
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM catalog_products').get().n, before);
+  const stoppedLogin = f.store.mobileLogin({ phone: '13800000001', password });
+  f.store.setMerchantEnabled(f.merchant.id, false);
+  await assert.rejects(stoppedLogin, code('merchant_disabled'));
+});
+
+test('process KDF concurrency is bounded and releases every failed attempt', async t => {
+  const f = await fixture(t);
+  const attempts = Array.from({ length: 4 }, () => f.store.mobileLogin({ phone: '13800000009', password }));
+  await assert.rejects(f.store.mobileLogin({ phone: '13800000008', password }), code('mobile_rate_limited'));
+  const results = await Promise.allSettled(attempts);
+  assert.ok(results.every(result => result.status === 'rejected' && result.reason.code === 'mobile_login_failed'));
+  const next = await f.store.mobileLogin({ phone: '13800000001', password });
+  assert.equal(f.store.mobileGetSession(next.token).merchant.id, f.merchant.id);
+});
+
+test('disabled, observed expiry and unobserved expiry tokens cannot revive after renew/restart', async t => {
+  const f = await fixture(t);
+  f.store.setMerchantEnabled(f.merchant.id, false);
+  f.store.setMerchantEnabled(f.merchant.id, true); f.reopen();
+  assert.throws(() => f.store.mobileGetSession(f.token), code('mobile_session_required'));
+  for (const observed of [false, true]) {
+    const current = await f.store.mobileLogin({ phone: '13800000001', password });
+    f.store.updateMerchantConfig(f.merchant.id, { expireAt: new Date(f.clock() + 1000).toISOString() });
+    f.advance(1000);
+    if (observed) assert.throws(() => f.store.mobileGetSession(current.token), code('mobile_session_required'));
+    f.store.updateMerchantConfig(f.merchant.id, { expireAt: null }); f.reopen();
+    assert.throws(() => f.store.mobileGetSession(current.token), code('mobile_session_required'));
+  }
+});
+
+test('featured is synchronized for shared edits/status/delete, preserves manual entries and hero false', async t => {
+  const f = await fixture(t);
+  let home = f.store.mobileGetHome(f.token);
+  home = f.store.mobileSaveHomeModule(f.token, 'hero', { expectedDataVersion: home.dataVersion, module: { ...home.home.modules.hero, enabled: false } });
+  home = f.store.saveHomeModule(f.merchant.id, 'featured', { expectedDataVersion: home.dataVersion, module: { enabled: false, items: [{ id: 'manual', title: '人工图文', description: '', mediaIds: [f.media.id] }] } });
+  const created = f.store.mobileSaveProduct(f.token, null, f.draft({ featured: true, sku: 'PRESERVE' }));
+  assert.equal(created.product.featured, true);
+  let mobileHome = f.store.mobileGetHome(f.token);
+  assert.equal(mobileHome.home.modules.hero.enabled, false);
+  assert.equal(mobileHome.home.modules.featured.enabled, false);
+  const itemId = f.db.prepare('SELECT item_id FROM mobile_featured_links').get().item_id;
+  const description = '1234567890123456789😀tail';
+  f.store.saveProduct(f.merchant.id, created.product.id, f.draft({ name: '总控更新', description, sku: 'PRESERVE' }));
+  mobileHome = f.store.mobileGetHome(f.token);
+  assert.equal(mobileHome.home.modules.featured.items.find(item => item.id === itemId).title, '总控更新');
+  assert.equal(mobileHome.home.modules.featured.items.find(item => item.id === itemId).description, '1234567890123456789');
+  assert.equal(mobileHome.home.modules.hero.enabled, false);
+  const updated = f.store.mobileSaveProduct(f.token, created.product.id, f.draft());
+  assert.equal(updated.product.sku, 'PRESERVE');
+  f.store.setProductArchived(f.merchant.id, created.product.id, true);
+  assert.deepEqual(f.store.mobileGetHome(f.token).home.modules.featured.items.map(item => item.id), ['manual']);
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM mobile_featured_links').get().n, 0);
+  f.store.setProductArchived(f.merchant.id, created.product.id, false);
+  assert.equal(f.store.mobileGetProduct(f.token, created.product.id).product.featured, false);
+  f.store.mobileSaveProduct(f.token, created.product.id, f.draft({ featured: true }));
+  f.store.deleteProduct(f.merchant.id, created.product.id);
+  assert.deepEqual(f.store.mobileGetHome(f.token).home.modules.featured.items.map(item => item.id), ['manual']);
+  f.reopen(); assert.equal(f.store.mobileGetHome(f.token).home.modules.hero.enabled, false);
+  assert.equal(f.store.getHome(f.merchant.id).home.modules.hero.enabled, true);
+  assert.equal(f.store.mobileGetMedia(f.token, f.media.id).content.byteLength, image.byteLength);
+});
+
+test('featured full capacity and injected sync failure roll back product, link, home and dataVersion', async t => {
+  const f = await fixture(t);
+  const initial = f.store.mobileSaveProduct(f.token, null, f.draft({ featured: true }));
+  const snapshot = () => JSON.stringify({ product: f.db.prepare('SELECT * FROM catalog_products').all(), links: f.db.prepare('SELECT * FROM mobile_featured_links').all(), home: f.db.prepare('SELECT contents FROM company_details').all(), version: f.db.prepare('SELECT data_version FROM merchants').all() });
+  const before = snapshot();
+  f.db.exec(`CREATE TRIGGER mobile_test_sync_failure BEFORE UPDATE ON company_details BEGIN SELECT RAISE(ABORT,'MOBILE_TEST_SYNC_FAILURE'); END`);
+  assert.throws(() => f.store.mobileSaveProduct(f.token, initial.product.id, f.draft({ name: '不得落库' })), /MOBILE_TEST_SYNC_FAILURE/);
+  assert.equal(snapshot(), before);
+  f.db.exec('DROP TRIGGER mobile_test_sync_failure');
+  let home = f.store.mobileGetHome(f.token);
+  const items = Array.from({ length: 30 }, (_, i) => ({ id: 'manual-' + i, title: '人工' + i, description: '', mediaIds: [] }));
+  f.store.mobileSaveHomeModule(f.token, 'featured', { expectedDataVersion: home.dataVersion, module: { enabled: true, items } });
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM mobile_featured_links').get().n, 0, 'direct module removal clears links');
+  const full = snapshot();
+  assert.throws(() => f.store.mobileSaveProduct(f.token, null, f.draft({ featured: true })), code('mobile_featured_full'));
+  assert.equal(snapshot(), full);
+});
+
+test('mobile edits and restart preserve complete publications, private contacts, share rows and media bytes', async t => {
+  const f = await fixture(t);
+  const product = f.store.mobileSaveProduct(f.token, null, f.draft({ featured: true })).product;
+  f.store.saveContact(f.merchant.id, { name: '旧联系', phone: '13800000001', address: '旧地址', qrMediaId: '' });
+  const template = f.store.saveTemplate(f.merchant.id, null, { name: '冻结模板', sections: { intro: { selected: true } }, categories: [{ categoryId: '', productIds: [product.id] }] });
+  const published = f.store.publishCard(f.merchant.id, template.id);
+  const rows = () => JSON.stringify(['card_publications', 'card_contact_revisions', 'shared_cards'].map(table => f.db.prepare('SELECT * FROM ' + table).all()));
+  const before = rows(), publicBefore = f.store.readPublishedCard(published.card);
+  const mediaBefore = Buffer.from(f.store.readPublishedMedia(published.card, f.media.id).content);
+  f.store.mobileSaveProduct(f.token, product.id, f.draft({ name: '新名称', featured: false }));
+  f.store.mobileSaveContact(f.token, { schemaVersion: 2, name: '新联系', phone: '13900000001', address: '新地址', qrMediaId: '', wechatId: 'new' });
+  let home = f.store.mobileGetHome(f.token);
+  f.store.mobileSaveHomeModule(f.token, 'hero', { expectedDataVersion: home.dataVersion, module: { ...home.home.modules.hero, enabled: false, name: '新商家名称' } });
+  f.store.mobileSetProductArchived(f.token, product.id, true); f.store.mobileDeleteProduct(f.token, product.id);
+  f.reopen();
+  assert.equal(rows(), before);
+  assert.deepEqual(f.store.readPublishedCard(published.card), publicBefore);
+  assert.deepEqual(Buffer.from(f.store.readPublishedMedia(published.card, f.media.id).content), mediaBefore);
+});
+
+test('default hero rules stay strict, explicit mobile option accepts false, optional facade requires all methods', async t => {
+  const f = await fixture(t);
+  const hero = { ...f.store.getHome(f.merchant.id).home.modules.hero, enabled: false };
+  assert.throws(() => createUi2ContentRules().module('hero', hero));
+  assert.equal(createUi2ContentRules({ allowHeroHidden: true }).module('hero', hero).enabled, false);
+  const profile = { name: 'test', home: { modules: { hero } } };
+  assert.equal(projectHome(profile).modules.hero.enabled, true);
+  assert.equal(projectHome(profile, {}, { allowHeroHidden: true }).modules.hero.enabled, false);
+  const complete = createAsyncMerchantStore(f.store);
+  assert.ok(MOBILE_STORE_METHODS.every(name => typeof complete[name] === 'function'));
+  const partial = { ...f.store }; delete partial.mobileLogin;
+  assert.throws(() => createAsyncMerchantStore(partial), TypeError);
+});

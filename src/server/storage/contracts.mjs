@@ -43,6 +43,15 @@ export const UI2_STORE_METHODS = Object.freeze([
   'createContentPreview', 'revokeContentPreview', 'readContentPreview', 'readContentPreviewMedia',
 ]);
 export const UI3_STORE_METHODS = Object.freeze(['saveContactMode']);
+// Optional, complete local capability. Remote providers must explicitly implement
+// every method; HTTP never upgrades a phone identity to administrator/service.
+export const MOBILE_STORE_METHODS = Object.freeze([
+  'getMobileCredentialSummary', 'setMobileCredentials', 'mobileLogin', 'mobileGetSession', 'mobileLogout',
+  'mobileListProducts', 'mobileGetProduct', 'mobileSaveProduct', 'mobileSetProductArchived', 'mobileDeleteProduct',
+  'mobileListCategories', 'mobileSaveCategory', 'mobileDeleteCategory',
+  'mobileGetHome', 'mobileSaveHomeModule', 'mobileSaveHomeLayout', 'mobileGetContact', 'mobileSaveContact',
+  'mobileUploadMedia', 'mobileGetMedia', 'mobileGetMediaUsage',
+]);
 export const ADMIN_AUTH_ASYNC_METHODS = Object.freeze(['login', 'requireSession', 'revoke']);
 export const ADMIN_AUTH_SYNC_METHODS = Object.freeze([
   'readToken', 'checkOrigin', 'checkLoginAttempt', 'setCookie', 'clearCookie',
@@ -87,7 +96,9 @@ export function createAsyncMerchantStore(provider) {
   const methods = UI2_STORE_METHODS.some(name => typeof provider?.[name] === 'function')
     ? [...MERCHANT_STORE_METHODS, ...UI2_STORE_METHODS] : MERCHANT_STORE_METHODS;
   const currentMethods = UI3_STORE_METHODS.some(name => typeof provider?.[name] === 'function') ? [...methods, ...UI3_STORE_METHODS] : methods;
-  return Object.freeze(asynchronousFacade(provider, currentMethods));
+  const allMethods = MOBILE_STORE_METHODS.some(name => typeof provider?.[name] === 'function')
+    ? [...currentMethods, ...MOBILE_STORE_METHODS] : currentMethods;
+  return Object.freeze(asynchronousFacade(provider, allMethods));
 }
 
 // Durable session access is asynchronous. Cookie parsing, Origin/rate checks

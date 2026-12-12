@@ -2,6 +2,7 @@ import { openDialog, closeDialog } from './ui-dialog.js';
 import { confirmDialog } from './ui-dialog.js';
 import { mountAccountConfig } from './account-config.js';
 import { createContentBuilder } from './content-builder.js';
+import { mountMerchantLogin } from './merchant-login.js';
 // Keep these browser-side presets in sync with server/local-ui-config.mjs.
 const UI_PRESETS = {
   merchant: {
@@ -70,6 +71,7 @@ function configTextError(value, maximum) {
 
 const byId = (id) => document.getElementById(id);
 const accountConfig = mountAccountConfig();
+const merchantLogin = mountMerchantLogin({ request, onUnauthorized: () => logout('登录已过期，请重新登录。') });
 const contentBuilder = createContentBuilder({ request, onClose: () => refreshMerchants(), onUnauthorized: () => logout('登录已过期，请重新登录。') });
 const MERCHANTS_PER_PAGE = 10;
 const AUDIT_PER_PAGE = 10;
@@ -404,6 +406,7 @@ function createRow(merchant) {
   actions.className = 'merchant-row-actions';
   actions.append(rowAction(merchant, 'build', '内容代建', `代建 ${merchant.name}`, item => contentBuilder.open(item)));
   actions.append(rowAction(merchant, 'config', '配置', `配置 ${merchant.name}`, openMerchantConfig));
+  actions.append(rowAction(merchant, 'mobile-login', '手机登录', `设置 ${merchant.name} 的手机登录`, item => merchantLogin.open(item)));
   if (merchant.bound) actions.append(rowAction(merchant, 'unbind', '解绑', `解绑 ${merchant.name} 的微信`, async item => {
     if (!await confirmDialog('解绑微信', '将撤销当前账号的微信绑定及会话，资料与已发名片保留。', { confirmText: '确认解绑', danger: true })) return;
     await perform('admin-status', '正在解绑…', async () => { await request(merchantPath(item) + '/unbind', { method: 'POST', body: {} }); showMerchants(await request('/api/admin/merchants')); status('admin-status'); });
@@ -534,6 +537,7 @@ function setView(loggedIn) {
 }
 
 function logout(message = '', broadcast = false) {
+  merchantLogin.clear();
   contentBuilder.close(); accountConfig.clear();
   authGeneration++;
   activeOperation = null;

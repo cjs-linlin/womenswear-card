@@ -14,6 +14,7 @@ import { createContentRules } from './storage/domain/content.mjs';
 import { initializeLocalAdminContent, localAdminContent } from './local-admin-content.mjs';
 import { installLocalMediaQuota } from './local-media-quota.mjs';
 import { localContactMode } from './local-contact-mode.mjs';
+import { initializeLocalMobileMerchant, localMobileMerchant, revokeMerchantMobileSessions, revokeUnavailableMobileSessions } from './local-mobile-merchant.mjs';
 
 export { MerchantStoreError } from './storage/errors.mjs';
 
@@ -115,6 +116,7 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
     initializeLocalOperations(database);
     initializeLocalWechatAuth(database, authMode);
     initializeLocalAdminContent(database);
+    initializeLocalMobileMerchant(database);
   } catch (error) {
     database.close();
     throw error;
@@ -194,6 +196,7 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
       return transaction(() => {
         const current = merchantById.get(id);
         projectMerchant(current);
+        revokeUnavailableMobileSessions(database, id, now());
         const scene = Object.hasOwn(input, 'sceneType') ? validateSceneType(input.sceneType) : current.scene_type;
         const expiry = Object.hasOwn(input, 'expireAt') ? validateExpireAt(input.expireAt) : current.expire_at;
         let config = Object.hasOwn(input, 'uiConfig') ? validateUiConfig(input.uiConfig) : undefined;
@@ -204,6 +207,7 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
         }
         database.prepare('UPDATE merchants SET scene_type = ?, expire_at = ?, ui_config = ? WHERE id = ?')
           .run(scene, expiry, config === undefined ? current.ui_config : config === null ? null : JSON.stringify(config), id);
+        revokeUnavailableMobileSessions(database, id, now());
           operations.recordAdminOperation('content_saved', id);
         return store.getMerchant(id);
       });
@@ -216,11 +220,13 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
       }
       return transaction(() => {
         const merchant = projectMerchant(merchantById.get(id));
+        revokeUnavailableMobileSessions(database, id, now());
         if (merchant.enabled !== enabled) {
           database.prepare('UPDATE merchants SET enabled = ? WHERE id = ?').run(Number(enabled), id);
           operations.recordAdminOperation(enabled ? 'merchant_reactivated' : 'merchant_disabled', id);
         }
         if (!enabled) wechatAuth.revokeMerchantWechatSessions(id);
+        if (!enabled) revokeMerchantMobileSessions(database, id, now());
         return { ...merchant, enabled };
       });
     },
@@ -313,7 +319,8 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
     const quota = installLocalMediaQuota(database, { StoreError: MerchantStoreError, getMerchant: store.getMerchant });
     composed.uploadMedia = quota.wrapUploadMedia(content.uploadMedia);
     composed.getMediaUsage = quota.getMediaUsage;
-    return { ...composed, ...localAdminContent(database, { transaction, now, store: composed, operations, quota }),
+    const mobile = localMobileMerchant(database, { transaction, now, store: composed });
+    return { ...composed, ...mobile, ...localAdminContent(database, { transaction, now, store: composed, operations, quota }),
       ...localContactMode(database, { transaction, getCompany: store.getCompany, getUiConfigV2: content.getUiConfigV2 }) };
   } catch (error) {
     // A failed startup backfill must not leave an open database or a partially usable store.

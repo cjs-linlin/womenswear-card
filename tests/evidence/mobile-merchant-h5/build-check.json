@@ -1,0 +1,167 @@
+{
+  "passed": true,
+  "createdAt": "2026-12-12T05:06:38.541Z",
+  "method": "Node syntax + exact static references + PWA PNG dimensions + isolated static build + protected directory SHA-256 comparison",
+  "syntax": [
+    {
+      "file": "src/mobile-web/app.js",
+      "passed": true
+    },
+    {
+      "file": "src/mobile-web/mobile-api.js",
+      "passed": true
+    },
+    {
+      "file": "src/mobile-web/sw.js",
+      "passed": true
+    },
+    {
+      "file": "src/mobile-web/upload-queue.js",
+      "passed": true
+    },
+    {
+      "file": "src/server/local-mobile-merchant.mjs",
+      "passed": true
+    },
+    {
+      "file": "src/server/mobile-merchant-routes.mjs",
+      "passed": true
+    },
+    {
+      "file": "src/server/local-server.mjs",
+      "passed": true
+    },
+    {
+      "file": "src/server/local-merchant-store.mjs",
+      "passed": true
+    },
+    {
+      "file": "src/server/local-merchant-content.mjs",
+      "passed": true
+    },
+    {
+      "file": "src/server/storage/contracts.mjs",
+      "passed": true
+    },
+    {
+      "file": "src/server/storage/cloudbase-pg/ui2-content-rules.mjs",
+      "passed": true
+    },
+    {
+      "file": "src/admin-web/app.js",
+      "passed": true
+    },
+    {
+      "file": "src/admin-web/merchant-login.js",
+      "passed": true
+    }
+  ],
+  "assets": [
+    {
+      "from": "src/mobile-web/index.html",
+      "reference": "/m/manifest.webmanifest",
+      "file": "src/mobile-web/manifest.webmanifest"
+    },
+    {
+      "from": "src/mobile-web/index.html",
+      "reference": "/m/icons/icon-192.png",
+      "file": "src/mobile-web/icons/icon-192.png"
+    },
+    {
+      "from": "src/mobile-web/index.html",
+      "reference": "/m/icons/icon-192.png",
+      "file": "src/mobile-web/icons/icon-192.png"
+    },
+    {
+      "from": "src/mobile-web/index.html",
+      "reference": "/admin/ui-kit/ui-kit.css",
+      "file": "src/admin-web/ui-kit/ui-kit.css"
+    },
+    {
+      "from": "src/mobile-web/index.html",
+      "reference": "/m/styles.css",
+      "file": "src/mobile-web/styles.css"
+    },
+    {
+      "from": "src/mobile-web/index.html",
+      "reference": "/m/app.js",
+      "file": "src/mobile-web/app.js"
+    },
+    {
+      "from": "src/mobile-web/app.js",
+      "reference": "./mobile-api.js",
+      "file": "src/mobile-web/mobile-api.js"
+    },
+    {
+      "from": "src/mobile-web/app.js",
+      "reference": "./upload-queue.js",
+      "file": "src/mobile-web/upload-queue.js"
+    },
+    {
+      "from": "src/mobile-web/upload-queue.js",
+      "reference": "/admin/media-policy.js",
+      "file": "src/miniprogram/lib/media-policy.js"
+    },
+    {
+      "from": "src/mobile-web/upload-queue.js",
+      "reference": "./mobile-api.js",
+      "file": "src/mobile-web/mobile-api.js"
+    },
+    {
+      "from": "src/mobile-web/manifest.webmanifest",
+      "reference": "/m/icons/icon-192.png",
+      "file": "src/mobile-web/icons/icon-192.png"
+    },
+    {
+      "from": "src/mobile-web/manifest.webmanifest",
+      "reference": "/m/icons/icon-512.png",
+      "file": "src/mobile-web/icons/icon-512.png"
+    }
+  ],
+  "iconChecks": [
+    {
+      "src": "/m/icons/icon-192.png",
+      "width": 192,
+      "height": 192
+    },
+    {
+      "src": "/m/icons/icon-512.png",
+      "width": 512,
+      "height": 512
+    }
+  ],
+  "protectedChecks": [
+    {
+      "folder": "src/miniprogram",
+      "files": 146,
+      "unchanged": true
+    },
+    {
+      "folder": ".tmp/v2-phase4-release/mini-formal",
+      "files": 147,
+      "unchanged": true
+    }
+  ],
+  "digests": {
+    "src/mobile-web/app.js": "9da4c3272305c194cd2350d8df1dad2cea13d8c774eb95e81a7edb0210c7a453",
+    "src/mobile-web/icons/icon-192.png": "5ed956bae4475834109feb824394c1ad55a6277aced7540fdf8bd8d1bf37e656",
+    "src/mobile-web/icons/icon-512.png": "910a38cd4d5bce94c6cdb877b75fe022d1b89dc101d4ebb193d11c1d5a5d7058",
+    "src/mobile-web/index.html": "8f218c266e3e0e97d1afe2bb34826a3fce8514c4ee031c90e0c18ff47e9cd6a1",
+    "src/mobile-web/manifest.webmanifest": "086d7cee4693c47322d804940b3402de22848b0a252b68058ff51863ba956108",
+    "src/mobile-web/mobile-api.js": "75a25bc0191454a3eb34767066d1b9d8292219d7f148ad914073e2696304f891",
+    "src/mobile-web/styles.css": "716ed0507252b7933498f991f25eb21b03836a78082578eec91e42a93619d391",
+    "src/mobile-web/sw.js": "491607e503360f29d7d0c1d535551501cca4954221bc03f4bc592b295c7b129c",
+    "src/mobile-web/upload-queue.js": "920fc6f8afdc897112c4925a1bc41e27dfd6a9e4a59ac332992caa20caad3801",
+    "src/server/local-mobile-merchant.mjs": "ab17c69a66c9f88d22628a6ed6903865a4fc83e5682b54bfbc93a0aad5c58d57",
+    "src/server/mobile-merchant-routes.mjs": "fd825659ed40cd073b44e8f50e10faf6c022cccf3f63387b66331ce6858409eb",
+    "src/server/local-server.mjs": "630f30e722df223b461ecaed2c6986b8c9e6f4d3461bca27663ad2c41bde2bdd",
+    "src/server/local-merchant-store.mjs": "2dcee7679887577308e99095597d67a91034df4ca7c2d951dda7044f514e5b5a",
+    "src/server/local-merchant-content.mjs": "1e4d1fb1ffa64255c5a47d857fbf623125e63e21bb320e9d6459c8e2090ef499",
+    "src/server/storage/contracts.mjs": "ba5c4d0db270af8e6653cacc78f370cca320f4f8eaf59e6de2c4d03406e5c0c4",
+    "src/server/storage/cloudbase-pg/ui2-content-rules.mjs": "c86772a2aade5fba14b22c2b6ac0125943647448b0184f4f5742e1bc61ccae0e",
+    "src/admin-web/app.js": "82085da8360f4c5098b052efd686f0ec71a7e2ffc242b69f3822c9c9a7039d14",
+    "src/admin-web/merchant-login.js": "7cf367e0e325bf9e887b2dfb0c5c794f31f610b1718af10d06629d7a6d27a08e",
+    "src/admin-web/styles.css": "d725cdfb04558a133f814df39a22a8d6ca62f58e4bf64fc02c5cbb91aa667ba1"
+  },
+  "build": "D:\\AI-Workspace\\Projects\\服装平台\\.tmp\\mobile-merchant-h5\\web-build"
+}

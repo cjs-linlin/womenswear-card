@@ -1,0 +1,191 @@
+{
+  "passed": true,
+  "createdAt": "2026-12-12T05:02:32.059Z",
+  "method": "fresh hidden Chromium profile; real DOM/file/XHR/HTTP; one deliberate local 503; no user browser or production",
+  "checks": [
+    "真实总控网页登录、建商家、设置手机号密码、保存后密码字段清空",
+    "手机登录后默认款式空态、商家HttpOnly Cookie不可由JS读取",
+    "实际大图压缩至300KiB、多图XHR进度、一次503后单图重试、分类与主打落库",
+    "刷新浏览器无需重复登录",
+    "首页六模块入口、品牌门面编辑/隐藏、联系方式真实保存回读",
+    "居中自定义确认、实际下架、主打联动移除",
+    "PWA manifest解析、公共壳缓存、私有API和图片不进入缓存"
+  ],
+  "screenshots": [
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\visual\\admin-mobile-login-1440.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\visual\\mobile-login-390.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\visual\\mobile-empty-390.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\visual\\upload-failure-390.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\visual\\upload-progress-390.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\visual\\product-editor-320.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\visual\\product-editor-390.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\visual\\product-editor-430.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\visual\\product-list-390.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\visual\\home-modules-390.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\visual\\hero-editor-390.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\visual\\contact-320.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\visual\\contact-390.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\visual\\contact-430.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\visual\\status-confirm-390.png"
+  ],
+  "viewports": [
+    {
+      "state": "login-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "primary": 1,
+      "minControlHeight": 44,
+      "centered": true
+    },
+    {
+      "state": "empty-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "primary": 1,
+      "minControlHeight": 44,
+      "centered": true
+    },
+    {
+      "state": "upload-failure-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "primary": 1,
+      "minControlHeight": 44,
+      "centered": true
+    },
+    {
+      "state": "editor-320",
+      "width": 320,
+      "scrollWidth": 320,
+      "primary": 1,
+      "minControlHeight": 44,
+      "centered": true
+    },
+    {
+      "state": "editor-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "primary": 1,
+      "minControlHeight": 44,
+      "centered": true
+    },
+    {
+      "state": "editor-430",
+      "width": 430,
+      "scrollWidth": 430,
+      "primary": 1,
+      "minControlHeight": 44,
+      "centered": true
+    },
+    {
+      "state": "products-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "primary": 1,
+      "minControlHeight": 44,
+      "centered": true
+    },
+    {
+      "state": "home-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "primary": 0,
+      "minControlHeight": 44,
+      "centered": true
+    },
+    {
+      "state": "contact-320",
+      "width": 320,
+      "scrollWidth": 320,
+      "primary": 1,
+      "minControlHeight": 44,
+      "centered": true
+    },
+    {
+      "state": "contact-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "primary": 1,
+      "minControlHeight": 44,
+      "centered": true
+    },
+    {
+      "state": "contact-430",
+      "width": 430,
+      "scrollWidth": 430,
+      "primary": 1,
+      "minControlHeight": 44,
+      "centered": true
+    },
+    {
+      "state": "confirm-390",
+      "width": 390,
+      "scrollWidth": 390,
+      "primary": 1,
+      "minControlHeight": 44,
+      "centered": true
+    }
+  ],
+  "sourceImageBytes": 1067251,
+  "storedImageBytes": [
+    246106,
+    15246
+  ],
+  "uploadedRequests": 3,
+  "failedUploads": 1,
+  "blocked": [],
+  "consoleErrors": [],
+  "exceptions": [],
+  "cachedPublicPaths": [
+    "/m/index.html",
+    "/m/icons/icon-512.png",
+    "/admin/assets/lucide/eye.svg",
+    "/admin/assets/lucide/boxes.svg",
+    "/admin/assets/lucide/truck.svg",
+    "/admin/assets/lucide/package.svg",
+    "/admin/assets/lucide/ruler.svg",
+    "/admin/assets/lucide/warehouse.svg",
+    "/admin/assets/lucide/shopping-bag.svg",
+    "/admin/assets/lucide/palette.svg",
+    "/admin/assets/lucide/pen-tool.svg",
+    "/admin/assets/lucide/swatch-book.svg",
+    "/admin/assets/lucide/tags.svg",
+    "/admin/assets/lucide/pencil-ruler.svg",
+    "/admin/assets/lucide/badge-check.svg",
+    "/admin/assets/lucide/heart.svg",
+    "/admin/assets/lucide/sparkles.svg",
+    "/admin/ui-kit/assets/fonts/Inter-latin-1.woff2",
+    "/m/",
+    "/admin/ui-kit/ui-kit.css",
+    "/m/styles.css",
+    "/m/app.js",
+    "/admin/ui-kit/tokens.css",
+    "/admin/ui-kit/loaders.css",
+    "/admin/ui-kit/components.css",
+    "/m/mobile-api.js",
+    "/m/upload-queue.js",
+    "/m/manifest.webmanifest",
+    "/admin/media-policy.js",
+    "/m/icons/icon-192.png",
+    "/admin/assets/lucide/ellipsis.svg",
+    "/admin/assets/lucide/search.svg",
+    "/admin/assets/lucide/plus.svg",
+    "/admin/assets/lucide/check.svg",
+    "/admin/assets/lucide/layers.svg",
+    "/admin/assets/lucide/shirt.svg",
+    "/admin/assets/lucide/phone.svg",
+    "/admin/assets/lucide/pencil.svg",
+    "/admin/assets/lucide/archive.svg",
+    "/admin/assets/lucide/trash-2.svg",
+    "/admin/assets/lucide/scissors.svg",
+    "/admin/assets/lucide/gem.svg",
+    "/admin/assets/lucide/factory.svg",
+    "/admin/assets/lucide/handshake.svg",
+    "/admin/assets/lucide/x.svg",
+    "/admin/assets/lucide/image.svg"
+  ],
+  "syntheticMerchant": {
+    "name": "浏览器验收商家 51747675",
+    "phone": "13651747675"
+  }
+}

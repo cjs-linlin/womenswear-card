@@ -1,0 +1,92 @@
+{
+  "passed": true,
+  "createdAt": "2026-12-12T05:07:48.458Z",
+  "method": "independent fresh hidden Chromium + own port0 loopback HTTP + own SQLite; offline-network preload; zero production/user-browser",
+  "groups": 13,
+  "checks": [
+    {
+      "name": "独立总控API建两商家、同库凭据、手机Cookie及固定30天"
+    },
+    {
+      "name": "角色互换、重复Cookie、Origin、身份注入、跨租户读写/媒体/关联与越权资源反例"
+    },
+    {
+      "name": "真实H5主营业务新增/图标选择/保存回读"
+    },
+    {
+      "name": "真实H5生产品类新增/图片选择压缩上传/保存回读"
+    },
+    {
+      "name": "真实H5工厂标题/简介/开关/图片上传及保存回读"
+    },
+    {
+      "name": "真实H5合作条目和开关保存、跨模块写入保留门面隐藏"
+    },
+    {
+      "name": "真实409保留草稿/不自动覆盖、展示最新内容、继续编辑不写入、明确确认后保存"
+    },
+    {
+      "name": "真实H5款式编辑/指定首图、重新查询及主打联动"
+    },
+    {
+      "name": "真实H5删除取消/确认、软删、主打移除及历史媒体保留"
+    },
+    {
+      "name": "实际断网重载PWA公共壳、私有API失败不回缓存、无私有Storage、联网会话恢复",
+      "cachedPublicFiles": 46
+    },
+    {
+      "name": "直接读取实际SQLite核对全部模块、软删、主打关系、凭据摘要及另一租户不变",
+      "softDeletedProduct": true,
+      "storedHeroEnabled": false,
+      "businessTitle": "手机保留草稿",
+      "categoryMediaCount": 1,
+      "factoryMediaCount": 1,
+      "cooperationItems": 1,
+      "linksAfterDelete": 0,
+      "passwordVerifierOnly": true,
+      "tokenDigestOnly": true,
+      "foreignProductUnchanged": true
+    },
+    {
+      "name": "停用/启用与未访问到期后续期均不复活旧Token、其他商家不受影响"
+    },
+    {
+      "name": "独立HTTP时钟实测30天前一毫秒与绝对到期边界"
+    }
+  ],
+  "screenshots": [
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\independent-test-runtime-qZzlrA\\independent-test-business-390.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\independent-test-runtime-qZzlrA\\independent-test-categories-390.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\independent-test-runtime-qZzlrA\\independent-test-factory-390.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\independent-test-runtime-qZzlrA\\independent-test-cooperation-390.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\independent-test-runtime-qZzlrA\\independent-test-conflict-draft-390.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\independent-test-runtime-qZzlrA\\independent-test-conflict-review-390.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\independent-test-runtime-qZzlrA\\independent-test-delete-confirm-390.png",
+    "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-merchant-h5\\independent-test-runtime-qZzlrA\\independent-test-offline-public-shell-390.png"
+  ],
+  "blocked": [],
+  "consoleErrors": [],
+  "browserExceptions": [],
+  "actualDB": {
+    "softDeletedProduct": true,
+    "storedHeroEnabled": false,
+    "businessTitle": "手机保留草稿",
+    "categoryMediaCount": 1,
+    "factoryMediaCount": 1,
+    "cooperationItems": 1,
+    "linksAfterDelete": 0,
+    "passwordVerifierOnly": true,
+    "tokenDigestOnly": true,
+    "foreignProductUnchanged": true
+  },
+  "fixtureMerchantNames": [
+    "独立验收商家甲",
+    "独立验收商家乙"
+  ],
+  "unverified": [
+    "真机相机授权/照片格式",
+    "iOS/微信内浏览器及实际PWA安装",
+    "生产PG与部署"
+  ]
+}

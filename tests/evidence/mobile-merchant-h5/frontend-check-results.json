@@ -1,0 +1,215 @@
+{
+  "passed": true,
+  "results": [
+    "192/512 PNG rendered from the existing Lucide shirt SVG",
+    {
+      "compression": {
+        "bytes": 12010,
+        "type": "image/jpeg",
+        "width": 1200,
+        "height": 1600,
+        "safariFallback": true,
+        "heicRejected": true
+      }
+    },
+    "320/390/430 product list: no horizontal overflow, one primary action, controls >=44px",
+    "new product album/camera inputs and centered custom category dialog",
+    "six home module entries, hero editor, contact editor rendered",
+    {
+      "pwa": {
+        "responses": [
+          {
+            "path": "/m/",
+            "status": 200
+          },
+          {
+            "path": "/m/index.html",
+            "status": 200
+          },
+          {
+            "path": "/m/styles.css",
+            "status": 200
+          },
+          {
+            "path": "/m/app.js",
+            "status": 200
+          },
+          {
+            "path": "/m/mobile-api.js",
+            "status": 200
+          },
+          {
+            "path": "/m/upload-queue.js",
+            "status": 200
+          },
+          {
+            "path": "/m/manifest.webmanifest",
+            "status": 200
+          },
+          {
+            "path": "/m/icons/icon-192.png",
+            "status": 200
+          },
+          {
+            "path": "/m/icons/icon-512.png",
+            "status": 200
+          },
+          {
+            "path": "/admin/ui-kit/ui-kit.css",
+            "status": 200
+          },
+          {
+            "path": "/admin/ui-kit/tokens.css",
+            "status": 200
+          },
+          {
+            "path": "/admin/ui-kit/components.css",
+            "status": 200
+          },
+          {
+            "path": "/admin/ui-kit/loaders.css",
+            "status": 200
+          },
+          {
+            "path": "/admin/media-policy.js",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/eye.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/boxes.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/truck.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/package.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/ruler.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/warehouse.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/shopping-bag.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/palette.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/pen-tool.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/swatch-book.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/tags.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/pencil-ruler.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/badge-check.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/heart.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/sparkles.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/ui-kit/assets/fonts/Inter-latin-1.woff2",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/search.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/ellipsis.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/check.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/plus.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/layers.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/shirt.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/phone.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/pencil.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/archive.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/trash-2.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/x.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/image.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/scissors.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/gem.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/handshake.svg",
+            "status": 200
+          },
+          {
+            "path": "/admin/assets/lucide/factory.svg",
+            "status": 200
+          }
+        ],
+        "privateCached": false,
+        "allCaches": [
+          "card-mobile-public-shell-v3"
+        ]
+      }
+    },
+    "offline shell reload displays login/offline state and no private data"
+  ],
+  "exceptions": []
+}
