@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "method": "static Docker COPY and positive-context rule audit; not a container build",
+  "required": [
+    "src/mobile-web/app.js",
+    "src/mobile-web/assets/lock.svg",
+    "src/mobile-web/icons/icon-192.png",
+    "src/mobile-web/icons/icon-512.png",
+    "src/mobile-web/index.html",
+    "src/mobile-web/manifest.webmanifest",
+    "src/mobile-web/mobile-api.js",
+    "src/mobile-web/styles.css",
+    "src/mobile-web/sw.js",
+    "src/mobile-web/upload-queue.js",
+    "src/mobile-web/visitor-preview.css",
+    "src/mobile-web/visitor-preview.js",
+    "src/admin-web/merchant-login.js",
+    "src/admin-web/assets/lucide/pencil.svg",
+    "src/admin-web/assets/lucide/eye.svg",
+    "src/admin-web/ui-kit/ui-kit.css",
+    "src/admin-web/ui-kit/components.css",
+    "src/admin-web/ui-kit/loaders.css"
+  ],
+  "denied": [
+    ".env.production",
+    ".private/production.json",
+    ".tmp/build/secrets.txt",
+    "src/mobile-web/.private/credentials.json",
+    "src/mobile-web/local.sqlite",
+    "src/server/local-data/merchants.sqlite",
+    "src/server/node_modules/module/index.mjs",
+    "tests/evidence/mobile-merchant-h5/preview.mjs"
+  ],
+  "dockerAvailable": false,
+  "dockerVersion": null
+}

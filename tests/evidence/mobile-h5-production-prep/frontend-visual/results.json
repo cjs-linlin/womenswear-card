@@ -1,0 +1,1308 @@
+{
+  "passed": true,
+  "method": "isolated fixture HTTP + new hidden profile; read-only UI test, not production/real device",
+  "checks": [
+    "320/390/430：三预览、105项跨页、分类52项、双图详情/轮播/返回/关闭、单纵滚无横溢出、等高胶囊",
+    "历史hero false锁常显，重新预览读最新保存内容、显隐与顺序",
+    "关闭后迟到请求不重开预览",
+    "PWA新依赖缓存且无私有/API缓存",
+    "预览与验证全程零写请求、零JS异常"
+  ],
+  "layouts": [
+    {
+      "label": "header-320",
+      "width": 320,
+      "doc": 315,
+      "vertical": [],
+      "capsule": [
+        36,
+        36
+      ]
+    },
+    {
+      "label": "products-320",
+      "width": 320,
+      "doc": 320,
+      "preview": 320,
+      "scroll": 315,
+      "client": 315,
+      "vertical": [
+        "vp-scroll"
+      ],
+      "capsule": [
+        36,
+        36
+      ]
+    },
+    {
+      "label": "detail-320",
+      "width": 320,
+      "doc": 320,
+      "preview": 320,
+      "scroll": 320,
+      "client": 320,
+      "vertical": [],
+      "capsule": [
+        36,
+        36
+      ]
+    },
+    {
+      "label": "home-320",
+      "width": 320,
+      "doc": 320,
+      "preview": 320,
+      "scroll": 315,
+      "client": 315,
+      "vertical": [
+        "vp-scroll"
+      ],
+      "capsule": [
+        36,
+        36
+      ]
+    },
+    {
+      "label": "contact-320",
+      "width": 320,
+      "doc": 320,
+      "preview": 320,
+      "scroll": 320,
+      "client": 320,
+      "vertical": [],
+      "capsule": [
+        36,
+        36
+      ]
+    },
+    {
+      "label": "header-390",
+      "width": 390,
+      "doc": 385,
+      "vertical": [],
+      "capsule": [
+        36,
+        36
+      ]
+    },
+    {
+      "label": "products-390",
+      "width": 390,
+      "doc": 390,
+      "preview": 390,
+      "scroll": 385,
+      "client": 385,
+      "vertical": [
+        "vp-scroll"
+      ],
+      "capsule": [
+        36,
+        36
+      ]
+    },
+    {
+      "label": "detail-390",
+      "width": 390,
+      "doc": 390,
+      "preview": 390,
+      "scroll": 390,
+      "client": 390,
+      "vertical": [],
+      "capsule": [
+        36,
+        36
+      ]
+    },
+    {
+      "label": "home-390",
+      "width": 390,
+      "doc": 390,
+      "preview": 390,
+      "scroll": 385,
+      "client": 385,
+      "vertical": [
+        "vp-scroll"
+      ],
+      "capsule": [
+        36,
+        36
+      ]
+    },
+    {
+      "label": "contact-390",
+      "width": 390,
+      "doc": 390,
+      "preview": 390,
+      "scroll": 390,
+      "client": 390,
+      "vertical": [],
+      "capsule": [
+        36,
+        36
+      ]
+    },
+    {
+      "label": "header-430",
+      "width": 430,
+      "doc": 425,
+      "vertical": [],
+      "capsule": [
+        36,
+        36
+      ]
+    },
+    {
+      "label": "products-430",
+      "width": 430,
+      "doc": 430,
+      "preview": 430,
+      "scroll": 425,
+      "client": 425,
+      "vertical": [
+        "vp-scroll"
+      ],
+      "capsule": [
+        36,
+        36
+      ]
+    },
+    {
+      "label": "detail-430",
+      "width": 430,
+      "doc": 430,
+      "preview": 430,
+      "scroll": 430,
+      "client": 430,
+      "vertical": [],
+      "capsule": [
+        36,
+        36
+      ]
+    },
+    {
+      "label": "home-430",
+      "width": 430,
+      "doc": 430,
+      "preview": 430,
+      "scroll": 425,
+      "client": 425,
+      "vertical": [
+        "vp-scroll"
+      ],
+      "capsule": [
+        36,
+        36
+      ]
+    },
+    {
+      "label": "contact-430",
+      "width": 430,
+      "doc": 430,
+      "preview": 430,
+      "scroll": 430,
+      "client": 430,
+      "vertical": [],
+      "capsule": [
+        36,
+        36
+      ]
+    }
+  ],
+  "screenshots": [
+    "products-320",
+    "detail-320",
+    "home-320",
+    "home-modules-320",
+    "contact-320",
+    "products-390",
+    "detail-390",
+    "home-390",
+    "home-modules-390",
+    "contact-390",
+    "products-430",
+    "detail-430",
+    "home-430",
+    "home-modules-430",
+    "contact-430",
+    "hero-locked"
+  ],
+  "writes": [],
+  "exceptions": [],
+  "requests": [
+    {
+      "path": "/m/",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/ui-kit/ui-kit.css",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/styles.css",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/visitor-preview.css",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/app.js",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/ui-kit/tokens.css",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/ui-kit/components.css",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/ui-kit/loaders.css",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/manifest.webmanifest",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/mobile-api.js",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/upload-queue.js",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/visitor-preview.js",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/media-policy.js",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/auth/session",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/products",
+      "search": "?q=&categoryId=&archived=0&page=1&limit=20",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/categories",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/eye.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/ellipsis.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/search.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/check.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/plus.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/layers.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/icons/icon-192.png",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/sw.js",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/shirt.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/phone.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/icons/icon-192.png",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/pencil.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/archive.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/trash-2.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/index.html",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/styles.css",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/visitor-preview.css",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/assets/lock.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/visitor-preview.js",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/app.js",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/mobile-api.js",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/upload-queue.js",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/manifest.webmanifest",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/icons/icon-512.png",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/icons/icon-192.png",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/ui-kit/ui-kit.css",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/ui-kit/tokens.css",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/ui-kit/components.css",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/ui-kit/loaders.css",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/media-policy.js",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/copy.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/chevron-left.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/shirt.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/layers.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/phone.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/plus.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/x.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/pencil.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/trash-2.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/image.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/eye.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/ellipsis.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/search.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/check.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/archive.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/scissors.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/factory.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/handshake.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/boxes.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/truck.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/package.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/ruler.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/gem.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/warehouse.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/shopping-bag.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/palette.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/pen-tool.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/swatch-book.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/tags.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/home",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/products",
+      "search": "?archived=0&page=1&limit=100",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/categories",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/x.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/pencil-ruler.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/badge-check.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/products",
+      "search": "?archived=0&page=2&limit=100",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/heart.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/sparkles.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/ui-kit/assets/fonts/Inter-latin-1.woff2",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-0",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-1",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-2",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-3",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-4",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-5",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-6",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-7",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-8",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-9",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-10",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-11",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-12",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-13",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-14",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-15",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/x.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-17",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-19",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-21",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-23",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-25",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-27",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-29",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-31",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-second",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/chevron-left.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/home",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/eye.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/ellipsis.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/shirt.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/layers.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/phone.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/assets/lock.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/pencil.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/scissors.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/gem.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/factory.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/handshake.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/home",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-hero",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-factory",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/contact",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/home",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/contact",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/copy.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/products",
+      "search": "?q=&categoryId=&archived=0&page=1&limit=20",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/categories",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/search.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/check.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/plus.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/archive.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/trash-2.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/home",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/products",
+      "search": "?archived=0&page=1&limit=100",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/categories",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/products",
+      "search": "?archived=0&page=2&limit=100",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/x.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-21",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-23",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-25",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-27",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/chevron-left.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-second",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/home",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/assets/lock.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/scissors.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/gem.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/factory.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/handshake.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/home",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/x.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-hero",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-0",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-1",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-2",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-factory",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-3",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/contact",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/home",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/contact",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/copy.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/products",
+      "search": "?q=&categoryId=&archived=0&page=1&limit=20",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/categories",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/search.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/check.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/plus.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/archive.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/trash-2.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-4",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-5",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-6",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-7",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-8",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-9",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/home",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/products",
+      "search": "?archived=0&page=1&limit=100",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/categories",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/products",
+      "search": "?archived=0&page=2&limit=100",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-10",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-11",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-13",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-15",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-17",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-19",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-21",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-23",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/chevron-left.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-second",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/home",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/m/assets/lock.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/scissors.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/gem.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/factory.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/handshake.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/home",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-hero",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/media/image-factory",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/contact",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/home",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/contact",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/copy.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/products",
+      "search": "?q=&categoryId=&archived=0&page=1&limit=20",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/categories",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/home",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/admin/assets/lucide/image.svg",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/home",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/home",
+      "search": "",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mobile/home",
+      "search": "",
+      "method": "GET"
+    }
+  ]
+}

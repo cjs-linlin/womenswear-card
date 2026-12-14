@@ -11,6 +11,7 @@
 !src/admin-web/index.html
 !src/admin-web/styles.css
 !src/admin-web/app.js
+!src/admin-web/merchant-login.js
 !src/admin-web/platform-contact.js
 !src/admin-web/ui-dialog.js
 !src/admin-web/media-upload.js
@@ -81,6 +82,22 @@
 !src/admin-web/assets/lucide/archive.svg
 !src/admin-web/assets/lucide/eye.svg
 !src/admin-web/assets/lucide/send.svg
+!src/admin-web/assets/lucide/pencil.svg
+!src/mobile-web/
+!src/mobile-web/index.html
+!src/mobile-web/styles.css
+!src/mobile-web/app.js
+!src/mobile-web/mobile-api.js
+!src/mobile-web/upload-queue.js
+!src/mobile-web/visitor-preview.js
+!src/mobile-web/visitor-preview.css
+!src/mobile-web/manifest.webmanifest
+!src/mobile-web/sw.js
+!src/mobile-web/icons/
+!src/mobile-web/icons/icon-192.png
+!src/mobile-web/icons/icon-512.png
+!src/mobile-web/assets/
+!src/mobile-web/assets/lock.svg
 
 # Explicit denials also protect against future runtime-directory additions.
 **/.private

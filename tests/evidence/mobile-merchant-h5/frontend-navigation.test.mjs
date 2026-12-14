@@ -14,6 +14,7 @@ function fixture(request) {
     setTimeout,clearTimeout,requestAnimationFrame(){},DOMException,URLSearchParams,
     MobileApi:class{constructor(unauthorized){this.onUnauthorized=unauthorized;}request(path,options){return request(path,options);}reset(){}},
     UploadQueue:class{constructor(){this.items=[];this.ready=true;}dispose(){}},mediaUrl:id=>'/api/mobile/media/'+id,
+    VisitorPreview:class{close(){}},
   });
   runInContext(source+'\nrender=()=>{};globalThis.hooks={state,editProduct,enter,clearPrivate};',context);
   const hooks=context.hooks;hooks.state.merchant={id:'scope-one'};hooks.state.screen='products';hooks.state.active='products';return hooks;

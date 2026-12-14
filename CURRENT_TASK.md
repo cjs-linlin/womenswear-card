@@ -1,0 +1,69 @@
+# 当前任务交接：手机商家工作台 /m
+
+更新时间：2026-12-14（北京时间）。用户要求今天停止开发，保存现有成果与本说明后上传GitHub。**当前为进行中的开发存档，不是可上线版本。**
+
+## 代码位置与分支
+
+- 项目：名片工具，工程目录 `D:\AI-Workspace\Projects\服装平台`。
+- 当前分支：`feat/mobile-merchant-h5`。不合并、不强推，不部署生产。
+- 上一个完成本地验收的基线：`836611c`（手机H5 SQLite MVP）；小程序纯展示基线为 `b69ae3d`。
+- 本轮变更尚未完成联合验收。当前交接提交在上述分支保存，继续开发时先阅读本文。
+- 用户指定的GitHub存档目标：[cjs-linlin/cloouhc](https://github.com/cjs-linlin/cloouhc)，上传当前功能分支，不合并主分支。以上传后远程分支SHA核对为成功依据。
+
+## 原始目标与不可触碰边界
+
+1. 为款式、首页、联系各增加Eye胶囊按钮，打开全屏只读访客预览；款式分类/双列/详情多图，首页六模块按最新保存内容与开关渲染，联系页还原品牌及联系方式。
+2. 品牌门面统一常开，H5移除隐藏开关显示锁定状态；其余五模块仍可开关。
+3. 完整适配生产使用的PG手机凭据、30天独立Token、租户隔离及媒体权限，编写向后兼容增量迁移和自动化测试。
+
+严禁修改 `src/miniprogram` 或 `.tmp/v2-phase4-release/mini-formal`；严禁操作线上正式库、部署/切换 `card-serve-014` 或真实外发通知。本次没有执行这些操作。已有公开名片保持发布快照，不能因编辑或预览自动publish/sync。
+
+## 已完成的前一阶段（836611c）
+
+SQLite本地H5已完成：总控设置/重置手机号密码，独立HttpOnly Cookie及绝对30天会话；款式多图压缩/进度/单项重试/分类/主打/上下架/软删；首页与联系维护；PWA仅缓存公开壳。已有角色/租户隔离和密码重置、停用/到期撤销。
+
+该阶段相关回归108项中107通过、1项既有Windows权限跳过；独立操作13组通过。见[原交付说明](docs/mobile-merchant-h5-delivery.md)。这些结果**不代表本轮PG及新预览已完成验收**。
+
+## 本轮已经落盘
+
+| 范围 | 当前状态 |
+| --- | --- |
+| 三个Tab访客预览 | 前端已实现 `src/mobile-web/visitor-preview.js`、`visitor-preview.css`，并接入app、index和PWA v4。预览仅GET读取现有手机API，支持跨页目录、分类、多图、最新保存顺序/显隐及关闭/账号代次隔离。 |
+| 门面常显 | 前端已锁定常显并兼容历史false，新增复用Lucide锁图；**SQLite服务端仍允许隐藏，后端统一逻辑尚未实施**。 |
+| 静态服务 | `local-server.mjs`已登记新预览JS/CSS/lock.svg；本地入口和3资源重启后均返回200。 |
+| 镜像准备 | Dockerfile增加mobile-web COPY，dockerignore补精确公开资源、merchant-login.js和pencil.svg，静态上下文审计18项必需资源及8项私密排除通过；本机没有Docker CLI，未进行镜像实际构建/运行。 |
+| 导航回归夹具 | 旧VM测试补VisitorPreview stub；旧导航3项+新模块4项合计7项通过。 |
+| 前端开发者自测 | 隔离隐藏浏览器验证320/390/430、三预览/105项跨页/52项分类/多图详情/关闭等，16图、零写请求和零JS异常；见frontend-report及frontend-visual/results.json。 |
+| 新预览独立审查 | **未完成**。首次独立无头浏览器未启动，结果为setup失败；异步render可能导致关闭按钮焦点丢失的疑点还未实证，不能写为已修或已通过。 |
+| PG | 两份独立分析和独立裁决完成；**没有PG手机适配源码，没有新增三份PG迁移，没有PG手机鉴权测试通过结论**。 |
+
+本轮资料目录：[tests/evidence/mobile-h5-production-prep](tests/evidence/mobile-h5-production-prep/)。
+
+## 接下来按此顺序继续
+
+1. 读取[任务边界](docs/mobile-h5-production-prep-task.md)、[分析A](tests/evidence/mobile-h5-production-prep/analysis-a.md)、[分析B](tests/evidence/mobile-h5-production-prep/analysis-b.md)和[独立裁决](tests/evidence/mobile-h5-production-prep/decision.md)。不要重新向用户确认已经明确授权的本地实施范围；今天的停止要求应在用户明确恢复后再继续开发。
+2. 先关闭预览独立审查缺口：用全新隔离无头浏览器验证真实静态服务/焦点、键盘和关闭、401/切账号迟到隔离、单纵向滚动及无溢出。禁止接管用户现有浏览器。
+3. 按裁决实施PG三窄RPC：`card_mobile_v1_auth/read/command`，独立 `{kind:'mobile',tokenDigest}` actor；不得冒充微信、admin或service调用商家业务。
+4. **计划新增、当前尚不存在**的迁移文件：
+   - `20261214010000_card_mobile_identity.sql`：凭据/会话/主打关联三表、严格actor、auth、撤销规则。
+   - `20261214011000_card_mobile_content_media.sql`：窄内容读写、共用业务helper、主打联动、媒体stage/commit/reconcile身份。
+   - `20261214012000_card_mobile_runtime.sql`：完整schema/ACL/RLS/签名/索引/触发器/readiness升级；预计84 RPC、27应用表，必须实际枚举核对。
+5. JS运行时安装完整21个MOBILE方法，支持identity/bus两套上下文、严格DTO/错误、生产factory、媒体GET/HEAD/Range与最终鉴权；同时把SQLite手机门面改为常开，拒绝false写入，兼容已存false。
+6. 跑全UI4链+新增迁移的隔离PG/PGlite测试，贯通真实production factory+本地RPC+内存私有桶；补租户越权、密码KDF/重置竞态、停用到期不复活、媒体提交/replay权限、主打事务回滚、旧分享快照保全。
+7. 完成新预览与PG联合回归、独立审查和独立操作验收，重启本地服务，核对保护目录哈希，最后在当前分支提交。生产迁移、部署、合并需后续授权。
+
+关键风险：SQL中UPDATE撤销后RAISE会回滚撤销；不能伪报持久失效。旧UI4镜像readiness精确要求旧版本向量，新迁移后不能直接当作可用回滚镜像；需准备兼容新schema而关闭手机能力的回滚构建。PGlite单连接不证明真实PG多连接锁等待。缺迁移必须fail-closed，禁止回落SQLite。
+
+## 本地启动与资料保护
+
+在项目根目录执行：
+
+```powershell
+node --import ./tests/support/offline-network.mjs tests/evidence/mobile-merchant-h5/preview.mjs
+```
+
+手机入口 `http://127.0.0.1:18985/m/`，总控入口 `/admin/`。只监听回环、只用 `.tmp/mobile-merchant-h5/preview/` 内本地验收库；测试账号见原交付说明。启动前检查18985占用，不要杀死未知进程或另一个项目。最近一次用户要求重启后该服务已运行；进程号在`.tmp/mobile-merchant-h5/preview-process-id.txt`。
+
+本地真实数据库、私有环境变量/密钥、会话、`.tmp`、node_modules和原有未审计运维证据不随本次交接上传。仓库中仍有其他任务的历史未提交文件，需保留，不要`git add .`或擅自清理。本轮仅提交上表预览/静态准备、任务说明与相关证据。
+
+**当前结论：可保存开发存档；尚不具备合并部署至card-serve-014的条件。**

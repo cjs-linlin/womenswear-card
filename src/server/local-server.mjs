@@ -28,8 +28,10 @@ const MOBILE_WEB_ROOT = new URL('../mobile-web/', import.meta.url);
 const MOBILE_ASSETS = new Map([
   ['/m/', { file: 'index.html', contentType: 'text/html; charset=utf-8' }],
   ['/m/index.html', { file: 'index.html', contentType: 'text/html; charset=utf-8' }],
-  ...['app.js', 'mobile-api.js', 'upload-queue.js', 'sw.js'].map(file => ['/m/' + file, { file, contentType: 'text/javascript; charset=utf-8' }]),
+  ...['app.js', 'mobile-api.js', 'upload-queue.js', 'sw.js', 'visitor-preview.js'].map(file => ['/m/' + file, { file, contentType: 'text/javascript; charset=utf-8' }]),
   ['/m/styles.css', { file: 'styles.css', contentType: 'text/css; charset=utf-8' }],
+  ['/m/visitor-preview.css', { file: 'visitor-preview.css', contentType: 'text/css; charset=utf-8' }],
+  ['/m/assets/lock.svg', { file: 'assets/lock.svg', contentType: 'image/svg+xml' }],
   ['/m/manifest.webmanifest', { file: 'manifest.webmanifest', contentType: 'application/manifest+json; charset=utf-8' }],
   ['/m/manifest.json', { file: 'manifest.webmanifest', contentType: 'application/manifest+json; charset=utf-8' }],
   ...['icon-192.png', 'icon-512.png'].map(file => ['/m/icons/' + file, { file: 'icons/' + file, contentType: 'image/png' }]),

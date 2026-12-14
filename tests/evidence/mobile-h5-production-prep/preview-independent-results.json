@@ -1,0 +1,9 @@
+{
+  "passed": false,
+  "stage": "setup",
+  "error": "Error: Isolated headless browser did not start.\n    at launchHeadlessBrowser (file:///D:/AI-Workspace/Projects/%E6%9C%8D%E8%A3%85%E5%B9%B3%E5%8F%B0/tests/evidence/plain-card-20261128/visual-headless-helper.mjs:117:126)\n    at async file:///D:/AI-Workspace/Projects/%E6%9C%8D%E8%A3%85%E5%B9%B3%E5%8F%B0/tests/evidence/mobile-h5-production-prep/preview-independent-browser.mjs:35:9",
+  "checks": [],
+  "findings": [],
+  "shots": [],
+  "run": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-h5-production-prep\\preview-independent-runtime-IDpfol"
+}
