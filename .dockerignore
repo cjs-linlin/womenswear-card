@@ -87,6 +87,7 @@
 !src/mobile-web/index.html
 !src/mobile-web/styles.css
 !src/mobile-web/app.js
+!src/mobile-web/card-poster.js
 !src/mobile-web/mobile-api.js
 !src/mobile-web/upload-queue.js
 !src/mobile-web/visitor-preview.js

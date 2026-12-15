@@ -2,62 +2,110 @@ import { openDialog, closeDialog } from './ui-dialog.js';
 import { element } from './admin-api.js';
 
 // Credentials belong to the private merchant login, not the public contact phone.
+// The unified mobile entry and server-generated one-time passwords replace the
+// legacy independent invitation link UI; old backend APIs remain untouched.
 export function mountMerchantLogin({ request, onUnauthorized }) {
   const dialog = element('dialog', { id: 'merchant-login-dialog', className: 'business-dialog merchant-login-dialog', 'aria-labelledby': 'merchant-login-heading' });
-  const form = element('form', { id: 'merchant-login-form', novalidate: true });
-  const heading = element('h2', { id: 'merchant-login-heading' }, '手机登录');
+  const body = element('div', { className: 'merchant-login-body' });
+  const heading = element('h2', { id: 'merchant-login-heading' }, '登录凭证');
   const name = element('p', { className: 'muted', id: 'merchant-login-name' });
-  const fields = element('fieldset', { className: 'merchant-login-fields' });
-  const phone = element('input', { id: 'merchant-login-phone', type: 'tel', inputmode: 'numeric', autocomplete: 'off', maxlength: 11, required: true });
-  const password = element('input', { id: 'merchant-login-password', type: 'password', autocomplete: 'new-password', minlength: 12, maxlength: 128, required: true });
-  for (const [input, title] of [[phone, '登录手机号'], [password, '新密码']]) {
+  const fields = element('div', { className: 'merchant-login-fields' });
+  const entry = element('input', { id: 'merchant-login-entry', type: 'text', readonly: true, autocomplete: 'off' });
+  const phone = element('input', { id: 'merchant-login-phone', type: 'tel', inputmode: 'numeric', autocomplete: 'off', maxlength: 11 });
+  const password = element('input', { id: 'merchant-login-password', className: 'merchant-login-password', type: 'text', readonly: true, autocomplete: 'off', placeholder: '尚未生成密码' });
+  for (const [input, title] of [[entry, '统一登录入口'], [phone, '唯一登录手机号'], [password, '登录密码']]) {
     const row = element('div', { className: 'config-field' });
-    row.append(element('label', { for: input.id }, title), input); fields.append(row);
+    row.append(element('label', { for: input.id }, title), input);
+    fields.append(row);
   }
-  const note = element('p', { className: 'muted small' }, '密码 12–128 位。保存后，该商家原有手机登录将失效。');
+  const note = element('p', { className: 'muted small' }, '手机端统一入口为 /m。登录密码由服务端随机生成（12–128 位），仅显示一次请立即复制；重置后原手机登录会话失效。');
   const message = element('p', { id: 'merchant-login-status', className: 'merchant-login-message', role: 'status', 'aria-live': 'polite' });
-  const actions = element('div', { className: 'dialog-actions' });
-  const cancel = element('button', { type: 'button', className: 'button' }, '取消');
-  const save = element('button', { type: 'submit', className: 'button primary', id: 'merchant-login-save' }, '保存登录信息');
-  actions.append(cancel, save); form.append(heading, name, fields, note, message, actions); dialog.append(form); document.body.append(dialog);
-  let merchant = null, sequence = 0, busy = false;
-  function lock(value) { busy = value; fields.disabled = value; save.disabled = value; cancel.disabled = value; dialog.setAttribute('aria-busy', String(value)); }
-  function clear() { sequence++; merchant = null; lock(false); closeDialog(dialog); form.reset(); name.textContent = ''; message.textContent = ''; }
-  cancel.onclick = () => closeDialog(dialog);
-  dialog.addEventListener('close', () => { if (!dialog.open) { sequence++; merchant = null; form.reset(); } });
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
+  const actions = element('div', { className: 'dialog-actions merchant-login-actions' });
+  const close = element('button', { type: 'button', className: 'button', id: 'merchant-login-close' }, '关闭');
+  const copy = element('button', { type: 'button', className: 'button', id: 'merchant-login-copy', disabled: true }, '一键复制登录信息');
+  const save = element('button', { type: 'button', className: 'button primary', id: 'merchant-login-save' }, '生成初始密码');
+  actions.append(close, copy, save);
+  body.append(heading, name, fields, note, message, actions); dialog.append(body); document.body.append(dialog);
+  let merchant = null, sequence = 0, busy = false, passwordValue = '', lastSummary = null;
+  function origin() { return typeof location !== 'undefined' && location && location.origin ? location.origin : ''; }
+  function entryUrl() { return origin() + '/m'; }
+  function lock(value) {
+    busy = value; phone.disabled = value; save.disabled = value; close.disabled = value;
+    copy.disabled = value || !passwordValue;
+    dialog.setAttribute('aria-busy', String(value));
+  }
+  function resetPassword() { passwordValue = ''; password.value = ''; }
+  function setMessage(text, tone = '') { message.textContent = text; if (tone) message.dataset.tone = tone; else delete message.dataset.tone; }
+  function clear() {
+    sequence++; merchant = null; lastSummary = null; resetPassword(); lock(false);
+    closeDialog(dialog); setMessage(''); name.textContent = ''; phone.value = ''; entry.value = '';
+  }
+  async function copyLoginInfo() {
+    if (busy || !passwordValue) return;
+    const loginPhone = phone.value.trim() || lastSummary?.phone || '';
+    const text = `登录入口：${entry.value || entryUrl()}\n登录手机号：${loginPhone}\n登录密码：${passwordValue}`;
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+      else {
+        const proxy = document.createElement('textarea');
+        proxy.value = text; proxy.setAttribute('readonly', ''); proxy.style.position = 'fixed'; proxy.style.opacity = '0';
+        document.body.append(proxy); proxy.select(); document.execCommand('copy'); proxy.remove();
+      }
+      setMessage('登录信息已复制。', 'success');
+    } catch {
+      setMessage('复制失败，请手动选择并复制。', 'error');
+    }
+  }
+  async function generatePassword() {
     if (busy || !merchant) return;
-    message.textContent = '';
-    if (!/^1[3-9]\d{9}$/.test(phone.value.trim())) { message.textContent = '请输入 11 位大陆手机号。'; phone.focus(); return; }
-    if (password.value.length < 12 || password.value.length > 128 || !password.value.trim() || /[\x00-\x1f\x7f]/.test(password.value)) { message.textContent = '密码需要 12–128 位，不能全为空格或包含控制字符。'; password.focus(); return; }
+    const value = phone.value.trim();
+    if (!/^1[3-9]\d{9}$/.test(value)) { setMessage('请输入 11 位大陆手机号。', 'error'); phone.focus(); return; }
     const current = ++sequence, id = merchant.id;
+    setMessage('');
     lock(true);
     try {
-      await request(`/api/admin/merchants/${encodeURIComponent(id)}/mobile-credentials`, { method: 'PUT', body: { phone: phone.value.trim(), password: password.value } });
+      const result = await request(`/api/admin/merchants/${encodeURIComponent(id)}/mobile-credentials/reset`, { method: 'POST', body: { phone: value } });
       if (current !== sequence || !dialog.open) return;
-      password.value = ''; message.textContent = '已保存，可在 /m 使用手机号登录。';
-      message.dataset.tone = 'success'; save.textContent = '保存新密码';
+      lastSummary = { configured: true, phone: result.phone, updatedAt: result.updatedAt };
+      phone.value = result.phone || value;
+      passwordValue = result.password || '';
+      password.value = passwordValue;
+      save.textContent = '重置密码';
+      setMessage('已生成新密码，仅显示一次，请立即复制；重置后原手机登录会话失效。', 'success');
     } catch (error) {
       if (current !== sequence) return;
       if (error.status === 401) { clear(); onUnauthorized?.(); return; }
-      message.dataset.tone = 'error'; message.textContent = error.message || '保存失败，请重试。';
+      setMessage(error.message || '生成失败，请重试。', 'error');
     } finally { if (current === sequence) lock(false); }
+  }
+  close.onclick = () => { if (!busy) closeDialog(dialog); };
+  copy.onclick = () => { void copyLoginInfo(); };
+  save.onclick = () => { void generatePassword(); };
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    sequence++; resetPassword(); lastSummary = null; phone.disabled = false; save.disabled = false; close.disabled = false;
+    copy.disabled = true; dialog.setAttribute('aria-busy', 'false');
   });
   return {
     clear,
     async open(item) {
       if (busy) return;
-      merchant = item; form.reset(); name.textContent = item.name; message.textContent = '正在读取…'; delete message.dataset.tone; save.textContent = '保存登录信息';
+      merchant = item; lastSummary = null; resetPassword();
+      name.textContent = item.name; entry.value = entryUrl(); phone.value = '';
+      setMessage('正在读取…'); save.textContent = '生成初始密码';
       const current = ++sequence; openDialog(dialog); lock(true);
       try {
         const result = await request(`/api/admin/merchants/${encodeURIComponent(item.id)}/mobile-credentials`);
         if (current !== sequence || !dialog.open) return;
-        phone.value = result.phone || ''; message.textContent = result.configured ? '已开通手机登录，可更换手机号或重置密码。' : '尚未设置手机登录。';
+        lastSummary = result;
+        phone.value = result.phone || '';
+        const configured = Boolean(result.configured || result.phone);
+        save.textContent = configured ? '重置密码' : '生成初始密码';
+        setMessage(configured ? '已设置登录凭证，可重置密码。' : '尚未设置登录凭证。填写手机号后生成初始密码。');
       } catch (error) {
         if (current !== sequence) return;
         if (error.status === 401) { clear(); onUnauthorized?.(); return; }
-        message.textContent = error.message || '读取失败，请关闭后重试。';
+        setMessage(error.message || '读取失败，请关闭后重试。', 'error');
       } finally { if (current === sequence) { lock(false); phone.focus(); } }
     },
   };

@@ -141,17 +141,15 @@ test('admin scene configuration works through real DOM controls and isolated HTT
     await click('#merchant-next'); check('next page works', await page.evaluate("document.querySelector('#merchant-range').textContent"), '11–19 / 19 个');
     await search(expired.name);
     check('expiry does not change enabled', await page.evaluate("[...document.querySelectorAll('#merchant-rows .status-label')].map(el=>el.textContent)"), ['已到期', '已开通']);
-    check('expired invite disabled', await page.evaluate("document.querySelector('#merchant-rows [data-action=invite]').disabled"), true);
+    check('legacy invite entry is hidden', await page.evaluate("document.querySelector('#merchant-rows [data-action=invite]') === null"), true);
     check('expired account can be configured', await page.evaluate("document.querySelector('#merchant-rows [data-action=config]').disabled"), false);
     await capture('expired-list', 1440);
     await search(merchant.name);
     check('merchant tag and permanent expiry', await page.evaluate("document.querySelector('#merchant-rows').innerText.includes('商贸版') && document.querySelector('#merchant-rows').innerText.includes('永久有效')"), true);
-    check('builder and configuration precede invite', await page.evaluate("[...document.querySelectorAll('#merchant-rows [data-action]')].map(el=>el.dataset.action)"), ['build', 'config', 'invite', 'permission']);
-    await click('#merchant-invite-' + merchant.id);
-    await page.waitFor("document.querySelector('#invite-code').value.length === 22");
-    await click('#invite-dialog [data-close]'); await idle();
+    check('row actions keep build/config/credentials/permission without invite or unbind', await page.evaluate("[...document.querySelectorAll('#merchant-rows [data-action]')].map(el=>el.dataset.action)"), ['build', 'config', 'mobile-login', 'permission']);
+    check('credential action uses unified login credentials label', await page.evaluate("document.querySelector('#merchant-rows [data-action=mobile-login]').textContent"), '登录凭证');
     await search(disabled.name);
-    check('disabled invite stays disabled', await page.evaluate("document.querySelector('#merchant-rows [data-action=invite]').disabled"), true);
+    check('disabled account also has no legacy invite entry', await page.evaluate("document.querySelector('#merchant-rows [data-action=invite]') === null"), true);
     await click('#merchant-permission-' + disabled.id); await click('#confirm-permissions'); await idle();
     check('existing permission action works', (await api('/api/admin/merchants/' + disabled.id)).enabled, true);
 
