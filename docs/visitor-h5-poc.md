@@ -12,7 +12,7 @@ node --import ./tests/support/offline-network.mjs tests/evidence/visitor-h5-poc/
 
 - 默认端口 `18986`（`VISITOR_H5_PORT` 可覆盖），监听 `0.0.0.0`（`VISITOR_H5_HOST` 可覆盖）。
 - 数据目录：工作区 `.tmp/visitor-h5-poc/`（`business.sqlite` 业务库、`visitor.sqlite` 分享/问卷/解锁库、`admin-auth.sqlite` 总控会话）。
-- 首次启动自动初始化合成商家「青禾制衣」、4 张合成图片、4 个款式（2 个主打）、首页六模块、联系资料与分享 slug，并把地址写入 `.tmp/visitor-h5-poc/access.json`。
+- 首次启动自动初始化合成商家「LIN STUDIO · 女装作品集」：内容取自 Pen 设计稿 `小程序.pen` 的「小程序端 · 纯展示过审版」（首页画册封面 / 款式列表 / 款式详情 / 联系电子名片）：6 张 lookbook 图片、联系二维码、4 个分类、6 个款式（挺括白衬衫为主打）、首页六模块（风格方向 / 作品分类 / 精选主打 / 作品说明，工厂模块关闭）、联系资料（林然 / 138 0013 8000 / lin_studio）与分享 slug，并把地址写入 `.tmp/visitor-h5-poc/access.json`。
 - 终端会打印 `VISITOR_H5_READY http://127.0.0.1:18986/c/<slug>` 和 `LAN_URL http://<本机局域网IP>:18986/c/<slug>`。真手机与电脑连同一 Wi-Fi 后用 LAN URL 扫码/打开；若系统防火墙拦截 Node 入站需允许。
 - 访客 H5 页面为 `/c/:slug`；商家工作台仍在 `/m/`（手机号 `13800138000` / `LocalMerchant@2026!`），总控在 `/admin/`（`visitor_admin` / `LocalAdmin@2026!`）。仅合成数据。
 - 停止：终端 `Ctrl+C`。重置演示数据：删除工作区 `.tmp/visitor-h5-poc/` 后重新启动。
@@ -21,7 +21,7 @@ node --import ./tests/support/offline-network.mjs tests/evidence/visitor-h5-poc/
 
 | 能力 | 实现 |
 | --- | --- |
-| 公开访客 H5 | `GET /c/:slug`（`src/mobile-web/visitor-h5.html/js/css`），三 Tab：介绍 / 展示 / 联系 |
+| 公开访客 H5 | `GET /c/:slug`（`src/mobile-web/visitor-h5.html/js/css`），三 Tab：首页 / 款式 / 联系；首页为 Pen 纯展示过审版内容（风格方向 / 作品分类 / 精选主打 / 作品说明）；详情带分类标签、作品参数与底部操作栏（收藏 / 转发好友 / 查看联系方式）；联系页含电子名片与已收藏款式清单、一键复制清单（收藏与清单存本地 localStorage） |
 | 公开只读投影 | `GET /api/visitor/cards/:slug/overview`、`/products?page=&limit=`；只输出白名单字段（隐藏 sku/tagIds/dataVersion/legacy） |
 | 公开媒体 | `GET/HEAD /api/visitor/cards/:slug/media/:id`，按 share→merchant 归属校验，支持 Range/416，复用 `sendHttpMedia` |
 | 问卷解锁 | `POST /api/visitor/cards/:slug/contact-unlock`（来访目的、留言必填；补充信息、联系方式选填）→ 持久化 `visitor_h5_leads` + 24h unlock token；`GET /contact` 需 Bearer token |
@@ -52,7 +52,7 @@ node --import ./tests/support/offline-network.mjs tests/evidence/visitor-h5-poc/
 
 - **临时云端服务实测（2026-12-15）**：`visitor-h5-poc` 部署版本 `002` 状态 `normal`；公网 HTTPS `GET /healthz` 200、`GET /` 200、`/c/4U8L2mBtvUci` 200、overview 200（六模块、4 款式）、媒体 GET/206 Range 200/206、问卷锁定 403 → 提交解锁 200 → 联系 200、`/api/mobile/auth/login` 200 且 `Secure` Cookie、`/api/mobile/home` 200、未知 slug 404。隔离无头浏览器经公网 HTTPS 完成三 Tab、问卷解锁与海报生成（750×1200 PNG、`location.origin` 为 HTTPS 公网域名、0 JS 异常），截图与结果见 `tests/evidence/visitor-h5-poc/visual-cloud/`。`card-serve` 更新时间为 2026-12-12 11:12:12 未变，未改 `card.zisen.work` 路由、未连 PG、未发真实通知。
 - `node --test tests/evidence/visitor-h5-poc/http.test.mjs`：1/1 通过（公开读、白名单、媒体 GET/HEAD/Range/416、跨租户 404、问卷校验/解锁/跨 share token 拒绝、停用商家 404、mock 通知且真实发送器 0 次）。
-- `node tests/evidence/visitor-h5-poc/browser-check.mjs`：320/390/430 三宽度；16 项检查通过、18 张截图；首页/展示/详情/联系锁态/问卷/解锁/刷新保持/海报（图片 750×1200、二维码区域像素校验）均通过，零 JS 异常、零横向溢出。
+- `node tests/evidence/visitor-h5-poc/browser-check.mjs`：320/390/430 三宽度；19 项检查通过、21 张截图；Pen 内容（品牌/风格方向/作品分类/精选主打/作品说明/6 款式/详情参数/林然联系方式）、收藏清单、联系锁态/问卷/解锁/刷新保持、海报（750×1200、二维码区域像素校验）均通过，零 JS 异常、零横向溢出。
 - 既有预览测试：`frontend-preview.test.mjs` + `frontend-navigation.test.mjs` 7/7；`visitor-view.js` 抽取后与原 `VisitorPreview` 渲染输出 4 组样例逐字节一致。
 - 既有服务端回归（`local-server` / `mobile-merchant-http` / `async-storage-http` / `ui2-http` / `local-leads` / `local-cards`）：21/24 通过。3 项失败均与本次无关：1 项 `local-server.test.mjs` 对 `GET /api/admin/merchants` 的旧断言未含基线已存在的 `mediaUsage` 字段；2 项 PGlite 测试因隔离 worktree 缺少原工程忽略目录 `.tmp/step8b-test-deps` 依赖而无法加载。
 

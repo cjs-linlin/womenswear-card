@@ -25,6 +25,7 @@ await copyFile('tests/evidence/mobile-merchant-h5/fixture-image.mjs', 'tests/evi
 await copyFile('tests/evidence/visitor-h5-poc/serve.mjs', 'tests/evidence/visitor-h5-poc/serve.mjs');
 await copyFile('tests/support/offline-network.mjs', 'tests/support/offline-network.mjs');
 await copyFile('tests/evidence/visitor-h5-poc/cloud.Dockerfile', 'Dockerfile');
+await cp(join(root, 'tests/evidence/visitor-h5-poc/assets'), join(out, 'tests/evidence/visitor-h5-poc/assets'), { recursive: true });
 
 async function walk(directory) {
   let files = 0, bytes = 0;

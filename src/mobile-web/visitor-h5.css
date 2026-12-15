@@ -30,3 +30,21 @@ body{background:#e9edf2}
 .vh-poster-actions{display:flex;gap:10px;width:100%}
 .vh-poster-actions .btn{flex:1;text-decoration:none}
 @media(max-width:350px){.vh-tabs{padding-left:10px;padding-right:10px}.vh-title{font-size:14px}.vh-poster-button{padding:0 9px}}
+.vp-detail-tag{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:99px;background:#f0f1f3;color:#52525b;font-size:11px;letter-spacing:.5px}
+.vh-detail-actions{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #e5e7eb;background:rgba(255,255,255,.97)}
+.vh-detail-actions button{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-width:0;min-height:40px;border:0;border-radius:8px;background:transparent;color:#52525b;font-size:12px}
+.vh-detail-actions button .icon{width:17px;height:17px;opacity:.75;flex:none}
+.vh-detail-actions button[data-vh-favorite][aria-pressed=true]{color:#18181b;font-weight:600}
+.vh-detail-actions .vh-detail-primary{flex:1.4;background:#18181b;color:#fff}
+.vh-detail-actions .vh-detail-primary .icon{filter:brightness(0) invert(1);opacity:1}
+.vh-contact-card header{min-height:0;width:70%}
+.vh-contact-card header small{display:block;margin-top:6px;font-size:11px;line-height:1.5;letter-spacing:.5px;color:#ffffffb3}
+.vh-favorites{margin-top:22px}
+.vh-favorites header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.vh-favorites header h2{font-size:15px;font-weight:600;color:#18181b}
+.vh-favorites header button{flex:none;padding:5px 10px;border:1px solid #e1e5ea;border-radius:99px;background:#fff;color:#52525b;font-size:11px}
+.vh-favorites ul{border-top:1px solid #e5e7eb}
+.vh-favorites li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e5e7eb}
+.vh-favorites li img{width:48px;height:64px;border-radius:4px;object-fit:cover;background:#eceff2;flex:none}
+.vh-favorites li button{flex:1;min-width:0;text-align:left;border:0;background:transparent;color:#18181b;font-size:14px;overflow-wrap:anywhere}
+.vh-favorites-empty{padding:12px 0;color:#71717a;font-size:12px}

@@ -12,12 +12,14 @@ const posterRoot = document.getElementById('vh-poster-root');
 const toastElement = document.getElementById('vh-toast');
 const PURPOSES = ['了解资料', '交流沟通', '分享建议', '其他'];
 const TOKEN_KEY = 'visitor-h5-unlock:' + slug;
+const FAVORITES_KEY = 'visitor-h5-favorites:' + slug;
 const publicMediaUrl = id => '/api/visitor/cards/' + encodeURIComponent(slug) + '/media/' + encodeURIComponent(id);
-const view = createVisitorView({ mediaUrl: publicMediaUrl });
+const view = createVisitorView({ mediaUrl: publicMediaUrl, variant: 'h5' });
 
 const state = {
   tab: 'home', category: '', detail: null, products: [], categories: [], overview: null,
   contact: null, unlocked: false, token: '', loading: true, error: '', listScroll: 0, purpose: '',
+  favorites: [],
 };
 let dialogElement = null;
 let toastTimer = null;
@@ -25,6 +27,22 @@ let toastTimer = null;
 function readToken() { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } }
 function saveToken(value) { try { sessionStorage.setItem(TOKEN_KEY, value); } catch {} }
 function clearToken() { try { sessionStorage.removeItem(TOKEN_KEY); } catch {} }
+function readFavorites() { try { const value = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]'); return Array.isArray(value) ? value.filter(id => typeof id === 'string') : []; } catch { return []; } }
+function saveFavorites() { try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(state.favorites)); } catch {} }
+
+async function copyText(value) {
+  try {
+    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(value);
+    else {
+      const input = document.createElement('textarea');
+      input.value = value; input.setAttribute('readonly', ''); input.style.position = 'fixed'; input.style.opacity = '0';
+      document.body.append(input); input.select();
+      if (!document.execCommand('copy')) throw new Error('copy unavailable');
+      input.remove();
+    }
+    return true;
+  } catch { return false; }
+}
 
 function toast(message) {
   toastElement.textContent = message;
@@ -77,8 +95,8 @@ async function load() {
     state.overview = overview;
     state.categories = overview.categories?.items || [];
     state.products = products;
-    titleElement.textContent = overview.home?.home?.modules?.hero?.name || '名片';
-    document.title = titleElement.textContent;
+    state.favorites = readFavorites().filter(id => products.some(item => item.id === id));
+    updateTitle();
     state.token = readToken();
     if (state.token) {
       try {
@@ -100,11 +118,29 @@ function lockedHtml() {
   return `<div class="vp-contact-page"><section class="vp-contact-card vh-locked-card"><header><h2>${esc(hero.name)}</h2>${hero.englishName ? `<p>${esc(hero.englishName)}</p>` : ''}</header><div class="vh-lock-copy"><span class="vh-lock-badge"><img class="icon" src="/m/assets/lock.svg" alt="">联系方式已保护</span><p>填写问卷后即可查看联系人、电话与微信号。</p></div><div class="vp-contact-actions"><button type="button" data-vh-unlock>填写问卷查看联系方式</button></div></section></div>`;
 }
 
+function updateTitle() {
+  const heroName = state.overview?.home?.home?.modules?.hero?.name || '名片';
+  const label = state.tab === 'products' ? '款式' : state.tab === 'contact' ? '联系' : heroName;
+  titleElement.textContent = label;
+  document.title = label;
+}
+
 function renderTabs() {
   document.querySelectorAll('[data-vh-tab]').forEach(button => {
     if (button.dataset.vhTab === state.tab) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
+  updateTitle();
+}
+
+function favoritesHtml() {
+  const items = state.favorites.map(id => state.products.find(item => item.id === id)).filter(Boolean);
+  return `<section class="vh-favorites" aria-label="已收藏款式清单"><header><h2>已收藏款式清单</h2>${items.length ? '<button type="button" data-vh-copy-favorites>一键复制清单</button>' : ''}</header>${items.length ? `<ul>${items.map(item => `<li>${item.mediaIds?.[0] ? `<img src="${publicMediaUrl(item.mediaIds[0])}" alt="${esc(item.name)}" loading="lazy">` : ''}<button type="button" data-vp-product="${esc(item.id)}">${esc(item.name)}</button></li>`).join('')}</ul>` : '<p class="vh-favorites-empty">暂无收藏，在款式详情中点击收藏。</p>'}</section>`;
+}
+
+function detailActionsHtml() {
+  const favorited = state.favorites.includes(state.detail?.id);
+  return `<div class="vh-detail-actions"><button type="button" data-vh-favorite aria-pressed="${favorited}">${icon('heart')}<span>${favorited ? '已收藏' : '收藏'}</span></button><button type="button" data-vp-passive="转发好友">${icon('send')}转发好友</button><button type="button" class="vh-detail-primary" data-vh-open-contact>${icon('phone')}查看联系方式</button></div>`;
 }
 
 function renderMain({ focusSelector = '', scrollTop = null } = {}) {
@@ -112,10 +148,13 @@ function renderMain({ focusSelector = '', scrollTop = null } = {}) {
   let html;
   if (state.loading) html = '<div class="vp-status" role="status"><span class="spinner"></span>正在加载</div>';
   else if (state.error) html = `<div class="vp-status"><p role="alert">${esc(state.error)}</p><button type="button" class="vp-outline" data-vh-retry>重试</button></div>`;
-  else if (state.detail) html = view.detail({ item: state.detail, assets: state.overview.home.assets });
+  else if (state.detail) {
+    const category = state.categories.find(item => item.id === state.detail.categoryId);
+    html = view.detail({ item: state.detail, assets: state.overview.home.assets, categoryName: category?.name || '' }) + detailActionsHtml();
+  }
   else if (state.tab === 'home') html = view.home(state.overview.home);
   else if (state.tab === 'products') html = view.products({ products: state.products, categories: state.categories, category: state.category });
-  else html = state.unlocked && state.contact ? view.contact({ contact: state.contact, hero: state.overview.home.home.modules.hero }) : lockedHtml();
+  else html = (state.unlocked && state.contact ? view.contact({ contact: state.contact, hero: state.overview.home.home.modules.hero }) : lockedHtml()) + favoritesHtml();
   main.innerHTML = html;
   main.scrollTop = previousScroll;
   const focusTarget = focusSelector ? main.querySelector(focusSelector) : null;
@@ -130,21 +169,27 @@ function switchTab(tab) {
 }
 
 async function handlePassive(action) {
-  if (action === '拨打电话' && state.contact?.phone) { location.href = 'tel:' + state.contact.phone; return; }
+  if (action === '拨打电话' && state.contact?.phone) { location.href = 'tel:' + state.contact.phone.replace(/[^\d+]/g, ''); return; }
   if (action === '复制微信号' && state.contact?.wechatId) {
     const value = state.contact.wechatId;
-    try {
-      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(value);
-      else {
-        const input = document.createElement('textarea');
-        input.value = value; input.setAttribute('readonly', ''); input.style.position = 'fixed'; input.style.opacity = '0';
-        document.body.append(input); input.select();
-        if (!document.execCommand('copy')) throw new Error('copy unavailable');
-        input.remove();
-      }
-      toast('已复制微信号');
-    } catch { toast('微信号：' + value); }
+    toast(await copyText(value) ? '已复制微信号' : '微信号：' + value);
+    return;
   }
+  if (action === '转发好友' || action === '转发名片') {
+    const url = location.href;
+    if (navigator.share) {
+      try { await navigator.share({ title: document.title, url }); return; }
+      catch (error) { if (error?.name === 'AbortError') return; }
+    }
+    toast(await copyText(url) ? '链接已复制，可发送给好友' : url);
+  }
+}
+
+async function copyFavorites() {
+  const items = state.favorites.map(id => state.products.find(item => item.id === id)).filter(Boolean);
+  if (!items.length) return;
+  const text = '已收藏款式清单\n' + items.map((item, index) => `${index + 1}. ${item.name}`).join('\n');
+  toast(await copyText(text) ? '已复制收藏清单' : text);
 }
 
 main.addEventListener('click', event => {
@@ -153,6 +198,19 @@ main.addEventListener('click', event => {
   const data = button.dataset;
   if (data.vhRetry !== undefined) { load(); return; }
   if (data.vhUnlock !== undefined) { openQuestionnaire(); return; }
+  if (data.vpAllProducts !== undefined) { switchTab('products'); return; }
+  if (data.vhOpenContact !== undefined) { switchTab('contact'); return; }
+  if (data.vhCopyFavorites !== undefined) { copyFavorites(); return; }
+  if (data.vhFavorite !== undefined) {
+    const id = state.detail?.id;
+    if (!id || !state.products.some(item => item.id === id)) return;
+    const index = state.favorites.indexOf(id);
+    if (index >= 0) { state.favorites.splice(index, 1); toast('已取消收藏'); }
+    else { state.favorites.push(id); toast('已收藏'); }
+    saveFavorites();
+    renderMain({ focusSelector: '[data-vh-favorite]' });
+    return;
+  }
   if (data.vpContact !== undefined) { switchTab('contact'); return; }
   if (data.vpCategory !== undefined) {
     state.category = data.vpCategory;
@@ -167,7 +225,9 @@ main.addEventListener('click', event => {
   }
   if (data.vpItem !== undefined) {
     state.listScroll = main.scrollTop;
-    state.detail = state.overview.home.home.modules[data.vpKey]?.items?.[Number(data.vpItem)] || null;
+    const moduleItem = state.overview.home.home.modules[data.vpKey]?.items?.[Number(data.vpItem)] || null;
+    const product = data.vpKey === 'featured' && moduleItem ? state.products.find(item => item.name === moduleItem.title) : null;
+    state.detail = product || moduleItem;
     renderMain({ scrollTop: 0, focusSelector: '[data-vp-back]' });
     return;
   }

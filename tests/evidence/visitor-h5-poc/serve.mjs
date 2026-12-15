@@ -8,7 +8,6 @@ import { fileURLToPath } from 'node:url';
 import { startLocalMerchantServer } from '../../../src/server/local-server.mjs';
 import { createVisitorH5 } from '../../../src/server/local-visitor-h5.mjs';
 import { MerchantStoreError } from '../../../src/server/storage/errors.mjs';
-import { garmentPng } from '../mobile-merchant-h5/fixture-image.mjs';
 
 if (process.env.NODE_ENV === 'production') throw new Error('This launcher is a local PoC only.');
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -73,6 +72,15 @@ async function call(path, { method = 'GET', body, cookie = '', multipart } = {})
   return { data: result, cookie: response.headers.get('set-cookie')?.split(';')[0] };
 }
 
+const assetsDirectory = fileURLToPath(new URL('./assets/', import.meta.url));
+
+async function uploadAsset(cookie, file, contentType) {
+  const form = new FormData();
+  form.append('kind', 'image');
+  form.append('file', new Blob([await readFile(join(assetsDirectory, file))], { type: contentType }), file);
+  return (await call('/api/mobile/media/upload', { method: 'POST', cookie, multipart: form })).data.id;
+}
+
 try {
   const marker = join(directory, 'initialized.json');
   let initialized = false;
@@ -81,33 +89,32 @@ try {
   let share = null;
   if (!initialized) {
     const { cookie: adminCookie } = await call('/api/admin/auth/login', { method: 'POST', body: credentials.admin });
-    const merchant = (await call('/api/admin/merchants', { method: 'POST', cookie: adminCookie, body: { name: '青禾制衣 · 访客H5 PoC' } })).data;
+    const merchant = (await call('/api/admin/merchants', { method: 'POST', cookie: adminCookie, body: { name: 'LIN STUDIO · 女装作品集' } })).data;
     await call(`/api/admin/merchants/${merchant.id}/mobile-credentials`, { method: 'PUT', cookie: adminCookie, body: credentials.merchant });
     const { cookie } = await call('/api/mobile/auth/login', { method: 'POST', body: credentials.merchant });
-    const category = (await call('/api/mobile/categories', { method: 'POST', cookie, body: { name: '日常系列' } })).data;
-    const outer = (await call('/api/mobile/categories', { method: 'POST', cookie, body: { name: '外套系列' } })).data;
-    const media = [];
-    for (let variant = 0; variant < 4; variant++) {
-      const image = garmentPng({ variant });
-      const form = new FormData();
-      form.append('kind', 'image');
-      form.append('file', new Blob([image], { type: 'image/png' }), `sample-${variant + 1}.png`);
-      media.push((await call('/api/mobile/media/upload', { method: 'POST', cookie, multipart: form })).data.id);
-    }
+    const categories = {};
+    for (const name of ['连衣裙', '外套', '针织', '衬衫']) categories[name] = (await call('/api/mobile/categories', { method: 'POST', cookie, body: { name } })).data.id;
+    const look = {};
+    for (let index = 1; index <= 6; index++) look[index] = await uploadAsset(cookie, `lookbook-0${index}.jpg`, 'image/jpeg');
+    const qrMediaId = await uploadAsset(cookie, 'contact-qr.png', 'image/png');
+    // Created in reverse display order: the list is sorted by created_at DESC.
     const products = [
-      { name: '棉质短袖衬衫', description: '柔软棉料，日常轻便。', categoryId: category.id, mediaIds: [media[0]], featured: true },
-      { name: '简约工装外套', description: '中性灰绿，宽松剪裁。', categoryId: outer.id, mediaIds: [media[1]], featured: true },
-      { name: '亚麻直筒长裤', description: '透气亚麻，利落直筒。', categoryId: category.id, mediaIds: [media[2]], featured: false },
-      { name: '云感针织开衫', description: '细腻针织，早晚适穿。', categoryId: outer.id, mediaIds: [media[3]], featured: false },
+      { name: '垂感衬衫裙', description: '', categoryId: categories['衬衫'], mediaIds: [look[6]] },
+      { name: '柔和针织衫', description: '', categoryId: categories['针织'], mediaIds: [look[5]] },
+      { name: '短款西装', description: '', categoryId: categories['外套'], mediaIds: [look[4]] },
+      { name: '轻盈长裙', description: '', categoryId: categories['连衣裙'], mediaIds: [look[3]] },
+      { name: '直线廓形外套', description: '', categoryId: categories['外套'], mediaIds: [look[2]] },
+      { name: '挺括白衬衫', description: '高支棉质面料，线条利落，直身剪裁留出舒展空间。适合单穿或作为内搭叠穿。\n\n面料：高支棉质\n剪裁：直身廓形', categoryId: categories['衬衫'], mediaIds: [look[1]], featured: true },
     ];
     for (const product of products) await call('/api/mobile/products', { method: 'POST', cookie, body: product });
     let home = (await call('/api/mobile/home', { cookie })).data;
-    home = (await call('/api/mobile/home/hero', { method: 'PUT', cookie, body: { expectedDataVersion: home.dataVersion, module: { enabled: true, name: '青禾制衣', englishName: 'QINGHE', slogan: '简洁衣着，认真制作', description: '访客 H5 PoC 示例商家：专注日常通勤与轻外套的小批量制作，欢迎联系洽谈。', mediaIds: [media[0]] } } })).data;
-    home = (await call('/api/mobile/home/business', { method: 'PUT', cookie, body: { expectedDataVersion: home.dataVersion, module: { enabled: true, items: [{ id: 'biz-1', title: '来样定制', icon: 'scissors' }, { id: 'biz-2', title: '现货批发', icon: 'shirt' }, { id: 'biz-3', title: '加工生产', icon: 'factory' }] } } })).data;
-    home = (await call('/api/mobile/home/categories', { method: 'PUT', cookie, body: { expectedDataVersion: home.dataVersion, module: { enabled: true, items: [{ id: 'cat-1', title: '衬衫', description: '通勤日常', mediaIds: [media[0]] }, { id: 'cat-2', title: '外套', description: '轻量夹克', mediaIds: [media[1]] }] } } })).data;
-    home = (await call('/api/mobile/home/factory', { method: 'PUT', cookie, body: { expectedDataVersion: home.dataVersion, module: { enabled: true, title: '工厂实力', description: '自有制衣车间，小批量稳定交付。', mediaIds: [media[2]] } } })).data;
-    await call('/api/mobile/home/cooperation', { method: 'PUT', cookie, body: { expectedDataVersion: home.dataVersion, module: { enabled: true, items: [{ id: 'co-1', title: '起订要求', description: '按款式沟通起订量' }, { id: 'co-2', title: '交付时间', description: '双方确认后安排排期' }] } } });
-    await call('/api/mobile/contact', { method: 'PUT', cookie, body: { schemaVersion: 2, name: '咨询接待', phone: '13800138000', wechatId: 'qinghe-demo', address: '示例市示例路 18 号', qrMediaId: media[3] } });
+    home = (await call('/api/mobile/home/hero', { method: 'PUT', cookie, body: { expectedDataVersion: home.dataVersion, module: { enabled: true, name: '女装作品集', englishName: 'LIN STUDIO', slogan: '主理人 · 独立女装设计', description: '记录剪裁、面料与日常穿着的女装作品。', mediaIds: [look[2]] } } })).data;
+    home = (await call('/api/mobile/home/business', { method: 'PUT', cookie, body: { expectedDataVersion: home.dataVersion, module: { enabled: true, items: [{ id: 'style-1', title: '极简剪裁', icon: 'scissors' }, { id: 'style-2', title: '日常通勤', icon: 'shopping-bag' }, { id: 'style-3', title: '自然面料', icon: 'swatch-book' }] } } })).data;
+    home = (await call('/api/mobile/home/categories', { method: 'PUT', cookie, body: { expectedDataVersion: home.dataVersion, module: { enabled: true, items: [{ id: 'home-cat-1', title: '外套', description: '大衣 / 西装 / 夹克', mediaIds: [look[4]] }, { id: 'home-cat-2', title: '衬衫', description: '基础 / 通勤 / 叠穿', mediaIds: [look[1]] }, { id: 'home-cat-3', title: '连衣裙', description: '日常 / 通勤 / 轻礼服', mediaIds: [look[3]] }] } } })).data;
+    home = (await call('/api/mobile/home/featured', { method: 'PUT', cookie, body: { expectedDataVersion: home.dataVersion, module: { enabled: true, items: [{ id: 'featured-1', title: '挺括白衬衫', description: '高支棉质 / 直身廓形', mediaIds: [look[1]] }, { id: 'featured-2', title: '轻盈长裙', description: '', mediaIds: [look[3]] }, { id: 'featured-3', title: '短款西装', description: '', mediaIds: [look[4]] }] } } })).data;
+    home = (await call('/api/mobile/home/cooperation', { method: 'PUT', cookie, body: { expectedDataVersion: home.dataVersion, module: { enabled: true, items: [{ id: 'note-1', title: '设计', description: '独立女装 · 极简日常' }, { id: 'note-2', title: '更新', description: '每月少量新作' }, { id: 'note-3', title: '记录', description: '面料与剪裁随作品附注' }] } } })).data;
+    await call('/api/mobile/home/layout', { method: 'PUT', cookie, body: { expectedDataVersion: home.dataVersion, moduleOrder: ['hero', 'business', 'categories', 'featured', 'cooperation', 'factory'], visibility: { hero: true, business: true, categories: true, featured: true, cooperation: true, factory: false } } });
+    await call('/api/mobile/contact', { method: 'PUT', cookie, body: { schemaVersion: 2, name: '林然', phone: '138 0013 8000', wechatId: 'lin_studio', address: '', qrMediaId } });
     share = (await call('/api/dev/visitor-share', { method: 'POST', cookie: adminCookie, body: { merchantId: merchant.id, ...(shareSlug ? { slug: shareSlug } : {}) } })).data;
     await writeFile(shareFile, JSON.stringify({ ...share, merchantId: merchant.id, createdAt: new Date().toISOString() }, null, 2));
     await writeFile(marker, JSON.stringify({ merchantId: merchant.id, initializedAt: new Date().toISOString() }, null, 2));

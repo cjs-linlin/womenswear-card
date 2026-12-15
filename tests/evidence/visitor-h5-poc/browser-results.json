@@ -1,20 +1,23 @@
 {
-  "url": "http://127.0.0.1:18986/c/4U8L2mBtvUci",
+  "url": "http://127.0.0.1:18986/c/2ApZ-zLvvi1p",
   "screenshots": [
     "home-320",
     "products-320",
+    "detail-320",
     "contact-locked-320",
     "questionnaire-320",
     "contact-unlocked-320",
     "poster-320",
     "home-390",
     "products-390",
+    "detail-390",
     "contact-locked-390",
     "questionnaire-390",
     "contact-unlocked-390",
     "poster-390",
     "home-430",
     "products-430",
+    "detail-430",
     "contact-locked-430",
     "questionnaire-430",
     "contact-unlocked-430",
@@ -33,9 +36,14 @@
       "width": 320,
       "label": "products",
       "doc": 320,
-      "scroll": 320,
-      "client": 320,
+      "scroll": 315,
+      "client": 315,
       "tabs": 3
+    },
+    {
+      "width": 320,
+      "label": "detail-favorite",
+      "ok": true
     },
     {
       "width": 320,
@@ -49,18 +57,21 @@
       "width": 320,
       "label": "contact-unlocked",
       "validation": "请选择来访目的。",
-      "phone": "13800138000",
-      "wechat": "联系人 咨询接待 | 13800138000 | 微信号 qinghe-demo | 示例市示例路 18 号",
-      "qr": true
+      "name": "林然",
+      "subtitle": "主理人 · 独立女装设计",
+      "phone": "138 0013 8000",
+      "wechat": "138 0013 8000 | 微信号 · lin_studio",
+      "qr": true,
+      "favorites": "已收藏款式清单\n一键复制清单\n挺括白衬衫"
     },
     {
       "width": 750,
       "label": "poster",
       "height": 1200,
       "dataPng": true,
-      "darkLeft": 2034,
-      "nonWhite": 5575,
-      "darkQr": 13188
+      "darkLeft": 2574,
+      "nonWhite": 6489,
+      "darkQr": 12979
     },
     {
       "width": 390,
@@ -77,6 +88,11 @@
       "scroll": 385,
       "client": 385,
       "tabs": 3
+    },
+    {
+      "width": 390,
+      "label": "detail-favorite",
+      "ok": true
     },
     {
       "width": 390,
@@ -90,9 +106,12 @@
       "width": 390,
       "label": "contact-unlocked",
       "validation": "请选择来访目的。",
-      "phone": "13800138000",
-      "wechat": "联系人 咨询接待 | 13800138000 | 微信号 qinghe-demo | 示例市示例路 18 号",
-      "qr": true
+      "name": "林然",
+      "subtitle": "主理人 · 独立女装设计",
+      "phone": "138 0013 8000",
+      "wechat": "138 0013 8000 | 微信号 · lin_studio",
+      "qr": true,
+      "favorites": "已收藏款式清单\n一键复制清单\n挺括白衬衫"
     },
     {
       "width": 390,
@@ -104,9 +123,9 @@
       "label": "poster",
       "height": 1200,
       "dataPng": true,
-      "darkLeft": 2034,
-      "nonWhite": 5575,
-      "darkQr": 13188
+      "darkLeft": 2574,
+      "nonWhite": 6489,
+      "darkQr": 12979
     },
     {
       "width": 430,
@@ -126,6 +145,11 @@
     },
     {
       "width": 430,
+      "label": "detail-favorite",
+      "ok": true
+    },
+    {
+      "width": 430,
       "label": "contact-locked",
       "doc": 430,
       "scroll": 430,
@@ -136,18 +160,21 @@
       "width": 430,
       "label": "contact-unlocked",
       "validation": "请选择来访目的。",
-      "phone": "13800138000",
-      "wechat": "联系人 咨询接待 | 13800138000 | 微信号 qinghe-demo | 示例市示例路 18 号",
-      "qr": true
+      "name": "林然",
+      "subtitle": "主理人 · 独立女装设计",
+      "phone": "138 0013 8000",
+      "wechat": "138 0013 8000 | 微信号 · lin_studio",
+      "qr": true,
+      "favorites": "已收藏款式清单\n一键复制清单\n挺括白衬衫"
     },
     {
       "width": 750,
       "label": "poster",
       "height": 1200,
       "dataPng": true,
-      "darkLeft": 2034,
-      "nonWhite": 5575,
-      "darkQr": 13188
+      "darkLeft": 2574,
+      "nonWhite": 6489,
+      "darkQr": 12979
     }
   ]
 }

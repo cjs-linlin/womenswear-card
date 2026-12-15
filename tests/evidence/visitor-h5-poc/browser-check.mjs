@@ -30,24 +30,42 @@ try {
     await page.setViewport(width, 844);
     await page.navigate(url);
     await wait('!!document.querySelector(".vp-hero")');
-    await page.evaluate('sessionStorage.clear()');
+    await page.evaluate('sessionStorage.clear(); localStorage.clear();');
+    await page.navigate(url);
+    await wait('!!document.querySelector(".vp-hero")');
     await wait('document.querySelectorAll(".vh-tab").length === 3');
+    const homeText = await page.evaluate('document.querySelector("#vh-main")?.innerText || ""');
+    for (const expected of ['LIN STUDIO', '女装作品集', '记录剪裁、面料与日常穿着的女装作品。', '风格方向', '极简剪裁', '作品分类', '外套', '衬衫', '连衣裙', '精选主打', '挺括白衬衫', '作品说明', '独立女装 · 极简日常']) {
+      if (!homeText.includes(expected)) throw new Error(`home missing content: ${expected}`);
+    }
+    const tabs = await page.evaluate('[...document.querySelectorAll(".vh-tab")].map(button => button.textContent.trim())');
+    if (tabs.join('/') !== '首页/款式/联系') throw new Error('unexpected tabs: ' + tabs.join('/'));
     results.push({ width, label: 'home', ...(await layout('home')) });
     await shot(`home-${width}`);
 
     await click('[data-vh-tab="products"]');
-    await wait('document.querySelectorAll(".vp-product").length === 4');
+    await wait('document.querySelectorAll(".vp-product").length === 6');
+    const productsText = await page.evaluate('document.querySelector("#vh-main")?.innerText || ""');
+    for (const expected of ['挺括白衬衫', '直线廓形外套', '轻盈长裙', '短款西装', '柔和针织衫', '垂感衬衫裙']) {
+      if (!productsText.includes(expected)) throw new Error(`products missing content: ${expected}`);
+    }
     results.push({ width, label: 'products', ...(await layout('products')) });
     await shot(`products-${width}`);
-    await click('.vp-product');
+    await page.evaluate(`([...document.querySelectorAll('.vp-product')].find(button => button.innerText.includes('挺括白衬衫')))?.click()`);
     await wait('!!document.querySelector(".vp-detail")');
+    const detailText = await page.evaluate('document.querySelector(".vp-detail")?.innerText || ""');
+    for (const expected of ['挺括白衬衫', '衬衫', '高支棉质面料', '面料：高支棉质', '剪裁：直身廓形']) {
+      if (!detailText.includes(expected)) throw new Error(`detail missing content: ${expected}`);
+    }
     await layout('detail');
+    await click('[data-vh-favorite]');
+    await wait('document.querySelector("[data-vh-favorite]")?.getAttribute("aria-pressed") === "true"');
+    results.push({ width, label: 'detail-favorite', ok: true });
+    await shot(`detail-${width}`);
     await click('[data-vp-back]');
-    await wait('document.querySelectorAll(".vp-product").length === 4');
+    await wait('document.querySelectorAll(".vp-product").length === 6');
 
-    await click('[data-vh-tab="home"]');
-    await wait('!!document.querySelector(".vp-hero")');
-    await click('[data-vp-contact]');
+    await click('[data-vh-tab="contact"]');
     await wait('!!document.querySelector(".vh-lock-copy")');
     results.push({ width, label: 'contact-locked', ...(await layout('contact-locked')) });
     await shot(`contact-locked-${width}`);
@@ -64,10 +82,14 @@ try {
     await click('.vh-questionnaire [type=submit]');
     await wait('!!document.querySelector(".vp-contact-card:not(.vh-locked-card)")');
     const contact = await page.evaluate(`(() => ({
+      name: document.querySelector('.vp-contact-card h2')?.textContent,
+      subtitle: document.querySelector('.vp-contact-card header small')?.textContent,
       phone: document.querySelector('.vp-contact-phone')?.textContent,
       wechat: [...document.querySelectorAll('.vp-contact-info p')].map(p => p.textContent).join(' | '),
       qr: document.querySelector('.vp-qr')?.complete && document.querySelector('.vp-qr')?.naturalWidth > 0,
+      favorites: document.querySelector('.vh-favorites')?.innerText || '',
     }))()`);
+    if (contact.name !== '林然' || contact.subtitle !== '主理人 · 独立女装设计' || contact.phone !== '138 0013 8000' || !contact.wechat.includes('lin_studio') || !contact.favorites.includes('挺括白衬衫')) throw new Error('contact content mismatch: ' + JSON.stringify(contact));
     results.push({ width, label: 'contact-unlocked', validation, ...contact });
     await shot(`contact-unlocked-${width}`);
 

@@ -18,7 +18,7 @@ try {
   if (origin !== 'https://visitor-h5-poc-357656-11-1545163721.sh.run.tcloudbase.com') throw new Error('unexpected origin: ' + origin);
   await shot('home-390');
   await click('[data-vh-tab="products"]');
-  await page.waitFor('document.querySelectorAll(".vp-product").length === 4', 15000);
+  await page.waitFor('document.querySelectorAll(".vp-product").length === 6', 15000);
   await page.evaluate('sessionStorage.clear()');
   await click('[data-vh-tab="contact"]');
   await page.waitFor('!!document.querySelector(".vh-lock-copy")', 10000);
@@ -38,7 +38,7 @@ try {
     return { width: img.naturalWidth, height: img.naturalHeight, dataPng: img.src.startsWith('data:image/png;base64,'), bytes: img.src.length };
   })()`);
   await shot('poster-390');
-  if (phone !== '13800138000' || poster.width !== 750 || poster.height !== 1200 || !poster.dataPng) throw new Error('cloud browser check failed: ' + JSON.stringify({ phone, poster }));
+  if (phone !== '138 0013 8000' || poster.width !== 750 || poster.height !== 1200 || !poster.dataPng) throw new Error('cloud browser check failed: ' + JSON.stringify({ phone, poster }));
   if (page.exceptions.length) throw new Error('JS exceptions: ' + page.exceptions.join(' | '));
   const result = { ok: true, url, origin, phone, poster, expectedQrUrl: origin + '/c/4U8L2mBtvUci', exceptions: page.exceptions.length };
   await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2));
