@@ -14,6 +14,9 @@ WORKDIR /app
 COPY --chown=node:node src/ ./src/
 COPY --chown=node:node tests/ ./tests/
 
+# The node user must be able to create the ephemeral SQLite directory.
+RUN mkdir -p /app/.tmp/visitor-h5-poc && chown -R node:node /app/.tmp
+
 USER node
 EXPOSE 8080
 STOPSIGNAL SIGTERM

@@ -52,6 +52,11 @@ export function createVisitorH5Dispatcher({ visitorH5, sendJson, readJson, now =
       sendJson(response, 200, { status: 'ok', service: 'visitor-h5-poc' });
       return true;
     }
+    if (pathname === '/' && (method === 'GET' || method === 'HEAD')) {
+      response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      response.end(method === 'HEAD' ? undefined : 'visitor-h5-poc');
+      return true;
+    }
     const page = /^\/c\/([A-Za-z0-9_-]{8,32})\/?$/.exec(pathname);
     if (page) {
       if (method !== 'GET') return methodRequired();
