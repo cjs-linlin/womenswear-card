@@ -11,7 +11,6 @@ const mobileError = (code, status, message) => new MerchantStoreError(code, stat
 const invalid = () => mobileError('invalid_mobile_input', 400, '请检查填写内容。');
 const sessionRequired = () => mobileError('mobile_session_required', 401, '登录已过期，请重新登录。');
 const loginFailed = () => mobileError('mobile_login_failed', 401, '手机号或密码不正确。');
-const homeOptions = Object.freeze({ allowHeroHidden: true });
 
 export function mobileShape(value, required, optional = []) {
   if (!value || typeof value !== 'object' || Array.isArray(value)
@@ -136,7 +135,7 @@ export function localMobileMerchant(database, { store, transaction, now = Date.n
     catch (error) { if (error.code !== 'product_not_found') throw error; }
     const wanted = requested !== false && product && !product.archived;
     if (requested === true && !wanted) throw mobileError('mobile_featured_unavailable', 409, '请先上架款式。');
-    const current = store.getHome(merchantId, homeOptions);
+    const current = store.getHome(merchantId);
     const module = current.home.modules.featured;
     const index = existing ? module.items.findIndex(item => item.id === existing.item_id) : -1;
     const items = [...module.items];
@@ -148,13 +147,13 @@ export function localMobileMerchant(database, { store, transaction, now = Date.n
         if (items.length >= 30) throw mobileError('mobile_featured_full', 409, '主打款式已满，请先移除一项。');
         items.push(item);
       }
-      store.saveHomeModule(merchantId, 'featured', { expectedDataVersion: current.dataVersion, module: { ...module, items } }, homeOptions);
+      store.saveHomeModule(merchantId, 'featured', { expectedDataVersion: current.dataVersion, module: { ...module, items } });
       database.prepare(`INSERT INTO mobile_featured_links(merchant_id,product_id,item_id) VALUES(?,?,?)
         ON CONFLICT(merchant_id,product_id) DO UPDATE SET item_id=excluded.item_id`).run(merchantId, productId, itemId);
     } else {
       if (index >= 0) {
         items.splice(index, 1);
-        store.saveHomeModule(merchantId, 'featured', { expectedDataVersion: current.dataVersion, module: { ...module, items } }, homeOptions);
+        store.saveHomeModule(merchantId, 'featured', { expectedDataVersion: current.dataVersion, module: { ...module, items } });
       }
       database.prepare('DELETE FROM mobile_featured_links WHERE merchant_id=? AND product_id=?').run(merchantId, productId);
     }
@@ -177,8 +176,8 @@ export function localMobileMerchant(database, { store, transaction, now = Date.n
     });
   }
   const saveHomeModule = store.saveHomeModule;
-  store.saveHomeModule = (merchantId, moduleId, body, options) => transaction(() => {
-    const result = saveHomeModule(merchantId, moduleId, body, options);
+  store.saveHomeModule = (merchantId, moduleId, body) => transaction(() => {
+    const result = saveHomeModule(merchantId, moduleId, body);
     if (moduleId === 'featured') {
       const ids = result.home.modules.featured.items.map(item => item.id);
       database.prepare(`DELETE FROM mobile_featured_links WHERE merchant_id=?
@@ -256,9 +255,9 @@ export function localMobileMerchant(database, { store, transaction, now = Date.n
     mobileListCategories: token => withSession(token, id => store.listTerms(id, 'categories')),
     mobileSaveCategory: (token, categoryId, name) => withSession(token, id => store.saveTerm(id, 'categories', categoryId, name)),
     mobileDeleteCategory: (token, categoryId) => withSession(token, id => store.deleteTerm(id, 'categories', categoryId)),
-    mobileGetHome: token => withSession(token, id => store.getHome(id, homeOptions)),
-    mobileSaveHomeModule: (token, moduleId, body) => withSession(token, id => store.saveHomeModule(id, moduleId, body, homeOptions)),
-    mobileSaveHomeLayout: (token, body) => withSession(token, id => store.saveHomeLayout(id, body, homeOptions)),
+    mobileGetHome: token => withSession(token, id => store.getHome(id)),
+    mobileSaveHomeModule: (token, moduleId, body) => withSession(token, id => store.saveHomeModule(id, moduleId, body)),
+    mobileSaveHomeLayout: (token, body) => withSession(token, id => store.saveHomeLayout(id, body)),
     mobileGetContact: token => withSession(token, id => store.getContactV2(id)),
     mobileSaveContact(token, body) {
       mobileShape(body, ['schemaVersion', 'name', 'phone', 'address', 'qrMediaId', 'wechatId']);

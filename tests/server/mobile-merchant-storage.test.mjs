@@ -103,15 +103,21 @@ test('disabled, observed expiry and unobserved expiry tokens cannot revive after
   }
 });
 
-test('featured is synchronized for shared edits/status/delete, preserves manual entries and hero false', async t => {
+test('featured is synchronized for shared edits/status/delete, preserves manual entries and always-on hero', async t => {
   const f = await fixture(t);
   let home = f.store.mobileGetHome(f.token);
-  home = f.store.mobileSaveHomeModule(f.token, 'hero', { expectedDataVersion: home.dataVersion, module: { ...home.home.modules.hero, enabled: false } });
+  home = f.store.mobileSaveHomeModule(f.token, 'hero', { expectedDataVersion: home.dataVersion, module: { ...home.home.modules.hero, enabled: true } });
+  // Emulate a legacy stored hidden hero; reads project it as true without rewriting history.
+  const stored = JSON.parse(f.db.prepare('SELECT contents FROM company_details WHERE merchant_id=?').get(f.merchant.id).contents);
+  stored.home.modules.hero.enabled = false;
+  f.db.prepare('UPDATE company_details SET contents=? WHERE merchant_id=?').run(JSON.stringify(stored), f.merchant.id);
+  home = f.store.mobileGetHome(f.token);
+  assert.equal(home.home.modules.hero.enabled, true);
   home = f.store.saveHomeModule(f.merchant.id, 'featured', { expectedDataVersion: home.dataVersion, module: { enabled: false, items: [{ id: 'manual', title: '人工图文', description: '', mediaIds: [f.media.id] }] } });
   const created = f.store.mobileSaveProduct(f.token, null, f.draft({ featured: true, sku: 'PRESERVE' }));
   assert.equal(created.product.featured, true);
   let mobileHome = f.store.mobileGetHome(f.token);
-  assert.equal(mobileHome.home.modules.hero.enabled, false);
+  assert.equal(mobileHome.home.modules.hero.enabled, true);
   assert.equal(mobileHome.home.modules.featured.enabled, false);
   const itemId = f.db.prepare('SELECT item_id FROM mobile_featured_links').get().item_id;
   const description = '1234567890123456789😀tail';
@@ -119,7 +125,7 @@ test('featured is synchronized for shared edits/status/delete, preserves manual 
   mobileHome = f.store.mobileGetHome(f.token);
   assert.equal(mobileHome.home.modules.featured.items.find(item => item.id === itemId).title, '总控更新');
   assert.equal(mobileHome.home.modules.featured.items.find(item => item.id === itemId).description, '1234567890123456789');
-  assert.equal(mobileHome.home.modules.hero.enabled, false);
+  assert.equal(mobileHome.home.modules.hero.enabled, true);
   const updated = f.store.mobileSaveProduct(f.token, created.product.id, f.draft());
   assert.equal(updated.product.sku, 'PRESERVE');
   f.store.setProductArchived(f.merchant.id, created.product.id, true);
@@ -130,8 +136,9 @@ test('featured is synchronized for shared edits/status/delete, preserves manual 
   f.store.mobileSaveProduct(f.token, created.product.id, f.draft({ featured: true }));
   f.store.deleteProduct(f.merchant.id, created.product.id);
   assert.deepEqual(f.store.mobileGetHome(f.token).home.modules.featured.items.map(item => item.id), ['manual']);
-  f.reopen(); assert.equal(f.store.mobileGetHome(f.token).home.modules.hero.enabled, false);
+  f.reopen(); assert.equal(f.store.mobileGetHome(f.token).home.modules.hero.enabled, true);
   assert.equal(f.store.getHome(f.merchant.id).home.modules.hero.enabled, true);
+  assert.equal(JSON.parse(f.db.prepare('SELECT contents FROM company_details WHERE merchant_id=?').get(f.merchant.id).contents).home.modules.hero.enabled, true);
   assert.equal(f.store.mobileGetMedia(f.token, f.media.id).content.byteLength, image.byteLength);
 });
 
@@ -165,7 +172,7 @@ test('mobile edits and restart preserve complete publications, private contacts,
   f.store.mobileSaveProduct(f.token, product.id, f.draft({ name: '新名称', featured: false }));
   f.store.mobileSaveContact(f.token, { schemaVersion: 2, name: '新联系', phone: '13900000001', address: '新地址', qrMediaId: '', wechatId: 'new' });
   let home = f.store.mobileGetHome(f.token);
-  f.store.mobileSaveHomeModule(f.token, 'hero', { expectedDataVersion: home.dataVersion, module: { ...home.home.modules.hero, enabled: false, name: '新商家名称' } });
+  f.store.mobileSaveHomeModule(f.token, 'hero', { expectedDataVersion: home.dataVersion, module: { ...home.home.modules.hero, enabled: true, name: '新商家名称' } });
   f.store.mobileSetProductArchived(f.token, product.id, true); f.store.mobileDeleteProduct(f.token, product.id);
   f.reopen();
   assert.equal(rows(), before);
@@ -173,14 +180,26 @@ test('mobile edits and restart preserve complete publications, private contacts,
   assert.deepEqual(Buffer.from(f.store.readPublishedMedia(published.card, f.media.id).content), mediaBefore);
 });
 
-test('default hero rules stay strict, explicit mobile option accepts false, optional facade requires all methods', async t => {
+test('hero stays always-on: mobile rejects false writes and projects legacy stored false as true', async t => {
   const f = await fixture(t);
   const hero = { ...f.store.getHome(f.merchant.id).home.modules.hero, enabled: false };
   assert.throws(() => createUi2ContentRules().module('hero', hero));
-  assert.equal(createUi2ContentRules({ allowHeroHidden: true }).module('hero', hero).enabled, false);
   const profile = { name: 'test', home: { modules: { hero } } };
   assert.equal(projectHome(profile).modules.hero.enabled, true);
-  assert.equal(projectHome(profile, {}, { allowHeroHidden: true }).modules.hero.enabled, false);
+  let home = f.store.mobileGetHome(f.token);
+  home = f.store.mobileSaveHomeModule(f.token, 'hero', { expectedDataVersion: home.dataVersion, module: { ...home.home.modules.hero, enabled: true } });
+  const stored = JSON.parse(f.db.prepare('SELECT contents FROM company_details WHERE merchant_id=?').get(f.merchant.id).contents);
+  stored.home.modules.hero.enabled = false;
+  f.db.prepare('UPDATE company_details SET contents=? WHERE merchant_id=?').run(JSON.stringify(stored), f.merchant.id);
+  home = f.store.mobileGetHome(f.token);
+  assert.equal(home.home.modules.hero.enabled, true);
+  assert.equal(f.store.getHome(f.merchant.id).home.modules.hero.enabled, true);
+  assert.throws(() => f.store.mobileSaveHomeModule(f.token, 'hero', { expectedDataVersion: home.dataVersion, module: { ...home.home.modules.hero, enabled: false } }), code('invalid_input'));
+  const visibility = Object.fromEntries(home.home.moduleOrder.map(key => [key, key === 'hero' ? false : home.home.modules[key].enabled]));
+  assert.throws(() => f.store.mobileSaveHomeLayout(f.token, { expectedDataVersion: home.dataVersion, moduleOrder: home.home.moduleOrder, visibility }), code('invalid_input'));
+  const saved = f.store.mobileSaveHomeModule(f.token, 'business', { expectedDataVersion: home.dataVersion, module: { enabled: true, items: [] } });
+  assert.equal(saved.home.modules.hero.enabled, true);
+  assert.equal(JSON.parse(f.db.prepare('SELECT contents FROM company_details WHERE merchant_id=?').get(f.merchant.id).contents).home.modules.hero.enabled, true);
   const complete = createAsyncMerchantStore(f.store);
   assert.ok(MOBILE_STORE_METHODS.every(name => typeof complete[name] === 'function'));
   const partial = { ...f.store }; delete partial.mobileLogin;
