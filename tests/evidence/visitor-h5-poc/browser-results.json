@@ -1,0 +1,153 @@
+{
+  "url": "http://127.0.0.1:18986/c/4U8L2mBtvUci",
+  "screenshots": [
+    "home-320",
+    "products-320",
+    "contact-locked-320",
+    "questionnaire-320",
+    "contact-unlocked-320",
+    "poster-320",
+    "home-390",
+    "products-390",
+    "contact-locked-390",
+    "questionnaire-390",
+    "contact-unlocked-390",
+    "poster-390",
+    "home-430",
+    "products-430",
+    "contact-locked-430",
+    "questionnaire-430",
+    "contact-unlocked-430",
+    "poster-430"
+  ],
+  "results": [
+    {
+      "width": 320,
+      "label": "home",
+      "doc": 320,
+      "scroll": 315,
+      "client": 315,
+      "tabs": 3
+    },
+    {
+      "width": 320,
+      "label": "products",
+      "doc": 320,
+      "scroll": 320,
+      "client": 320,
+      "tabs": 3
+    },
+    {
+      "width": 320,
+      "label": "contact-locked",
+      "doc": 320,
+      "scroll": 320,
+      "client": 320,
+      "tabs": 3
+    },
+    {
+      "width": 320,
+      "label": "contact-unlocked",
+      "validation": "请选择来访目的。",
+      "phone": "13800138000",
+      "wechat": "联系人 咨询接待 | 13800138000 | 微信号 qinghe-demo | 示例市示例路 18 号",
+      "qr": true
+    },
+    {
+      "width": 750,
+      "label": "poster",
+      "height": 1200,
+      "dataPng": true,
+      "darkLeft": 2034,
+      "nonWhite": 5575,
+      "darkQr": 13188
+    },
+    {
+      "width": 390,
+      "label": "home",
+      "doc": 390,
+      "scroll": 385,
+      "client": 385,
+      "tabs": 3
+    },
+    {
+      "width": 390,
+      "label": "products",
+      "doc": 390,
+      "scroll": 385,
+      "client": 385,
+      "tabs": 3
+    },
+    {
+      "width": 390,
+      "label": "contact-locked",
+      "doc": 390,
+      "scroll": 390,
+      "client": 390,
+      "tabs": 3
+    },
+    {
+      "width": 390,
+      "label": "contact-unlocked",
+      "validation": "请选择来访目的。",
+      "phone": "13800138000",
+      "wechat": "联系人 咨询接待 | 13800138000 | 微信号 qinghe-demo | 示例市示例路 18 号",
+      "qr": true
+    },
+    {
+      "width": 390,
+      "label": "contact-persisted-after-reload",
+      "ok": true
+    },
+    {
+      "width": 750,
+      "label": "poster",
+      "height": 1200,
+      "dataPng": true,
+      "darkLeft": 2034,
+      "nonWhite": 5575,
+      "darkQr": 13188
+    },
+    {
+      "width": 430,
+      "label": "home",
+      "doc": 430,
+      "scroll": 425,
+      "client": 425,
+      "tabs": 3
+    },
+    {
+      "width": 430,
+      "label": "products",
+      "doc": 430,
+      "scroll": 425,
+      "client": 425,
+      "tabs": 3
+    },
+    {
+      "width": 430,
+      "label": "contact-locked",
+      "doc": 430,
+      "scroll": 430,
+      "client": 430,
+      "tabs": 3
+    },
+    {
+      "width": 430,
+      "label": "contact-unlocked",
+      "validation": "请选择来访目的。",
+      "phone": "13800138000",
+      "wechat": "联系人 咨询接待 | 13800138000 | 微信号 qinghe-demo | 示例市示例路 18 号",
+      "qr": true
+    },
+    {
+      "width": 750,
+      "label": "poster",
+      "height": 1200,
+      "dataPng": true,
+      "darkLeft": 2034,
+      "nonWhite": 5575,
+      "darkQr": 13188
+    }
+  ]
+}

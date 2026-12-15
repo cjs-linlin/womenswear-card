@@ -16,6 +16,7 @@ import { dispatchPlatformContact } from './local-platform-contact-routes.mjs';
 import { dispatchAdminContent } from './admin-content-routes.mjs';
 import { dispatchContentPreview } from './content-preview-routes.mjs';
 import { createMobileMerchantDispatcher } from './mobile-merchant-routes.mjs';
+import { VISITOR_H5_ASSETS, createVisitorH5Dispatcher } from './local-visitor-h5-routes.mjs';
 
 const LOOPBACK = '127.0.0.1';
 const DEFAULT_PORT = 8787;
@@ -171,7 +172,7 @@ function validateLocalHost(request) {
 export function createMerchantHttpHandler({
   store, adminAuth, now = Date.now, sessionTtlMs = SESSION_LIFETIME_MS,
   wakeNotifications = () => {}, wechat, storageContext, validateHost = validateLocalHost,
-  mediaControls, publicationControls,
+  mediaControls, publicationControls, visitorH5,
 } = {}) {
   const sessions = new Map();
   const testCards = new Map();
@@ -185,6 +186,7 @@ export function createMerchantHttpHandler({
     return session;
   };
   const dispatchMobileMerchant = createMobileMerchantDispatcher({ store, authorizeAdmin, readJson, sendJson, now, mediaControls });
+  const dispatchVisitorH5 = createVisitorH5Dispatcher({ visitorH5, sendJson, readJson, now });
 
   function limit(windows, key, maximum) {
     const time = now();
@@ -210,6 +212,19 @@ export function createMerchantHttpHandler({
 
     if (wechat && pathname.startsWith('/api/dev/')) {
       throw new HttpError(404, 'route_not_found', '找不到接口。');
+    }
+
+    if (await dispatchVisitorH5({ request, response, url, pathname })) return;
+
+    if (pathname === '/api/dev/visitor-share' && method === 'POST') {
+      if (!visitorH5) throw new HttpError(404, 'route_not_found', '找不到接口。');
+      await authorizeAdmin(request);
+      const input = await readJson(request);
+      await authorizeAdmin(request);
+      if (!input || typeof input.merchantId !== 'string' || !input.merchantId.trim() || Object.keys(input).length !== 1) {
+        throw new HttpError(400, 'invalid_input', '请提供账号 ID。');
+      }
+      return sendJson(response, 201, await visitorH5.ensureShare(input.merchantId.trim()));
     }
 
     if (pathname === '/api/admin/auth/login' && method === 'POST') {
@@ -291,6 +306,8 @@ export function createMerchantHttpHandler({
     }
     const mobileAsset = MOBILE_ASSETS.get(pathname);
     if (mobileAsset && method === 'GET') return sendAdminAsset(response, mobileAsset, MOBILE_WEB_ROOT);
+    const visitorAsset = VISITOR_H5_ASSETS.get(pathname);
+    if (visitorAsset && method === 'GET') return sendAdminAsset(response, visitorAsset, MOBILE_WEB_ROOT);
     const adminAsset = ADMIN_ASSETS.get(pathname);
     if (adminAsset && method === 'GET') {
       return sendAdminAsset(response, adminAsset);
@@ -452,6 +469,9 @@ export async function startLocalMerchantServer({
   storeFactory = createStore,
   adminAuthFactory = createAdminAuth,
   storageContext,
+  visitorH5Factory,
+  host = LOOPBACK,
+  validateHost,
 } = {}) {
   if (process.env.NODE_ENV === 'production') throw new Error('请在开发环境启动本地测试服务。');
   if (storageContext !== undefined && (!storageContext || ['runRequest', 'runWorker', 'httpActor'].some(key => typeof storageContext[key] !== 'function'))) {
@@ -475,11 +495,12 @@ export async function startLocalMerchantServer({
   const databasePath = resolve(filename);
   const store = await storeFactory({ backend, filename: databasePath,
     options: { now, sendNotification, wecomEncryptionKey, wecomFetch, authMode, platformContactDefaults } });
-  let adminAuth;
+  let adminAuth, visitorH5;
   try {
     adminAuth = await adminAuthFactory({ backend, configuration: administrator, businessFilename: databasePath, now });
+    if (visitorH5Factory) visitorH5 = await visitorH5Factory({ store, adminAuth });
   } catch (error) {
-    await store.close();
+    try { visitorH5?.close?.(); } finally { try { await adminAuth?.close(); } finally { await store.close(); } }
     throw error;
   }
   let notificationWork;
@@ -492,14 +513,14 @@ export async function startLocalMerchantServer({
     }).finally(() => { notificationWork = undefined; });
   };
   const server = createServer(createMerchantHttpHandler({ store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat, storageContext,
-    mediaControls: storageContext?.mediaControls, publicationControls: storageContext?.publicationControls }));
+    mediaControls: storageContext?.mediaControls, publicationControls: storageContext?.publicationControls, visitorH5, validateHost }));
   try {
     await new Promise((resolveListen, rejectListen) => {
       server.once('error', rejectListen);
-      server.listen(port, LOOPBACK, resolveListen);
+      server.listen(port, host, resolveListen);
     });
   } catch (error) {
-    try { await adminAuth.close(); } finally { await store.close(); }
+    try { visitorH5?.close?.(); } finally { try { await adminAuth.close(); } finally { await store.close(); } }
     throw error;
   }
 
@@ -515,7 +536,7 @@ export async function startLocalMerchantServer({
       server.close(async (error) => {
         try {
           await notificationWork;
-          try { await adminAuth.close(); } finally { await store.close(); }
+          try { visitorH5?.close?.(); } finally { try { await adminAuth.close(); } finally { await store.close(); } }
           if (error) throw error;
           resolveClose();
         } catch (closeError) {

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#F5F6F8">
+  <meta name="format-detection" content="telephone=no">
+  <title>名片</title>
+  <link rel="stylesheet" href="/admin/ui-kit/ui-kit.css">
+  <link rel="stylesheet" href="/m/styles.css">
+  <link rel="stylesheet" href="/m/visitor-preview.css">
+  <link rel="stylesheet" href="/c/visitor-h5.css">
+</head>
+<body>
+  <section id="h5-app" class="visitor-preview visitor-h5" aria-label="访客名片">
+    <header class="vp-header vh-header">
+      <span id="vh-title" class="vh-title">名片</span>
+      <button type="button" class="vh-poster-button" data-vh-poster>
+        <img class="icon" src="/admin/assets/lucide/sparkles.svg" alt="">
+        名片海报
+      </button>
+    </header>
+    <main id="vh-main" class="vp-scroll" tabindex="0"></main>
+    <nav class="vh-tabs" aria-label="名片导航">
+      <button type="button" class="vh-tab" data-vh-tab="home" aria-current="page">
+        <img class="icon" src="/admin/assets/lucide/eye.svg" alt="">介绍
+      </button>
+      <button type="button" class="vh-tab" data-vh-tab="products">
+        <img class="icon" src="/admin/assets/lucide/image.svg" alt="">展示
+      </button>
+      <button type="button" class="vh-tab" data-vh-tab="contact">
+        <img class="icon" src="/admin/assets/lucide/phone.svg" alt="">联系
+      </button>
+    </nav>
+  </section>
+  <div id="vh-dialog-root"></div>
+  <div id="vh-poster-root"></div>
+  <div id="vh-toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="/c/visitor-h5.js"></script>
+</body>
+</html>

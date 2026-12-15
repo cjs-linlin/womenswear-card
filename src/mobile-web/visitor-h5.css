@@ -1,0 +1,32 @@
+/* SPIKE ONLY: standalone visitor H5 layout on top of visitor-preview.css. */
+html,body{height:100%;overflow:hidden}
+body{background:#e9edf2}
+.visitor-h5{box-sizing:border-box}
+.vh-header{padding-right:12px}
+.vh-title{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px;font-weight:600;color:#18181b}
+.vh-poster-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;min-height:36px;padding:0 12px;border:1px solid #e1e5ea;border-radius:99px;background:#fff;font-size:12px;color:#52525b}
+.vh-poster-button .icon{width:15px;height:15px}
+.vh-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:none;padding:7px 16px calc(7px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);border-top:1px solid #e5e7eb}
+.vh-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;border:0;border-radius:8px;background:transparent;color:#71717a;font-size:11px}
+.vh-tab .icon{width:19px;height:19px;opacity:.5}
+.vh-tab[aria-current=page]{color:#18181b;background:#f5f6f8;font-weight:600}
+.vh-tab[aria-current=page] .icon{opacity:1}
+.vh-locked-card{display:flex;flex-direction:column;justify-content:space-between}
+.vh-lock-copy{display:grid;gap:10px;padding:14px 0 18px;color:#ffffffbf;font-size:12px;line-height:1.6}
+.vh-lock-badge{display:inline-flex;align-items:center;gap:7px;width:fit-content;padding:5px 10px;border:1px solid #ffffff2e;border-radius:99px;color:#fff;font-size:12px}
+.vh-lock-badge .icon{width:14px;height:14px;filter:brightness(0) invert(1)}
+.vh-mask{z-index:100}
+.vh-poster-mask{z-index:105}
+.vh-questionnaire{max-height:calc(100dvh - 32px)}
+.vh-questionnaire textarea{min-height:88px}
+.vh-options{display:flex;flex-wrap:wrap;gap:8px}
+.vh-option{min-height:36px;padding:6px 14px;border:1px solid #e5e7eb;border-radius:99px;background:#fff;color:#52525b;font-size:13px}
+.vh-option[aria-pressed=true]{background:#18181b;border-color:#18181b;color:#fff}
+.vh-poster-loading{display:flex;align-items:center;gap:10px;padding:18px 22px;border-radius:12px;background:#fff;font-size:14px;color:#52525b}
+.vh-poster-panel{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:460px;max-height:calc(100dvh - 32px);padding:16px;border-radius:16px;background:#fff;box-shadow:var(--shadow-modal);overflow:auto}
+.vh-poster-title{font-size:16px;font-weight:600}
+.vh-poster-image{display:block;width:auto;max-width:100%;max-height:64dvh;border-radius:10px;box-shadow:0 6px 24px #1118271f;user-select:none;-webkit-user-select:none;-webkit-touch-callout:default}
+.vh-poster-tip{font-size:12px;color:#71717a}
+.vh-poster-actions{display:flex;gap:10px;width:100%}
+.vh-poster-actions .btn{flex:1;text-decoration:none}
+@media(max-width:350px){.vh-tabs{padding-left:10px;padding-right:10px}.vh-title{font-size:14px}.vh-poster-button{padding:0 9px}}
