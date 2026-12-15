@@ -1,0 +1,615 @@
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { test } from 'node:test';
+import { openLocalMerchantStore } from '../../src/server/local-merchant-store.mjs';
+import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { createAsyncMerchantStore } from '../../src/server/storage/contracts.mjs';
+import { VISITOR_TOKEN_PATTERN, VISITOR_UNLOCK_LIFETIME_MS } from '../../src/server/storage/domain/visitor-h5.mjs';
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5QAAAABJRU5ErkJggg==', 'base64');
+const ADMIN = { username: 'synthetic-visitor-admin', password: 'Synthetic-visitor-admin-2026!', sessionFilename: ':memory:' };
+const PASSWORD = 'Synthetic-visitor-2026!';
+const SLUG = /^[A-Za-z0-9_-]{8,32}$/;
+
+function assertNoStore(response) {
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+}
+
+async function fixture(t, { clockStart = Date.parse('2026-12-15T04:00:00.000Z') } = {}) {
+  const directory = await mkdtemp(join(tmpdir(), 'visitor-h5-http-'));
+  const filename = join(directory, 'isolated.sqlite');
+  let raw;
+  let clock = clockStart;
+  const outbound = [];
+  const fetchImpl = async (url, init = {}) => {
+    outbound.push({ url: String(url), method: init.method, headers: init.headers, body: JSON.parse(init.body) });
+    return Response.json({ errcode: 0, errmsg: 'ok' });
+  };
+  const wecomEncryptionKey = randomBytes(32).toString('base64url');
+  const service = await startLocalMerchantServer({
+    filename, port: 0, now: () => clock, authMode: 'development', adminConfiguration: ADMIN,
+    wecomEncryptionKey, wecomFetch: fetchImpl,
+    storeFactory: async ({ filename, options }) => {
+      raw = openLocalMerchantStore(filename, options);
+      return createAsyncMerchantStore(raw);
+    },
+  });
+  t.after(async () => {
+    await service.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+  const a = raw.createMerchant('合成商家A');
+  const b = raw.createMerchant('合成商家B');
+  await raw.setMobileCredentials(a.id, { phone: '13800000001', password: PASSWORD });
+  await raw.setMobileCredentials(b.id, { phone: '13900000002', password: PASSWORD });
+
+  async function send(path, { method = 'GET', body, cookie, origin = service.url, headers = {}, rawBody } = {}) {
+    const response = await fetch(service.url + path, {
+      method,
+      headers: { ...(cookie ? { Cookie: cookie } : {}), ...(origin === null ? {} : { Origin: origin }),
+        ...(body === undefined && rawBody === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
+      body: rawBody !== undefined ? rawBody : body === undefined ? undefined : JSON.stringify(body),
+    });
+    const bytes = Buffer.from(await response.arrayBuffer());
+    let data;
+    try { data = JSON.parse(bytes.toString('utf8')); } catch {}
+    return { status: response.status, data, bytes, headers: response.headers, text: bytes.toString('utf8'),
+      cookie: response.headers.get('set-cookie')?.split(';')[0] };
+  }
+  const login = async phone => {
+    const result = await send('/api/mobile/auth/login', { method: 'POST', body: { phone, password: PASSWORD } });
+    assert.equal(result.status, 200, JSON.stringify(result.data));
+    return result.cookie;
+  };
+  return { service, raw, filename, a, b, send, outbound, login, wecomEncryptionKey,
+    get clock() { return clock; }, advance(ms) { clock += ms; } };
+}
+
+function rows(filename, sql, ...params) {
+  const database = new DatabaseSync(filename);
+  try { return database.prepare(sql).all(...params); }
+  finally { database.close(); }
+}
+
+function count(filename, table) {
+  return Number(rows(filename, `SELECT count(*) AS n FROM ${table}`)[0].n);
+}
+
+async function createCard(f, merchant, cookie) {
+  const card = await f.send('/api/mobile/card', { cookie });
+  assert.equal(card.status, 200, JSON.stringify(card.data));
+  assert.match(card.data.slug, SLUG);
+  const tags = {};
+  for (const name of ['Alpha', 'Beta']) {
+    const tag = await f.send('/api/mobile/tags', { method: 'POST', cookie, body: { name } });
+    assert.equal(tag.status, 201, JSON.stringify(tag.data));
+    tags[name] = tag.data;
+  }
+  return { slug: card.data.slug, settings: card.data, tags };
+}
+
+test('SQLite visitor H5 serves realtime card settings, products, media and strict tenant boundaries', async t => {
+  const f = await fixture(t);
+  const cookieA = await f.login('13800000001');
+  const cookieB = await f.login('13900000002');
+  const cardA = await createCard(f, f.a, cookieA);
+  const cardB = await createCard(f, f.b, cookieB);
+  const tagA = cardA.tags.Alpha.id;
+  const tagB = cardA.tags.Beta.id;
+
+  assert.deepEqual(cardA.settings, {
+    slug: cardA.slug, accessEnabled: true, posterStyle: 'minimal',
+    showcase: { mode: 'all', tabs: [] },
+    questionnaire: { enabled: true, fields: [
+      { id: 'name', label: '您的称呼', required: true },
+      { id: 'wechat', label: '微信号', required: true },
+      { id: 'channel', label: '采购渠道/店铺名', required: true },
+    ] },
+    tags: [],
+  });
+  const cardAfterTags = await f.send('/api/mobile/card', { cookie: cookieA });
+  assert.equal(cardAfterTags.status, 200);
+  assert.deepEqual(cardAfterTags.data.tags, [
+    { id: tagA, name: 'Alpha', count: 0 },
+    { id: tagB, name: 'Beta', count: 0 },
+  ]);
+  assert.match(cookieA, /^card_mobile_session=/);
+  assert.equal((await f.send('/api/mobile/card', { cookie: cookieA })).data.slug, cardA.slug);
+
+  const duplicate = await f.send('/api/mobile/tags', { method: 'POST', cookie: cookieA, body: { name: 'alpha' } });
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.data.error.code, 'duplicate_term');
+  const renamed = await f.send(`/api/mobile/tags/${tagB}`, { method: 'PUT', cookie: cookieA, body: { name: 'Beta2' } });
+  assert.equal(renamed.status, 200);
+  assert.deepEqual(renamed.data, { id: tagB, name: 'Beta2' });
+  const missingRename = await f.send('/api/mobile/tags/no-such-tag', { method: 'PUT', cookie: cookieA, body: { name: 'X' } });
+  assert.equal(missingRename.status, 404);
+  assert.equal(missingRename.data.error.code, 'term_not_found');
+  assert.equal((await f.send('/api/mobile/tags', { cookie: cookieB })).data.items.length, 2);
+
+  const homeMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG });
+  const productMedia = [];
+  for (let i = 0; i < 4; i++) productMedia.push(f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG }));
+  const hiddenMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG });
+  const qrMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG });
+  const otherMedia = f.raw.uploadMedia(f.b.id, { kind: 'image', bytes: PNG });
+  const p1 = f.raw.saveProduct(f.a.id, null, { name: '款式一', sku: 'S1', description: '说明一', tagIds: [tagA], mediaIds: [productMedia[0].id] });
+  const p2 = f.raw.saveProduct(f.a.id, null, { name: '款式二', sku: 'S2', description: '说明二', tagIds: [tagA], mediaIds: [productMedia[1].id] });
+  const hidden = f.raw.saveProduct(f.a.id, null, { name: '隐藏款', sku: 'S3', description: '说明三', tagIds: [tagA], mediaIds: [hiddenMedia.id] });
+  const p4 = f.raw.saveProduct(f.a.id, null, { name: '待归档', sku: 'S4', description: '说明四', tagIds: [tagA], mediaIds: [productMedia[3].id] });
+  f.raw.saveProfile(f.a.id, {
+    name: '合成品牌A', description: '品牌简介',
+    intro: { enabled: true, mediaIds: [homeMedia.id] },
+  });
+  f.raw.saveHomeModule(f.a.id, 'hero', {
+    expectedDataVersion: f.raw.getHome(f.a.id).dataVersion,
+    module: { enabled: true, name: '合成品牌A', englishName: '', slogan: '', description: '品牌简介', mediaIds: [homeMedia.id] },
+  });
+  f.raw.saveContact(f.a.id, { schemaVersion: 2, name: '联系人甲', phone: '13800000000', address: '合成地址',
+    wechatId: 'wx-synthetic-a', qrMediaId: qrMedia.id });
+
+  const mobileTags = await f.send('/api/mobile/tags', { cookie: cookieA });
+  assert.equal(mobileTags.status, 200);
+  assert.deepEqual(mobileTags.data.items.map(item => [item.id, item.name, item.count]), [
+    [tagA, 'Alpha', 4], [tagB, 'Beta2', 0],
+  ]);
+  const invalidEmpty = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: {} });
+  assert.equal(invalidEmpty.status, 400);
+  const invalidExtra = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: { slug: 'x' } });
+  assert.equal(invalidExtra.status, 400);
+  const invalidStyle = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: { posterStyle: 'huge' } });
+  assert.equal(invalidStyle.status, 400);
+  const saved = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: {
+    posterStyle: 'gallery',
+    showcase: { mode: 'selected', tabs: [
+      { tagId: tagA, hiddenProductIds: [hidden.id, hidden.id] },
+      { tagId: tagA, hiddenProductIds: [] },
+    ] },
+  } });
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  assert.equal(saved.data.posterStyle, 'gallery');
+  assert.deepEqual(saved.data.showcase, { mode: 'selected', tabs: [{ tagId: tagA, hiddenProductIds: [hidden.id] }] });
+  assert.equal(saved.data.accessEnabled, true);
+  assert.equal(saved.data.tags.find(tag => tag.id === tagA).count, 4);
+  const invalidShowcase = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: {
+    showcase: { mode: 'selected', tabs: [{ tagId: 'missing-tag', hiddenProductIds: [] }] },
+  } });
+  assert.equal(invalidShowcase.status, 400);
+
+  const page = await f.send(`/c/${cardA.slug}`);
+  assert.equal(page.status, 200);
+  assertNoStore(page);
+  assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(page.headers.get('content-security-policy'),
+    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'");
+  assert.match(page.headers.get('content-type'), /^text\/html/);
+  const pageHead = await f.send(`/c/${cardA.slug}`, { method: 'HEAD' });
+  assert.equal(pageHead.status, 200);
+  assert.equal(pageHead.bytes.length, 0);
+  assert.equal(pageHead.headers.get('content-length'), String(page.bytes.length));
+  assertNoStore(pageHead);
+  assert.equal((await f.send('/c/short')).status, 404);
+  assert.equal((await f.send(`/c/${cardA.slug}`, { method: 'POST' })).status, 405);
+
+  const overview = await f.send(`/api/visitor/cards/${cardA.slug}/overview`);
+  assert.equal(overview.status, 200, JSON.stringify(overview.data));
+  assertNoStore(overview);
+  assert.equal(overview.data.slug, cardA.slug);
+  assert.equal(overview.data.posterStyle, 'gallery');
+  assert.equal(overview.data.merchantName, '合成品牌A');
+  assert.deepEqual(overview.data.tags, [{ id: tagA, name: 'Alpha', count: 3 }]);
+  assert.equal(overview.data.contactLocked, true);
+  assert.ok(overview.data.home && typeof overview.data.home === 'object');
+  assert.equal(typeof overview.data.dataVersion, 'number');
+
+  const products = await f.send(`/api/visitor/cards/${cardA.slug}/products?limit=2&page=1`);
+  assert.equal(products.status, 200, JSON.stringify(products.data));
+  assertNoStore(products);
+  assert.equal(products.data.tagId, tagA);
+  assert.equal(products.data.total, 3);
+  assert.equal(products.data.limit, 2);
+  assert.equal(products.data.items.length, 2);
+  assert.ok(!products.data.items.some(item => item.id === hidden.id));
+  const secondPage = await f.send(`/api/visitor/cards/${cardA.slug}/products?limit=2&page=2`);
+  assert.equal(secondPage.data.items.length, 1);
+  assert.ok(!secondPage.data.items.some(item => item.id === hidden.id));
+  const fullList = await f.send(`/api/visitor/cards/${cardA.slug}/products?limit=100`);
+  assert.deepEqual(fullList.data.items.map(item => item.id), [...products.data.items, ...secondPage.data.items].map(item => item.id));
+  assert.deepEqual(fullList.data.items.map(item => item.id).sort(), [p1.id, p2.id, p4.id].sort());
+  assert.ok(fullList.data.items.every(item => !Object.hasOwn(item, 'merchantId') && Object.keys(item).sort().join(',') === 'description,id,mediaIds,name,sku,tagIds'));
+  const filtered = await f.send(`/api/visitor/cards/${cardA.slug}/products?tagId=${tagB}`);
+  assert.equal(filtered.status, 400);
+  assert.equal(filtered.data.error.code, 'invalid_input');
+  const badQuery = await f.send(`/api/visitor/cards/${cardA.slug}/products?unknown=1`);
+  assert.equal(badQuery.status, 400);
+  assertNoStore(badQuery);
+  const duplicateQuery = await f.send(`/api/visitor/cards/${cardA.slug}/products?page=1&page=2`);
+  assert.equal(duplicateQuery.status, 400);
+  for (const query of ['page=0', 'page=1000001', 'limit=201', 'limit=abc', 'tagId=bad/id']) {
+    assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/products?${query}`)).status, 400, query);
+  }
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/products`, { method: 'POST' })).status, 405);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/overview?x=1`)).status, 400);
+
+  // Realtime changes: new visible product and profile rename appear immediately.
+  const p5 = f.raw.saveProduct(f.a.id, null, { name: '新增款', sku: 'S5', description: '实时', tagIds: [tagA], mediaIds: [productMedia[2].id] });
+  const refreshed = await f.send(`/api/visitor/cards/${cardA.slug}/overview`);
+  assert.equal(refreshed.data.tags[0].count, 4);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/products`)).data.total, 4);
+  f.raw.saveProfile(f.a.id, {
+    name: '合成品牌A-改', description: '品牌简介',
+    intro: { enabled: true, mediaIds: [homeMedia.id] },
+  });
+  const renamedBrand = await f.send(`/api/visitor/cards/${cardA.slug}/overview`);
+  assert.equal(renamedBrand.data.merchantName, '合成品牌A-改');
+  assert.ok(renamedBrand.data.dataVersion > overview.data.dataVersion);
+  // Archiving removes the product and its media from public visibility.
+  f.raw.setProductArchived(f.a.id, p5.id, true);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/products`)).data.total, 3);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/overview`)).data.tags[0].count, 3);
+  const archivedMedia = await f.send(`/api/visitor/cards/${cardA.slug}/media/${productMedia[2].id}`);
+  assert.equal(archivedMedia.status, 404);
+  assert.equal(archivedMedia.data.error.code, 'visitor_media_not_found');
+
+  // Media: visible product GET/HEAD/Range/416, home media, hidden/other-tenant 404.
+  const mediaPath = `/api/visitor/cards/${cardA.slug}/media/${productMedia[0].id}`;
+  const media = await f.send(mediaPath);
+  assert.equal(media.status, 200);
+  assertNoStore(media);
+  assert.equal(media.headers.get('content-type'), 'image/png');
+  assert.equal(media.headers.get('accept-ranges'), 'bytes');
+  assert.deepEqual(media.bytes, PNG);
+  const mediaHead = await f.send(mediaPath, { method: 'HEAD' });
+  assert.equal(mediaHead.status, 200);
+  assert.equal(mediaHead.bytes.length, 0);
+  assert.equal(mediaHead.headers.get('content-length'), String(PNG.length));
+  const range = await f.send(mediaPath, { headers: { Range: 'bytes=0-3' } });
+  assert.equal(range.status, 206);
+  assert.equal(range.headers.get('content-range'), `bytes 0-3/${PNG.length}`);
+  assert.deepEqual(range.bytes, PNG.subarray(0, 4));
+  const badRange = await f.send(mediaPath, { headers: { Range: `bytes=${PNG.length}-` } });
+  assert.equal(badRange.status, 416);
+  assert.equal(badRange.headers.get('content-range'), `bytes */${PNG.length}`);
+  assertNoStore(badRange);
+  const homeResponse = await f.send(`/api/visitor/cards/${cardA.slug}/media/${homeMedia.id}`);
+  assert.equal(homeResponse.status, 200);
+  assert.deepEqual(homeResponse.bytes, PNG);
+  for (const id of [hiddenMedia.id, otherMedia.id, 'missing-media']) {
+    const missing = await f.send(`/api/visitor/cards/${cardA.slug}/media/${id}`);
+    assert.equal(missing.status, 404, id);
+    assert.equal(missing.data.error.code, 'visitor_media_not_found');
+    assertNoStore(missing);
+  }
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/media/${productMedia[0].id}`, { method: 'POST' })).status, 405);
+
+  // Contact is locked by default; the QR media stays private until unlocking.
+  const locked = await f.send(`/api/visitor/cards/${cardA.slug}/contact`);
+  assert.equal(locked.status, 200);
+  assert.equal(locked.data.locked, true);
+  assert.equal(locked.data.questionnaire.enabled, true);
+  const lockedQr = await f.send(`/api/visitor/cards/${cardA.slug}/media/${qrMedia.id}`);
+  assert.equal(lockedQr.status, 404);
+
+  // Disable access instantly hides the card and all visitor APIs, then restore.
+  const paused = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: { accessEnabled: false } });
+  assert.equal(paused.status, 200);
+  assert.equal(paused.data.accessEnabled, false);
+  for (const path of [`/c/${cardA.slug}`, `/api/visitor/cards/${cardA.slug}/overview`,
+    `/api/visitor/cards/${cardA.slug}/products`, `/api/visitor/cards/${cardA.slug}/contact`,
+    `/api/visitor/cards/${cardA.slug}/media/${productMedia[0].id}`]) {
+    const response = await f.send(path);
+    assert.equal(response.status, 404, path);
+    assertNoStore(response);
+  }
+  assert.equal((await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: { accessEnabled: true } })).status, 200);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/overview`)).status, 200);
+
+  // Disabled merchant and expired account share the same opaque 404.
+  const disabledSlug = (await f.send('/api/mobile/card', { cookie: cookieB })).data.slug;
+  f.raw.setMerchantEnabled(f.b.id, false);
+  const disabled = await f.send(`/api/visitor/cards/${disabledSlug}/overview`);
+  assert.equal(disabled.status, 404);
+  assert.equal(disabled.data.error.code, 'visitor_card_not_found');
+  f.raw.setMerchantEnabled(f.b.id, true);
+  assert.equal((await f.send(`/api/visitor/cards/${disabledSlug}/overview`)).status, 200);
+  f.raw.updateMerchantConfig(f.b.id, { expireAt: new Date(f.clock - 1000).toISOString() });
+  const expired = await f.send(`/api/visitor/cards/${disabledSlug}/overview`);
+  assert.equal(expired.status, 404);
+  assert.equal(expired.data.error.code, 'visitor_card_not_found');
+  assertNoStore(expired);
+  assert.equal((await f.send(`/api/visitor/cards/${cardB.slug}/overview`)).status, 404);
+
+  // Unknown visitor route and method handling stay JSON no-store.
+  const unknown = await f.send('/api/visitor/unknown');
+  assert.equal(unknown.status, 404);
+  assertNoStore(unknown);
+  assert.equal(f.outbound.length, 0);
+});
+
+test('SQLite visitor questionnaire unlock, tokens, WeCom notifications and worker delivery use fake fetch only', async t => {
+  const f = await fixture(t);
+  const cookieA = await f.login('13800000001');
+  const cookieB = await f.login('13900000002');
+  const cardA = await createCard(f, f.a, cookieA);
+  const cardB = await createCard(f, f.b, cookieB);
+  const tagA = cardA.tags.Alpha.id;
+  const qrMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG });
+  const productMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG });
+  const product = f.raw.saveProduct(f.a.id, null, { name: '解锁款', sku: 'S1', description: '', tagIds: [tagA], mediaIds: [productMedia.id] });
+  f.raw.saveProfile(f.a.id, { name: '合成品牌A', description: '', intro: { enabled: true, mediaIds: [] } });
+  f.raw.saveContact(f.a.id, { schemaVersion: 2, name: '联系人甲', phone: '13800000000', address: '合成地址',
+    wechatId: 'wx-synthetic-a', qrMediaId: qrMedia.id });
+
+  // Questionnaire validation through the mobile API.
+  const invalidQuestionnaires = [
+    { enabled: true, fields: Array.from({ length: 7 }, (_, index) => ({ id: `f${index}`, label: `字段${index}`, required: false })) },
+    { enabled: true, fields: [{ id: 'dup', label: '一', required: true }, { id: 'dup', label: '二', required: false }] },
+    { enabled: true, fields: [{ id: 'a', label: 'Same', required: true }, { id: 'b', label: 'same', required: false }] },
+    { enabled: true, fields: [{ id: 'a', label: '   ', required: true }] },
+    { enabled: true, fields: [{ id: 'a', label: 'x'.repeat(41), required: true }] },
+    { enabled: true, fields: [{ id: 'bad id', label: '标签', required: true }] },
+    { enabled: true, fields: [{ id: 'a', label: '标签', required: 'yes' }] },
+    { enabled: true, fields: [], extra: true },
+    { enabled: 'yes', fields: [] },
+  ];
+  for (const body of invalidQuestionnaires) {
+    const response = await f.send('/api/mobile/card/questionnaire', { method: 'PUT', cookie: cookieA, body });
+    assert.equal(response.status, 400, JSON.stringify(body));
+    assert.equal(response.data.error.code, 'visitor_questionnaire_invalid');
+  }
+  const customFields = [
+    { id: 'name', label: '您的称呼', required: true },
+    { id: 'wechat', label: '微信号', required: false },
+    { id: 'channel', label: '采购渠道', required: true },
+    { id: 'company', label: '公司名称', required: false },
+  ];
+  const savedQuestionnaire = await f.send('/api/mobile/card/questionnaire', { method: 'PUT', cookie: cookieA, body: {
+    enabled: true, fields: customFields,
+  } });
+  assert.equal(savedQuestionnaire.status, 200, JSON.stringify(savedQuestionnaire.data));
+  assert.deepEqual(savedQuestionnaire.data.questionnaire, { enabled: true, fields: customFields });
+  const lockedContact = await f.send(`/api/visitor/cards/${cardA.slug}/contact`);
+  assert.deepEqual(lockedContact.data, { locked: true, questionnaire: { enabled: true, fields: customFields } });
+
+  const submitPath = `/api/visitor/cards/${cardA.slug}/contact-unlock`;
+  const missingBody = await f.send(submitPath, { method: 'POST' });
+  assert.equal(missingBody.status, 415);
+  assert.equal(missingBody.data.error.code, 'json_required');
+  const invalidAnswers = [
+    { answers: [] },
+    { answers: { name: '王五', channel: '展会', unknown: 'x' } },
+    { answers: { name: '王五', channel: '' } },
+    { answers: { name: '', channel: '展会' } },
+    { answers: { name: '   ', channel: '展会' } },
+    { answers: { name: 5, channel: '展会' } },
+    { answers: { name: 'x'.repeat(301), channel: '展会' } },
+    { answers: { name: '王五', channel: '展会' }, extra: true },
+  ];
+  for (const body of invalidAnswers) {
+    const response = await f.send(submitPath, { method: 'POST', cookie: undefined, body });
+    assert.equal(response.status, 400, JSON.stringify(body));
+    const extraKey = Object.keys(body).some(key => key !== 'answers');
+    assert.equal(response.data.error.code, extraKey ? 'invalid_input' : 'visitor_questionnaire_invalid');
+    assertNoStore(response);
+  }
+  assert.equal(count(f.filename, 'visitor_h5_leads'), 0);
+  assert.equal(count(f.filename, 'notification_outbox'), 0);
+
+  // No notification configuration: submit stores lead + unlock but never enqueues.
+  const submitted = await f.send(submitPath, { method: 'POST', body: { answers: {
+    name: ' 王五 ', wechat: ' wx-syn ', channel: ' 展会 ', company: ' 合成公司 ',
+  } } });
+  assert.equal(submitted.status, 200, JSON.stringify(submitted.data));
+  assertNoStore(submitted);
+  assert.equal(submitted.data.unlocked, true);
+  assert.match(submitted.data.token, VISITOR_TOKEN_PATTERN);
+  assert.equal(submitted.data.expiresAt, new Date(f.clock + VISITOR_UNLOCK_LIFETIME_MS).toISOString());
+  assert.deepEqual(submitted.data.contact, { name: '联系人甲', phone: '13800000000', address: '合成地址',
+    wechatId: 'wx-synthetic-a', qrMediaId: qrMedia.id });
+  assert.equal(count(f.filename, 'visitor_h5_leads'), 1);
+  assert.equal(count(f.filename, 'visitor_h5_unlocks'), 1);
+  assert.equal(count(f.filename, 'notification_outbox'), 0);
+  const leadRow = rows(f.filename, 'SELECT * FROM visitor_h5_leads')[0];
+  assert.deepEqual(JSON.parse(leadRow.answers), { name: '王五', wechat: 'wx-syn', channel: '展会', company: '合成公司' });
+  const token = submitted.data.token;
+  assert.equal(rows(f.filename, 'SELECT token_digest FROM visitor_h5_unlocks')[0].token_digest.length, 64);
+  assert.ok(!rows(f.filename, 'SELECT token_digest FROM visitor_h5_unlocks')[0].token_digest.includes(token));
+
+  // Valid token unlocks contact and QR media; malformed, wrong and cross-slug tokens stay locked.
+  const unlockedContact = await f.send(`/api/visitor/cards/${cardA.slug}/contact`, { headers: { 'X-Visitor-Unlock': token } });
+  assert.deepEqual(unlockedContact.data, { locked: false, contact: submitted.data.contact });
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/contact`, { headers: { 'X-Visitor-Unlock': 'A'.repeat(43) } })).data.locked, true);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/contact`, { headers: { 'X-Visitor-Unlock': 'not-a-token' } })).data.locked, true);
+  assert.equal((await f.send(`/api/visitor/cards/${cardB.slug}/contact`, { headers: { 'X-Visitor-Unlock': token } })).data.locked, true);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/media/${productMedia.id}`, { headers: { 'X-Visitor-Unlock': 'bad' } })).status, 200);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/media/${qrMedia.id}`, { headers: { 'X-Visitor-Unlock': 'A'.repeat(43) } })).status, 404);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/media/${qrMedia.id}`, { headers: { 'X-Visitor-Unlock': 'bad' } })).status, 404);
+  const qrUnlocked = await f.send(`/api/visitor/cards/${cardA.slug}/media/${qrMedia.id}`, { headers: { 'X-Visitor-Unlock': token } });
+  assert.equal(qrUnlocked.status, 200);
+  assert.deepEqual(qrUnlocked.bytes, PNG);
+
+  // Token expiry is realtime (7 days) for both contact and QR media.
+  f.advance(VISITOR_UNLOCK_LIFETIME_MS + 1);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/contact`, { headers: { 'X-Visitor-Unlock': token } })).data.locked, true);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/media/${qrMedia.id}`, { headers: { 'X-Visitor-Unlock': token } })).status, 404);
+
+  // Mobile notification settings enforce WeCom mode and bind/test through the fake transport.
+  const simulated = await f.send('/api/mobile/notifications', { method: 'PUT', cookie: cookieA, body: {
+    mode: 'simulated', enabled: true, groupName: '模拟群',
+  } });
+  assert.equal(simulated.status, 400);
+  assert.equal(simulated.data.error.code, 'invalid_notification_settings');
+  const initialSettings = await f.send('/api/mobile/notifications', { cookie: cookieA });
+  assert.equal(initialSettings.status, 200);
+  assert.equal(initialSettings.data.status, 'unconfigured');
+  assert.equal(initialSettings.data.canBindWeCom, true);
+  const webhookKey = 'synthetic-not-a-real-key-1234567890';
+  const webhookUrl = `https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=${webhookKey}`;
+  const enabledOnBind = await f.send('/api/mobile/notifications', { method: 'PUT', cookie: cookieA, body: {
+    mode: 'wecom', enabled: true, groupName: '合成通知群', webhookUrl, revision: null,
+  } });
+  assert.equal(enabledOnBind.status, 400);
+  const bound = await f.send('/api/mobile/notifications', { method: 'PUT', cookie: cookieA, body: {
+    mode: 'wecom', enabled: false, groupName: '合成通知群', webhookUrl, revision: null,
+  } });
+  assert.equal(bound.status, 200, JSON.stringify(bound.data));
+  assert.equal(bound.data.mode, 'wecom');
+  assert.equal(bound.data.status, 'unverified');
+  assert.ok(bound.data.revision);
+  assert.doesNotMatch(JSON.stringify(bound.data), /webhook|secret|合成通知群.*qyapi/i);
+  const testResult = await f.send('/api/mobile/notifications/test', { method: 'POST', cookie: cookieA, body: {
+    revision: bound.data.revision,
+  } });
+  assert.equal(testResult.status, 200, JSON.stringify(testResult.data));
+  assert.equal(testResult.data.status, 'verified');
+  assert.equal(testResult.data.lastTestResult, 'succeeded');
+  assert.equal(f.outbound.length, 1);
+  assert.equal(f.outbound[0].url, webhookUrl);
+  assert.equal(f.outbound[0].method, 'POST');
+  assert.equal(f.outbound[0].body.msgtype, 'text');
+  assert.match(f.outbound[0].body.text.content, /名片工具 · 群通知测试/);
+  const enabled = await f.send('/api/mobile/notifications', { method: 'PUT', cookie: cookieA, body: {
+    mode: 'wecom', enabled: true, groupName: '合成通知群', revision: testResult.data.revision,
+  } });
+  assert.equal(enabled.status, 200, JSON.stringify(enabled.data));
+  assert.equal(enabled.data.enabled, true);
+  assert.equal(enabled.data.status, 'verified');
+  assert.notEqual(enabled.data.revision, bound.data.revision);
+
+  // Submitting after enabling enqueues one lead notification; the worker delivers it once.
+  const notified = await f.send(submitPath, { method: 'POST', body: { answers: {
+    name: '赵六', wechat: 'wx-six', channel: '门店', company: '合成公司六',
+  } } });
+  assert.equal(notified.status, 200, JSON.stringify(notified.data));
+  const outbox = rows(f.filename, 'SELECT * FROM notification_outbox WHERE kind = \'lead\'');
+  assert.equal(outbox.length, 1);
+  assert.equal(outbox[0].visitor_lead_id, rows(f.filename, 'SELECT id FROM visitor_h5_leads ORDER BY submitted_at DESC, id DESC LIMIT 1')[0].id);
+  assert.equal(Object.hasOwn(outbox[0], 'lead_id'), false);
+  assert.equal(outbox[0].state, 'pending');
+  await f.raw.drainNotifications();
+  await f.raw.drainNotifications();
+  const leadDeliveries = f.outbound.filter(item => item.body.text.content.includes('赵六'));
+  assert.equal(leadDeliveries.length, 1);
+  assert.equal(leadDeliveries[0].url, webhookUrl);
+  const message = leadDeliveries[0].body.text.content;
+  assert.match(message, /合成品牌A/);
+  assert.match(message, new RegExp(cardA.slug.slice(-10)));
+  assert.match(message, /公司名称：合成公司六/);
+  assert.match(message, /采购渠道：门店/);
+  assert.match(message, /您的称呼：赵六/);
+  assert.equal(rows(f.filename, 'SELECT state FROM notification_outbox WHERE kind = \'lead\'')[0].state, 'delivered');
+  assert.equal(f.outbound.every(item => item.url.startsWith('https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=')), true);
+
+  // Disabling the questionnaire unlocks contact and QR without writing leads, outbox or network.
+  const leadsBefore = count(f.filename, 'visitor_h5_leads');
+  const outboxBefore = count(f.filename, 'notification_outbox');
+  const outboundBefore = f.outbound.length;
+  const disabledQuestionnaire = await f.send('/api/mobile/card/questionnaire', { method: 'PUT', cookie: cookieA, body: {
+    enabled: false, fields: customFields,
+  } });
+  assert.equal(disabledQuestionnaire.status, 200);
+  const openContact = await f.send(`/api/visitor/cards/${cardA.slug}/contact`);
+  assert.deepEqual(openContact.data, { locked: false, contact: notified.data.contact });
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/media/${qrMedia.id}`)).status, 200);
+  const openSubmit = await f.send(submitPath, { method: 'POST', body: { answers: {} } });
+  assert.equal(openSubmit.status, 200, JSON.stringify(openSubmit.data));
+  assert.deepEqual(openSubmit.data, { unlocked: true, token: null, expiresAt: null, contact: notified.data.contact });
+  assert.equal(count(f.filename, 'visitor_h5_leads'), leadsBefore);
+  assert.equal(count(f.filename, 'notification_outbox'), outboxBefore);
+  assert.equal(f.outbound.length, outboundBefore);
+  assert.equal(rows(f.filename, "SELECT count(*) AS n FROM notification_outbox WHERE kind = 'lead' AND visitor_lead_id IS NULL")[0].n, 0);
+  assert.equal(product.id.length > 0, true);
+});
+
+test('visitor H5 rejects oversized bodies, enforces IP rate limits and keeps every response no-store', async t => {
+  const f = await fixture(t);
+  const cookieA = await f.login('13800000001');
+  const card = await createCard(f, f.a, cookieA);
+  const submitPath = `/api/visitor/cards/${card.slug}/contact-unlock`;
+  const oversized = await f.send(submitPath, { method: 'POST', rawBody: JSON.stringify({ answers: { name: 'x'.repeat(9000) } }) });
+  assert.equal(oversized.status, 413);
+  assertNoStore(oversized);
+
+  const overviewPath = `/api/visitor/cards/${card.slug}/overview`;
+  for (let index = 0; index < 120; index++) {
+    const response = await f.send(overviewPath);
+    assert.equal(response.status, 200, `request ${index + 1}`);
+    assertNoStore(response);
+  }
+  const limited = await f.send(overviewPath);
+  assert.equal(limited.status, 429);
+  assert.equal(limited.data.error.code, 'visitor_rate_limited');
+  assert.equal(limited.headers.get('retry-after'), '60');
+  assertNoStore(limited);
+
+  // The oversized attempt above already consumed one unlock slot in this IP+slug window.
+  for (let index = 0; index < 9; index++) {
+    const response = await f.send(submitPath, { method: 'POST', body: { answers: {} } });
+    assert.equal(response.status, 400, `unlock attempt ${index + 1}`);
+    assertNoStore(response);
+  }
+  const unlockLimited = await f.send(submitPath, { method: 'POST', body: { answers: {} } });
+  assert.equal(unlockLimited.status, 429);
+  assert.equal(unlockLimited.data.error.code, 'visitor_rate_limited');
+  assert.equal(unlockLimited.headers.get('retry-after'), '60');
+  assertNoStore(unlockLimited);
+
+  // A different route bucket is unaffected by the overview limit.
+  const products = await f.send(`/api/visitor/cards/${card.slug}/products`);
+  assert.equal(products.status, 200);
+  assertNoStore(products);
+});
+
+test('admin mobile credential reset returns a one-time generated password that logs in once', async t => {
+  const f = await fixture(t);
+  const adminLogin = await f.send('/api/admin/auth/login', { method: 'POST', body: {
+    username: ADMIN.username, password: ADMIN.password,
+  } });
+  assert.equal(adminLogin.status, 200, JSON.stringify(adminLogin.data));
+  const adminCookie = adminLogin.cookie;
+  const existing = await f.login('13800000001');
+  const reset = await f.send(`/api/admin/merchants/${f.a.id}/mobile-credentials/reset`, {
+    method: 'POST', cookie: adminCookie,
+  });
+  assert.equal(reset.status, 200, JSON.stringify(reset.data));
+  assertNoStore(reset);
+  assert.equal(reset.data.configured, true);
+  assert.equal(reset.data.phone, '13800000001');
+  assert.match(reset.data.password, /^[ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789]{16}$/);
+  const summary = await f.send(`/api/admin/merchants/${f.a.id}/mobile-credentials`, { cookie: adminCookie });
+  assert.equal(summary.status, 200);
+  assert.equal(JSON.stringify(summary.data).includes(reset.data.password), false);
+  assert.equal((await f.send('/api/mobile/card', { cookie: existing })).status, 401);
+  const oldPassword = await f.send('/api/mobile/auth/login', { method: 'POST', body: {
+    phone: '13800000001', password: PASSWORD,
+  } });
+  assert.equal(oldPassword.status, 401);
+  const newLogin = await f.send('/api/mobile/auth/login', { method: 'POST', body: {
+    phone: '13800000001', password: reset.data.password,
+  } });
+  assert.equal(newLogin.status, 200, JSON.stringify(newLogin.data));
+  assert.equal((await f.send('/api/mobile/card', { cookie: newLogin.cookie })).status, 200);
+
+  const merchantC = f.raw.createMerchant('合成商家C');
+  const noPhone = await f.send(`/api/admin/merchants/${merchantC.id}/mobile-credentials/reset`, {
+    method: 'POST', cookie: adminCookie,
+  });
+  assert.equal(noPhone.status, 400);
+  assert.equal(noPhone.data.error.code, 'mobile_phone_required');
+  const withPhone = await f.send(`/api/admin/merchants/${merchantC.id}/mobile-credentials/reset`, {
+    method: 'POST', cookie: adminCookie, body: { phone: '13700000003' },
+  });
+  assert.equal(withPhone.status, 200, JSON.stringify(withPhone.data));
+  assert.equal(withPhone.data.phone, '13700000003');
+  assert.match(withPhone.data.password, /^[ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789]{16}$/);
+  const newLoginC = await f.send('/api/mobile/auth/login', { method: 'POST', body: {
+    phone: '13700000003', password: withPhone.data.password,
+  } });
+  assert.equal(newLoginC.status, 200, JSON.stringify(newLoginC.data));
+  const unauthorized = await f.send(`/api/admin/merchants/${f.a.id}/mobile-credentials/reset`, { method: 'POST' });
+  assert.equal(unauthorized.status, 401);
+});

@@ -16,6 +16,7 @@ import { dispatchPlatformContact } from './local-platform-contact-routes.mjs';
 import { dispatchAdminContent } from './admin-content-routes.mjs';
 import { dispatchContentPreview } from './content-preview-routes.mjs';
 import { createMobileMerchantDispatcher } from './mobile-merchant-routes.mjs';
+import { createVisitorH5Dispatcher } from './visitor-h5-routes.mjs';
 
 const LOOPBACK = '127.0.0.1';
 const DEFAULT_PORT = 8787;
@@ -55,7 +56,7 @@ const ADMIN_ASSETS = new Map([
   ...["pen-tool","scissors","factory","truck","badge-check","sliders-horizontal","boxes","shirt","ruler","package","gem","swatch-book","handshake","warehouse","shopping-bag","tags","palette","layers","pencil","pencil-ruler","sparkles","chevron-left","x","plus","search","check","trash-2","ellipsis","grip-vertical","image","upload","crop","phone","copy","heart","archive","eye","send"].map(key=>['/admin/assets/lucide/'+key+'.svg',{file:'assets/lucide/'+key+'.svg',contentType:'image/svg+xml'}]),
 ]);
 
-const ADMIN_MOBILE_CREDENTIALS_PATH = /^\/api\/admin\/merchants\/[\w-]+\/mobile-credentials$/;
+const ADMIN_MOBILE_CREDENTIALS_PATH = /^\/api\/admin\/merchants\/[\w-]+\/mobile-credentials(?:\/reset)?$/;
 
 // A disabled mobile surface is closed before any auth, body read or store call.
 function isMobileSurface(pathname) {
@@ -194,6 +195,7 @@ export function createMerchantHttpHandler({
     return session;
   };
   const dispatchMobileMerchant = createMobileMerchantDispatcher({ store, authorizeAdmin, readJson, sendJson, now, mediaControls });
+  const dispatchVisitorH5 = createVisitorH5Dispatcher({ store, readJson, sendJson, now, mediaControls });
 
   function limit(windows, key, maximum) {
     const time = now();
@@ -216,6 +218,8 @@ export function createMerchantHttpHandler({
     const pathname = requestPath(request.url);
     const url = new URL(request.url, `http://${LOOPBACK}`);
     const { method } = request;
+
+    if (await dispatchVisitorH5(request, response, url)) return;
 
     if (mobileEnabled === false && isMobileSurface(pathname)) {
       throw new HttpError(503, 'mobile_disabled', '手机工作台暂未开放。');

@@ -1,5 +1,6 @@
+import { randomInt } from 'node:crypto';
 import { MerchantStoreError } from './storage/errors.mjs';
-import { MOBILE_STORE_METHODS } from './storage/contracts.mjs';
+import { MOBILE_STORE_METHODS, VISITOR_STORE_METHODS } from './storage/contracts.mjs';
 import { MOBILE_SESSION_TTL_MS, mobileLoginInput, mobileShape } from './local-mobile-merchant.mjs';
 import { MOBILE_COOKIE_NAME, readMobileToken } from './storage/domain/mobile-auth.mjs';
 import { readMultipartMedia } from './local-media-upload.mjs';
@@ -10,6 +11,12 @@ const COOKIE_NAME = MOBILE_COOKIE_NAME;
 const fail = (code, status, message) => { throw new MerchantStoreError(code, status, message); };
 const loopbackNames = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const maxWindows = 2048;
+const PASSWORD_CHARSET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+function generateMobilePassword() {
+  let password = '';
+  for (let index = 0; index < 16; index++) password += PASSWORD_CHARSET[randomInt(PASSWORD_CHARSET.length)];
+  return password;
+}
 
 function originFor(request) {
   const protocol = request.socket.encrypted === true ? 'https:' : 'http:';
@@ -50,6 +57,12 @@ export function createMobileMerchantDispatcher({ store, authorizeAdmin, readJson
       fail('mobile_backend_unsupported', 503, '当前存储暂不支持手机工作台。');
     }
   }
+  function visitorCapable() {
+    if (!VISITOR_STORE_METHODS.every(method => typeof store?.[method] === 'function')) {
+      fail('mobile_backend_unsupported', 503, '当前存储暂不支持手机工作台。');
+    }
+  }
+  const hasBody = request => Boolean(request.headers['transfer-encoding'] || Number(request.headers['content-length'] ?? 0) > 0);
   const noQuery = url => {
     if ([...url.searchParams].length) fail('invalid_mobile_input', 400, '请求参数不正确。');
   };
@@ -60,10 +73,25 @@ export function createMobileMerchantDispatcher({ store, authorizeAdmin, readJson
 
   async function dispatchMobileMerchant(request, response, url) {
     const path = url.pathname, method = request.method;
-    const admin = /^\/api\/admin\/merchants\/([\w-]+)\/mobile-credentials$/.exec(path);
+    const admin = /^\/api\/admin\/merchants\/([\w-]+)\/mobile-credentials(\/reset)?$/.exec(path);
     if (admin) {
       capable();
       noQuery(url);
+      if (admin[2]) {
+        if (method !== 'POST') return methodRequired();
+        await authorizeAdmin(request);
+        let input = {};
+        if (hasBody(request)) input = mobileShape(await readJson(request, 2048), [], ['phone']);
+        else request.resume();
+        const summary = await store.getMobileCredentialSummary(admin[1]);
+        const phone = input.phone ?? summary.phone;
+        if (typeof phone !== 'string' || !phone.trim()) fail('mobile_phone_required', 400, '请填写手机号。');
+        const password = generateMobilePassword();
+        await authorizeAdmin(request);
+        const updated = await store.setMobileCredentials(admin[1], { phone, password });
+        sendJson(response, 200, { configured: true, phone: updated.phone, updatedAt: updated.updatedAt, password });
+        return true;
+      }
       await authorizeAdmin(request);
       if (method === 'GET') { sendJson(response, 200, await store.getMobileCredentialSummary(admin[1])); return true; }
       if (method !== 'PUT') return methodRequired();
@@ -108,6 +136,40 @@ export function createMobileMerchantDispatcher({ store, authorizeAdmin, readJson
     // Fail authentication before any business input is consumed. Every provider
     // method repeats this inside its synchronous transaction before using tenant.
     await store.mobileGetSession(token);
+    const tagRoute = /^\/api\/mobile\/tags(?:\/([\w-]+))?$/.exec(path);
+    if (path === '/api/mobile/card' || path === '/api/mobile/card/questionnaire' || tagRoute
+      || path === '/api/mobile/notifications' || path === '/api/mobile/notifications/test') {
+      visitorCapable();
+      if (path === '/api/mobile/card') {
+        if (method === 'GET') return respond(200, await store.mobileGetVisitorCard(token));
+        if (method === 'PUT') return respond(200, await store.mobileSaveVisitorCard(token, await body()));
+        return methodRequired();
+      }
+      if (path === '/api/mobile/card/questionnaire') {
+        if (method !== 'PUT') return methodRequired();
+        return respond(200, await store.mobileSaveVisitorQuestionnaire(token, await body()));
+      }
+      if (tagRoute) {
+        if (!tagRoute[1] && method === 'GET') return respond(200, await store.mobileListTags(token));
+        if (!tagRoute[1] && method === 'POST' || tagRoute[1] && method === 'PUT') {
+          const input = mobileShape(await body(), ['name']);
+          return respond(tagRoute[1] ? 200 : 201, await store.mobileSaveTag(token, tagRoute[1] ?? null, input.name));
+        }
+        return methodRequired();
+      }
+      if (path === '/api/mobile/notifications') {
+        if (method === 'GET') return respond(200, await store.mobileGetNotificationSettings(token));
+        if (method === 'PUT') return respond(200, await store.mobileSaveNotificationSettings(token, await body()));
+        return methodRequired();
+      }
+      if (method !== 'POST') return methodRequired();
+      let revision;
+      if (hasBody(request)) {
+        const input = mobileShape(await body(), [], ['revision']);
+        if (Object.hasOwn(input, 'revision')) revision = input.revision;
+      } else request.resume();
+      return respond(200, await store.mobileTestNotification(token, revision));
+    }
     if (path === '/api/mobile/products') {
       if (method === 'GET') {
         const query = Object.create(null);

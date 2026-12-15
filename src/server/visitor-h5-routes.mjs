@@ -1,0 +1,156 @@
+import { readFile } from 'node:fs/promises';
+import { MerchantStoreError } from './storage/errors.mjs';
+import { sendHttpMedia } from './http-media.mjs';
+import {
+  isValidVisitorSlug, isValidVisitorToken, visitorCardNotFound, visitorRateLimited, invalidVisitorInput,
+} from './storage/domain/visitor-h5.mjs';
+
+const VISITOR_INDEX = new URL('../visitor-web/index.html', import.meta.url);
+const VISITOR_CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'";
+const PLACEHOLDER_HTML = '<!doctype html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n'
+  + '<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>名片</title>\n</head>\n'
+  + '<body>\n<main><p>访客名片页面正在加载。</p></main>\n</body>\n</html>\n';
+const MAX_WINDOWS = 4096;
+const ROUTE_LIMIT = 120;
+const UNLOCK_LIMIT = 10;
+
+const fail = (code, status, message) => { throw new MerchantStoreError(code, status, message); };
+
+export function createVisitorH5Dispatcher({ store, readJson, sendJson, now = Date.now, mediaControls }) {
+  const windows = new Map();
+
+  function limit(key, maximum) {
+    const time = now();
+    for (const [id, window] of windows) if (window.until <= time) windows.delete(id);
+    const window = windows.get(key);
+    if (!window && windows.size >= MAX_WINDOWS || window && window.count >= maximum) throw visitorRateLimited();
+    windows.set(key, { until: window?.until ?? time + 60_000, count: (window?.count ?? 0) + 1 });
+  }
+
+  function capable() {
+    for (const name of ['getVisitorOverview', 'listVisitorProducts', 'getVisitorContact', 'submitVisitorQuestionnaire', 'getVisitorMedia']) {
+      if (typeof store?.[name] !== 'function') {
+        fail('storage_backend_unavailable', 503, '所选存储后端暂不可用。');
+      }
+    }
+  }
+
+  function unlockToken(request) {
+    const raw = request.headers['x-visitor-unlock'];
+    return typeof raw === 'string' && isValidVisitorToken(raw) ? raw : null;
+  }
+
+  function strictQuery(url, allowed) {
+    const query = Object.create(null);
+    for (const [key, value] of url.searchParams) {
+      if (!allowed.includes(key)) throw invalidVisitorInput();
+      if (Object.hasOwn(query, key)) throw invalidVisitorInput();
+      query[key] = value;
+    }
+    return query;
+  }
+
+  async function htmlBody() {
+    try { return await readFile(VISITOR_INDEX); }
+    catch (error) { if (error?.code === 'ENOENT') return PLACEHOLDER_HTML; throw error; }
+  }
+
+  function sendHtml(request, response, body) {
+    const payload = Buffer.isBuffer(body) ? body : Buffer.from(body, 'utf8');
+    response.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Length': payload.length,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': VISITOR_CSP,
+    });
+    if (request.method === 'HEAD') { response.end(); return; }
+    response.end(payload);
+  }
+
+  async function dispatchVisitorH5(request, response, url) {
+    let path;
+    try { path = decodeURIComponent(url.pathname); } catch { return false; }
+    const isPage = path === '/c' || path.startsWith('/c/');
+    const isApi = path === '/api/visitor' || path.startsWith('/api/visitor/');
+    if (!isPage && !isApi) return false;
+    capable();
+    response.setHeader('Cache-Control', 'no-store');
+    const method = request.method;
+    const address = request.socket?.remoteAddress ?? 'unknown';
+
+    if (isPage) {
+      const page = /^\/c\/([^/]+)$/.exec(path);
+      if (!page) { fail('route_not_found', 404, '找不到页面。'); }
+      if (method !== 'GET' && method !== 'HEAD') fail('method_not_allowed', 405, '请求方法不支持。');
+      const slug = page[1];
+      if (!isValidVisitorSlug(slug)) throw visitorCardNotFound();
+      await store.getVisitorOverview(slug);
+      sendHtml(request, response, await htmlBody());
+      return true;
+    }
+
+    const api = /^\/api\/visitor\/cards\/([^/]+)\/(overview|products|contact|contact-unlock|media\/[^/]+)$/.exec(path);
+    if (!api) fail('route_not_found', 404, '找不到接口。');
+    const slug = api[1];
+    const action = api[2];
+    if (!isValidVisitorSlug(slug)) throw visitorCardNotFound();
+
+    if (action === 'overview') {
+      if (method !== 'GET') fail('method_not_allowed', 405, '请求方法不支持。');
+      strictQuery(url, []);
+      limit(`ip:${address}:overview`, ROUTE_LIMIT);
+      sendJson(response, 200, await store.getVisitorOverview(slug));
+      return true;
+    }
+    if (action === 'products') {
+      if (method !== 'GET') fail('method_not_allowed', 405, '请求方法不支持。');
+      const query = strictQuery(url, ['tagId', 'page', 'limit']);
+      limit(`ip:${address}:products`, ROUTE_LIMIT);
+      sendJson(response, 200, await store.listVisitorProducts(slug, query));
+      return true;
+    }
+    if (action === 'contact') {
+      if (method !== 'GET') fail('method_not_allowed', 405, '请求方法不支持。');
+      strictQuery(url, []);
+      limit(`ip:${address}:contact`, ROUTE_LIMIT);
+      sendJson(response, 200, await store.getVisitorContact(slug, unlockToken(request)));
+      return true;
+    }
+    if (action === 'contact-unlock') {
+      if (method !== 'POST') fail('method_not_allowed', 405, '请求方法不支持。');
+      strictQuery(url, []);
+      limit(`unlock:${address}:${slug}`, UNLOCK_LIMIT);
+      const input = await readJson(request, 8 * 1024);
+      sendJson(response, 200, await store.submitVisitorQuestionnaire(slug, input));
+      return true;
+    }
+    if (action.startsWith('media/')) {
+      if (method !== 'GET' && method !== 'HEAD') fail('method_not_allowed', 405, '请求方法不支持。');
+      strictQuery(url, []);
+      limit(`ip:${address}:media`, ROUTE_LIMIT);
+      const mediaId = action.slice('media/'.length);
+      await sendHttpMedia(request, response, {
+        store, mediaControls, method: 'getVisitorMedia', args: [slug, mediaId, unlockToken(request)],
+      });
+      return true;
+    }
+    fail('route_not_found', 404, '找不到接口。');
+  }
+
+  return async function dispatch(request, response, url) {
+    try { return await dispatchVisitorH5(request, response, url); }
+    catch (error) {
+      if (response.destroyed || response.writableEnded) return true;
+      request.resume?.();
+      const status = Number.isInteger(error?.status) && typeof error?.code === 'string' ? error.status : 500;
+      const code = status === 500 ? 'internal_error' : error.code;
+      const message = status === 500 ? '服务暂不可用，请稍后重试。' : error.message;
+      if (status === 429) response.setHeader('Retry-After', '60');
+      response.setHeader('Cache-Control', 'no-store');
+      try { sendJson(response, status, { error: { code, message } }); }
+      catch { try { sendJson(response, 500, { error: { code: 'internal_error', message: '服务暂不可用，请稍后重试。' } }); } catch { /* response already closed */ } }
+      return true;
+    }
+  };
+}

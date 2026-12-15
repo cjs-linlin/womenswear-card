@@ -52,6 +52,12 @@ export const MOBILE_STORE_METHODS = Object.freeze([
   'mobileGetHome', 'mobileSaveHomeModule', 'mobileSaveHomeLayout', 'mobileGetContact', 'mobileSaveContact',
   'mobileUploadMedia', 'mobileGetMedia', 'mobileGetMediaUsage',
 ]);
+// Optional, complete visitor H5 capability (public read + mobile settings/notifications).
+export const VISITOR_STORE_METHODS = Object.freeze([
+  'getVisitorOverview', 'listVisitorProducts', 'getVisitorContact', 'submitVisitorQuestionnaire', 'getVisitorMedia',
+  'mobileGetVisitorCard', 'mobileSaveVisitorCard', 'mobileSaveVisitorQuestionnaire', 'mobileListTags', 'mobileSaveTag',
+  'mobileGetNotificationSettings', 'mobileSaveNotificationSettings', 'mobileTestNotification',
+]);
 export const ADMIN_AUTH_ASYNC_METHODS = Object.freeze(['login', 'requireSession', 'revoke']);
 export const ADMIN_AUTH_SYNC_METHODS = Object.freeze([
   'readToken', 'checkOrigin', 'checkLoginAttempt', 'setCookie', 'clearCookie',
@@ -96,8 +102,10 @@ export function createAsyncMerchantStore(provider) {
   const methods = UI2_STORE_METHODS.some(name => typeof provider?.[name] === 'function')
     ? [...MERCHANT_STORE_METHODS, ...UI2_STORE_METHODS] : MERCHANT_STORE_METHODS;
   const currentMethods = UI3_STORE_METHODS.some(name => typeof provider?.[name] === 'function') ? [...methods, ...UI3_STORE_METHODS] : methods;
-  const allMethods = MOBILE_STORE_METHODS.some(name => typeof provider?.[name] === 'function')
+  const mobileMethods = MOBILE_STORE_METHODS.some(name => typeof provider?.[name] === 'function')
     ? [...currentMethods, ...MOBILE_STORE_METHODS] : currentMethods;
+  const allMethods = VISITOR_STORE_METHODS.some(name => typeof provider?.[name] === 'function')
+    ? [...mobileMethods, ...VISITOR_STORE_METHODS] : mobileMethods;
   return Object.freeze(asynchronousFacade(provider, allMethods));
 }
 

@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { MERCHANT_STORE_METHODS, UI2_STORE_METHODS, UI3_STORE_METHODS, MOBILE_STORE_METHODS } from '../contracts.mjs';
+import { MERCHANT_STORE_METHODS, UI2_STORE_METHODS, UI3_STORE_METHODS, MOBILE_STORE_METHODS, VISITOR_STORE_METHODS } from '../contracts.mjs';
 import { MerchantStoreError, StorageConfigurationError } from '../errors.mjs';
 import { TOKEN_PATTERN, storeUnavailable } from '../domain/admin-auth.mjs';
 import { readMobileToken } from '../domain/mobile-auth.mjs';
@@ -17,7 +17,7 @@ import { createBackendUnavailableError } from './error-protocol.mjs';
 const POLICY = Object.freeze(['listMerchants', 'redeemInvite', 'findMerchantForIdentity']);
 const BYTE_METHODS = Object.freeze(['uploadMedia', 'getMedia', 'getMediaPoster', 'uploadPlatformContactQr',
   'getPlatformContactQr', 'readPublishedMedia', 'readCardContactQr', 'adminCatalog',
-  'mobileUploadMedia', 'mobileGetMedia']);
+  'mobileUploadMedia', 'mobileGetMedia', 'getVisitorMedia']);
 const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value)
   && [Object.prototype, null].includes(Object.getPrototypeOf(value));
 const closed = () => new MerchantStoreError('storage_closed', 503, '存储已关闭。');
@@ -83,6 +83,7 @@ export async function createCloudbasePgRuntimeCore(options = {}, composition = {
   const sender = sendNotification === undefined ? undefined : (...args) => remember(senders, Promise.resolve().then(() => sendNotification(...args)));
   const extensions = [createContentExtension(runtime.bus), createCardExtension(runtime.bus),
     createEngagementExtension(runtime.bus, { credentials, sendNotification: sender }), createMediaExtension(runtime.bus, { blobStore })];
+  const engagement = extensions[2];
   const implementations = Object.fromEntries(identity.capabilities.implemented.map(name => [name, (...args) => identity.store[name](...args)]));
   for (const extension of extensions) for (const [name, method] of Object.entries(extension.methods)) {
     if (!MERCHANT_STORE_METHODS.includes(name) || Object.hasOwn(implementations, name)) throw new StorageConfigurationError();
@@ -90,9 +91,11 @@ export async function createCloudbasePgRuntimeCore(options = {}, composition = {
   }
   const ui2Implemented = new Set();
   const mobileImplemented = new Set();
+  const visitorImplemented = new Set();
   if (composition.ui2 === true) for (const name of UI2_STORE_METHODS) implementations[name] = () => { throw new StorageConfigurationError(); };
   if (composition.ui3 === true) for (const name of UI3_STORE_METHODS) implementations[name] = () => { throw new StorageConfigurationError(); };
   if (composition.mobile === true) for (const name of MOBILE_STORE_METHODS) implementations[name] = () => { throw new StorageConfigurationError(); };
+  if (composition.visitor === true) for (const name of VISITOR_STORE_METHODS) implementations[name] = () => { throw new StorageConfigurationError(); };
   function runWithContext(context, fn) {
     return track(() => runtime.runWithContext(context, () => {
       const identityContext = { ...context };
@@ -105,9 +108,18 @@ export async function createCloudbasePgRuntimeCore(options = {}, composition = {
   const specialized = await composition.extend?.(runtime.bus, {
     runService: fn => track(() => runtime.runWithContext({ actor: { kind: 'service' } }, fn)),
     runRequest,
+    engagement,
   }) ?? {};
   for (const extension of specialized.extensions ?? []) for (const [name, method] of Object.entries(extension.methods)) {
-    if (!Object.hasOwn(implementations, name) || typeof method !== 'function') throw new StorageConfigurationError();
+    if (typeof method !== 'function') throw new StorageConfigurationError();
+    if (VISITOR_STORE_METHODS.includes(name)) {
+      if (composition.visitor !== true) continue;
+      if (!Object.hasOwn(implementations, name)) throw new StorageConfigurationError();
+      implementations[name] = method;
+      visitorImplemented.add(name);
+      continue;
+    }
+    if (!Object.hasOwn(implementations, name)) throw new StorageConfigurationError();
     implementations[name] = method;
     if (UI2_STORE_METHODS.includes(name) || UI3_STORE_METHODS.includes(name)) ui2Implemented.add(name);
     if (MOBILE_STORE_METHODS.includes(name)) mobileImplemented.add(name);
@@ -116,7 +128,8 @@ export async function createCloudbasePgRuntimeCore(options = {}, composition = {
     || Object.keys(implementations).filter(name => MERCHANT_STORE_METHODS.includes(name)).length !== MERCHANT_STORE_METHODS.length - POLICY.length
     || composition.ui2 === true && UI2_STORE_METHODS.some(name => !ui2Implemented.has(name))
     || composition.ui3 === true && UI3_STORE_METHODS.some(name => !ui2Implemented.has(name))
-    || composition.mobile === true && MOBILE_STORE_METHODS.some(name => !mobileImplemented.has(name))) throw new StorageConfigurationError();
+    || composition.mobile === true && MOBILE_STORE_METHODS.some(name => !mobileImplemented.has(name))
+    || composition.visitor === true && VISITOR_STORE_METHODS.some(name => !visitorImplemented.has(name))) throw new StorageConfigurationError();
   function close() {
     return closePromise ??= (async () => {
       closing = true;
@@ -130,7 +143,8 @@ export async function createCloudbasePgRuntimeCore(options = {}, composition = {
     })();
   }
   const storeMethods = [...MERCHANT_STORE_METHODS, ...(composition.ui2 === true ? UI2_STORE_METHODS : []),
-    ...(composition.ui3 === true ? UI3_STORE_METHODS : []), ...(composition.mobile === true ? MOBILE_STORE_METHODS : [])];
+    ...(composition.ui3 === true ? UI3_STORE_METHODS : []), ...(composition.mobile === true ? MOBILE_STORE_METHODS : []),
+    ...(composition.visitor === true ? VISITOR_STORE_METHODS : [])];
   const store = Object.fromEntries(storeMethods.map(name => [name, (...args) => {
     if (composition.production === true && ['testNotification', 'drainNotifications'].includes(name)
       && composition.notificationSendingEnabled !== true) {

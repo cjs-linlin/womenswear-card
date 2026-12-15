@@ -24,6 +24,7 @@ const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261214010000_card_mobile_identity.sql',
   '20261214011000_card_mobile_content_media.sql',
   '20261214012000_card_mobile_runtime.sql',
+  '20261215010000_card_visitor_h5.sql',
 ]);
 const ADMIN = Object.freeze({ username: 'synthetic-mobile-runtime-admin',
   password: 'Synthetic-mobile-runtime-password-2026!' });

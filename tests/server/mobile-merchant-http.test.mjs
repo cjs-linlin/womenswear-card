@@ -90,9 +90,13 @@ test('real HTTP keeps role/tenant/whitelist boundaries and private media HEAD/Ra
     assert.equal(own.status, 206); assert.equal(own.headers.get('content-length'), '3');
     assert.equal(own.headers.get('cache-control'), 'no-store');
   }
-  for (const path of ['/api/mobile/templates', '/api/mobile/notifications', '/api/mobile/publish', '/api/mobile/admin', '/api/mobile/questionnaire']) {
+  for (const path of ['/api/mobile/templates', '/api/mobile/publish', '/api/mobile/admin', '/api/mobile/questionnaire']) {
     assert.equal((await send(path, { cookie })).status, 404, path);
   }
+  const notificationSettings = await send('/api/mobile/notifications', { cookie });
+  assert.equal(notificationSettings.status, 200, JSON.stringify(notificationSettings.data));
+  assert.equal(notificationSettings.headers.get('cache-control'), 'no-store');
+  assert.equal(notificationSettings.data.mode, 'simulated');
   for (const extra of [{ origin: null }, { origin: 'http://evil.invalid' }, { headers: { 'Sec-Fetch-Site': 'same-site' } }]) {
     assert.equal((await send('/api/mobile/products', { method: 'POST', cookie, body: draft, ...extra })).status, 403);
   }

@@ -7,6 +7,9 @@ import {
   invalidMobileInput, mobileSessionRequired, mobileLoginFailed, deriveMobileKdf,
 } from '../domain/mobile-auth.mjs';
 import { MerchantStoreError } from '../errors.mjs';
+import {
+  normalizeVisitorCardInput, normalizeVisitorQuestionnaire,
+} from '../domain/visitor-h5.mjs';
 import { createBackendUnavailableError } from './error-protocol.mjs';
 import { BUSINESS_MEDIA_BUCKET, BUSINESS_MEDIA_PREFIX, validateBusinessMediaRef } from './blob-store.mjs';
 import { MEDIA_RUNTIME_OPERATIONS, mediaRuntimeDigest } from './media-runtime-registry.mjs';
@@ -35,7 +38,7 @@ const validId = value => typeof value === 'string' && RESOURCE_ID.test(value);
 const isMobileActor = actor => actor !== null && typeof actor === 'object' && !Array.isArray(actor)
   && actor.kind === 'mobile' && typeof actor.tokenDigest === 'string' && ACTOR_DIGEST.test(actor.tokenDigest);
 
-export function createMobileExtension(bus, { blobStore, runRequest, randomUUID = nativeRandomUUID, randomBytes = nativeRandomBytes, client } = {}) {
+export function createMobileExtension(bus, { blobStore, runRequest, engagement, randomUUID = nativeRandomUUID, randomBytes = nativeRandomBytes, client } = {}) {
   if (!bus || BUS_METHODS.some(name => typeof bus[name] !== 'function')
     || !blobStore || blobStore.kind !== 'cloudbase-pg-private'
     || blobStore.bucket !== BUSINESS_MEDIA_BUCKET || blobStore.prefix !== BUSINESS_MEDIA_PREFIX
@@ -333,7 +336,75 @@ export function createMobileExtension(bus, { blobStore, runRequest, randomUUID =
     mobileGetMediaUsage(token) {
       return runMobile(token, () => readInvoke('media.usage', {}));
     },
+
+    mobileGetVisitorCard(token) {
+      return runMobile(token, () => commandInvoke('visitor.settings.get', {}));
+    },
+
+    mobileSaveVisitorCard(token, input) {
+      const normalized = normalizeVisitorCardInput(input);
+      return runMobile(token, () => commandInvoke('visitor.settings.save', normalized));
+    },
+
+    mobileSaveVisitorQuestionnaire(token, input) {
+      const normalized = normalizeVisitorQuestionnaire(input);
+      return runMobile(token, () => commandInvoke('visitor.questionnaire.save', normalized));
+    },
+
+    mobileListTags(token) {
+      return runMobile(token, () => readInvoke('tags.list', {}));
+    },
+
+    mobileSaveTag(token, tagId, name) {
+      const normalizedName = contentRules.termName('tags', name);
+      return runMobile(token, async () => {
+        const existing = tagId !== null && tagId !== undefined;
+        if (existing && !validId(tagId)) throw new MerchantStoreError('term_not_found', 404, '标签不存在。');
+        const id = existing ? tagId : randomUUID();
+        if (!validId(id)) throw unavailable();
+        return await commandInvoke('tags.save', { tagId: existing ? tagId : null, id, name: normalizedName });
+      });
+    },
+
+    mobileGetNotificationSettings(token) {
+      return runMobile(token, async () => {
+        const notifications = notificationMethods();
+        const session = await authInvoke('session.get', {});
+        if (session === null) throw mobileSessionRequired();
+        return await notifications.getNotificationSettings(session.merchant.id);
+      });
+    },
+
+    mobileSaveNotificationSettings(token, input) {
+      if (!input || typeof input !== 'object' || Array.isArray(input) || input.mode !== 'wecom') {
+        throw new MerchantStoreError('invalid_notification_settings', 400, '保存接收群后，请先测试再开启通知。');
+      }
+      return runMobile(token, async () => {
+        const notifications = notificationMethods();
+        const session = await authInvoke('session.get', {});
+        if (session === null) throw mobileSessionRequired();
+        return await notifications.saveNotificationSettings(session.merchant.id, input);
+      });
+    },
+
+    mobileTestNotification(token, revision) {
+      return runMobile(token, async () => {
+        const notifications = notificationMethods();
+        const session = await authInvoke('session.get', {});
+        if (session === null) throw mobileSessionRequired();
+        return await notifications.testNotification(session.merchant.id, revision);
+      });
+    },
   };
+
+  function notificationMethods() {
+    const methods = engagement?.methods;
+    if (!methods || typeof methods.getNotificationSettings !== 'function'
+      || typeof methods.saveNotificationSettings !== 'function' || typeof methods.testNotification !== 'function') {
+      throw unavailable();
+    }
+    return methods;
+  }
 
   return Object.freeze({ methods: Object.freeze(methods) });
 }

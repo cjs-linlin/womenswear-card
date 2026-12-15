@@ -2,13 +2,16 @@ import { MerchantStoreError } from '../errors.mjs';
 import { ERROR_PROTOCOL_PREFIX, controlledRequestId } from './error-protocol.mjs';
 import { decodeIdentityError } from './identity-errors.mjs';
 import { decodeMobileError } from './mobile-errors.mjs';
+import { VISITOR_ERROR_TUPLES } from '../domain/visitor-h5.mjs';
 
 export const BUSINESS_EXTENSION_ERROR_TUPLES = Object.freeze([
   ['business_rpc_invalid', 400, '业务存储请求格式不正确。'],
   ['business_source_changed', 409, '资料已更新，请重试当前操作。'],
   ['development_auth_disabled', 403, '当前存储后端不支持开发身份。'],
   ['blob_store_unavailable', 503, '私有文件存储暂不可用。'],
-].map(([code, status, message]) => Object.freeze({ code, messageKey: 'default', status, message })));
+].map(([code, status, message]) => Object.freeze({ code, messageKey: 'default', status, message }))
+  .concat(VISITOR_ERROR_TUPLES.map(({ code, messageKey, status, message }) =>
+    Object.freeze({ code, messageKey, status, message }))));
 
 const tuples = new Map(BUSINESS_EXTENSION_ERROR_TUPLES.map(tuple => [tuple.code, tuple]));
 const JSON_STRING = '"(?:[^"\\\\\\u0000-\\u001f]|\\\\(?:["\\\\/bfnrt]|u[0-9a-fA-F]{4}))*"';

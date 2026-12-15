@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import { createStore,createAdminAuth } from '../../src/server/storage/create-store.mjs';
 import { createProductionHarness } from '../support/cloudbase-pg-production-harness.mjs';
-import { UI2_STORE_METHODS, UI3_STORE_METHODS, MOBILE_STORE_METHODS } from '../../src/server/storage/contracts.mjs';
+import { UI2_STORE_METHODS, UI3_STORE_METHODS, MOBILE_STORE_METHODS, VISITOR_STORE_METHODS } from '../../src/server/storage/contracts.mjs';
 import { createMerchantHttpHandler } from '../../src/server/local-server.mjs';
 import { MOBILE_COOKIE_NAME } from '../../src/server/storage/domain/mobile-auth.mjs';
 import { UI4_MIGRATION_VERSIONS, UI4_RPC_DESCRIPTORS } from '../../src/server/storage/cloudbase-pg/ui4-admin-bridge.mjs';
@@ -26,8 +26,9 @@ async function owner(h,s) {
 }
 test('official factories share one verified PG runtime, private byte provider and fail-closed notification policy',async t=>{
   const h=await createProductionHarness(t),s=await h.createServices();
-  assert.equal(s.ready,true);assert.equal(s.capabilities.implemented.length,63+UI2_STORE_METHODS.length+UI3_STORE_METHODS.length+MOBILE_STORE_METHODS.length);assert.equal(s.capabilities.productionEnabled,true);
+  assert.equal(s.ready,true);assert.equal(s.capabilities.implemented.length,63+UI2_STORE_METHODS.length+UI3_STORE_METHODS.length+MOBILE_STORE_METHODS.length+VISITOR_STORE_METHODS.length);assert.equal(s.capabilities.productionEnabled,true);
   assert.ok(MOBILE_STORE_METHODS.every(name=>typeof s.store[name]==='function'));
+  assert.ok(VISITOR_STORE_METHODS.every(name=>typeof s.store[name]==='function'));
   assert.equal(await createStore({environment:h.environment,services:s}),s.store);
   assert.equal(await createAdminAuth({environment:h.environment,services:s}),s.adminAuth);
   const a=await owner(h,s),id=a.merchant.id;
@@ -246,12 +247,12 @@ test('official PG opening refuses the 31-migration schema missing mobile runtime
   assert.equal(h.requests.some(r => r.path.endsWith('/card_identity_v1_admin_credentials_configure')), false);
 });
 
-test('32-migration production factory serves mobile media over real HTTP with controls and an independent mobile principal domain', async t => {
-  assert.equal(MOBILE_MIGRATION_VERSIONS.length, 32);
+test('33-migration production factory serves mobile media over real HTTP with controls and an independent mobile principal domain', async t => {
+  assert.equal(MOBILE_MIGRATION_VERSIONS.length, 33);
   assert.deepEqual(MOBILE_MIGRATION_VERSIONS.slice(0, 29), [...UI4_MIGRATION_VERSIONS]);
-  assert.deepEqual(MOBILE_MIGRATION_VERSIONS.slice(-3), ['20261214010000', '20261214011000', '20261214012000']);
-  assert.equal(MOBILE_READINESS_RPC_COUNT, 84);
-  assert.equal(MOBILE_READINESS_TABLE_COUNT, 27);
+  assert.deepEqual(MOBILE_MIGRATION_VERSIONS.slice(-4), ['20261214010000', '20261214011000', '20261214012000', '20261215010000']);
+  assert.equal(MOBILE_READINESS_RPC_COUNT, 86);
+  assert.equal(MOBILE_READINESS_TABLE_COUNT, 30);
   const readDescriptor = MOBILE_BRIDGE_RPC_DESCRIPTORS.find(d => d.name === 'card_ui2_v1_read');
   const commandDescriptor = MOBILE_BRIDGE_RPC_DESCRIPTORS.find(d => d.name === 'card_ui2_v1_command');
   const ui4Read = UI4_RPC_DESCRIPTORS.find(d => d.name === 'card_ui2_v1_read');
@@ -263,12 +264,12 @@ test('32-migration production factory serves mobile media over real HTTP with co
   assert.equal(readDescriptor.validateResult(readiness()), true);
   for (const invalid of [
     readiness(UI4_MIGRATION_VERSIONS, 81, 24),
-    readiness(MOBILE_MIGRATION_VERSIONS.slice(0, 31)),
-    readiness([...MOBILE_MIGRATION_VERSIONS.slice(0, 31), MOBILE_MIGRATION_VERSIONS[30]]),
+    readiness(MOBILE_MIGRATION_VERSIONS.slice(0, 32)),
+    readiness([...MOBILE_MIGRATION_VERSIONS.slice(0, 32), MOBILE_MIGRATION_VERSIONS[31]]),
     readiness([...MOBILE_MIGRATION_VERSIONS].reverse()),
-    readiness([...MOBILE_MIGRATION_VERSIONS, '20261214013000']),
-    readiness(MOBILE_MIGRATION_VERSIONS, 83, 27),
-    readiness(MOBILE_MIGRATION_VERSIONS, 84, 26),
+    readiness([...MOBILE_MIGRATION_VERSIONS, '20261215011000']),
+    readiness(MOBILE_MIGRATION_VERSIONS, 85, 30),
+    readiness(MOBILE_MIGRATION_VERSIONS, 86, 29),
     { ...readiness(), schemaVersion: 1 },
     { ...readiness(), extra: true },
     { schemaVersion: 2, operation: 'readiness', value: { ...readiness().value, ready: false } },

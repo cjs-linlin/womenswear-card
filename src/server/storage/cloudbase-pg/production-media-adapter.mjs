@@ -185,6 +185,17 @@ export function createProductionMediaExtension(bus, { blobStore, client, runMain
       const ref = await resolveMobileMedia(mediaId);
       return { mediaId, contentType: ref.contentType, bytes: ref.bytes, sha256: ref.sha256, ref };
     }
+    if (method === 'getVisitorMedia') {
+      if (args.length !== 3) throw unavailable();
+      const [slug, mediaId, token] = args;
+      const unlockDigest = typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token) ? bus.digest(token) : null;
+      const result = await bus.read('card_visitor_v1_read', {
+        operation: 'media.ref', input: { slug, mediaId, unlockDigest },
+      });
+      if (!result || result.schemaVersion !== 1 || result.operation !== 'media.ref') throw unavailable();
+      const ref = validateBusinessMediaRef(result.value?.ref);
+      return { mediaId, contentType: ref.contentType, bytes: ref.bytes, sha256: ref.sha256, ref };
+    }
     let result, mediaId;
     if (method === 'getMedia' || method === 'getMediaPoster') {
       if (args.length !== 2) throw unavailable();

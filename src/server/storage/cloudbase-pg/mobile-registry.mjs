@@ -9,11 +9,12 @@ export const MOBILE_AUTH_OPERATIONS = Object.freeze([
   'credentials.summary', 'credentials.set', 'login.prepare', 'login.commit', 'session.get', 'session.logout',
 ]);
 export const MOBILE_READ_OPERATIONS = Object.freeze([
-  'products.list', 'products.get', 'categories.list', 'home.get', 'contact.get', 'media.usage', 'media.ref',
+  'products.list', 'products.get', 'categories.list', 'home.get', 'contact.get', 'media.usage', 'media.ref', 'tags.list',
 ]);
 export const MOBILE_COMMAND_OPERATIONS = Object.freeze([
   'products.save', 'products.archive', 'products.delete', 'categories.save', 'categories.delete',
   'home.module.save', 'home.layout.save', 'contact.save',
+  'visitor.settings.get', 'visitor.settings.save', 'visitor.questionnaire.save', 'tags.save',
 ]);
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -71,6 +72,45 @@ const productEnvelope = value => keys(value, ['product', 'dataVersion'])
 const term = value => keys(value, ['id', 'name']) && textId(value.id)
   && typeof value.name === 'string' && value.name.length > 0 && value.name.length <= 40;
 
+const RESOURCE_ID = /^[A-Za-z0-9_-]{1,128}$/;
+const VISITOR_SLUG = /^[A-Za-z0-9_-]{8,32}$/;
+const FIELD_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const asciiLower = value => value.replace(/[A-Z]/g, character => String.fromCharCode(character.charCodeAt(0) + 32));
+
+const visitorTag = value => keys(value, ['id', 'name', 'count']) && textId(value.id)
+  && typeof value.name === 'string' && value.name.length > 0 && value.name.length <= 40 && count(value.count);
+
+const visitorField = value => keys(value, ['id', 'label', 'required'])
+  && typeof value.id === 'string' && FIELD_ID.test(value.id)
+  && typeof value.label === 'string' && value.label.length >= 1 && value.label.length <= 40
+  && typeof value.required === 'boolean';
+
+const visitorQuestionnaire = value => {
+  if (!keys(value, ['enabled', 'fields']) || typeof value.enabled !== 'boolean'
+    || !Array.isArray(value.fields) || value.fields.length > 6 || !value.fields.every(visitorField)) return false;
+  const ids = new Set(), labels = new Set();
+  for (const item of value.fields) {
+    const labelKey = asciiLower(item.label);
+    if (ids.has(item.id) || labels.has(labelKey)) return false;
+    ids.add(item.id); labels.add(labelKey);
+  }
+  return true;
+};
+
+const visitorShowcase = value => keys(value, ['mode', 'tabs']) && ['all', 'selected'].includes(value.mode)
+  && Array.isArray(value.tabs) && value.tabs.length <= 200
+  && value.tabs.every(tab => keys(tab, ['tagId', 'hiddenProductIds'])
+    && typeof tab.tagId === 'string' && RESOURCE_ID.test(tab.tagId)
+    && Array.isArray(tab.hiddenProductIds)
+    && tab.hiddenProductIds.every(id => typeof id === 'string' && RESOURCE_ID.test(id)));
+
+const visitorSettings = value => keys(value, ['slug', 'accessEnabled', 'posterStyle', 'showcase', 'questionnaire', 'tags'])
+  && typeof value.slug === 'string' && VISITOR_SLUG.test(value.slug)
+  && typeof value.accessEnabled === 'boolean'
+  && ['minimal', 'gallery', 'single'].includes(value.posterStyle)
+  && visitorShowcase(value.showcase) && visitorQuestionnaire(value.questionnaire)
+  && Array.isArray(value.tags) && value.tags.every(visitorTag);
+
 const mediaRef = value => {
   if (!keys(value, ['ref'])) return false;
   try { validateBusinessMediaRef(value.ref); return true; }
@@ -97,6 +137,7 @@ const readValidators = Object.freeze({
   'contact.get': contactResult,
   'media.usage': value => validateUi2MediaResult('media_usage', value) === true,
   'media.ref': mediaRef,
+  'tags.list': value => keys(value, ['items']) && Array.isArray(value.items) && value.items.every(visitorTag),
 });
 
 const commandValidators = Object.freeze({
@@ -108,6 +149,10 @@ const commandValidators = Object.freeze({
   'home.module.save': homeResult,
   'home.layout.save': homeResult,
   'contact.save': contactResult,
+  'visitor.settings.get': visitorSettings,
+  'visitor.settings.save': visitorSettings,
+  'visitor.questionnaire.save': visitorSettings,
+  'tags.save': term,
 });
 
 function validator(operations, validators) {
