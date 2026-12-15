@@ -135,10 +135,24 @@ export function createVisitorH5({ store, filename, now = Date.now, onMockNotific
   }
 
   return {
-    async ensureShare(merchantId) {
+    async ensureShare(merchantId, preferredSlug) {
       if (typeof merchantId !== 'string' || !merchantId.trim()) fail('invalid_input', 400, '请提供账号 ID。');
+      if (preferredSlug !== undefined && (typeof preferredSlug !== 'string' || !SLUG_PATTERN.test(preferredSlug))) {
+        fail('invalid_input', 400, '分享链接标识不正确。');
+      }
       const merchant = await store.getMerchant(merchantId.trim());
       if (!merchant.enabled || merchant.isExpired) fail('visitor_card_not_found', 404, '名片不存在或已失效。');
+      if (preferredSlug !== undefined) {
+        const owner = database.prepare('SELECT merchant_id FROM visitor_h5_shares WHERE slug = ?').get(preferredSlug);
+        if (owner && owner.merchant_id !== merchant.id) fail('visitor_slug_conflict', 409, '分享链接标识已被占用。');
+        if (!owner) {
+          database.prepare('INSERT INTO visitor_h5_shares (slug, merchant_id, created_at) VALUES (?, ?, ?)')
+            .run(preferredSlug, merchant.id, now());
+        } else if (owner.merchant_id === merchant.id) {
+          database.prepare('UPDATE visitor_h5_shares SET revoked_at = NULL WHERE slug = ?').run(preferredSlug);
+        }
+        return { slug: preferredSlug, path: '/c/' + preferredSlug };
+      }
       const existing = database.prepare('SELECT slug FROM visitor_h5_shares WHERE merchant_id = ? AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1').get(merchant.id);
       if (existing) return { slug: existing.slug, path: '/c/' + existing.slug };
       const slug = randomBytes(9).toString('base64url');

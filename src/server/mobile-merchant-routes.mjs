@@ -11,8 +11,16 @@ const fail = (code, status, message) => { throw new MerchantStoreError(code, sta
 const loopbackNames = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const maxWindows = 2048;
 
+function isSecureRequest(request) {
+  const forwarded = request.headers['x-forwarded-proto'];
+  return request.socket.encrypted === true
+    || (typeof forwarded === 'string' && forwarded.split(',')[0].trim().toLowerCase() === 'https');
+}
+
 function originFor(request) {
-  const protocol = request.socket.encrypted === true ? 'https:' : 'http:';
+  // SPIKE ONLY: behind the CloudBase gateway TLS terminates upstream and the
+  // forwarded protocol is the only signal that the public origin is HTTPS.
+  const protocol = isSecureRequest(request) ? 'https:' : 'http:';
   let url;
   try { url = new URL(`${protocol}//${request.headers.host}`); } catch { fail('mobile_origin_denied', 403, '请从手机工作台执行此操作。'); }
   if (protocol === 'http:' && !loopbackNames.has(url.hostname)) fail('mobile_origin_denied', 403, '请使用安全连接。');
@@ -28,7 +36,7 @@ export function checkMobileOrigin(request) {
 
 export function mobileCookie(request, token, expiresAt) {
   originFor(request);
-  const secure = request.socket.encrypted === true ? '; Secure' : '';
+  const secure = isSecureRequest(request) ? '; Secure' : '';
   const common = `Path=/api/mobile; HttpOnly; SameSite=Strict${secure}`;
   return token ? `${COOKIE_NAME}=${token}; ${common}; Max-Age=${MOBILE_SESSION_TTL_MS / 1000}; Expires=${new Date(expiresAt).toUTCString()}`
     : `${COOKIE_NAME}=; ${common}; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;

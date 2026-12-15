@@ -12,12 +12,16 @@ import { garmentPng } from '../mobile-merchant-h5/fixture-image.mjs';
 
 if (process.env.NODE_ENV === 'production') throw new Error('This launcher is a local PoC only.');
 const root = fileURLToPath(new URL('../../../', import.meta.url));
-const directory = resolve(root, '.tmp/visitor-h5-poc');
+const directory = process.env.VISITOR_H5_DATA_DIR
+  ? resolve(process.env.VISITOR_H5_DATA_DIR)
+  : resolve(root, '.tmp/visitor-h5-poc');
 await mkdir(directory, { recursive: true });
 const filename = join(directory, 'business.sqlite');
 const visitorDatabase = join(directory, 'visitor.sqlite');
-const port = Number(process.env.VISITOR_H5_PORT || 18986);
+const port = Number(process.env.PORT || process.env.VISITOR_H5_PORT || 18986);
 const host = process.env.VISITOR_H5_HOST || '0.0.0.0';
+const cloudMode = process.env.VISITOR_H5_CLOUD === '1';
+const shareSlug = process.env.VISITOR_H5_SLUG || '';
 const credentials = {
   admin: { username: 'visitor_admin', password: 'LocalAdmin@2026!' },
   merchant: { phone: '13800138000', password: 'LocalMerchant@2026!' },
@@ -30,13 +34,20 @@ function lanAddresses() {
 }
 const lanIps = lanAddresses();
 const allowedHostnames = new Set(['127.0.0.1', 'localhost', '[::1]', ...lanIps]);
+// CloudBase assigns a default public HTTPS domain such as <service>-<id>.sh.run.tcloudbase.com.
+const CLOUD_HOST_PATTERN = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:sh\.run\.tcloudbase\.com|service\.tcloudbase\.com|tcloudbaseapp\.com)$/i;
 function validatePoCHost(request) {
   const localPort = request.socket?.localPort;
   const header = request.headers?.host;
   let url;
   try { url = new URL('http://' + header); } catch { url = null; }
-  if (!url || !allowedHostnames.has(url.hostname) || (url.port ? Number(url.port) : 80) !== localPort) {
-    throw new MerchantStoreError('local_host_required', 400, '请通过本机或局域网地址访问。');
+  const hostAllowed = url && (allowedHostnames.has(url.hostname) || (cloudMode && CLOUD_HOST_PATTERN.test(url.hostname)));
+  const hostPort = url?.port ? Number(url.port) : null;
+  const portAllowed = cloudMode
+    ? hostPort === null || hostPort === 80 || hostPort === 443 || hostPort === localPort
+    : (hostPort ?? 80) === localPort;
+  if (!url || !hostAllowed || !portAllowed) {
+    throw new MerchantStoreError('local_host_required', 400, '请通过本机、局域网或测试服务公网地址访问。');
   }
 }
 
@@ -97,7 +108,7 @@ try {
     home = (await call('/api/mobile/home/factory', { method: 'PUT', cookie, body: { expectedDataVersion: home.dataVersion, module: { enabled: true, title: '工厂实力', description: '自有制衣车间，小批量稳定交付。', mediaIds: [media[2]] } } })).data;
     await call('/api/mobile/home/cooperation', { method: 'PUT', cookie, body: { expectedDataVersion: home.dataVersion, module: { enabled: true, items: [{ id: 'co-1', title: '起订要求', description: '按款式沟通起订量' }, { id: 'co-2', title: '交付时间', description: '双方确认后安排排期' }] } } });
     await call('/api/mobile/contact', { method: 'PUT', cookie, body: { schemaVersion: 2, name: '咨询接待', phone: '13800138000', wechatId: 'qinghe-demo', address: '示例市示例路 18 号', qrMediaId: media[3] } });
-    share = (await call('/api/dev/visitor-share', { method: 'POST', cookie: adminCookie, body: { merchantId: merchant.id } })).data;
+    share = (await call('/api/dev/visitor-share', { method: 'POST', cookie: adminCookie, body: { merchantId: merchant.id, ...(shareSlug ? { slug: shareSlug } : {}) } })).data;
     await writeFile(shareFile, JSON.stringify({ ...share, merchantId: merchant.id, createdAt: new Date().toISOString() }, null, 2));
     await writeFile(marker, JSON.stringify({ merchantId: merchant.id, initializedAt: new Date().toISOString() }, null, 2));
   } else {

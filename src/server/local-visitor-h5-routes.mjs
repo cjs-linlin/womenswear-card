@@ -47,6 +47,11 @@ export function createVisitorH5Dispatcher({ visitorH5, sendJson, readJson, now =
   return async function dispatchVisitorH5({ request, response, url, pathname }) {
     if (!visitorH5) return false;
     const { method } = request;
+    if (pathname === '/healthz') {
+      if (method !== 'GET') return methodRequired();
+      sendJson(response, 200, { status: 'ok', service: 'visitor-h5-poc' });
+      return true;
+    }
     const page = /^\/c\/([A-Za-z0-9_-]{8,32})\/?$/.exec(pathname);
     if (page) {
       if (method !== 'GET') return methodRequired();

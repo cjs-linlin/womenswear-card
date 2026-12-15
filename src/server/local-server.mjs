@@ -221,10 +221,12 @@ export function createMerchantHttpHandler({
       await authorizeAdmin(request);
       const input = await readJson(request);
       await authorizeAdmin(request);
-      if (!input || typeof input.merchantId !== 'string' || !input.merchantId.trim() || Object.keys(input).length !== 1) {
+      if (!input || typeof input.merchantId !== 'string' || !input.merchantId.trim()
+        || Object.keys(input).some(key => !['merchantId', 'slug'].includes(key))
+        || (input.slug !== undefined && (typeof input.slug !== 'string' || !/^[A-Za-z0-9_-]{8,32}$/.test(input.slug)))) {
         throw new HttpError(400, 'invalid_input', '请提供账号 ID。');
       }
-      return sendJson(response, 201, await visitorH5.ensureShare(input.merchantId.trim()));
+      return sendJson(response, 201, await visitorH5.ensureShare(input.merchantId.trim(), input.slug));
     }
 
     if (pathname === '/api/admin/auth/login' && method === 'POST') {
