@@ -126,6 +126,28 @@ test('revoke while HTTP body is suspended prevents final product commit', async 
   assert.equal(f.raw.listProducts(f.a.id, {}).total, 0);
 });
 
+test('mobile rejects hidden hero writes over HTTP and keeps dataVersion unchanged', async t => {
+  const f = await fixture(t), cookie = f.authA.cookie;
+  const before = await f.send('/api/mobile/home', { cookie });
+  assert.equal(before.status, 200);
+  const version = before.data.dataVersion;
+  const layout = {
+    expectedDataVersion: version,
+    moduleOrder: before.data.home.moduleOrder,
+    visibility: Object.fromEntries(before.data.home.moduleOrder.map(key => [key, key === 'hero' ? false : before.data.home.modules[key].enabled])),
+  };
+  const rejectedLayout = await f.send('/api/mobile/home/layout', { method: 'PUT', cookie, body: layout });
+  assert.equal(rejectedLayout.status, 400);
+  assert.equal(rejectedLayout.data.error.message, '品牌门面必须显示。');
+  assert.equal((await f.send('/api/mobile/home', { cookie })).data.dataVersion, version);
+  const rejectedHero = await f.send('/api/mobile/home/hero', { method: 'PUT', cookie, body: { expectedDataVersion: version, module: { ...before.data.home.modules.hero, enabled: false } } });
+  assert.equal(rejectedHero.status, 400);
+  assert.equal(rejectedHero.data.error.message, '品牌门面必须显示。');
+  const after = await f.send('/api/mobile/home', { cookie });
+  assert.equal(after.data.dataVersion, version);
+  assert.equal(after.data.home.modules.hero.enabled, true);
+});
+
 test('login rate limit covers unknown phones and recovers after fixed window', async t => {
   const f = await fixture(t);
   for (let i = 0; i < 10; i++) {

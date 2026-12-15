@@ -1,6 +1,6 @@
 # 当前任务交接：手机商家工作台 /m
 
-更新时间：2026-12-14（北京时间）。用户要求今天停止开发，保存现有成果与本说明后上传GitHub。**当前为进行中的开发存档，不是可上线版本。**
+更新时间：2026-12-14（北京时间）；2026-12-15 续接更新进度。用户要求2026-12-14停止开发，保存现有成果与本说明后上传GitHub。**当前为进行中的开发存档，不是可上线版本。**
 
 ## 代码位置与分支
 
@@ -29,12 +29,14 @@ SQLite本地H5已完成：总控设置/重置手机号密码，独立HttpOnly Co
 | 范围 | 当前状态 |
 | --- | --- |
 | 三个Tab访客预览 | 前端已实现 `src/mobile-web/visitor-preview.js`、`visitor-preview.css`，并接入app、index和PWA v4。预览仅GET读取现有手机API，支持跨页目录、分类、多图、最新保存顺序/显隐及关闭/账号代次隔离。 |
-| 门面常显 | 前端已锁定常显并兼容历史false，新增复用Lucide锁图；**SQLite服务端仍允许隐藏，后端统一逻辑尚未实施**。 |
+| 门面常显 | 前端已锁定常显并兼容历史false，新增复用Lucide锁图；SQLite服务端已统一常开（`1685885`）：历史false读取投影为true、写false拒绝（HTTP负例已补），严格规则移除`allowHeroHidden`参数；**PG侧尚待阶段实施**。 |
 | 静态服务 | `local-server.mjs`已登记新预览JS/CSS/lock.svg；本地入口和3资源重启后均返回200。 |
 | 镜像准备 | Dockerfile增加mobile-web COPY，dockerignore补精确公开资源、merchant-login.js和pencil.svg，静态上下文审计18项必需资源及8项私密排除通过；本机没有Docker CLI，未进行镜像实际构建/运行。 |
 | 导航回归夹具 | 旧VM测试补VisitorPreview stub；旧导航3项+新模块4项合计7项通过。 |
 | 前端开发者自测 | 隔离隐藏浏览器验证320/390/430、三预览/105项跨页/52项分类/多图详情/关闭等，16图、零写请求和零JS异常；见frontend-report及frontend-visual/results.json。 |
-| 新预览独立审查 | **未完成**。首次独立无头浏览器未启动，结果为setup失败；异步render可能导致关闭按钮焦点丢失的疑点还未实证，不能写为已修或已通过。 |
+| 新预览独立审查 | **已通过**（`4f5aab5`）：隔离无头浏览器 320/390/430 全检查通过，`findings` 为空；`focus-after-load` 已修复（异步render替换DOM后恢复焦点，关闭还原触发按钮）。证据见 preview-independent-results.json 与 preview-independent-runtime-SAIpRi/。 |
+| 路径与测试环境 | 旧绝对路径改为相对/工作区表述（`933dd50`）；PGlite 0.5.17 已装入 `.tmp/step8b-test-deps`，harness 与4个PG测试相对路径兜底完成（`7da1590`）。 |
+| 当前阶段 | 准备进入 **PG 适配阶段 A**（尚未写PG迁移或运行时代码，等待阶段清单）。 |
 | PG | 两份独立分析和独立裁决完成；**没有PG手机适配源码，没有新增三份PG迁移，没有PG手机鉴权测试通过结论**。 |
 
 本轮资料目录：[tests/evidence/mobile-h5-production-prep](tests/evidence/mobile-h5-production-prep/)。
@@ -42,7 +44,7 @@ SQLite本地H5已完成：总控设置/重置手机号密码，独立HttpOnly Co
 ## 接下来按此顺序继续
 
 1. 读取[任务边界](docs/mobile-h5-production-prep-task.md)、[分析A](tests/evidence/mobile-h5-production-prep/analysis-a.md)、[分析B](tests/evidence/mobile-h5-production-prep/analysis-b.md)和[独立裁决](tests/evidence/mobile-h5-production-prep/decision.md)。不要重新向用户确认已经明确授权的本地实施范围；今天的停止要求应在用户明确恢复后再继续开发。
-2. 先关闭预览独立审查缺口：用全新隔离无头浏览器验证真实静态服务/焦点、键盘和关闭、401/切账号迟到隔离、单纵向滚动及无溢出。禁止接管用户现有浏览器。
+2. ~~先关闭预览独立审查缺口~~：**已完成**（`4f5aab5`，见上表）。
 3. 按裁决实施PG三窄RPC：`card_mobile_v1_auth/read/command`，独立 `{kind:'mobile',tokenDigest}` actor；不得冒充微信、admin或service调用商家业务。
 4. **计划新增、当前尚不存在**的迁移文件：
    - `20261214010000_card_mobile_identity.sql`：凭据/会话/主打关联三表、严格actor、auth、撤销规则。
