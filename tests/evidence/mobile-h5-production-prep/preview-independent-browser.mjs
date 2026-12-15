@@ -26,12 +26,12 @@ const cats=[];for(const name of ['独立甲类','独立乙类'])cats.push((await
 for(let i=0;i<105;i++)await api('/api/mobile/products',{method:'POST',cookie,body:{name:'独立款式 '+i,description:'独立详情\n双图验证',mediaIds:images,categoryId:cats[i%2],featured:i<2}});
 let home=(await api('/api/mobile/home',{cookie})).data;
 const save=async(key,module)=>home=(await api('/api/mobile/home/'+key,{method:'PUT',cookie,body:{expectedDataVersion:home.dataVersion,module}})).data;
-await save('hero',{...home.home.modules.hero,enabled:false,name:'独立最新品牌',englishName:'INDEPENDENT',description:'保存的品牌简介',slogan:'独立验收',mediaIds:images});
+await save('hero',{...home.home.modules.hero,enabled:true,name:'独立最新品牌',englishName:'INDEPENDENT',description:'保存的品牌简介',slogan:'独立验收',mediaIds:images});
 await save('business',{enabled:true,items:[{id:'business-one',title:'独立业务',icon:'truck'}]});
 await save('categories',{enabled:true,items:[{id:'category-one',title:'独立品类',description:'品类说明',mediaIds:[images[0]]}]});
 await save('factory',{enabled:true,title:'独立工厂',description:'工厂说明',mediaIds:images});
 await save('cooperation',{enabled:true,items:[{id:'cooperation-one',title:'独立合作',description:'合作说明'}]});
-await api('/api/mobile/contact',{method:'PUT',cookie,body:{schemaVersion:2,name:'独立联系人',phone:'13800001111',wechatId:'independent-preview',address:'隔离测试地址',qrMediaId:images[0]}});
+await api('/api/mobile/contact',{method:'PUT',cookie,body:{schemaVersion:2,name:'独立联系人',phone:'13800001111',wechatId:'independent-preview',address:'隔离测试地址',qrMediaId:images[0]}});home=(await api('/api/mobile/home',{cookie})).data;
 browser=await launchHeadlessBrowser({width:390,height:844});const page=await browser.newPage();
 let writes=[],badResources=[],delay=false,unauthorized=false;
 page.socket.addEventListener('message',event=>{const m=JSON.parse(String(event.data));if(m.method==='Fetch.requestPaused'){const {requestId,request}=m.params;const url=new URL(request.url);if(url.origin!==service.url)return void page.call('Fetch.failRequest',{requestId,errorReason:'BlockedByClient'});if(url.pathname==='/api/mobile/home'&&unauthorized)return void page.call('Fetch.fulfillRequest',{requestId,responseCode:401,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify({error:{message:'独立401'}})).toString('base64')});if(url.pathname==='/api/mobile/home'&&delay){setTimeout(()=>{void page.call('Fetch.continueRequest',{requestId}).catch(()=>{});},400);return;}void page.call('Fetch.continueRequest',{requestId});}if(m.method==='Network.requestWillBeSent'&&m.params.request.method!=='GET')writes.push(new URL(m.params.request.url).pathname);if(m.method==='Network.responseReceived'&&m.params.response.status>=400)badResources.push({path:new URL(m.params.response.url).pathname,status:m.params.response.status});});

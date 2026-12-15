@@ -33,11 +33,13 @@ class CdpPage {
 
   call(method, params = {}) {
     const id = ++this.sequence;
-    return new Promise((resolveCall, reject) => {
+    const promise = new Promise((resolveCall, reject) => {
       const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('CDP timeout: ' + method)); }, 15000);
       this.pending.set(id, { resolve: resolveCall, reject, timer });
       this.socket.send(JSON.stringify({ id, method, params }));
     });
+    promise.catch(() => {});
+    return promise;
   }
 
   async evaluate(expression) {

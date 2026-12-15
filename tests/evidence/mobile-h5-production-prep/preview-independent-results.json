@@ -1,9 +1,40 @@
 {
-  "passed": false,
-  "stage": "setup",
-  "error": "Error: Isolated headless browser did not start.\n    at launchHeadlessBrowser (file:///D:/AI-Workspace/Projects/%E6%9C%8D%E8%A3%85%E5%B9%B3%E5%8F%B0/tests/evidence/plain-card-20261128/visual-headless-helper.mjs:117:126)\n    at async file:///D:/AI-Workspace/Projects/%E6%9C%8D%E8%A3%85%E5%B9%B3%E5%8F%B0/tests/evidence/mobile-h5-production-prep/preview-independent-browser.mjs:35:9",
-  "checks": [],
+  "passed": true,
+  "run": "E:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\preview-independent-runtime-SAIpRi",
+  "checks": [
+    "真实SQLite105款分页/52分类/双图详情/三预览320-390-430/资源与单滚动/关闭恢复",
+    "预览重新读取最新保存值/隐藏business/hero常显锁定",
+    "关闭abort后迟到不回填；首尾焦点trap/Esc/恢复",
+    "全程预览零POST/PUT/PATCH/DELETE；私有API/媒体不缓存；localStorage空",
+    "401清除预览/解除inert/退出登录",
+    "零JS异常、正式回环静态资源零404"
+  ],
   "findings": [],
-  "shots": [],
-  "run": "D:\\AI-Workspace\\Projects\\服装平台\\tests\\evidence\\mobile-h5-production-prep\\preview-independent-runtime-IDpfol"
+  "shots": [
+    "E:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\preview-independent-runtime-SAIpRi\\products-320.png",
+    "E:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\preview-independent-runtime-SAIpRi\\detail-320.png",
+    "E:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\preview-independent-runtime-SAIpRi\\home-320.png",
+    "E:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\preview-independent-runtime-SAIpRi\\contact-320.png",
+    "E:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\preview-independent-runtime-SAIpRi\\products-390.png",
+    "E:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\preview-independent-runtime-SAIpRi\\detail-390.png",
+    "E:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\preview-independent-runtime-SAIpRi\\home-390.png",
+    "E:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\preview-independent-runtime-SAIpRi\\contact-390.png",
+    "E:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\preview-independent-runtime-SAIpRi\\products-430.png",
+    "E:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\preview-independent-runtime-SAIpRi\\detail-430.png",
+    "E:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\preview-independent-runtime-SAIpRi\\home-430.png",
+    "E:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\preview-independent-runtime-SAIpRi\\contact-430.png",
+    "E:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\preview-independent-runtime-SAIpRi\\hero-lock.png"
+  ],
+  "badResources": [
+    {
+      "path": "/api/mobile/auth/session",
+      "status": 401
+    },
+    {
+      "path": "/api/mobile/home",
+      "status": 401
+    }
+  ],
+  "writes": [],
+  "exceptions": []
 }

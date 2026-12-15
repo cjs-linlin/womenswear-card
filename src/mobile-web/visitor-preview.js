@@ -69,8 +69,9 @@ export class VisitorPreview {
     this.data = null; this.detail = null;
   }
   async open(screen) {
+    const previous = this.opened ? this.previous : document.activeElement;
     if (this.opened) this.close({ restoreFocus:false });
-    this.previous = document.activeElement; this.previousOverflow = document.body.style.overflow; this.previousHtmlOverflow = document.documentElement.style.overflow;
+    this.previous = previous; this.previousOverflow = document.body.style.overflow; this.previousHtmlOverflow = document.documentElement.style.overflow;
     this.opened = true; this.screen = screen; this.category = ''; this.detail = null; this.data = null; this.error = '';
     const sequence = ++this.sequence, identity = this.getIdentity();
     this.app.inert = true; document.body.style.overflow = 'hidden'; document.documentElement.style.overflow = 'hidden'; this.render();
@@ -123,8 +124,18 @@ export class VisitorPreview {
   }
   render() {
     const scroll = this.root.querySelector('.vp-scroll')?.scrollTop || 0;
+    const active = document.activeElement;
+    const focusKey = this.opened && this.root.contains(active) ? (
+      active.hasAttribute('data-vp-close') ? '[data-vp-close]'
+      : active.hasAttribute('data-vp-category') ? `[data-vp-category="${CSS.escape(active.dataset.vpCategory)}"]`
+      : active.hasAttribute('data-vp-product') ? `[data-vp-product="${CSS.escape(active.dataset.vpProduct)}"]`
+      : active.hasAttribute('data-vp-back') ? '[data-vp-back]'
+      : active.hasAttribute('data-vp-retry') ? '[data-vp-retry]'
+      : active.classList.contains('vp-scroll') ? '.vp-scroll' : null
+    ) : null;
     this.root.innerHTML = `<section class="visitor-preview" role="dialog" aria-modal="true" aria-labelledby="vp-title"><header class="vp-header"><span id="vp-title">访客视角预览</span><button type="button" class="btn btn-icon btn-quiet" data-vp-close aria-label="关闭预览">${icon('x')}</button></header><main class="vp-scroll" tabindex="0">${this.error ? `<div class="vp-status"><p role="alert">${esc(this.error)}</p><button type="button" class="vp-outline" data-vp-retry>重试</button></div>` : !this.data ? '<div class="vp-status" role="status"><span class="spinner"></span>正在加载</div>' : this.detail ? this.detailHtml() : this.screen === 'products' ? this.products() : this.screen === 'home' ? this.home() : this.contact()}</main></section>`;
     this.root.querySelector('.vp-scroll').scrollTop = scroll;
+    if (this.opened && !this.root.contains(document.activeElement)) (this.root.querySelector(focusKey || '[data-vp-close]') || this.root.querySelector('[data-vp-close]'))?.focus({ preventScroll: true });
   }
   async click(event) {
     const button = event.target.closest('button'); if (!button || !this.opened) return;
