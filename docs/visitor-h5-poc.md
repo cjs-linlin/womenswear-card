@@ -30,6 +30,24 @@ node --import ./tests/support/offline-network.mjs tests/evidence/visitor-h5-poc/
 | 启动器 | `tests/evidence/visitor-h5-poc/serve.mjs`；通过 `local-server.mjs` 新增的 `host`/`validateHost`/`visitorH5Factory` 选项绑定局域网，Host 头仅允许本机与检测到的本机 IPv4 |
 | 测试 | `tests/evidence/visitor-h5-poc/http.test.mjs`（隔离 HTTP 回归）、`browser-check.mjs`（隔离无头浏览器 320/390/430，18 张截图） |
 
+## 临时云端测试服务 `visitor-h5-poc`（2026-12-15）
+
+- CloudBase 环境：`ethnic-takin-d0ggi8k3n6caca438`（ap-shanghai），仅新建独立服务 `visitor-h5-poc`；未修改 `card-serve`、未改 `card.zisen.work` 路由、未连 PG、未发真实企微通知。
+- 默认公网域名：`https://visitor-h5-poc-357656-11-1545163721.sh.run.tcloudbase.com`
+  - 访客 H5：`https://visitor-h5-poc-357656-11-1545163721.sh.run.tcloudbase.com/c/4U8L2mBtvUci`
+  - 商家 `/m/`：`https://visitor-h5-poc-357656-11-1545163721.sh.run.tcloudbase.com/m/`（`13800138000 / LocalMerchant@2026!`）
+  - 健康检查：`/healthz`
+- 云端适配（仅 spike 分支）：`serve.mjs` 支持 `PORT`/`VISITOR_H5_DATA_DIR`/`VISITOR_H5_SLUG`/`VISITOR_H5_CLOUD`，云端只放行 `*.sh.run.tcloudbase.com` 等默认 HTTPS 域名；`mobile-merchant-routes.mjs` 信任网关注入的 `x-forwarded-proto: https` 以支持 `/m/` 登录与 Secure Cookie；海报二维码仍由 `location.origin + '/c/' + slug` 生成，云端自动指向 HTTPS 公网地址。
+- 镜像：`tests/evidence/visitor-h5-poc/package-cloud.mjs` 生成最小构建上下文 `.tmp/cloudrun-package`（约 202 文件/1.8MB），`cloud.Dockerfile` 以 `NODE_ENV=development` 启动并用 `--import offline-network.mjs` 阻止任何非回环出站连接；容器内 SQLite 位于 `/app/.tmp/visitor-h5-poc`，首次启动自动写入合成数据并固定 slug `4U8L2mBtvUci`。
+- 云托管配置：端口 `8080`、`Cpu=0.25`、`Mem=0.5`、`MinNum=1`/`MaxNum=1`（测试期间保持单实例，避免 SQLite/解锁 token 因冷启动或扩容分散）、`OpenAccessTypes=["PUBLIC"]`。SQLite 为容器临时盘，重启/重新部署会重置为初始合成数据。
+- 测试结束一键删除（不触碰其他服务）：
+
+```powershell
+# 通过 CloudBase MCP 调用：
+#   manageCloudRun(action="delete", serverName="visitor-h5-poc", force=true)
+# 或在腾讯云 CloudBase 控制台 → 云托管 → 仅删除服务 visitor-h5-poc
+```
+
 ## 验证记录（2026-12-15）
 
 - `node --test tests/evidence/visitor-h5-poc/http.test.mjs`：1/1 通过（公开读、白名单、媒体 GET/HEAD/Range/416、跨租户 404、问卷校验/解锁/跨 share token 拒绝、停用商家 404、mock 通知且真实发送器 0 次）。
