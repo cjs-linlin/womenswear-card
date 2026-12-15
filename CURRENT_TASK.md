@@ -1,6 +1,6 @@
 # 当前任务交接：手机商家工作台 /m
 
-更新时间：2026-12-14（北京时间）；2026-12-15 续接更新进度。用户要求2026-12-14停止开发，保存现有成果与本说明后上传GitHub。**当前为进行中的开发存档，不是可上线版本。**
+更新时间：2026-12-14（北京时间）；2026-12-15 续接更新进度并准备独立云端测试环境（未执行云端）。用户要求2026-12-14停止开发，保存现有成果与本说明后上传GitHub。**当前为进行中的开发存档，不是可上线版本。**
 
 ## 代码位置与分支
 
@@ -38,6 +38,7 @@ SQLite本地H5已完成：总控设置/重置手机号密码，独立HttpOnly Co
 | 路径与测试环境 | 旧绝对路径改为相对/工作区表述（`933dd50`）；PGlite 0.5.17 已装入 `.tmp/step8b-test-deps`，harness 与4个PG测试相对路径兜底完成（`7da1590`）。 |
 | 当前阶段 | 准备进入 **PG 适配阶段 A**（尚未写PG迁移或运行时代码，等待阶段清单）。 |
 | PG | 两份独立分析和独立裁决完成；**没有PG手机适配源码，没有新增三份PG迁移，没有PG手机鉴权测试通过结论**。 |
+| 退路与测试清单（2026-12-15） | 已新增 `CARD_MOBILE_ENABLED` 启动开关（32 链兼容；默认 `1`，显式 `0` 关闭 `/m`、`/m/*`、`/api/mobile/*` 与管理员手机凭据接口并返回 503 `mobile_disabled`）及启动单测（24/24；手机相关 14/14、20/20、12/12 通过）。新增受保护并发脚本 `tests/cloud/cloudbase-pg-mobile-concurrency.mjs`（仅本机 PGlite 自测 34 项通过）与[独立云端测试环境操作清单](docs/cloud-test-environment-runbook.md)。**未执行任何云端、迁移、部署、push 或正式环境操作。** |
 
 本轮资料目录：[tests/evidence/mobile-h5-production-prep](tests/evidence/mobile-h5-production-prep/)。
 
@@ -53,6 +54,7 @@ SQLite本地H5已完成：总控设置/重置手机号密码，独立HttpOnly Co
 5. JS运行时安装完整21个MOBILE方法，支持identity/bus两套上下文、严格DTO/错误、生产factory、媒体GET/HEAD/Range与最终鉴权；同时把SQLite手机门面改为常开，拒绝false写入，兼容已存false。
 6. 跑全UI4链+新增迁移的隔离PG/PGlite测试，贯通真实production factory+本地RPC+内存私有桶；补租户越权、密码KDF/重置竞态、停用到期不复活、媒体提交/replay权限、主打事务回滚、旧分享快照保全。
 7. 完成新预览与PG联合回归、独立审查和独立操作验收，重启本地服务，核对保护目录哈希，最后在当前分支提交。生产迁移、部署、合并需后续授权。
+8. 等待用户提供**独立云端测试环境**参数与部署授权后，按 [独立云端测试环境操作清单](docs/cloud-test-environment-runbook.md) 执行 30–32 迁移、双镜像构建验证、真实 PG 多连接并发与真机验收；未授权前不调用 CloudBase、不部署、不迁移、不 push，严禁连接正式生产环境。
 
 关键风险：SQL中UPDATE撤销后RAISE会回滚撤销；不能伪报持久失效。旧UI4镜像readiness精确要求旧版本向量，新迁移后不能直接当作可用回滚镜像；需准备兼容新schema而关闭手机能力的回滚构建。PGlite单连接不证明真实PG多连接锁等待。缺迁移必须fail-closed，禁止回落SQLite。
 

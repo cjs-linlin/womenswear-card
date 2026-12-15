@@ -124,6 +124,7 @@ export async function startProductionMerchantServer({
       store: services.store, adminAuth: services.adminAuth, now, wakeNotifications, wechat,
       storageContext: services, validateHost,
       mediaControls: services.mediaControls, publicationControls: services.publicationControls,
+      mobileEnabled: configuration.mobileEnabled,
     });
     server = createServer((request, response) => {
       try {

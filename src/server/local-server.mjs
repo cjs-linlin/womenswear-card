@@ -55,6 +55,15 @@ const ADMIN_ASSETS = new Map([
   ...["pen-tool","scissors","factory","truck","badge-check","sliders-horizontal","boxes","shirt","ruler","package","gem","swatch-book","handshake","warehouse","shopping-bag","tags","palette","layers","pencil","pencil-ruler","sparkles","chevron-left","x","plus","search","check","trash-2","ellipsis","grip-vertical","image","upload","crop","phone","copy","heart","archive","eye","send"].map(key=>['/admin/assets/lucide/'+key+'.svg',{file:'assets/lucide/'+key+'.svg',contentType:'image/svg+xml'}]),
 ]);
 
+const ADMIN_MOBILE_CREDENTIALS_PATH = /^\/api\/admin\/merchants\/[\w-]+\/mobile-credentials$/;
+
+// A disabled mobile surface is closed before any auth, body read or store call.
+function isMobileSurface(pathname) {
+  return pathname === '/m' || pathname.startsWith('/m/')
+    || pathname === '/api/mobile' || pathname.startsWith('/api/mobile/')
+    || ADMIN_MOBILE_CREDENTIALS_PATH.test(pathname);
+}
+
 class HttpError extends Error {
   constructor(status, code, message) {
     super(message);
@@ -171,7 +180,7 @@ function validateLocalHost(request) {
 export function createMerchantHttpHandler({
   store, adminAuth, now = Date.now, sessionTtlMs = SESSION_LIFETIME_MS,
   wakeNotifications = () => {}, wechat, storageContext, validateHost = validateLocalHost,
-  mediaControls, publicationControls,
+  mediaControls, publicationControls, mobileEnabled = true,
 } = {}) {
   const sessions = new Map();
   const testCards = new Map();
@@ -207,6 +216,10 @@ export function createMerchantHttpHandler({
     const pathname = requestPath(request.url);
     const url = new URL(request.url, `http://${LOOPBACK}`);
     const { method } = request;
+
+    if (mobileEnabled === false && isMobileSurface(pathname)) {
+      throw new HttpError(503, 'mobile_disabled', '手机工作台暂未开放。');
+    }
 
     if (wechat && pathname.startsWith('/api/dev/')) {
       throw new HttpError(404, 'route_not_found', '找不到接口。');
@@ -452,6 +465,7 @@ export async function startLocalMerchantServer({
   storeFactory = createStore,
   adminAuthFactory = createAdminAuth,
   storageContext,
+  mobileEnabled = true,
 } = {}) {
   if (process.env.NODE_ENV === 'production') throw new Error('请在开发环境启动本地测试服务。');
   if (storageContext !== undefined && (!storageContext || ['runRequest', 'runWorker', 'httpActor'].some(key => typeof storageContext[key] !== 'function'))) {
@@ -492,7 +506,7 @@ export async function startLocalMerchantServer({
     }).finally(() => { notificationWork = undefined; });
   };
   const server = createServer(createMerchantHttpHandler({ store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat, storageContext,
-    mediaControls: storageContext?.mediaControls, publicationControls: storageContext?.publicationControls }));
+    mediaControls: storageContext?.mediaControls, publicationControls: storageContext?.publicationControls, mobileEnabled }));
   try {
     await new Promise((resolveListen, rejectListen) => {
       server.once('error', rejectListen);
@@ -547,6 +561,7 @@ if (import.meta.main) {
       wecomEncryptionKey,
       authMode,
       wechatConfiguration,
+      mobileEnabled: process.env.CARD_MOBILE_ENABLED !== '0',
     });
     console.log(`本地账号开发服务 ${service.url}`);
   } catch (error) {

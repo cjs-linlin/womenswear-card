@@ -26,6 +26,13 @@ function flag(value, rule) {
   throw new ProductionConfigurationError(rule);
 }
 
+// Mobile stays on unless explicitly disabled; any other value fails startup.
+function defaultOnFlag(value, rule) {
+  if (value === undefined || value === '1') return true;
+  if (value === '0') return false;
+  throw new ProductionConfigurationError(rule);
+}
+
 // This function is pure apart from reading the already imported public AppID.
 // All credentials and every flag are checked before a provider or factory runs.
 export function parseProductionConfig(environment = process.env, { now = Date.now } = {}) {
@@ -58,6 +65,7 @@ export function parseProductionConfig(environment = process.env, { now = Date.no
     const workerEnabled = flag(environment.CARD_NOTIFICATION_WORKER_ENABLED, 'CARD_NOTIFICATION_WORKER_ENABLED');
     const notificationSendingEnabled = flag(environment.CARD_NOTIFICATION_SEND_ENABLED, 'CARD_NOTIFICATION_SEND_ENABLED');
     if (workerEnabled !== notificationSendingEnabled) throw new ProductionConfigurationError('NOTIFICATION_FLAG_PAIR');
+    const mobileEnabled = defaultOnFlag(environment.CARD_MOBILE_ENABLED, 'CARD_MOBILE_ENABLED');
     rule = 'PRODUCTION_CONFIG_BUILD';
     return Object.freeze({
       port: integer(environment.PORT, 8080, 1, 65535, 'PORT'),
@@ -69,6 +77,7 @@ export function parseProductionConfig(environment = process.env, { now = Date.no
       wecomEncryptionKey,
       workerEnabled,
       notificationSendingEnabled,
+      mobileEnabled,
       shutdownTimeoutMs: integer(environment.CARD_SHUTDOWN_TIMEOUT_MS, 20_000, 100, 60_000, 'CARD_SHUTDOWN_TIMEOUT_MS'),
     });
   } catch (error) { throw new ProductionConfigurationError(configurationRule(error) ?? rule); }

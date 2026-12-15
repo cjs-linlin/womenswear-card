@@ -121,12 +121,56 @@ test('production serves the fixed admin allowlist and health endpoints from one 
   assert.equal(page.status, 200);
   assert.equal(page.headers['x-card-publication-protocol'], 'v2');
   assert.match(page.body, /<html/);
+  const mobileRedirect = await call(f.service, '/m');
+  assert.equal(mobileRedirect.status, 302);
+  assert.equal(mobileRedirect.headers.location, '/m/');
+  const mobilePage = await call(f.service, '/m/');
+  assert.equal(mobilePage.status, 200);
+  assert.match(mobilePage.body, /<html/);
   for (const path of ['/admin/app.js', '/admin/styles.css', '/admin/platform-contact.js']) assert.equal((await call(f.service, path)).status, 200);
   assert.equal((await call(f.service, '/api/dev/sessions', { method: 'POST' })).status, 404);
   assert.equal(f.counts.drain, 0);
   assert.equal(f.counts.runWorker, 0, 'worker off never claims jobs');
   await f.service.close();
   assert.equal(f.counts.close, 1);
+});
+
+test('CARD_MOBILE_ENABLED=0 closes /m and every mobile endpoint while admin and health stay available', async t => {
+  const f = await fixture(t, { environment: { CARD_MOBILE_ENABLED: '0' } });
+  assert.equal(f.factoryCalls, 1);
+  assert.equal(f.input.options.authMode, 'wechat');
+  for (const path of ['/healthz', '/livez', '/readyz']) {
+    const result = await call(f.service, path);
+    assert.equal(result.status, 200, path);
+    assert.deepEqual(JSON.parse(result.body), { status: 'ok' });
+  }
+  assert.equal((await call(f.service, '/admin/')).status, 200);
+  const adminHeaders = { Cookie: `card_admin_session=${TOKEN}`, Origin: ORIGIN };
+  const jsonHeaders = { Origin: ORIGIN, 'Content-Type': 'application/json' };
+  const closed = [
+    ['/m', {}],
+    ['/m?from=bookmark', {}],
+    ['/m/', {}],
+    ['/m/app.js', {}],
+    ['/m/styles.css', {}],
+    ['/m/manifest.webmanifest', {}],
+    ['/api/mobile/auth/login', { method: 'POST', headers: jsonHeaders, body: '{"phone":"13800000001","password":"Synthetic-password-2026!"}' }],
+    ['/api/mobile/auth/session', {}],
+    ['/api/mobile/products', { method: 'POST', headers: jsonHeaders, body: '{"name":"不得写入","description":"","categoryId":"","mediaIds":[]}' }],
+    ['/api/mobile/home/layout', { method: 'PUT', headers: jsonHeaders, body: '{}' }],
+    ['/api/mobile/media/synthetic-media', { method: 'GET', headers: { Range: 'bytes=0-1' } }],
+    ['/api/admin/merchants/synthetic-merchant/mobile-credentials', { headers: adminHeaders }],
+    ['/api/admin/merchants/synthetic-merchant/mobile-credentials', { method: 'PUT', headers: { ...adminHeaders, 'Content-Type': 'application/json' }, body: '{"phone":"13800000001","password":"Synthetic-password-2026!"}' }],
+  ];
+  for (const [path, options] of closed) {
+    const result = await call(f.service, path, options);
+    assert.equal(result.status, 503, path);
+    assert.deepEqual(JSON.parse(result.body).error, { code: 'mobile_disabled', message: '手机工作台暂未开放。' }, path);
+  }
+  assert.equal(f.counts.operations, 0, 'closed mobile requests never reach business storage');
+  const admin = await call(f.service, '/api/admin/operations', { headers: adminHeaders });
+  assert.equal(admin.status, 200);
+  assert.equal(f.counts.operations, 1);
 });
 
 test('readiness remains false until the shared runtime reports verified readiness', async t => {

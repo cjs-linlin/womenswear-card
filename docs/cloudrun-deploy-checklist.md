@@ -14,7 +14,7 @@
 - [ ] `ADMIN_PUBLIC_ORIGIN` 是固定完整 HTTPS Origin，不能带路径、末尾斜杠、查询或片段。反向代理必须转发该 Origin 的精确 `Host`。服务不信任 `Forwarded` / `X-Forwarded-*` 来确定 Host、身份或 Cookie 安全属性。
 - [ ] `CARD_WECOM_ENCRYPTION_KEY` 为 32 字节规范无填充 base64url，跨重启保持稳定；即使通知关闭也必填。正式迁移已有加密绑定时须沿用原密钥，不能生成新值后直接导入旧密文；本轮未读取或更换真实发送密钥。
 
-新增生产环境变量为 `CARD_WECHAT_APP_ID`、`CARD_WECHAT_APP_SECRET`、`CARD_NOTIFICATION_WORKER_ENABLED`、`CARD_NOTIFICATION_SEND_ENABLED`、`CARD_SHUTDOWN_TIMEOUT_MS`。私有桶的 `CARD_CLOUDBASE_STORAGE_BUCKET` 由生产存储模块使用。其他环境变量沿用既有命名。
+新增生产环境变量为 `CARD_WECHAT_APP_ID`、`CARD_WECHAT_APP_SECRET`、`CARD_NOTIFICATION_WORKER_ENABLED`、`CARD_NOTIFICATION_SEND_ENABLED`、`CARD_MOBILE_ENABLED`、`CARD_SHUTDOWN_TIMEOUT_MS`。`CARD_MOBILE_ENABLED` 默认 `1`，显式 `0` 时关闭 `/m`、`/m/*`、`/api/mobile/*` 与管理员手机凭据接口（503 `mobile_disabled`），仍要求 32 链 schema，作为不删除新表的回滚兜底；其他值拒启。私有桶的 `CARD_CLOUDBASE_STORAGE_BUCKET` 由生产存储模块使用。其他环境变量沿用既有命名。独立云端测试环境迁移/双镜像/并发/回滚步骤见[测试环境操作清单](cloud-test-environment-runbook.md)。
 
 ## HTTP 与就绪检查
 
@@ -45,4 +45,4 @@
 - [ ] 核心私有媒体/Range、原子发布、未知结果恢复及精确清场已在目标云端通过，见 `cloudbase-private-runtime-verification.md`。
 - [ ] **同区域部署前门禁**：原 20,000 满字段商品与 181,520 个独立公开媒体元数据的完整读取/预览、完整 Node 快照与 v2 指纹核对、目标规格峰值 RSS。当前本机约 216MB 响应在 50 秒内未读完；不降低容量、放宽旧断言或把该失败算作通过。不能把当前本机链路吞吐当作同区域 CloudRun 性能。
 
-回滚生产入口时恢复本轮前版本与部署配置；不删除业务表、桶或对象，不重写迁移。Dockerfile、生产入口及新测试可独立回退；已有本机默认保护保留。
+回滚生产入口时恢复本轮前版本与部署配置；不删除业务表、桶或对象，不重写迁移。Dockerfile、生产入口及新测试可独立回退；已有本机默认保护保留。已应用 30–32 迁移后不能直接切回旧 29 链镜像（readiness 会拒绝启动），须使用同一 32 链源码的 `CARD_MOBILE_ENABLED=0` 退路模式或另行授权的数据库恢复方案。

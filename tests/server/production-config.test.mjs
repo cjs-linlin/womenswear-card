@@ -26,6 +26,7 @@ test('production configuration validates the exact root AppID and keeps all noti
   assert.equal(config.wechatConfiguration.appId, rootConfiguration.appid);
   assert.equal(config.workerEnabled, false);
   assert.equal(config.notificationSendingEnabled, false);
+  assert.equal(config.mobileEnabled, true);
   assert.equal(config.shutdownTimeoutMs, 20_000);
   assert.ok(Object.isFrozen(config));
 });
@@ -47,6 +48,7 @@ test('production configuration rejects incomplete, mismatched and malformed cred
     ['CARD_WECOM_ENCRYPTION_KEY', 'a'.repeat(43)],
     ['CARD_NOTIFICATION_WORKER_ENABLED', 'true'], ['CARD_NOTIFICATION_SEND_ENABLED', 'yes'],
     ['CARD_NOTIFICATION_WORKER_ENABLED', '1'], ['CARD_NOTIFICATION_SEND_ENABLED', '1'],
+    ['CARD_MOBILE_ENABLED', 'true'], ['CARD_MOBILE_ENABLED', 'yes'], ['CARD_MOBILE_ENABLED', ''],
     ['PORT', '0'], ['PORT', '65536'], ['PORT', '08080'], ['PORT', '1e3'],
     ['CARD_SHUTDOWN_TIMEOUT_MS', '99'], ['CARD_SHUTDOWN_TIMEOUT_MS', '60001'],
   ];
@@ -70,11 +72,19 @@ test('only an explicit pair of 1 flags enables the inline notification worker', 
   assert.equal(defaults.workerEnabled, false);
 });
 
+test('CARD_MOBILE_ENABLED defaults on and only an explicit 0 closes the mobile surface', () => {
+  const defaults = parseProductionConfig(environment());
+  assert.equal(defaults.mobileEnabled, true);
+  assert.equal(parseProductionConfig({ ...environment(), CARD_MOBILE_ENABLED: '1' }).mobileEnabled, true);
+  assert.equal(parseProductionConfig({ ...environment(), CARD_MOBILE_ENABLED: '0' }).mobileEnabled, false);
+});
+
 test('invalid production configuration is rejected before any storage-factory side effect', async () => {
   let calls = 0;
   for (const patch of [{ ADMIN_PASSWORD: undefined }, { CARD_WECOM_ENCRYPTION_KEY: undefined },
     { CARD_WECHAT_APP_ID: 'wx0000000000000000' }, { CLOUDBASE_APIKEY: 'invalid' },
-    { CARD_CLOUDBASE_PG_ENABLED: undefined }, { NODE_ENV: 'development' }]) {
+    { CARD_CLOUDBASE_PG_ENABLED: undefined }, { NODE_ENV: 'development' },
+    { CARD_MOBILE_ENABLED: 'true' }]) {
     await assert.rejects(startProductionMerchantServer({ environment: { ...environment(), ...patch },
       storageServicesFactory: () => { calls++; throw new Error('must never run'); } }), ProductionConfigurationError);
   }

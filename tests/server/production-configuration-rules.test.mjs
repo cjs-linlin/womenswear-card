@@ -55,6 +55,8 @@ test('fixed configuration rules survive production wrapping without changing pub
     ['CARD_NOTIFICATION_WORKER_ENABLED', 'true', 'CARD_NOTIFICATION_WORKER_ENABLED'],
     ['CARD_NOTIFICATION_SEND_ENABLED', 'yes', 'CARD_NOTIFICATION_SEND_ENABLED'],
     ['CARD_NOTIFICATION_WORKER_ENABLED', '1', 'NOTIFICATION_FLAG_PAIR'],
+    ['CARD_MOBILE_ENABLED', 'true', 'CARD_MOBILE_ENABLED'],
+    ['CARD_MOBILE_ENABLED', 'yes', 'CARD_MOBILE_ENABLED'],
     ['PORT', '08080', 'PORT'], ['PORT', '65536', 'PORT'],
     ['CARD_SHUTDOWN_TIMEOUT_MS', '99', 'CARD_SHUTDOWN_TIMEOUT_MS'],
     ['CARD_SHUTDOWN_TIMEOUT_MS', '60001', 'CARD_SHUTDOWN_TIMEOUT_MS'],
@@ -123,9 +125,12 @@ test('shape and clock validation failures are bounded rules and valid optional d
   delete env.CARD_SHUTDOWN_TIMEOUT_MS;
   delete env.CARD_NOTIFICATION_WORKER_ENABLED;
   delete env.CARD_NOTIFICATION_SEND_ENABLED;
+  delete env.CARD_MOBILE_ENABLED;
   const result = parseProductionConfig(env);
   assert.equal(result.port, 8080);
   assert.equal(result.shutdownTimeoutMs, 20000);
   assert.equal(result.workerEnabled, false);
   assert.equal(result.notificationSendingEnabled, false);
+  assert.equal(result.mobileEnabled, true);
+  assert.equal(parseProductionConfig({ ...env, CARD_MOBILE_ENABLED: '0' }).mobileEnabled, false);
 });
