@@ -50,6 +50,7 @@ node --import ./tests/support/offline-network.mjs tests/evidence/visitor-h5-poc/
 
 ## 验证记录（2026-12-15）
 
+- **临时云端服务实测（2026-12-15）**：`visitor-h5-poc` 部署版本 `002` 状态 `normal`；公网 HTTPS `GET /healthz` 200、`GET /` 200、`/c/4U8L2mBtvUci` 200、overview 200（六模块、4 款式）、媒体 GET/206 Range 200/206、问卷锁定 403 → 提交解锁 200 → 联系 200、`/api/mobile/auth/login` 200 且 `Secure` Cookie、`/api/mobile/home` 200、未知 slug 404。隔离无头浏览器经公网 HTTPS 完成三 Tab、问卷解锁与海报生成（750×1200 PNG、`location.origin` 为 HTTPS 公网域名、0 JS 异常），截图与结果见 `tests/evidence/visitor-h5-poc/visual-cloud/`。`card-serve` 更新时间为 2026-12-12 11:12:12 未变，未改 `card.zisen.work` 路由、未连 PG、未发真实通知。
 - `node --test tests/evidence/visitor-h5-poc/http.test.mjs`：1/1 通过（公开读、白名单、媒体 GET/HEAD/Range/416、跨租户 404、问卷校验/解锁/跨 share token 拒绝、停用商家 404、mock 通知且真实发送器 0 次）。
 - `node tests/evidence/visitor-h5-poc/browser-check.mjs`：320/390/430 三宽度；16 项检查通过、18 张截图；首页/展示/详情/联系锁态/问卷/解锁/刷新保持/海报（图片 750×1200、二维码区域像素校验）均通过，零 JS 异常、零横向溢出。
 - 既有预览测试：`frontend-preview.test.mjs` + `frontend-navigation.test.mjs` 7/7；`visitor-view.js` 抽取后与原 `VisitorPreview` 渲染输出 4 组样例逐字节一致。
