@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { FOUNDATION_CATALOG_SQL, FOUNDATION_APPLICATION_TABLES, validateFoundationCatalog } from '../../src/server/storage/cloudbase-pg/schema-contract.mjs';
 import { IDENTITY_VERSION, IDENTITY_NAME, IDENTITY_RPC_CONTRACT, IDENTITY_HELPER_CONTRACT, IDENTITY_CATALOG_SQL,
@@ -10,7 +10,7 @@ import { validateUiConfig } from '../../src/server/local-ui-config.mjs';
 
 // Mandatory real PostgreSQL/WASM execution. No emulated lock or SQL parser.
 const { PGlite } = await import(pathToFileURL(process.env.CARD_PGLITE_MODULE
-  ?? 'D:/AI-Workspace/Projects/服装平台/.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/index.js'));
+  ?? fileURLToPath(new URL('../../.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/index.js', import.meta.url))));
 const migration = await readFile(new URL(`../../cloudbase/migrations/${IDENTITY_VERSION}_${IDENTITY_NAME}.sql`,import.meta.url),'utf8');
 const foundation = await readFile(new URL('../../cloudbase/migrations/20261130093226_card_foundation.sql',import.meta.url),'utf8');
 const NOW = Date.parse('2026-11-30T00:00:00.123Z');

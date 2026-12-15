@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { initializeLocalCards, localCards } from '../../src/server/local-cards.mjs';
@@ -18,7 +18,7 @@ import { CARD_CATALOG_SQL, CARD_RPC_CONTRACT, CARD_HELPER_CONTRACT, validateCard
 import { createBusinessHarness } from '../support/cloudbase-pg-business-harness.mjs';
 
 const { PGlite } = await import(pathToFileURL(process.env.CARD_PGLITE_MODULE
-  ?? 'D:/AI-Workspace/Projects/服装平台/.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/index.js'));
+  ?? fileURLToPath(new URL('../../.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/index.js', import.meta.url))));
 const migrations = await Promise.all(['20261130093226_card_foundation', '20261130113000_card_identity',
   '20261130120000_card_business_shared', '20261130121000_card_content', '20261130122000_card_cards'].map(async name =>
   await readFile(new URL(`../../cloudbase/migrations/${name}.sql`, import.meta.url), 'utf8')));

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { createBusinessBus, businessDigest } from '../../src/server/storage/cloudbase-pg/business-bus.mjs';
 import { BUSINESS_EXTENSION_ERROR_TUPLES, decodeApplicationError } from '../../src/server/storage/cloudbase-pg/business-errors.mjs';
@@ -93,7 +93,7 @@ test('Blob reads return actual isolated bytes and reject missing or corrupt meta
 });
 
 async function sharedDatabase(t) {
-  const modulePath = process.env.CARD_PGLITE_MODULE ?? 'D:/AI-Workspace/Projects/服装平台/.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/index.js';
+  const modulePath = process.env.CARD_PGLITE_MODULE ?? fileURLToPath(new URL('../../.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/index.js', import.meta.url));
   const { PGlite } = await import(pathToFileURL(modulePath));
   const db = new PGlite(); t.after(() => db.close());
   await db.exec("CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS; CREATE SCHEMA auth; CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$ SELECT NULLIF(current_setting('request.jwt.claim.role',true),'') $$; GRANT USAGE ON SCHEMA auth TO anon,authenticated,service_role; GRANT EXECUTE ON FUNCTION auth.role() TO anon,authenticated,service_role;");

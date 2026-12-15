@@ -1,5 +1,5 @@
 import { readFile, readdir } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createCloudbasePgIdentityClient } from '../../src/server/storage/cloudbase-pg/identity-adapter.mjs';
 import { IDENTITY_OPERATIONS } from '../../src/server/storage/cloudbase-pg/identity-registry.mjs';
 
@@ -7,7 +7,7 @@ import { IDENTITY_OPERATIONS } from '../../src/server/storage/cloudbase-pg/ident
 // PostgreSQL instance. It never reads runtime credentials or opens a disk DB.
 export async function createIdentityHarness(t, { role = 'service_role' } = {}) {
   const modulePath = process.env.CARD_PGLITE_MODULE
-    ?? 'D:/AI-Workspace/Projects/服装平台/.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/index.js';
+    ?? fileURLToPath(new URL('../../.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/index.js', import.meta.url));
   const { PGlite } = await import(pathToFileURL(modulePath));
   const db = new PGlite();
   let closed = false;

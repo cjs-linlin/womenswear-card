@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createCloudbasePgBusinessClient, createCloudbasePgBusinessFixture } from '../../src/server/storage/cloudbase-pg/business-runtime.mjs';
 import { BUSINESS_RPC_DESCRIPTORS } from '../../src/server/storage/cloudbase-pg/business-registry.mjs';
 import { createMemoryBlobStore } from '../../src/server/storage/cloudbase-pg/media-adapter.mjs';
@@ -11,7 +11,7 @@ export const BUSINESS_MIGRATION_FILES = Object.freeze([
 ]);
 export async function createBusinessDatabase() {
   const { PGlite } = await import(pathToFileURL(process.env.CARD_PGLITE_MODULE
-    ?? 'D:/AI-Workspace/Projects/服装平台/.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/index.js'));
+    ?? fileURLToPath(new URL('../../.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/index.js', import.meta.url))));
   const db = new PGlite();
   try {
     await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;

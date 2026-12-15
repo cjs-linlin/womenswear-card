@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { FOUNDATION_CATALOG_SQL, FOUNDATION_VERSION, FOUNDATION_APPLICATION_TABLES, FOUNDATION_COUNTS_SQL,
   FOUNDATION_LEDGER_SQL, normalizeCatalogExpression, normalizeFoundationCatalog, validateFoundationCatalog } from '../../src/server/storage/cloudbase-pg/schema-contract.mjs';
@@ -11,7 +11,7 @@ import { createCloudbasePgClient } from '../../src/server/storage/cloudbase-pg/c
 
 // This foundation gate is mandatory. A missing dependency fails instead of skipping.
 const modulePath = process.env.CARD_PGLITE_MODULE
-  ?? 'D:/AI-Workspace/Projects/服装平台/.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/index.js';
+  ?? fileURLToPath(new URL('../../.tmp/step8b-test-deps/node_modules/@electric-sql/pglite/dist/index.js', import.meta.url));
 const { PGlite } = await import(pathToFileURL(modulePath));
 const migration = await readFile(new URL(`../../cloudbase/migrations/${FOUNDATION_VERSION}_card_foundation.sql`, import.meta.url), 'utf8');
 const sha256 = value => createHash('sha256').update(value, 'utf8').digest('hex');
