@@ -1,26 +1,15 @@
 import { MerchantStoreError } from './storage/errors.mjs';
 import { MOBILE_STORE_METHODS } from './storage/contracts.mjs';
 import { MOBILE_TOKEN_PATTERN, MOBILE_SESSION_TTL_MS, mobileLoginInput, mobileShape } from './local-mobile-merchant.mjs';
+import { MOBILE_COOKIE_NAME, readMobileToken } from './storage/domain/mobile-auth.mjs';
 import { readMultipartMedia } from './local-media-upload.mjs';
 import { sendHttpMedia } from './http-media.mjs';
 
-const COOKIE_NAME = 'card_mobile_session';
+export { readMobileToken };
+const COOKIE_NAME = MOBILE_COOKIE_NAME;
 const fail = (code, status, message) => { throw new MerchantStoreError(code, status, message); };
 const loopbackNames = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const maxWindows = 2048;
-
-export function readMobileToken(request) {
-  if (typeof request.headers.cookie !== 'string') return '';
-  let token = '', found = false;
-  for (const part of request.headers.cookie.split(';')) {
-    const at = part.indexOf('=');
-    if (at < 0 || part.slice(0, at).trim() !== COOKIE_NAME) continue;
-    if (found) return '';
-    found = true;
-    token = part.slice(at + 1).trim();
-  }
-  return MOBILE_TOKEN_PATTERN.test(token) ? token : '';
-}
 
 function originFor(request) {
   const protocol = request.socket.encrypted === true ? 'https:' : 'http:';

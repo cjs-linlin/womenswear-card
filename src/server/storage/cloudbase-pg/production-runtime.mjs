@@ -25,6 +25,7 @@ import { createUi2ContentExtension } from './ui2-content-adapter.mjs';
 import { createUi2CardExtension } from './ui2-cards-adapter.mjs';
 import { createUi2MediaExtension } from './ui2-media-adapter.mjs';
 import { createUi2AdminExtension } from './ui2-admin-adapter.mjs';
+import { createMobileExtension } from './mobile-adapter.mjs';
 
 const REPLACED = new Set([
   'card_cards_v1_owner_inputs', 'card_cards_v1_template_save', 'card_cards_v1_template_refresh',
@@ -102,8 +103,8 @@ export async function createCloudbasePgProductionRuntime({ environment = process
       ...(sender ? { sendNotification: sender } : {}),
       ...(options.randomBytes ? { randomBytes: options.randomBytes } : {}),
       ...(options.randomUUID ? { randomUUID: options.randomUUID } : {}),
-    }, { production: true, ui2: true, ui3: true, descriptors: BUS_DESCRIPTORS, notificationSendingEnabled: enabled,
-      extend(value, { runService }) {
+    }, { production: true, ui2: true, ui3: true, mobile: true, descriptors: BUS_DESCRIPTORS, notificationSendingEnabled: enabled,
+      extend(value, { runService, runRequest }) {
         bus = value;
         const linearQuery = createLinearRuntimeQuery({ bus, compactPreview: true });
         const publicQuery = createPublicReadQuery({ bus, linearQuery });
@@ -111,7 +112,10 @@ export async function createCloudbasePgProductionRuntime({ environment = process
         const card = createProductionCardExtension(bus, { query, client });
         const content = createProductionContentExtension(bus, { query });
         const media = createProductionMediaExtension(bus, { blobStore, client, runMaintenance: runService });
-        return { extensions: [content, card, media, createUi2ContentExtension(bus), createUi2CardExtension(bus), createUi2MediaExtension(bus), createUi2AdminExtension(bus), createUi3OwnerExtension(bus)], publicationControls: card.controls, mediaControls: media.controls };
+        const mobile = createMobileExtension(bus, { blobStore, runRequest,
+          ...(options.randomUUID ? { randomUUID: options.randomUUID } : {}),
+          ...(options.randomBytes ? { randomBytes: options.randomBytes } : {}) });
+        return { extensions: [content, card, media, createUi2ContentExtension(bus), createUi2CardExtension(bus), createUi2MediaExtension(bus), createUi2AdminExtension(bus), createUi3OwnerExtension(bus), mobile], publicationControls: card.controls, mediaControls: media.controls };
       },
     });
     startup.stop();

@@ -23,6 +23,8 @@ const plain = value => value !== null && typeof value === 'object' && !Array.isA
   && [Object.prototype, null].includes(Object.getPrototypeOf(value));
 const validTime = value => Number.isSafeInteger(value) && Math.abs(value) <= 8_640_000_000_000_000;
 export const businessDigest = value => createHash('sha256').update(value).digest('hex');
+const PUBLIC = Object.freeze({ kind: 'public' });
+const MOBILE_AUTH_RPC = 'card_mobile_v1_auth';
 
 // Reject accessors, coercion hooks, holes and unsafe numbers before hashing or
 // passing data to fetch. Recursive ordering is stable, arrays retain their order.
@@ -61,6 +63,8 @@ function actorValue(value) {
   if (!plain(actor)) throw businessError('business_rpc_invalid');
   const fields = Object.keys(actor).sort().join(',');
   if (['service', 'public'].includes(actor.kind) && fields === 'kind') return Object.freeze(actor);
+  if (actor.kind === 'mobile' && fields === 'kind,tokenDigest'
+    && typeof actor.tokenDigest === 'string' && digestPattern.test(actor.tokenDigest)) return Object.freeze(actor);
   if (actor.kind === 'owner' && fields === 'appId,kind,tokenDigest' && appPattern.test(actor.appId)
     && typeof actor.tokenDigest === 'string' && digestPattern.test(actor.tokenDigest)) return Object.freeze(actor);
   if (actor.kind === 'admin' && fields === 'epoch,kind,tokenDigest' && typeof actor.epoch === 'string' && token.test(actor.epoch)
@@ -140,9 +144,12 @@ export function createBusinessBus({ client, descriptors, now = Date.now, randomB
   }
   async function invoke(name, input, effect, suppliedEnvelope, compact = false, budgetSignal) {
     const descriptor = registry[name];
-    if (!descriptor || descriptor.effect !== effect) throw new StorageConfigurationError();
+    // card_mobile_v1_auth mixes reads and writes behind one descriptor; only its
+    // exact read calls are allowed to use the read path without p_request.
+    const mobileAuthRead = name === MOBILE_AUTH_RPC && effect === 'read' && descriptor?.effect === 'write';
+    if (!descriptor || descriptor.effect !== effect && !mobileAuthRead) throw new StorageConfigurationError();
     const args = copyBusinessJson(input);
-    const actor = actorValue(scopes.getStore()?.actor ?? { kind: 'public' });
+    const actor = actorValue(scopes.getStore()?.actor ?? PUBLIC);
     const nowMs = time(), clockSampleMs = Date.now();
     if (!validTime(clockSampleMs) || clockSampleMs < 0) throw new StorageConfigurationError();
     const parameters = { p_context: { actor, nowMs, clockSampleMs }, p_args: args };
@@ -150,6 +157,8 @@ export function createBusinessBus({ client, descriptors, now = Date.now, randomB
       const e = envelopeValue(suppliedEnvelope ?? envelope());
       const canonicalText = JSON.stringify(copyBusinessJson({ v: 1, operation: name, actor, args, issuedAtMs: e.issuedAtMs }));
       parameters.p_request = { requestId: e.requestId, issuedAtMs: e.issuedAtMs, canonicalText, requestHash: businessDigest(canonicalText) };
+    } else if (mobileAuthRead) {
+      parameters.p_request = null;
     }
     try {
       const scopeSignal = scopes.getStore()?.signal;
@@ -198,6 +207,7 @@ export function createBusinessBus({ client, descriptors, now = Date.now, randomB
   const bus = Object.freeze({
     read: (name, args) => track(() => invoke(name, args, 'read')),
     write: (name, args, { envelope: e } = {}) => track(() => invoke(name, args, 'write', e)),
+    currentActor: () => scopes.getStore()?.actor ?? PUBLIC,
     newEnvelope: envelope, id: deriveId, digest: businessDigest, now: time,
     currentSignal: () => scopes.getStore()?.signal,
     readBlob: ref => track(() => readBlob(ref)), memo,

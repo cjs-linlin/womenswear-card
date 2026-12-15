@@ -69,10 +69,11 @@ function actorCopy(value) {
   const actor = copyJson(value);
   if (!plain(actor) || typeof actor.kind !== 'string') throw invalidRpc();
   const fields = actor.kind === 'admin' ? ['epoch', 'kind', 'tokenDigest']
-    : actor.kind === 'owner' ? ['appId', 'kind', 'tokenDigest'] : ['kind'];
+    : actor.kind === 'owner' ? ['appId', 'kind', 'tokenDigest']
+    : actor.kind === 'mobile' ? ['kind', 'tokenDigest'] : ['kind'];
   if (Object.keys(actor).length !== fields.length || !fields.every(key => Object.hasOwn(actor, key))
-    || !['admin', 'owner', 'service', 'public'].includes(actor.kind)) throw invalidRpc();
-  if (['admin', 'owner'].includes(actor.kind) && (typeof actor.tokenDigest !== 'string' || !DIGEST.test(actor.tokenDigest))) throw invalidRpc();
+    || !['admin', 'owner', 'service', 'public', 'mobile'].includes(actor.kind)) throw invalidRpc();
+  if (['admin', 'owner', 'mobile'].includes(actor.kind) && (typeof actor.tokenDigest !== 'string' || !DIGEST.test(actor.tokenDigest))) throw invalidRpc();
   if (actor.kind === 'admin' && !TOKEN_PATTERN.test(actor.epoch)) throw invalidRpc();
   if (actor.kind === 'owner' && (typeof actor.appId !== 'string' || !APP_ID.test(actor.appId))) throw invalidRpc();
   return Object.freeze(actor);

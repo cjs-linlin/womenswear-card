@@ -1,7 +1,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { MERCHANT_STORE_METHODS, UI2_STORE_METHODS, UI3_STORE_METHODS } from '../contracts.mjs';
+import { MERCHANT_STORE_METHODS, UI2_STORE_METHODS, UI3_STORE_METHODS, MOBILE_STORE_METHODS } from '../contracts.mjs';
 import { MerchantStoreError, StorageConfigurationError } from '../errors.mjs';
 import { TOKEN_PATTERN, storeUnavailable } from '../domain/admin-auth.mjs';
+import { readMobileToken } from '../domain/mobile-auth.mjs';
 import { createCloudbasePgClient } from './client.mjs';
 import { createCloudbasePgIdentityFixture } from './identity-adapter.mjs';
 import { createBusinessBus, businessDigest } from './business-bus.mjs';
@@ -15,7 +16,8 @@ import { createBackendUnavailableError } from './error-protocol.mjs';
 
 const POLICY = Object.freeze(['listMerchants', 'redeemInvite', 'findMerchantForIdentity']);
 const BYTE_METHODS = Object.freeze(['uploadMedia', 'getMedia', 'getMediaPoster', 'uploadPlatformContactQr',
-  'getPlatformContactQr', 'readPublishedMedia', 'readCardContactQr', 'adminCatalog']);
+  'getPlatformContactQr', 'readPublishedMedia', 'readCardContactQr', 'adminCatalog',
+  'mobileUploadMedia', 'mobileGetMedia']);
 const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value)
   && [Object.prototype, null].includes(Object.getPrototypeOf(value));
 const closed = () => new MerchantStoreError('storage_closed', 503, '存储已关闭。');
@@ -87,20 +89,10 @@ export async function createCloudbasePgRuntimeCore(options = {}, composition = {
     implementations[name] = method;
   }
   const ui2Implemented = new Set();
+  const mobileImplemented = new Set();
   if (composition.ui2 === true) for (const name of UI2_STORE_METHODS) implementations[name] = () => { throw new StorageConfigurationError(); };
   if (composition.ui3 === true) for (const name of UI3_STORE_METHODS) implementations[name] = () => { throw new StorageConfigurationError(); };
-  const specialized = await composition.extend?.(runtime.bus, {
-    runService: fn => track(() => runtime.runWithContext({ actor: { kind: 'service' } }, fn)),
-  }) ?? {};
-  for (const extension of specialized.extensions ?? []) for (const [name, method] of Object.entries(extension.methods)) {
-    if (!Object.hasOwn(implementations, name) || typeof method !== 'function') throw new StorageConfigurationError();
-    implementations[name] = method;
-    if (UI2_STORE_METHODS.includes(name) || UI3_STORE_METHODS.includes(name)) ui2Implemented.add(name);
-  }
-  if (MERCHANT_STORE_METHODS.some(name => !POLICY.includes(name) && !Object.hasOwn(implementations, name))
-    || Object.keys(implementations).filter(name => MERCHANT_STORE_METHODS.includes(name)).length !== MERCHANT_STORE_METHODS.length - POLICY.length
-    || composition.ui2 === true && UI2_STORE_METHODS.some(name => !ui2Implemented.has(name))
-    || composition.ui3 === true && UI3_STORE_METHODS.some(name => !ui2Implemented.has(name))) throw new StorageConfigurationError();
+  if (composition.mobile === true) for (const name of MOBILE_STORE_METHODS) implementations[name] = () => { throw new StorageConfigurationError(); };
   function runWithContext(context, fn) {
     return track(() => runtime.runWithContext(context, () => {
       const identityContext = { ...context };
@@ -110,6 +102,21 @@ export async function createCloudbasePgRuntimeCore(options = {}, composition = {
   }
   const runRequest = (actor, fn, { signal } = {}) => runWithContext({ actor, ...(signal === undefined ? {} : { signal }) }, fn);
   const runWorker = fn => runRequest({ kind: 'service' }, fn);
+  const specialized = await composition.extend?.(runtime.bus, {
+    runService: fn => track(() => runtime.runWithContext({ actor: { kind: 'service' } }, fn)),
+    runRequest,
+  }) ?? {};
+  for (const extension of specialized.extensions ?? []) for (const [name, method] of Object.entries(extension.methods)) {
+    if (!Object.hasOwn(implementations, name) || typeof method !== 'function') throw new StorageConfigurationError();
+    implementations[name] = method;
+    if (UI2_STORE_METHODS.includes(name) || UI3_STORE_METHODS.includes(name)) ui2Implemented.add(name);
+    if (MOBILE_STORE_METHODS.includes(name)) mobileImplemented.add(name);
+  }
+  if (MERCHANT_STORE_METHODS.some(name => !POLICY.includes(name) && !Object.hasOwn(implementations, name))
+    || Object.keys(implementations).filter(name => MERCHANT_STORE_METHODS.includes(name)).length !== MERCHANT_STORE_METHODS.length - POLICY.length
+    || composition.ui2 === true && UI2_STORE_METHODS.some(name => !ui2Implemented.has(name))
+    || composition.ui3 === true && UI3_STORE_METHODS.some(name => !ui2Implemented.has(name))
+    || composition.mobile === true && MOBILE_STORE_METHODS.some(name => !mobileImplemented.has(name))) throw new StorageConfigurationError();
   function close() {
     return closePromise ??= (async () => {
       closing = true;
@@ -122,7 +129,8 @@ export async function createCloudbasePgRuntimeCore(options = {}, composition = {
       }
     })();
   }
-  const storeMethods = [...MERCHANT_STORE_METHODS, ...(composition.ui2 === true ? UI2_STORE_METHODS : []), ...(composition.ui3 === true ? UI3_STORE_METHODS : [])];
+  const storeMethods = [...MERCHANT_STORE_METHODS, ...(composition.ui2 === true ? UI2_STORE_METHODS : []),
+    ...(composition.ui3 === true ? UI3_STORE_METHODS : []), ...(composition.mobile === true ? MOBILE_STORE_METHODS : [])];
   const store = Object.fromEntries(storeMethods.map(name => [name, (...args) => {
     if (composition.production === true && ['testNotification', 'drainNotifications'].includes(name)
       && composition.notificationSendingEnabled !== true) {
@@ -156,6 +164,11 @@ export async function createCloudbasePgRuntimeCore(options = {}, composition = {
     if (path.startsWith('/api/admin/') || path === '/api/admin') {
       const token = identity.adminAuth.readToken(request);
       return token && epoch ? { kind: 'admin', tokenDigest: businessDigest(token), epoch } : { kind: 'public' };
+    }
+    if (path === '/api/mobile/auth/login') return { kind: 'public' };
+    if (path === '/api/mobile' || path.startsWith('/api/mobile/')) {
+      const token = readMobileToken(request);
+      return token ? { kind: 'mobile', tokenDigest: businessDigest(token) } : { kind: 'public' };
     }
     if (/^\/api\/(merchants\/|auth\/(session|invite|logout)(?:$|\/))/.test(path)) {
       const token = /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(request?.headers?.authorization ?? '')?.[1];

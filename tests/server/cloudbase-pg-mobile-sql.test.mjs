@@ -612,13 +612,15 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
   assert.ok(privateRows.every(row => row.invoker === true));
   assert.ok(privateRows.every(row => row.config.includes('search_path=pg_catalog, pg_temp')));
   const byName = new Map(privateRows.map(row => [row.proname, row]));
-  for (const name of ['mobile_v1_utf16_prefix', 'ui2_authorize', 'ui2_content_command', 'ui2_manifest_check', 'ui2_readiness']) {
-    if (name === 'ui2_manifest_check' || name === 'ui2_readiness') continue;
-    const row = byName.get(name);
-    if (!row) continue;
-    assert.ok(row.config.includes('search_path=pg_catalog, pg_temp'), name);
-  }
-  assert.equal(byName.get('mobile_v1_utf16_prefix').volatility, 'i');
+  const utf16Prefix = byName.get('mobile_v1_utf16_prefix');
+  assert.ok(utf16Prefix, 'mobile_v1_utf16_prefix metadata missing');
+  assert.equal(utf16Prefix.volatility, 'i');
+  const ui2Authorize = byName.get('ui2_authorize');
+  assert.ok(ui2Authorize, 'ui2_authorize metadata missing');
+  assert.equal(ui2Authorize.volatility, 'v');
+  const ui2ContentCommand = byName.get('ui2_content_command');
+  assert.ok(ui2ContentCommand, 'ui2_content_command metadata missing');
+  assert.equal(ui2ContentCommand.volatility, 'v');
 
   // New table ACL and policies.
   for (const table of ['merchant_mobile_credentials', 'merchant_mobile_sessions', 'mobile_featured_links']) {
@@ -875,6 +877,11 @@ test('auth RPC shell, credentials summary/set, reset and journal semantics', asy
       401, 'admin_session_required',
     );
   }
+  await expectCardError(
+    callAuth(db, ctx({ ...admin, merchantId: 'merchant-a' }),
+      { operation: 'credentials.summary', input: summaryInput }, JSON_NULL),
+    400, 'identity_rpc_invalid',
+  );
   await expectCardError(
     callAuth(db, ctx(admin, NOW + 2 * DAY_MS), { operation: 'credentials.summary', input: summaryInput }, JSON_NULL),
     401, 'admin_session_required',
@@ -1803,6 +1810,10 @@ test('mobile read RPC tenant isolation, inputs, media and projections', async (t
     );
   }
   await expectCardError(
+    callRead(db, ctx({ ...mobileActor(TA), merchantId: 'merchant-a' }, NOW), { operation: 'home.get', input: {} }),
+    400, 'identity_rpc_invalid',
+  );
+  await expectCardError(
     callRead(db, ctx(mobileActor(TA), NOW + SESSION_TTL_MS), { operation: 'home.get', input: {} }),
     401, 'mobile_session_required',
   );
@@ -2110,6 +2121,19 @@ test('mobile command shell, journal, products and categories', async (t) => {
     }),
     400, 'business_rpc_invalid',
   );
+  const extraActor = { ...mobileActor(TA), merchantId: 'merchant-a' };
+  const extraActorArgs = { operation: 'categories.save', input: { categoryId: null, id: 'cat-extra-actor', name: '边界' } };
+  const extraActorReq = envelope('card_mobile_v1_command', extraActorArgs, extraActor, NOW);
+  const beforeExtraActor = await sqlSnapshot(db, [
+    'card_app.catalog_terms', 'card_app.merchants', 'card_app.operation_requests',
+  ]);
+  await expectCardError(
+    callCommand(db, ctx(extraActor, NOW), extraActorArgs, { mode: 'value', value: extraActorReq }),
+    400, 'identity_rpc_invalid',
+  );
+  assert.deepEqual(await sqlSnapshot(db, [
+    'card_app.catalog_terms', 'card_app.merchants', 'card_app.operation_requests',
+  ]), beforeExtraActor);
 
   // Authentication failures leave no effects.
   const opCountBeforeAuth = (await db.query('SELECT count(*)::int AS c FROM card_app.operation_requests')).rows[0].c;
@@ -3943,10 +3967,32 @@ test('mobile media principal, stage/commit/reconcile, reset race, limits and old
     "SELECT count(*)::int AS c FROM card_app.merchant_media WHERE id='m-reset'",
   )).rows[0].c, 0);
   assert.equal((await stageRow(resetArgs.operationId)).result.state, 'uploading');
+  assert.equal((await db.query(
+    'SELECT count(*)::int AS c FROM card_app.operation_requests WHERE request_id=$1',
+    [resetArgs.operationId],
+  )).rows[0].c, 1);
+  await expectCardError(stage(mobileCtx(TA), resetArgs), 401, 'mobile_session_required');
+  assert.equal((await db.query(
+    'SELECT count(*)::int AS c FROM card_app.operation_requests WHERE request_id=$1',
+    [resetArgs.operationId],
+  )).rows[0].c, 1);
+  assert.equal((await db.query(
+    "SELECT count(*)::int AS c FROM card_app.merchant_media WHERE id='m-reset'",
+  )).rows[0].c, 0);
+  assert.equal((await stageRow(resetArgs.operationId)).result.state, 'uploading');
   await commitLogin(db, {
     phone: '13800138000', epochText: E2, verifierText: V2, tokenDigest: TA3,
     issuedAtMs: NOW, nowMs: NOW,
   });
+  await expectCardError(stage(mobileCtx(TA3), resetArgs), 409, 'idempotency_conflict');
+  assert.equal((await db.query(
+    'SELECT count(*)::int AS c FROM card_app.operation_requests WHERE request_id=$1',
+    [resetArgs.operationId],
+  )).rows[0].c, 1);
+  assert.equal((await db.query(
+    "SELECT count(*)::int AS c FROM card_app.merchant_media WHERE id='m-reset'",
+  )).rows[0].c, 0);
+  assert.equal((await stageRow(resetArgs.operationId)).result.state, 'uploading');
   await expectCardError(commit(mobileCtx(TA3), handleOf(resetStage)), 409, 'idempotency_conflict');
   await expectCardError(reconcile(mobileCtx(TA3), handleOf(resetStage)), 409, 'idempotency_conflict');
   assert.equal((await db.query(

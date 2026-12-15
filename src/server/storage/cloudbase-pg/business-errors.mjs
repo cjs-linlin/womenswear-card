@@ -1,6 +1,7 @@
 import { MerchantStoreError } from '../errors.mjs';
 import { ERROR_PROTOCOL_PREFIX, controlledRequestId } from './error-protocol.mjs';
 import { decodeIdentityError } from './identity-errors.mjs';
+import { decodeMobileError } from './mobile-errors.mjs';
 
 export const BUSINESS_EXTENSION_ERROR_TUPLES = Object.freeze([
   ['business_rpc_invalid', 400, '业务存储请求格式不正确。'],
@@ -25,6 +26,8 @@ export function decodeApplicationError(input = {}) {
   try {
     const original = decodeIdentityError(input);
     if (original) return original;
+    const mobile = decodeMobileError(input);
+    if (mobile) return mobile;
     const { status, payload } = input;
     if (!Number.isInteger(status) || !payload || typeof payload !== 'object' || Array.isArray(payload)
       || ![`DATABASE_PT${status}`, `PT${status}`].includes(payload.code)

@@ -1,0 +1,339 @@
+import { randomBytes as nativeRandomBytes, randomUUID as nativeRandomUUID } from 'node:crypto';
+import { detectMedia } from '../../local-merchant-content.mjs';
+import { createContentRules } from '../domain/content.mjs';
+import { hashAdminPassword, verifyPassword } from '../domain/admin-auth.mjs';
+import {
+  MOBILE_TOKEN_PATTERN, dummyMobileVerifier, mobileDigest, mobileLoginInput, mobileShape,
+  invalidMobileInput, mobileSessionRequired, mobileLoginFailed, deriveMobileKdf,
+} from '../domain/mobile-auth.mjs';
+import { MerchantStoreError } from '../errors.mjs';
+import { createBackendUnavailableError } from './error-protocol.mjs';
+import { BUSINESS_MEDIA_BUCKET, BUSINESS_MEDIA_PREFIX, validateBusinessMediaRef } from './blob-store.mjs';
+import { MEDIA_RUNTIME_OPERATIONS, mediaRuntimeDigest } from './media-runtime-registry.mjs';
+import { validateUi2MediaUpload, UI2_IMAGE_BYTES } from './ui2-media-policy.mjs';
+import { createUi2ContentRules } from './ui2-content-rules.mjs';
+
+const AUTH_RPC = 'card_mobile_v1_auth';
+const READ_RPC = 'card_mobile_v1_read';
+const COMMAND_RPC = 'card_mobile_v1_command';
+const AUTH_READ_OPERATIONS = new Set(['credentials.summary', 'login.prepare', 'session.get']);
+const AUTH_WRITE_OPERATIONS = new Set(['credentials.set', 'login.commit', 'session.logout']);
+const ACTOR_DIGEST = /^[0-9a-f]{64}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const RESOURCE_ID = /^[\w-]{1,128}$/;
+const BUS_METHODS = ['read', 'write', 'callRuntime', 'newEnvelope', 'id', 'digest', 'now', 'readBlob', 'currentActor'];
+const unavailable = () => createBackendUnavailableError('protocol');
+const conflict = () => new MerchantStoreError('idempotency_conflict', 409, '当前操作标识已用于其他请求，请重新发起操作。');
+const productNotFound = () => new MerchantStoreError('product_not_found', 404, '内容不存在。');
+const mediaNotFound = () => new MerchantStoreError('media_not_found', 404, '媒体文件不存在。');
+const termNotFound = () => new MerchantStoreError('term_not_found', 404, '分类不存在。');
+
+const contentRules = createContentRules();
+const ui2Rules = createUi2ContentRules();
+
+const validId = value => typeof value === 'string' && RESOURCE_ID.test(value);
+const isMobileActor = actor => actor !== null && typeof actor === 'object' && !Array.isArray(actor)
+  && actor.kind === 'mobile' && typeof actor.tokenDigest === 'string' && ACTOR_DIGEST.test(actor.tokenDigest);
+
+export function createMobileExtension(bus, { blobStore, runRequest, randomUUID = nativeRandomUUID, randomBytes = nativeRandomBytes, client } = {}) {
+  if (!bus || BUS_METHODS.some(name => typeof bus[name] !== 'function')
+    || !blobStore || blobStore.kind !== 'cloudbase-pg-private'
+    || blobStore.bucket !== BUSINESS_MEDIA_BUCKET || blobStore.prefix !== BUSINESS_MEDIA_PREFIX
+    || typeof blobStore.put !== 'function' || typeof blobStore.get !== 'function'
+    || typeof runRequest !== 'function' || typeof randomUUID !== 'function' || typeof randomBytes !== 'function'
+    || client !== undefined && (client === null || typeof client !== 'object' || typeof client.rpc !== 'function')) {
+    throw unavailable();
+  }
+
+  function requireMobileActor() {
+    const actor = bus.currentActor();
+    if (!isMobileActor(actor)) throw mobileSessionRequired();
+    return actor;
+  }
+
+  function runMobile(token, fn) {
+    if (typeof token !== 'string' || !MOBILE_TOKEN_PATTERN.test(token)) {
+      return Promise.reject(mobileSessionRequired());
+    }
+    const tokenDigest = mobileDigest(token);
+    const actor = bus.currentActor();
+    if (isMobileActor(actor)) {
+      if (actor.tokenDigest !== tokenDigest) return Promise.reject(mobileSessionRequired());
+      return Promise.resolve().then(() => {
+        const active = requireMobileActor();
+        if (active.tokenDigest !== tokenDigest) throw mobileSessionRequired();
+        return fn();
+      });
+    }
+    if (actor?.kind === 'public') {
+      return runRequest({ kind: 'mobile', tokenDigest }, async () => {
+        const active = requireMobileActor();
+        if (active.tokenDigest !== tokenDigest) throw mobileSessionRequired();
+        return fn();
+      });
+    }
+    return Promise.reject(mobileSessionRequired());
+  }
+
+  function unwrap(operation, result) {
+    if (!result || result.schemaVersion !== 1 || result.operation !== operation) throw unavailable();
+    return result.value;
+  }
+
+  async function authInvoke(operation, input) {
+    const read = AUTH_READ_OPERATIONS.has(operation);
+    if (!read && !AUTH_WRITE_OPERATIONS.has(operation)) throw unavailable();
+    const args = { operation, input };
+    const result = await (read ? bus.read(AUTH_RPC, args) : bus.write(AUTH_RPC, args));
+    return unwrap(operation, result);
+  }
+
+  async function readInvoke(operation, input) {
+    return unwrap(operation, await bus.read(READ_RPC, { operation, input }));
+  }
+
+  async function commandInvoke(operation, input) {
+    return unwrap(operation, await bus.write(COMMAND_RPC, { operation, input }));
+  }
+
+  const handle = value => ({ operationId: value.operationId, issuedAtMs: value.issuedAtMs, stageHash: value.stageHash });
+  const runtime = (operation, args) => bus.callRuntime(MEDIA_RUNTIME_OPERATIONS[operation].name, args);
+  const blobOptions = () => ({ signal: bus.currentSignal?.() });
+
+  const methods = {
+    async getMobileCredentialSummary(merchantId) {
+      return await authInvoke('credentials.summary', { merchantId });
+    },
+
+    async setMobileCredentials(merchantId, input) {
+      const { phone, password } = mobileLoginInput(input);
+      const verifier = await deriveMobileKdf(() => hashAdminPassword(password));
+      const epoch = randomUUID();
+      if (typeof epoch !== 'string' || !UUID.test(epoch)) throw unavailable();
+      return await authInvoke('credentials.set', { merchantId, phone, verifier, epoch });
+    },
+
+    async mobileLogin(input, previousToken = '') {
+      const { phone, password } = mobileLoginInput(input);
+      const prepared = await authInvoke('login.prepare', { phone });
+      if (prepared === null) {
+        await deriveMobileKdf(() => verifyPassword(password, dummyMobileVerifier));
+        throw mobileLoginFailed();
+      }
+      const matches = await deriveMobileKdf(() => verifyPassword(password, prepared.verifier));
+      if (matches !== true) throw mobileLoginFailed();
+      const raw = randomBytes(32);
+      if (!Buffer.isBuffer(raw) || raw.length !== 32) throw unavailable();
+      const token = raw.toString('base64url');
+      if (!MOBILE_TOKEN_PATTERN.test(token)) throw unavailable();
+      const tokenDigest = mobileDigest(token);
+      const previousTokenDigest = typeof previousToken === 'string' && MOBILE_TOKEN_PATTERN.test(previousToken)
+        ? mobileDigest(previousToken) : null;
+      const value = await authInvoke('login.commit', { phone, expectedEpoch: prepared.epoch,
+        expectedVerifierDigest: mobileDigest(prepared.verifier), tokenDigest, previousTokenDigest });
+      return { token, merchant: value.merchant, expiresAt: value.expiresAt };
+    },
+
+    mobileGetSession(token) {
+      return runMobile(token, async () => {
+        const value = await authInvoke('session.get', {});
+        if (value === null) throw mobileSessionRequired();
+        return value;
+      });
+    },
+
+    async mobileLogout(token) {
+      if (typeof token !== 'string' || !MOBILE_TOKEN_PATTERN.test(token)) return undefined;
+      await runMobile(token, async () => { await authInvoke('session.logout', {}); });
+      return undefined;
+    },
+
+    mobileListProducts(token, query = {}) {
+      mobileShape(query, [], ['q', 'categoryId', 'archived', 'page', 'limit']);
+      if (query.archived !== undefined && !['0', '1'].includes(query.archived)) throw invalidMobileInput();
+      return runMobile(token, async () => {
+        const page = contentRules.queryNumber(query.page, 1, 1000000, '页码');
+        const limit = contentRules.queryNumber(query.limit, 20, 100, '每页数量');
+        const keyword = contentRules.text(query.q, 100, '关键词');
+        const categoryId = contentRules.id(query.categoryId, '分类', false);
+        return await readInvoke('products.list', { q: keyword, categoryId, archived: query.archived === '1', page, limit });
+      });
+    },
+
+    mobileGetProduct(token, productId) {
+      return runMobile(token, async () => {
+        if (!validId(productId)) throw productNotFound();
+        return await readInvoke('products.get', { productId });
+      });
+    },
+
+    mobileSaveProduct(token, productId, body) {
+      mobileShape(body, ['name', 'description', 'categoryId', 'mediaIds'], ['featured', 'sku', 'tagIds']);
+      if (body.featured !== undefined && typeof body.featured !== 'boolean') throw invalidMobileInput();
+      return runMobile(token, async () => {
+        const existing = Boolean(productId);
+        let previous = null;
+        if (existing) {
+          if (!validId(productId)) throw productNotFound();
+          previous = (await readInvoke('products.get', { productId })).product;
+        }
+        const { featured, ...fields } = body;
+        const product = contentRules.product({ ...fields, sku: fields.sku ?? previous?.sku ?? '',
+          tagIds: fields.tagIds ?? previous?.tagIds ?? [] });
+        const id = existing ? productId : randomUUID();
+        if (!validId(id)) throw unavailable();
+        return await commandInvoke('products.save', {
+          productId: existing ? productId : null, id,
+          product: { name: product.name, sku: product.sku, description: product.description,
+            categoryId: product.categoryId, tagIds: product.tagIds, mediaIds: product.mediaIds },
+          ...(featured === undefined ? {} : { featured }),
+        });
+      });
+    },
+
+    mobileSetProductArchived(token, productId, archived) {
+      return runMobile(token, async () => {
+        if (typeof archived !== 'boolean') throw new MerchantStoreError('invalid_input', 400, '内容状态不正确。');
+        if (!validId(productId)) throw productNotFound();
+        return await commandInvoke('products.archive', { productId, archived });
+      });
+    },
+
+    mobileDeleteProduct(token, productId) {
+      return runMobile(token, async () => {
+        if (!validId(productId)) throw productNotFound();
+        return await commandInvoke('products.delete', { productId });
+      });
+    },
+
+    mobileListCategories(token) {
+      return runMobile(token, () => readInvoke('categories.list', {}));
+    },
+
+    mobileSaveCategory(token, categoryId, name) {
+      return runMobile(token, async () => {
+        const normalizedName = contentRules.termName('categories', name);
+        const existing = Boolean(categoryId);
+        if (existing && !validId(categoryId)) throw termNotFound();
+        const id = existing ? categoryId : randomUUID();
+        if (!validId(id)) throw unavailable();
+        return await commandInvoke('categories.save', { categoryId: existing ? categoryId : null, id, name: normalizedName });
+      });
+    },
+
+    mobileDeleteCategory(token, categoryId) {
+      return runMobile(token, async () => {
+        if (!validId(categoryId)) throw termNotFound();
+        return await commandInvoke('categories.delete', { categoryId });
+      });
+    },
+
+    mobileGetHome(token) {
+      return runMobile(token, () => readInvoke('home.get', {}));
+    },
+
+    mobileSaveHomeModule(token, moduleId, body) {
+      return runMobile(token, async () => {
+        const input = ui2Rules.moduleSave(body);
+        const module = ui2Rules.module(moduleId, input.module);
+        return await commandInvoke('home.module.save', {
+          moduleId, expectedDataVersion: input.expectedDataVersion, module,
+        });
+      });
+    },
+
+    mobileSaveHomeLayout(token, body) {
+      return runMobile(token, async () => {
+        const input = ui2Rules.layout(body);
+        return await commandInvoke('home.layout.save', input);
+      });
+    },
+
+    mobileGetContact(token) {
+      return runMobile(token, () => readInvoke('contact.get', {}));
+    },
+
+    mobileSaveContact(token, body) {
+      mobileShape(body, ['schemaVersion', 'name', 'phone', 'address', 'qrMediaId', 'wechatId']);
+      if (body.schemaVersion !== 2) throw invalidMobileInput();
+      return runMobile(token, async () => {
+        const contact = contentRules.contact(body);
+        return await commandInvoke('contact.save', {
+          schemaVersion: 2, name: contact.name, phone: contact.phone, address: contact.address,
+          qrMediaId: contact.qrMediaId, wechatId: contact.wechatId,
+        });
+      });
+    },
+
+    mobileUploadMedia(token, body) {
+      if (body?.kind !== 'image') throw invalidMobileInput();
+      return runMobile(token, async () => {
+        const session = await authInvoke('session.get', {});
+        if (session === null) throw mobileSessionRequired();
+        validateUi2MediaUpload({ ...body, schemaVersion: 2 });
+        const bytes = Buffer.isBuffer(body.bytes) ? Buffer.from(body.bytes) : Buffer.from(body.data, 'base64');
+        if (!bytes.length || bytes.length > UI2_IMAGE_BYTES) {
+          throw new MerchantStoreError('media_too_large', 413, '图片不能超过 300 KiB。');
+        }
+        const contentType = detectMedia(bytes);
+        if (!contentType?.startsWith('image/')) {
+          throw new MerchantStoreError('unsupported_media', 415, '文件实际格式与声明不一致。');
+        }
+        const sourceMediaId = body.sourceMediaId === undefined ? null : contentRules.id(body.sourceMediaId, '原始图片');
+        const merchantId = session.merchant.id;
+        const actor = requireMobileActor();
+        if (actor.tokenDigest !== mobileDigest(token)) throw mobileSessionRequired();
+        const envelope = bus.newEnvelope();
+        const mediaId = bus.id(envelope, 'merchant-media');
+        const ref = {
+          bucket: BUSINESS_MEDIA_BUCKET,
+          objectKey: `${BUSINESS_MEDIA_PREFIX}merchant/${merchantId}/${mediaId}/main`,
+          contentType, bytes: bytes.length, sha256: bus.digest(bytes),
+        };
+        const args = {
+          operationId: envelope.requestId, issuedAtMs: envelope.issuedAtMs, kind: 'owner',
+          merchantId, mediaId, mediaKind: 'image', contentType, bytes: bytes.length,
+          sourceMediaId, objects: { main: ref },
+        };
+        const fingerprint = mediaRuntimeDigest(args);
+        if (bus.memo(envelope, 'mobile-media-runtime-input', () => fingerprint) !== fingerprint) throw conflict();
+        let staged;
+        try { staged = await runtime('stage', args); }
+        catch { staged = await runtime('stage', args); }
+        if (staged.state === 'committed') return staged.result;
+        if (staged.state !== 'uploading' || staged.leaseUntilMs < bus.now()) throw unavailable();
+        try {
+          await blobStore.put(ref, bytes, blobOptions());
+          await bus.readBlob(ref);
+        } catch (error) {
+          try { await runtime('reconcile', handle(staged)); } catch {}
+          throw error instanceof MerchantStoreError ? error : unavailable();
+        }
+        try { return await runtime('commit', handle(staged)); }
+        catch (error) {
+          try {
+            const result = await runtime('reconcile', handle(staged));
+            if (result.state === 'committed') return result.result;
+          } catch {}
+          throw error;
+        }
+      });
+    },
+
+    mobileGetMedia(token, mediaId) {
+      return runMobile(token, async () => {
+        if (!validId(mediaId)) throw mediaNotFound();
+        const value = await readInvoke('media.ref', { mediaId });
+        const ref = validateBusinessMediaRef(value.ref);
+        const content = await bus.readBlob(ref);
+        return { contentType: ref.contentType, bytes: ref.bytes, content: content.bytes };
+      });
+    },
+
+    mobileGetMediaUsage(token) {
+      return runMobile(token, () => readInvoke('media.usage', {}));
+    },
+  };
+
+  return Object.freeze({ methods: Object.freeze(methods) });
+}

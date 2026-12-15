@@ -1,43 +1,15 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { hashAdminPassword, verifyPassword } from './storage/domain/admin-auth.mjs';
 import { MerchantStoreError } from './storage/errors.mjs';
+import {
+  MOBILE_SESSION_TTL_MS, MOBILE_TOKEN_PATTERN, mobileDigest as digest,
+  mobileShape, mobileLoginInput, dummyMobileVerifier as dummyVerifier,
+  deriveMobileKdf as derive, mobileError, invalidMobileInput as invalid,
+  mobileSessionRequired as sessionRequired, mobileLoginFailed as loginFailed,
+  mobileFeaturedUnavailable, mobileFeaturedFull,
+} from './storage/domain/mobile-auth.mjs';
 
-export const MOBILE_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-export const MOBILE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
-const digest = value => createHash('sha256').update(value).digest('hex');
-const dummyVerifier = `scrypt$32768$8$3$${Buffer.alloc(16).toString('base64url')}$${Buffer.alloc(64).toString('base64url')}`;
-let activeKdfs = 0;
-const mobileError = (code, status, message) => new MerchantStoreError(code, status, message);
-const invalid = () => mobileError('invalid_mobile_input', 400, '请检查填写内容。');
-const sessionRequired = () => mobileError('mobile_session_required', 401, '登录已过期，请重新登录。');
-const loginFailed = () => mobileError('mobile_login_failed', 401, '手机号或密码不正确。');
-
-export function mobileShape(value, required, optional = []) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)
-    || required.some(key => !Object.hasOwn(value, key))
-    || Object.keys(value).some(key => ![...required, ...optional].includes(key))) throw invalid();
-  return value;
-}
-
-export function mobileLoginInput(value) {
-  mobileShape(value, ['phone', 'password']);
-  if (typeof value.phone !== 'string' || !/^1[3-9][0-9]{9}$/.test(value.phone.trim())
-    || typeof value.password !== 'string' || value.password.length < 12 || value.password.length > 128 || !value.password.trim()
-    || /[\x00-\x1f\x7f]/.test(value.password)
-    ) throw invalid();
-  return { phone: value.phone.trim(), password: value.password };
-}
-
-async function derive(operation) {
-  if (activeKdfs >= 4) throw mobileError('mobile_rate_limited', 429, '操作频繁，请稍后重试。');
-  activeKdfs++;
-  try { return await operation(); }
-  catch (error) {
-    if (error instanceof MerchantStoreError) throw error;
-    throw mobileError('mobile_store_unavailable', 503, '登录服务暂不可用，请稍后重试。');
-  }
-  finally { activeKdfs--; }
-}
+export { MOBILE_SESSION_TTL_MS, MOBILE_TOKEN_PATTERN, mobileShape, mobileLoginInput };
 
 export function initializeLocalMobileMerchant(database) {
   database.exec(`
@@ -134,7 +106,7 @@ export function localMobileMerchant(database, { store, transaction, now = Date.n
     try { product = store.getProduct(merchantId, productId); }
     catch (error) { if (error.code !== 'product_not_found') throw error; }
     const wanted = requested !== false && product && !product.archived;
-    if (requested === true && !wanted) throw mobileError('mobile_featured_unavailable', 409, '请先上架款式。');
+    if (requested === true && !wanted) throw mobileFeaturedUnavailable();
     const current = store.getHome(merchantId);
     const module = current.home.modules.featured;
     const index = existing ? module.items.findIndex(item => item.id === existing.item_id) : -1;
@@ -144,7 +116,7 @@ export function localMobileMerchant(database, { store, transaction, now = Date.n
       const item = { id: itemId, title: product.name, description: shortenedDescription(product.description), mediaIds: product.mediaIds.slice(0, 1) };
       if (index >= 0) items[index] = item;
       else {
-        if (items.length >= 30) throw mobileError('mobile_featured_full', 409, '主打款式已满，请先移除一项。');
+        if (items.length >= 30) throw mobileFeaturedFull();
         items.push(item);
       }
       store.saveHomeModule(merchantId, 'featured', { expectedDataVersion: current.dataVersion, module: { ...module, items } });

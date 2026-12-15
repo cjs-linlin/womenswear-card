@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { createStore,createAdminAuth } from '../../src/server/storage/create-store.mjs';
 import { createProductionHarness } from '../support/cloudbase-pg-production-harness.mjs';
-import { UI2_STORE_METHODS, UI3_STORE_METHODS } from '../../src/server/storage/contracts.mjs';
+import { UI2_STORE_METHODS, UI3_STORE_METHODS, MOBILE_STORE_METHODS } from '../../src/server/storage/contracts.mjs';
 const digest=v=>createHash('sha256').update(v).digest('hex');
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5QAAAABJRU5ErkJggg==','base64');
 const APP='wx1234567890abcdef';
@@ -20,7 +20,8 @@ async function owner(h,s) {
 }
 test('official factories share one verified PG runtime, private byte provider and fail-closed notification policy',async t=>{
   const h=await createProductionHarness(t),s=await h.createServices();
-  assert.equal(s.ready,true);assert.equal(s.capabilities.implemented.length,63+UI2_STORE_METHODS.length+UI3_STORE_METHODS.length);assert.equal(s.capabilities.productionEnabled,true);
+  assert.equal(s.ready,true);assert.equal(s.capabilities.implemented.length,63+UI2_STORE_METHODS.length+UI3_STORE_METHODS.length+MOBILE_STORE_METHODS.length);assert.equal(s.capabilities.productionEnabled,true);
+  assert.ok(MOBILE_STORE_METHODS.every(name=>typeof s.store[name]==='function'));
   assert.equal(await createStore({environment:h.environment,services:s}),s.store);
   assert.equal(await createAdminAuth({environment:h.environment,services:s}),s.adminAuth);
   const a=await owner(h,s),id=a.merchant.id;
