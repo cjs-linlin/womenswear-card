@@ -5,7 +5,13 @@ import {
   isValidVisitorSlug, isValidVisitorToken, visitorCardNotFound, visitorRateLimited, invalidVisitorInput,
 } from './storage/domain/visitor-h5.mjs';
 
-const VISITOR_INDEX = new URL('../visitor-web/index.html', import.meta.url);
+const VISITOR_WEB_ROOT = new URL('../visitor-web/', import.meta.url);
+const VISITOR_INDEX = new URL('index.html', VISITOR_WEB_ROOT);
+const VISITOR_STATIC_FILES = new Map([
+  ['/c/visitor.css', { file: 'visitor.css', contentType: 'text/css; charset=utf-8' }],
+  ...['visitor.js', 'visitor-view.js', 'visitor-poster.js'].map(file =>
+    ['/c/' + file, { file, contentType: 'text/javascript; charset=utf-8' }]),
+]);
 const VISITOR_CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'";
 const PLACEHOLDER_HTML = '<!doctype html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n'
   + '<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>名片</title>\n</head>\n'
@@ -68,15 +74,33 @@ export function createVisitorH5Dispatcher({ store, readJson, sendJson, now = Dat
     response.end(payload);
   }
 
+  async function sendAsset(request, response, asset) {
+    const payload = await readFile(new URL(asset.file, VISITOR_WEB_ROOT));
+    response.writeHead(200, {
+      'Content-Type': asset.contentType,
+      'Content-Length': payload.length,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    if (request.method === 'HEAD') { response.end(); return true; }
+    response.end(payload);
+    return true;
+  }
+
   async function dispatchVisitorH5(request, response, url) {
     let path;
     try { path = decodeURIComponent(url.pathname); } catch { return false; }
     const isPage = path === '/c' || path.startsWith('/c/');
     const isApi = path === '/api/visitor' || path.startsWith('/api/visitor/');
     if (!isPage && !isApi) return false;
+    const method = request.method;
+    const asset = VISITOR_STATIC_FILES.get(path);
+    if (asset) {
+      if (method !== 'GET' && method !== 'HEAD') fail('method_not_allowed', 405, '请求方法不支持。');
+      return await sendAsset(request, response, asset);
+    }
     capable();
     response.setHeader('Cache-Control', 'no-store');
-    const method = request.method;
     const address = request.socket?.remoteAddress ?? 'unknown';
 
     if (isPage) {

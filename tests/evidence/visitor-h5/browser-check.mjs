@@ -1,0 +1,994 @@
+// Isolated headless Chromium acceptance for /c/:slug (320/390/430).
+// Uses a temporary SQLite database, fake WeCom transport and a fresh browser profile.
+import assert from 'node:assert/strict';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { deflateSync } from 'node:zlib';
+import { launchHeadlessBrowser } from '../plain-card-20261128/visual-headless-helper.mjs';
+import { garmentPng } from '../mobile-merchant-h5/fixture-image.mjs';
+import { openLocalMerchantStore } from '../../../src/server/local-merchant-store.mjs';
+import { startLocalMerchantServer } from '../../../src/server/local-server.mjs';
+import { createAsyncMerchantStore } from '../../../src/server/storage/contracts.mjs';
+
+const root = fileURLToPath(new URL('../../../', import.meta.url));
+const output = resolve(root, 'tests/evidence/visitor-h5');
+const visual = join(output, 'visual');
+const reportPath = join(output, 'browser-results.json');
+await mkdir(visual, { recursive: true });
+
+const checks = [];
+const screenshots = [];
+const layoutChecks = [];
+const blocked = [];
+const consoleErrors = [];
+const exceptions = [];
+const pageInstances = [];
+const allRequests = [];
+const outbound = [];
+const posterRuns = [];
+const sha256 = value => createHash('sha256').update(value).digest('hex');
+const rel = path => path.replaceAll('\\', '/');
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) { crc ^= byte; for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1)); }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function pngChunk(kind, data) {
+  const type = Buffer.from(kind), size = Buffer.alloc(4), crc = Buffer.alloc(4);
+  size.writeUInt32BE(data.length); crc.writeUInt32BE(crc32(Buffer.concat([type, data])));
+  return Buffer.concat([size, type, data, crc]);
+}
+function qrFixturePng(size = 360) {
+  const modules = 25, cell = Math.floor(size / (modules + 4)), offset = Math.floor((size - cell * modules) / 2);
+  const rowLength = size * 3 + 1, pixels = Buffer.alloc(rowLength * size, 255);
+  for (let y = 0; y < size; y++) pixels[y * rowLength] = 0;
+  const finder = (mx, my) => {
+    const on = mx >= 0 && mx < 7 && my >= 0 && my < 7 &&
+      (mx === 0 || mx === 6 || my === 0 || my === 6 || (mx >= 2 && mx <= 4 && my >= 2 && my <= 4));
+    return { inside: mx >= 0 && mx < 7 && my >= 0 && my < 7 || mx >= modules - 7 && mx < modules && my >= 0 && my < 7 || mx >= 0 && mx < 7 && my >= modules - 7 && my < modules, on };
+  };
+  const dark = [];
+  for (let my = 0; my < modules; my++) for (let mx = 0; mx < modules; mx++) {
+    let on;
+    const corner = finder(mx, my);
+    if (corner.inside) on = corner.on;
+    else if ((mx < 8 && my < 8) || (mx >= modules - 8 && my < 8) || (mx < 8 && my >= modules - 8)) on = false;
+    else on = ((mx * 37 + my * 17 + mx * my * 3) % 7) < 3;
+    if (on) dark.push([mx, my]);
+  }
+  for (const [mx, my] of dark) {
+    for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) {
+      const px = offset + mx * cell + x, py = offset + my * cell + y, index = py * rowLength + 1 + px * 3;
+      pixels[index] = 24; pixels[index + 1] = 24; pixels[index + 2] = 24;
+    }
+  }
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0); header.writeUInt32BE(size, 4); header[8] = 8; header[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', header), pngChunk('IDAT', deflateSync(pixels)), pngChunk('IEND', Buffer.alloc(0))]);
+}
+
+let browser = null;
+let service = null;
+let tempDir = '';
+let activePage = null;
+
+async function openPage(width, height, label) {
+  const page = await browser.newPage();
+  pageInstances.push(page);
+  page.socket.addEventListener('message', event => {
+    const message = JSON.parse(String(event.data));
+    if (message.method === 'Fetch.requestPaused') {
+      const { requestId, request } = message.params;
+      let origin = '';
+      try { origin = new URL(request.url).origin; } catch { origin = ''; }
+      if (origin !== base) {
+        blocked.push({ label, url: request.url });
+        void page.call('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
+      } else {
+        void page.call('Fetch.continueRequest', { requestId }).catch(() => {});
+      }
+    } else if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+      consoleErrors.push(label + ': ' + message.params.args.map(item => item.value || item.description || '').join(' '));
+    } else if (message.method === 'Log.entryAdded' && message.params.entry.level === 'error') {
+      const entry = message.params.entry;
+      consoleErrors.push(label + ': log ' + entry.text + (entry.url ? ' (' + entry.url + ')' : ''));
+    } else if (message.method === 'Runtime.exceptionThrown') {
+      const detail = message.params.exceptionDetails;
+      exceptions.push(label + ': ' + (detail.exception?.description || detail.text || 'exception'));
+    } else if (message.method === 'Network.requestWillBeSent') {
+      const request = message.params.request;
+      allRequests.push({ label, url: request.url, method: request.method });
+    }
+  });
+  await page.call('Log.enable');
+  await page.call('Fetch.enable', { patterns: [{ urlPattern: 'http*', requestStage: 'Request' }] });
+  await page.call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
+  await page.call('Page.addScriptToEvaluateOnNewDocument', {
+    source: `
+      window.alert = window.confirm = window.prompt = () => { throw new Error('Native dialog forbidden during acceptance'); };
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async (value) => { window.__copiedTexts = Array.isArray(window.__copiedTexts) ? window.__copiedTexts.concat([String(value)]) : [String(value)]; } },
+      });
+      Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    `,
+  });
+  return { page, width, label };
+}
+
+async function reloadPage(page) {
+  await page.evaluate('window.__visitorReloadSentinel = true');
+  await page.call('Page.reload', { ignoreCache: true });
+  await page.waitFor('document.readyState === "complete" && window.__visitorReloadSentinel === undefined', 15000);
+}
+
+async function click(page, selector) {
+  await page.evaluate(`(() => {
+    const selector = ${JSON.stringify(selector)};
+    const element = document.querySelector(selector);
+    if (!element) throw new Error('Missing element: ' + selector);
+    if (element.disabled) throw new Error('Disabled element: ' + selector);
+    element.click();
+  })()`);
+}
+
+async function fill(page, selector, value) {
+  await page.evaluate(`(() => {
+    const selector = ${JSON.stringify(selector)};
+    const element = document.querySelector(selector);
+    if (!element) throw new Error('Missing field: ' + selector);
+    const proto = element.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+    setter.call(element, ${JSON.stringify(value)});
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+    element.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+}
+
+async function pressEscape(page) {
+  await page.call('Input.dispatchKeyEvent', {
+    type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27,
+  });
+  await page.call('Input.dispatchKeyEvent', {
+    type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27,
+  });
+}
+
+async function shot(page, name) {
+  const file = join(visual, name + '.png');
+  await page.screenshot(file);
+  screenshots.push(rel(file));
+}
+
+async function waitHome(page) {
+  await page.waitFor('Boolean(document.querySelector(".home-view .hero"))', 15000);
+  await page.waitFor('Boolean(document.querySelector(".hero-img") && document.querySelector(".hero-img").complete && document.querySelector(".hero-img").naturalWidth > 0)', 15000);
+  await page.waitFor('!document.querySelector("#poster-trigger").hidden && !document.querySelector("#visitor-tabs").hidden', 10000);
+}
+
+async function loadLazyImages(page, rootSelector) {
+  await page.evaluate(`(async () => {
+    const root = document.querySelector(${JSON.stringify(rootSelector)});
+    if (!root) return;
+    const images = [...root.querySelectorAll('img[loading="lazy"]')];
+    for (const image of images) {
+      image.scrollIntoView({ block: 'center' });
+      await new Promise(resolve => setTimeout(resolve, 80));
+    }
+    await Promise.all(images.map(image => image.complete ? Promise.resolve() : new Promise(resolve => {
+      image.addEventListener('load', resolve, { once: true });
+      image.addEventListener('error', resolve, { once: true });
+      setTimeout(resolve, 5000);
+    })));
+  })()`);
+}
+
+async function checkLayout(page, label, width) {
+  const layout = await page.evaluate(`(() => {
+    const visible = element => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none' && !element.closest('[hidden]');
+    };
+    const controls = [...document.querySelectorAll('button, a[href], textarea, input')].filter(element => {
+      if (!visible(element)) return false;
+      if (element.matches('[data-dot], [data-inline-link], .clipboard-proxy')) return false;
+      return true;
+    }).map(element => {
+      const rect = element.getBoundingClientRect();
+      return {
+        tag: element.tagName,
+        action: element.dataset.action || element.dataset.tab || '',
+        text: (element.textContent || element.getAttribute('aria-label') || '').trim().slice(0, 18),
+        height: Math.round(rect.height * 10) / 10,
+        width: Math.round(rect.width * 10) / 10,
+      };
+    });
+    const short = controls.filter(control => control.height < 43);
+    return {
+      innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      bodyScrollWidth: document.body.scrollWidth,
+      controls: controls.length,
+      minHeight: controls.length ? Math.min(...controls.map(control => control.height)) : null,
+      short,
+    };
+  })()`);
+  assert.ok(layout.scrollWidth <= layout.innerWidth + 1, `${label}: horizontal overflow ${JSON.stringify(layout)}`);
+  assert.ok(layout.bodyScrollWidth <= layout.innerWidth + 1, `${label}: body horizontal overflow ${JSON.stringify(layout)}`);
+  assert.equal(layout.short.length, 0, `${label}: short touch controls ${JSON.stringify(layout.short)}`);
+  layoutChecks.push({
+    width, label, innerWidth: layout.innerWidth, scrollWidth: layout.scrollWidth,
+    bodyScrollWidth: layout.bodyScrollWidth, controls: layout.controls, minHeight: layout.minHeight,
+  });
+}
+
+async function assertImagesLoaded(page, selector, label) {
+  const result = await page.evaluate(`(() => {
+    const selector = ${JSON.stringify(selector)};
+    const images = [...document.querySelectorAll(selector)];
+    return { count: images.length, broken: images.filter(image => !image.complete || !image.naturalWidth).map(image => image.getAttribute('src')) };
+  })()`);
+  assert.ok(result.count > 0, `${label}: no images matched ${selector}`);
+  assert.deepEqual(result.broken, [], `${label}: broken images`);
+  return result.count;
+}
+
+let base = '';
+let slug = '';
+let cookie = '';
+
+async function nodeSend(path, { method = 'GET', body, useCookie = cookie } = {}) {
+  const response = await fetch(base + path, {
+    method,
+    headers: {
+      ...(useCookie ? { Cookie: useCookie } : {}),
+      Origin: base,
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const bytes = Buffer.from(await response.arrayBuffer());
+  let data = null;
+  try { data = JSON.parse(bytes.toString('utf8')); } catch { /* non-json */ }
+  return { status: response.status, data, headers: response.headers, cookie: response.headers.get('set-cookie')?.split(';')[0] };
+}
+
+function posterStatsScript() {
+  return `(() => {
+    const image = document.querySelector('.poster-image');
+    const canvas = document.createElement('canvas');
+    canvas.width = 750;
+    canvas.height = 1200;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(500, 936, 200, 200).data;
+    let dark = 0, light = 0, mid = 0;
+    for (let index = 0; index < pixels.length; index += 4) {
+      const sum = pixels[index] + pixels[index + 1] + pixels[index + 2];
+      if (sum < 180) dark++;
+      else if (sum > 690) light++;
+      else mid++;
+    }
+    const download = document.querySelector('[data-action="download-poster"]');
+    return {
+      style: image.dataset.posterStyle,
+      width: image.naturalWidth,
+      height: image.naturalHeight,
+      isPng: image.src.startsWith('data:image/png;base64,'),
+      src: image.src,
+      alt: image.alt,
+      tip: document.querySelector('.poster-tip')?.textContent || '',
+      hasDownload: Boolean(download && download.getAttribute('download') === 'card-poster.png' && download.href.startsWith('data:image/png;base64,')),
+      hasClose: Boolean(document.querySelector('.poster-panel [data-action="close-poster"]')),
+      dark, light, mid,
+      total: pixels.length / 4,
+    };
+  })()`;
+}
+
+async function openPosterAndCheck(page, expectedStyle, name) {
+  await click(page, '[data-action="open-poster"]');
+  await page.waitFor('Boolean(document.querySelector(".poster-image"))', 20000);
+  await page.waitFor('(() => { const image = document.querySelector(".poster-image"); return Boolean(image && image.complete && image.naturalWidth === 750 && image.naturalHeight === 1200); })()', 20000);
+  const stats = await page.evaluate(posterStatsScript());
+  assert.equal(stats.style, expectedStyle);
+  assert.equal(stats.width, 750);
+  assert.equal(stats.height, 1200);
+  assert.equal(stats.isPng, true);
+  assert.match(stats.alt, /名片海报/);
+  assert.ok(stats.alt.includes('翎间工作室'), 'poster alt should include brand');
+  assert.ok(stats.tip.includes('长按图片保存到相册'));
+  assert.equal(stats.hasDownload, true);
+  assert.equal(stats.hasClose, true);
+  assert.ok(stats.dark > 1500, 'poster QR area should contain dark modules: ' + JSON.stringify(stats));
+  assert.ok(stats.light > 8000, 'poster QR area should contain white background: ' + JSON.stringify(stats));
+  assert.ok(stats.dark + stats.light > stats.total * 0.4, 'poster QR area should not be blank');
+  await shot(page, name);
+  posterRuns.push({ style: expectedStyle, stats });
+  return stats;
+}
+
+async function cleanup() {
+  try { if (browser) await browser.close(); } catch { /* best effort */ }
+  try { if (service) await service.close(); } catch { /* best effort */ }
+  if (tempDir) await rm(tempDir, { recursive: true, force: true, maxRetries: 4, retryDelay: 120 });
+}
+
+try {
+  tempDir = await mkdtemp(join(tmpdir(), 'visitor-h5-browser-'));
+  const filename = join(tempDir, 'isolated.sqlite');
+  const wecomEncryptionKey = randomBytes(32).toString('base64url');
+  const wecomFetch = async (url, init = {}) => {
+    outbound.push({ url: String(url), method: init.method });
+    return Response.json({ errcode: 0, errmsg: 'ok' });
+  };
+  let raw;
+  let clock = Date.parse('2026-12-15T04:00:00.000Z');
+  service = await startLocalMerchantServer({
+    filename,
+    port: 0,
+    now: () => clock,
+    authMode: 'development',
+    adminConfiguration: { username: 'synthetic-visitor-browser-admin', password: 'Synthetic-visitor-browser-admin-2026!', sessionFilename: ':memory:' },
+    wecomEncryptionKey,
+    wecomFetch,
+    storeFactory: async ({ filename: databasePath, options }) => {
+      raw = openLocalMerchantStore(databasePath, options);
+      return createAsyncMerchantStore(raw);
+    },
+  });
+  base = service.url;
+
+  // --- Seed isolated merchant data (synthetic garments only) ---
+  const brandName = '翎间工作室';
+  const phone = '13800138000';
+  const password = 'SyntheticBrowser@2026!';
+  const merchant = raw.createMerchant('合成女装工作室');
+  await raw.setMobileCredentials(merchant.id, { phone, password });
+  const upload = (variant, extra = {}) => raw.uploadMedia(merchant.id, { kind: 'image', bytes: garmentPng({ variant, ...extra }) });
+  const heroMedia = upload(0);
+  const categoryMedia = [upload(1), upload(2)];
+  const featuredMedia = [upload(3), upload(4)];
+  const productMedia = [upload(0), upload(1), upload(2), upload(3), upload(4), upload(5), upload(0), upload(1)].map(item => item.id);
+  const qrMedia = raw.uploadMedia(merchant.id, { kind: 'image', bytes: qrFixturePng(360) });
+  const tagA = raw.saveTerm(merchant.id, 'tags', null, '当季新款');
+  const tagB = raw.saveTerm(merchant.id, 'tags', null, '经典常青');
+  const makeProduct = body => {
+    clock += 1000;
+    return raw.saveProduct(merchant.id, null, body);
+  };
+  const p5 = makeProduct({ name: '垂感针织开衫', sku: 'LIN-005', description: '柔软垂坠，适合日常叠穿。', tagIds: [tagB.id], mediaIds: [productMedia[7]] });
+  const p4 = makeProduct({ name: '廓形长风衣', sku: 'LIN-004', description: '挺括面料，利落长线条。', tagIds: [tagB.id], mediaIds: [productMedia[6]] });
+  const p3 = makeProduct({ name: '轻量百褶半裙', sku: 'LIN-003', description: '轻盈百褶，中长版型。', tagIds: [tagA.id], mediaIds: [productMedia[5]] });
+  const p2 = makeProduct({ name: '柔和针织衫', sku: 'LIN-002', description: '细腻针织，柔和肩线。', tagIds: [tagA.id], mediaIds: [productMedia[3], productMedia[4]] });
+  const p1 = makeProduct({ name: '挺括白衬衫', sku: 'LIN-001', description: '高支棉质面料，直身廓形，适合日常与通勤。', tagIds: [tagA.id], mediaIds: [productMedia[0], productMedia[1], productMedia[2]] });
+
+  raw.saveProfile(merchant.id, {
+    name: brandName,
+    description: '记录剪裁、面料与日常穿着的女装作品。',
+    englishName: 'LIN STUDIO',
+    slogan: '独立女装 · 极简日常',
+    intro: { enabled: true, mediaIds: [heroMedia.id] },
+  });
+  const saveModule = (moduleId, module) => raw.saveHomeModule(merchant.id, moduleId, {
+    expectedDataVersion: raw.getHome(merchant.id).dataVersion,
+    module,
+  });
+  saveModule('hero', {
+    enabled: true, name: brandName, englishName: 'LIN STUDIO', slogan: '独立女装 · 极简日常',
+    description: '记录剪裁、面料与日常穿着的女装作品。', mediaIds: [heroMedia.id],
+  });
+  saveModule('business', {
+    enabled: true,
+    items: [
+      { id: 'biz-1', title: '极简剪裁', icon: 'scissors' },
+      { id: 'biz-2', title: '天然面料', icon: 'shirt' },
+      { id: 'biz-3', title: '小批量生产', icon: 'factory' },
+    ],
+  });
+  saveModule('categories', {
+    enabled: true,
+    items: [
+      { id: 'cat-1', title: '外套', description: '廓形与垂感', mediaIds: [categoryMedia[0].id] },
+      { id: 'cat-2', title: '衬衫', description: '干净线条', mediaIds: [categoryMedia[1].id] },
+    ],
+  });
+  saveModule('featured', {
+    enabled: true,
+    items: [
+      { id: 'feat-1', title: '挺括白衬衫', description: '挺括廓形', mediaIds: [featuredMedia[0].id] },
+      { id: 'feat-2', title: '柔和针织衫', description: '柔和线条', mediaIds: [featuredMedia[1].id] },
+    ],
+  });
+  saveModule('cooperation', {
+    enabled: true,
+    items: [
+      { id: 'coo-1', title: '合作方式', description: '支持来图定制与混批选款。' },
+      { id: 'coo-2', title: '起订说明', description: '单款 10 件起订，7–15 天出货。' },
+    ],
+  });
+  raw.saveContact(merchant.id, {
+    schemaVersion: 2, name: '林然', phone: '138 0013 8000', address: '杭州市余杭区合成路 88 号',
+    wechatId: 'lin_studio', qrMediaId: qrMedia.id,
+  });
+
+  const login = await nodeSend('/api/mobile/auth/login', { method: 'POST', body: { phone, password }, useCookie: '' });
+  assert.equal(login.status, 200, JSON.stringify(login.data));
+  cookie = login.cookie;
+  const cardResponse = await nodeSend('/api/mobile/card');
+  assert.equal(cardResponse.status, 200, JSON.stringify(cardResponse.data));
+  slug = cardResponse.data.slug;
+  assert.match(slug, /^[A-Za-z0-9_-]{8,32}$/);
+  const customFields = [
+    { id: 'name', label: '您的称呼', required: true },
+    { id: 'wechat', label: '微信号', required: false },
+    { id: 'channel', label: '采购渠道/店铺名', required: true },
+    { id: 'company', label: '公司名称', required: false },
+  ];
+  const savedQuestionnaire = await nodeSend('/api/mobile/card/questionnaire', { method: 'PUT', body: { enabled: true, fields: customFields } });
+  assert.equal(savedQuestionnaire.status, 200, JSON.stringify(savedQuestionnaire.data));
+  const visitorUrl = base + '/c/' + slug;
+  checks.push('隔离本地服务与合成种子数据入库（商家/标签/5 款式/多图/联系二维码/首页模块/自定义问卷）');
+
+  browser = await launchHeadlessBrowser({ width: 390, height: 844 });
+
+  // --- 390: full acceptance flow ---
+  const mainCtx = await openPage(390, 844, '390-full');
+  const page = mainCtx.page;
+  activePage = page;
+  // Track full request urls for this page directly.
+  const mainRequests = [];
+  page.socket.addEventListener('message', event => {
+    const message = JSON.parse(String(event.data));
+    if (message.method === 'Network.requestWillBeSent') mainRequests.push({ url: message.params.request.url, method: message.params.request.method });
+  });
+
+  await page.navigate(visitorUrl);
+  await waitHome(page);
+  await page.waitFor('document.querySelectorAll(".visitor-tab").length === 3', 10000);
+
+  const chrome = await page.evaluate(`(() => {
+    const trigger = document.querySelector('[data-action="open-poster"]');
+    const rect = trigger.getBoundingClientRect();
+    const style = getComputedStyle(trigger);
+    const hero = document.querySelector('.hero').getBoundingClientRect();
+    const tabs = [...document.querySelectorAll('.visitor-tab')].map(button => button.textContent.trim());
+    const whiteTopBar = [...document.querySelectorAll('body *')].some(element => {
+      if (element.matches('.visitor-app, .visitor-view')) return false;
+      const box = element.getBoundingClientRect();
+      if (box.top > 4 || box.bottom < 4 || box.width < innerWidth * 0.8) return false;
+      const background = getComputedStyle(element).backgroundColor;
+      const match = /rgba?\\(([^)]+)\\)/.exec(background);
+      if (!match) return false;
+      const parts = match[1].split(',').map(Number);
+      const alpha = parts.length > 3 ? parts[3] : 1;
+      return alpha > 0.6 && parts[0] >= 250 && parts[1] >= 250 && parts[2] >= 250;
+    });
+    return {
+      triggerHidden: trigger.hidden,
+      triggerTop: rect.top, triggerRight: innerWidth - rect.right,
+      triggerWidth: rect.width, triggerHeight: rect.height,
+      background: style.backgroundColor,
+      backdrop: style.backdropFilter || style.webkitBackdropFilter || '',
+      zIndex: Number(style.zIndex),
+      heroTop: hero.top, heroWidth: hero.width, heroHeight: hero.height,
+      tabs,
+      headerCount: document.querySelectorAll('header').length,
+      whiteTopBar,
+    };
+  })()`);
+  assert.equal(chrome.triggerHidden, false);
+  assert.ok(chrome.heroTop <= 0.5, 'hero must reach the top edge');
+  assert.ok(Math.abs(chrome.heroWidth - 390) <= 1, 'hero full width');
+  assert.ok(chrome.heroHeight >= 700, 'hero fills first screen');
+  assert.ok(chrome.triggerTop >= 0 && chrome.triggerTop <= 24, 'poster trigger top offset');
+  assert.ok(chrome.triggerRight >= 0 && chrome.triggerRight <= 24, 'poster trigger right offset');
+  assert.ok(chrome.triggerWidth >= 44 && chrome.triggerHeight >= 43, 'poster trigger size');
+  const buttonAlpha = Number(chrome.background.split(',')[3].replace(')', '').trim());
+  assert.ok(chrome.background.startsWith('rgba(') && buttonAlpha > 0 && buttonAlpha < 1, 'poster trigger translucent: ' + chrome.background);
+  assert.match(chrome.backdrop, /blur/);
+  assert.ok(chrome.zIndex >= 30);
+  assert.deepEqual(chrome.tabs, ['首页', '款式', '联系']);
+  assert.equal(chrome.headerCount, 0, 'no top header bar');
+  assert.equal(chrome.whiteTopBar, false, 'no white top bar');
+  checks.push('首页：hero 通顶无白色顶栏；右上玻璃态半透明「名片海报」悬浮可达；底部 3 Tab=首页/款式/联系');
+
+  const homeText = await page.evaluate('document.querySelector(".home-view").innerText');
+  for (const expected of [
+    brandName, 'LIN STUDIO', '独立女装 · 极简日常', '记录剪裁、面料与日常穿着的女装作品。',
+    '风格方向', '极简剪裁', '天然面料', '小批量生产',
+    '作品分类', '外套', '衬衫', '精选主打', '挺括白衬衫', '挺括廓形',
+    '作品说明', '合作方式', '支持来图定制与混批选款。', '起订说明',
+  ]) assert.ok(homeText.includes(expected), 'home missing text: ' + expected);
+  const moduleOrder = await page.evaluate('[...document.querySelectorAll(".home-view [data-module]")].map(node => node.dataset.module)');
+  assert.deepEqual(moduleOrder, ['hero', 'business', 'categories', 'featured', 'cooperation']);
+  await loadLazyImages(page, '.home-view');
+  await page.evaluate('window.scrollTo(0, 0)');
+  const homeImages = await assertImagesLoaded(page, '.home-view .media-img', 'home');
+  assert.ok(homeImages >= 5, 'home images loaded');
+  await checkLayout(page, 'home-390', 390);
+  await shot(page, 'home-390');
+  await page.evaluate('document.querySelector(".home-business").scrollIntoView()');
+  await shot(page, 'home-modules-390');
+  await page.evaluate('window.scrollTo(0, 0)');
+  checks.push('首页按实时数据渲染四大模块（风格方向/作品分类/精选主打/作品说明），图片加载成功');
+
+  // Products tab
+  await click(page, '.visitor-tab[data-tab="products"]');
+  await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 3', 15000);
+  const tagInfo = await page.evaluate(`(() => {
+    const grid = getComputedStyle(document.querySelector('.product-grid'));
+    const photo = document.querySelector('.product-photo').getBoundingClientRect();
+    return {
+      names: [...document.querySelectorAll('.tag-tab .tag-name')].map(node => node.textContent.trim()),
+      counts: [...document.querySelectorAll('.tag-tab .tag-count')].map(node => node.textContent.trim()),
+      selected: [...document.querySelectorAll('.tag-tab')].map(node => node.getAttribute('aria-selected')),
+      products: [...document.querySelectorAll('.product-name')].map(node => node.textContent.trim()),
+      skus: [...document.querySelectorAll('.product-sku')].map(node => node.textContent.trim()),
+      columns: grid.gridTemplateColumns.split(' ').filter(Boolean).length,
+      photoRatio: photo.width / photo.height,
+      footer: document.querySelector('.products-foot p')?.textContent.trim(),
+      contactButton: document.querySelector('.contact-link')?.textContent.trim(),
+    };
+  })()`);
+  assert.deepEqual(tagInfo.names, ['当季新款', '经典常青']);
+  assert.deepEqual(tagInfo.counts, ['3', '2']);
+  assert.deepEqual(tagInfo.selected, ['true', 'false']);
+  assert.deepEqual(tagInfo.products, ['挺括白衬衫', '柔和针织衫', '轻量百褶半裙']);
+  assert.deepEqual(tagInfo.skus, ['LIN-001', 'LIN-002', 'LIN-003']);
+  assert.equal(tagInfo.columns, 2);
+  assert.ok(Math.abs(tagInfo.photoRatio - 0.75) < 0.03, 'product photo 3:4 ratio: ' + tagInfo.photoRatio);
+  assert.equal(tagInfo.footer, '仅展示部分当季精选 · 联系获取完整图册与报价');
+  assert.equal(tagInfo.contactButton, '联系我们');
+  await loadLazyImages(page, '.products-view');
+  await page.evaluate('window.scrollTo(0, 0)');
+  await assertImagesLoaded(page, '.products-view .media-img', 'products');
+  await checkLayout(page, 'products-390', 390);
+  await shot(page, 'products-390');
+  checks.push('款式：展示标签 Tabs 含款数、双列 3:4 画册网格、款名/款号、底部私域说明与联系我们入口');
+
+  await click(page, `.tag-tab[data-tag-id="${tagB.id}"]`);
+  await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 2', 15000);
+  await page.waitFor('document.querySelector(".product-name")?.textContent.includes("廓形长风衣")', 10000);
+  assert.ok(mainRequests.some(request => request.url.includes('/api/visitor/cards/' + slug + '/products?') && request.url.includes('tagId=' + encodeURIComponent(tagB.id))), 'tag switch requests tagId');
+  await loadLazyImages(page, '.products-view');
+  await page.evaluate('window.scrollTo(0, 0)');
+  await checkLayout(page, 'products-tag2-390', 390);
+  await shot(page, 'products-tag2-390');
+  await click(page, `.tag-tab[data-tag-id="${tagA.id}"]`);
+  await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 3', 15000);
+  checks.push('款式标签切换真实请求 tagId 并按标签刷新列表');
+
+  // Detail
+  await click(page, `[data-action="open-product"][data-product-id="${p1.id}"]`);
+  await page.waitFor('Boolean(document.querySelector(".detail-view"))', 10000);
+  await page.waitFor('document.querySelector(".detail-view .gallery-slide img")?.complete && document.querySelector(".detail-view .gallery-slide img")?.naturalWidth > 0', 15000);
+  const detailInfo = await page.evaluate(`(() => ({
+    name: document.querySelector('.detail-name')?.textContent.trim(),
+    sku: document.querySelector('.detail-sku')?.textContent.trim(),
+    desc: document.querySelector('.detail-desc')?.textContent.trim(),
+    tags: [...document.querySelectorAll('.detail-tag')].map(node => node.textContent.trim()),
+    slides: document.querySelectorAll('.gallery-slide').length,
+    dots: document.querySelectorAll('[data-dot]').length,
+    dotsPressed: [...document.querySelectorAll('[data-dot]')].map(node => node.getAttribute('aria-pressed')),
+    tabsHidden: getComputedStyle(document.querySelector('.visitor-tabs')).display === 'none',
+    favoritePressed: document.querySelector('[data-action="favorite"]')?.getAttribute('aria-pressed'),
+    actions: [...document.querySelectorAll('.detail-actions [data-action]')].map(node => node.dataset.action),
+  }))()`);
+  assert.equal(detailInfo.name, '挺括白衬衫');
+  assert.ok(detailInfo.sku.includes('LIN-001'));
+  assert.ok(detailInfo.desc.includes('高支棉质面料'));
+  assert.deepEqual(detailInfo.tags, ['当季新款']);
+  assert.equal(detailInfo.slides, 3);
+  assert.equal(detailInfo.dots, 3);
+  assert.deepEqual(detailInfo.dotsPressed, ['true', 'false', 'false']);
+  assert.equal(detailInfo.tabsHidden, true);
+  assert.equal(detailInfo.favoritePressed, 'false');
+  assert.deepEqual(detailInfo.actions, ['favorite', 'share', 'view-contact']);
+
+  await click(page, '[data-dot="1"]');
+  await page.waitFor('document.querySelector("[data-dot=\\"1\\"]").getAttribute("aria-pressed") === "true"', 5000);
+  await page.waitFor('Math.abs(document.querySelector(".gallery").scrollLeft - document.querySelector(".gallery").clientWidth) <= 2', 5000);
+  await page.waitFor('(() => { const image = document.querySelectorAll(".gallery-slide img")[1]; return image && image.complete && image.naturalWidth > 0; })()', 10000);
+  assert.equal(await page.evaluate('document.querySelector("[data-dot=\\"0\\"]").getAttribute("aria-pressed")'), 'false');
+  checks.push('详情：多图 scroll-snap 轮播与 dots 同步，3:4 图片真实加载');
+
+  await click(page, '.gallery-slide[data-index="0"]');
+  await page.waitFor('Boolean(document.querySelector(".lightbox"))', 10000);
+  await page.waitFor('Boolean(document.querySelector(".lightbox-image") && document.querySelector(".lightbox-image").complete && document.querySelector(".lightbox-image").naturalWidth > 0)', 15000);
+  await pressEscape(page);
+  await page.waitFor('!document.querySelector(".lightbox")', 10000);
+  const lightboxFocus = await page.evaluate('document.activeElement?.matches(".gallery-slide[data-index=\\"0\\"]")');
+  const lightboxFocusInfo = await page.evaluate(`(() => ({ tag: document.activeElement?.tagName, cls: document.activeElement?.className, action: document.activeElement?.dataset?.action, index: document.activeElement?.dataset?.index, id: document.activeElement?.id }))()`);
+  assert.equal(lightboxFocus, true, 'lightbox close restores focus to slide: ' + JSON.stringify(lightboxFocusInfo));
+  checks.push('详情：点击图片全屏放大，ESC 关闭并恢复焦点');
+
+  await click(page, '[data-action="favorite"]');
+  await page.waitFor('document.querySelector("[data-action=\\"favorite\\"]").getAttribute("aria-pressed") === "true"', 5000);
+  const favoriteStored = await page.evaluate(`(() => ({ stored: JSON.parse(localStorage.getItem(${JSON.stringify('visitor-h5-favorites:' + slug)}) || '[]'), toast: document.querySelector('#toast').textContent }))()`);
+  assert.deepEqual(favoriteStored.stored, [p1.id]);
+  assert.equal(favoriteStored.toast, '已收藏');
+  await click(page, '[data-action="favorite"]');
+  await page.waitFor('document.querySelector("[data-action=\\"favorite\\"]").getAttribute("aria-pressed") === "false"', 5000);
+  assert.equal(await page.evaluate('document.querySelector("#toast").textContent'), '已取消收藏');
+  await click(page, '[data-action="favorite"]');
+  await page.waitFor('document.querySelector("[data-action=\\"favorite\\"]").getAttribute("aria-pressed") === "true"', 5000);
+  await click(page, '[data-action="share"]');
+  await page.waitFor(`Array.isArray(window.__copiedTexts) && window.__copiedTexts.includes(location.href)`, 5000);
+  assert.match(await page.evaluate('document.querySelector("#toast").textContent'), /已复制|链接/);
+  await checkLayout(page, 'detail-390', 390);
+  await shot(page, 'detail-390');
+  checks.push('详情：收藏/取消收藏写 localStorage（按 slug 隔离）并有 toast；转发好友降级复制链接');
+
+  await click(page, '[data-action="view-contact"]');
+  await page.waitFor('Boolean(document.querySelector(".contact-view"))', 10000);
+  await page.waitFor('Boolean(document.querySelector(".contact-card.is-locked"))', 15000);
+
+  // Contact locked + questionnaire
+  const lockedInfo = await page.evaluate(`(() => {
+    const card = document.querySelector('.contact-card.is-locked');
+    const style = getComputedStyle(card);
+    const text = document.querySelector('.contact-view').innerText;
+    return {
+      backgroundImage: style.backgroundImage,
+      text,
+      hasBadge: Boolean(document.querySelector('.locked-badge')),
+      buttonText: document.querySelector('[data-action="open-questionnaire"]')?.textContent.trim(),
+      favoritesHeading: document.querySelector('#favorites-title')?.textContent.trim(),
+      favoriteNames: [...document.querySelectorAll('.favorite-copy strong')].map(node => node.textContent.trim()),
+      favoriteSkus: [...document.querySelectorAll('.favorite-copy small')].map(node => node.textContent.trim()),
+      copiedCount: Array.isArray(window.__copiedTexts) ? window.__copiedTexts.length : 0,
+    };
+  })()`);
+  assert.ok(lockedInfo.backgroundImage.includes('rgb(18, 18, 18)') || lockedInfo.backgroundImage.includes('rgb(28, 28, 27)'), 'dark contact card: ' + lockedInfo.backgroundImage);
+  assert.ok(lockedInfo.text.includes('联系方式已保护'));
+  assert.ok(!lockedInfo.text.includes('138 0013 8000'));
+  assert.equal(lockedInfo.hasBadge, true);
+  assert.equal(lockedInfo.buttonText, '填写问卷查看联系方式');
+  assert.equal(lockedInfo.favoritesHeading, '已收藏款式清单');
+  assert.deepEqual(lockedInfo.favoriteNames, ['挺括白衬衫']);
+  assert.deepEqual(lockedInfo.favoriteSkus, ['LIN-001']);
+  await loadLazyImages(page, '.contact-view');
+  await page.evaluate('window.scrollTo(0, 0)');
+  await checkLayout(page, 'contact-locked-390', 390);
+  await shot(page, 'contact-locked-390');
+  checks.push('联系：未解锁炭黑名片 + 锁定徽标/说明/主按钮，已收藏清单展示收藏款');
+
+  await click(page, '[data-action="open-questionnaire"]');
+  await page.waitFor('Boolean(document.querySelector("#dialog-root [role=\\"dialog\\"]"))', 10000);
+  const dialogInfo = await page.evaluate(`(() => {
+    const dialog = document.querySelector('#dialog-root [role="dialog"]');
+    const rect = dialog.getBoundingClientRect();
+    const body = dialog.querySelector('.dialog-body');
+    return {
+      labels: [...dialog.querySelectorAll('.field-label')].map(node => node.textContent.replace(/\\s+/g, ' ').trim()),
+      required: [...dialog.querySelectorAll('.required-mark')].length,
+      fields: [...dialog.querySelectorAll('.field-input')].map(node => ({ id: node.dataset.fieldId, tag: node.tagName, maxLength: node.maxLength, required: node.hasAttribute('required') })),
+      top: rect.top, bottom: rect.bottom, width: rect.width, innerWidth, innerHeight,
+      panelMaxHeight: getComputedStyle(dialog).maxHeight,
+      bodyOverflow: getComputedStyle(body).overflowY,
+    };
+  })()`);
+  assert.deepEqual(dialogInfo.labels, ['您的称呼 *', '微信号', '采购渠道/店铺名 *', '公司名称']);
+  assert.equal(dialogInfo.required, 2);
+  assert.equal(dialogInfo.fields.length, 4);
+  assert.ok(dialogInfo.fields.every(field => field.tag === 'TEXTAREA' && field.maxLength === 300));
+  assert.deepEqual(dialogInfo.fields.map(field => field.required), [true, false, true, false]);
+  assert.ok(dialogInfo.top >= 0 && dialogInfo.bottom <= dialogInfo.innerHeight + 1, 'dialog fits viewport');
+  assert.ok(dialogInfo.width <= dialogInfo.innerWidth - 30);
+  assert.equal(dialogInfo.bodyOverflow, 'auto');
+  await checkLayout(page, 'questionnaire-390', 390);
+  await shot(page, 'questionnaire-390');
+  checks.push('问卷弹窗：按后端动态字段渲染 4 题（2 必填带星标、2 选填），单文本 300 字上限，适配视口滚动');
+
+  await pressEscape(page);
+  await page.waitFor('!document.querySelector("#dialog-root [role=\\"dialog\\"]")', 10000);
+  assert.equal(await page.evaluate('document.activeElement?.dataset?.action'), 'open-questionnaire', 'ESC restores focus to unlock trigger');
+  checks.push('问卷弹窗：ESC 关闭并恢复触发按钮焦点');
+
+  await click(page, '[data-action="open-questionnaire"]');
+  await page.waitFor('Boolean(document.querySelector("#dialog-root [role=\\"dialog\\"]"))', 10000);
+  await page.evaluate('document.querySelector("#dialog-root [data-mask]").click()');
+  await page.waitFor('!document.querySelector("#dialog-root [role=\\"dialog\\"]")', 10000);
+  checks.push('问卷弹窗：遮罩点击关闭');
+
+  await click(page, '[data-action="open-questionnaire"]');
+  await page.waitFor('Boolean(document.querySelector("#dialog-root [role=\\"dialog\\"]"))', 10000);
+  const unlockPostsBefore = mainRequests.filter(request => request.method === 'POST' && request.url.includes('/contact-unlock')).length;
+  await click(page, '[data-action="submit-questionnaire"]');
+  await page.waitFor('Boolean(document.querySelector("#dialog-root .form-error:not([hidden])"))', 5000);
+  assert.ok((await page.evaluate('document.querySelector("#dialog-root .form-error").textContent')).includes('您的称呼'));
+  assert.equal(await page.evaluate('Boolean(document.querySelector("#dialog-root [role=\\"dialog\\"]"))'), true);
+  assert.equal(mainRequests.filter(request => request.method === 'POST' && request.url.includes('/contact-unlock')).length, unlockPostsBefore, 'invalid submit must not hit network');
+  checks.push('问卷必填校验：空提交出现 role=alert 错误、弹窗保持打开且不发请求');
+
+  await fill(page, '[data-field-id="name"]', '王五');
+  await fill(page, '[data-field-id="channel"]', '合作门店');
+  await fill(page, '[data-field-id="company"]', '合成公司');
+  await click(page, '[data-action="submit-questionnaire"]');
+  await page.waitFor('Boolean(document.querySelector(".contact-card.is-unlocked"))', 15000);
+  await page.waitFor('document.querySelector("img.contact-qr") && document.querySelector("img.contact-qr").complete && document.querySelector("img.contact-qr").naturalWidth > 0', 15000);
+  const unlockedInfo = await page.evaluate(`(() => {
+    const qr = document.querySelector('img.contact-qr');
+    return {
+      name: document.querySelector('.contact-name')?.textContent.trim(),
+      phone: document.querySelector('.contact-phone')?.textContent.trim(),
+      wechat: document.querySelector('.contact-wechat')?.textContent.trim(),
+      address: document.querySelector('.contact-address')?.textContent.trim(),
+      qrSrc: qr?.getAttribute('src') || '',
+      qrWidth: qr?.naturalWidth || 0,
+      callHref: document.querySelector('[data-action="call-phone"]')?.getAttribute('href') || '',
+      copyWechat: Boolean(document.querySelector('[data-action="copy-wechat"]')),
+      shareCard: Boolean(document.querySelector('[data-action="share-card"]')),
+      toast: document.querySelector('#toast').textContent,
+      token: sessionStorage.getItem(${JSON.stringify('visitor-h5-unlock:' + slug)}) || '',
+      unlockPosts: performance.getEntriesByType('resource').filter(entry => entry.name.includes('/contact-unlock')).length,
+    };
+  })()`);
+  assert.equal(unlockedInfo.name, '林然');
+  assert.equal(unlockedInfo.phone, '138 0013 8000');
+  assert.equal(unlockedInfo.wechat, 'lin_studio');
+  assert.equal(unlockedInfo.address, '杭州市余杭区合成路 88 号');
+  assert.match(unlockedInfo.token, /^[A-Za-z0-9_-]{43}$/);
+  assert.ok(unlockedInfo.qrSrc.startsWith('blob:'), 'QR loaded via authenticated blob fetch');
+  assert.ok(unlockedInfo.qrWidth > 0);
+  assert.equal(unlockedInfo.callHref, 'tel:13800138000');
+  assert.equal(unlockedInfo.copyWechat, true);
+  assert.equal(unlockedInfo.shareCard, true);
+  assert.equal(unlockedInfo.toast, '已解锁联系方式');
+  assert.equal(await page.evaluate('Boolean(document.querySelector("[data-action=\\"open-questionnaire\\"]"))'), false);
+  await checkLayout(page, 'contact-unlocked-390', 390);
+  await shot(page, 'contact-unlocked-390');
+  checks.push('问卷提交成功：解锁联系方式与令牌头加载二维码（blob），token 仅存 sessionStorage，换显已解锁态');
+
+  await click(page, '[data-action="copy-wechat"]');
+  await page.waitFor('Array.isArray(window.__copiedTexts) && window.__copiedTexts.includes("lin_studio")', 5000);
+  assert.equal(await page.evaluate('document.querySelector("#toast").textContent'), '已复制微信号');
+  await click(page, '[data-action="copy-favorites"]');
+  await page.waitFor('Array.isArray(window.__copiedTexts) && window.__copiedTexts[window.__copiedTexts.length - 1] === "1. LIN-001"', 5000);
+  assert.equal(await page.evaluate('document.querySelector("#toast").textContent'), '已复制全部款号');
+  checks.push('联系：复制微信号、复制全部款号按「1. SKU」写入剪贴板并 toast');
+
+  await click(page, '.favorite-main');
+  await page.waitFor('Boolean(document.querySelector(".detail-view"))', 10000);
+  assert.equal(await page.evaluate('document.querySelector(".detail-name")?.textContent.trim()'), '挺括白衬衫');
+  await click(page, '[data-action="close-detail"]');
+  await page.waitFor('Boolean(document.querySelector(".contact-card.is-unlocked")) && Boolean(document.querySelector(".contact-phone"))', 10000);
+  await page.waitFor('Boolean(document.querySelector("img.contact-qr") && document.querySelector("img.contact-qr").complete && document.querySelector("img.contact-qr").naturalWidth > 0)', 10000);
+  checks.push('收藏清单条目可进入详情并返回已解锁联系页');
+
+  await reloadPage(page);
+  await waitHome(page);
+  await click(page, '.visitor-tab[data-tab="contact"]');
+  await page.waitFor('Boolean(document.querySelector(".contact-card.is-unlocked"))', 15000);
+  await page.waitFor('Boolean(document.querySelector("img.contact-qr") && document.querySelector("img.contact-qr").complete && document.querySelector("img.contact-qr").naturalWidth > 0)', 15000);
+  await page.waitFor('Boolean(document.querySelector(".favorite-item"))', 10000);
+  assert.equal(await page.evaluate('document.querySelector(".contact-phone")?.textContent.trim()'), '138 0013 8000');
+  assert.equal(await page.evaluate('document.querySelector(".favorite-copy strong")?.textContent.trim()'), '挺括白衬衫');
+  await checkLayout(page, 'contact-unlocked-reload-390', 390);
+  await shot(page, 'contact-unlocked-reload-390');
+  checks.push('刷新保持：sessionStorage 解锁态、二维码与 localStorage 收藏清单在重载后恢复');
+
+  await click(page, '[data-action="remove-favorite"]');
+  await page.waitFor('Boolean(document.querySelector(".favorites-empty"))', 5000);
+  assert.deepEqual(await page.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify('visitor-h5-favorites:' + slug)}) || '[]')`), []);
+  assert.equal(await page.evaluate('document.querySelector("#toast").textContent'), '已取消收藏');
+  await page.waitFor('Boolean(document.querySelector("img.contact-qr") && document.querySelector("img.contact-qr").complete && document.querySelector("img.contact-qr").naturalWidth > 0)', 10000);
+  checks.push('收藏清单：取消收藏后空态、localStorage 同步，二维码保持加载');
+
+  // Realtime changes through mobile API
+  const renamed = await nodeSend(`/api/mobile/products/${p2.id}`, {
+    method: 'PUT', body: { name: '实时改名款', description: p2.description, categoryId: '', mediaIds: p2.mediaIds, sku: p2.sku, tagIds: [tagA.id] },
+  });
+  assert.equal(renamed.status, 200, JSON.stringify(renamed.data));
+  const hiddenCard = await nodeSend('/api/mobile/card', {
+    method: 'PUT', body: { showcase: { mode: 'all', tabs: [{ tagId: tagA.id, hiddenProductIds: [p3.id] }] } },
+  });
+  assert.equal(hiddenCard.status, 200, JSON.stringify(hiddenCard.data));
+  const homeBefore = await nodeSend('/api/mobile/home');
+  assert.equal(homeBefore.status, 200, JSON.stringify(homeBefore.data));
+  const heroUpdate = await nodeSend('/api/mobile/home/hero', {
+    method: 'PUT',
+    body: {
+      expectedDataVersion: homeBefore.data.dataVersion,
+      module: { ...homeBefore.data.home.modules.hero, slogan: '实时更新的品牌定位', description: '实时更新的品牌简介。' },
+    },
+  });
+  assert.equal(heroUpdate.status, 200, JSON.stringify(heroUpdate.data));
+
+  await reloadPage(page);
+  await waitHome(page);
+  const realtimeHomeText = await page.evaluate('document.querySelector(".home-view").innerText');
+  assert.ok(realtimeHomeText.includes('实时更新的品牌定位'));
+  assert.ok(realtimeHomeText.includes('实时更新的品牌简介。'));
+  await click(page, '.visitor-tab[data-tab="products"]');
+  await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 2', 15000);
+  const realtimeProducts = await page.evaluate(`(() => ({
+    names: [...document.querySelectorAll('.product-name')].map(node => node.textContent.trim()),
+    counts: [...document.querySelectorAll('.tag-tab .tag-count')].map(node => node.textContent.trim()),
+  }))()`);
+  assert.deepEqual(realtimeProducts.names, ['挺括白衬衫', '实时改名款']);
+  assert.deepEqual(realtimeProducts.counts, ['2', '2']);
+  const hiddenMedia = await fetch(base + '/api/visitor/cards/' + encodeURIComponent(slug) + '/media/' + encodeURIComponent(p3.mediaIds[0]), { cache: 'no-store' });
+  assert.equal(hiddenMedia.status, 404);
+  checks.push('实时性：手机 API 改款名/隐藏款/改首页文案后访客刷新立即生效，隐藏款媒体 404');
+
+  // Poster styles + focus / ESC / mask close
+  const posterMinimal = await openPosterAndCheck(page, 'minimal', 'poster-minimal-390');
+  await click(page, '.poster-panel [data-action="close-poster"]');
+  await page.waitFor('!document.querySelector(".poster-image")', 10000);
+  assert.equal(await page.evaluate('document.activeElement?.id'), 'poster-trigger', 'poster close restores focus to trigger');
+  checks.push('海报 minimal：750×1200 PNG、二维码黑白模块、下载/关闭/长按提示、关闭后焦点回到触发按钮');
+
+  const styleGallery = await nodeSend('/api/mobile/card', { method: 'PUT', body: { posterStyle: 'gallery' } });
+  assert.equal(styleGallery.status, 200, JSON.stringify(styleGallery.data));
+  await reloadPage(page);
+  await waitHome(page);
+  const posterGallery = await openPosterAndCheck(page, 'gallery', 'poster-gallery-390');
+  await pressEscape(page);
+  await page.waitFor('!document.querySelector(".poster-image")', 10000);
+  assert.equal(await page.evaluate('document.activeElement?.id'), 'poster-trigger', 'poster ESC close restores focus');
+  checks.push('海报 gallery：画册多图风格生效，ESC 关闭并恢复焦点');
+
+  const styleSingle = await nodeSend('/api/mobile/card', { method: 'PUT', body: { posterStyle: 'single' } });
+  assert.equal(styleSingle.status, 200, JSON.stringify(styleSingle.data));
+  await reloadPage(page);
+  await waitHome(page);
+  const posterSingle = await openPosterAndCheck(page, 'single', 'poster-single-390');
+  await page.evaluate('document.querySelector("#poster-root [data-mask]").click()');
+  await page.waitFor('!document.querySelector(".poster-image")', 10000);
+  assert.equal(await page.evaluate('document.activeElement?.id'), 'poster-trigger', 'poster mask close restores focus');
+  checks.push('海报 single：单品推荐风格生效，遮罩关闭并恢复焦点');
+
+  const posterSources = [posterMinimal.src, posterGallery.src, posterSingle.src];
+  assert.equal(new Set(posterSources).size, 3, 'three poster styles must produce different PNG output');
+  const posterReport = {
+    selectedDefault: 'minimal',
+    uniqueOutputs: new Set(posterSources).size,
+    styles: posterRuns.map(run => ({
+      style: run.stats.style,
+      width: run.stats.width,
+      height: run.stats.height,
+      isPng: run.stats.isPng,
+      qrDarkPixels: run.stats.dark,
+      qrLightPixels: run.stats.light,
+      qrMidPixels: run.stats.mid,
+      dataUrlBytes: run.stats.src.length,
+      sha256: sha256(run.stats.src).slice(0, 16),
+      tip: run.stats.tip,
+      download: run.stats.hasDownload,
+    })),
+  };
+
+  // 320 / 430 layout sweep (questionnaire still enabled -> contact locked without token)
+  for (const width of [320, 430]) {
+    const ctx = await openPage(width, 844, 'sweep-' + width);
+    const sweep = ctx.page;
+    await sweep.navigate(visitorUrl);
+    await waitHome(sweep);
+    await sweep.evaluate('sessionStorage.clear()');
+    await checkLayout(sweep, 'home-' + width, width);
+    await shot(sweep, 'home-' + width);
+    await click(sweep, '.visitor-tab[data-tab="products"]');
+    await sweep.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 2', 15000);
+    await loadLazyImages(sweep, '.products-view');
+    await sweep.evaluate('window.scrollTo(0, 0)');
+    await assertImagesLoaded(sweep, '.products-view .media-img', 'products-' + width);
+    await checkLayout(sweep, 'products-' + width, width);
+    await shot(sweep, 'products-' + width);
+    await click(sweep, `[data-action="open-product"][data-product-id="${p1.id}"]`);
+    await sweep.waitFor('Boolean(document.querySelector(".detail-view"))', 10000);
+    await sweep.waitFor('Boolean(document.querySelector(".gallery-slide img") && document.querySelector(".gallery-slide img").complete && document.querySelector(".gallery-slide img").naturalWidth > 0)', 15000);
+    await checkLayout(sweep, 'detail-' + width, width);
+    await shot(sweep, 'detail-' + width);
+    await click(sweep, '[data-action="close-detail"]');
+    await sweep.waitFor('Boolean(document.querySelector(".products-view"))', 10000);
+    await click(sweep, '.visitor-tab[data-tab="contact"]');
+    await sweep.waitFor('Boolean(document.querySelector(".contact-card.is-locked"))', 15000);
+    await checkLayout(sweep, 'contact-' + width, width);
+    await shot(sweep, 'contact-' + width);
+    checks.push(`${width} 宽：首页/款式/详情/联系四屏无横向溢出、触控尺寸合格、截图完成`);
+  }
+
+  // Questionnaire disabled => contact open without token
+  const closedQuestionnaire = await nodeSend('/api/mobile/card/questionnaire', { method: 'PUT', body: { enabled: false, fields: customFields } });
+  assert.equal(closedQuestionnaire.status, 200, JSON.stringify(closedQuestionnaire.data));
+  await page.evaluate('sessionStorage.clear()');
+  await reloadPage(page);
+  await waitHome(page);
+  await click(page, '.visitor-tab[data-tab="contact"]');
+  await page.waitFor('Boolean(document.querySelector(".contact-card.is-unlocked"))', 15000);
+  await page.waitFor('Boolean(document.querySelector("img.contact-qr") && document.querySelector("img.contact-qr").complete && document.querySelector("img.contact-qr").naturalWidth > 0)', 15000);
+  const openInfo = await page.evaluate(`(() => ({
+    phone: document.querySelector('.contact-phone')?.textContent.trim(),
+    unlockButton: Boolean(document.querySelector('[data-action="open-questionnaire"]')),
+    token: sessionStorage.getItem(${JSON.stringify('visitor-h5-unlock:' + slug)}) || '',
+    qrLoaded: Boolean(document.querySelector("img.contact-qr")?.naturalWidth),
+    qrSrc: document.querySelector("img.contact-qr")?.getAttribute('src') || '',
+  }))()`);
+  assert.equal(openInfo.phone, '138 0013 8000');
+  assert.equal(openInfo.unlockButton, false);
+  assert.equal(openInfo.token, '');
+  assert.equal(openInfo.qrLoaded, true);
+  assert.ok(openInfo.qrSrc.startsWith('blob:'));
+  await checkLayout(page, 'contact-open-390', 390);
+  await shot(page, 'contact-open-390');
+  checks.push('关闭问卷：无 token 刷新联系页直接显示联系方式与二维码，不弹问卷');
+
+  // --- Global assertions ---
+  assert.equal(consoleErrors.length, 0, 'console errors: ' + JSON.stringify(consoleErrors));
+  for (const instance of pageInstances) {
+    assert.equal(instance.exceptions.length, 0, 'page exceptions: ' + instance.exceptions.join('\n'));
+  }
+  assert.equal(exceptions.length, 0, 'exceptions: ' + JSON.stringify(exceptions));
+  assert.equal(blocked.length, 0, 'blocked external requests: ' + JSON.stringify(blocked));
+  assert.equal(outbound.length, 0, 'real WeCom outbound calls forbidden: ' + JSON.stringify(outbound));
+
+  const externalRequests = allRequests.filter(request => {
+    try { return new URL(request.url).origin !== base && !request.url.startsWith('data:') && !request.url.startsWith('blob:'); } catch { return true; }
+  });
+  assert.deepEqual(externalRequests, [], 'non-local requests');
+
+  const report = {
+    passed: true,
+    createdAt: new Date().toISOString(),
+    method: 'isolated temp SQLite + fake WeCom fetch + fresh headless Chromium profile; real DOM/CDP/HTTP; non-local requests blocked',
+    baseUrl: base,
+    slug,
+    widths: [320, 390, 430],
+    checks,
+    screenshots,
+    layoutChecks,
+    poster: posterReport,
+    requests: {
+      total: allRequests.length,
+      visitorApi: allRequests.filter(request => request.url.includes('/api/visitor/')).length,
+      visitorMedia: allRequests.filter(request => request.url.includes('/api/visitor/cards/') && request.url.includes('/media/')).length,
+      mobileApi: allRequests.filter(request => request.url.includes('/api/mobile/')).length,
+    },
+    outboundWecom: outbound.length,
+    blocked,
+    consoleErrors,
+    exceptions,
+    merchant: {
+      name: brandName,
+      phone,
+      slug,
+      tags: [tagA.name, tagB.name],
+      products: [p1.name, p2.name, p3.name, p4.name, p5.name],
+    },
+    cleanup: true,
+  };
+  await writeFile(reportPath, JSON.stringify(report, null, 2));
+  console.log(JSON.stringify({
+    passed: true,
+    checks: checks.length,
+    screenshots: screenshots.length,
+    layoutChecks: layoutChecks.length,
+    poster: { styles: posterReport.styles.map(style => ({ style: style.style, dark: style.qrDarkPixels, light: style.qrLightPixels, bytes: style.dataUrlBytes })), unique: posterReport.uniqueOutputs },
+    requests: report.requests,
+    consoleErrors: consoleErrors.length,
+    exceptions: exceptions.length,
+    blocked: blocked.length,
+    outboundWecom: outbound.length,
+  }, null, 2));
+} catch (error) {
+  if (activePage) {
+    try { await shot(activePage, 'failure'); } catch { /* ignore */ }
+  }
+  try {
+    await writeFile(reportPath, JSON.stringify({
+      passed: false, createdAt: new Date().toISOString(), checks, screenshots, layoutChecks,
+      error: error?.stack || String(error), blocked, consoleErrors, exceptions,
+      outboundWecom: outbound.length,
+    }, null, 2));
+  } catch { /* ignore */ }
+  throw error;
+} finally {
+  await cleanup();
+}

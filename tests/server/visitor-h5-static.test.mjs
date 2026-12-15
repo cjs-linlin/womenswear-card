@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+import { openLocalMerchantStore } from '../../src/server/local-merchant-store.mjs';
+import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { createAsyncMerchantStore } from '../../src/server/storage/contracts.mjs';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const webRoot = join(root, 'src/visitor-web');
+const ADMIN = { username: 'synthetic-static-admin', password: 'Synthetic-static-admin-2026!', sessionFilename: ':memory:' };
+const PASSWORD = 'Synthetic-static-2026!';
+const CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'";
+
+async function fixture(t) {
+  const directory = await mkdtemp(join(tmpdir(), 'visitor-h5-static-'));
+  const filename = join(directory, 'isolated.sqlite');
+  let raw;
+  const service = await startLocalMerchantServer({
+    filename, port: 0, authMode: 'development', adminConfiguration: ADMIN,
+    storeFactory: async ({ filename: dbFile, options }) => {
+      raw = openLocalMerchantStore(dbFile, options);
+      return createAsyncMerchantStore(raw);
+    },
+  });
+  t.after(async () => {
+    await service.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+  const merchant = raw.createMerchant('合成静态商家');
+  await raw.setMobileCredentials(merchant.id, { phone: '13800000031', password: PASSWORD });
+
+  async function send(path, { method = 'GET', headers = {}, body } = {}) {
+    const response = await fetch(service.url + path, { method, headers, body });
+    const bytes = Buffer.from(await response.arrayBuffer());
+    return { status: response.status, headers: response.headers, bytes, text: bytes.toString('utf8') };
+  }
+  const login = await send('/api/mobile/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Origin: service.url },
+    body: JSON.stringify({ phone: '13800000031', password: PASSWORD }),
+  });
+  assert.equal(login.status, 200, login.text);
+  const cookie = login.headers.get('set-cookie')?.split(';')[0];
+  const card = await send('/api/mobile/card', { headers: { Cookie: cookie } });
+  assert.equal(card.status, 200, card.text);
+  const slug = JSON.parse(card.text).slug;
+  return { service, send, slug };
+}
+
+test('visitor-web static closure matches route allowlist, Dockerfile, dockerignore and local asset references', async t => {
+  const files = (await readdir(webRoot, { withFileTypes: true }))
+    .filter(entry => entry.isFile()).map(entry => entry.name).sort();
+  assert.deepEqual(files, ['index.html', 'visitor-poster.js', 'visitor-view.js', 'visitor.css', 'visitor.js']);
+
+  const dockerignore = (await readFile(join(root, '.dockerignore'), 'utf8')).split(/\r?\n/).map(line => line.trim());
+  const visitorAllow = dockerignore.filter(line => line.startsWith('!src/visitor-web')).sort();
+  assert.deepEqual(visitorAllow, ['!src/visitor-web/', ...files.map(name => '!src/visitor-web/' + name)].sort());
+  const dockerfile = await readFile(join(root, 'Dockerfile'), 'utf8');
+  assert.match(dockerfile, /^COPY --chown=node:node src\/visitor-web\/ \.\/src\/visitor-web\/$/m);
+
+  const f = await fixture(t);
+  const assetRoutes = new Map([
+    ['/c/visitor.css', { file: 'visitor.css', type: 'text/css; charset=utf-8' }],
+    ...['visitor.js', 'visitor-view.js', 'visitor-poster.js'].map(file =>
+      ['/c/' + file, { file, type: 'text/javascript; charset=utf-8' }]),
+  ]);
+  assert.deepEqual([...assetRoutes.values()].map(item => item.file).sort(), files.filter(name => name !== 'index.html'));
+  for (const [path, asset] of assetRoutes) {
+    const source = await readFile(join(webRoot, asset.file));
+    const get = await f.send(path);
+    assert.equal(get.status, 200, path);
+    assert.equal(get.headers.get('cache-control'), 'no-store', path);
+    assert.equal(get.headers.get('x-content-type-options'), 'nosniff', path);
+    assert.equal(get.headers.get('content-type'), asset.type, path);
+    assert.equal(get.headers.get('content-length'), String(source.length), path);
+    assert.ok(get.bytes.equals(source), path);
+    const head = await f.send(path, { method: 'HEAD' });
+    assert.equal(head.status, 200, path);
+    assert.equal(head.bytes.length, 0, path);
+    assert.equal(head.headers.get('content-length'), String(source.length), path);
+    assert.equal(head.headers.get('content-type'), asset.type, path);
+    assert.equal(head.headers.get('cache-control'), 'no-store', path);
+    assert.equal((await f.send(path, { method: 'POST' })).status, 405, path);
+  }
+
+  const indexBytes = await readFile(join(webRoot, 'index.html'));
+  const indexText = indexBytes.toString('utf8');
+  const page = await f.send('/c/' + f.slug);
+  assert.equal(page.status, 200);
+  assert.equal(page.headers.get('content-type'), 'text/html; charset=utf-8');
+  assert.equal(page.headers.get('cache-control'), 'no-store');
+  assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(page.headers.get('content-security-policy'), CSP);
+  assert.ok(page.bytes.equals(indexBytes));
+  const pageHead = await f.send('/c/' + f.slug, { method: 'HEAD' });
+  assert.equal(pageHead.status, 200);
+  assert.equal(pageHead.bytes.length, 0);
+  assert.equal(pageHead.headers.get('content-length'), String(indexBytes.length));
+  assert.equal((await f.send('/c/' + f.slug, { method: 'POST' })).status, 405);
+
+  for (const path of ['/c/foo.js', '/c/visitor.js.map', '/c/README.md', '/c/short', '/c/visitor.js/extra']) {
+    const missing = await f.send(path);
+    assert.equal(missing.status, 404, path);
+    assert.equal(missing.headers.get('cache-control'), 'no-store', path);
+  }
+
+  assert.doesNotMatch(indexText, /https?:\/\//);
+  assert.doesNotMatch(indexText, /<[^>]+\son[a-z]+\s*=/i);
+  const scriptTags = [...indexText.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  assert.equal(scriptTags.length, 1);
+  assert.match(scriptTags[0][1], /\bsrc="\/c\/visitor\.js"/);
+  assert.equal(scriptTags[0][2].trim(), '');
+
+  const localPaths = new Set();
+  for (const match of indexText.matchAll(/(?:src|href)="([^"]+)"/g)) {
+    if (match[1].startsWith('/')) localPaths.add(match[1]);
+  }
+  for (const file of files.filter(name => /\.(?:js|css)$/.test(name))) {
+    const source = await readFile(join(webRoot, file), 'utf8');
+    assert.doesNotMatch(source, /https?:\/\//, file);
+    assert.doesNotMatch(source, /\b(?:alert|confirm|prompt)\s*\(/, file);
+    assert.doesNotMatch(source, /\son[a-z]+\s*=/i, file);
+    for (const match of source.matchAll(/['"](\/(?:c|admin|m)\/[A-Za-z0-9_./-]+\.(?:js|css|svg|png|webmanifest))['"]/g)) {
+      localPaths.add(match[1]);
+    }
+    for (const match of source.matchAll(/icon\('([a-z0-9-]+)'\)/g)) {
+      localPaths.add('/admin/assets/lucide/' + match[1] + '.svg');
+    }
+    const iconSet = /const BUSINESS_ICONS = new Set\(\[([\s\S]*?)\]\);/.exec(source);
+    if (iconSet) {
+      for (const match of iconSet[1].matchAll(/'([a-z0-9-]+)'/g)) {
+        localPaths.add('/admin/assets/lucide/' + match[1] + '.svg');
+      }
+    }
+  }
+  assert.ok(localPaths.has('/c/visitor.css'));
+  assert.ok(localPaths.has('/c/visitor.js'));
+  assert.ok(localPaths.has('/c/visitor-view.js'));
+  assert.ok(localPaths.has('/c/visitor-poster.js'));
+  assert.ok(localPaths.has('/admin/qr-code.js'));
+  assert.ok(localPaths.has('/m/assets/lock.svg'));
+  for (const path of localPaths) {
+    const response = await f.send(path);
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get('cache-control'), 'no-store', path);
+    assert.ok((response.headers.get('content-type') || '').length > 0, path);
+    assert.ok(response.bytes.length > 0, path);
+  }
+});

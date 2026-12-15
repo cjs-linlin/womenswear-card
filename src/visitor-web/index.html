@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#141414">
+  <meta name="format-detection" content="telephone=no">
+  <title>名片</title>
+  <link rel="icon" type="image/png" href="/m/icons/icon-192.png">
+  <link rel="stylesheet" href="/c/visitor.css">
+</head>
+<body>
+  <main id="visitor-app" class="visitor-app">
+    <button type="button" id="poster-trigger" class="poster-trigger" data-action="open-poster" aria-haspopup="dialog" hidden>
+      <img class="v-icon" src="/admin/assets/lucide/sparkles.svg" alt="" aria-hidden="true">
+      <span>名片海报</span>
+    </button>
+    <div id="visitor-view" class="visitor-view" tabindex="-1"></div>
+    <nav id="visitor-tabs" class="visitor-tabs" aria-label="名片导航" hidden>
+      <button type="button" class="visitor-tab" data-tab="home" aria-current="page">
+        <img class="v-icon" src="/admin/assets/lucide/eye.svg" alt="" aria-hidden="true">
+        <span>首页</span>
+      </button>
+      <button type="button" class="visitor-tab" data-tab="products">
+        <img class="v-icon" src="/admin/assets/lucide/image.svg" alt="" aria-hidden="true">
+        <span>款式</span>
+      </button>
+      <button type="button" class="visitor-tab" data-tab="contact">
+        <img class="v-icon" src="/admin/assets/lucide/phone.svg" alt="" aria-hidden="true">
+        <span>联系</span>
+      </button>
+    </nav>
+  </main>
+  <div id="dialog-root"></div>
+  <div id="poster-root"></div>
+  <div id="toast" class="visitor-toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="/c/visitor.js"></script>
+</body>
+</html>

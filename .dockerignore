@@ -98,6 +98,12 @@
 !src/mobile-web/icons/icon-512.png
 !src/mobile-web/assets/
 !src/mobile-web/assets/lock.svg
+!src/visitor-web/
+!src/visitor-web/index.html
+!src/visitor-web/visitor.css
+!src/visitor-web/visitor.js
+!src/visitor-web/visitor-view.js
+!src/visitor-web/visitor-poster.js
 
 # Explicit denials also protect against future runtime-directory additions.
 **/.private
