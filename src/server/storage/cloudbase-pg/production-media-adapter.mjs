@@ -1,5 +1,6 @@
 import { detectMedia, IMAGE_BYTES } from '../../local-merchant-content.mjs';
 import { MerchantStoreError } from '../errors.mjs';
+import { MOBILE_TOKEN_PATTERN, mobileDigest, mobileSessionRequired } from '../domain/mobile-auth.mjs';
 import { performance } from 'node:perf_hooks';
 import { createBackendUnavailableError } from './error-protocol.mjs';
 import { MEDIA_OPERATIONS } from './media-registry.mjs';
@@ -10,9 +11,12 @@ import { BUSINESS_MEDIA_BUCKET, BUSINESS_MEDIA_PREFIX, validateBusinessMediaRef 
 import { validateUi2MediaUpload } from './ui2-media-policy.mjs';
 
 const VIDEO_BYTES = 16 * 1024 * 1024;
+const MOBILE_READ_RPC = 'card_mobile_v1_read';
+const MOBILE_AUTH_RPC = 'card_mobile_v1_auth';
 const unavailable = () => createBackendUnavailableError('protocol');
 const invalid = message => { throw new MerchantStoreError('invalid_input', 400, message); };
 const platformInvalid = message => { throw new MerchantStoreError('invalid_platform_contact', 400, message); };
+const mobileNotFound = () => new MerchantStoreError('media_not_found', 404, '媒体文件不存在。');
 
 function sourceId(value) {
   if (value === undefined) return null;
@@ -76,6 +80,25 @@ export function createProductionMediaExtension(bus, { blobStore, client, runMain
     || !['put', 'get', 'getRange', 'info', 'listPages', 'hashUnknownObject', 'remove'].every(name => typeof blobStore[name] === 'function') || !client) throw unavailable();
   const runtime = (operation, args) => bus.callRuntime(MEDIA_RUNTIME_OPERATIONS[operation].name, args);
   const blobOptions = () => ({ signal: bus.currentSignal?.() });
+  const requireMobileMediaToken = token => {
+    const actor = bus.currentActor();
+    if (typeof token !== 'string' || !MOBILE_TOKEN_PATTERN.test(token)
+      || actor === null || typeof actor !== 'object' || Array.isArray(actor)
+      || Object.keys(actor).sort().join(',') !== 'kind,tokenDigest'
+      || actor.kind !== 'mobile' || actor.tokenDigest !== mobileDigest(token)) throw mobileSessionRequired();
+  };
+  const requireCurrentMobileSession = async () => {
+    const result = await bus.read(MOBILE_AUTH_RPC, { operation: 'session.get', input: {} });
+    if (result?.schemaVersion !== 1 || result.operation !== 'session.get') throw unavailable();
+    if (result.value === null) throw mobileSessionRequired();
+    return result.value;
+  };
+  const resolveMobileMedia = async mediaId => {
+    if (typeof mediaId !== 'string' || !/^[\w-]{1,128}$/.test(mediaId)) throw mobileNotFound();
+    const result = await bus.read(MOBILE_READ_RPC, { operation: 'media.ref', input: { mediaId } });
+    if (result?.schemaVersion !== 1 || result.operation !== 'media.ref') throw unavailable();
+    return validateBusinessMediaRef(result.value?.ref);
+  };
   const handle = value => ({ operationId: value.operationId, issuedAtMs: value.issuedAtMs, stageHash: value.stageHash });
   async function upload(kind, merchantId, input) {
     if (kind !== 'platform') validateUi2MediaUpload(input);
@@ -155,6 +178,13 @@ export function createProductionMediaExtension(bus, { blobStore, client, runMain
   }
   async function resolveMedia({ method, args }) {
     if (!Array.isArray(args)) throw unavailable();
+    if (method === 'mobileGetMedia') {
+      if (args.length !== 2) throw unavailable();
+      const [token, mediaId] = args;
+      requireMobileMediaToken(token);
+      const ref = await resolveMobileMedia(mediaId);
+      return { mediaId, contentType: ref.contentType, bytes: ref.bytes, sha256: ref.sha256, ref };
+    }
     let result, mediaId;
     if (method === 'getMedia' || method === 'getMediaPoster') {
       if (args.length !== 2) throw unavailable();
@@ -178,6 +208,15 @@ export function createProductionMediaExtension(bus, { blobStore, client, runMain
     return { mediaId, contentType: ref.contentType, bytes: ref.bytes, sha256: ref.sha256, ref };
   }
   async function readRange({ method, args, range = null }) {
+    if (method === 'mobileGetMedia') {
+      const value = await resolveMedia({ method, args });
+      if (!range || Object.keys(range).sort().join(',') !== 'end,start' || !Number.isSafeInteger(range.start)
+        || !Number.isSafeInteger(range.end) || range.start < 0 || range.start > range.end || range.end >= value.bytes) throw unavailable();
+      const result = await bus.readBlobRange(value.ref, range);
+      await requireCurrentMobileSession();
+      return { contentType: result.contentType, bytes: result.bytes.length, content: result.bytes,
+        range: { start: result.start, end: result.end, size: result.totalBytes } };
+    }
     const value = await resolveMedia({ method, args });
     if (range === null) {
       const result = await bus.readBlob(value.ref);

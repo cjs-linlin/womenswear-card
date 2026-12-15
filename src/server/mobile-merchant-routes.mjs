@@ -1,6 +1,6 @@
 import { MerchantStoreError } from './storage/errors.mjs';
 import { MOBILE_STORE_METHODS } from './storage/contracts.mjs';
-import { MOBILE_TOKEN_PATTERN, MOBILE_SESSION_TTL_MS, mobileLoginInput, mobileShape } from './local-mobile-merchant.mjs';
+import { MOBILE_SESSION_TTL_MS, mobileLoginInput, mobileShape } from './local-mobile-merchant.mjs';
 import { MOBILE_COOKIE_NAME, readMobileToken } from './storage/domain/mobile-auth.mjs';
 import { readMultipartMedia } from './local-media-upload.mjs';
 import { sendHttpMedia } from './http-media.mjs';
@@ -34,7 +34,7 @@ export function mobileCookie(request, token, expiresAt) {
     : `${COOKIE_NAME}=; ${common}; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
 }
 
-export function createMobileMerchantDispatcher({ store, authorizeAdmin, readJson, sendJson, now = Date.now }) {
+export function createMobileMerchantDispatcher({ store, authorizeAdmin, readJson, sendJson, now = Date.now, mediaControls }) {
   const windows = new Map();
   function limit(key, maximum) {
     const time = now();
@@ -175,7 +175,7 @@ export function createMobileMerchantDispatcher({ store, authorizeAdmin, readJson
     const media = /^\/api\/mobile\/media\/([\w-]+)$/.exec(path);
     if (media) {
       if (!['GET', 'HEAD'].includes(method)) return methodRequired();
-      return sendHttpMedia(request, response, { store, method: 'mobileGetMedia', args: [token, media[1]] });
+      return sendHttpMedia(request, response, { store, mediaControls, method: 'mobileGetMedia', args: [token, media[1]] });
     }
     fail('route_not_found', 404, '找不到接口。');
   }

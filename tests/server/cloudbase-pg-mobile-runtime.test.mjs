@@ -9,6 +9,7 @@ import {
 } from '../../src/server/storage/cloudbase-pg/production-runtime.mjs';
 import { createCloudbasePgRuntimeCore } from '../../src/server/storage/cloudbase-pg/business-runtime.mjs';
 import { createMobileExtension } from '../../src/server/storage/cloudbase-pg/mobile-adapter.mjs';
+import { createProductionMediaExtension } from '../../src/server/storage/cloudbase-pg/production-media-adapter.mjs';
 import { decodeMobileError, MOBILE_ERROR_TUPLES } from '../../src/server/storage/cloudbase-pg/mobile-errors.mjs';
 import { MOBILE_STORE_METHODS } from '../../src/server/storage/contracts.mjs';
 import { MerchantStoreError } from '../../src/server/storage/errors.mjs';
@@ -86,7 +87,8 @@ function createMobileTransport(db, requests, { afterSql } = {}) {
   };
 }
 
-function createPrivateBlobStore(db, objects) {
+function createPrivateBlobStore(db, objects, hooks = {}) {
+  const counts = { get: 0, range: 0 };
   const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
   async function writeMetadata(ref, length) {
     const metadata = { size: length, contentLength: length, mimetype: ref.contentType };
@@ -104,6 +106,8 @@ function createPrivateBlobStore(db, objects) {
   }
   return Object.freeze({
     kind: 'cloudbase-pg-private', bucket: BUSINESS_MEDIA_BUCKET, prefix: BUSINESS_MEDIA_PREFIX,
+    get getCount() { return counts.get; },
+    get rangeCount() { return counts.range; },
     async put(ref, bytes, options = {}) {
       if (!Buffer.isBuffer(bytes) || options?.signal?.aborted) throw new Error('blob put failed');
       if (ref.bucket !== BUSINESS_MEDIA_BUCKET || typeof ref.objectKey !== 'string'
@@ -118,13 +122,19 @@ function createPrivateBlobStore(db, objects) {
       if (options?.signal?.aborted) throw new Error('blob get aborted');
       const row = objects.get(ref.objectKey);
       if (!row) throw new Error('blob missing');
-      return { bytes: Buffer.from(row.bytes), contentType: row.contentType };
+      counts.get++;
+      const result = { bytes: Buffer.from(row.bytes), contentType: row.contentType };
+      await hooks.afterGet?.(ref, 'get');
+      return result;
     },
     async getRange(ref, range) {
       const row = objects.get(ref.objectKey);
       if (!row) throw new Error('blob missing');
-      return { bytes: Buffer.from(row.bytes.subarray(range.start, range.end + 1)),
+      counts.range++;
+      const result = { bytes: Buffer.from(row.bytes.subarray(range.start, range.end + 1)),
         contentType: row.contentType, totalBytes: row.bytes.length, start: range.start, end: range.end };
+      await hooks.afterGet?.(ref, 'range');
+      return result;
     },
     async info(ref) {
       const row = objects.get(ref.objectKey);
@@ -140,7 +150,7 @@ function createPrivateBlobStore(db, objects) {
   });
 }
 
-async function createMobileRuntime(t, { afterSql, registerCleanup = true } = {}) {
+async function createMobileRuntime(t, { afterSql, hooks, registerCleanup = true } = {}) {
   const db = await createUi3Database({ includeUi4: true });
   try {
     for (const file of MOBILE_MIGRATION_FILES) {
@@ -150,10 +160,11 @@ async function createMobileRuntime(t, { afterSql, registerCleanup = true } = {})
   let clock = BASE_NOW;
   const requests = [];
   const objects = new Map();
-  const blobStore = createPrivateBlobStore(db, objects);
+  const blobStore = createPrivateBlobStore(db, objects, hooks);
   const fetchImpl = createMobileTransport(db, requests, { afterSql });
   const client = createCloudbasePgProductionClient({ environment: RUNTIME_ENVIRONMENT, fetchImpl, timeoutMs: 30_000 });
   let capturedBus;
+  let mediaControls;
   let runtime;
   try {
     runtime = await createCloudbasePgRuntimeCore({
@@ -162,7 +173,9 @@ async function createMobileRuntime(t, { afterSql, registerCleanup = true } = {})
       production: false, mobile: true, descriptors: PRODUCTION_RPC_DESCRIPTORS,
       extend(value, { runRequest }) {
         capturedBus = value;
-        return { extensions: [createMobileExtension(value, { blobStore, runRequest })] };
+        const media = createProductionMediaExtension(value, { blobStore, client });
+        mediaControls = media.controls;
+        return { extensions: [createMobileExtension(value, { blobStore, runRequest })], mediaControls: media.controls };
       },
     });
   } catch (error) {
@@ -186,7 +199,7 @@ async function createMobileRuntime(t, { afterSql, registerCleanup = true } = {})
   };
   if (registerCleanup && t) t.after(close);
   return {
-    db, runtime, store: runtime.store, requests, objects, blobStore, fetchImpl, client, bus: capturedBus,
+    db, runtime, store: runtime.store, requests, objects, blobStore, fetchImpl, client, bus: capturedBus, mediaControls,
     adminLogin, adminActor, admin: fn => runtime.runRequest(adminActor, fn),
     public: fn => runtime.runRequest({ kind: 'public' }, fn),
     get clock() { return clock; }, advance(ms) { clock += ms; }, close,
@@ -412,6 +425,17 @@ test('mobile runtime composition, dual contexts, fetch envelopes and legacy reje
   } finally {
     await extraClient.close?.();
   }
+  const missingMemo = { ...f.bus };
+  delete missingMemo.memo;
+  const constructionStart = f.requests.length;
+  assert.throws(() => createMobileExtension(missingMemo, { blobStore: f.blobStore, runRequest: async () => {} }),
+    error => error.code === 'storage_backend_unavailable' && error.status === 503);
+  assert.equal(f.requests.length, constructionStart);
+  const withoutSignal = { ...f.bus };
+  delete withoutSignal.currentSignal;
+  const optionalSignal = createMobileExtension(withoutSignal, { blobStore: f.blobStore, runRequest: async () => {} });
+  assert.equal(typeof optionalSignal.methods.mobileGetHome, 'function');
+  assert.equal(f.requests.length, constructionStart);
 });
 
 test('mobile 21 methods keep SQLite DTO/error parity, hero, featured and 300 KiB policy', async t => {
@@ -635,6 +659,23 @@ test('mobile 21 methods keep SQLite DTO/error parity, hero, featured and 300 KiB
   assert.equal(JSON.stringify(uploadedA).includes('objectKey'), false);
   assert.equal(JSON.stringify(mediaRead).includes('objectKey'), false);
   assert.equal(JSON.stringify(mediaRead).includes('bucket'), false);
+  const stageReqA = f.requests.filter(request => request.name === 'card_media_v2_stage'
+    && request.parameters.p_args.merchantId === a.id && request.parameters.p_args.mediaId === uploadedA.id).at(-1);
+  assert.ok(stageReqA);
+  const stageRowA = (await db.query(
+    "SELECT result->>'principal' AS principal FROM card_app.operation_requests WHERE operation='card_media_v2_stage' AND request_id=$1",
+    [stageReqA.parameters.p_args.operationId],
+  )).rows[0];
+  const mediaHash = async value => (await db.transaction(async tx => {
+    await tx.exec('SET LOCAL ROLE service_role');
+    await tx.query("SELECT set_config('request.jwt.claim.role',$1,true)", ['service_role']);
+    return (await tx.query('SELECT card_app.media_v2_hash($1::jsonb) AS hash', [JSON.stringify(value)])).rows[0].hash;
+  }));
+  const activeDigest = createHash('sha256').update(activeTokenA).digest('hex');
+  const mobilePrincipal = await mediaHash(['mobile', a.id, credA.credential_epoch, activeDigest]);
+  assert.equal(stageRowA.principal, mobilePrincipal);
+  assert.notEqual(stageRowA.principal, await mediaHash(['admin', credA.credential_epoch]));
+  assert.notEqual(stageRowA.principal, await mediaHash([APP, 'synthetic-open']));
   const usage1 = await store.mobileGetMediaUsage(activeTokenA);
   assert.deepEqual(sortedKeys(usage1), ['availableBytes', 'limitBytes', 'reliable', 'reservedBytes', 'usedBytes']);
   assert.equal(usage1.usedBytes, PNG.length);
@@ -753,7 +794,7 @@ test('mobile 21 methods keep SQLite DTO/error parity, hero, featured and 300 KiB
     && request.parameters.p_args.operation === 'products.save').at(-1);
   assert.deepEqual(sortedKeys(saveReq.parameters.p_args.input), ['id', 'product', 'productId']);
   assert.deepEqual(sortedKeys(saveReq.parameters.p_args.input.product),
-    ['categoryId', 'description', 'mediaIds', 'name', 'sku', 'tagIds']);
+    ['categoryId', 'description', 'mediaIds', 'name']);
   assert.equal(saveReq.parameters.p_args.input.productId, null);
 
   const listAll = await store.mobileListProducts(activeTokenA, {});
@@ -811,15 +852,41 @@ test('mobile 21 methods keep SQLite DTO/error parity, hero, featured and 300 KiB
   await expectError(() => store.mobileSaveProduct(activeTokenA, 'missing-product', productBody()),
     'product_not_found', 404, '内容不存在。');
 
+  const productGetCount = () => f.requests.filter(request => request.name === 'card_mobile_v1_read'
+    && request.parameters.p_args.operation === 'products.get').length;
+  const beforeSetMetaGets = productGetCount();
   const setMeta = await store.mobileSaveProduct(activeTokenA, p1Id, productBody({ sku: 'SKU-KEEP', tagIds: ['tag-1'] }));
   assert.equal(setMeta.product.sku, 'SKU-KEEP');
   assert.deepEqual(setMeta.product.tagIds, ['tag-1']);
+  assert.equal(productGetCount(), beforeSetMetaGets);
+  const setMetaReq = f.requests.filter(request => request.name === 'card_mobile_v1_command'
+    && request.parameters.p_args.operation === 'products.save').at(-1);
+  assert.deepEqual(sortedKeys(setMetaReq.parameters.p_args.input.product),
+    ['categoryId', 'description', 'mediaIds', 'name', 'sku', 'tagIds']);
+  const beforeUpdateGets = productGetCount();
+  const updateStart = f.requests.length;
   const updatedP1 = await store.mobileSaveProduct(activeTokenA, p1Id, productBody({ name: '春季风衣二', description: '描述二' }));
   assert.equal(updatedP1.product.name, '春季风衣二');
   assert.equal(updatedP1.product.sku, 'SKU-KEEP');
   assert.deepEqual(updatedP1.product.tagIds, ['tag-1']);
   assert.equal(updatedP1.product.featured, false);
   assert.equal(updatedP1.dataVersion, await f.version(a.id));
+  assert.equal(productGetCount(), beforeUpdateGets);
+  assert.equal(f.requests.slice(updateStart).some(request => request.name === 'card_mobile_v1_read'
+    && request.parameters.p_args.operation === 'products.get'), false);
+  const updatedReq = f.requests.filter(request => request.name === 'card_mobile_v1_command'
+    && request.parameters.p_args.operation === 'products.save').at(-1);
+  assert.deepEqual(sortedKeys(updatedReq.parameters.p_args.input.product),
+    ['categoryId', 'description', 'mediaIds', 'name']);
+  const nullMeta = await store.mobileSaveProduct(activeTokenA, p1Id, productBody({ sku: null, tagIds: null }));
+  assert.equal(nullMeta.product.sku, 'SKU-KEEP');
+  assert.deepEqual(nullMeta.product.tagIds, ['tag-1']);
+  const nullReq = f.requests.filter(request => request.name === 'card_mobile_v1_command'
+    && request.parameters.p_args.operation === 'products.save').at(-1);
+  assert.deepEqual(sortedKeys(nullReq.parameters.p_args.input.product),
+    ['categoryId', 'description', 'mediaIds', 'name']);
+  assert.equal(Object.hasOwn(nullReq.parameters.p_args.input.product, 'sku'), false);
+  assert.equal(Object.hasOwn(nullReq.parameters.p_args.input.product, 'tagIds'), false);
 
   const featured = await store.mobileSaveProduct(activeTokenA, p1Id, productBody({
     name: '主打风衣', description: '1234567890123456789😀tail', featured: true,
@@ -991,6 +1058,7 @@ test('mobile 21 methods keep SQLite DTO/error parity, hero, featured and 300 KiB
   )).rows[0];
   assert.notEqual(credA2.credential_epoch, credA.credential_epoch);
   await expectError(() => store.mobileGetSession(activeTokenA), 'mobile_session_required', 401);
+  await expectError(() => store.mobileGetMedia(activeTokenA, uploadedA.id), 'mobile_session_required', 401);
   assert.equal((await store.mobileGetSession(tokenB)).merchant.id, b.id);
   await expectError(() => store.mobileLogin({ phone: '13800000001', password: PW_A }),
     'mobile_login_failed', 401, '手机号或密码不正确。');
@@ -1066,8 +1134,27 @@ async function uploadForm(service, cookie, bytes, { kind = 'image', fields = {},
   return { status: response.status, data, bytes: responseBytes, headers: response.headers };
 }
 
-test('mobile HTTP bridge keeps cookie, admin, media fallback and legacy route boundaries', async t => {
-  const f = await createMobileRuntime(null);
+// The media route uses the production media controls (resolveMedia/readRange)
+// plus store.mobileGetMedia; the legacy store fallback remains for callers that
+// do not pass mediaControls (see mobile-merchant-http tests).
+test('mobile HTTP bridge keeps cookie, admin, production media controls and legacy route boundaries', async t => {
+  const revoke = { armed: false, kind: null, digest: null, fired: 0 };
+  const f = await createMobileRuntime(null, {
+    hooks: {
+      async afterGet(ref, kind) {
+        if (!revoke.armed || revoke.kind !== kind) return;
+        revoke.armed = false;
+        revoke.fired++;
+        await f.db.transaction(async tx => {
+          await tx.exec('SET LOCAL ROLE service_role');
+          await tx.query("SELECT set_config('request.jwt.claim.role',$1,true)", ['service_role']);
+          await tx.query('UPDATE card_app.merchant_mobile_sessions SET revoked_at=now() WHERE token_digest=$1', [revoke.digest]);
+        });
+      },
+    },
+  });
+  assert.equal(typeof f.mediaControls?.resolveMedia, 'function');
+  assert.equal(typeof f.mediaControls?.readRange, 'function');
   const filename = new URL('../../.tmp/step8b-mobile-runtime-never-opened.sqlite', import.meta.url)
     .pathname.replace(/^\/([A-Z]:)/, '$1');
   let service;
@@ -1245,6 +1332,8 @@ test('mobile HTTP bridge keeps cookie, admin, media fallback and legacy route bo
   assert.equal(await mediaCount(), afterUpload);
 
   const mediaPath = `/api/mobile/media/${uploaded.data.id}`;
+  const blobCounts = () => ({ get: f.blobStore.getCount, range: f.blobStore.rangeCount });
+  const mediaGetStart = f.requests.length;
   const mediaGet = await sendHttp(service, mediaPath, { cookie: mobileCookie });
   assert.equal(mediaGet.status, 200);
   assert.equal(mediaGet.headers.get('content-type'), 'image/png');
@@ -1252,12 +1341,26 @@ test('mobile HTTP bridge keeps cookie, admin, media fallback and legacy route bo
   assert.equal(mediaGet.headers.get('cache-control'), 'no-store');
   assert.equal(mediaGet.headers.get('accept-ranges'), 'bytes');
   assert.deepEqual(mediaGet.bytes, bigPng);
+  const mediaGetRequests = f.requests.slice(mediaGetStart);
+  assert.equal(mediaGetRequests.filter(request => request.name === 'card_mobile_v1_read'
+    && request.parameters.p_args.operation === 'media.ref').length, 2);
+  assert.equal(mediaGetRequests.filter(request => request.name === 'card_mobile_v1_auth'
+    && request.parameters.p_args.operation === 'session.get').length, 2);
+  assert.equal(mediaGetRequests.some(request => request.name.startsWith('card_media_v2_')), false);
 
+  const beforeHead = blobCounts();
+  const headStart = f.requests.length;
   const mediaHead = await fetch(service.url + mediaPath, { method: 'HEAD', headers: { Cookie: mobileCookie } });
   assert.equal(mediaHead.status, 200);
   assert.equal(mediaHead.headers.get('content-type'), 'image/png');
   assert.equal(mediaHead.headers.get('content-length'), '307200');
   assert.equal((await mediaHead.arrayBuffer()).byteLength, 0);
+  assert.deepEqual(blobCounts(), beforeHead);
+  const headRequests = f.requests.slice(headStart);
+  assert.equal(headRequests.filter(request => request.name === 'card_mobile_v1_read'
+    && request.parameters.p_args.operation === 'media.ref').length, 1);
+  assert.equal(headRequests.filter(request => request.name === 'card_mobile_v1_auth'
+    && request.parameters.p_args.operation === 'session.get').length, 1);
 
   const rangeRes = await fetch(service.url + mediaPath, {
     headers: { Cookie: mobileCookie, Range: 'bytes=0-2' },
@@ -1282,6 +1385,126 @@ test('mobile HTTP bridge keeps cookie, admin, media fallback and legacy route bo
   const missingMedia = await sendHttp(service, `/api/mobile/media/${randomUUID()}`, { cookie: mobileCookie });
   assert.equal(missingMedia.status, 404);
   assert.equal(missingMedia.data.error.code, 'media_not_found');
+
+  const mediaSnapshot = async () => ({
+    media: (await f.db.query('SELECT count(*)::int AS c FROM card_app.merchant_media WHERE merchant_id=$1', [merchantA.id])).rows[0].c,
+    objects: (await f.db.query('SELECT count(*)::int AS c FROM storage.objects WHERE bucket_id=$1', ['card-business-private'])).rows[0].c,
+  });
+  const snapshotBeforeNegatives = await mediaSnapshot();
+
+  // Authorization precedes Range validation: unauthenticated invalid ranges
+  // return 401 and cross-tenant invalid ranges return 404, never 416.
+  const beforePriority = blobCounts();
+  const anonymousBadRange = await sendHttp(service, mediaPath, { headers: { Range: 'bytes=10-2' } });
+  assert.equal(anonymousBadRange.status, 401);
+  assert.equal(anonymousBadRange.headers.get('content-type'), 'application/json; charset=utf-8');
+  assert.equal(anonymousBadRange.data.error.code, 'mobile_session_required');
+  assert.equal(anonymousBadRange.bytes.subarray(0, 4).equals(bigPng.subarray(0, 4)), false);
+  const crossTenantRange = await sendHttp(service, mediaPath, { cookie: cookieB, headers: { Range: 'bytes=0-2' } });
+  assert.equal(crossTenantRange.status, 404);
+  assert.deepEqual(crossTenantRange.data.error, { code: 'media_not_found', message: '媒体文件不存在。' });
+  const crossTenantBadRange = await sendHttp(service, mediaPath, { cookie: cookieB, headers: { Range: 'bytes=10-2' } });
+  assert.equal(crossTenantBadRange.status, 404);
+  assert.equal(crossTenantBadRange.data.error.code, 'media_not_found');
+  const crossTenantHead = await fetch(service.url + mediaPath, { method: 'HEAD', headers: { Cookie: cookieB } });
+  assert.equal(crossTenantHead.status, 404);
+  assert.equal(crossTenantHead.headers.get('content-type'), 'application/json; charset=utf-8');
+  assert.equal((await crossTenantHead.arrayBuffer()).byteLength, 0);
+  assert.deepEqual(blobCounts(), beforePriority);
+
+  // Resetting credentials and logging out invalidate old cookies for GET/HEAD/Range.
+  const resetA = await sendHttp(service, adminSummaryPath, {
+    method: 'PUT', cookie: adminCookie, origin: service.url,
+    body: { phone: '13800000001', password: PW_A_NEW },
+  });
+  assert.equal(resetA.status, 200);
+  assert.equal(resetA.data.configured, true);
+  const beforeInvalid = blobCounts();
+  const clearCookie = /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/;
+  const oldGet = await sendHttp(service, mediaPath, { cookie: mobileCookie });
+  assert.equal(oldGet.status, 401);
+  assert.equal(oldGet.data.error.code, 'mobile_session_required');
+  assert.match(oldGet.headers.get('set-cookie') ?? '', clearCookie);
+  assert.equal(oldGet.bytes.subarray(0, 4).equals(bigPng.subarray(0, 4)), false);
+  const oldHead = await fetch(service.url + mediaPath, { method: 'HEAD', headers: { Cookie: mobileCookie } });
+  assert.equal(oldHead.status, 401);
+  assert.match(oldHead.headers.get('set-cookie') ?? '', clearCookie);
+  assert.equal((await oldHead.arrayBuffer()).byteLength, 0);
+  const oldRange = await sendHttp(service, mediaPath, { cookie: mobileCookie, headers: { Range: 'bytes=0-2' } });
+  assert.equal(oldRange.status, 401);
+  assert.equal(oldRange.data.error.code, 'mobile_session_required');
+  assert.match(oldRange.headers.get('set-cookie') ?? '', clearCookie);
+  assert.equal(oldRange.headers.get('content-type'), 'application/json; charset=utf-8');
+  assert.equal(oldRange.bytes.equals(bigPng.subarray(0, 3)), false);
+  assert.deepEqual(blobCounts(), beforeInvalid);
+
+  const loginAfterReset = await sendHttp(service, '/api/mobile/auth/login', {
+    method: 'POST', origin: service.url, body: { phone: '13800000001', password: PW_A_NEW },
+  });
+  assert.equal(loginAfterReset.status, 200);
+  const resetToken = /^card_mobile_session=([A-Za-z0-9_-]{43});/.exec(loginAfterReset.headers.get('set-cookie'))[1];
+  const resetCookie = `${MOBILE_COOKIE_NAME}=${resetToken}`;
+  const logoutRes = await sendHttp(service, '/api/mobile/auth/logout', {
+    method: 'POST', cookie: resetCookie, origin: service.url,
+  });
+  assert.equal(logoutRes.status, 204);
+  const loggedOutGet = await sendHttp(service, mediaPath, { cookie: resetCookie });
+  assert.equal(loggedOutGet.status, 401);
+  assert.equal(loggedOutGet.data.error.code, 'mobile_session_required');
+  assert.match(loggedOutGet.headers.get('set-cookie') ?? '', clearCookie);
+  const loggedOutHead = await fetch(service.url + mediaPath, { method: 'HEAD', headers: { Cookie: resetCookie } });
+  assert.equal(loggedOutHead.status, 401);
+  assert.match(loggedOutHead.headers.get('set-cookie') ?? '', clearCookie);
+  assert.equal((await loggedOutHead.arrayBuffer()).byteLength, 0);
+  const loggedOutRange = await sendHttp(service, mediaPath, { cookie: resetCookie, headers: { Range: 'bytes=0-2' } });
+  assert.equal(loggedOutRange.status, 401);
+  assert.equal(loggedOutRange.data.error.code, 'mobile_session_required');
+  assert.equal(loggedOutRange.bytes.equals(bigPng.subarray(0, 3)), false);
+  assert.deepEqual(blobCounts(), beforeInvalid);
+
+  // Session revocation while the blob is being read: GET uses store.mobileGetMedia,
+  // Range uses mediaControls.readRange; both must recheck session before bytes.
+  const loginForRevoke = async () => {
+    const loginRes = await sendHttp(service, '/api/mobile/auth/login', {
+      method: 'POST', origin: service.url, body: { phone: '13800000001', password: PW_A_NEW },
+    });
+    assert.equal(loginRes.status, 200);
+    const token = /^card_mobile_session=([A-Za-z0-9_-]{43});/.exec(loginRes.headers.get('set-cookie'))[1];
+    return { token, cookie: `${MOBILE_COOKIE_NAME}=${token}`, digest: createHash('sha256').update(token).digest('hex') };
+  };
+  const revokeGetSession = await loginForRevoke();
+  const beforeRevokeGet = blobCounts();
+  revoke.armed = true; revoke.kind = 'get'; revoke.digest = revokeGetSession.digest;
+  const revokedGet = await sendHttp(service, mediaPath, { cookie: revokeGetSession.cookie });
+  assert.equal(revoke.armed, false);
+  assert.equal(revoke.fired, 1);
+  assert.equal(revokedGet.status, 401);
+  assert.equal(revokedGet.headers.get('content-type'), 'application/json; charset=utf-8');
+  assert.equal(revokedGet.data.error.code, 'mobile_session_required');
+  assert.equal(revokedGet.bytes.subarray(0, 4).equals(bigPng.subarray(0, 4)), false);
+  assert.equal(blobCounts().get, beforeRevokeGet.get + 1);
+  assert.equal(blobCounts().range, beforeRevokeGet.range);
+  assert.notEqual((await f.db.query(
+    'SELECT revoked_at FROM card_app.merchant_mobile_sessions WHERE token_digest=$1', [revokeGetSession.digest],
+  )).rows[0].revoked_at, null);
+
+  const revokeRangeSession = await loginForRevoke();
+  const beforeRevokeRange = blobCounts();
+  revoke.armed = true; revoke.kind = 'range'; revoke.digest = revokeRangeSession.digest;
+  const revokedRange = await sendHttp(service, mediaPath, { cookie: revokeRangeSession.cookie, headers: { Range: 'bytes=0-2' } });
+  assert.equal(revoke.armed, false);
+  assert.equal(revoke.fired, 2);
+  assert.equal(revokedRange.status, 401);
+  assert.equal(revokedRange.headers.get('content-type'), 'application/json; charset=utf-8');
+  assert.equal(revokedRange.data.error.code, 'mobile_session_required');
+  assert.equal(revokedRange.bytes.equals(bigPng.subarray(0, 3)), false);
+  assert.equal(revokedRange.headers.get('content-range'), null);
+  assert.equal(blobCounts().range, beforeRevokeRange.range + 1);
+  assert.equal(blobCounts().get, beforeRevokeRange.get);
+  assert.notEqual((await f.db.query(
+    'SELECT revoked_at FROM card_app.merchant_mobile_sessions WHERE token_digest=$1', [revokeRangeSession.digest],
+  )).rows[0].revoked_at, null);
+  assert.deepEqual(await mediaSnapshot(), snapshotBeforeNegatives);
 
   const adminWithMobileOnly = await sendHttp(service, adminSummaryPath, {
     cookie: mobileCookie, origin: service.url,

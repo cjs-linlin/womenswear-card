@@ -184,7 +184,7 @@ export function createMerchantHttpHandler({
     adminAuth.checkOrigin(request);
     return session;
   };
-  const dispatchMobileMerchant = createMobileMerchantDispatcher({ store, authorizeAdmin, readJson, sendJson, now });
+  const dispatchMobileMerchant = createMobileMerchantDispatcher({ store, authorizeAdmin, readJson, sendJson, now, mediaControls });
 
   function limit(windows, key, maximum) {
     const time = now();
@@ -491,7 +491,8 @@ export async function startLocalMerchantServer({
       console.warn('本地通知队列暂时无法处理，将重新检查。');
     }).finally(() => { notificationWork = undefined; });
   };
-  const server = createServer(createMerchantHttpHandler({ store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat, storageContext }));
+  const server = createServer(createMerchantHttpHandler({ store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat, storageContext,
+    mediaControls: storageContext?.mediaControls, publicationControls: storageContext?.publicationControls }));
   try {
     await new Promise((resolveListen, rejectListen) => {
       server.once('error', rejectListen);

@@ -21,7 +21,7 @@ const AUTH_WRITE_OPERATIONS = new Set(['credentials.set', 'login.commit', 'sessi
 const ACTOR_DIGEST = /^[0-9a-f]{64}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const RESOURCE_ID = /^[\w-]{1,128}$/;
-const BUS_METHODS = ['read', 'write', 'callRuntime', 'newEnvelope', 'id', 'digest', 'now', 'readBlob', 'currentActor'];
+const BUS_METHODS = ['read', 'write', 'callRuntime', 'newEnvelope', 'id', 'digest', 'now', 'readBlob', 'currentActor', 'memo'];
 const unavailable = () => createBackendUnavailableError('protocol');
 const conflict = () => new MerchantStoreError('idempotency_conflict', 409, '当前操作标识已用于其他请求，请重新发起操作。');
 const productNotFound = () => new MerchantStoreError('product_not_found', 404, '内容不存在。');
@@ -172,20 +172,18 @@ export function createMobileExtension(bus, { blobStore, runRequest, randomUUID =
       if (body.featured !== undefined && typeof body.featured !== 'boolean') throw invalidMobileInput();
       return runMobile(token, async () => {
         const existing = Boolean(productId);
-        let previous = null;
-        if (existing) {
-          if (!validId(productId)) throw productNotFound();
-          previous = (await readInvoke('products.get', { productId })).product;
-        }
+        if (existing && !validId(productId)) throw productNotFound();
         const { featured, ...fields } = body;
-        const product = contentRules.product({ ...fields, sku: fields.sku ?? previous?.sku ?? '',
-          tagIds: fields.tagIds ?? previous?.tagIds ?? [] });
+        const product = contentRules.product({ ...fields, sku: fields.sku ?? '', tagIds: fields.tagIds ?? [] });
         const id = existing ? productId : randomUUID();
         if (!validId(id)) throw unavailable();
+        const productInput = { name: product.name, description: product.description,
+          categoryId: product.categoryId, mediaIds: product.mediaIds,
+          ...(fields.sku == null ? {} : { sku: product.sku }),
+          ...(fields.tagIds == null ? {} : { tagIds: product.tagIds }) };
         return await commandInvoke('products.save', {
           productId: existing ? productId : null, id,
-          product: { name: product.name, sku: product.sku, description: product.description,
-            categoryId: product.categoryId, tagIds: product.tagIds, mediaIds: product.mediaIds },
+          product: productInput,
           ...(featured === undefined ? {} : { featured }),
         });
       });
@@ -326,6 +324,8 @@ export function createMobileExtension(bus, { blobStore, runRequest, randomUUID =
         const value = await readInvoke('media.ref', { mediaId });
         const ref = validateBusinessMediaRef(value.ref);
         const content = await bus.readBlob(ref);
+        const session = await authInvoke('session.get', {});
+        if (session === null) throw mobileSessionRequired();
         return { contentType: ref.contentType, bytes: ref.bytes, content: content.bytes };
       });
     },

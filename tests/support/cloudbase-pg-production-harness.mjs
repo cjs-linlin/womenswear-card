@@ -11,8 +11,8 @@ export const PRODUCTION_TEST_ENVIRONMENT = Object.freeze({ ...RUNTIME_ENVIRONMEN
 });
 // A real versioned PG database and the production factories/provider are used.
 // Only HTTP delivery is simulated; no MemoryBlobStore or real network is used.
-export async function createProductionHarness(t,{beforeFetch,afterFetch,now=Date.now,environment:patch={},includeCapacity=true,includeLinear=includeCapacity,includeProjection=includeLinear,includeReadBudget=includeProjection,includeCommitSlots=includeReadBudget,includeGatewayBudget=includeCommitSlots,includeLockBudget=includeGatewayBudget,includeTemplateVisibility=includeLockBudget,includePublicRead=includeTemplateVisibility,includeUi2=includePublicRead,includeUi3=includeUi2}={}) {
-  const db=await createUi3Database({includeUi4:includeUi3!==false&&includeUi2!==false,includeCapacity,includeLinear,includeProjection,includeReadBudget,includeCommitSlots,includeGatewayBudget,includeLockBudget,includeTemplateVisibility,includePublicRead,includeUi2,includeUi3}),environment={...PRODUCTION_TEST_ENVIRONMENT,...patch};
+export async function createProductionHarness(t,{beforeFetch,afterFetch,now=Date.now,environment:patch={},includeCapacity=true,includeLinear=includeCapacity,includeProjection=includeLinear,includeReadBudget=includeProjection,includeCommitSlots=includeReadBudget,includeGatewayBudget=includeCommitSlots,includeLockBudget=includeGatewayBudget,includeTemplateVisibility=includeLockBudget,includePublicRead=includeTemplateVisibility,includeUi2=includePublicRead,includeUi3=includeUi2,includeUi4=includeUi3!==false&&includeUi2!==false,includeMobile=includeUi4,includeMobileRuntime=includeMobile}={}) {
+  const db=await createUi3Database({includeUi4,includeMobile,includeMobileRuntime,includeCapacity,includeLinear,includeProjection,includeReadBudget,includeCommitSlots,includeGatewayBudget,includeLockBudget,includeTemplateVisibility,includePublicRead,includeUi2,includeUi3}),environment={...PRODUCTION_TEST_ENVIRONMENT,...patch};
   const requests=[],objects=new Map(),services=[];
   const allowed=new Set(PRODUCTION_RPC_DESCRIPTORS.map(d=>d.name));
   const fetchImpl=async(url,init={})=>{
@@ -25,10 +25,11 @@ export async function createProductionHarness(t,{beforeFetch,afterFetch,now=Date
       const name=path.slice('/v1/rdb/rest/rpc/'.length),p=event.params;
       if(!allowed.has(name))return Response.json({code:'DATABASE_PGRST202'},{status:404});
       try{
+        const hasRequest=Object.hasOwn(p,'p_request');
         const value=(await db.transaction(async tx=>{
           await tx.exec('SET LOCAL ROLE service_role');await tx.query("SELECT set_config('request.jwt.claim.role','service_role',true)");
-          return tx.query(`SELECT public.${name}($1::jsonb,$2::jsonb${p.p_request?',$3::jsonb':''}) AS value`,
-            [JSON.stringify(p.p_context),JSON.stringify(p.p_args),...(p.p_request?[JSON.stringify(p.p_request)]:[])]);
+          return tx.query(`SELECT public.${name}($1::jsonb,$2::jsonb${hasRequest?',$3::jsonb':''}) AS value`,
+            [JSON.stringify(p.p_context),JSON.stringify(p.p_args),...(hasRequest?[JSON.stringify(p.p_request)]:[])]);
         })).rows[0].value;
         response=Response.json(value);
       }catch(error){const status=/^PT[45]\d{2}$/.test(error.code)?Number(error.code.slice(2)):500;

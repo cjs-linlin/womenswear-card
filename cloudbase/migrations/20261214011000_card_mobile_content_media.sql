@@ -515,6 +515,7 @@ BEGIN
   LANGUAGE plpgsql SECURITY INVOKER VOLATILE
   SET search_path = pg_catalog, pg_temp
   AS $cmm_body_14$
+#variable_conflict use_column
     DECLARE m record; h jsonb; value jsonb; home_config jsonb; k text; entry jsonb; mid text:=p_merchant_id;
       result_id text; expected bigint; groups jsonb; registry jsonb; now_at timestamptz;
     BEGIN

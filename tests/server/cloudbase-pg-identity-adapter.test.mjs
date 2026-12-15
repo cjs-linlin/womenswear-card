@@ -354,3 +354,24 @@ test('actual PostgreSQL rejects owner reads and administrator writes that expire
     () => f.store.createMerchant('不应被过期会话创建')), errorCode('admin_session_required', 401, AdminAuthError));
   assert.equal((await harness.db.query('SELECT count(*)::integer AS count FROM card_app.merchants')).rows[0].count, 0);
 });
+
+test('identity fixture accepts exact mobile actor and rejects malformed shapes before any RPC', async t => {
+  let calls = 0;
+  const f = await createCloudbasePgIdentityFixture({ client: { async rpc() { calls++; throw new Error('unexpected rpc'); } } });
+  t.after(f.close);
+  const actor = { kind: 'mobile', tokenDigest: 'a'.repeat(64) };
+  assert.equal(f.runWithContext({ actor }, () => 42), 42);
+  for (const invalid of [
+    { kind: 'mobile', tokenDigest: 'a'.repeat(63) },
+    { kind: 'mobile', tokenDigest: 'A'.repeat(64) },
+    { kind: 'mobile', tokenDigest: 'g'.repeat(64) },
+    { kind: 'mobile' },
+    { kind: 'mobile', tokenDigest: 123 },
+    { kind: 'mobile', tokenDigest: 'a'.repeat(64), merchantId: 'merchant-x' },
+    { kind: 'mobile', tokenDigest: 'a'.repeat(64), epoch: 'x' },
+    { kind: 'mobile', tokenDigest: 'a'.repeat(64), role: 'admin' },
+  ]) {
+    assert.throws(() => f.runWithContext({ actor: invalid }, () => 1), errorCode('identity_rpc_invalid', 400));
+  }
+  assert.equal(calls, 0);
+});

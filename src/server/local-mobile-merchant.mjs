@@ -1,6 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { hashAdminPassword, verifyPassword } from './storage/domain/admin-auth.mjs';
-import { MerchantStoreError } from './storage/errors.mjs';
 import {
   MOBILE_SESSION_TTL_MS, MOBILE_TOKEN_PATTERN, mobileDigest as digest,
   mobileShape, mobileLoginInput, dummyMobileVerifier as dummyVerifier,
