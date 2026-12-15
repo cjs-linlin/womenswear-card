@@ -1,0 +1,369 @@
+{
+  "generatedAt": "2026-12-15T07:26:38.670Z",
+  "root": "e:\\AI-Workspace\\Projects\\womenswear-card",
+  "baselinePath": ".tmp/mobile-merchant-h5/protected-baseline.json",
+  "baselineExists": false,
+  "legacyMigrations": {
+    "count": 29,
+    "matched": 29,
+    "items": [
+      {
+        "file": "20261130093226_card_foundation.sql",
+        "expected": "e734375e771a7c35abe4da46a9b85fc4bf99cd93a349adf55400214ff4edb580",
+        "actual": "e734375e771a7c35abe4da46a9b85fc4bf99cd93a349adf55400214ff4edb580",
+        "matched": true
+      },
+      {
+        "file": "20261130113000_card_identity.sql",
+        "expected": "99391673e0466017aa07d9b42ab5d5e9f21e2eda5aad0256bf0b570ffc0fe0c6",
+        "actual": "99391673e0466017aa07d9b42ab5d5e9f21e2eda5aad0256bf0b570ffc0fe0c6",
+        "matched": true
+      },
+      {
+        "file": "20261130120000_card_business_shared.sql",
+        "expected": "995e31e8fba7c370469b0f7d9ce3dfc966a8b96670d615e8dc16d5c96f1cee90",
+        "actual": "995e31e8fba7c370469b0f7d9ce3dfc966a8b96670d615e8dc16d5c96f1cee90",
+        "matched": true
+      },
+      {
+        "file": "20261130121000_card_content.sql",
+        "expected": "0bcfa9409515fa2c9dc91fffd5a2ff926a6479b5a13c9f452e5bd7a7683a3629",
+        "actual": "0bcfa9409515fa2c9dc91fffd5a2ff926a6479b5a13c9f452e5bd7a7683a3629",
+        "matched": true
+      },
+      {
+        "file": "20261130122000_card_cards.sql",
+        "expected": "4ebcd440915f40cb6cd0921ea0e8d7951abd3b8f86e3bcb9d5f77104ee136934",
+        "actual": "4ebcd440915f40cb6cd0921ea0e8d7951abd3b8f86e3bcb9d5f77104ee136934",
+        "matched": true
+      },
+      {
+        "file": "20261130123000_card_engagement.sql",
+        "expected": "491a42f520a10a62ab2f97e841ad1f6f6df8df9de1a3d5b296d19285eca6da53",
+        "actual": "491a42f520a10a62ab2f97e841ad1f6f6df8df9de1a3d5b296d19285eca6da53",
+        "matched": true
+      },
+      {
+        "file": "20261130124000_card_media_interfaces.sql",
+        "expected": "8908894a9e5913c26754e891de32b210bea94c96aa0452250d11842a4acc3de3",
+        "actual": "8908894a9e5913c26754e891de32b210bea94c96aa0452250d11842a4acc3de3",
+        "matched": true
+      },
+      {
+        "file": "20261201090000_card_publication_runtime.sql",
+        "expected": "07a0b87facd1c39787ffd9e118bbe95091e66119e934728171a79013ff3c6a31",
+        "actual": "07a0b87facd1c39787ffd9e118bbe95091e66119e934728171a79013ff3c6a31",
+        "matched": true
+      },
+      {
+        "file": "20261201091000_card_media_runtime.sql",
+        "expected": "b9d5972a4fd9815136c40488c7cdf70e6dc6646a3c8e59eaea95ebe34dc97d61",
+        "actual": "b9d5972a4fd9815136c40488c7cdf70e6dc6646a3c8e59eaea95ebe34dc97d61",
+        "matched": true
+      },
+      {
+        "file": "20261201093000_card_runtime_capacity.sql",
+        "expected": "56c3fd083909d92bbffa5e29f6d367c8288b931d8372dc3d7dc7d77a4013f1ca",
+        "actual": "56c3fd083909d92bbffa5e29f6d367c8288b931d8372dc3d7dc7d77a4013f1ca",
+        "matched": true
+      },
+      {
+        "file": "20261201100000_card_rpc_timeout_probe.sql",
+        "expected": "8f70e26803531efa4cd2eaf6864c4cf2dea628ddb5468875a5bac9d5ba7b2f74",
+        "actual": "8f70e26803531efa4cd2eaf6864c4cf2dea628ddb5468875a5bac9d5ba7b2f74",
+        "matched": true
+      },
+      {
+        "file": "20261201100100_card_rpc_timeout_probe_cleanup.sql",
+        "expected": "c58bd331b3aa8dbac6fc687a1df3b86345326dd95e5f23ec7b8c0bc49b12ec98",
+        "actual": "c58bd331b3aa8dbac6fc687a1df3b86345326dd95e5f23ec7b8c0bc49b12ec98",
+        "matched": true
+      },
+      {
+        "file": "20261201120000_card_runtime_linear.sql",
+        "expected": "5e4a75f831b7f7bb24da2e7fb357f2266a6f9875895b8d1556f2b1c76bfcb6a0",
+        "actual": "5e4a75f831b7f7bb24da2e7fb357f2266a6f9875895b8d1556f2b1c76bfcb6a0",
+        "matched": true
+      },
+      {
+        "file": "20261201123000_card_template_projection.sql",
+        "expected": "882a472152b1f73febc5a2f383a4a6b68e1582beff20d6f4ef8b63bd261284b8",
+        "actual": "882a472152b1f73febc5a2f383a4a6b68e1582beff20d6f4ef8b63bd261284b8",
+        "matched": true
+      },
+      {
+        "file": "20261201130000_card_runtime_read_budget.sql",
+        "expected": "72cd1a5a18675dbca9d168f3bc84dcff54feb0827a4b60a855e3407a9b61356a",
+        "actual": "72cd1a5a18675dbca9d168f3bc84dcff54feb0827a4b60a855e3407a9b61356a",
+        "matched": true
+      },
+      {
+        "file": "20261201133000_card_runtime_commit_slots.sql",
+        "expected": "ab7de06cc2cb40c89a9a63e3af8361dd0f1b2e112305e472fff6cb6c9d8c26e6",
+        "actual": "ab7de06cc2cb40c89a9a63e3af8361dd0f1b2e112305e472fff6cb6c9d8c26e6",
+        "matched": true
+      },
+      {
+        "file": "20261201140000_card_gateway_write_budget.sql",
+        "expected": "cfb0dcff64a66434adae435bce287b7977c74651eb188b9660999089b047275e",
+        "actual": "cfb0dcff64a66434adae435bce287b7977c74651eb188b9660999089b047275e",
+        "matched": true
+      },
+      {
+        "file": "20261201143000_card_gateway_lock_budget.sql",
+        "expected": "7cbd9ba386a87696894e9f552df26b6d0dd52250a891f222590f2347f5f7b6c1",
+        "actual": "7cbd9ba386a87696894e9f552df26b6d0dd52250a891f222590f2347f5f7b6c1",
+        "matched": true
+      },
+      {
+        "file": "20261201150000_card_template_visibility.sql",
+        "expected": "17b3aac54ad01ab512e5e1eda7ecf0f6e8856b8eabfa22e27c3f4f7c2565823b",
+        "actual": "17b3aac54ad01ab512e5e1eda7ecf0f6e8856b8eabfa22e27c3f4f7c2565823b",
+        "matched": true
+      },
+      {
+        "file": "20261201153000_card_public_read.sql",
+        "expected": "a89f83c2a27eeafc233bd079d8cb01b303638d4ae3034f36ecf97e179fb2a183",
+        "actual": "a89f83c2a27eeafc233bd079d8cb01b303638d4ae3034f36ecf97e179fb2a183",
+        "matched": true
+      },
+      {
+        "file": "20261211100000_card_ui2_content.sql",
+        "expected": "0fc1bbc8a385cf3ca2385a6e80e939d17d5174fa02d43109e0df0f5ae17f70d1",
+        "actual": "0fc1bbc8a385cf3ca2385a6e80e939d17d5174fa02d43109e0df0f5ae17f70d1",
+        "matched": true
+      },
+      {
+        "file": "20261211101000_card_ui2_cards.sql",
+        "expected": "24f2f3cb84fc6483ad6448124e07f6ebb9a398d8ec7c42f3d02732678246fa69",
+        "actual": "24f2f3cb84fc6483ad6448124e07f6ebb9a398d8ec7c42f3d02732678246fa69",
+        "matched": true
+      },
+      {
+        "file": "20261211102000_card_ui2_media.sql",
+        "expected": "4841e7d145bd7fd532b929e6f7dbe508487a44e25d0836162b595b2056de38cf",
+        "actual": "4841e7d145bd7fd532b929e6f7dbe508487a44e25d0836162b595b2056de38cf",
+        "matched": true
+      },
+      {
+        "file": "20261211103000_card_ui2_admin.sql",
+        "expected": "36c7dff19aa150cc0996cf884fb3df97ecae6c0f8b9ce81653448950df51aaa4",
+        "actual": "36c7dff19aa150cc0996cf884fb3df97ecae6c0f8b9ce81653448950df51aaa4",
+        "matched": true
+      },
+      {
+        "file": "20261211104000_card_ui2_runtime.sql",
+        "expected": "086af6f278fbe9e61040b8d0bb43c4301359404dffcc0dbfaa3162d2adac1773",
+        "actual": "086af6f278fbe9e61040b8d0bb43c4301359404dffcc0dbfaa3162d2adac1773",
+        "matched": true
+      },
+      {
+        "file": "20261211110000_card_ui3_owner_bridge.sql",
+        "expected": "d6a09c350a3a2ccbc0167cc085565992aa3e1a204cfb72d509d1a666512cbf96",
+        "actual": "d6a09c350a3a2ccbc0167cc085565992aa3e1a204cfb72d509d1a666512cbf96",
+        "matched": true
+      },
+      {
+        "file": "20261211112000_card_ui3_media_formats.sql",
+        "expected": "784f722aca020575a50119763133ce085c47e05bc4ad3ef29e56e9c545d1e734",
+        "actual": "784f722aca020575a50119763133ce085c47e05bc4ad3ef29e56e9c545d1e734",
+        "matched": true
+      },
+      {
+        "file": "20261212010000_card_ui4_admin_catalog.sql",
+        "expected": "45200e8384cb2947c8d3374f63ee75e407a0dae6fdb3eebe5b82102d633088fb",
+        "actual": "45200e8384cb2947c8d3374f63ee75e407a0dae6fdb3eebe5b82102d633088fb",
+        "matched": true
+      },
+      {
+        "file": "20261212020000_card_ui4_brand_header.sql",
+        "expected": "3785df879400c2fcee71bebed048ff60177a8818e430f166fde3f157caf2779d",
+        "actual": "3785df879400c2fcee71bebed048ff60177a8818e430f166fde3f157caf2779d",
+        "matched": true
+      }
+    ]
+  },
+  "migrationsDirectory": {
+    "totalSqlFiles": 32,
+    "expectedTotalSqlFiles": 32,
+    "files": [
+      "20261130093226_card_foundation.sql",
+      "20261130113000_card_identity.sql",
+      "20261130120000_card_business_shared.sql",
+      "20261130121000_card_content.sql",
+      "20261130122000_card_cards.sql",
+      "20261130123000_card_engagement.sql",
+      "20261130124000_card_media_interfaces.sql",
+      "20261201090000_card_publication_runtime.sql",
+      "20261201091000_card_media_runtime.sql",
+      "20261201093000_card_runtime_capacity.sql",
+      "20261201100000_card_rpc_timeout_probe.sql",
+      "20261201100100_card_rpc_timeout_probe_cleanup.sql",
+      "20261201120000_card_runtime_linear.sql",
+      "20261201123000_card_template_projection.sql",
+      "20261201130000_card_runtime_read_budget.sql",
+      "20261201133000_card_runtime_commit_slots.sql",
+      "20261201140000_card_gateway_write_budget.sql",
+      "20261201143000_card_gateway_lock_budget.sql",
+      "20261201150000_card_template_visibility.sql",
+      "20261201153000_card_public_read.sql",
+      "20261211100000_card_ui2_content.sql",
+      "20261211101000_card_ui2_cards.sql",
+      "20261211102000_card_ui2_media.sql",
+      "20261211103000_card_ui2_admin.sql",
+      "20261211104000_card_ui2_runtime.sql",
+      "20261211110000_card_ui3_owner_bridge.sql",
+      "20261211112000_card_ui3_media_formats.sql",
+      "20261212010000_card_ui4_admin_catalog.sql",
+      "20261212020000_card_ui4_brand_header.sql",
+      "20261214010000_card_mobile_identity.sql",
+      "20261214011000_card_mobile_content_media.sql",
+      "20261214012000_card_mobile_runtime.sql"
+    ],
+    "legacyMatched": 29,
+    "legacyExpected": 29,
+    "gitDiffExitCode": 0,
+    "gitStatusPorcelain": "",
+    "passed": true
+  },
+  "schemaContracts": [
+    {
+      "path": "src/server/storage/cloudbase-pg/schema-contract.mjs",
+      "expectedLfSha256": "e46082f0ccf60d738d4b489b838606b97bc186da444a6bc6b49f7a612b7b35e3",
+      "rawSha256": "4371fa6f203a91961afdbd5343fe0132bb6a92feb4a8f98acc6fd93595d506bd",
+      "lfSha256": "e46082f0ccf60d738d4b489b838606b97bc186da444a6bc6b49f7a612b7b35e3",
+      "crlfCount": 487,
+      "loneCrCount": 0,
+      "classification": "crlf_checkout_only",
+      "gitDiffExitCode": 0,
+      "gitStatusPorcelain": "",
+      "gitHashObject": "9fc5a09789f512a88a4db6d3e6d55b1af1d030b0",
+      "gitHeadObject": "9fc5a09789f512a88a4db6d3e6d55b1af1d030b0",
+      "blobMatchesHead": true,
+      "lsFilesEol": "i/lf    w/crlf  attr/                 \tsrc/server/storage/cloudbase-pg/schema-contract.mjs",
+      "coreAutocrlf": "file:C:/Program Files/Git/etc/gitconfig\ttrue",
+      "passed": true
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/identity-schema-contract.mjs",
+      "expectedLfSha256": "d062ae058e6bab372b4d44afe45db4ef8cc0bb2b1e8f865d84c8a4a16ef9518b",
+      "rawSha256": "540b23ebe1f3f41d8207890f613fba89167900cce79bf45a766a3f9b6862bbf5",
+      "lfSha256": "d062ae058e6bab372b4d44afe45db4ef8cc0bb2b1e8f865d84c8a4a16ef9518b",
+      "crlfCount": 163,
+      "loneCrCount": 0,
+      "classification": "crlf_checkout_only",
+      "gitDiffExitCode": 0,
+      "gitStatusPorcelain": "",
+      "gitHashObject": "3b039768082f4b998bbf463809173c8d76476283",
+      "gitHeadObject": "3b039768082f4b998bbf463809173c8d76476283",
+      "blobMatchesHead": true,
+      "lsFilesEol": "i/lf    w/crlf  attr/                 \tsrc/server/storage/cloudbase-pg/identity-schema-contract.mjs",
+      "coreAutocrlf": "file:C:/Program Files/Git/etc/gitconfig\ttrue",
+      "passed": true
+    }
+  ],
+  "protectedFiles": [
+    {
+      "path": "src/server/storage/cloudbase-pg/ui4-admin-bridge.mjs",
+      "present": true,
+      "headPresent": true,
+      "rawSha256": "b5ca8b15cc45275c34e7d0392adf2688719f3825e27cddfaf33acd31ef15feef",
+      "gitDiffExitCode": 0,
+      "gitStatusPorcelain": "",
+      "gitHashObject": "1bee4b5e6702b562968af6c7927da29e54fe78a0",
+      "gitHeadObject": "1bee4b5e6702b562968af6c7927da29e54fe78a0",
+      "blobMatchesHead": true,
+      "passed": true
+    },
+    {
+      "path": "src/server/storage/cloudbase-pg/ui3-owner-bridge.mjs",
+      "present": true,
+      "headPresent": true,
+      "rawSha256": "8fcbbbb4d967fd4cd6d965c845c6c46165d7494d2ce528a9be5a39784b313c3b",
+      "gitDiffExitCode": 0,
+      "gitStatusPorcelain": "",
+      "gitHashObject": "7133cba4b5e98a3e3983f8e59f7aaf96a473dbde",
+      "gitHeadObject": "7133cba4b5e98a3e3983f8e59f7aaf96a473dbde",
+      "blobMatchesHead": true,
+      "passed": true
+    },
+    {
+      "path": ".gitattributes",
+      "present": true,
+      "headPresent": true,
+      "rawSha256": "9ef31128350814033c4a35b752a48f42771a7b71a10474b29ed6a7214699994a",
+      "gitDiffExitCode": 0,
+      "gitStatusPorcelain": "",
+      "gitHashObject": "1ced108032c00b8cd77cd66d0faf7b3e82f361c1",
+      "gitHeadObject": "1ced108032c00b8cd77cd66d0faf7b3e82f361c1",
+      "blobMatchesHead": true,
+      "passed": true
+    },
+    {
+      "path": "package.json",
+      "present": false,
+      "headPresent": false,
+      "rawSha256": null,
+      "gitDiffExitCode": 0,
+      "gitStatusPorcelain": "",
+      "gitHashObject": null,
+      "gitHeadObject": null,
+      "blobMatchesHead": false,
+      "status": "absent_in_both_head_and_worktree",
+      "passed": true
+    },
+    {
+      "path": "tests/support/offline-network.mjs",
+      "present": true,
+      "headPresent": true,
+      "rawSha256": "b7581dc1d896c9d37776365c2ec90a6dd5fbcf69b943a683b571527675dcd00e",
+      "gitDiffExitCode": 0,
+      "gitStatusPorcelain": "",
+      "gitHashObject": "fd683dc5adc2c4b9952f3b97ff6ef9a619ed3f7a",
+      "gitHeadObject": "fd683dc5adc2c4b9952f3b97ff6ef9a619ed3f7a",
+      "blobMatchesHead": true,
+      "passed": true
+    }
+  ],
+  "srcMiniprogram": {
+    "folder": "src/miniprogram",
+    "kind": "git_tracked",
+    "present": true,
+    "baselineExists": false,
+    "baselineError": null,
+    "fileCount": 145,
+    "oldReportedFileCount": 146,
+    "aggregateSha256": "eee392bccff43570e8ccee5dbc417e4e05ae9d217975278246f7801a4d889c2f",
+    "gitDiffExitCode": 0,
+    "gitStatusPorcelain": "",
+    "gitClean": true,
+    "baselineCompared": false,
+    "status": "baseline_missing_worktree_git_clean",
+    "inconclusive": true,
+    "passed": false,
+    "reason": "baseline_missing_or_entry_missing"
+  },
+  "miniFormal": {
+    "folder": ".tmp/v2-phase4-release/mini-formal",
+    "kind": "external_snapshot",
+    "present": false,
+    "baselineExists": false,
+    "baselineError": null,
+    "status": "absent",
+    "inconclusive": true,
+    "reason": "directory_missing"
+  },
+  "inconclusive": [
+    {
+      "folder": "src/miniprogram",
+      "reason": "baseline_missing_or_entry_missing"
+    },
+    {
+      "folder": ".tmp/v2-phase4-release/mini-formal",
+      "reason": "directory_missing"
+    }
+  ],
+  "failures": [],
+  "passed": false,
+  "exitCode": 2
+}

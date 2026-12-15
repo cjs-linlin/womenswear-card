@@ -1,0 +1,94 @@
+{
+  "passed": true,
+  "checks": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "checkNames": [
+    "mobile-login-products-thumbnails",
+    "mobile-product-edit-save",
+    "mobile-home-hero-lock-and-save",
+    "mobile-business-toggle-save",
+    "mobile-contact-save",
+    "mobile-previews-320-390-430",
+    "mobile-401-clear",
+    "mobile-no-js-errors-no-external-no-preview-writes",
+    "admin-09-builder-shows-mobile-image",
+    "admin-readonly-preview-shows-mobile-image"
+  ],
+  "checkResults": {
+    "mobile-login-products-thumbnails": true,
+    "mobile-product-edit-save": true,
+    "mobile-home-hero-lock-and-save": true,
+    "mobile-business-toggle-save": true,
+    "mobile-contact-save": true,
+    "mobile-previews-320-390-430": true,
+    "mobile-401-clear": true,
+    "mobile-no-js-errors-no-external-no-preview-writes": true,
+    "admin-09-builder-shows-mobile-image": true,
+    "admin-readonly-preview-shows-mobile-image": true
+  },
+  "findings": [],
+  "exceptions": [],
+  "badResources": [
+    {
+      "page": "mobile",
+      "path": "/api/mobile/auth/session",
+      "status": 401
+    },
+    {
+      "page": "mobile",
+      "path": "/api/mobile/home",
+      "status": 401
+    },
+    {
+      "page": "admin-builder",
+      "path": "/api/admin/auth/session",
+      "status": 401
+    }
+  ],
+  "browserProbes": [
+    {
+      "page": "admin-builder",
+      "path": "/favicon.ico",
+      "status": 404
+    }
+  ],
+  "externalRequests": [],
+  "writes": [
+    {
+      "method": "POST",
+      "path": "/api/mobile/auth/login"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/mobile/products/f52099c5-9d6c-4168-a2b5-72c2344f74a1"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/mobile/home/hero"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/mobile/home/business"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/mobile/contact"
+    }
+  ],
+  "previewWrites": 0,
+  "screenshots": [
+    "e:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\joint-acceptance-runtime-5fxlUb\\admin-builder-1440.png",
+    "e:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\joint-acceptance-runtime-5fxlUb\\admin-readonly-preview-390.png"
+  ],
+  "run": "e:\\AI-Workspace\\Projects\\womenswear-card\\tests\\evidence\\mobile-h5-production-prep\\joint-acceptance-runtime-5fxlUb"
+}

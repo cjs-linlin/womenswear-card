@@ -205,3 +205,69 @@ test('hero stays always-on: mobile rejects false writes and projects legacy stor
   const partial = { ...f.store }; delete partial.mobileLogin;
   assert.throws(() => createAsyncMerchantStore(partial), TypeError);
 });
+
+test('mobileSaveProduct keeps SQLite sku/tagIds omit/null/clear parity, increments dataVersion and persists across reopen', async t => {
+  const f = await fixture(t);
+  const tag = f.store.saveTerm(f.merchant.id, 'tags', null, '标签一');
+  assert.match(tag.id, /^[0-9a-f-]{36}$/);
+  const version = () => Number(f.db.prepare('SELECT data_version FROM merchants WHERE id=?').get(f.merchant.id).data_version);
+  const row = id => f.db.prepare('SELECT sku, description FROM catalog_products WHERE merchant_id=? AND id=?').get(f.merchant.id, id);
+  const tagCount = id => Number(f.db.prepare('SELECT COUNT(*) AS n FROM catalog_product_tags WHERE merchant_id=? AND product_id=?').get(f.merchant.id, id).n);
+
+  const created = f.store.mobileSaveProduct(f.token, null, f.draft());
+  assert.equal(created.product.sku, '');
+  assert.deepEqual(created.product.tagIds, []);
+  assert.equal(created.dataVersion, version());
+  const id = created.product.id;
+  assert.equal(row(id).sku, '');
+  assert.equal(tagCount(id), 0);
+
+  const withMeta = f.store.mobileSaveProduct(f.token, id, f.draft({ sku: ' SKU-A ', tagIds: [tag.id] }));
+  assert.equal(withMeta.product.sku, 'SKU-A');
+  assert.deepEqual(withMeta.product.tagIds, [tag.id]);
+  assert.ok(withMeta.dataVersion > created.dataVersion);
+  assert.equal(withMeta.dataVersion, version());
+  assert.equal(row(id).sku, 'SKU-A');
+  assert.equal(tagCount(id), 1);
+
+  const omitted = f.store.mobileSaveProduct(f.token, id, f.draft({ description: '省略保留' }));
+  assert.equal(omitted.product.sku, 'SKU-A');
+  assert.deepEqual(omitted.product.tagIds, [tag.id]);
+  assert.ok(omitted.dataVersion > withMeta.dataVersion);
+  assert.equal(row(id).sku, 'SKU-A');
+  assert.equal(tagCount(id), 1);
+
+  const nulled = f.store.mobileSaveProduct(f.token, id, f.draft({ description: 'null保留', sku: null, tagIds: null }));
+  assert.equal(nulled.product.sku, 'SKU-A');
+  assert.deepEqual(nulled.product.tagIds, [tag.id]);
+  assert.ok(nulled.dataVersion > omitted.dataVersion);
+  assert.equal(nulled.dataVersion, version());
+  assert.equal(row(id).sku, 'SKU-A');
+  assert.equal(tagCount(id), 1);
+
+  const cleared = f.store.mobileSaveProduct(f.token, id, f.draft({ description: '清空', sku: '', tagIds: [] }));
+  assert.equal(cleared.product.sku, '');
+  assert.deepEqual(cleared.product.tagIds, []);
+  assert.ok(cleared.dataVersion > nulled.dataVersion);
+  assert.equal(cleared.dataVersion, version());
+  assert.equal(row(id).sku, '');
+  assert.equal(tagCount(id), 0);
+
+  const wsBase = f.store.mobileSaveProduct(f.token, id, f.draft({ sku: 'SKU-WS', tagIds: [tag.id] }));
+  assert.equal(wsBase.product.sku, 'SKU-WS');
+  const wsCleared = f.store.mobileSaveProduct(f.token, id, f.draft({ description: '空白清空', sku: '   ', tagIds: [] }));
+  assert.equal(wsCleared.product.sku, '');
+  assert.deepEqual(wsCleared.product.tagIds, []);
+  assert.ok(wsCleared.dataVersion > wsBase.dataVersion);
+  assert.equal(wsCleared.dataVersion, version());
+  assert.equal(row(id).sku, '');
+  assert.equal(row(id).description, '空白清空');
+  assert.equal(tagCount(id), 0);
+
+  f.reopen();
+  const persisted = f.store.mobileGetProduct(f.token, id);
+  assert.equal(persisted.product.sku, '');
+  assert.deepEqual(persisted.product.tagIds, []);
+  assert.equal(persisted.product.description, '空白清空');
+  assert.equal(persisted.dataVersion, wsCleared.dataVersion);
+});

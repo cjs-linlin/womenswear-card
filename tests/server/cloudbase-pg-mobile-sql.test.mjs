@@ -4207,3 +4207,84 @@ test('readiness drift negatives and manifest_check tamper', async (t) => {
   }
   assert.deepEqual((await callReadiness()).rows[0].value, ready);
 });
+
+test('mobile products.save SQL keeps omitted sku/tagIds and rejects direct null, untrimmed or duplicate inputs', async (t) => {
+  const db = await createMobileDatabase(t);
+  const admin = adminActor();
+  await seedAdmin(db, admin);
+  await insertMerchant(db, { id: 'merchant-a', name: '商家A', profile: { name: '商家A' } });
+  await insertTerm(db, { merchantId: 'merchant-a', kind: 'category', id: 'cat-a', name: '分类A' });
+  await insertTerm(db, { merchantId: 'merchant-a', kind: 'tag', id: 'tag-1', name: 'Alpha' });
+  await insertMedia(db, { id: 'img-a', merchantId: 'merchant-a', bytes: 100 });
+  const TA = hex(81);
+  await setupAccount(db, admin, {
+    merchantId: 'merchant-a', phone: '13800138000', verifierText: verifier('a'), epochText: epoch(), tokenDigest: TA,
+  });
+  const versionA = async () => (await db.query(
+    "SELECT data_version FROM card_app.merchants WHERE id='merchant-a'",
+  )).rows[0].data_version;
+  const row = async id => (await db.query(
+    "SELECT name,sku,tag_ids FROM card_app.catalog_products WHERE merchant_id='merchant-a' AND id=$1", [id],
+  )).rows[0];
+  const productBody = (overrides = {}) => ({
+    name: 'SQL边界款', description: '描述', categoryId: 'cat-a', mediaIds: ['img-a'], ...overrides,
+  });
+
+  // Create with omitted sku/tagIds defaults to '' and [].
+  const created = (await commandMobile(db, TA, 'products.save', {
+    productId: null, id: 'p-default', product: productBody(),
+  })).response;
+  assert.equal(created.value.product.sku, '');
+  assert.deepEqual(created.value.product.tagIds, []);
+  assert.equal(created.value.dataVersion, await versionA());
+  assert.equal((await row('p-default')).sku, '');
+  assert.deepEqual((await row('p-default')).tag_ids, []);
+
+  const seeded = (await commandMobile(db, TA, 'products.save', {
+    productId: null, id: 'p-seed', product: productBody({ sku: 'SKU-OLD', tagIds: ['tag-1'] }),
+  })).response;
+  assert.equal(seeded.value.product.sku, 'SKU-OLD');
+  assert.deepEqual(seeded.value.product.tagIds, ['tag-1']);
+  assert.equal((await row('p-seed')).sku, 'SKU-OLD');
+  assert.deepEqual((await row('p-seed')).tag_ids, ['tag-1']);
+
+  // Omitted keys preserve the previous values.
+  const omitted = (await commandMobile(db, TA, 'products.save', {
+    productId: 'p-seed', id: 'p-seed', product: productBody({ name: '省略改名' }),
+  })).response;
+  assert.equal(omitted.value.product.name, '省略改名');
+  assert.equal(omitted.value.product.sku, 'SKU-OLD');
+  assert.deepEqual(omitted.value.product.tagIds, ['tag-1']);
+  assert.equal((await row('p-seed')).sku, 'SKU-OLD');
+  assert.deepEqual((await row('p-seed')).tag_ids, ['tag-1']);
+
+  // Explicit '' and [] clear the stored values.
+  const cleared = (await commandMobile(db, TA, 'products.save', {
+    productId: 'p-seed', id: 'p-seed', product: productBody({ sku: '', tagIds: [] }),
+  })).response;
+  assert.equal(cleared.value.product.sku, '');
+  assert.deepEqual(cleared.value.product.tagIds, []);
+  assert.equal((await row('p-seed')).sku, '');
+  assert.deepEqual((await row('p-seed')).tag_ids, []);
+
+  // Direct SQL null/untrimmed/duplicate values are rejected without version or row changes.
+  await commandMobile(db, TA, 'products.save', {
+    productId: 'p-seed', id: 'p-seed', product: productBody({ sku: 'SKU-KEEP', tagIds: ['tag-1'] }),
+  });
+  const versionBefore = await versionA();
+  const rowBefore = await row('p-seed');
+  assert.equal(rowBefore.sku, 'SKU-KEEP');
+  assert.deepEqual(rowBefore.tag_ids, ['tag-1']);
+  for (const [label, product, expected] of [
+    ['sku-null', productBody({ name: '拒绝空值', sku: null }), 'business_rpc_invalid'],
+    ['tagIds-null', productBody({ name: '拒绝空数组', tagIds: null }), 'business_rpc_invalid'],
+    ['sku-untrimmed', productBody({ name: '拒绝空白', sku: '   ' }), 'business_rpc_invalid'],
+    ['tagIds-duplicate', productBody({ name: '拒绝重复', tagIds: ['tag-1', 'tag-1'] }), 'business_rpc_invalid'],
+  ]) {
+    await expectCommandError(db, TA, 'products.save', {
+      productId: 'p-seed', id: 'p-seed', product,
+    }, 400, expected);
+    assert.equal(await versionA(), versionBefore, label);
+    assert.deepEqual(await row('p-seed'), rowBefore, label);
+  }
+});

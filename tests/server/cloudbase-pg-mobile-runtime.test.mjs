@@ -1005,6 +1005,36 @@ test('mobile 21 methods keep SQLite DTO/error parity, hero, featured and 300 KiB
   await expectError(() => store.mobileDeleteCategory(activeTokenA, 'bad id'),
     'term_not_found', 404);
 
+  // Explicit clear values send sku/tagIds after trimming, unlike omitted/null which preserve.
+  const clearBase = await store.mobileSaveProduct(activeTokenA, p1Id, productBody({
+    name: '春季风衣二', description: '描述二', categoryId: '', sku: 'SKU-TEMP', tagIds: ['tag-1'],
+  }));
+  assert.equal(clearBase.product.sku, 'SKU-TEMP');
+  assert.deepEqual(clearBase.product.tagIds, ['tag-1']);
+  const clearedP1 = await store.mobileSaveProduct(activeTokenA, p1Id, productBody({
+    name: '春季风衣二', description: '描述二', categoryId: '', sku: '   ', tagIds: [],
+  }));
+  assert.equal(clearedP1.product.sku, '');
+  assert.deepEqual(clearedP1.product.tagIds, []);
+  const clearedReq = f.requests.filter(request => request.name === 'card_mobile_v1_command'
+    && request.parameters.p_args.operation === 'products.save').at(-1);
+  assert.deepEqual(sortedKeys(clearedReq.parameters.p_args.input.product),
+    ['categoryId', 'description', 'mediaIds', 'name', 'sku', 'tagIds']);
+  assert.equal(clearedReq.parameters.p_args.input.product.sku, '');
+  assert.deepEqual(clearedReq.parameters.p_args.input.product.tagIds, []);
+  assert.deepEqual((await db.query(
+    'SELECT sku,tag_ids FROM card_app.catalog_products WHERE merchant_id=$1 AND id=$2', [a.id, p1Id],
+  )).rows[0], { sku: '', tag_ids: [] });
+  const clearedAgain = await store.mobileSaveProduct(activeTokenA, p1Id, productBody({
+    name: '春季风衣二', description: '描述二', categoryId: '', sku: '', tagIds: [],
+  }));
+  assert.equal(clearedAgain.product.sku, '');
+  assert.deepEqual(clearedAgain.product.tagIds, []);
+  const clearedAgainReq = f.requests.filter(request => request.name === 'card_mobile_v1_command'
+    && request.parameters.p_args.operation === 'products.save').at(-1);
+  assert.equal(clearedAgainReq.parameters.p_args.input.product.sku, '');
+  assert.deepEqual(clearedAgainReq.parameters.p_args.input.product.tagIds, []);
+
   const homeLatest = await store.mobileGetHome(activeTokenA);
   const manualItems = Array.from({ length: 30 }, (_, index) => ({
     id: `manual-${index}`, title: `人工${index}`, description: '', mediaIds: [],
@@ -1331,6 +1361,89 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
   assert.equal(videoKind.data.error.code, 'invalid_mobile_input');
   assert.equal(await mediaCount(), afterUpload);
 
+  await f.db.transaction(async tx => {
+    await tx.exec('SET LOCAL ROLE service_role');
+    await tx.query("SELECT set_config('request.jwt.claim.role',$1,true)", ['service_role']);
+    await tx.query(
+      "INSERT INTO card_app.catalog_terms(merchant_id,kind,id,name) VALUES($1,'tag','tag-1','标签一')",
+      [merchantA.id],
+    );
+  });
+  const lastProductSave = () => f.requests.filter(request => request.name === 'card_mobile_v1_command'
+    && request.parameters.p_args.operation === 'products.save').at(-1);
+  const productPayload = patch => ({
+    name: 'HTTP边界款', description: 'HTTP描述', categoryId: null, mediaIds: [uploaded.data.id], ...patch,
+  });
+  const httpProductCreate = await sendHttp(service, '/api/mobile/products', {
+    method: 'POST', cookie: mobileCookie, origin: service.url,
+    body: productPayload({ sku: 'SKU-HTTP', tagIds: ['tag-1'] }),
+  });
+  assert.equal(httpProductCreate.status, 201, JSON.stringify(httpProductCreate.data));
+  const httpProductId = httpProductCreate.data.product.id;
+  assert.equal(httpProductCreate.data.product.sku, 'SKU-HTTP');
+  assert.deepEqual(httpProductCreate.data.product.tagIds, ['tag-1']);
+
+  const putOmit = await sendHttp(service, `/api/mobile/products/${httpProductId}`, {
+    method: 'PUT', cookie: mobileCookie, origin: service.url,
+    body: productPayload({ description: '省略保留' }),
+  });
+  assert.equal(putOmit.status, 200, JSON.stringify(putOmit.data));
+  assert.equal(putOmit.data.product.sku, 'SKU-HTTP');
+  assert.deepEqual(putOmit.data.product.tagIds, ['tag-1']);
+  assert.equal(Object.hasOwn(lastProductSave().parameters.p_args.input.product, 'sku'), false);
+  assert.equal(Object.hasOwn(lastProductSave().parameters.p_args.input.product, 'tagIds'), false);
+
+  const putNull = await sendHttp(service, `/api/mobile/products/${httpProductId}`, {
+    method: 'PUT', cookie: mobileCookie, origin: service.url,
+    body: productPayload({ description: 'null保留', sku: null, tagIds: null }),
+  });
+  assert.equal(putNull.status, 200, JSON.stringify(putNull.data));
+  assert.equal(putNull.data.product.sku, 'SKU-HTTP');
+  assert.deepEqual(putNull.data.product.tagIds, ['tag-1']);
+  const nullProduct = lastProductSave().parameters.p_args.input.product;
+  assert.equal(Object.hasOwn(nullProduct, 'sku'), false);
+  assert.equal(Object.hasOwn(nullProduct, 'tagIds'), false);
+  assert.deepEqual((await f.db.query(
+    'SELECT sku,tag_ids FROM card_app.catalog_products WHERE merchant_id=$1 AND id=$2', [merchantA.id, httpProductId],
+  )).rows[0], { sku: 'SKU-HTTP', tag_ids: ['tag-1'] });
+
+  const putClear = await sendHttp(service, `/api/mobile/products/${httpProductId}`, {
+    method: 'PUT', cookie: mobileCookie, origin: service.url,
+    body: productPayload({ description: '清空', sku: '', tagIds: [] }),
+  });
+  assert.equal(putClear.status, 200, JSON.stringify(putClear.data));
+  assert.equal(putClear.data.product.sku, '');
+  assert.deepEqual(putClear.data.product.tagIds, []);
+  const clearProduct = lastProductSave().parameters.p_args.input.product;
+  assert.equal(Object.hasOwn(clearProduct, 'sku'), true);
+  assert.equal(Object.hasOwn(clearProduct, 'tagIds'), true);
+  assert.equal(clearProduct.sku, '');
+  assert.deepEqual(clearProduct.tagIds, []);
+  assert.deepEqual((await f.db.query(
+    'SELECT sku,tag_ids FROM card_app.catalog_products WHERE merchant_id=$1 AND id=$2', [merchantA.id, httpProductId],
+  )).rows[0], { sku: '', tag_ids: [] });
+
+  const putWsBase = await sendHttp(service, `/api/mobile/products/${httpProductId}`, {
+    method: 'PUT', cookie: mobileCookie, origin: service.url,
+    body: productPayload({ description: '预设', sku: 'SKU-WS', tagIds: ['tag-1'] }),
+  });
+  assert.equal(putWsBase.status, 200, JSON.stringify(putWsBase.data));
+  assert.equal(putWsBase.data.product.sku, 'SKU-WS');
+  assert.deepEqual(putWsBase.data.product.tagIds, ['tag-1']);
+  const putWsClear = await sendHttp(service, `/api/mobile/products/${httpProductId}`, {
+    method: 'PUT', cookie: mobileCookie, origin: service.url,
+    body: productPayload({ description: '空白清空', sku: '   ', tagIds: [] }),
+  });
+  assert.equal(putWsClear.status, 200, JSON.stringify(putWsClear.data));
+  assert.equal(putWsClear.data.product.sku, '');
+  assert.deepEqual(putWsClear.data.product.tagIds, []);
+  const wsProduct = lastProductSave().parameters.p_args.input.product;
+  assert.equal(wsProduct.sku, '');
+  assert.deepEqual(wsProduct.tagIds, []);
+  assert.deepEqual((await f.db.query(
+    'SELECT sku,tag_ids FROM card_app.catalog_products WHERE merchant_id=$1 AND id=$2', [merchantA.id, httpProductId],
+  )).rows[0], { sku: '', tag_ids: [] });
+
   const mediaPath = `/api/mobile/media/${uploaded.data.id}`;
   const blobCounts = () => ({ get: f.blobStore.getCount, range: f.blobStore.rangeCount });
   const mediaGetStart = f.requests.length;
@@ -1530,4 +1643,47 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
   assert.equal(publicLegacy.status, 200);
   assert.equal(typeof publicLegacy.data, 'object');
   assert.equal(adminHeaders.cookie.startsWith(`card_admin_session=`), true);
+});
+
+test('mobile media controls reject ambient token and media id guards before any RPC or blob read', async t => {
+  const f = await createMobileRuntime(t);
+  let merchant;
+  await f.admin(async () => { merchant = await f.store.createMerchant('合成媒体控制商家'); });
+  await f.admin(() => f.store.setMobileCredentials(merchant.id, {
+    phone: '13800000131', password: 'Synthetic-media-controls-2026!',
+  }));
+  const login = await f.store.mobileLogin({ phone: '13800000131', password: 'Synthetic-media-controls-2026!' });
+  const token = login.token;
+  const mobileActor = { kind: 'mobile', tokenDigest: createHash('sha256').update(token).digest('hex') };
+  assert.equal(typeof f.mediaControls?.resolveMedia, 'function');
+  assert.equal(typeof f.mediaControls?.readRange, 'function');
+  const counts = () => ({ requests: f.requests.length, get: f.blobStore.getCount, range: f.blobStore.rangeCount });
+  const assertRejected = async (actor, invoke, code, status) => {
+    const before = counts();
+    await expectError(() => f.runtime.runRequest(actor, invoke), code, status);
+    assert.deepEqual(counts(), before);
+  };
+  const resolve = (actor, args) => () => f.mediaControls.resolveMedia({ method: 'mobileGetMedia', args });
+  const range = (actor, args) => () => f.mediaControls.readRange({
+    method: 'mobileGetMedia', args, range: { start: 0, end: 0 },
+  });
+  const mediaId = 'synthetic-media';
+  for (const actor of [
+    f.adminActor,
+    { kind: 'owner', appId: APP, tokenDigest: 'b'.repeat(64) },
+    { kind: 'service' },
+    { kind: 'public' },
+    { kind: 'mobile', tokenDigest: 'c'.repeat(64) },
+  ]) {
+    await assertRejected(actor, resolve(actor, [token, mediaId]), 'mobile_session_required', 401);
+    await assertRejected(actor, range(actor, [token, mediaId]), 'mobile_session_required', 401);
+  }
+  for (const badToken of ['bad', '', 'a'.repeat(42), 'a'.repeat(44), 123, null]) {
+    await assertRejected(mobileActor, resolve(mobileActor, [badToken, mediaId]), 'mobile_session_required', 401);
+    await assertRejected(mobileActor, range(mobileActor, [badToken, mediaId]), 'mobile_session_required', 401);
+  }
+  for (const badMediaId of ['bad id', 'x'.repeat(129), 123, null, '']) {
+    await assertRejected(mobileActor, resolve(mobileActor, [token, badMediaId]), 'media_not_found', 404);
+    await assertRejected(mobileActor, range(mobileActor, [token, badMediaId]), 'media_not_found', 404);
+  }
 });

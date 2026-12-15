@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdtemp, rm, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { openLocalMerchantStore } from '../../src/server/local-merchant-store.mjs';
 import { startLocalMerchantServer, createMerchantHttpHandler } from '../../src/server/local-server.mjs';
 import { createAsyncMerchantStore } from '../../src/server/storage/contracts.mjs';
@@ -44,7 +45,7 @@ async function fixture(t) {
   }
   const authA = await send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000001', password } });
   assert.equal(authA.status, 200, JSON.stringify(authA.data));
-  return { service, raw, a, b, send, authA, advance(ms) { clock += ms; }, onSessionRead(fn) { sessionRead = fn; } };
+  return { service, raw, a, b, send, authA, filename, advance(ms) { clock += ms; }, onSessionRead(fn) { sessionRead = fn; } };
 }
 
 test('mobile Cookie is exact, rejects duplicate tokens and cross-site/missing Origin, adds Secure only with TLS', () => {
@@ -171,5 +172,72 @@ test('PG or partial providers fail closed before reading body or calling any mob
       await handler(request, response);
       assert.equal(status, 503); assert.equal(result.error.code, 'mobile_backend_unsupported');
     }
+  }
+});
+
+test('SQLite HTTP products preserve omitted/null sku/tagIds, clear explicit values and keep DB rows consistent', async t => {
+  const f = await fixture(t), cookie = f.authA.cookie;
+  const media = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: image, schemaVersion: 2 });
+  const tag = f.raw.saveTerm(f.a.id, 'tags', null, '标签一');
+  assert.match(tag.id, /^[0-9a-f-]{36}$/);
+  const payload = patch => ({ name: 'HTTP边界款', description: 'HTTP描述', categoryId: '', mediaIds: [media.id], ...patch });
+
+  const create = await f.send('/api/mobile/products', {
+    method: 'POST', cookie, body: payload({ sku: ' SKU-HTTP ', tagIds: [tag.id] }),
+  });
+  assert.equal(create.status, 201, JSON.stringify(create.data));
+  const id = create.data.product.id;
+  assert.equal(create.data.product.sku, 'SKU-HTTP');
+  assert.deepEqual(create.data.product.tagIds, [tag.id]);
+
+  const omit = await f.send(`/api/mobile/products/${id}`, { method: 'PUT', cookie, body: payload({ description: '省略保留' }) });
+  assert.equal(omit.status, 200, JSON.stringify(omit.data));
+  assert.equal(omit.data.product.sku, 'SKU-HTTP');
+  assert.deepEqual(omit.data.product.tagIds, [tag.id]);
+
+  const nulled = await f.send(`/api/mobile/products/${id}`, {
+    method: 'PUT', cookie, body: payload({ description: 'null保留', sku: null, tagIds: null }),
+  });
+  assert.equal(nulled.status, 200, JSON.stringify(nulled.data));
+  assert.equal(nulled.data.product.sku, 'SKU-HTTP');
+  assert.deepEqual(nulled.data.product.tagIds, [tag.id]);
+
+  const cleared = await f.send(`/api/mobile/products/${id}`, {
+    method: 'PUT', cookie, body: payload({ description: '清空', sku: '', tagIds: [] }),
+  });
+  assert.equal(cleared.status, 200, JSON.stringify(cleared.data));
+  assert.equal(cleared.data.product.sku, '');
+  assert.deepEqual(cleared.data.product.tagIds, []);
+  assert.ok(cleared.data.dataVersion > nulled.data.dataVersion);
+
+  const whitespace = await f.send(`/api/mobile/products/${id}`, {
+    method: 'PUT', cookie, body: payload({ description: '空白清空', sku: '   ', tagIds: [] }),
+  });
+  assert.equal(whitespace.status, 200, JSON.stringify(whitespace.data));
+  assert.equal(whitespace.data.product.sku, '');
+  assert.deepEqual(whitespace.data.product.tagIds, []);
+  assert.ok(whitespace.data.dataVersion > cleared.data.dataVersion);
+
+  const get = await f.send(`/api/mobile/products/${id}`, { cookie });
+  assert.equal(get.status, 200);
+  assert.equal(get.data.product.sku, '');
+  assert.deepEqual(get.data.product.tagIds, []);
+  assert.equal(get.data.product.description, '空白清空');
+
+  const db = new DatabaseSync(f.filename);
+  try {
+    const row = db.prepare('SELECT sku, description FROM catalog_products WHERE merchant_id=? AND id=?').get(f.a.id, id);
+    assert.equal(row.sku, '');
+    assert.equal(row.description, '空白清空');
+    const links = db.prepare('SELECT COUNT(*) AS n FROM catalog_product_tags WHERE merchant_id=? AND product_id=?').get(f.a.id, id).n;
+    assert.equal(Number(links), 0);
+  } finally { db.close(); }
+
+  const token = cookie.split('=')[1];
+  for (const response of [create, omit, nulled, cleared, whitespace, get]) {
+    const text = JSON.stringify(response.data);
+    assert.equal(text.includes(token), false);
+    assert.equal(text.includes('objectKey'), false);
+    assert.equal(text.includes('bucket'), false);
   }
 });
