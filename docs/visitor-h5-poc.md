@@ -38,7 +38,7 @@ node --import ./tests/support/offline-network.mjs tests/evidence/visitor-h5-poc/
   - 商家 `/m/`：`https://visitor-h5-poc-357656-11-1545163721.sh.run.tcloudbase.com/m/`（`13800138000 / LocalMerchant@2026!`）
   - 健康检查：`/healthz`
 - 云端适配（仅 spike 分支）：`serve.mjs` 支持 `PORT`/`VISITOR_H5_DATA_DIR`/`VISITOR_H5_SLUG`/`VISITOR_H5_CLOUD`，云端只放行 `*.sh.run.tcloudbase.com` 等默认 HTTPS 域名；`mobile-merchant-routes.mjs` 信任网关注入的 `x-forwarded-proto: https` 以支持 `/m/` 登录与 Secure Cookie；海报二维码仍由 `location.origin + '/c/' + slug` 生成，云端自动指向 HTTPS 公网地址。
-- 镜像：`tests/evidence/visitor-h5-poc/package-cloud.mjs` 生成最小构建上下文 `.tmp/cloudrun-package`（约 202 文件/1.8MB），`cloud.Dockerfile` 以 `NODE_ENV=development` 启动并用 `--import offline-network.mjs` 阻止任何非回环出站连接；容器内 SQLite 位于 `/app/.tmp/visitor-h5-poc`，首次启动自动写入合成数据并固定 slug `4U8L2mBtvUci`。
+- 镜像：`tests/evidence/visitor-h5-poc/package-cloud.mjs` 生成最小构建上下文 `.tmp/cloudrun-package`（约 209 文件/2.9MB，含 6 张 Pen lookbook 图片与联系二维码），`cloud.Dockerfile` 以 `NODE_ENV=development` 启动并用 `--import offline-network.mjs` 阻止任何非回环出站连接；容器内 SQLite 位于 `/app/.tmp/visitor-h5-poc`，首次启动自动写入合成数据并固定 slug `4U8L2mBtvUci`。
 - 云托管配置：端口 `8080`、`Cpu=0.25`、`Mem=0.5`、`MinNum=1`/`MaxNum=1`（测试期间保持单实例，避免 SQLite/解锁 token 因冷启动或扩容分散）、`OpenAccessTypes=["PUBLIC"]`。SQLite 为容器临时盘，重启/重新部署会重置为初始合成数据。
 - 测试结束一键删除（不触碰其他服务）：
 
@@ -50,7 +50,7 @@ node --import ./tests/support/offline-network.mjs tests/evidence/visitor-h5-poc/
 
 ## 验证记录（2026-12-15）
 
-- **临时云端服务实测（2026-12-15）**：`visitor-h5-poc` 部署版本 `002` 状态 `normal`；公网 HTTPS `GET /healthz` 200、`GET /` 200、`/c/4U8L2mBtvUci` 200、overview 200（六模块、4 款式）、媒体 GET/206 Range 200/206、问卷锁定 403 → 提交解锁 200 → 联系 200、`/api/mobile/auth/login` 200 且 `Secure` Cookie、`/api/mobile/home` 200、未知 slug 404。隔离无头浏览器经公网 HTTPS 完成三 Tab、问卷解锁与海报生成（750×1200 PNG、`location.origin` 为 HTTPS 公网域名、0 JS 异常），截图与结果见 `tests/evidence/visitor-h5-poc/visual-cloud/`。`card-serve` 更新时间为 2026-12-12 11:12:12 未变，未改 `card.zisen.work` 路由、未连 PG、未发真实通知。
+- **临时云端服务实测（2026-12-15，Pen 内容迭代后）**：`visitor-h5-poc` 部署版本 `003` 状态 `normal`（构建 15:29:33–15:30:06，容器发布 15:30:07–15:32:06）。隔离无头浏览器经公网 HTTPS 验证：首页含 `LIN STUDIO` / `女装作品集` / 风格方向 / 作品分类 / 精选主打 / 作品说明，款式 6 项，问卷解锁后联系人为林然、头衔「主理人 · 独立女装设计」、电话 `138 0013 8000`，海报生成 750×1200 PNG 且二维码指向 `https://visitor-h5-poc-357656-11-1545163721.sh.run.tcloudbase.com/c/4U8L2mBtvUci`，0 JS 异常；截图与结果见 `tests/evidence/visitor-h5-poc/visual-cloud/`。`card-serve` 仍为版本 `014`、更新时间 2026-12-12 11:12:12 未变；未改 `card.zisen.work` 路由、未连 PG、未发真实通知。首次部署版本 `002` 的公网记录：`/healthz`、`/`、`/c/:slug`、overview、媒体 GET/206、问卷解锁、`/m/` 登录 Secure Cookie 均通过。
 - `node --test tests/evidence/visitor-h5-poc/http.test.mjs`：1/1 通过（公开读、白名单、媒体 GET/HEAD/Range/416、跨租户 404、问卷校验/解锁/跨 share token 拒绝、停用商家 404、mock 通知且真实发送器 0 次）。
 - `node tests/evidence/visitor-h5-poc/browser-check.mjs`：320/390/430 三宽度；19 项检查通过、21 张截图；Pen 内容（品牌/风格方向/作品分类/精选主打/作品说明/6 款式/详情参数/林然联系方式）、收藏清单、联系锁态/问卷/解锁/刷新保持、海报（750×1200、二维码区域像素校验）均通过，零 JS 异常、零横向溢出。
 - 既有预览测试：`frontend-preview.test.mjs` + `frontend-navigation.test.mjs` 7/7；`visitor-view.js` 抽取后与原 `VisitorPreview` 渲染输出 4 组样例逐字节一致。

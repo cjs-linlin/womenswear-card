@@ -16,6 +16,10 @@ try {
   await page.waitFor('!!document.querySelector(".vp-hero")', 15000);
   const origin = await page.evaluate('location.origin');
   if (origin !== 'https://visitor-h5-poc-357656-11-1545163721.sh.run.tcloudbase.com') throw new Error('unexpected origin: ' + origin);
+  const homeText = await page.evaluate('document.querySelector("#vh-main")?.innerText || ""');
+  for (const expected of ['LIN STUDIO', '女装作品集', '风格方向', '作品分类', '精选主打', '作品说明']) {
+    if (!homeText.includes(expected)) throw new Error('cloud home missing: ' + expected);
+  }
   await shot('home-390');
   await click('[data-vh-tab="products"]');
   await page.waitFor('document.querySelectorAll(".vp-product").length === 6', 15000);
@@ -29,6 +33,9 @@ try {
   await click('.vh-questionnaire [type=submit]');
   await page.waitFor('!!document.querySelector(".vp-contact-card:not(.vh-locked-card)")', 15000);
   const phone = await page.evaluate('document.querySelector(".vp-contact-phone")?.textContent');
+  const contactName = await page.evaluate('document.querySelector(".vp-contact-card h2")?.textContent');
+  const contactTitle = await page.evaluate('document.querySelector(".vp-contact-card header small")?.textContent');
+  if (contactName !== '林然' || contactTitle !== '主理人 · 独立女装设计') throw new Error('cloud contact mismatch: ' + JSON.stringify({ contactName, contactTitle }));
   await shot('contact-unlocked-390');
   await click('[data-vh-poster]');
   await page.waitFor('!!document.querySelector(".vh-poster-image")', 15000);
