@@ -1,6 +1,39 @@
+import { createHash } from 'node:crypto';
 import { MerchantStoreError } from './storage/errors.mjs';
 
 const common = Object.freeze({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes' });
+const SHA256_HEX = /^[0-9a-fA-F]{64}$/;
+const negotiatedHeaders = (vary, etag) => ({
+  'Cache-Control': 'private, no-cache',
+  Vary: vary,
+  ETag: etag,
+  'X-Content-Type-Options': 'nosniff',
+  'Accept-Ranges': 'bytes',
+});
+
+// Weak comparison per RFC 9110 for GET/HEAD: W/ prefixes are ignored, comma
+// separated lists and * are supported. Only called after authorization.
+export function ifNoneMatchMatches(header, etag) {
+  if (typeof etag !== 'string' || !etag) return false;
+  const values = Array.isArray(header) ? header : [header];
+  for (const value of values) {
+    if (typeof value !== 'string') continue;
+    for (const part of value.split(',')) {
+      const token = part.trim();
+      if (!token) continue;
+      if (token === '*') return true;
+      const opaque = /^[Ww]\//.test(token) ? token.slice(2).trim() : token;
+      if (opaque === etag) return true;
+    }
+  }
+  return false;
+}
+
+function mediaDigest(metadata, complete) {
+  if (typeof metadata.sha256 === 'string' && SHA256_HEX.test(metadata.sha256)) return metadata.sha256.toLowerCase();
+  if (Buffer.isBuffer(complete?.content)) return createHash('sha256').update(complete.content).digest('hex');
+  return null;
+}
 
 // Called only after the original read authorization has resolved the object's
 // size. Malformed/multiple ranges cannot be used as an existence oracle.
@@ -16,7 +49,7 @@ export function parseMediaRange(header, size) {
   return { start: a, end: b === null ? size - 1 : Math.min(b, size - 1) };
 }
 
-export async function sendHttpMedia(request, response, { store, mediaControls, method, args }) {
+export async function sendHttpMedia(request, response, { store, mediaControls, method, args, cache }) {
   let metadata, complete;
   if (mediaControls) metadata = await mediaControls.resolveMedia({ method, args });
   else {
@@ -29,6 +62,16 @@ export async function sendHttpMedia(request, response, { store, mediaControls, m
   if (!metadata || !Number.isSafeInteger(metadata.bytes) || metadata.bytes < 1 || typeof metadata.contentType !== 'string') {
     throw new MerchantStoreError('storage_backend_unavailable', 503, '所选存储后端暂不可用。');
   }
+  const vary = cache?.mode === 'negotiated' && typeof cache.vary === 'string' ? cache.vary.trim() : '';
+  const digest = vary ? mediaDigest(metadata, complete) : null;
+  const etag = digest ? `"${digest}"` : null;
+  // Authorization and metadata resolution have already succeeded. A matching
+  // validator wins over Range and never reads media bytes.
+  if (etag && ifNoneMatchMatches(request.headers?.['if-none-match'], etag)) {
+    response.writeHead(304, negotiatedHeaders(vary, etag));
+    response.end();
+    return true;
+  }
   const range = parseMediaRange(request.headers.range, metadata.bytes);
   if (range === false) {
     response.writeHead(416, { ...common, 'Content-Range': `bytes */${metadata.bytes}`, 'Content-Length': 0 });
@@ -36,7 +79,7 @@ export async function sendHttpMedia(request, response, { store, mediaControls, m
     return true;
   }
   const status = range === null ? 200 : 206, length = range === null ? metadata.bytes : range.end - range.start + 1;
-  const headers = { ...common, 'Content-Type': metadata.contentType, 'Content-Length': length,
+  const headers = { ...(etag ? negotiatedHeaders(vary, etag) : common), 'Content-Type': metadata.contentType, 'Content-Length': length,
     ...(range === null ? {} : { 'Content-Range': `bytes ${range.start}-${range.end}/${metadata.bytes}` }) };
   if (request.method === 'HEAD') { response.writeHead(status, headers); response.end(); return true; }
   let media;

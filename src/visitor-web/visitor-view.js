@@ -3,8 +3,8 @@ export const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]);
 
-export const icon = name => `<img class="v-icon" src="/admin/assets/lucide/${esc(name)}.svg" alt="" aria-hidden="true">`;
-export const lockIcon = () => '<img class="v-icon" src="/m/assets/lock.svg" alt="" aria-hidden="true">';
+export const icon = name => `<img class="v-icon" src="/admin/assets/lucide/${esc(name)}.svg" alt="" aria-hidden="true" decoding="async">`;
+export const lockIcon = () => '<img class="v-icon" src="/m/assets/lock.svg" alt="" aria-hidden="true" decoding="async">';
 
 const HOME_KEYS = ['hero', 'business', 'categories', 'featured', 'factory', 'cooperation'];
 const HEADINGS = {
@@ -45,7 +45,9 @@ export function createVisitorView({ mediaUrl }) {
   function mediaImage(id, { alt = '', className = 'media-img', lazy = true, index = 0 } = {}) {
     const mediaId = mediaIdOf(id);
     if (!mediaId) return `<span class="media-placeholder">${icon('image')}</span>`;
-    return `<img class="${esc(className)}" data-media-id="${esc(mediaId)}" src="${esc(media(mediaId))}" alt="${esc(alt)}" ${lazy || index > 0 ? 'loading="lazy"' : ''}>`;
+    const eager = lazy === false;
+    const loading = eager ? `loading="eager"${index === 0 ? ' fetchpriority="high"' : ''}` : 'loading="lazy"';
+    return `<img class="${esc(className)}" data-media-id="${esc(mediaId)}" src="${esc(media(mediaId))}" alt="${esc(alt)}" decoding="async" ${loading}>`;
   }
 
   function hero(module) {
@@ -54,7 +56,7 @@ export function createVisitorView({ mediaUrl }) {
     const slogan = safeTag(module.slogan);
     const mediaId = mediaIdOf(list(module.mediaIds)[0]);
     const cover = mediaId
-      ? `<img class="media-img hero-img" data-media-id="${esc(mediaId)}" src="${esc(media(mediaId))}" alt="${esc(name || '品牌封面')}">`
+      ? `<img class="media-img hero-img" data-media-id="${esc(mediaId)}" src="${esc(media(mediaId))}" alt="${esc(name || '品牌封面')}" decoding="async" loading="eager" fetchpriority="high">`
       : '<span class="hero-fallback" aria-hidden="true"></span>';
     return `<section class="hero" data-module="hero">
       <div class="hero-media">${cover}</div>
@@ -86,8 +88,8 @@ export function createVisitorView({ mediaUrl }) {
     return `<section class="home-section home-categories" data-module="categories">
       ${heading('categories', module)}
       <div class="category-strip" tabindex="0" aria-label="作品分类，可左右滑动">
-        ${items.map(item => `<button type="button" class="category-card" data-action="open-category" data-title="${esc(item.title)}">
-          <span class="category-media">${mediaIdOf(list(item.mediaIds)[0]) ? mediaImage(list(item.mediaIds)[0], { alt: item.title }) : `<span class="media-placeholder">${icon('image')}</span>`}</span>
+        ${items.map((item, index) => `<button type="button" class="category-card" data-action="open-category" data-title="${esc(item.title)}">
+          <span class="category-media">${mediaIdOf(list(item.mediaIds)[0]) ? mediaImage(list(item.mediaIds)[0], { alt: item.title, index, lazy: index >= 2 }) : `<span class="media-placeholder">${icon('image')}</span>`}</span>
           <span class="category-shade" aria-hidden="true"></span>
           <span class="category-copy"><strong>${esc(item.title)}</strong>${item.description ? `<small>${esc(item.description)}</small>` : ''}</span>
         </button>`).join('')}
@@ -102,7 +104,7 @@ export function createVisitorView({ mediaUrl }) {
       ${heading('featured', module)}
       <div class="featured-strip" tabindex="0" aria-label="精选主打，可左右滑动">
         ${items.map((item, index) => `<article class="featured-card">
-          <div class="featured-media">${mediaIdOf(list(item.mediaIds)[0]) ? mediaImage(list(item.mediaIds)[0], { alt: item.title }) : `<span class="media-placeholder">${icon('image')}</span>`}</div>
+          <div class="featured-media">${mediaIdOf(list(item.mediaIds)[0]) ? mediaImage(list(item.mediaIds)[0], { alt: item.title, index, lazy: index >= 2 }) : `<span class="media-placeholder">${icon('image')}</span>`}</div>
           <h3 class="featured-title">${esc(item.title)}</h3>
           ${item.description ? `<p class="featured-desc">${esc(item.description)}</p>` : ''}
           <button type="button" class="ghost-button featured-more" data-action="open-featured" data-index="${index}">查看详情</button>
@@ -130,7 +132,7 @@ export function createVisitorView({ mediaUrl }) {
     if (!mediaIds.length && !title && !description) return '';
     return `<section class="home-section home-factory" data-module="factory">
       <div class="section-head section-head-dark"><h2>${esc(title || '工厂实力')}</h2><p>FACTORY</p></div>
-      ${mediaIds.length ? `<div class="factory-media">${mediaIds.map((id, index) => mediaImage(id, { alt: title || '工厂媒体', index })).join('')}</div>` : ''}
+      ${mediaIds.length ? `<div class="factory-media">${mediaIds.map((id, index) => mediaImage(id, { alt: title || '工厂媒体', index, lazy: index >= 1 })).join('')}</div>` : ''}
       ${description ? `<p class="factory-desc">${esc(description)}</p>` : ''}
     </section>`;
   }
@@ -173,12 +175,12 @@ export function createVisitorView({ mediaUrl }) {
     } else if (error) {
       body = `<div class="state-inline" role="alert"><p>${esc(error)}</p><button type="button" class="ghost-button" data-action="retry-products">重试</button></div>`;
     } else if (productList.length) {
-      body = `<div class="product-grid">${productList.map(item => {
+      body = `<div class="product-grid">${productList.map((item, index) => {
         const mediaId = mediaIdOf(list(item.mediaIds)[0]);
         const sku = safeTag(item.sku);
         return `<article class="product-card">
           <button type="button" class="product-card-button" data-action="open-product" data-product-id="${esc(item.id)}">
-            <span class="product-photo">${mediaId ? mediaImage(mediaId, { alt: item.name }) : `<span class="photo-placeholder">${icon('image')}</span>`}</span>
+            <span class="product-photo">${mediaId ? mediaImage(mediaId, { alt: item.name, index, lazy: index >= 4 }) : `<span class="photo-placeholder">${icon('image')}</span>`}</span>
             <span class="product-meta"><span class="product-name">${esc(item.name)}</span>${sku ? `<span class="product-sku">${esc(sku)}</span>` : ''}</span>
           </button>
         </article>`;
@@ -210,7 +212,7 @@ export function createVisitorView({ mediaUrl }) {
       ? `<div class="gallery-wrap">
           <div class="gallery" data-gallery tabindex="0" aria-label="${esc(name)}，可左右滑动">
             ${mediaIds.map((id, index) => `<button type="button" class="gallery-slide" data-action="open-lightbox" data-index="${index}" aria-label="放大查看第${index + 1}张">
-              <img class="media-img" data-media-id="${esc(id)}" src="${esc(media(id))}" alt="${esc(name)} ${index + 1}" ${index > 0 ? 'loading="lazy"' : ''}>
+              <img class="media-img" data-media-id="${esc(id)}" src="${esc(media(id))}" alt="${esc(name)} ${index + 1}" decoding="async" ${index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'}>
             </button>`).join('')}
           </div>
           ${mediaIds.length > 1 ? `<div class="gallery-dots" data-dots aria-label="切换图片">${mediaIds.map((_, index) =>
@@ -296,7 +298,7 @@ export function createVisitorView({ mediaUrl }) {
             <h2 class="contact-brand">${esc(heroModule.name || overview?.merchantName || '名片')}</h2>
             ${heroModule.slogan ? `<p class="contact-slogan">${esc(heroModule.slogan)}</p>` : ''}
           </header>
-          ${qrMediaId ? `<img class="contact-qr" data-qr-media-id="${esc(qrMediaId)}" alt="联系二维码"${qrUrl ? ` src="${esc(qrUrl)}"` : ''}>` : ''}
+          ${qrMediaId ? `<img class="contact-qr" data-qr-media-id="${esc(qrMediaId)}" alt="联系二维码" decoding="async" loading="eager" fetchpriority="high"${qrUrl ? ` src="${esc(qrUrl)}"` : ''}>` : ''}
           <dl class="contact-info">
             ${contactValue.name ? `<div class="contact-row"><dt>联系人</dt><dd class="contact-name">${esc(contactValue.name)}</dd></div>` : ''}
             ${contactValue.phone ? `<div class="contact-row contact-row-phone"><dt>电话</dt><dd>${tel ? `<a class="contact-phone" data-inline-link href="tel:${esc(tel)}">${esc(contactValue.phone)}</a>` : `<span class="contact-phone">${esc(contactValue.phone)}</span>`}</dd></div>` : ''}
@@ -342,7 +344,7 @@ export function createVisitorView({ mediaUrl }) {
   function lightbox({ name, src }) {
     return `<div class="overlay lightbox" data-mask data-dialog="lightbox" role="dialog" aria-modal="true" aria-label="查看大图">
       <button type="button" class="icon-button lightbox-close" data-action="close-lightbox" aria-label="关闭大图">${icon('x')}</button>
-      <img class="lightbox-image" src="${esc(src)}" alt="${esc(name)}">
+      <img class="lightbox-image" src="${esc(src)}" alt="${esc(name)}" decoding="async" loading="eager">
     </div>`;
   }
 
@@ -358,7 +360,7 @@ export function createVisitorView({ mediaUrl }) {
         <header class="poster-head">
           <h2 id="poster-title">名片海报</h2>
         </header>
-        <img class="poster-image" data-poster-style="${esc(style)}" alt="名片海报：${esc(brandName)}" src="${dataUrl}">
+        <img class="poster-image" data-poster-style="${esc(style)}" alt="名片海报：${esc(brandName)}" src="${dataUrl}" decoding="async" loading="eager">
         <p class="poster-tip">长按上方海报保存图片或直接转发</p>
         <div class="poster-actions">
           <button type="button" class="ghost-button poster-close" data-action="close-poster">${icon('x')}<span>关闭</span></button>

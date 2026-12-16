@@ -179,6 +179,7 @@ test('visitor H5 and mobile preview drop hero intro, poster download and long-pr
     assert.ok(!/slogan\s*:\s*text\(hero\.slogan\)[^\n]*\|\|/.test(source), name + ' must not fall back from slogan to description');
     assert.ok(!/hero\.slogan\s*\|\|/.test(source), name + ' must not OR-fallback hero.slogan');
     assert.ok(!/hero\.description/.test(source), name + ' must not read hero.description');
+    assert.ok(!source.includes('扫码查看名片'), name + ' must not render the removed scan caption');
   }
 
   assert.ok(view.includes('<img class="poster-image"'), 'visitor poster stays a real img element');
@@ -197,7 +198,13 @@ test('visitor H5 and mobile preview drop hero intro, poster download and long-pr
 
   for (const [name, source] of [['visitor.css', visitorCss], ['visitor-view.js', view], ['visitor.js', visitorJs], ['mobile styles.css', mobileCss], ['mobile app.js', mobileApp]]) {
     assert.ok(!/-webkit-touch-callout\s*:\s*none/i.test(source), name + ' must not block long-press callout');
-    assert.ok(!/user-select\s*:\s*none/i.test(source), name + ' must not disable long-press selection');
+    // Drag-only selection guards are allowed; global or non-drag user-select:none is not.
+    const checked = name.endsWith('.css') ? source.replace(/([^{}]+)\{([^{}]*)\}/g, (rule, selector, body) => {
+      const selectors = selector.split(',').map(item => item.trim()).filter(Boolean);
+      if (!selectors.length || !selectors.every(item => item.includes('.is-dragging'))) return rule;
+      return selector + '{' + body.replace(/(?:^|[;\s])(?:-webkit-)?user-select\s*:\s*none\s*;?/gi, '') + '}';
+    }) : source;
+    assert.ok(!/user-select\s*:\s*none/i.test(checked), name + ' must not disable long-press selection outside drag state');
   }
   assert.match(visitorCss, /-webkit-touch-callout:\s*default/, 'visitor poster explicitly keeps default long-press callout');
   assert.match(visitorCss, /\.visitor-icp\s*\{[^}]*font-size:\s*11px[^}]*color:\s*var\(--muted\)/, 'visitor ICP footer stays minimal muted small text');

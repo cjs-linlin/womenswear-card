@@ -154,8 +154,10 @@ export function createVisitorH5Dispatcher({ store, readJson, sendJson, now = Dat
       strictQuery(url, []);
       limit(`ip:${address}:media`, ROUTE_LIMIT);
       const mediaId = action.slice('media/'.length);
+      const unlock = unlockToken(request);
       await sendHttpMedia(request, response, {
-        store, mediaControls, method: 'getVisitorMedia', args: [slug, mediaId, unlockToken(request)],
+        store, mediaControls, method: 'getVisitorMedia', args: [slug, mediaId, unlock],
+        cache: unlock ? { mode: 'no-store' } : { mode: 'negotiated', vary: 'X-Visitor-Unlock' },
       });
       return true;
     }

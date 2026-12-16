@@ -146,6 +146,8 @@ test('mobile-web static shell and new lucide assets are served with public heade
   assert.ok(appSource.includes('<a class="login-icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">粤ICP备2026173420号-3</a>'), 'login page renders the minimal ICP footer link');
   const mobileCss = await readFile(join(mobileRoot, 'styles.css'), 'utf8');
   assert.match(mobileCss, /\.login-icp\s*\{[^}]*font-size:\s*var\(--m-fs-10\)[^}]*color:\s*var\(--m-muted\)/, 'login ICP footer stays minimal muted small text');
+  const posterSource = await readFile(join(mobileRoot, 'card-poster.js'), 'utf8');
+  assert.ok(!posterSource.includes('扫码查看名片'), 'card poster must not render the removed scan caption');
 });
 
 test('wechat site verification file is served at the site root exactly and allowed in the Docker context', async t => {
@@ -180,10 +182,10 @@ test('wechat site verification file is served at the site root exactly and allow
   assert.match(dockerfile, /^COPY --chown=node:node src\/server\/ \.\/src\/server\/$/m);
 });
 
-test('mobile service worker v7 caches only public shell paths and every entry responds 200', async t => {
+test('mobile service worker v8 caches only public shell paths and every entry responds 200', async t => {
   const source = await readFile(join(mobileRoot, 'sw.js'), 'utf8');
   const { cache, shell } = readServiceWorker(source);
-  assert.equal(cache, 'card-mobile-public-shell-v7');
+  assert.equal(cache, 'card-mobile-public-shell-v8');
   assert.match(source, /key\.startsWith\('card-mobile-public-shell-'\) && key !== CACHE/);
   assert.equal(new Set(shell).size, shell.length, 'shell entries must be unique');
   assert.equal(shell.length, 59, 'shell entry count');

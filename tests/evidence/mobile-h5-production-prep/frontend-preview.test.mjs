@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readPreviewProducts, previewHomeModules } from '../../../src/mobile-web/visitor-preview.js';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { readPreviewProducts, previewHomeModules, attachHorizontalDrag } from '../../../src/mobile-web/visitor-preview.js';
+import { createVisitorView } from '../../../src/visitor-web/visitor-view.js';
+
+const projectRoot = fileURLToPath(new URL('../../../', import.meta.url));
+const readProject = path => readFile(projectRoot + path, 'utf8');
 
 test('预览跨页读取全部上架款式，与工作台筛选独立',async()=>{
   const paths=[];
@@ -51,4 +57,324 @@ test('访客预览门面不渲染商家简介，保留品牌名/英文名/定位
   assert.ok(html.includes('MORNING BRAND'),'english name kept');
   assert.ok(html.includes('独立女装 · 极简日常'),'slogan kept');
   for(const text of ['品类条目说明','主打条目说明','工厂模块说明','合作条目说明'])assert.ok(html.includes(text),'other module description stays: '+text);
+});
+
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function cssBlock(css, selector) {
+  const match = new RegExp(escapeRegExp(selector) + '\\s*\\{([^}]*)\\}').exec(css);
+  assert.ok(match, 'missing CSS rule: ' + selector);
+  return match[1];
+}
+function assertHorizontalTrackStyles(css, selector) {
+  const body = cssBlock(css, selector);
+  for (const pattern of [
+    /overflow-x\s*:\s*auto/, /overflow-y\s*:\s*hidden/, /-webkit-overflow-scrolling\s*:\s*touch/,
+    /touch-action\s*:\s*pan-x pan-y/, /overscroll-behavior-x\s*:\s*contain/,
+    /scrollbar-width\s*:\s*none/, /-ms-overflow-style\s*:\s*none/, /max-width\s*:\s*100%/,
+  ]) assert.match(body, pattern, selector + ' missing ' + pattern);
+  assert.ok(css.includes(selector + '::-webkit-scrollbar'), selector + ' must hide webkit scrollbar');
+}
+
+test('访客预览与 /c 横向轨道具备触摸/隐藏滚动条/拖拽态样式', async () => {
+  const previewCss = await readProject('src/mobile-web/visitor-preview.css');
+  const visitorCss = await readProject('src/visitor-web/visitor.css');
+  for (const selector of ['.vp-featured-strip', '.vp-category-strip', '.vp-gallery', '.vp-filters']) assertHorizontalTrackStyles(previewCss, selector);
+  for (const selector of ['.category-strip', '.featured-strip', '.tag-tabs', '.gallery']) assertHorizontalTrackStyles(visitorCss, selector);
+  for (const selector of ['.vp-featured-item', '.vp-category-card', '.vp-slide', '.vp-filters button']) {
+    const body = cssBlock(previewCss, selector);
+    assert.match(body, /flex-shrink\s*:\s*0/, selector + ' flex-shrink');
+    assert.match(body, /min-width\s*:\s*0/, selector + ' min-width');
+  }
+  for (const selector of ['.featured-card', '.category-card', '.tag-tab', '.gallery-slide']) {
+    const body = cssBlock(visitorCss, selector);
+    assert.match(body, /flex-shrink\s*:\s*0/, selector + ' flex-shrink');
+    assert.match(body, /min-width\s*:\s*0/, selector + ' min-width');
+  }
+  const previewDragging = /\.vp-featured-strip\.is-dragging[^{]*\{([^}]*)\}/.exec(previewCss);
+  assert.ok(previewDragging, 'preview dragging state rule exists');
+  assert.match(previewDragging[1], /cursor\s*:\s*grabbing/);
+  assert.match(previewDragging[1], /user-select\s*:\s*none/);
+  assert.match(previewDragging[1], /scroll-snap-type\s*:\s*none/);
+  const visitorDragging = /\.category-strip\.is-dragging[\s\S]*?\{([^}]*)\}/.exec(visitorCss);
+  assert.ok(visitorDragging, '/c dragging state rule exists');
+  assert.match(visitorDragging[1], /cursor\s*:\s*grabbing/);
+  assert.match(visitorDragging[1], /user-select\s*:\s*none/);
+  assert.match(visitorDragging[1], /scroll-snap-type\s*:\s*none/);
+  assert.match(cssBlock(visitorCss, '.poster-image'), /aspect-ratio\s*:\s*5 \/ 8/);
+  assert.match(cssBlock(visitorCss, '.product-photo'), /aspect-ratio\s*:\s*3 \/ 4/);
+});
+
+test('访客预览图片补齐 async/首屏 eager/high/首屏外 lazy', async () => {
+  const { VisitorPreview } = await import('../../../src/mobile-web/visitor-preview.js');
+  const fake = Object.create(VisitorPreview.prototype);
+  fake.category = '';
+  const imgTags = html => html.match(/<img\b[^>]*>/g) || [];
+  const mediaHtml = VisitorPreview.prototype.media.call(fake, ['m1', 'm2'], [], { name: '主打' });
+  for (const tag of imgTags(mediaHtml)) assert.match(tag, /decoding="async"/);
+  const slides = imgTags(mediaHtml).filter(tag => tag.includes('vp-slide'));
+  assert.equal(slides.length, 2);
+  assert.match(slides[0], /loading="eager"/);
+  assert.match(slides[0], /fetchpriority="high"/);
+  assert.match(slides[1], /loading="lazy"/);
+  assert.ok(!slides[1].includes('fetchpriority'));
+
+  fake.data = {
+    products: Array.from({ length: 6 }, (_, i) => ({ id: 'p' + i, name: '款' + i, mediaIds: ['m' + i], categoryId: '' })),
+    categories: [{ id: '', name: '全部' }],
+  };
+  const productsHtml = VisitorPreview.prototype.products.call(fake);
+  const productImgs = imgTags(productsHtml).filter(tag => tag.includes('/api/mobile/media/'));
+  assert.equal(productImgs.length, 6);
+  for (const tag of productImgs) assert.match(tag, /decoding="async"/);
+  for (let i = 0; i < 4; i++) assert.match(productImgs[i], /loading="eager"/, 'product ' + i + ' eager');
+  assert.match(productImgs[0], /fetchpriority="high"/);
+  assert.match(productImgs[4], /loading="lazy"/);
+  assert.match(productImgs[5], /loading="lazy"/);
+
+  fake.data = { home: { assets: [], home: { moduleOrder: ['hero', 'categories', 'featured', 'cooperation'], modules: {
+    hero: { enabled: true, name: '品牌', mediaIds: ['hero1'] },
+    categories: { enabled: true, items: [{ title: '上衣', description: '', mediaIds: ['c1'] }, { title: '裙装', description: '', mediaIds: ['c2'] }] },
+    featured: { enabled: true, items: [{ title: '白衬衫', description: '', mediaIds: ['f1'] }] },
+    cooperation: { enabled: true, items: [] },
+  } } } };
+  const homeHtml = VisitorPreview.prototype.home.call(fake);
+  for (const tag of imgTags(homeHtml)) assert.match(tag, /decoding="async"/);
+  const heroImg = imgTags(homeHtml).find(tag => tag.includes('vp-slide'));
+  assert.match(heroImg, /loading="eager"/);
+  assert.match(heroImg, /fetchpriority="high"/);
+  const categoryImg = imgTags(homeHtml).find(tag => tag.includes('alt="上衣"') && !tag.includes('icon'));
+  assert.match(categoryImg, /loading="lazy"/);
+
+  fake.data = { home: { assets: [], home: { modules: { hero: { name: '品牌', englishName: 'BRAND' } } } }, contact: { qrMediaId: 'qr1' } };
+  const contactHtml = VisitorPreview.prototype.contact.call(fake);
+  for (const tag of imgTags(contactHtml)) assert.match(tag, /decoding="async"/);
+  const qr = imgTags(contactHtml).find(tag => tag.includes('vp-qr'));
+  assert.match(qr, /loading="eager"/);
+  assert.match(qr, /fetchpriority="high"/);
+});
+
+test('/c 访客页图片补齐 async/首屏 eager/high/首屏外 lazy', () => {
+  const view = createVisitorView({ mediaUrl: id => '/media/' + id });
+  const imgTags = html => html.match(/<img\b[^>]*>/g) || [];
+  const assertAllAsync = (html, label) => {
+    const tags = imgTags(html);
+    assert.ok(tags.length > 0, label + ' renders images');
+    for (const tag of tags) assert.match(tag, /decoding="async"/, label + ' image lacks decoding=async: ' + tag);
+  };
+
+  const items = Array.from({ length: 6 }, (_, i) => ({ title: 'T' + i, description: '', mediaIds: ['m' + i] }));
+  const homeHtml = view.home({ overview: { home: { moduleOrder: ['hero', 'categories', 'featured', 'factory'], modules: {
+    hero: { enabled: true, name: '品牌', mediaIds: ['hero1'] },
+    categories: { enabled: true, items },
+    featured: { enabled: true, items },
+    factory: { enabled: true, title: '工厂', mediaIds: ['f1', 'f2'] },
+  } } } });
+  assertAllAsync(homeHtml, 'home');
+  const hero = imgTags(homeHtml).find(tag => tag.includes('hero-img'));
+  assert.match(hero, /loading="eager"/);
+  assert.match(hero, /fetchpriority="high"/);
+  const homeCategoryImgs = homeHtml.slice(homeHtml.indexOf('category-strip')).match(/<img\b[^>]*>/g).filter(tag => tag.includes('data-media-id'));
+  assert.match(homeCategoryImgs[0], /loading="eager"/);
+  assert.match(homeCategoryImgs[0], /fetchpriority="high"/);
+  assert.match(homeCategoryImgs[2], /loading="lazy"/);
+  const homeFeaturedImgs = homeHtml.slice(homeHtml.indexOf('featured-strip')).match(/<img\b[^>]*>/g).filter(tag => tag.includes('data-media-id'));
+  assert.match(homeFeaturedImgs[0], /loading="eager"/);
+  assert.match(homeFeaturedImgs[0], /fetchpriority="high"/);
+  assert.match(homeFeaturedImgs[2], /loading="lazy"/);
+  const factoryImgs = homeHtml.slice(homeHtml.indexOf('factory-media')).match(/<img\b[^>]*>/g).filter(tag => tag.includes('data-media-id'));
+  assert.match(factoryImgs[0], /loading="eager"/);
+  assert.match(factoryImgs[1], /loading="lazy"/);
+
+  const productsHtml = view.products({
+    tags: [], tagId: null, loading: false, error: '',
+    items: Array.from({ length: 6 }, (_, i) => ({ id: 'p' + i, name: '款' + i, sku: 'S' + i, mediaIds: ['m' + i] })),
+  });
+  assertAllAsync(productsHtml, 'products');
+  const productImgs = imgTags(productsHtml).filter(tag => tag.includes('data-media-id'));
+  assert.equal(productImgs.length, 6);
+  for (let i = 0; i < 4; i++) assert.match(productImgs[i], /loading="eager"/, 'product ' + i + ' eager');
+  assert.match(productImgs[0], /fetchpriority="high"/);
+  assert.match(productImgs[4], /loading="lazy"/);
+
+  const detailHtml = view.detail({
+    detail: { kind: 'product', item: { id: 'p1', name: '白衬衫', mediaIds: ['g1', 'g2', 'g3'] } },
+    favorites: [], tagNames: new Map(),
+  });
+  assertAllAsync(detailHtml, 'detail');
+  const galleryImgs = detailHtml.slice(detailHtml.indexOf('class="gallery"')).match(/<img\b[^>]*>/g).filter(tag => tag.includes('data-media-id'));
+  assert.match(galleryImgs[0], /loading="eager"/);
+  assert.match(galleryImgs[0], /fetchpriority="high"/);
+  assert.match(galleryImgs[1], /loading="lazy"/);
+  assert.match(galleryImgs[2], /loading="lazy"/);
+
+  const contactHtml = view.contact({
+    overview: { home: { modules: { hero: { name: '品牌', englishName: 'BRAND' } } }, merchantName: '品牌' },
+    state: { loading: false, error: '', locked: false, contact: { name: '联系人', qrMediaId: 'qr1' }, questionnaire: null, qrUrl: 'blob:qr', favoritesItems: [] },
+  });
+  assertAllAsync(contactHtml, 'contact');
+  const qr = imgTags(contactHtml).find(tag => tag.includes('contact-qr'));
+  assert.match(qr, /loading="eager"/);
+  assert.match(qr, /fetchpriority="high"/);
+
+  const lightboxHtml = view.lightbox({ name: '白衬衫', src: '/media/g1' });
+  assertAllAsync(lightboxHtml, 'lightbox');
+  assert.match(imgTags(lightboxHtml).find(tag => tag.includes('lightbox-image')), /loading="eager"/);
+  const posterHtml = view.posterResult({ dataUrl: 'data:image/png;base64,AA==', style: 'minimal', brandName: '品牌' });
+  assertAllAsync(posterHtml, 'posterResult');
+  assert.match(imgTags(posterHtml).find(tag => tag.includes('poster-image')), /loading="eager"/);
+});
+
+function createEventRoot() {
+  const listeners = [];
+  return {
+    listeners,
+    addEventListener(type, listener, options) {
+      listeners.push({ type, listener, capture: options === true || Boolean(options && options.capture), options });
+    },
+    dispatch(type, event) {
+      const current = {
+        defaultPrevented: false,
+        propagationStopped: false,
+        ...event,
+        preventDefault() { current.defaultPrevented = true; },
+        stopPropagation() { current.propagationStopped = true; },
+      };
+      const ordered = [
+        ...listeners.filter(entry => entry.type === type && entry.capture),
+        ...listeners.filter(entry => entry.type === type && !entry.capture),
+      ];
+      for (const entry of ordered) {
+        if (current.propagationStopped) break;
+        entry.listener(current);
+      }
+      return current;
+    },
+  };
+}
+function createTrack({ scrollLeft = 0, scrollWidth = 600, clientWidth = 300, parent = null } = {}) {
+  const classes = new Set();
+  const track = {
+    scrollLeft,
+    scrollWidth,
+    clientWidth,
+    parentElement: parent,
+    captured: null,
+    released: null,
+    classList: {
+      add: name => classes.add(name),
+      remove: name => classes.delete(name),
+      contains: name => classes.has(name),
+    },
+    setPointerCapture(pointerId) { track.captured = pointerId; },
+    releasePointerCapture(pointerId) { track.released = pointerId; },
+    closest() { return track; },
+  };
+  return track;
+}
+function createTarget(track) {
+  return { closest() { return track; }, parentElement: track };
+}
+
+test('横向拖拽辅助只绑定一次：鼠标/笔拖动、点击抑制、触摸放行与滚轮规则', () => {
+  const root = createEventRoot();
+  const track = createTrack({ scrollLeft: 100 });
+  const target = createTarget(track);
+  const selector = '.vp-featured-strip, .vp-gallery';
+  assert.equal(attachHorizontalDrag(root, selector), true);
+  const listenerCount = root.listeners.length;
+  assert.equal(attachHorizontalDrag(root, selector), false, 'second attach must be a no-op');
+  assert.equal(root.listeners.length, listenerCount);
+  const wheelListener = root.listeners.find(entry => entry.type === 'wheel');
+  assert.equal(wheelListener?.options?.passive, false, 'wheel listener must be non-passive');
+
+  // Touch is left to the browser's native scrolling.
+  root.dispatch('pointerdown', { target, pointerType: 'touch', button: 0, pointerId: 5, clientX: 200 });
+  const touchMove = root.dispatch('pointermove', { target, pointerId: 5, clientX: 120, buttons: 1, cancelable: true });
+  assert.equal(track.scrollLeft, 100);
+  assert.equal(touchMove.defaultPrevented, false);
+  assert.equal(track.classList.contains('is-dragging'), false);
+
+  // Movement within the 4px threshold stays a click.
+  root.dispatch('pointerdown', { target, pointerType: 'mouse', button: 0, pointerId: 7, clientX: 200 });
+  root.dispatch('pointermove', { target, pointerId: 7, clientX: 203, buttons: 1, cancelable: true });
+  assert.equal(track.scrollLeft, 100);
+  assert.equal(track.classList.contains('is-dragging'), false);
+  root.dispatch('pointerup', { target, pointerId: 7 });
+  const normalClick = root.dispatch('click', { target });
+  assert.equal(normalClick.defaultPrevented, false, 'non-dragged click must pass through');
+
+  // Drag beyond threshold scrolls the track, captures the pointer and suppresses one click.
+  root.dispatch('pointerdown', { target, pointerType: 'mouse', button: 0, pointerId: 8, clientX: 200 });
+  const dragMove = root.dispatch('pointermove', { target, pointerId: 8, clientX: 150, buttons: 1, cancelable: true });
+  assert.equal(track.scrollLeft, 150, 'drag moves scrollLeft by drag distance');
+  assert.equal(track.classList.contains('is-dragging'), true);
+  assert.equal(track.captured, 8);
+  assert.equal(dragMove.defaultPrevented, true);
+  root.dispatch('pointerup', { target, pointerId: 8 });
+  assert.equal(track.classList.contains('is-dragging'), false);
+  assert.equal(track.released, 8);
+  const suppressedClick = root.dispatch('click', { target });
+  assert.equal(suppressedClick.defaultPrevented, true);
+  assert.equal(suppressedClick.propagationStopped, true);
+  const nextClick = root.dispatch('click', { target });
+  assert.equal(nextClick.defaultPrevented, false, 'click suppression is one-shot');
+
+  // Wheel: only horizontal deltaX or Shift+deltaY scrolls the track; vertical wheel stays with the page.
+  track.scrollLeft = 0;
+  const verticalWheel = root.dispatch('wheel', { target, deltaX: 0, deltaY: 40, shiftKey: false, ctrlKey: false });
+  assert.equal(verticalWheel.defaultPrevented, false);
+  assert.equal(track.scrollLeft, 0);
+  const diagonalWheel = root.dispatch('wheel', { target, deltaX: 10, deltaY: 30, shiftKey: false, ctrlKey: false });
+  assert.equal(diagonalWheel.defaultPrevented, false);
+  assert.equal(track.scrollLeft, 0);
+  const horizontalWheel = root.dispatch('wheel', { target, deltaX: 30, deltaY: 0, shiftKey: false, ctrlKey: false });
+  assert.equal(horizontalWheel.defaultPrevented, true);
+  assert.equal(track.scrollLeft, 30);
+  const shiftWheel = root.dispatch('wheel', { target, deltaX: 0, deltaY: 25, shiftKey: true, ctrlKey: false });
+  assert.equal(shiftWheel.defaultPrevented, true);
+  assert.equal(track.scrollLeft, 55);
+  const ctrlWheel = root.dispatch('wheel', { target, deltaX: 20, deltaY: 0, shiftKey: false, ctrlKey: true });
+  assert.equal(ctrlWheel.defaultPrevented, false);
+  assert.equal(track.scrollLeft, 55);
+});
+
+test('嵌套横向轨道优先最内层可滚动容器，单图画廊不抢外层横滑', () => {
+  const outer = createTrack({ scrollLeft: 0, scrollWidth: 600, clientWidth: 300 });
+  const singleGallery = createTrack({ scrollLeft: 0, scrollWidth: 300, clientWidth: 300, parent: outer });
+  const singleRoot = createEventRoot();
+  attachHorizontalDrag(singleRoot, '.vp-featured-strip, .vp-gallery');
+  const singleTarget = createTarget(singleGallery);
+  singleRoot.dispatch('pointerdown', { target: singleTarget, pointerType: 'mouse', button: 0, pointerId: 1, clientX: 200 });
+  singleRoot.dispatch('pointermove', { target: singleTarget, pointerId: 1, clientX: 180, buttons: 1, cancelable: true });
+  assert.equal(singleGallery.scrollLeft, 0);
+  assert.equal(outer.scrollLeft, 20, 'non-scrollable nested gallery falls through to outer strip');
+
+  const outer2 = createTrack({ scrollLeft: 0, scrollWidth: 600, clientWidth: 300 });
+  const multiGallery = createTrack({ scrollLeft: 0, scrollWidth: 900, clientWidth: 300, parent: outer2 });
+  const multiRoot = createEventRoot();
+  attachHorizontalDrag(multiRoot, '.vp-featured-strip, .vp-gallery');
+  const multiTarget = createTarget(multiGallery);
+  multiRoot.dispatch('pointerdown', { target: multiTarget, pointerType: 'mouse', button: 0, pointerId: 2, clientX: 200 });
+  multiRoot.dispatch('pointermove', { target: multiTarget, pointerId: 2, clientX: 180, buttons: 1, cancelable: true });
+  assert.equal(multiGallery.scrollLeft, 20, 'scrollable nested gallery handles its own drag');
+  assert.equal(outer2.scrollLeft, 0);
+});
+
+test('预览与 /c 在持久根节点绑定横向拖拽辅助且不在 render/paint 重复绑定', async () => {
+  const previewJs = await readProject('src/mobile-web/visitor-preview.js');
+  const visitorJs = await readProject('src/visitor-web/visitor.js');
+  assert.match(previewJs, /attachHorizontalDrag\(this\.root\)/);
+  assert.match(previewJs, /horizontalDragRoots\.has\(root\)/);
+  const previewRender = /render\(\) \{([\s\S]*?)\r?\n  \}\r?\n  async click/.exec(previewJs);
+  assert.ok(previewRender, 'preview render method extracted');
+  assert.ok(!previewRender[1].includes('attachHorizontalDrag'), 'render must not rebind drag listeners');
+  assert.match(visitorJs, /HORIZONTAL_TRACKS = '\.featured-strip, \.category-strip, \.tag-tabs, \.gallery'/);
+  assert.match(visitorJs, /attachHorizontalDrag\(viewRoot\)/);
+  assert.match(visitorJs, /horizontalDragRoots\.has\(root\)/);
+  assert.match(visitorJs, /\{ passive: false \}/);
+  assert.match(visitorJs, /Math\.abs\(dx\) > Math\.abs\(dy\)/);
+  assert.match(visitorJs, /event\.shiftKey && dy !== 0/);
+  const visitorPaint = /function paint\([\s\S]*?\r?\n\}/.exec(visitorJs);
+  assert.ok(visitorPaint, 'visitor paint method extracted');
+  assert.ok(!visitorPaint[0].includes('attachHorizontalDrag'), 'paint must not rebind drag listeners');
 });

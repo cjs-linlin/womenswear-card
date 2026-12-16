@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,9 +14,18 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 const ADMIN = { username: 'synthetic-visitor-admin', password: 'Synthetic-visitor-admin-2026!', sessionFilename: ':memory:' };
 const PASSWORD = 'Synthetic-visitor-2026!';
 const SLUG = /^[A-Za-z0-9_-]{8,32}$/;
+const PNG_ETAG = `"${createHash('sha256').update(PNG).digest('hex')}"`;
 
 function assertNoStore(response) {
   assert.equal(response.headers.get('cache-control'), 'no-store');
+}
+
+function assertNegotiatedMedia(response, vary = 'X-Visitor-Unlock') {
+  assert.equal(response.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(response.headers.get('vary'), vary);
+  assert.equal(response.headers.get('etag'), PNG_ETAG);
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(response.headers.get('accept-ranges'), 'bytes');
 }
 
 async function fixture(t, { clockStart = Date.parse('2026-12-15T04:00:00.000Z') } = {}) {
@@ -247,42 +256,76 @@ test('SQLite visitor H5 serves realtime card settings, products, media and stric
   const renamedBrand = await f.send(`/api/visitor/cards/${cardA.slug}/overview`);
   assert.equal(renamedBrand.data.merchantName, '合成品牌A-改');
   assert.ok(renamedBrand.data.dataVersion > overview.data.dataVersion);
+  const p5MediaPath = `/api/visitor/cards/${cardA.slug}/media/${productMedia[2].id}`;
+  const p5Media = await f.send(p5MediaPath);
+  assert.equal(p5Media.status, 200);
+  assertNegotiatedMedia(p5Media);
   // Archiving removes the product and its media from public visibility.
   f.raw.setProductArchived(f.a.id, p5.id, true);
   assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/products`)).data.total, 3);
   assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/overview`)).data.tags[0].count, 3);
-  const archivedMedia = await f.send(`/api/visitor/cards/${cardA.slug}/media/${productMedia[2].id}`);
+  const archivedMedia = await f.send(p5MediaPath, { headers: { 'If-None-Match': p5Media.headers.get('etag') } });
   assert.equal(archivedMedia.status, 404);
   assert.equal(archivedMedia.data.error.code, 'visitor_media_not_found');
+  assertNoStore(archivedMedia);
+  assert.equal(archivedMedia.headers.get('etag'), null);
 
-  // Media: visible product GET/HEAD/Range/416, home media, hidden/other-tenant 404.
+  // Media: public media uses private negotiated caching; unlock QR stays no-store.
   const mediaPath = `/api/visitor/cards/${cardA.slug}/media/${productMedia[0].id}`;
   const media = await f.send(mediaPath);
   assert.equal(media.status, 200);
-  assertNoStore(media);
+  assertNegotiatedMedia(media);
   assert.equal(media.headers.get('content-type'), 'image/png');
-  assert.equal(media.headers.get('accept-ranges'), 'bytes');
+  assert.equal(media.headers.get('content-length'), String(PNG.length));
   assert.deepEqual(media.bytes, PNG);
   const mediaHead = await f.send(mediaPath, { method: 'HEAD' });
   assert.equal(mediaHead.status, 200);
   assert.equal(mediaHead.bytes.length, 0);
   assert.equal(mediaHead.headers.get('content-length'), String(PNG.length));
+  assertNegotiatedMedia(mediaHead);
+  for (const method of ['GET', 'HEAD']) {
+    for (const validator of [PNG_ETAG, `W/${PNG_ETAG}`, `"other", ${PNG_ETAG}`, '*']) {
+      const cached = await f.send(mediaPath, { method, headers: { 'If-None-Match': validator } });
+      assert.equal(cached.status, 304, `${method} ${validator}`);
+      assert.equal(cached.bytes.length, 0);
+      assert.equal(cached.headers.get('etag'), PNG_ETAG);
+      assert.equal(cached.headers.get('cache-control'), 'private, no-cache');
+      assert.equal(cached.headers.get('vary'), 'X-Visitor-Unlock');
+      assert.equal(cached.headers.get('content-length'), null);
+    }
+  }
+  const matchedRange = await f.send(mediaPath, { headers: { Range: 'bytes=0-3', 'If-None-Match': PNG_ETAG } });
+  assert.equal(matchedRange.status, 304);
+  assert.equal(matchedRange.bytes.length, 0);
+  assert.equal(matchedRange.headers.get('content-range'), null);
+  assert.equal(matchedRange.headers.get('etag'), PNG_ETAG);
+  const wrongValidator = await f.send(mediaPath, { headers: { 'If-None-Match': '"wrong"', Range: 'bytes=0-3' } });
+  assert.equal(wrongValidator.status, 206);
+  assert.equal(wrongValidator.headers.get('content-range'), `bytes 0-3/${PNG.length}`);
+  assert.equal(wrongValidator.headers.get('etag'), PNG_ETAG);
+  assert.deepEqual(wrongValidator.bytes, PNG.subarray(0, 4));
   const range = await f.send(mediaPath, { headers: { Range: 'bytes=0-3' } });
   assert.equal(range.status, 206);
   assert.equal(range.headers.get('content-range'), `bytes 0-3/${PNG.length}`);
+  assertNegotiatedMedia(range);
   assert.deepEqual(range.bytes, PNG.subarray(0, 4));
   const badRange = await f.send(mediaPath, { headers: { Range: `bytes=${PNG.length}-` } });
   assert.equal(badRange.status, 416);
   assert.equal(badRange.headers.get('content-range'), `bytes */${PNG.length}`);
   assertNoStore(badRange);
+  assert.equal(badRange.headers.get('etag'), null);
+  assert.equal(badRange.headers.get('vary'), null);
   const homeResponse = await f.send(`/api/visitor/cards/${cardA.slug}/media/${homeMedia.id}`);
   assert.equal(homeResponse.status, 200);
+  assertNegotiatedMedia(homeResponse);
   assert.deepEqual(homeResponse.bytes, PNG);
   for (const id of [hiddenMedia.id, otherMedia.id, 'missing-media']) {
-    const missing = await f.send(`/api/visitor/cards/${cardA.slug}/media/${id}`);
+    const missing = await f.send(`/api/visitor/cards/${cardA.slug}/media/${id}`, { headers: { 'If-None-Match': PNG_ETAG } });
     assert.equal(missing.status, 404, id);
     assert.equal(missing.data.error.code, 'visitor_media_not_found');
     assertNoStore(missing);
+    assert.equal(missing.headers.get('etag'), null);
+    assert.equal(missing.headers.get('vary'), null);
   }
   assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/media/${productMedia[0].id}`, { method: 'POST' })).status, 405);
 
@@ -291,8 +334,10 @@ test('SQLite visitor H5 serves realtime card settings, products, media and stric
   assert.equal(locked.status, 200);
   assert.equal(locked.data.locked, true);
   assert.equal(locked.data.questionnaire.enabled, true);
-  const lockedQr = await f.send(`/api/visitor/cards/${cardA.slug}/media/${qrMedia.id}`);
+  const lockedQr = await f.send(`/api/visitor/cards/${cardA.slug}/media/${qrMedia.id}`, { headers: { 'If-None-Match': PNG_ETAG } });
   assert.equal(lockedQr.status, 404);
+  assertNoStore(lockedQr);
+  assert.equal(lockedQr.headers.get('etag'), null);
 
   // Disable access instantly hides the card and all visitor APIs, then restore.
   const paused = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: { accessEnabled: false } });
@@ -305,8 +350,16 @@ test('SQLite visitor H5 serves realtime card settings, products, media and stric
     assert.equal(response.status, 404, path);
     assertNoStore(response);
   }
+  const pausedMedia = await f.send(mediaPath, { headers: { 'If-None-Match': PNG_ETAG } });
+  assert.equal(pausedMedia.status, 404);
+  assertNoStore(pausedMedia);
+  assert.equal(pausedMedia.headers.get('etag'), null);
   assert.equal((await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: { accessEnabled: true } })).status, 200);
   assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/overview`)).status, 200);
+  const restoredMedia = await f.send(mediaPath, { headers: { 'If-None-Match': PNG_ETAG } });
+  assert.equal(restoredMedia.status, 304);
+  assert.equal(restoredMedia.headers.get('etag'), PNG_ETAG);
+  assert.equal(restoredMedia.headers.get('cache-control'), 'private, no-cache');
 
   // Disabled merchant and expired account share the same opaque 404.
   const disabledSlug = (await f.send('/api/mobile/card', { cookie: cookieB })).data.slug;
@@ -416,6 +469,8 @@ test('SQLite visitor questionnaire unlock, tokens, WeCom notifications and worke
   const leadRow = rows(f.filename, 'SELECT * FROM visitor_h5_leads')[0];
   assert.deepEqual(JSON.parse(leadRow.answers), { name: '王五', wechat: 'wx-syn', channel: '展会', company: '合成公司' });
   const token = submitted.data.token;
+  const qrPath = `/api/visitor/cards/${cardA.slug}/media/${qrMedia.id}`;
+  const productPath = `/api/visitor/cards/${cardA.slug}/media/${productMedia.id}`;
   assert.equal(rows(f.filename, 'SELECT token_digest FROM visitor_h5_unlocks')[0].token_digest.length, 64);
   assert.ok(!rows(f.filename, 'SELECT token_digest FROM visitor_h5_unlocks')[0].token_digest.includes(token));
 
@@ -425,17 +480,41 @@ test('SQLite visitor questionnaire unlock, tokens, WeCom notifications and worke
   assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/contact`, { headers: { 'X-Visitor-Unlock': 'A'.repeat(43) } })).data.locked, true);
   assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/contact`, { headers: { 'X-Visitor-Unlock': 'not-a-token' } })).data.locked, true);
   assert.equal((await f.send(`/api/visitor/cards/${cardB.slug}/contact`, { headers: { 'X-Visitor-Unlock': token } })).data.locked, true);
-  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/media/${productMedia.id}`, { headers: { 'X-Visitor-Unlock': 'bad' } })).status, 200);
-  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/media/${qrMedia.id}`, { headers: { 'X-Visitor-Unlock': 'A'.repeat(43) } })).status, 404);
-  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/media/${qrMedia.id}`, { headers: { 'X-Visitor-Unlock': 'bad' } })).status, 404);
-  const qrUnlocked = await f.send(`/api/visitor/cards/${cardA.slug}/media/${qrMedia.id}`, { headers: { 'X-Visitor-Unlock': token } });
+  const malformedUnlock = await f.send(productPath, { headers: { 'X-Visitor-Unlock': 'bad' } });
+  assert.equal(malformedUnlock.status, 200);
+  assertNegotiatedMedia(malformedUnlock);
+  const wrongUnlockQr = await f.send(qrPath, { headers: { 'If-None-Match': '*' }, 'X-Visitor-Unlock': 'A'.repeat(43) });
+  assert.equal(wrongUnlockQr.status, 404);
+  assertNoStore(wrongUnlockQr);
+  assert.equal(wrongUnlockQr.headers.get('etag'), null);
+  const malformedUnlockQr = await f.send(qrPath, { headers: { 'X-Visitor-Unlock': 'bad' } });
+  assert.equal(malformedUnlockQr.status, 404);
+  assertNoStore(malformedUnlockQr);
+  const qrUnlocked = await f.send(qrPath, { headers: { 'X-Visitor-Unlock': token } });
   assert.equal(qrUnlocked.status, 200);
   assert.deepEqual(qrUnlocked.bytes, PNG);
+  assertNoStore(qrUnlocked);
+  assert.equal(qrUnlocked.headers.get('etag'), null);
+  assert.equal(qrUnlocked.headers.get('vary'), null);
+  const qrUnlockedAgain = await f.send(qrPath, { headers: { 'X-Visitor-Unlock': token, 'If-None-Match': '*' } });
+  assert.equal(qrUnlockedAgain.status, 200);
+  assert.deepEqual(qrUnlockedAgain.bytes, PNG);
+  assertNoStore(qrUnlockedAgain);
+  assert.equal(qrUnlockedAgain.headers.get('etag'), null);
+  const productWithUnlock = await f.send(productPath, { headers: { 'X-Visitor-Unlock': token, 'If-None-Match': '*' } });
+  assert.equal(productWithUnlock.status, 200);
+  assert.deepEqual(productWithUnlock.bytes, PNG);
+  assertNoStore(productWithUnlock);
+  assert.equal(productWithUnlock.headers.get('etag'), null);
+  assert.equal(productWithUnlock.headers.get('vary'), null);
 
   // Token expiry is realtime (7 days) for both contact and QR media.
   f.advance(VISITOR_UNLOCK_LIFETIME_MS + 1);
   assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/contact`, { headers: { 'X-Visitor-Unlock': token } })).data.locked, true);
-  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/media/${qrMedia.id}`, { headers: { 'X-Visitor-Unlock': token } })).status, 404);
+  const expiredQr = await f.send(qrPath, { headers: { 'X-Visitor-Unlock': token, 'If-None-Match': '*' } });
+  assert.equal(expiredQr.status, 404);
+  assertNoStore(expiredQr);
+  assert.equal(expiredQr.headers.get('etag'), null);
 
   // Mobile notification settings enforce WeCom mode and bind/test through the fake transport.
   const simulated = await f.send('/api/mobile/notifications', { method: 'PUT', cookie: cookieA, body: {
@@ -514,7 +593,14 @@ test('SQLite visitor questionnaire unlock, tokens, WeCom notifications and worke
   assert.equal(disabledQuestionnaire.status, 200);
   const openContact = await f.send(`/api/visitor/cards/${cardA.slug}/contact`);
   assert.deepEqual(openContact.data, { locked: false, contact: notified.data.contact });
-  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/media/${qrMedia.id}`)).status, 200);
+  const openQr = await f.send(qrPath);
+  assert.equal(openQr.status, 200);
+  assertNegotiatedMedia(openQr);
+  assert.deepEqual(openQr.bytes, PNG);
+  const openQrCached = await f.send(qrPath, { headers: { 'If-None-Match': PNG_ETAG } });
+  assert.equal(openQrCached.status, 304);
+  assert.equal(openQrCached.bytes.length, 0);
+  assert.equal(openQrCached.headers.get('etag'), PNG_ETAG);
   const openSubmit = await f.send(submitPath, { method: 'POST', body: { answers: {} } });
   assert.equal(openSubmit.status, 200, JSON.stringify(openSubmit.data));
   assert.deepEqual(openSubmit.data, { unlocked: true, token: null, expiresAt: null, contact: notified.data.contact });

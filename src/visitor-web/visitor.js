@@ -23,6 +23,94 @@ const toastElement = document.getElementById('toast');
 const mediaUrl = id => '/api/visitor/cards/' + encodeURIComponent(slug) + '/media/' + encodeURIComponent(id);
 const view = createVisitorView({ mediaUrl });
 
+const HORIZONTAL_TRACKS = '.featured-strip, .category-strip, .tag-tabs, .gallery';
+const horizontalDragRoots = new WeakSet();
+
+function horizontalTrack(target, selector) {
+  let node = target;
+  while (node && typeof node.closest === 'function') {
+    const track = node.closest(selector);
+    if (!track) return null;
+    if (track.scrollWidth === undefined || track.clientWidth === undefined || track.scrollWidth > track.clientWidth) return track;
+    node = track.parentElement;
+  }
+  return null;
+}
+
+// Desktop mouse/pen drag-to-scroll and horizontal wheel support; touch stays native (overflow-x + touch-action).
+function attachHorizontalDrag(root, selector = HORIZONTAL_TRACKS) {
+  if (!root || typeof root.addEventListener !== 'function' || horizontalDragRoots.has(root)) return false;
+  horizontalDragRoots.add(root);
+  let drag = null;
+  let suppressClick = false;
+  const clearDrag = ({ keepClick = false } = {}) => {
+    if (!drag) return;
+    const current = drag;
+    drag = null;
+    if (current.captured) {
+      try { current.track.releasePointerCapture?.(current.pointerId); } catch { /* capture already released */ }
+    }
+    current.track.classList?.remove('is-dragging');
+    if (current.dragging && !keepClick) {
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 0);
+    }
+  };
+  root.addEventListener('click', event => {
+    if (!suppressClick) return;
+    suppressClick = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+  root.addEventListener('dragstart', event => {
+    if (horizontalTrack(event.target, selector)) event.preventDefault();
+  });
+  root.addEventListener('pointerdown', event => {
+    if ((event.pointerType !== 'mouse' && event.pointerType !== 'pen') || event.button !== 0) return;
+    const track = horizontalTrack(event.target, selector);
+    if (!track) return;
+    clearDrag({ keepClick: true });
+    drag = { track, pointerId: event.pointerId, startX: event.clientX, startLeft: track.scrollLeft || 0, dragging: false, captured: false };
+  });
+  root.addEventListener('pointermove', event => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    if (event.buttons === 0) { clearDrag({ keepClick: true }); return; }
+    if (!drag.dragging) {
+      if (Math.abs(event.clientX - drag.startX) <= 4) return;
+      drag.dragging = true;
+      drag.track.classList?.add('is-dragging');
+      try {
+        if (typeof drag.track.setPointerCapture === 'function') {
+          drag.track.setPointerCapture(event.pointerId);
+          drag.captured = true;
+        }
+      } catch { /* pointer capture unavailable */ }
+    }
+    if (event.cancelable) event.preventDefault();
+    drag.track.scrollLeft = drag.startLeft - (event.clientX - drag.startX);
+  });
+  const finish = event => {
+    if (!drag || (event.pointerId !== undefined && event.pointerId !== drag.pointerId)) return;
+    clearDrag();
+  };
+  root.addEventListener('pointerup', finish);
+  root.addEventListener('pointercancel', finish);
+  root.addEventListener('lostpointercapture', finish);
+  root.addEventListener('wheel', event => {
+    if (event.ctrlKey) return;
+    const dx = event.deltaX || 0, dy = event.deltaY || 0;
+    let horizontal = 0;
+    if (dx !== 0 && Math.abs(dx) > Math.abs(dy)) horizontal = dx;
+    else if (event.shiftKey && dy !== 0) horizontal = dy;
+    if (!horizontal) return;
+    const track = horizontalTrack(event.target, selector);
+    if (!track) return;
+    track.scrollLeft += horizontal;
+    event.preventDefault();
+  }, { passive: false });
+  return true;
+}
+
 const state = {
   slug,
   tab: 'home',
@@ -768,6 +856,8 @@ async function handleViewAction(action, element) {
     default: return undefined;
   }
 }
+
+attachHorizontalDrag(viewRoot);
 
 viewRoot?.addEventListener('click', event => {
   const target = event.target instanceof Element ? event.target.closest('[data-action]') : null;

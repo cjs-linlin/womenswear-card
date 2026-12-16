@@ -280,6 +280,7 @@ const DOM_HELPERS = `
 const INJECTED_SCRIPT = `
   (() => {
     window.__apiRequests = [];
+    window.__apiResponses = [];
     window.__nativeDialogs = [];
     window.__copiedTexts = [];
     const nativeDialog = name => function () { window.__nativeDialogs.push(name); throw new Error('Native dialog forbidden during acceptance: ' + name); };
@@ -288,14 +289,19 @@ const INJECTED_SCRIPT = `
     window.prompt = nativeDialog('prompt');
     const originalFetch = window.fetch.bind(window);
     window.fetch = (input, options = {}) => {
+      let meta = null;
       try {
         const url = typeof input === 'string' ? input : (input && input.url) || String(input);
         const method = String((options && options.method) || (input && input.method) || 'GET').toUpperCase();
         let body = null;
         if (options && typeof options.body === 'string') { try { body = JSON.parse(options.body); } catch { body = options.body; } }
         window.__apiRequests.push({ url, method, body });
+        meta = { url, method };
       } catch (error) { /* recording must never break app requests */ }
-      return originalFetch(input, options);
+      return originalFetch(input, options).then(response => {
+        try { if (meta) window.__apiResponses.push({ url: meta.url, method: meta.method, status: response.status }); } catch (error) { /* ignore */ }
+        return response;
+      });
     };
     try {
       Object.defineProperty(navigator, 'clipboard', {
@@ -323,6 +329,50 @@ const pages = [];
 let phone = '';
 let password = 'Card26';
 let seeded = null;
+let failLayoutStatus = 0;
+let holdRules = [];
+const heldRequests = [];
+const performanceMetrics = [];
+const horizontalMetrics = [];
+
+function addHold({ method = 'GET', path, prefix = false }) {
+  const rule = { method, path, prefix };
+  holdRules.push(rule);
+  return rule;
+}
+function clearHold(rule) {
+  holdRules = holdRules.filter(entry => entry !== rule);
+}
+function fulfillHeld(held, status, payload) {
+  return held.page.call('Fetch.fulfillRequest', {
+    requestId: held.requestId, responseCode: status,
+    responseHeaders: [
+      { name: 'Content-Type', value: 'application/json; charset=utf-8' },
+      { name: 'Cache-Control', value: 'no-store' },
+    ],
+    body: Buffer.from(JSON.stringify(payload)).toString('base64'),
+  }).catch(() => {});
+}
+async function waitForHeld(predicate = () => true, timeout = 15000) {
+  const started = Date.now();
+  while (true) {
+    const index = heldRequests.findIndex(predicate);
+    if (index >= 0) return heldRequests.splice(index, 1)[0];
+    if (Date.now() - started > timeout) throw new Error('Timed out waiting for a held request');
+    await pending(20);
+  }
+}
+async function responseCount(page, pathname, method = 'GET') {
+  return page.evaluate(`window.__apiResponses.filter(r => r.method === ${JSON.stringify(method)} && (() => { try { return new URL(r.url, location.origin).pathname === ${JSON.stringify(pathname)}; } catch { return false; } })()).length`);
+}
+async function waitForResponse(page, pathname, mark, { method = 'GET', timeout = 15000 } = {}) {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    if ((await responseCount(page, pathname, method)) > mark) return true;
+    await pending(25);
+  }
+  throw new Error('Timed out waiting for API response ' + method + ' ' + pathname);
+}
 
 async function openPage(label, { width, height, mobile }) {
   const page = await browser.newPage();
@@ -336,7 +386,18 @@ async function openPage(label, { width, height, mobile }) {
       if (origin !== base) {
         blocked.push({ label, url: request.url });
         void page.call('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
-      } else void page.call('Fetch.continueRequest', { requestId }).catch(() => {});
+        return;
+      }
+      const method = String(request.method || 'GET').toUpperCase();
+      let pathname = '';
+      try { pathname = new URL(request.url).pathname; } catch { pathname = ''; }
+      const ruleIndex = holdRules.findIndex(rule => rule.method === method && (rule.prefix ? pathname.startsWith(rule.path) : pathname === rule.path));
+      if (ruleIndex >= 0) {
+        const [rule] = holdRules.splice(ruleIndex, 1);
+        heldRequests.push({ page, label, requestId, method, path: pathname, url: request.url, rule });
+        return;
+      }
+      void page.call('Fetch.continueRequest', { requestId }).catch(() => {});
     } else if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
       consoleErrors.push(label + ': ' + message.params.args.map(item => item.value || item.description || '').join(' '));
     } else if (message.method === 'Log.entryAdded' && message.params.entry.level === 'error') {
@@ -918,6 +979,7 @@ async function checkHomeHoverFocusAndPreview(page) {
 
 async function checkHomeToggleDirect(page) {
   setScreen('01-home-390');
+  await captureHomeToggleBaseline(page);
   const before = await page.evaluate("window.__apiRequests.filter(r => r.method === 'PUT' && r.url.includes('/home/layout')).length");
   await click(page, '[data-home-toggle="factory"]');
   await page.waitFor("document.querySelector('[data-home-toggle=\"factory\"]')?.getAttribute('aria-checked') === 'false' && !document.querySelector('[data-home-toggle=\"factory\"]')?.disabled && document.querySelector('#toast')?.textContent.includes('已隐藏')", 10000);
@@ -934,10 +996,14 @@ async function checkHomeToggleDirect(page) {
   check('home: layout 请求体 expectedDataVersion 为数字', typeof body.expectedDataVersion === 'number', body.expectedDataVersion);
   const persistedOff = await pageJson(page, '/api/mobile/home');
   check('home: Toggle 关闭后服务端持久化', persistedOff.status === 200 && persistedOff.data?.home?.modules?.factory?.enabled === false, persistedOff.data?.home?.modules?.factory);
+  await settle(page);
+  await checkHomeToggleInvariant(page, 'home-toggle-factory-off', { factory: { checked: 'false', status: '已隐藏' } }, { toastIncludes: '已隐藏' });
   await click(page, '[data-home-toggle="factory"]');
   await page.waitFor("document.querySelector('[data-home-toggle=\"factory\"]')?.getAttribute('aria-checked') === 'true' && !document.querySelector('[data-home-toggle=\"factory\"]')?.disabled && document.querySelector('#toast')?.textContent.includes('已显示')", 10000);
   const persistedOn = await pageJson(page, '/api/mobile/home');
   check('home: Toggle 恢复后服务端持久化', persistedOn.status === 200 && persistedOn.data?.home?.modules?.factory?.enabled === true, persistedOn.data?.home?.modules?.factory);
+  await settle(page);
+  await checkHomeToggleInvariant(page, 'home-toggle-factory-on', {}, { toastIncludes: '已显示' });
 }
 
 /* ---------- Shared sheet helpers ---------- */
@@ -1661,9 +1727,21 @@ async function checkPaginationState(page, label = 'products-pagination-390') {
   check(`${label}: 分页按钮热区高度 >= 43px`, info.buttons.every(item => item.rect.height >= 43), info.buttons);
   eq(`${label}: 第 1 页首款为分页款 21`, info.names[0], '分页款 21');
   await inspectLayout(page, 'products-pagination-390');
+  await page.evaluate(`(() => {
+    window.__pgRefs = { shell: document.querySelector('.app-shell'), header: document.querySelector('.products-header') || document.querySelector('.app-header'), input: document.querySelector('#search-form input[name="query"]'), form: document.querySelector('#search-form'), nav: document.querySelector('.bottom-nav'), list: document.querySelector('[data-products-list]'), toolbar: document.querySelector('.products-toolbar'), pills: document.querySelector('.category-pills') };
+    window.__pgFullLoadingHits = 0;
+    window.__pgObserver?.disconnect?.();
+    window.__pgObserver = new MutationObserver(() => { if ([...document.querySelectorAll('#app .loading-state')].some(el => !el.closest('[data-products-list]'))) window.__pgFullLoadingHits += 1; });
+    window.__pgObserver.observe(document.querySelector('#app'), { childList: true, subtree: true });
+    document.querySelector('#search-form input[name="query"]')?.focus();
+  })()`);
+  const paginationChrome = () => page.evaluate(`(() => { const refs = window.__pgRefs; const input = document.querySelector('#search-form input[name="query"]'); return { sameShell: document.querySelector('.app-shell') === refs.shell, sameHeader: (document.querySelector('.products-header') || document.querySelector('.app-header')) === refs.header, sameInput: input === refs.input, sameForm: document.querySelector('#search-form') === refs.form, sameNav: document.querySelector('.bottom-nav') === refs.nav, sameList: document.querySelector('[data-products-list]') === refs.list, sameToolbar: document.querySelector('.products-toolbar') === refs.toolbar, samePills: document.querySelector('.category-pills') === refs.pills, inputValue: input?.value ?? null, focused: document.activeElement === input, fullLoadingHits: window.__pgFullLoadingHits, loadingNow: Boolean(document.querySelector('#app .loading-state')) }; })()`);
   await click(page, '.pagination button[data-page="2"]');
   await page.waitFor("document.querySelectorAll('.product-card').length === 1 && document.querySelector('.pagination span')?.textContent.trim() === '2 / 2' && !document.querySelector('.loading-state')", 15000);
   await settle(page);
+  let chrome = await paginationChrome();
+  check(`${label}: 翻到第 2 页仅局部更新列表，不重建 Header/搜索/导航/壳且保持搜索框值与焦点`, chrome.sameShell && chrome.sameHeader && chrome.sameInput && chrome.sameForm && chrome.sameNav && chrome.sameList && chrome.sameToolbar && chrome.samePills && chrome.fullLoadingHits === 0 && chrome.loadingNow === false && chrome.inputValue === '' && chrome.focused === true, chrome);
+  performanceMetrics.push({ label: `${label}-page2`, kind: 'products-pagination-local', ...chrome });
   info = await page.evaluate(`(() => { ${DOM_HELPERS}
     const pagination = document.querySelector('.pagination');
     const buttons = [...pagination.querySelectorAll('button[data-page]')].map(b => ({ page: b.dataset.page, text: b.textContent.trim(), disabled: b.disabled, rect: rect(b) }));
@@ -1677,6 +1755,9 @@ async function checkPaginationState(page, label = 'products-pagination-390') {
   await page.waitFor("document.querySelectorAll('.product-card').length === 20 && document.querySelector('.pagination span')?.textContent.trim() === '1 / 2' && !document.querySelector('.loading-state')", 15000);
   await settle(page);
   eq(`${label}: 返回第 1 页恢复 20 张卡片`, await page.evaluate("document.querySelectorAll('.product-card').length"), 20);
+  chrome = await paginationChrome();
+  check(`${label}: 返回第 1 页仍仅局部更新列表且保持搜索框值与焦点`, chrome.sameShell && chrome.sameHeader && chrome.sameInput && chrome.sameForm && chrome.sameNav && chrome.sameList && chrome.sameToolbar && chrome.samePills && chrome.fullLoadingHits === 0 && chrome.loadingNow === false && chrome.inputValue === '' && chrome.focused === true, chrome);
+  performanceMetrics.push({ label: `${label}-page1`, kind: 'products-pagination-local', ...chrome });
 }
 
 /* ---------- Product edit drawer ---------- */
@@ -1900,11 +1981,722 @@ async function checkCategoriesPage(page, label = '11-categories-page-390') {
   eq(`${label}: 保存按钮样式`, [info.save?.style?.backgroundColor, info.save?.style?.borderTopLeftRadius], ['rgb(22, 26, 31)', '10px']);
 }
 
+/* ---------- Performance no-flicker & horizontal tracks ---------- */
+async function captureHomeToggleBaseline(page) {
+  return page.evaluate(`(() => {
+    try { window.__toggleObserver?.disconnect?.(); } catch { /* ignore */ }
+    window.__toggleRefs = { cards: [...document.querySelectorAll('[data-module-card]')], shell: document.querySelector('.app-shell'), header: document.querySelector('.home-header'), nav: document.querySelector('.bottom-nav') };
+    window.__toggleSnap = Object.fromEntries(window.__toggleRefs.cards.map(card => [card.dataset.moduleCard, { checked: card.querySelector('[data-home-toggle]')?.getAttribute('aria-checked') ?? '', status: card.querySelector('.module-copy small')?.textContent || '' }]));
+    window.__toggleLoadingHits = 0;
+    window.__toggleObserver = new MutationObserver(() => { if (document.querySelector('#app .loading-state')) window.__toggleLoadingHits += 1; });
+    window.__toggleObserver.observe(document.querySelector('#app'), { childList: true, subtree: true });
+    return { count: window.__toggleRefs.cards.length };
+  })()`);
+}
+
+async function checkHomeToggleInvariant(page, label, changes = {}, { toastIncludes = '' } = {}) {
+  const state = await page.evaluate(`(() => {
+    const refs = window.__toggleRefs;
+    const current = [...document.querySelectorAll('[data-module-card]')];
+    const snap = Object.fromEntries(current.map(card => [card.dataset.moduleCard, { checked: card.querySelector('[data-home-toggle]')?.getAttribute('aria-checked') ?? '', status: card.querySelector('.module-copy small')?.textContent || '' }]));
+    return {
+      sameCount: current.length === refs.cards.length,
+      sameNodes: current.every((card, index) => card === refs.cards[index]),
+      sameOrder: current.map(card => card.dataset.moduleCard).join(',') === refs.cards.map(card => card.dataset.moduleCard).join(','),
+      sameShell: document.querySelector('.app-shell') === refs.shell,
+      sameHeader: document.querySelector('.home-header') === refs.header,
+      sameNav: document.querySelector('.bottom-nav') === refs.nav,
+      loadingHits: window.__toggleLoadingHits,
+      loadingNow: Boolean(document.querySelector('#app .loading-state')),
+      disabledToggles: [...document.querySelectorAll('[data-home-toggle]')].filter(button => button.disabled).length,
+      busy: document.querySelectorAll('[data-home-toggle][aria-busy="true"]').length,
+      snap, base: JSON.parse(JSON.stringify(window.__toggleSnap)),
+      toast: document.querySelector('#toast')?.textContent || ''
+    };
+  })()`);
+  const expected = { ...state.base };
+  for (const [key, value] of Object.entries(changes)) expected[key] = { checked: value.checked, status: value.status };
+  check(`${label}: 模块卡节点引用全部保持不变`, state.sameCount && state.sameNodes && state.sameOrder, { sameCount: state.sameCount, sameNodes: state.sameNodes, sameOrder: state.sameOrder });
+  check(`${label}: app-shell/顶栏/底栏节点不重建`, state.sameShell && state.sameHeader && state.sameNav, { shell: state.sameShell, header: state.sameHeader, nav: state.sameNav });
+  check(`${label}: 无 loading/白屏闪烁且开关恢复可用`, state.loadingHits === 0 && state.loadingNow === false && state.disabledToggles === 0 && state.busy === 0, { loadingHits: state.loadingHits, loadingNow: state.loadingNow, disabledToggles: state.disabledToggles, busy: state.busy });
+  eq(`${label}: 仅当前模块状态/文案局部更新`, state.snap, expected);
+  if (toastIncludes) check(`${label}: toast 提示`, state.toast.includes(toastIncludes), state.toast);
+  performanceMetrics.push({ label, kind: 'home-toggle', cardsSameNodes: state.sameNodes, sameShell: state.sameShell, loadingHits: state.loadingHits, snap: state.snap });
+}
+
+async function checkHomeToggleFailureAndConflict(page) {
+  setScreen('01-home-390');
+  await captureHomeToggleBaseline(page);
+  addHold({ method: 'PUT', path: '/api/mobile/home/layout' });
+  await click(page, '[data-home-toggle="business"]');
+  const held = await waitForHeld(entry => entry.label === 'mobile' && entry.method === 'PUT' && entry.path === '/api/mobile/home/layout');
+  await page.waitFor("document.querySelector('[data-home-toggle=\"business\"]')?.getAttribute('aria-checked') === 'false' && document.querySelector('[data-home-toggle=\"business\"]')?.disabled === true", 5000);
+  const pending = await page.evaluate(`(() => {
+    const refs = window.__toggleRefs; const current = [...document.querySelectorAll('[data-module-card]')];
+    const toggle = document.querySelector('[data-home-toggle="business"]');
+    return { sameNodes: current.length === refs.cards.length && current.every((card, index) => card === refs.cards[index]), sameShell: document.querySelector('.app-shell') === refs.shell, loadingHits: window.__toggleLoadingHits, loadingNow: Boolean(document.querySelector('#app .loading-state')), checked: toggle?.getAttribute('aria-checked'), busy: toggle?.getAttribute('aria-busy'), disabled: toggle?.disabled, status: document.querySelector('[data-module-card="business"] .module-copy small')?.textContent || '' };
+  })()`);
+  check('home-toggle-failure: 请求进行中先乐观局部更新且不替换节点/不闪烁', pending.sameNodes && pending.sameShell && pending.loadingHits === 0 && pending.loadingNow === false && pending.checked === 'false' && pending.busy === 'true' && pending.disabled === true && pending.status === '已隐藏', pending);
+  await page.call('Fetch.failRequest', { requestId: held.requestId, errorReason: 'Failed' }).catch(() => {});
+  await page.waitFor("document.querySelector('[data-home-toggle=\"business\"]')?.getAttribute('aria-checked') === 'true' && !document.querySelector('[data-home-toggle=\"business\"]')?.disabled && document.querySelector('#toast')?.textContent.includes('连接失败')", 10000);
+  await settle(page);
+  await checkHomeToggleInvariant(page, 'home-toggle-network-failure', {}, { toastIncludes: '连接失败' });
+
+  const home = await pageJson(page, '/api/mobile/home');
+  const homeData = home.data;
+  const visibility = Object.fromEntries(MODULE_ORDER.map(key => [key, homeData.home.modules[key].enabled]));
+  visibility.hero = true; visibility.cooperation = true;
+  const external = await pageJson(page, '/api/mobile/home/layout', { method: 'PUT', body: { expectedDataVersion: homeData.dataVersion, moduleOrder: homeData.home.moduleOrder, visibility } });
+  check('home-toggle-409: 外部并发更新成功', external.status === 200 && external.data?.home?.modules?.cooperation?.enabled === true, { status: external.status, cooperation: external.data?.home?.modules?.cooperation });
+  addHold({ method: 'PUT', path: '/api/mobile/home/layout' });
+  await click(page, '[data-home-toggle="featured"]');
+  const held2 = await waitForHeld(entry => entry.label === 'mobile' && entry.method === 'PUT' && entry.path === '/api/mobile/home/layout');
+  await fulfillHeld(held2, 409, { error: { code: 'business_source_changed', message: '资料已更新，请刷新后重试。' } });
+  await page.waitFor("document.querySelector('#toast')?.textContent.includes('资料已被其他操作更新') && document.querySelector('[data-home-toggle=\"cooperation\"]')?.getAttribute('aria-checked') === 'true' && document.querySelector('[data-home-toggle=\"featured\"]')?.getAttribute('aria-checked') === 'false' && !document.querySelector('[data-home-toggle=\"featured\"]')?.disabled", 15000);
+  await settle(page);
+  await checkHomeToggleInvariant(page, 'home-toggle-409-refresh', { cooperation: { checked: 'true', status: '已显示' } }, { toastIncludes: '资料已被其他操作更新' });
+
+  await click(page, '[data-home-toggle="cooperation"]');
+  await page.waitFor("document.querySelector('[data-home-toggle=\"cooperation\"]')?.getAttribute('aria-checked') === 'false' && !document.querySelector('[data-home-toggle=\"cooperation\"]')?.disabled && document.querySelector('#toast')?.textContent.includes('已隐藏')", 10000);
+  await settle(page);
+  await checkHomeToggleInvariant(page, 'home-toggle-restore', {}, { toastIncludes: '已隐藏' });
+  const finalHome = await pageJson(page, '/api/mobile/home');
+  check('home-toggle-restore: 服务端恢复 HOME_ENABLED', finalHome.status === 200 && MODULE_ORDER.filter(key => key !== 'hero').every(key => Boolean(finalHome.data.home.modules[key].enabled) === HOME_ENABLED[key]), Object.fromEntries(MODULE_ORDER.map(key => [key, finalHome.data?.home?.modules?.[key]?.enabled])));
+}
+
+async function checkHomeToggleWidthVariant(page, label) {
+  setScreen(label);
+  await captureHomeToggleBaseline(page);
+  await click(page, '[data-home-toggle="categories"]');
+  await page.waitFor("document.querySelector('[data-home-toggle=\"categories\"]')?.getAttribute('aria-checked') === 'false' && !document.querySelector('[data-home-toggle=\"categories\"]')?.disabled && document.querySelector('#toast')?.textContent.includes('已隐藏')", 10000);
+  await settle(page);
+  await checkHomeToggleInvariant(page, label + '-toggle-off', { categories: { checked: 'false', status: '已隐藏' } }, { toastIncludes: '已隐藏' });
+  await click(page, '[data-home-toggle="categories"]');
+  await page.waitFor("document.querySelector('[data-home-toggle=\"categories\"]')?.getAttribute('aria-checked') === 'true' && !document.querySelector('[data-home-toggle=\"categories\"]')?.disabled && document.querySelector('#toast')?.textContent.includes('已显示')", 10000);
+  await settle(page);
+  await checkHomeToggleInvariant(page, label + '-toggle-on', {}, { toastIncludes: '已显示' });
+}
+
+async function checkProductsListNoFlicker(page) {
+  setScreen('08-products-390');
+  await page.waitFor("document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.loading-state')", 15000);
+  await settle(page);
+  await page.evaluate(`(() => {
+    window.__plRefs = {
+      shell: document.querySelector('.app-shell'), header: document.querySelector('.products-header') || document.querySelector('.app-header'),
+      nav: document.querySelector('.bottom-nav'), form: document.querySelector('#search-form'), input: document.querySelector('#search-form input[name="query"]'),
+      toolbar: document.querySelector('.products-toolbar'), list: document.querySelector('[data-products-list]'), pills: document.querySelector('.category-pills'),
+      pillButtons: [...document.querySelectorAll('[data-category-pill]')], statusButtons: [...document.querySelectorAll('[data-archived]')]
+    };
+    window.__plFullLoadingHits = 0; window.__plInnerLoadingHits = 0;
+    window.__plObserver?.disconnect?.();
+    window.__plObserver = new MutationObserver(() => {
+      const loading = [...document.querySelectorAll('#app .loading-state')];
+      if (loading.length) {
+        if (loading.some(el => !el.closest('[data-products-list]'))) window.__plFullLoadingHits += 1;
+        else window.__plInnerLoadingHits += 1;
+      }
+    });
+    window.__plObserver.observe(document.querySelector('#app'), { childList: true, subtree: true });
+  })()`);
+  const snapshot = () => page.evaluate(`(() => {
+    const refs = window.__plRefs;
+    const pills = [...document.querySelectorAll('[data-category-pill]')];
+    const statuses = [...document.querySelectorAll('[data-archived]')];
+    const input = document.querySelector('#search-form input[name="query"]');
+    return {
+      sameShell: document.querySelector('.app-shell') === refs.shell,
+      sameHeader: (document.querySelector('.products-header') || document.querySelector('.app-header')) === refs.header,
+      sameNav: document.querySelector('.bottom-nav') === refs.nav,
+      sameForm: document.querySelector('#search-form') === refs.form,
+      sameInput: input === refs.input,
+      inputValue: input?.value ?? null,
+      inputFocused: Boolean(input) && document.activeElement === input,
+      sameToolbar: document.querySelector('.products-toolbar') === refs.toolbar,
+      sameList: document.querySelector('[data-products-list]') === refs.list,
+      samePills: document.querySelector('.category-pills') === refs.pills,
+      samePillNodes: pills.length === refs.pillButtons.length && pills.every((button, index) => button === refs.pillButtons[index]),
+      sameStatusNodes: statuses.length === refs.statusButtons.length && statuses.every((button, index) => button === refs.statusButtons[index]),
+      fullLoadingHits: window.__plFullLoadingHits,
+      innerLoadingHits: window.__plInnerLoadingHits,
+      loadingNow: Boolean(document.querySelector('#app .loading-state')),
+      fullLoadingNow: [...document.querySelectorAll('#app .loading-state')].some(el => !el.closest('[data-products-list]')),
+      cards: document.querySelectorAll('.product-card').length,
+      emptyText: document.querySelector('.products-content .empty-state')?.innerText || '',
+      archivedPressed: document.querySelector('.status-option[data-archived="1"]')?.getAttribute('aria-pressed') || '',
+      activePill: document.querySelector('[data-category-pill][aria-pressed="true"]')?.dataset.categoryPill ?? null,
+      toast: document.querySelector('#toast')?.textContent || ''
+    };
+  })()`);
+  const baseCheck = (label, snap, { inputValue = '', focused = true } = {}) => {
+    check(`${label}: 顶栏/搜索表单/底栏/工具栏/列表/pills/状态按钮节点引用全部不变`, snap.sameShell && snap.sameHeader && snap.sameNav && snap.sameForm && snap.sameInput && snap.sameToolbar && snap.sameList && snap.samePills && snap.samePillNodes && snap.sameStatusNodes, snap);
+    check(`${label}: 无全页 loading 重建闪烁`, snap.fullLoadingHits === 0 && snap.fullLoadingNow === false && snap.loadingNow === false, { fullLoadingHits: snap.fullLoadingHits, fullLoadingNow: snap.fullLoadingNow, loadingNow: snap.loadingNow });
+    if (inputValue !== undefined) check(`${label}: 搜索框值/焦点保持`, snap.inputValue === inputValue && (focused ? snap.inputFocused === true : true), { value: snap.inputValue, focused: snap.inputFocused });
+    performanceMetrics.push({ label, kind: 'products-local-update', sameHeader: snap.sameHeader, sameInput: snap.sameInput, sameNav: snap.sameNav, sameList: snap.sameList, samePills: snap.samePills, fullLoadingHits: snap.fullLoadingHits, innerLoadingHits: snap.innerLoadingHits, cards: snap.cards });
+  };
+
+  await page.evaluate("document.querySelector('#search-form input[name=\"query\"]')?.focus()");
+  await fill(page, '#search-form [name=query]', '针织');
+  await submit(page, '#search-form');
+  await page.waitFor("document.querySelectorAll('.product-card').length === 1 && document.querySelector('.product-name')?.textContent.includes('柔和针织衫') && !document.querySelector('.loading-state')", 15000);
+  let snap = await snapshot();
+  baseCheck('products-search', snap, { inputValue: '针织' });
+
+  await page.evaluate("document.querySelector('#search-form input[name=\"query\"]')?.focus()");
+  await fill(page, '#search-form [name=query]', '');
+  await submit(page, '#search-form');
+  await page.waitFor("document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.loading-state')", 15000);
+  snap = await snapshot();
+  baseCheck('products-search-clear', snap, { inputValue: '' });
+
+  await page.evaluate("document.querySelector('#search-form input[name=\"query\"]')?.focus()");
+  await click(page, `[data-category-pill="${seeded.catTop.id}"]`);
+  await page.waitFor("document.querySelectorAll('.product-card').length === 2 && !document.querySelector('.loading-state')", 15000);
+  snap = await snapshot();
+  baseCheck('products-category-filter', snap, { inputValue: '' });
+  eq('products-category-filter: 分类胶囊原节点 aria-pressed 局部更新', [snap.activePill, await page.evaluate(`document.querySelector('[data-category-pill="${seeded.catTop.id}"]')?.getAttribute('aria-pressed')`)], [seeded.catTop.id, 'true']);
+
+  await page.evaluate("document.querySelector('#search-form input[name=\"query\"]')?.focus()");
+  await click(page, '[data-category-pill=""]');
+  await page.waitFor("document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.loading-state')", 15000);
+  snap = await snapshot();
+  baseCheck('products-category-all', snap, { inputValue: '' });
+
+  await page.evaluate("document.querySelector('#search-form input[name=\"query\"]')?.focus()");
+  await click(page, '.status-option[data-archived="1"]');
+  await page.waitFor("document.querySelector('.status-option[data-archived=\"1\"]')?.getAttribute('aria-pressed') === 'true' && Boolean(document.querySelector('.products-content .empty-state')) && document.querySelector('.products-content .empty-state').innerText.includes('暂无下架款式') && !document.querySelector('.loading-state')", 15000);
+  snap = await snapshot();
+  baseCheck('products-archived-empty', snap, { inputValue: '' });
+  eq('products-archived-empty: 状态按钮原节点局部切换', [snap.sameStatusNodes, snap.archivedPressed], [true, 'true']);
+
+  await page.evaluate("document.querySelector('#search-form input[name=\"query\"]')?.focus()");
+  await click(page, '.status-option[data-archived="0"]');
+  await page.waitFor("document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.loading-state')", 15000);
+  snap = await snapshot();
+  baseCheck('products-archived-restore', snap, { inputValue: '' });
+
+  await page.evaluate("document.querySelector('#search-form input[name=\"query\"]')?.focus()");
+  await fill(page, '#search-form [name=query]', '不存在的款式');
+  await submit(page, '#search-form');
+  await page.waitFor("Boolean(document.querySelector('.products-content .empty-state')) && document.querySelector('.products-content .empty-state').innerText.includes('没有找到款式') && !document.querySelector('.loading-state')", 15000);
+  snap = await snapshot();
+  baseCheck('products-empty-filter', snap, { inputValue: '不存在的款式' });
+  await click(page, '[data-action="clear-product-filter"]');
+  await page.waitFor("document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.products-content .empty-state') && !document.querySelector('.loading-state')", 15000);
+  snap = await snapshot();
+  baseCheck('products-clear-filter', snap, { inputValue: '' });
+  eq('products-clear-filter: 恢复全部/上架状态', [snap.cards, snap.archivedPressed, snap.activePill], [4, 'false', '']);
+
+  // menu / edit drawer do not rebuild products chrome
+  await click(page, `[data-product-menu="${seeded.p2.id}"]`);
+  await page.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product-menu\"]'))", 10000);
+  await settle(page);
+  snap = await snapshot();
+  baseCheck('products-menu-open', snap, { inputValue: '', focused: false });
+  await click(page, `[data-product-menu-edit="${seeded.p2.id}"]`);
+  await page.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product\"]')) && Boolean(document.querySelector('#product-form'))", 15000);
+  await settle(page);
+  snap = await snapshot();
+  baseCheck('products-menu-edit-open', snap, { inputValue: '', focused: false });
+  await closeSheet(page);
+  snap = await snapshot();
+  baseCheck('products-menu-edit-close', snap, { inputValue: '', focused: false });
+  await click(page, `[data-product-menu="${seeded.p2.id}"]`);
+  await page.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product-menu\"]'))", 10000);
+  await settle(page);
+  await click(page, `[data-product-menu-status="${seeded.p2.id}"]`);
+  await page.waitFor("Boolean(document.querySelector('#dialog-root [role=dialog]')) && document.querySelector('#dialog-title')?.textContent === '下架款式？'", 10000);
+  await settle(page);
+  snap = await snapshot();
+  baseCheck('products-menu-status-confirm', snap, { inputValue: '', focused: false });
+  await click(page, '#dialog-root [data-dialog-secondary]');
+  await page.waitFor("!document.querySelector('#dialog-root [role=dialog]')", 10000);
+  await settle(page);
+  snap = await snapshot();
+  baseCheck('products-menu-status-cancel', snap, { inputValue: '', focused: false });
+  const p2After = await pageJson(page, `/api/mobile/products/${seeded.p2.id}`);
+  const p2Product = p2After.data?.product || {};
+  check('products-menu-status-cancel: 取消后服务端款式保持上架', p2After.status === 200 && p2Product.archived === false && p2Product.name === seeded.p2.name, { status: p2After.status, product: p2Product });
+}
+
+async function checkModuleDrawerNoFlicker(page) {
+  setScreen('07-home-cooperation-drawer-390');
+  await click(page, '[data-nav="home"]');
+  await page.waitFor("document.querySelectorAll('[data-module-card]').length === 6 && !document.querySelector('.loading-state')", 15000);
+  await settle(page);
+  await openModuleSheet(page, 'cooperation');
+  await page.evaluate(`(() => {
+    window.__moduleDrawerRef = document.querySelector('.sheet');
+    window.__moduleDrawerAnims = [];
+    window.__moduleDrawerHandler = event => { if (event.animationName !== 'spin') window.__moduleDrawerAnims.push(event.animationName); };
+    document.addEventListener('animationstart', window.__moduleDrawerHandler, true);
+  })()`);
+  for (let index = 0; index < 5; index += 1) {
+    await click(page, '[data-action="add-home-item"]');
+    await page.waitFor(`document.querySelectorAll('.sheet [data-home-item]').length === ${3 + index}`, 5000);
+  }
+  await settle(page);
+  const before = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const sheet = document.querySelector('.sheet'); const body = sheet.querySelector('.sheet-body');
+    const max = Math.max(0, body.scrollHeight - body.clientHeight);
+    const first = document.querySelector('.sheet [data-home-item] .coop-title');
+    first?.focus();
+    body.scrollTop = Math.min(60, max);
+    return { rows: document.querySelectorAll('.sheet [data-home-item]').length, max, top: body.scrollTop, sameSheet: sheet === window.__moduleDrawerRef, activeIsFirst: document.activeElement === first };
+  })()`);
+  check('module-drawer: 增行后内容区可滚动并设置 scrollTop', before.rows === 7 && before.max > 0 && before.top > 0 && before.sameSheet === true && before.activeIsFirst === true, before);
+  await fill(page, '.sheet [data-home-item] .coop-title', '暂改标题');
+  await page.evaluate(`(() => {
+    const inputs = [...document.querySelectorAll('.sheet [data-home-item] .coop-title')];
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    inputs.forEach((input, index) => {
+      if (input.value.trim()) return;
+      setter.call(input, '协作条款 ' + (index + 1));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  })()`);
+  const readDrawer = () => page.evaluate(`(() => {
+    const sheet = document.querySelector('.sheet'); const body = sheet?.querySelector('.sheet-body'); const input = sheet?.querySelector('.sheet [data-home-item] .coop-title'); const titles = [...(sheet?.querySelectorAll('.sheet [data-home-item] .coop-title') || [])]; const save = sheet?.querySelector('[data-action="save-module"]');
+    return { sameSheet: Boolean(sheet) && sheet === window.__moduleDrawerRef, anims: [...window.__moduleDrawerAnims], top: body?.scrollTop ?? -1, firstValue: input?.value ?? null, activeIsFirst: Boolean(input) && document.activeElement === input, activeIsLast: titles.length > 0 && document.activeElement === titles[titles.length - 1], saveText: save?.textContent.trim() || '', saveDisabled: save ? save.disabled : null, conflict: Boolean(sheet?.querySelector('.conflict-panel')), rows: sheet?.querySelectorAll('[data-home-item]').length || 0, emptyTitles: titles.filter(item => !item.value.trim()).length };
+  })()`);
+
+  await click(page, '[data-action="add-home-item"]');
+  await page.waitFor("document.querySelectorAll('.sheet [data-home-item]').length === 8", 5000);
+  let state = await readDrawer();
+  check('module-drawer: 添加行不重建 sheet/不重播动画/保留首行值并聚焦新行', state.sameSheet === true && state.anims.length === 0 && state.firstValue === '暂改标题' && state.rows === 8 && state.activeIsLast === true && state.top > 0, state);
+
+  const removeBase = await page.evaluate(`(() => { const body = document.querySelector('.sheet-body'); const first = document.querySelector('.sheet [data-home-item] .coop-title'); first?.focus(); body.scrollTop = Math.min(60, Math.max(0, body.scrollHeight - body.clientHeight)); return { top: body.scrollTop, activeIsFirst: document.activeElement === first }; })()`);
+  check('module-drawer: 删除前重新聚焦首行并设置 scrollTop', removeBase.activeIsFirst === true && removeBase.top > 0, removeBase);
+  await page.evaluate("(() => { const rows = [...document.querySelectorAll('.sheet [data-home-item]')]; rows[rows.length - 1]?.querySelector('[data-remove-home-item]')?.click(); })()");
+  await page.waitFor("document.querySelectorAll('.sheet [data-home-item]').length === 7", 5000);
+  state = await readDrawer();
+  check('module-drawer: 删除行不重建 sheet/不重播动画/保持 scrollTop、焦点与首行值', state.sameSheet === true && state.anims.length === 0 && state.top === removeBase.top && state.firstValue === '暂改标题' && state.activeIsFirst === true, state);
+
+  await page.evaluate("document.querySelector('.sheet [data-home-item] .coop-title')?.focus()");
+  addHold({ method: 'PUT', path: '/api/mobile/home/cooperation' });
+  await click(page, '[data-action="save-module"]');
+  const held = await waitForHeld(entry => entry.label === 'mobile' && entry.method === 'PUT' && entry.path === '/api/mobile/home/cooperation');
+  await page.waitFor("document.querySelector('[data-action=\"save-module\"]')?.disabled === true && document.querySelector('[data-action=\"save-module\"]')?.textContent.includes('保存中')", 5000);
+  state = await readDrawer();
+  check('module-drawer: 保存开始仅局部忙碌态，不重建 sheet/不重播动画/保持 scrollTop 与输入', state.sameSheet === true && state.anims.length === 0 && state.top === removeBase.top && state.firstValue === '暂改标题' && state.activeIsFirst === true && state.saveDisabled === true && state.saveText === '保存中', state);
+  await fulfillHeld(held, 409, { error: { code: 'business_source_changed', message: '资料已更新，请重试当前操作。' } });
+  await page.waitFor("Boolean(document.querySelector('.sheet .conflict-panel')) && !document.querySelector('[data-action=\"save-module\"]')?.disabled", 10000);
+  await settle(page);
+  state = await readDrawer();
+  check('module-drawer: 保存 409 冲突仅增量提示，不重建 sheet/不重播动画/保持 scrollTop、输入值与焦点', state.sameSheet === true && state.anims.length === 0 && state.top === removeBase.top && state.firstValue === '暂改标题' && state.activeIsFirst === true && state.conflict === true && state.saveDisabled === false && state.saveText === '保存修改' && state.rows === 7, state);
+  performanceMetrics.push({ label: 'module-drawer', kind: 'drawer-no-replay', sheetSame: state.sameSheet, animationStarts: state.anims.length, scrollTop: state.top, scrollTopExpected: removeBase.top });
+
+  await click(page, '[data-sheet-close]');
+  await page.waitFor("Boolean(document.querySelector('#dialog-root [role=dialog]')) && document.querySelector('#dialog-title')?.textContent === '放弃未保存修改？'", 10000);
+  await click(page, '#dialog-root [data-dialog-submit]');
+  await page.waitFor("!document.querySelector('.sheet') && !document.querySelector('#dialog-root [role=dialog]')", 10000);
+  await settle(page);
+  const server = await pageJson(page, '/api/mobile/home');
+  const coop = server.data?.home?.modules?.cooperation;
+  check('module-drawer: 放弃修改后服务端合作须知保持 2 项原内容且开关仍关闭', server.status === 200 && coop && coop.enabled === false && Array.isArray(coop.items) && coop.items.length === 2 && coop.items[0].title === '起订量与打样' && coop.items[1].title === '交付与结算', coop);
+
+  await page.evaluate(`(() => {
+    window.__reopenDrawerAnims = [];
+    window.__reopenDrawerHandler = event => { if (event.animationName !== 'spin') window.__reopenDrawerAnims.push(event.animationName); };
+    document.addEventListener('animationstart', window.__reopenDrawerHandler, true);
+  })()`);
+  await click(page, '[data-module-card="cooperation"] .module-open');
+  await page.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"module\"]'))", 10000);
+  await page.waitFor("window.__reopenDrawerAnims.includes('sheet-up') && window.__reopenDrawerAnims.includes('mask-in')", 3000).catch(() => {});
+  await settle(page);
+  const reopened = await page.evaluate(`(() => { document.removeEventListener('animationstart', window.__reopenDrawerHandler, true); const counts = window.__reopenDrawerAnims.reduce((acc, name) => { acc[name] = (acc[name] || 0) + 1; return acc; }, {}); return { counts, newSheet: document.querySelector('.sheet') !== window.__moduleDrawerRef, rows: document.querySelectorAll('.sheet [data-home-item]').length }; })()`);
+  check('module-drawer: 关闭后重新打开新 sheet 且入场动画只播放一次', reopened.newSheet === true && reopened.counts['sheet-up'] === 1 && reopened.counts['mask-in'] === 1 && reopened.rows === 2, reopened);
+  await closeSheet(page);
+  await page.evaluate(`document.removeEventListener('animationstart', window.__moduleDrawerHandler, true)`);
+  performanceMetrics.push({ label: 'module-drawer-reopen', kind: 'drawer-reopen-animation', animationCounts: reopened.counts, newSheet: reopened.newSheet });
+}
+
+async function checkProductDrawerNoFlicker(page) {
+  setScreen('09-product-edit-drawer-390');
+  await click(page, '[data-nav="products"]');
+  await page.waitFor("document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.loading-state')", 15000);
+  await settle(page);
+  await click(page, `[data-product-edit="${seeded.p1.id}"]`);
+  await page.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product\"]')) && document.querySelectorAll('.tag-chip').length === 3", 15000);
+  await settle(page);
+  await page.evaluate(`(() => {
+    window.__productDrawerRef = document.querySelector('.sheet');
+    window.__productDrawerAnims = [];
+    window.__productDrawerHandler = event => { if (event.animationName !== 'spin') window.__productDrawerAnims.push(event.animationName); };
+    document.addEventListener('animationstart', window.__productDrawerHandler, true);
+  })()`);
+  const geometry = await page.evaluate(`(() => { const body = document.querySelector('.sheet-body'); const max = Math.max(0, body.scrollHeight - body.clientHeight); body.scrollTop = Math.min(60, max); const name = document.querySelector('#product-form [data-bind="name"]'); name?.focus(); return { max, scrollHeight: body.scrollHeight, clientHeight: body.clientHeight, top: body.scrollTop, name: name?.value || '', focused: document.activeElement === name }; })()`);
+  check('product-drawer: 款式抽屉内容区可滚动并设置 scrollTop、聚焦名称', geometry.max > 0 && geometry.top > 0 && geometry.focused === true && geometry.name === seeded.p1.name, geometry);
+  const readProductDrawer = () => page.evaluate(`(() => {
+    const sheet = document.querySelector('.sheet'); const body = sheet?.querySelector('.sheet-body'); const name = sheet?.querySelector('#product-form [data-bind="name"]'); const save = sheet?.querySelector('[data-action="save-product"]');
+    return { sameSheet: Boolean(sheet) && sheet === window.__productDrawerRef, anims: [...window.__productDrawerAnims], top: body?.scrollTop ?? -1, nameValue: name?.value ?? null, activeIsName: document.activeElement === name, saveText: save?.textContent.trim() || '', saveDisabled: save ? save.disabled : null, errorHidden: sheet?.querySelector('.form-error')?.hidden ?? null, errorText: sheet?.querySelector('.form-error')?.textContent.trim() || '', catPressed: Object.fromEntries([...sheet.querySelectorAll('[data-product-category-choice]')].map(button => [button.dataset.productCategoryChoice, button.getAttribute('aria-pressed')])), tagPressed: Object.fromEntries([...sheet.querySelectorAll('[data-product-tag]')].map(button => [button.dataset.productTag, button.getAttribute('aria-pressed')])), featuredChecked: sheet?.querySelector('[data-switch="featured"]')?.getAttribute('aria-checked') ?? null };
+  })()`);
+  let state = await readProductDrawer();
+
+  await click(page, `[data-product-category-choice="${seeded.catDress.id}"]`);
+  await page.waitFor(`document.querySelector('[data-product-category-choice="${seeded.catDress.id}"]')?.getAttribute('aria-pressed') === 'true'`, 5000);
+  state = await readProductDrawer();
+  check('product-drawer: 切换分类胶囊不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点', state.sameSheet === true && state.anims.length === 0 && state.top === geometry.top && state.nameValue === seeded.p1.name && state.activeIsName === true && state.catPressed[seeded.catDress.id] === 'true' && state.catPressed[seeded.catTop.id] === 'false', state);
+
+  await click(page, `[data-product-tag="${seeded.tagB.id}"]`);
+  await page.waitFor(`document.querySelector('[data-product-tag="${seeded.tagB.id}"]')?.getAttribute('aria-pressed') === 'true'`, 5000);
+  state = await readProductDrawer();
+  check('product-drawer: 切换标签不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点', state.sameSheet === true && state.anims.length === 0 && state.top === geometry.top && state.nameValue === seeded.p1.name && state.activeIsName === true && state.tagPressed[seeded.tagB.id] === 'true', state);
+
+  const featuredBefore = state.featuredChecked;
+  await click(page, '[data-switch="featured"]');
+  await page.waitFor(`document.querySelector('[data-switch="featured"]')?.getAttribute('aria-checked') === '${featuredBefore === 'true' ? 'false' : 'true'}'`, 5000);
+  state = await readProductDrawer();
+  check('product-drawer: 切换主打开关不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点', state.sameSheet === true && state.anims.length === 0 && state.top === geometry.top && state.nameValue === seeded.p1.name && state.activeIsName === true, state);
+
+  addHold({ method: 'PUT', path: '/api/mobile/products/' + seeded.p1.id });
+  await click(page, '[data-action="save-product"]');
+  const held = await waitForHeld(entry => entry.label === 'mobile' && entry.method === 'PUT' && entry.path === '/api/mobile/products/' + seeded.p1.id);
+  await page.waitFor("document.querySelector('[data-action=\"save-product\"]')?.disabled === true && document.querySelector('[data-action=\"save-product\"]')?.textContent.includes('保存中')", 5000);
+  state = await readProductDrawer();
+  check('product-drawer: 保存开始仅局部忙碌态，不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点', state.sameSheet === true && state.anims.length === 0 && state.top === geometry.top && state.nameValue === seeded.p1.name && state.activeIsName === true && state.saveDisabled === true && state.saveText === '保存中', state);
+  await fulfillHeld(held, 400, { error: { code: 'local_test_failure', message: '保存失败，请重试。' } });
+  await page.waitFor("Boolean(document.querySelector('.sheet .form-error:not([hidden])')) && (document.querySelector('.sheet .form-error')?.textContent || '').includes('保存失败，请重试。') && !document.querySelector('[data-action=\"save-product\"]')?.disabled", 10000);
+  await settle(page);
+  state = await readProductDrawer();
+  check('product-drawer: 保存失败仅局部错误提示，不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点', state.sameSheet === true && state.anims.length === 0 && state.top === geometry.top && state.nameValue === seeded.p1.name && state.activeIsName === true && state.errorHidden === false && state.errorText.includes('保存失败，请重试。') && state.saveDisabled === false && state.saveText === '保存修改', state);
+  performanceMetrics.push({ label: 'product-drawer', kind: 'drawer-no-replay', sheetSame: state.sameSheet, animationStarts: state.anims.length, scrollTop: state.top, scrollTopExpected: geometry.top });
+
+  await click(page, '[data-sheet-close]');
+  await page.waitFor("Boolean(document.querySelector('#dialog-root [role=dialog]')) && document.querySelector('#dialog-title')?.textContent === '放弃未保存修改？'", 10000);
+  await click(page, '#dialog-root [data-dialog-submit]');
+  await page.waitFor("!document.querySelector('.sheet') && !document.querySelector('#dialog-root [role=dialog]')", 10000);
+  await settle(page);
+  const serverProduct = await pageJson(page, `/api/mobile/products/${seeded.p1.id}`);
+  const product = serverProduct.data?.product || {};
+  check('product-drawer: 放弃修改后服务端款式保持原分类/标签/主打', serverProduct.status === 200 && product.categoryId === seeded.catTop.id && JSON.stringify((product.tagIds || []).slice().sort()) === JSON.stringify([seeded.tagA.id, seeded.tagC.id].sort()) && product.featured === true && product.name === seeded.p1.name, { status: serverProduct.status, product });
+
+  await page.evaluate(`(() => { window.__productReopenAnims = []; window.__productReopenHandler = event => { if (event.animationName !== 'spin') window.__productReopenAnims.push(event.animationName); }; document.addEventListener('animationstart', window.__productReopenHandler, true); })()`);
+  await click(page, `[data-product-edit="${seeded.p1.id}"]`);
+  await page.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product\"]'))", 10000);
+  await page.waitFor("window.__productReopenAnims.includes('sheet-up') && window.__productReopenAnims.includes('mask-in')", 3000).catch(() => {});
+  await settle(page);
+  const reopened = await page.evaluate(`(() => { document.removeEventListener('animationstart', window.__productReopenHandler, true); const counts = window.__productReopenAnims.reduce((acc, name) => { acc[name] = (acc[name] || 0) + 1; return acc; }, {}); return { counts, newSheet: document.querySelector('.sheet') !== window.__productDrawerRef }; })()`);
+  check('product-drawer: 关闭后重新打开新 sheet 且入场动画只播放一次', reopened.newSheet === true && reopened.counts['sheet-up'] === 1 && reopened.counts['mask-in'] === 1, reopened);
+  await closeSheet(page);
+  await page.evaluate(`document.removeEventListener('animationstart', window.__productDrawerHandler, true)`);
+  performanceMetrics.push({ label: 'product-drawer-reopen', kind: 'drawer-reopen-animation', animationCounts: reopened.counts, newSheet: reopened.newSheet });
+}
+
+async function checkShowcasePanelStability(page) {
+  setScreen('15-card-showcase-drawer-390');
+  const setup = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]');
+    const tagA = dialog?.querySelector('[data-showcase-tag]');
+    if (!dialog || !tagA) return { ok: false };
+    window.__showcaseDialog = dialog;
+    window.__showcaseTagA = tagA;
+    tagA.focus();
+    const body = dialog.querySelector('.dialog-body');
+    const max = Math.max(0, body.scrollHeight - body.clientHeight);
+    body.scrollTop = Math.min(24, max);
+    const summary = dialog.querySelector('[data-showcase-summary]');
+    return { ok: true, max, top: body.scrollTop, tagId: tagA.dataset.showcaseTag, summaryProducts: summary?.dataset.products || '', summaryText: summary?.textContent || '', rows: [...dialog.querySelectorAll('[data-showcase-product]')].map(row => ({ key: row.dataset.showcaseProduct, checked: row.getAttribute('aria-checked'), state: row.querySelector('.showcase-row-state')?.textContent || '' })) };
+  })()`);
+  check('showcase-panel: 面板与标签/款式行存在', setup.ok === true && setup.rows.length >= 2 && Boolean(setup.summaryProducts), setup);
+  const before = setup;
+  await click(page, `[data-showcase-product="${before.rows[0].key}"]`);
+  await page.waitFor(`document.querySelector('[data-showcase-product="${before.rows[0].key}"]')?.getAttribute('aria-checked') === 'false'`, 5000);
+  let state = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]'); const body = dialog.querySelector('.dialog-body'); const row = [...dialog.querySelectorAll('[data-showcase-product]')].find(el => el.dataset.showcaseProduct === ${JSON.stringify(before.rows[0].key)});
+    const summary = dialog.querySelector('[data-showcase-summary]');
+    return { sameDialog: dialog === window.__showcaseDialog, sameTagFocus: document.activeElement === window.__showcaseTagA, rowChecked: row?.getAttribute('aria-checked'), rowState: row?.querySelector('.showcase-row-state')?.textContent || '', summary: summary?.textContent || '', top: body.scrollTop, max: Math.max(0, body.scrollHeight - body.clientHeight) };
+  })()`);
+  check('showcase-panel: 单款隐藏局部更新行/摘要，不重建 dialog/不丢标签焦点/保持 scrollTop', state.sameDialog === true && state.sameTagFocus === true && state.rowChecked === 'false' && state.rowState === '已隐藏' && state.summary.includes('已选展示') && Number.isFinite(Number(state.summary.match(/\d+/)?.[0])) && state.top === before.top, state);
+  await click(page, `[data-showcase-product="${before.rows[0].key}"]`);
+  await page.waitFor(`document.querySelector('[data-showcase-product="${before.rows[0].key}"]')?.getAttribute('aria-checked') === 'true'`, 5000);
+  state = await page.evaluate(`(() => {
+    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]'); const body = dialog.querySelector('.dialog-body'); const row = [...dialog.querySelectorAll('[data-showcase-product]')].find(el => el.dataset.showcaseProduct === ${JSON.stringify(before.rows[0].key)}); const summary = dialog.querySelector('[data-showcase-summary]');
+    return { sameDialog: dialog === window.__showcaseDialog, sameTagFocus: document.activeElement === window.__showcaseTagA, rowChecked: row?.getAttribute('aria-checked'), rowState: row?.querySelector('.showcase-row-state')?.textContent || '', summaryProducts: summary?.dataset.products || '', summaryText: summary?.textContent || '', top: body.scrollTop };
+  })()`);
+  check('showcase-panel: 恢复展示后摘要与款式行还原，dialog/焦点保持', state.sameDialog === true && state.sameTagFocus === true && state.rowChecked === 'true' && state.rowState === '展示中' && state.summaryProducts === before.summaryProducts && state.summaryText === before.summaryText && state.top === before.top, state);
+
+  const tags = await page.evaluate(`[...document.querySelectorAll('#dialog-root [data-showcase-tag]')].map(button => button.dataset.showcaseTag)`);
+  const otherTag = tags.find(id => id !== before.tagId);
+  await click(page, `[data-showcase-tag="${otherTag}"]`);
+  await page.waitFor(`document.querySelector('[data-showcase-tag="${otherTag}"]')?.getAttribute('aria-checked') === 'false'`, 5000);
+  await click(page, `[data-showcase-tag="${otherTag}"]`);
+  await page.waitFor(`document.querySelector('[data-showcase-tag="${otherTag}"]')?.getAttribute('aria-checked') === 'true' && Boolean(document.querySelector('[data-showcase-products] .showcase-row'))`, 5000);
+  state = await page.evaluate(`(() => { const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]'); return { sameDialog: dialog === window.__showcaseDialog, sameTagFocus: document.activeElement === window.__showcaseTagA, otherTag: Boolean(dialog.querySelector('[data-showcase-tag="${otherTag}"]')), summary: dialog.querySelector('[data-showcase-summary]')?.dataset.products || '' }; })()`);
+  check('showcase-panel: 切换标签局部更新款式区，不重建 dialog/不丢标签焦点', state.sameDialog === true && state.sameTagFocus === true && state.otherTag === true && state.summary !== '', state);
+  await click(page, '[data-showcase-reset]');
+  await page.waitFor(`document.querySelector('[data-showcase-summary]')?.dataset.products === ${JSON.stringify(before.summaryProducts)} && document.querySelector('[data-showcase-products] [data-showcase-tag], [data-showcase-products] .showcase-row')`, 5000).catch(() => {});
+  await pending(80);
+  state = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]'); const body = dialog.querySelector('.dialog-body'); const summary = dialog.querySelector('[data-showcase-summary]'); const rows = [...dialog.querySelectorAll('[data-showcase-product]')];
+    return { sameDialog: dialog === window.__showcaseDialog, sameTagFocus: document.activeElement === window.__showcaseTagA, summaryProducts: summary?.dataset.products || '', summaryText: summary?.textContent || '', top: body.scrollTop, rowsAllShown: rows.length > 0 && rows.every(row => row.getAttribute('aria-checked') === 'true') };
+  })()`);
+  check('showcase-panel: 重置恢复全部展示与摘要且不重建 dialog', state.sameDialog === true && state.sameTagFocus === true && state.summaryProducts === before.summaryProducts && state.summaryText === before.summaryText && state.rowsAllShown === true && state.top === before.top, state);
+
+  addHold({ method: 'PUT', path: '/api/mobile/card' });
+  await click(page, '[data-showcase-save]');
+  const held = await waitForHeld(entry => entry.label === 'mobile' && entry.method === 'PUT' && entry.path === '/api/mobile/card');
+  const busy = await page.evaluate(`(() => { const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]'); const save = dialog?.querySelector('[data-showcase-save]'); return { sameDialog: dialog === window.__showcaseDialog, saveDisabled: save?.disabled, saveText: save?.textContent.trim() || '' }; })()`);
+  check('showcase-panel: 保存开始仅局部忙碌态，不重建 dialog', busy.sameDialog === true && busy.saveDisabled === true, busy);
+  await fulfillHeld(held, 409, { error: { code: 'business_source_changed', message: '对外展示保存失败，请重试。' } });
+  await page.waitFor("Boolean(document.querySelector('#dialog-root [data-panel-error]:not([hidden])')) && (document.querySelector('#dialog-root [data-panel-error]')?.textContent || '').includes('对外展示保存失败，请重试。')", 10000);
+  await settle(page);
+  state = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]'); const body = dialog.querySelector('.dialog-body'); const summary = dialog.querySelector('[data-showcase-summary]'); const save = dialog.querySelector('[data-showcase-save]'); const error = dialog.querySelector('[data-panel-error]'); const rows = [...dialog.querySelectorAll('[data-showcase-product]')];
+    return { sameDialog: dialog === window.__showcaseDialog, sameTagFocus: document.activeElement === window.__showcaseTagA, summaryProducts: summary?.dataset.products || '', top: body.scrollTop, saveDisabled: save?.disabled, saveText: save?.textContent.trim() || '', errorHidden: error?.hidden, errorText: error?.textContent.trim() || '', rowsAllShown: rows.length > 0 && rows.every(row => row.getAttribute('aria-checked') === 'true') };
+  })()`);
+  check('showcase-panel: 保存 409 仅局部错误提示，不重建 dialog/保留状态/scrollTop 与标签焦点', state.sameDialog === true && state.sameTagFocus === true && state.summaryProducts === before.summaryProducts && state.top === before.top && state.saveDisabled === false && state.saveText === '保存修改' && state.errorHidden === false && state.errorText.includes('对外展示保存失败，请重试。') && state.rowsAllShown === true, state);
+  performanceMetrics.push({ label: 'showcase-panel', kind: 'panel-no-rebuild', dialogSame: state.sameDialog, scrollTop: state.top, scrollTopMax: before.max, animationStarts: 0 });
+}
+
+async function checkQuestionnairePanelStability(page) {
+  setScreen('17-card-questionnaire-drawer-390');
+  await page.waitFor("document.querySelectorAll('[data-questionnaire-row]').length === 3", 5000);
+  const setup = await page.evaluate(`(() => {
+    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]');
+    if (!dialog) return { ok: false };
+    window.__qDialog = dialog;
+    return { ok: true, labels: [...dialog.querySelectorAll('[data-q-label]')].map(input => input.value) };
+  })()`);
+  check('questionnaire-panel: 初始 3 个问题文案', setup.ok === true && JSON.stringify(setup.labels) === JSON.stringify(['您的称呼', '微信号', '采购渠道/店铺名']), setup);
+  for (let index = 0; index < 3; index += 1) {
+    await click(page, '[data-q-add]');
+    await page.waitFor(`document.querySelectorAll('[data-questionnaire-row]').length === ${4 + index}`, 5000);
+  }
+  await settle(page);
+  const qViewport = await page.evaluate('({ width: innerWidth, height: innerHeight })');
+  let qAdjusted = false;
+  const measureQ = () => page.evaluate(`(() => { ${DOM_HELPERS}
+    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]'); const body = dialog.querySelector('.dialog-body');
+    const max = Math.max(0, body.scrollHeight - body.clientHeight); body.scrollTop = Math.min(48, max);
+    const input = dialog.querySelector('[data-q-label="1"]'); input?.focus();
+    return { sameDialog: dialog === window.__qDialog, max, top: body.scrollTop, rows: dialog.querySelectorAll('[data-questionnaire-row]').length, value: input?.value || '', focused: document.activeElement === input, required2: dialog.querySelector('[data-q-required="2"]')?.getAttribute('aria-pressed') };
+  })()`);
+  let geometry = await measureQ();
+  if (geometry.max === 0) {
+    await page.call('Emulation.setDeviceMetricsOverride', { width: qViewport.width, height: 560, deviceScaleFactor: 1, mobile: true });
+    await settle(page);
+    qAdjusted = true;
+    geometry = await measureQ();
+  }
+  const qViewportUsed = qAdjusted ? qViewport.width + 'x560' : qViewport.width + 'x' + qViewport.height;
+  check(`questionnaire-panel: 添加至 6 项后内容区可滚动并设置 scrollTop/聚焦输入（视口 ${qViewportUsed}）`, geometry.sameDialog === true && geometry.rows === 6 && geometry.max > 0 && geometry.top > 0 && geometry.focused === true && geometry.value === '微信号' && geometry.required2 === 'true', geometry);
+
+  await click(page, '[data-q-required="2"]');
+  await page.waitFor("document.querySelector('[data-q-required=\"2\"]')?.getAttribute('aria-pressed') === 'false'", 5000);
+  let state = await page.evaluate(`(() => { const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]'); const body = dialog.querySelector('.dialog-body'); const input = dialog.querySelector('[data-q-label="1"]'); return { sameDialog: dialog === window.__qDialog, rows: dialog.querySelectorAll('[data-questionnaire-row]').length, top: body.scrollTop, value: input?.value, focused: document.activeElement === input, required2: dialog.querySelector('[data-q-required="2"]')?.getAttribute('aria-pressed'), requiredText2: dialog.querySelector('[data-q-required="2"]')?.textContent.trim() || '', errorHidden: dialog.querySelector('[data-panel-error]')?.hidden }; })()`);
+  check('questionnaire-panel: 切换必填局部更新按钮，不重建 dialog/保持 scrollTop、输入值与焦点', state.sameDialog === true && state.rows === 6 && state.top === geometry.top && state.value === '微信号' && state.focused === true && state.required2 === 'false' && state.requiredText2 === '选填', state);
+  await click(page, '[data-q-required="2"]');
+  await page.waitFor("document.querySelector('[data-q-required=\"2\"]')?.getAttribute('aria-pressed') === 'true'", 5000);
+
+  const reqMark = await page.evaluate('window.__apiRequests.length');
+  await click(page, '[data-questionnaire-save]');
+  await page.waitFor("Boolean(document.querySelector('#dialog-root [data-panel-error]:not([hidden])')) && (document.querySelector('#dialog-root [data-panel-error]')?.textContent || '').includes('请填写每个问题的文案。')", 5000);
+  await settle(page);
+  state = await page.evaluate(`(() => { const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]'); const body = dialog.querySelector('.dialog-body'); const input = dialog.querySelector('[data-q-label="1"]'); const error = dialog.querySelector('[data-panel-error]'); return { sameDialog: dialog === window.__qDialog, rows: dialog.querySelectorAll('[data-questionnaire-row]').length, top: body.scrollTop, value: input?.value, focused: document.activeElement === input, errorHidden: error?.hidden, errorText: error?.textContent.trim() || '', requestCount: window.__apiRequests.length }; })()`);
+  check('questionnaire-panel: 保存校验失败仅局部错误提示，不重建 dialog/不改 scrollTop/保留输入焦点/不发请求', state.sameDialog === true && state.rows === 6 && state.top === geometry.top && state.value === '微信号' && state.focused === true && state.errorHidden === false && state.errorText.includes('请填写每个问题的文案。') && state.requestCount === reqMark, state);
+
+  for (const index of [5, 4, 3]) {
+    await click(page, `[data-q-delete="${index}"]`);
+    await page.waitFor(`document.querySelectorAll('[data-questionnaire-row]').length === ${index}`, 5000);
+  }
+  await pending(80);
+  state = await page.evaluate(`(() => { const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]'); return { sameDialog: dialog === window.__qDialog, rows: dialog.querySelectorAll('[data-questionnaire-row]').length, labels: [...dialog.querySelectorAll('[data-q-label]')].map(input => input.value), errorHidden: dialog.querySelector('[data-panel-error]')?.hidden }; })()`);
+  check('questionnaire-panel: 删除新增行仅局部替换问题列表，不重建 dialog 且原问题恢复', state.sameDialog === true && state.rows === 3 && JSON.stringify(state.labels) === JSON.stringify(['您的称呼', '微信号', '采购渠道/店铺名']), state);
+  if (qAdjusted) {
+    await setViewport(page, qViewport.width, qViewport.height, true);
+    await settle(page);
+  }
+  performanceMetrics.push({ label: 'questionnaire-panel', kind: 'panel-no-rebuild', dialogSame: state.sameDialog, scrollTop: geometry.top, scrollTopExpected: geometry.top, viewportUsed: qViewportUsed, animationStarts: 0 });
+}
+
+async function measurePreviewTrack(page, selector) {
+  return page.evaluate(`(() => { ${DOM_HELPERS}
+    const el = document.querySelector('#visitor-preview-root ' + ${JSON.stringify(selector)});
+    if (!el) return { selector: ${JSON.stringify(selector)}, exists: false };
+    const s = getComputedStyle(el); const r = rect(el);
+    return { selector: ${JSON.stringify(selector)}, exists: true, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, maxScroll: Math.max(0, el.scrollWidth - el.clientWidth), overflowing: el.scrollWidth > el.clientWidth, overflowX: s.overflowX, overflowY: s.overflowY, touchAction: s.touchAction, webkitOverflowScrolling: s.getPropertyValue('-webkit-overflow-scrolling') || '', scrollbarWidth: s.scrollbarWidth, msOverflowStyle: s.msOverflowStyle, cursor: s.cursor, scrollLeft: el.scrollLeft, rect: r };
+  })()`);
+}
+
+function assertPreviewTrack(label, metrics, { requireOverflow = true } = {}) {
+  check(`${label}: 轨道存在${requireOverflow ? '且可横向溢出' : ''}`, metrics?.exists === true && (!requireOverflow || (metrics.overflowing === true && metrics.scrollWidth > metrics.clientWidth)), metrics);
+  check(`${label}: overflow-x auto / overflow-y hidden`, metrics?.overflowX === 'auto' && metrics?.overflowY === 'hidden', { overflowX: metrics?.overflowX, overflowY: metrics?.overflowY });
+  check(`${label}: touch-action 含 pan-x`, (metrics?.touchAction || '').includes('pan-x'), metrics?.touchAction);
+  check(`${label}: scrollbar-width none`, metrics?.scrollbarWidth === 'none', metrics?.scrollbarWidth);
+  check(`${label}: -webkit-overflow-scrolling 计算值实际记录`, metrics?.webkitOverflowScrolling === '' || metrics.webkitOverflowScrolling.includes('touch'), { webkitOverflowScrolling: metrics?.webkitOverflowScrolling });
+  check(`${label}: cursor grab`, metrics?.cursor === 'grab', metrics?.cursor);
+}
+
+async function scrollPreviewTrack(page, selector, targetLeft) {
+  return page.evaluate(`(() => {
+    const el = document.querySelector('#visitor-preview-root ' + ${JSON.stringify(selector)});
+    if (!el) return null;
+    el.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const maxLeft = Math.max(0, el.scrollWidth - el.clientWidth);
+    const wanted = ${JSON.stringify(String(targetLeft))} === 'max' ? maxLeft : ${Number.isFinite(Number(targetLeft)) ? Number(targetLeft) : 'maxLeft'};
+    el.scrollLeft = wanted;
+    return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => { const value = el.scrollLeft; el.scrollLeft = 0; requestAnimationFrame(() => resolve({ wanted, set: value, reset: el.scrollLeft, max: maxLeft })); })));
+  })()`);
+}
+
+async function dragPreviewTrack(page, selector, innerSelector, dx) {
+  const point = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const el = document.querySelector('#visitor-preview-root ' + ${JSON.stringify(selector)});
+    if (!el) return null;
+    el.scrollIntoView({ block: 'center', inline: 'nearest' });
+    el.scrollLeft = 0;
+    const target = el.querySelector(${JSON.stringify(innerSelector)}) || el;
+    const r = rect(target);
+    return { x: Math.min(r.right - 12, innerWidth - 20), y: Math.min(Math.max(r.top + Math.min(r.height / 2, 90), 70), innerHeight - 60), before: el.scrollLeft, max: Math.max(0, el.scrollWidth - el.clientWidth), targetRect: r };
+  })()`);
+  if (!point) return null;
+  await pending(120);
+  const fresh = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const el = document.querySelector('#visitor-preview-root ' + ${JSON.stringify(selector)});
+    const target = el.querySelector(${JSON.stringify(innerSelector)}) || el;
+    const r = rect(target);
+    return { x: Math.min(r.right - 12, innerWidth - 20), y: Math.min(Math.max(r.top + Math.min(r.height / 2, 90), 70), innerHeight - 60), before: el.scrollLeft, max: Math.max(0, el.scrollWidth - el.clientWidth) };
+  })()`);
+  const steps = 8;
+  await page.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: fresh.x, y: fresh.y });
+  await page.call('Input.dispatchMouseEvent', { type: 'mousePressed', x: fresh.x, y: fresh.y, button: 'left', clickCount: 1, buttons: 1 });
+  let duringMax = 0;
+  for (let index = 1; index <= steps; index += 1) {
+    await page.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: fresh.x + (dx * index) / steps, y: fresh.y, button: 'left', buttons: 1 });
+    await pending(18);
+    const value = await page.evaluate(`document.querySelector('#visitor-preview-root ' + ${JSON.stringify(selector)})?.scrollLeft || 0`);
+    if (value > duringMax) duringMax = value;
+  }
+  const held = await page.evaluate(`(() => { const el = document.querySelector('#visitor-preview-root ' + ${JSON.stringify(selector)}); return { scrollLeft: el?.scrollLeft || 0, draggingClass: el?.classList.contains('is-dragging') || false }; })()`);
+  await page.call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: fresh.x + dx, y: fresh.y, button: 'left', clickCount: 1, buttons: 0 });
+  await pending(180);
+  const after = await page.evaluate(`(() => { const el = document.querySelector('#visitor-preview-root ' + ${JSON.stringify(selector)}); return { scrollLeft: el?.scrollLeft || 0, draggingClass: el?.classList.contains('is-dragging') || false }; })()`);
+  return { selector, before: fresh.before, max: fresh.max, duringMax, held, after };
+}
+
+async function previewPointAt(page, selector) {
+  return page.evaluate(`(() => { ${DOM_HELPERS}
+    const el = document.querySelector('#visitor-preview-root ' + ${JSON.stringify(selector)});
+    if (!el) return null;
+    el.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const r = rect(el);
+    return { x: (r.left + r.right) / 2, y: Math.min(Math.max((r.top + r.bottom) / 2, 70), innerHeight - 60), rect: r };
+  })()`);
+}
+
+async function checkVisitorPreviewHorizontalScroll(page) {
+  setScreen('01-home-390');
+  const css = await page.evaluate("fetch('/m/visitor-preview.css', { cache: 'no-store' }).then(r => r.text())");
+  check('preview-horizontal: CSS 源含 touch 滚动、隐藏滚动条与拖拽样式', css.includes('-webkit-overflow-scrolling:touch') && css.includes('scrollbar-width:none') && /\.vp-gallery::-webkit-scrollbar[^{]*\{[^}]*display:none/.test(css) && css.includes('.vp-featured-strip.is-dragging') && css.includes('scroll-snap-type:none'), { hasTouch: css.includes('-webkit-overflow-scrolling:touch'), hasScrollbarHide: css.includes('scrollbar-width:none'), hasDragging: css.includes('.vp-featured-strip.is-dragging') });
+
+  await click(page, '[data-home-toggle="featured"]');
+  await page.waitFor("document.querySelector('[data-home-toggle=\"featured\"]')?.getAttribute('aria-checked') === 'true' && !document.querySelector('[data-home-toggle=\"featured\"]')?.disabled", 10000);
+  await settle(page);
+  await click(page, '[data-preview-screen="home"]');
+  await page.waitFor("Boolean(document.querySelector('#visitor-preview-root .visitor-preview .vp-hero')) && Boolean(document.querySelector('#visitor-preview-root .vp-featured-strip')) && Boolean(document.querySelector('#visitor-preview-root .vp-category-strip')) && !document.querySelector('#visitor-preview-root .vp-status')", 15000);
+  await settle(page);
+
+  const featured = await measurePreviewTrack(page, '.vp-featured-strip');
+  horizontalMetrics.push({ track: '.vp-featured-strip', context: 'preview-home', ...featured });
+  assertPreviewTrack('preview-horizontal-featured', featured);
+  const category = await measurePreviewTrack(page, '.vp-category-strip');
+  horizontalMetrics.push({ track: '.vp-category-strip', context: 'preview-home', ...category });
+  assertPreviewTrack('preview-horizontal-category', category);
+
+  const featuredSet = await scrollPreviewTrack(page, '.vp-featured-strip', 'max');
+  horizontalMetrics.push({ track: '.vp-featured-strip', context: 'preview-scrollLeft-set', ...featuredSet });
+  const categorySet = await scrollPreviewTrack(page, '.vp-category-strip', 'max');
+  horizontalMetrics.push({ track: '.vp-category-strip', context: 'preview-scrollLeft-set', ...categorySet });
+  check('preview-horizontal: 设置 scrollLeft 到末端可滚动且可归零', featuredSet && categorySet && featuredSet.set > 0 && featuredSet.reset === 0 && categorySet.set > 0 && categorySet.reset === 0, { featuredSet, categorySet });
+
+  const featuredDrag = await dragPreviewTrack(page, '.vp-featured-strip', '.vp-outline', -260);
+  horizontalMetrics.push({ track: '.vp-featured-strip', context: 'preview-mouse-drag', ...featuredDrag });
+  check('preview-horizontal-featured: 鼠标按住左拖使 scrollLeft 增大且拖拽中加 is-dragging', featuredDrag && featuredDrag.duringMax > featuredDrag.before && featuredDrag.held.draggingClass === true, featuredDrag);
+  check('preview-horizontal-featured: 拖拽不误触详情', await page.evaluate("!document.querySelector('#visitor-preview-root .vp-detail') && Boolean(document.querySelector('#visitor-preview-root .vp-featured-strip'))"), true);
+  const featuredButton = await previewPointAt(page, '.vp-featured-strip .vp-outline');
+  await clickAt(page, featuredButton.x, featuredButton.y);
+  await page.waitFor("Boolean(document.querySelector('#visitor-preview-root .vp-detail'))", 10000);
+  await settle(page);
+  check('preview-horizontal-featured: 非拖拽点击查看详情正常', await page.evaluate("Boolean(document.querySelector('#visitor-preview-root .vp-detail .vp-detail-copy h2'))"), true);
+  await click(page, '#visitor-preview-root [data-vp-back]');
+  await page.waitFor("Boolean(document.querySelector('#visitor-preview-root .vp-featured-strip')) && !document.querySelector('#visitor-preview-root .vp-detail')", 10000);
+  await settle(page);
+
+  const categoryDrag = await dragPreviewTrack(page, '.vp-category-strip', '.vp-category-card', -150);
+  horizontalMetrics.push({ track: '.vp-category-strip', context: 'preview-mouse-drag', ...categoryDrag });
+  check('preview-horizontal-category: 鼠标按住左拖使 scrollLeft 增大且拖拽中加 is-dragging', categoryDrag && categoryDrag.duringMax > categoryDrag.before && categoryDrag.held.draggingClass === true, categoryDrag);
+  check('preview-horizontal-category: 拖拽不误触详情/分类切换', await page.evaluate("!document.querySelector('#visitor-preview-root .vp-detail') && !document.querySelector('#visitor-preview-root .vp-products') && Boolean(document.querySelector('#visitor-preview-root .vp-category-strip'))"), true);
+  const categoryCard = await previewPointAt(page, '.vp-category-strip .vp-category-card');
+  await clickAt(page, categoryCard.x, categoryCard.y);
+  await page.waitFor("Boolean(document.querySelector('#visitor-preview-root .vp-detail'))", 10000);
+  await settle(page);
+  check('preview-horizontal-category: 非拖拽点击分类进入详情正常', await page.evaluate("Boolean(document.querySelector('#visitor-preview-root .vp-detail .vp-detail-copy h2'))"), true);
+  await click(page, '#visitor-preview-root [data-vp-back]');
+  await page.waitFor("Boolean(document.querySelector('#visitor-preview-root .vp-category-strip')) && !document.querySelector('#visitor-preview-root .vp-detail')", 10000);
+  await settle(page);
+
+  const wheelPoint = await previewPointAt(page, '.vp-category-strip');
+  await page.evaluate("document.querySelector('#visitor-preview-root .vp-scroll').scrollTop = 0");
+  await pending(80);
+  const wheelBefore = await page.evaluate(`(() => { const scroll = document.querySelector('#visitor-preview-root .vp-scroll'); const track = document.querySelector('#visitor-preview-root .vp-category-strip'); return { scrollTop: scroll.scrollTop, scrollLeft: track.scrollLeft }; })()`);
+  await page.call('Input.dispatchMouseEvent', { type: 'mouseWheel', x: wheelPoint.x, y: wheelPoint.y, deltaX: 0, deltaY: 180 });
+  await pending(180);
+  const wheelVertical = await page.evaluate(`(() => { const scroll = document.querySelector('#visitor-preview-root .vp-scroll'); const track = document.querySelector('#visitor-preview-root .vp-category-strip'); return { scrollTop: scroll.scrollTop, scrollLeft: track.scrollLeft }; })()`);
+  check('preview-horizontal: 普通竖向滚轮不被劫持（.vp-scroll 正常纵向滚动）', wheelVertical.scrollTop > wheelBefore.scrollTop, { before: wheelBefore, after: wheelVertical });
+  const wheelPoint2 = await previewPointAt(page, '.vp-category-strip');
+  await page.evaluate("document.querySelector('#visitor-preview-root .vp-category-strip').scrollLeft = 0");
+  await pending(60);
+  const horizontalBefore = await page.evaluate("document.querySelector('#visitor-preview-root .vp-category-strip').scrollLeft");
+  await page.call('Input.dispatchMouseEvent', { type: 'mouseWheel', x: wheelPoint2.x, y: wheelPoint2.y, deltaX: 120, deltaY: 0 });
+  await pending(160);
+  const horizontalAfter = await page.evaluate("document.querySelector('#visitor-preview-root .vp-category-strip').scrollLeft");
+  check('preview-horizontal: 原生横向 deltaX 滚轮驱动轨道 scrollLeft', horizontalAfter > horizontalBefore, { before: horizontalBefore, after: horizontalAfter });
+  horizontalMetrics.push({ track: '.vp-category-strip', context: 'preview-wheel', verticalScrollTopBefore: wheelBefore.scrollTop, verticalScrollTopAfter: wheelVertical.scrollTop, horizontalScrollLeftBefore: horizontalBefore, horizontalScrollLeftAfter: horizontalAfter });
+
+  await click(page, '#visitor-preview-root [data-vp-close]');
+  await page.waitFor("document.querySelector('#visitor-preview-root').children.length === 0 && !document.querySelector('#app').inert", 10000);
+  await settle(page);
+
+  await click(page, '[data-nav="products"]');
+  await page.waitFor("document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.loading-state')", 15000);
+  await settle(page);
+  await click(page, '[data-preview-screen="products"]');
+  await page.waitFor("Boolean(document.querySelector('#visitor-preview-root .vp-products')) && Boolean(document.querySelector('#visitor-preview-root .vp-filters')) && !document.querySelector('#visitor-preview-root .vp-status')", 15000);
+  await settle(page);
+  const filters = await measurePreviewTrack(page, '.vp-filters');
+  horizontalMetrics.push({ track: '.vp-filters', context: 'preview-products', ...filters });
+  assertPreviewTrack('preview-horizontal-filters', filters, { requireOverflow: false });
+  await click(page, `#visitor-preview-root [data-vp-product="${seeded.p1.id}"]`);
+  await page.waitFor("Boolean(document.querySelector('#visitor-preview-root .vp-detail')) && Boolean(document.querySelector('#visitor-preview-root .vp-gallery'))", 10000);
+  await settle(page);
+  const gallery = await measurePreviewTrack(page, '.vp-gallery');
+  horizontalMetrics.push({ track: '.vp-gallery', context: 'preview-detail', ...gallery });
+  assertPreviewTrack('preview-horizontal-gallery', gallery);
+  const galleryDrag = await dragPreviewTrack(page, '.vp-gallery', '.vp-slide', -300);
+  horizontalMetrics.push({ track: '.vp-gallery', context: 'preview-mouse-drag', ...galleryDrag });
+  check('preview-horizontal-gallery: 鼠标拖拽使 scrollLeft 增大', galleryDrag && galleryDrag.duringMax > galleryDrag.before && galleryDrag.held.draggingClass === true, galleryDrag);
+  await click(page, '#visitor-preview-root [data-vp-back]');
+  await page.waitFor("Boolean(document.querySelector('#visitor-preview-root .vp-products')) && !document.querySelector('#visitor-preview-root .vp-detail')", 10000);
+  await click(page, '#visitor-preview-root [data-vp-close]');
+  await page.waitFor("document.querySelector('#visitor-preview-root').children.length === 0 && !document.querySelector('#app').inert", 10000);
+  await settle(page);
+
+  await click(page, '[data-nav="home"]');
+  await page.waitFor("document.querySelectorAll('[data-module-card]').length === 6 && !document.querySelector('.loading-state')", 15000);
+  await settle(page);
+  await click(page, '[data-home-toggle="featured"]');
+  await page.waitFor("document.querySelector('[data-home-toggle=\"featured\"]')?.getAttribute('aria-checked') === 'false' && !document.querySelector('[data-home-toggle=\"featured\"]')?.disabled && document.querySelector('#toast')?.textContent.includes('已隐藏')", 10000);
+  await settle(page);
+}
+
 /* ---------- Contact screen ---------- */
 async function checkContactScreen(page, label = '12-contact-390') {
   const info = await page.evaluate(`(() => { ${DOM_HELPERS}
     const q = sel => document.querySelector(sel);
     const header = q('.app-header');
+    const heading = header?.querySelector('.merchant-name');
     const pill = q('.preview-pill');
     const card = q('[data-contact-preview]');
     const qrBox = card?.querySelector('.contact-qr-box');
@@ -1926,6 +2718,9 @@ async function checkContactScreen(page, label = '12-contact-390') {
         tag: el.tagName, rule: el.dataset.cardRule || '', rect: rect(el), style: style(el),
         strong: el.querySelector('.rule-copy strong')?.textContent.trim() || '',
         small: el.querySelector('.rule-copy small')?.textContent.trim() || '',
+        hasSmall: Boolean(el.querySelector('.rule-copy small')),
+        icon: el.querySelector('.entry-icon img')?.getAttribute('src') || '',
+        hasEntryIcon: Boolean(el.querySelector('.entry-icon')),
         rightText: el.querySelector('.rule-right')?.innerText.trim() || '',
         chevron: el.querySelector('.rule-right img')?.getAttribute('src') || '',
         hasChevron: Boolean(el.querySelector('.rule-right img')),
@@ -1933,8 +2728,8 @@ async function checkContactScreen(page, label = '12-contact-390') {
       };
     });
     return {
-      viewportWidth: innerWidth, bodyBg: getComputedStyle(document.body).backgroundColor,
-      header: header ? { height: rect(header).height, title: header.querySelector('.page-title')?.textContent, titleStyle: style(header.querySelector('.page-title')) } : null,
+      viewportWidth: innerWidth, viewportCenterX: innerWidth / 2, bodyBg: getComputedStyle(document.body).backgroundColor,
+      header: header ? { height: rect(header).height, hasPageTitle: Boolean(header.querySelector('.page-title')), headingText: heading?.textContent.trim() || '', headingRect: rect(heading), headingStyle: style(heading), headingRange: textCenter(heading) } : null,
       pill: pill ? { exists: true, screen: pill.dataset.previewScreen, text: pill.innerText.trim(), icon: pill.querySelector('img')?.getAttribute('src') || '', rect: rect(pill) } : { exists: false },
       card: card ? { rect: rect(card), style: style(card) } : null,
       brand: brand ? { text: brand.textContent, style: style(brand) } : null,
@@ -1948,7 +2743,7 @@ async function checkContactScreen(page, label = '12-contact-390') {
       call: call ? { href: call.getAttribute('href'), text: call.textContent.trim(), icon: call.querySelector('img')?.getAttribute('src') || '', rect: rect(call) } : null,
       copy: copy ? { action: copy.dataset.action, text: copy.textContent.trim(), icon: copy.querySelector('img')?.getAttribute('src') || '', rect: rect(copy) } : null,
       divider: dividerEl ? { rect: rect(dividerEl), style: style(dividerEl) } : null,
-      entry: entry ? { action: entry.dataset.action, rect: rect(entry), style: style(entry), strong: entry.querySelector('strong')?.textContent, small: entry.querySelector('small')?.textContent, icons: [...entry.querySelectorAll('img')].map(img => img.getAttribute('src')) } : null,
+      entry: entry ? { action: entry.dataset.action, rect: rect(entry), style: style(entry), strong: entry.querySelector('strong')?.textContent, small: entry.querySelector('small')?.textContent || '', hasSmall: Boolean(entry.querySelector('small')), icons: [...entry.querySelectorAll('img')].map(img => img.getAttribute('src')) } : null,
       rules, rulesStyle: rulesEl ? style(rulesEl) : null, rulesRect: rulesEl ? rect(rulesEl) : null, rulesText: rulesEl?.innerText || '',
       showcaseRules: document.querySelectorAll('#app [data-card-rule="showcase"]').length,
       hasInlineForm: Boolean(q('#contact-form')) || document.querySelectorAll('#app [data-bind]').length > 0,
@@ -1958,7 +2753,11 @@ async function checkContactScreen(page, label = '12-contact-390') {
   })()`);
   eq(`${label}: 页面底色 #F6F7F8`, info.bodyBg, 'rgb(246, 247, 248)');
   check(`${label}: 顶栏高 60px`, Math.abs(info.header?.height - 60) <= 1, info.header?.height);
-  eq(`${label}: 顶栏标题联系 20px/600`, [info.header?.title, info.header?.titleStyle?.fontSize, info.header?.titleStyle?.fontWeight], ['联系', '20px', '600']);
+  check(`${label}: 顶栏无「联系」页面大标题`, info.header?.hasPageTitle === false && !/^联系\s/.test((info.header?.headingText || '') + ' '), info.header);
+  eq(`${label}: 顶栏居中显示商家名`, info.header?.headingText, merchantName);
+  eq(`${label}: 顶栏商家名 20px/600`, [info.header?.headingStyle?.fontSize, info.header?.headingStyle?.fontWeight], ['20px', '600']);
+  nearCheck(`${label}: 顶栏商家名块居中偏差 <=1px`, info.header?.headingRect?.centerX, info.viewportCenterX, 1);
+  nearCheck(`${label}: 顶栏商家名文字居中偏差 <=1px`, info.header?.headingRange?.centerX, info.viewportCenterX, 1);
   check(`${label}: 顶栏预览胶囊指向 contact`, info.pill.exists === true && info.pill.screen === 'contact' && info.pill.text.includes('预览') && info.pill.icon.endsWith('/lucide/eye.svg') && info.pill.rect.height >= 43, info.pill);
   check(`${label}: 黑色名片卡存在`, Boolean(info.card), info.card);
   eq(`${label}: 黑色名片卡底色 #161A1F`, info.card?.style?.backgroundColor, 'rgb(22, 26, 31)');
@@ -1978,14 +2777,17 @@ async function checkContactScreen(page, label = '12-contact-390') {
   check(`${label}: 拨打电话为 tel: 链接`, info.call && info.call.href === 'tel:13800138000' && info.call.text.includes('拨打电话') && info.call.icon.endsWith('/lucide/phone.svg') && info.call.rect.height >= 43, info.call);
   check(`${label}: 复制微信号按钮`, info.copy && info.copy.action === 'contact-copy-wechat' && info.copy.text.includes('复制微信号') && info.copy.icon.endsWith('/lucide/copy.svg') && info.copy.rect.height >= 43, info.copy);
   check(`${label}: 动作竖线 1×16`, info.divider && Math.abs(info.divider.rect.width - 1) <= 0.5 && Math.abs(info.divider.rect.height - 16) <= 0.5, info.divider?.rect);
-  check(`${label}: 编辑联系方式入口行`, info.entry && info.entry.action === 'edit-contact' && info.entry.strong === '编辑联系方式' && info.entry.small === '修改电话、微信、地址与二维码' && info.entry.rect.height >= 64 && info.entry.style.backgroundColor === 'rgb(255, 255, 255)' && info.entry.style.borderTopLeftRadius === '14px', info.entry);
+  check(`${label}: 编辑联系方式入口行（无副标题）`, info.entry && info.entry.action === 'edit-contact' && info.entry.strong === '编辑联系方式' && info.entry.hasSmall === false && info.entry.rect.height >= 64 && info.entry.style.backgroundColor === 'rgb(255, 255, 255)' && info.entry.style.borderTopLeftRadius === '14px', info.entry);
   eq(`${label}: 入口行图标 pencil/chevron-right`, (info.entry?.icons || []).map(src => src.replace('/admin/assets/lucide/', '').replace('.svg', '')).sort(), ['chevron-right', 'pencil']);
   eq(`${label}: 联系页访客规则两条入口`, info.rules.map(row => row.rule), ['questionnaire', 'notifications']);
   eq(`${label}: 联系页规则卡白底 r14`, [info.rulesStyle?.backgroundColor, info.rulesStyle?.borderTopLeftRadius], ['rgb(255, 255, 255)', '14px']);
   check(`${label}: 规则卡位于编辑联系方式入口下方`, info.rulesRect && info.entry?.rect && info.rulesRect.top >= info.entry.rect.bottom - 0.5, { rules: info.rulesRect, entry: info.entry?.rect });
-  eq(`${label}: 访客问卷设置入口文案`, [info.rules[0]?.strong, info.rules[0]?.small, info.rules[0]?.rightText], ['访客问卷设置', '解锁联系方式前需填写', '已开启']);
-  eq(`${label}: 留言通知入口文案`, [info.rules[1]?.strong, info.rules[1]?.small, info.rules[1]?.rightText], ['留言通知', '企业微信群实时提醒', '未绑定']);
-  check(`${label}: 规则行热区 >= 63px 且含 chevron-right`, info.rules.every(row => row.tag === 'BUTTON' && row.rect.height >= 63 && row.hasChevron && row.chevron.endsWith('/lucide/chevron-right.svg')), info.rules);
+  eq(`${label}: 访客问卷设置入口文案（无副标题）`, [info.rules[0]?.strong, info.rules[0]?.hasSmall, info.rules[0]?.rightText], ['访客问卷设置', false, '已开启']);
+  eq(`${label}: 留言通知入口文案（无副标题）`, [info.rules[1]?.strong, info.rules[1]?.hasSmall, info.rules[1]?.rightText], ['留言通知', false, '未绑定']);
+  eq(`${label}: 访客问卷设置图标 sliders-horizontal`, (info.rules[0]?.icon || '').replace('/admin/assets/lucide/', '').replace('.svg', ''), 'sliders-horizontal');
+  eq(`${label}: 留言通知图标 send`, (info.rules[1]?.icon || '').replace('/admin/assets/lucide/', '').replace('.svg', ''), 'send');
+  check(`${label}: 规则行均有图标底与 chevron-right`, info.rules.every(row => row.hasEntryIcon && row.icon.endsWith('.svg') && row.hasChevron && row.chevron.endsWith('/lucide/chevron-right.svg')), info.rules.map(row => ({ rule: row.rule, icon: row.icon, entryIcon: row.hasEntryIcon, chevron: row.hasChevron })));
+  check(`${label}: 新规则行热区 >= 63px`, info.rules.every(row => row.tag === 'BUTTON' && row.rect.height >= 63), info.rules.map(row => ({ rule: row.rule, height: row.rect.height })));
   check(`${label}: 规则行分隔线 1px #EAECEF`, info.rules.length === 2 && info.rules[1].dividerHeight === '1px' && info.rules[1].dividerBg === 'rgb(234, 236, 239)', info.rules[1]);
   check(`${label}: 联系页不含对外展示设置入口`, info.showcaseRules === 0 && !info.rulesText.includes('对外展示设置'), info.rulesText);
   check(`${label}: 默认不展示内联编辑表单`, info.hasInlineForm === false, info.hasInlineForm);
@@ -2053,6 +2855,7 @@ async function checkCardScreen(page, label = '14-card-390') {
   const info = await page.evaluate(`(() => { ${DOM_HELPERS}
     const q = sel => document.querySelector(sel);
     const header = q('.app-header');
+    const heading = header?.querySelector('.merchant-name');
     const pill = q('.preview-pill');
     const posterCard = q('.card-poster-card');
     const preview = q('[data-card-poster-preview]');
@@ -2075,12 +2878,9 @@ async function checkCardScreen(page, label = '14-card-390') {
       };
     });
     const access = q('[data-card-access]');
-    const account = q('.card-account');
-    const phoneEl = q('[data-account-phone]');
-    const logout = q('[data-action="logout"]');
     return {
-      viewportWidth: innerWidth, bodyBg: getComputedStyle(document.body).backgroundColor,
-      header: header ? { height: rect(header).height, title: header.querySelector('.page-title')?.textContent, titleStyle: style(header.querySelector('.page-title')) } : null,
+      viewportWidth: innerWidth, viewportCenterX: innerWidth / 2, bodyBg: getComputedStyle(document.body).backgroundColor,
+      header: header ? { height: rect(header).height, hasPageTitle: Boolean(header.querySelector('.page-title')), headingText: heading?.textContent.trim() || '', headingRect: rect(heading), headingStyle: style(heading), headingRange: textCenter(heading) } : null,
       pill: pill ? { exists: true, screen: pill.dataset.previewScreen, text: pill.innerText.trim(), icon: pill.querySelector('img')?.getAttribute('src') || '', rect: rect(pill) } : { exists: false },
       posterCard: posterCard ? { rect: rect(posterCard), style: style(posterCard) } : null,
       preview: preview ? { naturalWidth: preview.naturalWidth, naturalHeight: preview.naturalHeight, complete: preview.complete, srcIsPng: preview.src.startsWith('data:image/png;base64,'), rect: rect(preview), style: style(preview) } : null,
@@ -2091,10 +2891,13 @@ async function checkCardScreen(page, label = '14-card-390') {
       rules, rulesStyle: style(q('.card-rules')), rulesText: q('.card-rules')?.innerText || '',
       showcasePayload: [...document.querySelectorAll('#app [data-card-rule]')].map(el => el.dataset.cardRule),
       access: access ? { checked: access.getAttribute('aria-checked'), role: access.getAttribute('role'), rect: rect(access), trackRect: rect(access.querySelector('.switch-track')), knobRect: rect(access.querySelector('.switch-knob')) } : { exists: false },
-      account: account ? { rect: rect(account), style: style(account) } : null,
-      accountPhone: phoneEl ? { text: phoneEl.textContent.trim(), style: style(phoneEl) } : null,
-      logout: logout ? { text: logout.textContent.trim(), rect: rect(logout) } : null,
-      hasOldAccountLabel: /当前登录账号/.test(q('#app')?.innerText || ''),
+      removedLogout: {
+        accountCount: document.querySelectorAll('.card-account').length,
+        accountPhoneCount: document.querySelectorAll('[data-account-phone]').length,
+        logoutCount: document.querySelectorAll('[data-action="logout"]').length,
+        hasAccountLabel: /当前登录账号/.test(q('#app')?.innerText || ''),
+        hasLogoutText: (q('#app')?.innerText || '').includes('退出登录')
+      },
       navActive: q('.bottom-nav [aria-current="page"]')?.dataset.nav || '',
       oldRulesDesc: q('.card-rules .card-rule-desc')?.textContent || ''
     };
@@ -2103,7 +2906,11 @@ async function checkCardScreen(page, label = '14-card-390') {
   if (cardData.status === 200 && cardData.data?.slug) slug = cardData.data.slug;
   eq(`${label}: 页面底色 #F6F7F8`, info.bodyBg, 'rgb(246, 247, 248)');
   check(`${label}: 顶栏高 60px`, Math.abs(info.header?.height - 60) <= 1, info.header?.height);
-  eq(`${label}: 顶栏标题名片 20px/600`, [info.header?.title, info.header?.titleStyle?.fontSize, info.header?.titleStyle?.fontWeight], ['名片', '20px', '600']);
+  check(`${label}: 顶栏无「名片」页面大标题`, info.header?.hasPageTitle === false, info.header);
+  eq(`${label}: 顶栏居中显示商家名`, info.header?.headingText, merchantName);
+  eq(`${label}: 顶栏商家名 20px/600`, [info.header?.headingStyle?.fontSize, info.header?.headingStyle?.fontWeight], ['20px', '600']);
+  nearCheck(`${label}: 顶栏商家名块居中偏差 <=1px`, info.header?.headingRect?.centerX, info.viewportCenterX, 1);
+  nearCheck(`${label}: 顶栏商家名文字居中偏差 <=1px`, info.header?.headingRange?.centerX, info.viewportCenterX, 1);
   check(`${label}: 顶栏预览胶囊指向 home`, info.pill.exists === true && info.pill.screen === 'home' && info.pill.text.includes('预览') && info.pill.icon.endsWith('/lucide/eye.svg') && info.pill.rect.height >= 43, info.pill);
   eq(`${label}: 海报白卡样式`, [info.posterCard?.style?.backgroundColor, info.posterCard?.style?.borderTopLeftRadius, info.posterCard?.style?.padding], ['rgb(255, 255, 255)', '14px', '14px']);
   check(`${label}: 竖版海报 750×1200 PNG 自然尺寸`, info.preview && info.preview.complete && info.preview.naturalWidth === 750 && info.preview.naturalHeight === 1200 && info.preview.srcIsPng, info.preview);
@@ -2125,9 +2932,7 @@ async function checkCardScreen(page, label = '14-card-390') {
   check(`${label}: 规则行高度 >= 63px 且仅可点击行含 chevron`, info.rules.every(row => row.rect.height >= 63) && showcaseRule.hasChevron && info.rules[1].hasChevron === false, info.rules.map(row => ({ height: row.rect?.height, chevron: row.hasChevron })));
   check(`${label}: 规则行分隔线 1px #EAECEF`, info.rules[1].dividerHeight === '1px' && info.rules[1].dividerBg === 'rgb(234, 236, 239)', info.rules[1]);
   check(`${label}: 名片对外访问开关`, info.access && info.access.role === 'switch' && info.access.checked === 'true' && info.access.rect.height >= 43 && Math.abs(info.access.trackRect.width - 40) <= 0.5 && Math.abs(info.access.trackRect.height - 24) <= 0.5, info.access);
-  eq(`${label}: 底部账号区显示登录手机号`, info.accountPhone?.text, phone);
-  eq(`${label}: 账号手机号 13px/500`, [info.accountPhone?.style?.fontSize, info.accountPhone?.style?.fontWeight], ['13px', '500']);
-  check(`${label}: 退出登录仅在名片底部`, info.logout?.text === '退出登录' && info.logout.rect.height >= 43 && info.hasOldAccountLabel === false, { logout: info.logout, hasOldAccountLabel: info.hasOldAccountLabel });
+  check(`${label}: 名片底部不再提供账号/退出登录入口`, info.removedLogout && info.removedLogout.accountCount === 0 && info.removedLogout.accountPhoneCount === 0 && info.removedLogout.logoutCount === 0 && info.removedLogout.hasAccountLabel === false && info.removedLogout.hasLogoutText === false, info.removedLogout);
   eq(`${label}: 底部导航激活名片`, info.navActive, 'card');
 }
 
@@ -2141,9 +2946,12 @@ async function checkCardInteractions(page) {
   check('card: active 规则释放空白处不误触抽屉', await page.evaluate("!document.querySelector('#dialog-root .dialog')"), true);
 }
 
-async function checkConfirmDialogCentered(page) {
-  await click(page, '[data-action="logout"]');
-  await page.waitFor("Boolean(document.querySelector('#dialog-root [role=dialog]'))", 10000);
+async function checkProductStatusConfirmCentered(page, productId) {
+  await click(page, `[data-product-menu="${productId}"]`);
+  await page.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product-menu\"]'))", 10000);
+  await settle(page);
+  await click(page, `[data-product-menu-status="${productId}"]`);
+  await page.waitFor("Boolean(document.querySelector('#dialog-root [role=dialog]')) && document.querySelector('#dialog-title')?.textContent === '下架款式？'", 10000);
   await settle(page);
   const info = await page.evaluate(`(() => { ${DOM_HELPERS}
     const dialog = document.querySelector('#dialog-root [role="dialog"]');
@@ -2161,12 +2969,77 @@ async function checkConfirmDialogCentered(page) {
   nearCheck('confirm: 居中 dialog 水平居中', info?.box?.centerX, info?.viewportWidth / 2, 1.5);
   nearCheck('confirm: 居中 dialog 垂直居中', info?.box?.centerY, info?.viewportHeight / 2, 1.5);
   check('confirm: dialog 在视口范围内且无内部横向溢出', info?.box?.left >= -1 && info.box.right <= info.viewportWidth + 1 && info.bodyOverflow <= 1, info?.box);
-  eq('confirm: 退出确认标题', info?.title, '退出登录？');
+  eq('confirm: 款式下架确认标题', info?.title, '下架款式？');
   check('confirm: dialog 按钮热区高度 >= 43px', info?.buttons?.every(button => button.rect.height >= 43), info?.buttons);
   check('confirm: 打开居中 dialog 时 app 处于 inert', info?.appInert === true, info?.appInert);
   await click(page, '#dialog-root [data-dialog-secondary]');
   await page.waitFor("!document.querySelector('#dialog-root [role=dialog]')", 10000);
   await settle(page);
+}
+
+async function checkSessionExpiredFlow(page, label = 'session-expired') {
+  const captured = await page.evaluate(`(() => {
+    const header = document.querySelector('.products-header') || document.querySelector('.home-header') || document.querySelector('.app-header');
+    const search = document.querySelector('#search-form input[name="query"]');
+    const nav = document.querySelector('.bottom-nav');
+    const shell = document.querySelector('.app-shell');
+    const list = document.querySelector('[data-products-list]');
+    window.__expiredRefs = { header, search, nav, shell, list };
+    if (search) search.focus();
+    return { header: Boolean(header), search: Boolean(search), nav: Boolean(nav), shell: Boolean(shell), list: Boolean(list) };
+  })()`);
+  check(`${label}: 会话过期前已记录页面节点引用`, captured.header && captured.nav && captured.shell, captured);
+  const homeSnapshot = await pageJson(page, '/api/mobile/home');
+  check(`${label}: 可读取当前首页快照用于迟到响应`, homeSnapshot.status === 200 && Boolean(homeSnapshot.data?.dataVersion), { status: homeSnapshot.status });
+  const heldRule = addHold({ method: 'GET', path: '/api/mobile/home' });
+  await page.call('Network.clearBrowserCookies');
+  await click(page, '[data-nav="home"]');
+  const held = await waitForHeld(entry => entry.label === 'mobile' && entry.method === 'GET' && entry.path === '/api/mobile/home');
+  clearHold(heldRule);
+  await page.waitFor("document.querySelectorAll('[data-module-card]').length === 6 && !document.querySelector('.loading-state')", 5000).catch(() => {});
+  const cached = await page.evaluate(`(() => { const app = document.querySelector('#app'); return { cards: document.querySelectorAll('[data-module-card]').length, loading: Boolean(app?.querySelector('.loading-state')) }; })()`);
+  check(`${label}: 清除 Cookie 后点击首页先呈现已有缓存内容且无 loading 闪烁`, cached.cards === 6 && cached.loading === false, cached);
+  await click(page, '[data-nav="contact"]');
+  await page.waitFor("Boolean(document.querySelector('#login-form')) && !document.querySelector('.bottom-nav') && !document.querySelector('.loading-state')", 15000);
+  await settle(page);
+  const after401 = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const app = document.querySelector('#app');
+    return {
+      login: Boolean(document.querySelector('#login-form')), bottomNav: Boolean(document.querySelector('.bottom-nav')),
+      cards: document.querySelectorAll('[data-module-card]').length, homeContent: Boolean(document.querySelector('.home-content')), contactContent: Boolean(document.querySelector('.contact-content')),
+      shell: Boolean(document.querySelector('.app-shell')), appChildren: app ? app.children.length : -1,
+      localPhone: localStorage.getItem('card-mobile-phone'),
+      toast: document.querySelector('#toast')?.textContent || '',
+      sheets: document.querySelectorAll('.sheet-layer').length, dialogs: document.querySelectorAll('#dialog-root [role="dialog"]').length,
+      loading: Boolean(app?.querySelector('.loading-state'))
+    };
+  })()`);
+  check(`${label}: 401 后 clearPrivate 清空私有界面并回到登录页且无 loading`, after401.login === true && after401.bottomNav === false && after401.cards === 0 && after401.homeContent === false && after401.contactContent === false && after401.shell === false && after401.sheets === 0 && after401.dialogs === 0 && after401.loading === false, after401);
+  eq(`${label}: 401 清空本地登录手机号`, after401.localPhone, null);
+  check(`${label}: 401 后 toast 提示登录失效`, after401.toast.includes('登录已失效'), after401.toast);
+  const sessionStatus = await page.evaluate('fetch("/api/mobile/auth/session", { cache: "no-store" }).then(r => r.status)');
+  const homeStatus = await page.evaluate('fetch("/api/mobile/home", { cache: "no-store" }).then(r => r.status)');
+  eq(`${label}: 会话失效后受保护接口返回 401`, [sessionStatus, homeStatus], [401, 401]);
+
+  await fulfillHeld(held, 200, homeSnapshot.data);
+  await pending(180);
+  await settle(page);
+  const afterLate = await page.evaluate(`(() => {
+    const app = document.querySelector('#app');
+    return {
+      login: Boolean(document.querySelector('#login-form')), cards: document.querySelectorAll('[data-module-card]').length,
+      homeContent: Boolean(document.querySelector('.home-content')), contactContent: Boolean(document.querySelector('.contact-content')),
+      shell: Boolean(document.querySelector('.app-shell')), loading: Boolean(app?.querySelector('.loading-state')),
+      moduleToggleCount: document.querySelectorAll('[data-home-toggle]').length,
+      localPhone: localStorage.getItem('card-mobile-phone')
+    };
+  })()`);
+  check(`${label}: 迟到首页 200 响应不写回 DOM/本地存储`, afterLate.login === true && afterLate.cards === 0 && afterLate.homeContent === false && afterLate.contactContent === false && afterLate.shell === false && afterLate.loading === false && afterLate.moduleToggleCount === 0 && afterLate.localPhone === null, afterLate);
+  await page.navigate(base + '/m/');
+  await page.waitFor("Boolean(document.querySelector('#login-form')) && !document.querySelector('.bottom-nav')", 15000);
+  await settle(page);
+  check(`${label}: 过期后刷新 /m/ 仍停留登录页`, await page.evaluate("Boolean(document.querySelector('#login-form')) && !document.querySelector('[data-module-card]') && localStorage.getItem('card-mobile-phone') === null"), true);
+  performanceMetrics.push({ label, kind: 'session-expired-late-200', cachedContentVisible: cached.cards === 6, clearedOn401: after401.cards === 0 && after401.homeContent === false, lateResponseWroteDom: afterLate.cards > 0 || afterLate.homeContent === true });
 }
 
 /* ---------- Dialog drawers & modals ---------- */
@@ -2359,6 +3232,81 @@ async function checkQuestionnaireDrawer(page, label = 'questionnaire') {
 async function checkNotificationDrawer(page, label = 'notifications') {
   const info = await dialogInfo(page);
   verifyDrawerCommon(info, { title: '留言通知', labelPrefix: label });
+  const accordionSnapshot = () => page.evaluate(`(() => { ${DOM_HELPERS}
+    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]');
+    if (!dialog) return null;
+    if (!window.__notifyDialog) window.__notifyDialog = dialog;
+    const read = key => {
+      const trigger = dialog.querySelector('[data-notification-accordion="' + key + '"]');
+      const panel = dialog.querySelector('[data-notification-panel="' + key + '"]');
+      return { expanded: trigger?.getAttribute('aria-expanded') ?? null, controls: trigger?.getAttribute('aria-controls') ?? '', panelId: panel?.id ?? '', open: panel?.dataset.open ?? '', inert: panel ? panel.hasAttribute('inert') : null, ariaHidden: panel?.getAttribute('aria-hidden') ?? null, height: panel ? rect(panel).height : null, transitionDuration: panel ? getComputedStyle(panel).transitionDuration : '' };
+    };
+    const chip = dialog.querySelector('[data-notification-status-chip]');
+    const body = dialog.querySelector('.dialog-body');
+    const group = dialog.querySelector('[data-notification-group]');
+    const webhook = dialog.querySelector('[data-notification-webhook]');
+    const error = dialog.querySelector('[data-panel-error]');
+    const active = document.activeElement;
+    return {
+      sameDialog: dialog === window.__notifyDialog,
+      dialogCount: document.querySelectorAll('#dialog-root .dialog[role="dialog"]').length,
+      bind: read('bind'), example: read('example'),
+      chip: window.__notifyChip ? chip === window.__notifyChip : Boolean(chip),
+      chipText: chip?.textContent.trim() || '',
+      chipVisible: Boolean(chip) && rect(chip).width > 1 && rect(chip).height > 1 && !chip.closest('[hidden]'),
+      groupValue: group?.value ?? null, webhookValue: webhook?.value ?? null,
+      active: active ? (active.dataset?.notificationGroup !== undefined ? 'notification-group' : active.dataset?.notificationWebhook !== undefined ? 'notification-webhook' : active.dataset?.notificationAccordion ? 'notification-accordion-' + active.dataset.notificationAccordion : active.dataset?.notificationEnabled !== undefined ? 'notification-enabled' : active.tagName) : 'none',
+      errorHidden: error ? error.hidden : null, errorText: error?.textContent.trim() || '',
+      bodyTop: body?.scrollTop ?? 0, bodyMax: body ? Math.max(0, body.scrollHeight - body.clientHeight) : 0
+    };
+  })()`);
+
+  const collapsed = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]');
+    if (!dialog) return null;
+    window.__notifyDialog = dialog;
+    window.__notifyChip = dialog.querySelector('[data-notification-status-chip]');
+    const read = key => {
+      const trigger = dialog.querySelector('[data-notification-accordion="' + key + '"]');
+      const panel = dialog.querySelector('[data-notification-panel="' + key + '"]');
+      return { expanded: trigger?.getAttribute('aria-expanded') ?? null, controls: trigger?.getAttribute('aria-controls') ?? '', panelId: panel?.id ?? '', open: panel?.dataset.open ?? '', inert: panel ? panel.hasAttribute('inert') : null, ariaHidden: panel?.getAttribute('aria-hidden') ?? null, height: panel ? rect(panel).height : null, transitionDuration: panel ? getComputedStyle(panel).transitionDuration : '' };
+    };
+    const pre = dialog.querySelector('[data-notification-example] pre');
+    const group = dialog.querySelector('[data-notification-group]');
+    const exampleSection = dialog.querySelector('[data-notification-example]');
+    const bindSection = dialog.querySelector('[data-notification-bind-section]');
+    const clippedByPanel = el => { const panel = el?.closest('[data-notification-panel]'); return Boolean(panel) && rect(panel).height <= 1 && !el.closest('[hidden]'); };
+    return {
+      bind: read('bind'), example: read('example'),
+      preClipped: clippedByPanel(pre), groupClipped: clippedByPanel(group),
+      exampleHeight: rect(exampleSection).height, bindHeight: rect(bindSection).height,
+      exampleTitle: dialog.querySelector('[data-notification-example] h3')?.textContent.trim() || '',
+      bindTitle: dialog.querySelector('[data-notification-bind-section] .panel-title')?.textContent.trim() || '',
+      dialogCount: document.querySelectorAll('#dialog-root .dialog[role="dialog"]').length
+    };
+  })()`);
+  eq(`${label}: 手风琴默认折叠 bind`, [collapsed?.bind?.expanded, collapsed?.bind?.open, collapsed?.bind?.inert, collapsed?.bind?.ariaHidden, collapsed?.bind?.controls, collapsed?.bind?.panelId], ['false', 'false', true, 'true', 'notification-bind-panel', 'notification-bind-panel']);
+  eq(`${label}: 手风琴默认折叠 example`, [collapsed?.example?.expanded, collapsed?.example?.open, collapsed?.example?.inert, collapsed?.example?.ariaHidden, collapsed?.example?.controls, collapsed?.example?.panelId], ['false', 'false', true, 'true', 'notification-example-panel', 'notification-example-panel']);
+  check(`${label}: 默认折叠面板高度为 0 且内容被裁切不可见`, collapsed?.bind?.height <= 1 && collapsed?.example?.height <= 1 && collapsed?.preClipped === true && collapsed?.groupClipped === true, collapsed);
+  check(`${label}: 折叠面板过渡 0.22s`, (collapsed?.bind?.transitionDuration || '').includes('0.22s') && (collapsed?.example?.transitionDuration || '').includes('0.22s'), { bind: collapsed?.bind?.transitionDuration, example: collapsed?.example?.transitionDuration });
+  check(`${label}: 默认折叠时绑定标题与状态胶囊仍可见`, collapsed?.bindTitle === '绑定企业微信群' && collapsed?.exampleTitle === '通知示例', collapsed);
+  eq(`${label}: 默认折叠时的状态胶囊`, (await accordionSnapshot())?.chipText, '未绑定企业微信群');
+  check(`${label}: 默认折叠时状态胶囊可见`, (await accordionSnapshot())?.chipVisible === true);
+
+  await click(page, '[data-notification-accordion="bind"]');
+  await page.waitFor("document.querySelector('[data-notification-accordion=\"bind\"]')?.getAttribute('aria-expanded') === 'true' && document.querySelector('[data-notification-panel=\"bind\"]')?.getBoundingClientRect().height > 20", 5000);
+  await settle(page);
+  let snap = await accordionSnapshot();
+  eq(`${label}: 点击 bind 标题展开并移除 inert/aria-hidden`, [snap?.sameDialog, snap?.bind?.expanded, snap?.bind?.open, snap?.bind?.inert, snap?.bind?.ariaHidden, snap?.example?.expanded], [true, 'true', 'true', false, null, 'false']);
+  check(`${label}: 展开 bind 后面板可见示例仍折叠`, snap?.bind?.height > 30 && snap?.example?.height <= 1, { bind: snap?.bind?.height, example: snap?.example?.height });
+
+  await click(page, '[data-notification-accordion="example"]');
+  await page.waitFor("document.querySelector('[data-notification-accordion=\"example\"]')?.getAttribute('aria-expanded') === 'true' && document.querySelector('[data-notification-panel=\"example\"]')?.getBoundingClientRect().height > 20", 5000);
+  await settle(page);
+  snap = await accordionSnapshot();
+  eq(`${label}: 点击 example 标题展开且不重建 dialog`, [snap?.sameDialog, snap?.dialogCount, snap?.example?.expanded, snap?.example?.open, snap?.example?.inert, snap?.example?.ariaHidden], [true, 1, 'true', 'true', false, null]);
+  check(`${label}: 展开 example 后面板高度足够显示通知示例`, snap?.example?.height > 30, snap?.example?.height);
+
   const detail = await page.evaluate(`(() => { ${DOM_HELPERS}
     const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]');
     if (!dialog) return null;
@@ -2377,7 +3325,7 @@ async function checkNotificationDrawer(page, label = 'notifications') {
       text: dialog.innerText,
       switch: switchBtn ? { checked: switchBtn.getAttribute('aria-checked'), role: switchBtn.getAttribute('role'), rect: rect(switchBtn), trackRect: rect(switchBtn.querySelector('.switch-track')) } : null,
       chip: chip ? { text: chip.textContent.trim(), rect: rect(chip), style: style(chip) } : null,
-      chipHead: chip && chipHead ? { rect: rect(chipHead), title: chipHead.querySelector('.panel-title')?.textContent.trim() || '', titleRect: rect(chipHead.querySelector('.panel-title')), chipRect: rect(chip), sameHead: chip.parentElement === chipHead } : null,
+      chipHead: chip && chipHead ? { rect: rect(chipHead), title: chipHead.querySelector('.panel-title')?.textContent.trim() || '', titleRect: rect(chipHead.querySelector('.panel-title')), chipRect: rect(chip), chevronRect: rect(chipHead.querySelector('.accordion-chevron')), hasChevron: Boolean(chipHead.querySelector('.accordion-chevron img')), sameHead: chip.parentElement === chipHead } : null,
       statusLine: dialog.querySelector('.notify-status-line')?.innerText.trim() || '',
       group: group ? { value: group.value, placeholder: group.placeholder, maxLength: group.getAttribute('maxlength'), rect: rect(group), style: style(group) } : null,
       webhook: webhook ? { type: webhook.type, value: webhook.value, placeholder: webhook.placeholder, maxLength: webhook.getAttribute('maxlength'), rect: rect(webhook), style: style(webhook) } : null,
@@ -2394,7 +3342,7 @@ async function checkNotificationDrawer(page, label = 'notifications') {
   check(`${label}: 开关文案与关闭状态`, detail?.switch && detail.switch.role === 'switch' && detail.switch.checked === 'false' && detail.switch.rect.height >= 43 && detail.text.includes('开启企业微信群通知'), detail?.switch);
   check(`${label}: 开关轨道 40×24`, detail?.switch && Math.abs(detail.switch.trackRect.width - 40) <= 0.5 && Math.abs(detail.switch.trackRect.height - 24) <= 0.5, detail?.switch);
   eq(`${label}: 未绑定状态 chip`, detail?.chip?.text, '未绑定企业微信群');
-  check(`${label}: 未绑定 chip 位于绑定标题同一 panel-card-head 标题行右上角`, detail?.chipHead && detail.chipHead.sameHead === true && detail.chipHead.title === '绑定企业微信群' && detail.chipHead.chipRect.left >= detail.chipHead.titleRect.right && detail.chipHead.chipRect.right <= detail.chipHead.rect.right + 0.5 && Math.abs(detail.chipHead.chipRect.right - detail.chipHead.rect.right) <= 1 && detail.chipHead.chipRect.top >= detail.chipHead.rect.top - 0.5 && detail.chipHead.chipRect.bottom <= detail.chipHead.rect.bottom + 0.5 && Math.abs(detail.chipHead.chipRect.centerY - detail.chipHead.titleRect.centerY) <= 2, detail?.chipHead);
+  check(`${label}: 绑定标题同一 panel-card-head 含标题/状态胶囊/chevron，胶囊在标题右侧、chevron 最右`, detail?.chipHead && detail.chipHead.sameHead === true && detail.chipHead.title === '绑定企业微信群' && detail.chipHead.hasChevron === true && detail.chipHead.chipRect.left >= detail.chipHead.titleRect.right && detail.chipHead.chipRect.right <= detail.chipHead.chevronRect.left + 0.5 && detail.chipHead.chevronRect.right <= detail.chipHead.rect.right + 0.5 && Math.abs(detail.chipHead.chevronRect.right - detail.chipHead.rect.right) <= 1 && detail.chipHead.chipRect.top >= detail.chipHead.rect.top - 0.5 && detail.chipHead.chipRect.bottom <= detail.chipHead.rect.bottom + 0.5 && Math.abs(detail.chipHead.chipRect.centerY - detail.chipHead.titleRect.centerY) <= 2 && detail.chipHead.chevronRect.width >= 12 && detail.chipHead.chevronRect.width <= 24, detail?.chipHead);
   check(`${label}: 已移除推送说明/尚未绑定最近测试/如何获取 guide/首次绑定提示`, detail && !detail.text.includes('访客提交留言后，实时推送到已绑定的企微群') && !detail.text.includes('尚未绑定企业微信群') && !detail.text.includes('最近测试：尚未测试') && !detail.text.includes('如何获取？') && !detail.text.includes('首次绑定需填写群名称与 Webhook 地址。') && detail.guide === null && detail.statusLine === '', { text: detail?.text?.slice(0, 260), guide: detail?.guide, statusLine: detail?.statusLine });
   check(`${label}: 绑定标题仍存在`, detail?.text?.includes('绑定企业微信群'), detail?.text?.slice(0, 160));
   check(`${label}: 群名称与 Webhook 字段标签`, detail?.text?.includes('接收群名称') && detail.text.includes('选填') && detail.text.includes('群机器人 Webhook 地址') && detail.text.includes('必填'), detail?.labels);
@@ -2407,6 +3355,82 @@ async function checkNotificationDrawer(page, label = 'notifications') {
   check(`${label}: 仅企业微信群/机器人/Webhook 文案，无个人微信或普通微信群支持`, detail?.text?.includes('企业微信群') && detail.text.includes('群机器人') && detail.text.includes('Webhook') && !/个人微信|私人微信|普通微信群|微信推送|模拟通知/.test(detail.text), detail?.text?.match(/个人微信|私人微信|普通微信群|微信推送|模拟通知/)?.[0] || null);
   check(`${label}: 保存修改按钮可用`, detail?.save?.text === '保存修改' && detail.save.disabled === false && detail.save.rect.height === 48 && detail.save.style.backgroundColor === 'rgb(22, 26, 31)' && detail.save.rect.width >= detail.viewportWidth - 40, detail?.save);
   check(`${label}: 无取消按钮/无旧属性`, detail?.hasCancel === false && detail?.oldEnableAttr === 0, { hasCancel: detail?.hasCancel, oldEnableAttr: detail?.oldEnableAttr });
+
+  // 展开/折叠保留输入值、不重建 dialog，且保存/测试校验只局部更新错误与焦点
+  await click(page, '[data-notification-accordion="bind"]');
+  await page.waitFor("document.querySelector('[data-notification-accordion=\"bind\"]')?.getAttribute('aria-expanded') === 'false' && document.querySelector('[data-notification-panel=\"bind\"]')?.getBoundingClientRect().height <= 1", 5000);
+  await settle(page);
+  snap = await accordionSnapshot();
+  check(`${label}: 再次点击 bind 标题折叠并恢复 inert/aria-hidden`, snap?.sameDialog === true && snap?.bind?.expanded === 'false' && snap?.bind?.open === 'false' && snap?.bind?.inert === true && snap?.bind?.ariaHidden === 'true' && snap?.bind?.height <= 1 && snap?.example?.expanded === 'true' && snap?.chipText === '未绑定企业微信群', snap);
+  await click(page, '[data-notification-accordion="bind"]');
+  await page.waitFor("document.querySelector('[data-notification-accordion=\"bind\"]')?.getAttribute('aria-expanded') === 'true' && document.querySelector('[data-notification-panel=\"bind\"]')?.getBoundingClientRect().height > 20", 5000);
+  await settle(page);
+
+  await fill(page, '[data-notification-group]', '折叠保留检查');
+  await page.evaluate("document.querySelector('[data-notification-group]')?.focus()");
+  await page.evaluate("document.querySelector('[data-notification-accordion=\"bind\"]')?.focus()");
+  await click(page, '[data-notification-accordion="example"]');
+  await page.waitFor("document.querySelector('[data-notification-accordion=\"example\"]')?.getAttribute('aria-expanded') === 'false' && document.querySelector('[data-notification-panel=\"example\"]')?.getBoundingClientRect().height <= 1", 5000);
+  await settle(page);
+  snap = await accordionSnapshot();
+  check(`${label}: 折叠 example 保留 bind 输入值与标题焦点、不重建 dialog`, snap?.sameDialog === true && snap?.example?.expanded === 'false' && snap?.example?.inert === true && snap?.groupValue === '折叠保留检查' && snap?.active === 'notification-accordion-bind' && snap?.chip === true, snap);
+  await click(page, '[data-notification-accordion="example"]');
+  await page.waitFor("document.querySelector('[data-notification-accordion=\"example\"]')?.getAttribute('aria-expanded') === 'true'", 5000);
+  await settle(page);
+  snap = await accordionSnapshot();
+  check(`${label}: 重新展开 example 后输入值与 dialog 节点保持`, snap?.sameDialog === true && snap?.groupValue === '折叠保留检查' && snap?.active === 'notification-accordion-bind' && snap?.chip === true, snap);
+
+  await page.evaluate("document.querySelector('[data-notification-group]')?.focus()");
+  const notifyViewport = await page.evaluate('({ width: innerWidth, height: innerHeight })');
+  let viewportAdjusted = false;
+  const setNotifyScroll = () => page.evaluate("(() => { const group = document.querySelector('[data-notification-group]'); group?.focus(); const body = document.querySelector('#dialog-root .dialog-body'); const max = Math.max(0, body.scrollHeight - body.clientHeight); body.scrollTop = Math.min(40, max); return { set: body.scrollTop, max }; })()");
+  let notifyScrollSet = await setNotifyScroll();
+  let scrollInfo = await accordionSnapshot();
+  if (scrollInfo?.bodyMax === 0) {
+    await page.call('Emulation.setDeviceMetricsOverride', { width: notifyViewport.width, height: 560, deviceScaleFactor: 1, mobile: true });
+    await settle(page);
+    viewportAdjusted = true;
+    notifyScrollSet = await setNotifyScroll();
+    scrollInfo = await accordionSnapshot();
+  }
+  const notifyViewportUsed = viewportAdjusted ? notifyViewport.width + 'x560' : notifyViewport.width + 'x' + notifyViewport.height;
+  check(`${label}: 双面板展开后 dialog-body 可滚动并设置 scrollTop（视口 ${notifyViewportUsed}）`, scrollInfo?.bodyMax > 0 && scrollInfo?.bodyTop > 0 && notifyScrollSet?.set === scrollInfo?.bodyTop, { max: scrollInfo?.bodyMax, top: scrollInfo?.bodyTop, viewportAdjusted, scrollInfo });
+  const notifyReqMark = await page.evaluate('window.__apiRequests.length');
+  await click(page, '[data-notification-enabled]');
+  await page.waitFor("document.querySelector('[data-notification-enabled]')?.getAttribute('aria-checked') === 'true'", 5000);
+  snap = await accordionSnapshot();
+  check(`${label}: 切换启用开关只局部更新属性，保留 dialog/胶囊/输入值/焦点/scrollTop`, snap?.sameDialog === true && snap?.chip === true && snap?.groupValue === '折叠保留检查' && snap?.active === 'notification-group' && snap?.bodyTop === scrollInfo?.bodyTop, snap);
+  await click(page, '[data-notification-enabled]');
+  await page.waitFor("document.querySelector('[data-notification-enabled]')?.getAttribute('aria-checked') === 'false'", 5000);
+  snap = await accordionSnapshot();
+  check(`${label}: 关闭启用开关仍不重建 dialog 且状态保持`, snap?.sameDialog === true && snap?.chip === true && snap?.groupValue === '折叠保留检查' && snap?.active === 'notification-group' && snap?.bodyTop === scrollInfo?.bodyTop, snap);
+
+  await fill(page, '[data-notification-group]', '');
+  await page.evaluate("document.querySelector('[data-notification-group]')?.focus()");
+  await click(page, '[data-notification-save]');
+  await page.waitFor("!document.querySelector('[data-panel-error]')?.hidden && (document.querySelector('[data-panel-error]')?.textContent || '').includes('请填写接收群名称。')", 5000);
+  snap = await accordionSnapshot();
+  check(`${label}: 保存校验失败仅局部提示错误并聚焦群名，不重建 dialog/不改 scrollTop/不发请求`, snap?.sameDialog === true && snap?.chip === true && snap?.bind?.expanded === 'true' && snap?.errorHidden === false && snap?.errorText.includes('请填写接收群名称。') && snap?.active === 'notification-group' && snap?.bodyTop === scrollInfo?.bodyTop && (await page.evaluate('window.__apiRequests.length')) === notifyReqMark, { snap, scrollSet: scrollInfo?.bodyTop });
+  await fill(page, '[data-notification-group]', '折叠保留检查');
+  await page.evaluate("document.querySelector('[data-notification-group]')?.focus()");
+  await click(page, '[data-notification-test]');
+  await page.waitFor("!document.querySelector('[data-panel-error]')?.hidden && (document.querySelector('[data-panel-error]')?.textContent || '').includes('请先保存企业微信群绑定后再发送测试。')", 5000);
+  snap = await accordionSnapshot();
+  check(`${label}: 未绑定测试失败仅局部提示错误并聚焦 Webhook，不重建 dialog/保留群名/不发请求`, snap?.sameDialog === true && snap?.chip === true && snap?.bind?.expanded === 'true' && snap?.errorHidden === false && snap?.errorText.includes('请先保存企业微信群绑定后再发送测试。') && snap?.active === 'notification-webhook' && snap?.groupValue === '折叠保留检查' && snap?.bodyTop === scrollInfo?.bodyTop && (await page.evaluate('window.__apiRequests.length')) === notifyReqMark, snap);
+  eq(`${label}: 折叠交互未调用真实通知/企微 transport`, [wecomFetchCalls, sendNotificationCalls], [0, 0]);
+
+  if (viewportAdjusted) {
+    await setViewport(page, notifyViewport.width, notifyViewport.height, true);
+    await settle(page);
+  }
+  await click(page, '[data-notification-accordion="bind"]');
+  await page.waitFor("document.querySelector('[data-notification-accordion=\"bind\"]')?.getAttribute('aria-expanded') === 'false' && document.querySelector('[data-notification-panel=\"bind\"]')?.getBoundingClientRect().height <= 1", 5000);
+  await click(page, '[data-notification-accordion="example"]');
+  await page.waitFor("document.querySelector('[data-notification-accordion=\"example\"]')?.getAttribute('aria-expanded') === 'false' && document.querySelector('[data-notification-panel=\"example\"]')?.getBoundingClientRect().height <= 1", 5000);
+  await settle(page);
+  snap = await accordionSnapshot();
+  check(`${label}: 返回默认折叠态用于截图与布局检查`, snap?.bind?.expanded === 'false' && snap?.bind?.inert === true && snap?.example?.expanded === 'false' && snap?.example?.inert === true && snap?.sameDialog === true && snap?.chipText === '未绑定企业微信群', snap);
+  performanceMetrics.push({ label, kind: 'notification-accordion', dialogRebuilt: false, scrollSet: scrollInfo?.bodyTop ?? 0, bodyMax: scrollInfo?.bodyMax ?? 0, viewportUsed: notifyViewportUsed, requestsAdded: (await page.evaluate('window.__apiRequests.length')) - notifyReqMark });
 }
 
 /* ---------- Poster modal ---------- */
@@ -2464,7 +3488,7 @@ async function checkPosterModal(page, label = 'poster-modal') {
     if (!image) return null;
     const canvas = document.createElement('canvas'); canvas.width = 750; canvas.height = 1200;
     const context = canvas.getContext('2d'); context.drawImage(image, 0, 0);
-    const pixels = context.getImageData(480, 916, 240, 240).data;
+    const pixels = context.getImageData(480, 930, 240, 240).data;
     let dark = 0, light = 0;
     for (let index = 0; index < pixels.length; index += 4) {
       const sum = pixels[index] + pixels[index + 1] + pixels[index + 2];
@@ -2766,6 +3790,8 @@ try {
   await shot(mobilePage, '01-home-390');
   await checkHomeHoverFocusAndPreview(mobilePage);
   await checkHomeToggleDirect(mobilePage);
+  await checkHomeToggleFailureAndConflict(mobilePage);
+  await checkVisitorPreviewHorizontalScroll(mobilePage);
 
   // 02-07 module drawers
   for (const key of SHEET_ORDER) {
@@ -2778,6 +3804,7 @@ try {
     if (key === 'hero') await checkHeroSavePreservesDescription(mobilePage);
     else await closeSheet(mobilePage);
   }
+  await checkModuleDrawerNoFlicker(mobilePage);
 
   // 08 products list
   setScreen('08-products-390');
@@ -2791,6 +3818,7 @@ try {
   await shot(mobilePage, '08-products-390');
   await checkProductsInteractions(mobilePage);
   await checkProductsStates(mobilePage, '08-products-390');
+  await checkProductsListNoFlicker(mobilePage);
 
   // 09 product edit drawer
   setScreen('09-product-edit-drawer-390');
@@ -2813,6 +3841,7 @@ try {
   check('crop 3:4: 取消裁剪后保留原抽屉与原队列瓦片', await mobilePage.evaluate("Boolean(document.querySelector('.sheet[data-sheet=\"product\"]')) && !document.querySelector('.crop-dialog')") && JSON.stringify(productTilesAfterCrop) === JSON.stringify(productTilesBeforeCrop), { before: productTilesBeforeCrop, after: productTilesAfterCrop });
   setScreen('09-product-edit-drawer-390');
   await checkProductTagInteractions(mobilePage);
+  await checkProductDrawerNoFlicker(mobilePage);
 
   // 10 product action menu
   setScreen('10-product-action-menu-390');
@@ -2823,6 +3852,7 @@ try {
   await inspectLayout(mobilePage, 'product-menu-390');
   await shot(mobilePage, '10-product-action-menu-390');
   await closeSheet(mobilePage);
+  await checkProductStatusConfirmCentered(mobilePage, seeded.p2.id);
 
   // 11 categories page
   setScreen('11-categories-page-390');
@@ -2880,7 +3910,6 @@ try {
   await inspectLayout(mobilePage, 'card-390');
   await shot(mobilePage, '14-card-390');
   await checkCardInteractions(mobilePage);
-  await checkConfirmDialogCentered(mobilePage);
 
   // 15 showcase drawer
   setScreen('15-card-showcase-drawer-390');
@@ -2890,6 +3919,7 @@ try {
   await checkShowcaseDrawer(mobilePage, 'showcase');
   await inspectLayout(mobilePage, 'showcase-390');
   await shot(mobilePage, '15-card-showcase-drawer-390');
+  await checkShowcasePanelStability(mobilePage);
   await closeDialogPanel(mobilePage);
 
   // 16 poster modal
@@ -2928,6 +3958,7 @@ try {
   await checkQuestionnaireDrawer(mobilePage, 'questionnaire');
   await inspectLayout(mobilePage, 'questionnaire-390');
   await shot(mobilePage, '17-card-questionnaire-drawer-390');
+  await checkQuestionnairePanelStability(mobilePage);
   await click(mobilePage, '[data-questionnaire-enabled]');
   await mobilePage.waitFor("document.querySelector('[data-questionnaire-enabled]')?.getAttribute('aria-checked') === 'false'", 5000);
   await settle(mobilePage);
@@ -2975,6 +4006,7 @@ try {
   await settle(mobilePage);
   await inspectLayout(mobilePage, 'home-320');
   await shot(mobilePage, 'home-320');
+  await checkHomeToggleWidthVariant(mobilePage, 'home-toggle-320');
   setScreen('hero-drawer-320');
   await openModuleSheet(mobilePage, 'hero');
   await checkHeroSheet(mobilePage, 'hero-320', 320);
@@ -3062,6 +4094,7 @@ try {
   await settle(mobilePage);
   await inspectLayout(mobilePage, 'home-430');
   await shot(mobilePage, 'home-430');
+  await checkHomeToggleWidthVariant(mobilePage, 'home-toggle-430');
   setScreen('hero-drawer-430');
   await openModuleSheet(mobilePage, 'hero');
   await checkHeroSheet(mobilePage, 'hero-430', 430);
@@ -3127,6 +4160,9 @@ try {
   await click(mobilePage, '[data-action="categories-back"]');
   await mobilePage.waitFor("Boolean(document.querySelector('[data-action=\"new-product\"]')) && !document.querySelector('.categories-page')", 15000);
   await settle(mobilePage);
+
+  // Session expiry / 401 clearPrivate flow (replaces old logout UI)
+  await checkSessionExpiredFlow(mobilePage);
 
   // 19 admin credentials dialog (separate 1440 desktop page)
   setScreen('19-admin-credential-dialog-1440');
@@ -3230,7 +4266,7 @@ try {
       browser: '本机既有 Chromium（launchHeadlessBrowser，隔离临时 profile）',
       deviceScaleFactor: 1,
       mobileViewport: '390x844', extraWidths: [320, 430], adminViewport: '1440x900',
-      methodsUsed: ['Page.captureScreenshot (CDP)', 'Emulation.setDeviceMetricsOverride', 'Fetch.failRequest', 'Runtime/Log listeners'],
+      methodsUsed: ['Page.captureScreenshot (CDP)', 'Emulation.setDeviceMetricsOverride', 'Fetch.failRequest', 'Fetch.fulfillRequest', 'Input.dispatchMouseEvent', 'Input.dispatchKeyEvent', 'Runtime/Log listeners'],
     },
     scope: {
       includedPenScreens: EXPECTED_390.length - 1,
@@ -3274,6 +4310,8 @@ try {
     screens: screenSummaries,
     layoutChecks,
     uploadTileHits,
+    performanceMetrics,
+    horizontalMetrics,
     blocked,
     consoleErrors,
     exceptions,

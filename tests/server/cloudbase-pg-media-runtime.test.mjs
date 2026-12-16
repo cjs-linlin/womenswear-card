@@ -259,10 +259,22 @@ test('HTTP parses single/open/suffix ranges, 416 and HEAD only after authorizati
     async readRange({ range }) { reads++; assert.equal(authorized, true); return { bytes: range.end-range.start+1, contentType: 'video/mp4', content: Buffer.alloc(range.end-range.start+1), range: { ...range, size: 10 } }; } };
   await sendHttpMedia({ method: 'GET', headers: { range: 'bytes=-3' } }, response, { mediaControls: controls, method: 'getMedia', args: [] });
   assert.equal(status, 206); assert.equal(headers['Content-Range'], 'bytes 7-9/10'); assert.equal(body.length, 3);
+  assert.equal(headers['Cache-Control'], 'no-store'); assert.equal(headers['ETag'], undefined);
   await sendHttpMedia({ method: 'HEAD', headers: { range: 'bytes=0-2' } }, response, { mediaControls: controls, method: 'getMedia', args: [] });
   assert.equal(status, 206); assert.equal(body, undefined); assert.equal(reads, 1);
+  assert.equal(headers['Cache-Control'], 'no-store'); assert.equal(headers['ETag'], undefined);
   await sendHttpMedia({ method: 'GET', headers: { range: 'bytes=11-' } }, response, { mediaControls: controls, method: 'getMedia', args: [] });
   assert.equal(status, 416); assert.equal(headers['Content-Range'], 'bytes */10'); assert.equal(headers['Cache-Control'], 'no-store');
+  // A controls fixture without sha256 cannot derive an ETag and falls back to no-store.
+  await sendHttpMedia({ method: 'HEAD', headers: {} }, response, { mediaControls: controls, method: 'getMedia', args: [],
+    cache: { mode: 'negotiated', vary: 'Cookie' } });
+  assert.equal(status, 200); assert.equal(headers['Cache-Control'], 'no-store');
+  assert.equal(headers['ETag'], undefined); assert.equal(headers['Vary'], undefined);
+  const shaControls = { async resolveMedia() { authorized = true; return { bytes: 10, contentType: 'video/mp4', sha256: 'a'.repeat(64) }; } };
+  await sendHttpMedia({ method: 'GET', headers: { range: 'bytes=11-' } }, response,
+    { mediaControls: shaControls, method: 'getMedia', args: [], cache: { mode: 'negotiated', vary: 'Cookie' } });
+  assert.equal(status, 416); assert.equal(headers['Cache-Control'], 'no-store'); assert.equal(headers['ETag'], undefined);
+  assert.equal(headers['Vary'], undefined);
   let dispatched = 0;
   const request = { method: 'POST', headers: {}, resume() {} };
   let json;
@@ -496,6 +508,7 @@ test('all seven HTTP media paths serve 206/HEAD/416 through the authorized Range
     const handled = await dispatchLocalContent(request,response,url,dependencies) || await dispatchLocalCards(request,response,url,dependencies)
       || await dispatchLocalLeads(request,response,url,dependencies) || await dispatchPlatformContact({ request,response,pathname:url.pathname,...dependencies });
     assert.equal(handled, true, path); assert.equal(status, expectedStatus, path); assert.equal(headers['Content-Length'], expectedLength);
+    assert.equal(headers['Cache-Control'], 'no-store'); assert.equal(headers['ETag'], undefined); assert.equal(headers['Vary'], undefined);
     assert.equal(authorized, 1); assert.equal(read, expectedStatus === 206 && method === 'GET' ? 1 : 0);
     assert.equal(content?.length ?? 0, method === 'HEAD' ? 0 : expectedLength);
   }

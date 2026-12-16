@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { request as httpRequest } from 'node:http';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, rm, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -110,14 +110,78 @@ test('real HTTP keeps role/tenant/whitelist boundaries and private media HEAD/Ra
   }
   const ownMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: image, schemaVersion: 2 });
   const otherMedia = f.raw.uploadMedia(f.b.id, { kind: 'image', bytes: image, schemaVersion: 2 });
+  const ownEtag = `"${createHash('sha256').update(image).digest('hex')}"`;
+  const authB = await send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13900000002', password } });
+  assert.equal(authB.status, 200, JSON.stringify(authB.data));
   const draft = { name: '隔离款式', description: '', categoryId: '', mediaIds: [ownMedia.id] };
   assert.equal((await send('/api/mobile/products', { method: 'POST', cookie, body: { ...draft, merchantId: f.b.id } })).status, 400);
   assert.equal((await send('/api/mobile/products', { method: 'POST', cookie, body: { ...draft, mediaIds: [otherMedia.id] } })).status, 400);
   for (const method of ['GET', 'HEAD']) {
-    assert.equal((await send(`/api/mobile/media/${otherMedia.id}`, { method, cookie, headers: { Range: 'bytes=0-2' } })).status, 404);
+    const other = await send(`/api/mobile/media/${otherMedia.id}`, { method, cookie, headers: { Range: 'bytes=0-2', 'If-None-Match': '*' } });
+    assert.equal(other.status, 404);
+    assert.equal(other.headers.get('cache-control'), 'no-store');
+    assert.equal(other.headers.get('etag'), null);
     const own = await send(`/api/mobile/media/${ownMedia.id}`, { method, cookie, headers: { Range: 'bytes=0-2' } });
     assert.equal(own.status, 206); assert.equal(own.headers.get('content-length'), '3');
-    assert.equal(own.headers.get('cache-control'), 'no-store');
+    assert.equal(own.headers.get('cache-control'), 'private, no-cache');
+    assert.equal(own.headers.get('vary'), 'Cookie');
+    assert.equal(own.headers.get('etag'), ownEtag);
+    assert.equal(own.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(own.headers.get('accept-ranges'), 'bytes');
+    assert.equal(own.bytes.byteLength, method === 'HEAD' ? 0 : 3);
+  }
+  const ownPath = `/api/mobile/media/${ownMedia.id}`;
+  const full = await send(ownPath, { cookie });
+  assert.equal(full.status, 200);
+  assert.equal(full.headers.get('content-type'), 'image/png');
+  assert.equal(full.headers.get('content-length'), String(image.length));
+  assert.equal(full.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(full.headers.get('vary'), 'Cookie');
+  assert.equal(full.headers.get('etag'), ownEtag);
+  assert.equal(full.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(full.headers.get('accept-ranges'), 'bytes');
+  assert.deepEqual(Buffer.from(full.bytes), image);
+  const fullHead = await send(ownPath, { method: 'HEAD', cookie });
+  assert.equal(fullHead.status, 200);
+  assert.equal(fullHead.bytes.byteLength, 0);
+  assert.equal(fullHead.headers.get('content-length'), String(image.length));
+  assert.equal(fullHead.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(fullHead.headers.get('vary'), 'Cookie');
+  assert.equal(fullHead.headers.get('etag'), ownEtag);
+  for (const method of ['GET', 'HEAD']) {
+    for (const validator of [ownEtag, `W/${ownEtag}`, `"other", ${ownEtag}`, '*']) {
+      const cached = await send(ownPath, { method, cookie, headers: { 'If-None-Match': validator } });
+      assert.equal(cached.status, 304, `${method} ${validator}`);
+      assert.equal(cached.bytes.byteLength, 0);
+      assert.equal(cached.headers.get('etag'), ownEtag);
+      assert.equal(cached.headers.get('cache-control'), 'private, no-cache');
+      assert.equal(cached.headers.get('vary'), 'Cookie');
+      assert.equal(cached.headers.get('content-length'), null);
+    }
+  }
+  const rangedMatch = await send(ownPath, { cookie, headers: { 'If-None-Match': ownEtag, Range: 'bytes=0-2' } });
+  assert.equal(rangedMatch.status, 304);
+  assert.equal(rangedMatch.bytes.byteLength, 0);
+  assert.equal(rangedMatch.headers.get('content-range'), null);
+  assert.equal(rangedMatch.headers.get('etag'), ownEtag);
+  const wrongEtag = await send(ownPath, { cookie, headers: { 'If-None-Match': '"wrong"', Range: 'bytes=0-2' } });
+  assert.equal(wrongEtag.status, 206);
+  assert.equal(wrongEtag.headers.get('content-range'), `bytes 0-2/${image.length}`);
+  assert.equal(wrongEtag.headers.get('etag'), ownEtag);
+  assert.deepEqual(Buffer.from(wrongEtag.bytes), image.subarray(0, 3));
+  const badRange = await send(ownPath, { cookie, headers: { Range: 'bytes=999-' } });
+  assert.equal(badRange.status, 416);
+  assert.equal(badRange.headers.get('cache-control'), 'no-store');
+  assert.equal(badRange.headers.get('etag'), null);
+  for (const headers of [{ 'If-None-Match': ownEtag }, { 'If-None-Match': '*', Range: 'bytes=0-2' }]) {
+    const anonymous = await send(ownPath, { headers });
+    assert.equal(anonymous.status, 401);
+    assert.equal(anonymous.headers.get('cache-control'), 'no-store');
+    assert.equal(anonymous.headers.get('etag'), null);
+    const crossTenant = await send(ownPath, { cookie: authB.cookie, headers });
+    assert.equal(crossTenant.status, 404);
+    assert.equal(crossTenant.headers.get('cache-control'), 'no-store');
+    assert.equal(crossTenant.headers.get('etag'), null);
   }
   for (const path of ['/api/mobile/templates', '/api/mobile/publish', '/api/mobile/admin', '/api/mobile/questionnaire']) {
     assert.equal((await send(path, { cookie })).status, 404, path);
@@ -133,6 +197,21 @@ test('real HTTP keeps role/tenant/whitelist boundaries and private media HEAD/Ra
   assert.equal((await send('/api/mobile/auth/logout', { method: 'POST', cookie })).status, 204);
   assert.equal((await send('/api/mobile/auth/logout', { method: 'POST', cookie })).status, 204);
   assert.equal((await send('/api/mobile/products', { cookie })).status, 401);
+  for (const headers of [{ 'If-None-Match': ownEtag }, { 'If-None-Match': ownEtag, Range: 'bytes=0-2' }]) {
+    const revoked = await send(ownPath, { cookie, headers });
+    assert.equal(revoked.status, 401);
+    assert.equal(revoked.headers.get('cache-control'), 'no-store');
+    assert.equal(revoked.headers.get('etag'), null);
+  }
+  const missingMedia = await send('/api/mobile/media/missing-media', { cookie: authB.cookie, headers: { 'If-None-Match': ownEtag } });
+  assert.equal(missingMedia.status, 404);
+  assert.equal(missingMedia.headers.get('cache-control'), 'no-store');
+  assert.equal(missingMedia.headers.get('etag'), null);
+  f.raw.setMerchantEnabled(f.b.id, false);
+  const disabledMerchant = await send(`/api/mobile/media/${otherMedia.id}`, { cookie: authB.cookie, headers: { 'If-None-Match': ownEtag } });
+  assert.equal(disabledMerchant.status, 401);
+  assert.equal(disabledMerchant.headers.get('cache-control'), 'no-store');
+  assert.equal(disabledMerchant.headers.get('etag'), null);
 });
 
 test('revoke while HTTP body is suspended prevents final product commit', async t => {

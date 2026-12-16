@@ -246,7 +246,8 @@ export function createMobileMerchantDispatcher({ store, authorizeAdmin, readJson
     const media = /^\/api\/mobile\/media\/([\w-]+)$/.exec(path);
     if (media) {
       if (!['GET', 'HEAD'].includes(method)) return methodRequired();
-      return sendHttpMedia(request, response, { store, mediaControls, method: 'mobileGetMedia', args: [token, media[1]] });
+      return sendHttpMedia(request, response, { store, mediaControls, method: 'mobileGetMedia', args: [token, media[1]],
+        cache: { mode: 'negotiated', vary: 'Cookie' } });
     }
     fail('route_not_found', 404, '找不到接口。');
   }

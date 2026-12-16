@@ -1446,13 +1446,17 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
   )).rows[0], { sku: '', tag_ids: [] });
 
   const mediaPath = `/api/mobile/media/${uploaded.data.id}`;
+  const mediaEtag = `"${createHash('sha256').update(bigPng).digest('hex')}"`;
   const blobCounts = () => ({ get: f.blobStore.getCount, range: f.blobStore.rangeCount });
   const mediaGetStart = f.requests.length;
   const mediaGet = await sendHttp(service, mediaPath, { cookie: mobileCookie });
   assert.equal(mediaGet.status, 200);
   assert.equal(mediaGet.headers.get('content-type'), 'image/png');
   assert.equal(mediaGet.headers.get('content-length'), '307200');
-  assert.equal(mediaGet.headers.get('cache-control'), 'no-store');
+  assert.equal(mediaGet.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(mediaGet.headers.get('vary'), 'Cookie');
+  assert.equal(mediaGet.headers.get('etag'), mediaEtag);
+  assert.equal(mediaGet.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(mediaGet.headers.get('accept-ranges'), 'bytes');
   assert.deepEqual(mediaGet.bytes, bigPng);
   const mediaGetRequests = f.requests.slice(mediaGetStart);
@@ -1468,6 +1472,9 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
   assert.equal(mediaHead.status, 200);
   assert.equal(mediaHead.headers.get('content-type'), 'image/png');
   assert.equal(mediaHead.headers.get('content-length'), '307200');
+  assert.equal(mediaHead.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(mediaHead.headers.get('vary'), 'Cookie');
+  assert.equal(mediaHead.headers.get('etag'), mediaEtag);
   assert.equal((await mediaHead.arrayBuffer()).byteLength, 0);
   assert.deepEqual(blobCounts(), beforeHead);
   const headRequests = f.requests.slice(headStart);
@@ -1476,13 +1483,46 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
   assert.equal(headRequests.filter(request => request.name === 'card_mobile_v1_auth'
     && request.parameters.p_args.operation === 'session.get').length, 1);
 
+  const before304 = blobCounts();
+  for (const [method, extraHeaders] of [['GET', {}], ['HEAD', {}], ['GET', { Range: 'bytes=0-2' }]]) {
+    const start304 = f.requests.length;
+    const cached304 = await sendHttp(service, mediaPath, { method, cookie: mobileCookie,
+      headers: { 'If-None-Match': mediaEtag, ...extraHeaders } });
+    assert.equal(cached304.status, 304, method + JSON.stringify(extraHeaders));
+    assert.equal(cached304.bytes.length, 0);
+    assert.equal(cached304.headers.get('etag'), mediaEtag);
+    assert.equal(cached304.headers.get('cache-control'), 'private, no-cache');
+    assert.equal(cached304.headers.get('vary'), 'Cookie');
+    assert.equal(cached304.headers.get('content-length'), null);
+    assert.equal(cached304.headers.get('content-range'), null);
+    const requests304 = f.requests.slice(start304);
+    assert.equal(requests304.filter(request => request.name === 'card_mobile_v1_read'
+      && request.parameters.p_args.operation === 'media.ref').length, 1);
+    assert.equal(requests304.filter(request => request.name === 'card_mobile_v1_auth'
+      && request.parameters.p_args.operation === 'session.get').length, 1);
+    assert.equal(requests304.some(request => request.name.startsWith('card_media_v2_')), false);
+    assert.deepEqual(blobCounts(), before304);
+  }
+  const wrongEtag = await sendHttp(service, mediaPath, { cookie: mobileCookie,
+    headers: { 'If-None-Match': '"wrong"', Range: 'bytes=0-2' } });
+  assert.equal(wrongEtag.status, 206);
+  assert.equal(wrongEtag.headers.get('content-range'), 'bytes 0-2/307200');
+  assert.equal(wrongEtag.headers.get('etag'), mediaEtag);
+  assert.equal(wrongEtag.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(wrongEtag.headers.get('vary'), 'Cookie');
+  assert.deepEqual(wrongEtag.bytes, bigPng.subarray(0, 3));
+
   const rangeRes = await fetch(service.url + mediaPath, {
     headers: { Cookie: mobileCookie, Range: 'bytes=0-2' },
   });
   assert.equal(rangeRes.status, 206);
   assert.equal(rangeRes.headers.get('content-range'), 'bytes 0-2/307200');
   assert.equal(rangeRes.headers.get('content-length'), '3');
-  assert.equal(rangeRes.headers.get('cache-control'), 'no-store');
+  assert.equal(rangeRes.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(rangeRes.headers.get('vary'), 'Cookie');
+  assert.equal(rangeRes.headers.get('etag'), mediaEtag);
+  assert.equal(rangeRes.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(rangeRes.headers.get('accept-ranges'), 'bytes');
   assert.deepEqual(Buffer.from(await rangeRes.arrayBuffer()), bigPng.subarray(0, 3));
 
   const badRange = await fetch(service.url + mediaPath, {
@@ -1491,14 +1531,21 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
   assert.equal(badRange.status, 416);
   assert.equal(badRange.headers.get('content-range'), 'bytes */307200');
   assert.equal(badRange.headers.get('content-length'), '0');
+  assert.equal(badRange.headers.get('cache-control'), 'no-store');
+  assert.equal(badRange.headers.get('etag'), null);
+  assert.equal(badRange.headers.get('vary'), null);
   assert.equal((await badRange.arrayBuffer()).byteLength, 0);
 
-  const crossTenant = await sendHttp(service, mediaPath, { cookie: cookieB });
+  const crossTenant = await sendHttp(service, mediaPath, { cookie: cookieB, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(crossTenant.status, 404);
   assert.deepEqual(crossTenant.data.error, { code: 'media_not_found', message: '媒体文件不存在。' });
-  const missingMedia = await sendHttp(service, `/api/mobile/media/${randomUUID()}`, { cookie: mobileCookie });
+  assert.equal(crossTenant.headers.get('cache-control'), 'no-store');
+  assert.equal(crossTenant.headers.get('etag'), null);
+  const missingMedia = await sendHttp(service, `/api/mobile/media/${randomUUID()}`, { cookie: mobileCookie, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(missingMedia.status, 404);
   assert.equal(missingMedia.data.error.code, 'media_not_found');
+  assert.equal(missingMedia.headers.get('cache-control'), 'no-store');
+  assert.equal(missingMedia.headers.get('etag'), null);
 
   const mediaSnapshot = async () => ({
     media: (await f.db.query('SELECT count(*)::int AS c FROM card_app.merchant_media WHERE merchant_id=$1', [merchantA.id])).rows[0].c,
@@ -1509,20 +1556,28 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
   // Authorization precedes Range validation: unauthenticated invalid ranges
   // return 401 and cross-tenant invalid ranges return 404, never 416.
   const beforePriority = blobCounts();
-  const anonymousBadRange = await sendHttp(service, mediaPath, { headers: { Range: 'bytes=10-2' } });
+  const anonymousBadRange = await sendHttp(service, mediaPath, { headers: { Range: 'bytes=10-2', 'If-None-Match': mediaEtag } });
   assert.equal(anonymousBadRange.status, 401);
   assert.equal(anonymousBadRange.headers.get('content-type'), 'application/json; charset=utf-8');
+  assert.equal(anonymousBadRange.headers.get('cache-control'), 'no-store');
+  assert.equal(anonymousBadRange.headers.get('etag'), null);
   assert.equal(anonymousBadRange.data.error.code, 'mobile_session_required');
   assert.equal(anonymousBadRange.bytes.subarray(0, 4).equals(bigPng.subarray(0, 4)), false);
-  const crossTenantRange = await sendHttp(service, mediaPath, { cookie: cookieB, headers: { Range: 'bytes=0-2' } });
+  const crossTenantRange = await sendHttp(service, mediaPath, { cookie: cookieB, headers: { Range: 'bytes=0-2', 'If-None-Match': mediaEtag } });
   assert.equal(crossTenantRange.status, 404);
   assert.deepEqual(crossTenantRange.data.error, { code: 'media_not_found', message: '媒体文件不存在。' });
-  const crossTenantBadRange = await sendHttp(service, mediaPath, { cookie: cookieB, headers: { Range: 'bytes=10-2' } });
+  assert.equal(crossTenantRange.headers.get('cache-control'), 'no-store');
+  assert.equal(crossTenantRange.headers.get('etag'), null);
+  const crossTenantBadRange = await sendHttp(service, mediaPath, { cookie: cookieB, headers: { Range: 'bytes=10-2', 'If-None-Match': mediaEtag } });
   assert.equal(crossTenantBadRange.status, 404);
   assert.equal(crossTenantBadRange.data.error.code, 'media_not_found');
-  const crossTenantHead = await fetch(service.url + mediaPath, { method: 'HEAD', headers: { Cookie: cookieB } });
+  assert.equal(crossTenantBadRange.headers.get('cache-control'), 'no-store');
+  assert.equal(crossTenantBadRange.headers.get('etag'), null);
+  const crossTenantHead = await fetch(service.url + mediaPath, { method: 'HEAD', headers: { Cookie: cookieB, 'If-None-Match': mediaEtag } });
   assert.equal(crossTenantHead.status, 404);
   assert.equal(crossTenantHead.headers.get('content-type'), 'application/json; charset=utf-8');
+  assert.equal(crossTenantHead.headers.get('cache-control'), 'no-store');
+  assert.equal(crossTenantHead.headers.get('etag'), null);
   assert.equal((await crossTenantHead.arrayBuffer()).byteLength, 0);
   assert.deepEqual(blobCounts(), beforePriority);
 
@@ -1535,19 +1590,25 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
   assert.equal(resetA.data.configured, true);
   const beforeInvalid = blobCounts();
   const clearCookie = /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/;
-  const oldGet = await sendHttp(service, mediaPath, { cookie: mobileCookie });
+  const oldGet = await sendHttp(service, mediaPath, { cookie: mobileCookie, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(oldGet.status, 401);
   assert.equal(oldGet.data.error.code, 'mobile_session_required');
   assert.match(oldGet.headers.get('set-cookie') ?? '', clearCookie);
+  assert.equal(oldGet.headers.get('cache-control'), 'no-store');
+  assert.equal(oldGet.headers.get('etag'), null);
   assert.equal(oldGet.bytes.subarray(0, 4).equals(bigPng.subarray(0, 4)), false);
-  const oldHead = await fetch(service.url + mediaPath, { method: 'HEAD', headers: { Cookie: mobileCookie } });
+  const oldHead = await fetch(service.url + mediaPath, { method: 'HEAD', headers: { Cookie: mobileCookie, 'If-None-Match': mediaEtag } });
   assert.equal(oldHead.status, 401);
   assert.match(oldHead.headers.get('set-cookie') ?? '', clearCookie);
+  assert.equal(oldHead.headers.get('cache-control'), 'no-store');
+  assert.equal(oldHead.headers.get('etag'), null);
   assert.equal((await oldHead.arrayBuffer()).byteLength, 0);
-  const oldRange = await sendHttp(service, mediaPath, { cookie: mobileCookie, headers: { Range: 'bytes=0-2' } });
+  const oldRange = await sendHttp(service, mediaPath, { cookie: mobileCookie, headers: { Range: 'bytes=0-2', 'If-None-Match': mediaEtag } });
   assert.equal(oldRange.status, 401);
   assert.equal(oldRange.data.error.code, 'mobile_session_required');
   assert.match(oldRange.headers.get('set-cookie') ?? '', clearCookie);
+  assert.equal(oldRange.headers.get('cache-control'), 'no-store');
+  assert.equal(oldRange.headers.get('etag'), null);
   assert.equal(oldRange.headers.get('content-type'), 'application/json; charset=utf-8');
   assert.equal(oldRange.bytes.equals(bigPng.subarray(0, 3)), false);
   assert.deepEqual(blobCounts(), beforeInvalid);
@@ -1562,17 +1623,23 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
     method: 'POST', cookie: resetCookie, origin: service.url,
   });
   assert.equal(logoutRes.status, 204);
-  const loggedOutGet = await sendHttp(service, mediaPath, { cookie: resetCookie });
+  const loggedOutGet = await sendHttp(service, mediaPath, { cookie: resetCookie, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(loggedOutGet.status, 401);
   assert.equal(loggedOutGet.data.error.code, 'mobile_session_required');
   assert.match(loggedOutGet.headers.get('set-cookie') ?? '', clearCookie);
-  const loggedOutHead = await fetch(service.url + mediaPath, { method: 'HEAD', headers: { Cookie: resetCookie } });
+  assert.equal(loggedOutGet.headers.get('cache-control'), 'no-store');
+  assert.equal(loggedOutGet.headers.get('etag'), null);
+  const loggedOutHead = await fetch(service.url + mediaPath, { method: 'HEAD', headers: { Cookie: resetCookie, 'If-None-Match': mediaEtag } });
   assert.equal(loggedOutHead.status, 401);
   assert.match(loggedOutHead.headers.get('set-cookie') ?? '', clearCookie);
+  assert.equal(loggedOutHead.headers.get('cache-control'), 'no-store');
+  assert.equal(loggedOutHead.headers.get('etag'), null);
   assert.equal((await loggedOutHead.arrayBuffer()).byteLength, 0);
-  const loggedOutRange = await sendHttp(service, mediaPath, { cookie: resetCookie, headers: { Range: 'bytes=0-2' } });
+  const loggedOutRange = await sendHttp(service, mediaPath, { cookie: resetCookie, headers: { Range: 'bytes=0-2', 'If-None-Match': mediaEtag } });
   assert.equal(loggedOutRange.status, 401);
   assert.equal(loggedOutRange.data.error.code, 'mobile_session_required');
+  assert.equal(loggedOutRange.headers.get('cache-control'), 'no-store');
+  assert.equal(loggedOutRange.headers.get('etag'), null);
   assert.equal(loggedOutRange.bytes.equals(bigPng.subarray(0, 3)), false);
   assert.deepEqual(blobCounts(), beforeInvalid);
 

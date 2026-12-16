@@ -5,8 +5,8 @@ import { qrSvg } from '/admin/qr-code.js';
 export const POSTER_WIDTH = 750;
 export const POSTER_HEIGHT = 1200;
 export const POSTER_QR = Object.freeze({
-  x: 500, y: 936, size: 200,
-  cardX: 480, cardY: 916, cardWidth: 240, cardHeight: 240,
+  x: 500, y: 950, size: 200,
+  cardX: 480, cardY: 930, cardWidth: 240, cardHeight: 240,
 });
 const POSTER_STYLES = ['minimal', 'gallery', 'single'];
 const FONT_STACK = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
@@ -111,16 +111,6 @@ function drawQr(ctx, qrImage) {
   ctx.restore();
 }
 
-function drawCaption(ctx, color) {
-  ctx.save();
-  ctx.fillStyle = color;
-  ctx.font = font(400, 22);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillText('扫码查看名片', POSTER_QR.x + POSTER_QR.size / 2, 1182);
-  ctx.restore();
-}
-
 function drawDivider(ctx, x, y, width, color) {
   ctx.save();
   ctx.fillStyle = color;
@@ -175,7 +165,6 @@ function drawMinimal(ctx, data, images, qrImage) {
     nameSize: 42, englishSize: 18, sloganSize: 22, sloganLines: 2,
   });
   drawQr(ctx, qrImage);
-  drawCaption(ctx, '#777570');
 }
 
 function drawGallery(ctx, data, images, qrImage) {
@@ -223,7 +212,6 @@ function drawGallery(ctx, data, images, qrImage) {
     nameSize: 40, englishSize: 18, sloganSize: 20, sloganLines: 2,
   });
   drawQr(ctx, qrImage);
-  drawCaption(ctx, '#a9a7a2');
 }
 
 function drawSingle(ctx, data, images, qrImage) {
@@ -265,7 +253,6 @@ function drawSingle(ctx, data, images, qrImage) {
     nameSize: 34, englishSize: 18, sloganSize: 20, sloganLines: 2,
   });
   drawQr(ctx, qrImage);
-  drawCaption(ctx, '#9d9b96');
 }
 
 export async function buildVisitorPoster({ style = 'minimal', slug, url, overview, products = [] }) {

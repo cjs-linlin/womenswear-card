@@ -266,7 +266,7 @@ function posterStatsScript() {
     canvas.height = 1200;
     const context = canvas.getContext('2d');
     context.drawImage(image, 0, 0);
-    const pixels = context.getImageData(500, 936, 200, 200).data;
+    const pixels = context.getImageData(500, 950, 200, 200).data;
     let dark = 0, light = 0, mid = 0;
     for (let index = 0; index < pixels.length; index += 4) {
       const sum = pixels[index] + pixels[index + 1] + pixels[index + 2];

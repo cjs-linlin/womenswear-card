@@ -299,6 +299,7 @@ test('33-migration production factory serves mobile media over real HTTP with co
   assert.equal(JSON.stringify(uploaded.data).includes('objectKey'), false);
   assert.equal(JSON.stringify(uploaded.data).includes('bucket'), false);
   const mediaPath = `/api/mobile/media/${uploaded.data.id}`;
+  const mediaEtag = `"${createHash('sha256').update(bigPng).digest('hex')}"`;
   const storageGets = () => f.h.requests.filter(r => r.method === 'GET'
     && r.path.startsWith('/v1/storages/object/card-business-private/')).length;
 
@@ -306,7 +307,10 @@ test('33-migration production factory serves mobile media over real HTTP with co
   assert.equal(mediaGet.status, 200);
   assert.equal(mediaGet.headers.get('content-type'), 'image/png');
   assert.equal(mediaGet.headers.get('content-length'), '307200');
-  assert.equal(mediaGet.headers.get('cache-control'), 'no-store');
+  assert.equal(mediaGet.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(mediaGet.headers.get('vary'), 'Cookie');
+  assert.equal(mediaGet.headers.get('etag'), mediaEtag);
+  assert.equal(mediaGet.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(mediaGet.headers.get('accept-ranges'), 'bytes');
   assert.deepEqual(mediaGet.bytes, bigPng);
 
@@ -315,20 +319,48 @@ test('33-migration production factory serves mobile media over real HTTP with co
   assert.equal(mediaHead.status, 200);
   assert.equal(mediaHead.headers.get('content-type'), 'image/png');
   assert.equal(mediaHead.headers.get('content-length'), '307200');
+  assert.equal(mediaHead.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(mediaHead.headers.get('vary'), 'Cookie');
+  assert.equal(mediaHead.headers.get('etag'), mediaEtag);
   assert.equal(mediaHead.bytes.length, 0);
   assert.equal(storageGets(), beforeHead);
+
+  const before304 = storageGets();
+  for (const [method, headers] of [['GET', {}], ['HEAD', {}], ['GET', { Range: 'bytes=0-2' }]]) {
+    const cached304 = await f.send(mediaPath, { method, cookie: login.cookie,
+      headers: { 'If-None-Match': mediaEtag, ...headers } });
+    assert.equal(cached304.status, 304, method + JSON.stringify(headers));
+    assert.equal(cached304.bytes.length, 0);
+    assert.equal(cached304.headers.get('content-length'), null);
+    assert.equal(cached304.headers.get('content-range'), null);
+    assert.equal(cached304.headers.get('etag'), mediaEtag);
+    assert.equal(cached304.headers.get('cache-control'), 'private, no-cache');
+    assert.equal(cached304.headers.get('vary'), 'Cookie');
+    assert.equal(storageGets(), before304);
+  }
+  const wrongEtag = await f.send(mediaPath, { cookie: login.cookie,
+    headers: { 'If-None-Match': '"wrong"', Range: 'bytes=0-2' } });
+  assert.equal(wrongEtag.status, 206);
+  assert.equal(wrongEtag.headers.get('content-range'), 'bytes 0-2/307200');
+  assert.equal(wrongEtag.headers.get('etag'), mediaEtag);
+  assert.deepEqual(wrongEtag.bytes, bigPng.subarray(0, 3));
 
   const range = await f.send(mediaPath, { cookie: login.cookie, headers: { Range: 'bytes=0-2' } });
   assert.equal(range.status, 206);
   assert.equal(range.headers.get('content-range'), 'bytes 0-2/307200');
   assert.equal(range.headers.get('content-length'), '3');
-  assert.equal(range.headers.get('cache-control'), 'no-store');
+  assert.equal(range.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(range.headers.get('vary'), 'Cookie');
+  assert.equal(range.headers.get('etag'), mediaEtag);
   assert.deepEqual(range.bytes, bigPng.subarray(0, 3));
 
   const badRange = await f.send(mediaPath, { cookie: login.cookie, headers: { Range: 'bytes=10-2' } });
   assert.equal(badRange.status, 416);
   assert.equal(badRange.headers.get('content-range'), 'bytes */307200');
   assert.equal(badRange.headers.get('content-length'), '0');
+  assert.equal(badRange.headers.get('cache-control'), 'no-store');
+  assert.equal(badRange.headers.get('etag'), null);
+  assert.equal(badRange.headers.get('vary'), null);
   assert.equal(badRange.bytes.length, 0);
 
   const stage = f.h.requests.find(r => r.path === '/v1/rdb/rest/rpc/card_media_v2_stage'
@@ -371,6 +403,7 @@ test('32-migration production factory HTTP rejects cross-tenant, stale session a
     },
   });
   const bigPng = Buffer.concat([png, Buffer.alloc(307200 - png.length)]);
+  const mediaEtag = `"${createHash('sha256').update(bigPng).digest('hex')}"`;
   const merchantA = await f.createMerchant('合成生产手机商家A');
   const merchantB = await f.createMerchant('合成生产手机商家B');
   await f.setCredentials(merchantA.id, '13800000124', 'Synthetic-factory-A2-2026!');
@@ -395,40 +428,56 @@ test('32-migration production factory HTTP rejects cross-tenant, stale session a
   const clearCookie = /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/;
 
   const beforeCross = storageGets();
-  const bGet = await f.send(mediaPath, { cookie: loginB.cookie });
+  const bGet = await f.send(mediaPath, { cookie: loginB.cookie, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(bGet.status, 404);
   assert.deepEqual(bGet.data.error, { code: 'media_not_found', message: '媒体文件不存在。' });
-  const bHead = await f.send(mediaPath, { method: 'HEAD', cookie: loginB.cookie });
+  assert.equal(bGet.headers.get('cache-control'), 'no-store');
+  assert.equal(bGet.headers.get('etag'), null);
+  const bHead = await f.send(mediaPath, { method: 'HEAD', cookie: loginB.cookie, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(bHead.status, 404);
+  assert.equal(bHead.headers.get('cache-control'), 'no-store');
+  assert.equal(bHead.headers.get('etag'), null);
   assert.equal(bHead.bytes.length, 0);
-  const bRange = await f.send(mediaPath, { cookie: loginB.cookie, headers: { Range: 'bytes=0-2' } });
+  const bRange = await f.send(mediaPath, { cookie: loginB.cookie, headers: { Range: 'bytes=0-2', 'If-None-Match': mediaEtag } });
   assert.equal(bRange.status, 404);
   assert.equal(bRange.data.error.code, 'media_not_found');
-  const bBadRange = await f.send(mediaPath, { cookie: loginB.cookie, headers: { Range: 'bytes=10-2' } });
+  assert.equal(bRange.headers.get('cache-control'), 'no-store');
+  assert.equal(bRange.headers.get('etag'), null);
+  const bBadRange = await f.send(mediaPath, { cookie: loginB.cookie, headers: { Range: 'bytes=10-2', 'If-None-Match': mediaEtag } });
   assert.equal(bBadRange.status, 404);
   assert.equal(bBadRange.data.error.code, 'media_not_found');
-  const anonymousBadRange = await f.send(mediaPath, { headers: { Range: 'bytes=10-2' } });
+  assert.equal(bBadRange.headers.get('cache-control'), 'no-store');
+  assert.equal(bBadRange.headers.get('etag'), null);
+  const anonymousBadRange = await f.send(mediaPath, { headers: { Range: 'bytes=10-2', 'If-None-Match': mediaEtag } });
   assert.equal(anonymousBadRange.status, 401);
   assert.equal(anonymousBadRange.headers.get('content-type'), 'application/json; charset=utf-8');
+  assert.equal(anonymousBadRange.headers.get('cache-control'), 'no-store');
+  assert.equal(anonymousBadRange.headers.get('etag'), null);
   assert.equal(anonymousBadRange.data.error.code, 'mobile_session_required');
   assert.equal(anonymousBadRange.bytes.subarray(0, 4).equals(bigPng.subarray(0, 4)), false);
   assert.equal(storageGets(), beforeCross);
 
   await f.setCredentials(merchantA.id, '13800000124', 'Synthetic-factory-A2-new-2026!');
   const beforeStale = storageGets();
-  const staleGet = await f.send(mediaPath, { cookie: loginA.cookie });
+  const staleGet = await f.send(mediaPath, { cookie: loginA.cookie, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(staleGet.status, 401);
   assert.equal(staleGet.data.error.code, 'mobile_session_required');
   assert.match(staleGet.headers.get('set-cookie') ?? '', clearCookie);
+  assert.equal(staleGet.headers.get('cache-control'), 'no-store');
+  assert.equal(staleGet.headers.get('etag'), null);
   assert.equal(staleGet.bytes.subarray(0, 4).equals(bigPng.subarray(0, 4)), false);
-  const staleHead = await f.send(mediaPath, { method: 'HEAD', cookie: loginA.cookie });
+  const staleHead = await f.send(mediaPath, { method: 'HEAD', cookie: loginA.cookie, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(staleHead.status, 401);
   assert.match(staleHead.headers.get('set-cookie') ?? '', clearCookie);
+  assert.equal(staleHead.headers.get('cache-control'), 'no-store');
+  assert.equal(staleHead.headers.get('etag'), null);
   assert.equal(staleHead.bytes.length, 0);
-  const staleRange = await f.send(mediaPath, { cookie: loginA.cookie, headers: { Range: 'bytes=0-2' } });
+  const staleRange = await f.send(mediaPath, { cookie: loginA.cookie, headers: { Range: 'bytes=0-2', 'If-None-Match': mediaEtag } });
   assert.equal(staleRange.status, 401);
   assert.equal(staleRange.data.error.code, 'mobile_session_required');
   assert.equal(staleRange.headers.get('content-type'), 'application/json; charset=utf-8');
+  assert.equal(staleRange.headers.get('cache-control'), 'no-store');
+  assert.equal(staleRange.headers.get('etag'), null);
   assert.equal(staleRange.bytes.equals(bigPng.subarray(0, 3)), false);
   assert.equal(storageGets(), beforeStale);
 

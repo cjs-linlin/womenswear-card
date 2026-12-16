@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { createServer } from 'node:http';
 import { createProductionHarness } from '../support/cloudbase-pg-production-harness.mjs';
@@ -6,6 +7,7 @@ import { createMerchantHttpHandler } from '../../src/server/local-server.mjs';
 import { VISITOR_TOKEN_PATTERN } from '../../src/server/storage/domain/visitor-h5.mjs';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5QAAAABJRU5ErkJggg==', 'base64');
+const PNG_ETAG = `"${createHash('sha256').update(PNG).digest('hex')}"`;
 const PASSWORD = 'Synthetic-factory-visitor-2026!';
 const CUSTOM_FIELDS = [
   { id: 'name', label: '您的称呼', required: true },
@@ -124,6 +126,8 @@ test('production factory HTTP serves visitor page API and mobile settings with p
   assert.equal(uploadedProduct.status, 201, JSON.stringify(uploadedProduct.data));
   const uploadedHome = await f.upload(cookie, PNG);
   assert.equal(uploadedHome.status, 201, JSON.stringify(uploadedHome.data));
+  const uploadedQr = await f.upload(cookie, PNG);
+  assert.equal(uploadedQr.status, 201, JSON.stringify(uploadedQr.data));
   const product = await f.send('/api/mobile/products', { method: 'POST', cookie, body: {
     name: ' 合成款式 ', sku: 'S-1', description: ' 说明 ', categoryId: '',
     tagIds: [tag.data.id], mediaIds: [uploadedProduct.data.id],
@@ -141,7 +145,7 @@ test('production factory HTTP serves visitor page API and mobile settings with p
   assert.equal(heroSaved.status, 200, JSON.stringify(heroSaved.data));
   const contactSaved = await f.send('/api/mobile/contact', { method: 'PUT', cookie, body: {
     schemaVersion: 2, name: '联系人甲', phone: '13800000000', address: '工厂地址',
-    wechatId: 'wx-factory-a', qrMediaId: '',
+    wechatId: 'wx-factory-a', qrMediaId: uploadedQr.data.id,
   } });
   assert.equal(contactSaved.status, 200, JSON.stringify(contactSaved.data));
 
@@ -184,26 +188,92 @@ test('production factory HTTP serves visitor page API and mobile settings with p
   assert.equal(products.data.items[0].name, '合成款式');
 
   const mediaPath = `/api/visitor/cards/${slug}/media/${uploadedProduct.data.id}`;
+  const storageGets = () => f.h.requests.filter(r => r.method === 'GET'
+    && r.path.startsWith('/v1/storages/object/card-business-private/')).length;
   const media = await f.send(mediaPath);
   assert.equal(media.status, 200);
   assert.deepEqual(media.bytes, PNG);
   assert.equal(media.headers.get('content-type'), 'image/png');
-  assert.equal(media.headers.get('cache-control'), 'no-store');
+  assert.equal(media.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(media.headers.get('vary'), 'X-Visitor-Unlock');
+  assert.equal(media.headers.get('etag'), PNG_ETAG);
+  assert.equal(media.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(media.headers.get('accept-ranges'), 'bytes');
+  const beforeHead = storageGets();
   const head = await f.send(mediaPath, { method: 'HEAD' });
   assert.equal(head.status, 200);
   assert.equal(head.bytes.length, 0);
   assert.equal(head.headers.get('content-length'), String(PNG.length));
+  assert.equal(head.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(head.headers.get('vary'), 'X-Visitor-Unlock');
+  assert.equal(head.headers.get('etag'), PNG_ETAG);
+  assert.equal(storageGets(), beforeHead);
+  const before304 = storageGets();
+  for (const [method, headers] of [['GET', {}], ['HEAD', {}], ['GET', { Range: 'bytes=0-3' }]]) {
+    const cached304 = await f.send(mediaPath, { method, headers: { 'If-None-Match': PNG_ETAG, ...headers } });
+    assert.equal(cached304.status, 304, method + JSON.stringify(headers));
+    assert.equal(cached304.bytes.length, 0);
+    assert.equal(cached304.headers.get('content-length'), null);
+    assert.equal(cached304.headers.get('content-range'), null);
+    assert.equal(cached304.headers.get('etag'), PNG_ETAG);
+    assert.equal(cached304.headers.get('cache-control'), 'private, no-cache');
+    assert.equal(cached304.headers.get('vary'), 'X-Visitor-Unlock');
+    assert.equal(storageGets(), before304);
+  }
+  const wrongEtag = await f.send(mediaPath, { headers: { 'If-None-Match': '"wrong"', Range: 'bytes=0-3' } });
+  assert.equal(wrongEtag.status, 206);
+  assert.equal(wrongEtag.headers.get('content-range'), `bytes 0-3/${PNG.length}`);
+  assert.equal(wrongEtag.headers.get('etag'), PNG_ETAG);
+  assert.deepEqual(wrongEtag.bytes, PNG.subarray(0, 4));
   const range = await f.send(mediaPath, { headers: { Range: 'bytes=0-3' } });
   assert.equal(range.status, 206);
   assert.equal(range.headers.get('content-range'), `bytes 0-3/${PNG.length}`);
+  assert.equal(range.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(range.headers.get('vary'), 'X-Visitor-Unlock');
+  assert.equal(range.headers.get('etag'), PNG_ETAG);
   assert.deepEqual(range.bytes, PNG.subarray(0, 4));
   const badRange = await f.send(mediaPath, { headers: { Range: `bytes=${PNG.length}-` } });
   assert.equal(badRange.status, 416);
   assert.equal(badRange.headers.get('content-range'), `bytes */${PNG.length}`);
-  const homeMediaResponse = await f.send(`/api/visitor/cards/${slug}/media/${uploadedHome.data.id}`);
+  assert.equal(badRange.headers.get('cache-control'), 'no-store');
+  assert.equal(badRange.headers.get('etag'), null);
+  assert.equal(badRange.headers.get('vary'), null);
+  const homePath = `/api/visitor/cards/${slug}/media/${uploadedHome.data.id}`;
+  const homeMediaResponse = await f.send(homePath);
   assert.equal(homeMediaResponse.status, 200);
   assert.deepEqual(homeMediaResponse.bytes, PNG);
-  assert.equal((await f.send(`/api/visitor/cards/${slug}/media/missing-media`)).status, 404);
+  assert.equal(homeMediaResponse.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(homeMediaResponse.headers.get('vary'), 'X-Visitor-Unlock');
+  assert.equal(homeMediaResponse.headers.get('etag'), PNG_ETAG);
+  const qrPath = `/api/visitor/cards/${slug}/media/${uploadedQr.data.id}`;
+  const lockedQr = await f.send(qrPath, { headers: { 'If-None-Match': '*' } });
+  assert.equal(lockedQr.status, 404);
+  assert.equal(lockedQr.headers.get('cache-control'), 'no-store');
+  assert.equal(lockedQr.headers.get('etag'), null);
+  const pausedCard = await f.send('/api/mobile/card', { method: 'PUT', cookie, body: { accessEnabled: false } });
+  assert.equal(pausedCard.status, 200);
+  assert.equal(pausedCard.data.accessEnabled, false);
+  const pausedMedia = await f.send(mediaPath, { headers: { 'If-None-Match': PNG_ETAG } });
+  assert.equal(pausedMedia.status, 404);
+  assert.equal(pausedMedia.headers.get('cache-control'), 'no-store');
+  assert.equal(pausedMedia.headers.get('etag'), null);
+  assert.equal((await f.send('/api/mobile/card', { method: 'PUT', cookie, body: { accessEnabled: true } })).status, 200);
+  const restoredMedia = await f.send(mediaPath, { headers: { 'If-None-Match': PNG_ETAG } });
+  assert.equal(restoredMedia.status, 304);
+  assert.equal(restoredMedia.bytes.length, 0);
+  assert.equal(restoredMedia.headers.get('etag'), PNG_ETAG);
+  const archivedProduct = await f.send(`/api/mobile/products/${product.data.product.id}/status`, {
+    method: 'PATCH', cookie, body: { archived: true },
+  });
+  assert.equal(archivedProduct.status, 200, JSON.stringify(archivedProduct.data));
+  const archivedMedia = await f.send(mediaPath, { headers: { 'If-None-Match': PNG_ETAG } });
+  assert.equal(archivedMedia.status, 404);
+  assert.equal(archivedMedia.headers.get('cache-control'), 'no-store');
+  assert.equal(archivedMedia.headers.get('etag'), null);
+  const missingMedia = await f.send(`/api/visitor/cards/${slug}/media/missing-media`, { headers: { 'If-None-Match': PNG_ETAG } });
+  assert.equal(missingMedia.status, 404);
+  assert.equal(missingMedia.headers.get('cache-control'), 'no-store');
+  assert.equal(missingMedia.headers.get('etag'), null);
   const lockedContact = await f.send(`/api/visitor/cards/${slug}/contact`);
   assert.equal(lockedContact.status, 200);
   assert.equal(lockedContact.data.locked, true);
@@ -243,6 +313,20 @@ test('production factory HTTP serves visitor page API and mobile settings with p
   assert.equal((await f.send(`/api/visitor/cards/${slug}/contact`, { headers: {
     'X-Visitor-Unlock': submitted.data.token,
   } })).data.locked, false);
+  const unlockedQr = await f.send(qrPath, { headers: {
+    'X-Visitor-Unlock': submitted.data.token, 'If-None-Match': '*',
+  } });
+  assert.equal(unlockedQr.status, 200);
+  assert.deepEqual(unlockedQr.bytes, PNG);
+  assert.equal(unlockedQr.headers.get('cache-control'), 'no-store');
+  assert.equal(unlockedQr.headers.get('etag'), null);
+  assert.equal(unlockedQr.headers.get('vary'), null);
+  const wrongUnlockQr = await f.send(qrPath, { headers: {
+    'X-Visitor-Unlock': 'A'.repeat(43), 'If-None-Match': '*',
+  } });
+  assert.equal(wrongUnlockQr.status, 404);
+  assert.equal(wrongUnlockQr.headers.get('cache-control'), 'no-store');
+  assert.equal(wrongUnlockQr.headers.get('etag'), null);
   await f.s.runWorker(() => f.s.store.drainNotifications());
   const leadDeliveries = f.deliveries.filter(item => item.body.text.content.includes('客户甲'));
   assert.equal(leadDeliveries.length, 1);
