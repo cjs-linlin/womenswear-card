@@ -26,6 +26,9 @@ const MAX_JSON_BYTES = 16 * 1024;
 const DEFAULT_DATABASE = fileURLToPath(new URL('./local-data/merchants.sqlite', import.meta.url));
 const ADMIN_WEB_ROOT = new URL('../admin-web/', import.meta.url);
 const MOBILE_WEB_ROOT = new URL('../mobile-web/', import.meta.url);
+const WECHAT_SITE_VERIFICATION_FILES = new Map([
+  ['/db88ad9508bfe999518e45414826e70b.txt', { file: 'wechat-site-verification.txt', contentType: 'text/plain; charset=utf-8' }],
+]);
 const MOBILE_ASSETS = new Map([
   ['/m/', { file: 'index.html', contentType: 'text/html; charset=utf-8' }],
   ['/m/index.html', { file: 'index.html', contentType: 'text/html; charset=utf-8' }],
@@ -218,6 +221,30 @@ export function createMerchantHttpHandler({
     const pathname = requestPath(request.url);
     const url = new URL(request.url, `http://${LOOPBACK}`);
     const { method } = request;
+
+    const siteVerification = WECHAT_SITE_VERIFICATION_FILES.get(pathname);
+    if (siteVerification) {
+      if (method !== 'GET' && method !== 'HEAD') {
+        request.resume();
+        response.writeHead(405, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          Allow: 'GET, HEAD',
+        });
+        return response.end(JSON.stringify({ error: { code: 'method_not_allowed', message: '请求方法不支持。' } }));
+      }
+      const bytes = await readFile(new URL(siteVerification.file, import.meta.url));
+      response.writeHead(200, {
+        'Content-Type': siteVerification.contentType,
+        'Content-Length': bytes.length,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "frame-ancestors 'none'",
+      });
+      if (method === 'HEAD') return response.end();
+      return response.end(bytes);
+    }
 
     if (await dispatchVisitorH5(request, response, url)) return;
 

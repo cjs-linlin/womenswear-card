@@ -1,5 +1,5 @@
 import { MobileApi, mediaUrl } from './mobile-api.js';
-import { UploadQueue } from './upload-queue.js';
+import { UploadQueue, openImageCrop } from './upload-queue.js';
 import { buildMobileCardPoster } from './card-poster.js';
 import { VisitorPreview } from './visitor-preview.js';
 
@@ -22,7 +22,7 @@ const state = {
   merchant: null, phone: '', loginPhone: null, screen: 'loading', active: 'products', dirty: false, saving: false, error: '',
   products: [], categories: [], total: 0, page: 1, limit: 20, query: '', categoryId: '', archived: false,
   listLoading: false, listError: '', home: null, contact: null, contactHome: null, queues: new Map(), draft: null, homeKey: '', listSequence: 0, navigationSequence: 0,
-  expectedVersion: undefined, conflict: false,
+  expectedVersion: undefined, conflict: false, moduleBaseline: '', moduleUploaded: false,
   sheet: '', productMenuId: '', sheetReturnFocus: '', homeToggleBusy: '',
   categoryDraft: null, categoryDirty: false, categorySaving: false, categoryError: '',
   tags: [], tagsLoaded: false, tagsLoading: false, tagsError: '',
@@ -30,7 +30,7 @@ const state = {
   cardNotification: null,
   cardPoster: '', cardPosterLoading: false, cardPosterError: '', cardPosterSeq: 0, cardAccessBusy: false, cardStyleBusy: false,
 };
-let dialog = null, toastTimer, visitorPreview = null;
+let dialog = null, toastTimer, visitorPreview = null, cropAbort = null;
 
 const newId = () => globalThis.crypto?.randomUUID?.() || 'item-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
 const categoryItems = () => (Array.isArray(state.categories) ? state.categories : (state.categories?.items || []));
@@ -61,10 +61,11 @@ async function copyText(text) {
 
 function closeDialog() {
   if (!dialog) return;
-  const { previous, returnFocus } = dialog; dialog = null; dialogRoot.innerHTML = ''; app.inert = false;
+  const { previous, returnFocus, onClose } = dialog; dialog = null; dialogRoot.innerHTML = ''; app.inert = false;
   document.body.style.overflow = state.sheet && state.screen !== 'categories' ? 'hidden' : '';
   const target = previous?.isConnected && previous !== document.body ? previous : (returnFocus ? document.querySelector(returnFocus) : null);
   target?.focus?.();
+  onClose?.();
 }
 function showDialog({ title, body, primary = '', secondary = '', danger = false, onSubmit, onSecondary, onClose, returnFocus = null, variant = '' } = {}) {
   closeDialog();
@@ -72,11 +73,14 @@ function showDialog({ title, body, primary = '', secondary = '', danger = false,
   dialog = { previous, returnFocus, onSubmit, onSecondary, onClose, busy: false, variant };
   if (variant === 'poster') {
     dialogRoot.innerHTML = `<div class="dialog-mask poster-mask"><section class="dialog poster-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><div class="dialog-body"><h2 id="dialog-title" class="sr-only">${esc(title)}</h2>${body}</div></section></div>`;
+  } else if (variant === 'crop') {
+    dialogRoot.innerHTML = `<div class="dialog-mask crop-mask"><section class="dialog crop-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1">${body}</section></div>`;
   } else {
     dialogRoot.innerHTML = `<div class="dialog-mask"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><header class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2><button class="dialog-close round-hit" type="button" data-dialog-close aria-label="关闭">${icon('x')}</button></header><div class="dialog-body">${body}<p class="error-text" id="dialog-error" role="alert" hidden></p></div>${primary || secondary ? `<footer class="dialog-foot">${secondary ? `<button type="button" class="btn" data-dialog-secondary>${esc(secondary)}</button>` : ''}${primary ? `<button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-dialog-submit>${esc(primary)}</button>` : ''}</footer>` : ''}</section></div>`;
   }
   app.inert = true; document.body.style.overflow = 'hidden';
-  requestAnimationFrame(() => dialogRoot.querySelector(variant === 'poster' ? '.dialog [data-dialog-close],.dialog' : 'input,textarea,.dialog-option,button[data-dialog-submit],.dialog')?.focus());
+  const focusSelector = variant === 'poster' ? '.dialog [data-dialog-close],.dialog' : variant === 'crop' ? '.crop-dialog [data-dialog-close]' : 'input,textarea,.dialog-option,button[data-dialog-submit],.dialog';
+  requestAnimationFrame(() => (dialogRoot.querySelector(focusSelector) || (variant === 'crop' ? dialogRoot.querySelector('.crop-dialog') : null))?.focus());
 }
 function openPanel({ title, className = '', body, footer = null, onClick, onInput, onClose, returnFocus = null } = {}) {
   closeDialog();
@@ -139,14 +143,14 @@ function textDialog(title, value, action, { label = '名称', max = 40 } = {}) {
 
 function disposeQueues() { for (const queue of state.queues.values()) queue.dispose(); state.queues.clear(); }
 function clearPrivate() {
-  api.reset(); state.listSequence++; state.navigationSequence++; state.cardSequence++; state.cardPosterSeq++; disposeQueues(); closeDialog();
+  api.reset(); state.listSequence++; state.navigationSequence++; state.cardSequence++; state.cardPosterSeq++; abortCrop(); disposeQueues(); closeDialog();
   if (visitorPreview) { try { visitorPreview.close?.(); } catch { /* preview may already be closed */ } visitorPreview = null; }
   clearStoredPhone();
   Object.assign(state, {
     merchant: null, phone: '', loginPhone: null, screen: 'login', active: 'products', dirty: false, saving: false, error: '',
     products: [], categories: [], total: 0, page: 1, limit: 20, query: '', categoryId: '', archived: false,
     listLoading: false, listError: '', home: null, contact: null, contactHome: null, draft: null,
-    homeKey: '', expectedVersion: undefined, conflict: false,
+    homeKey: '', expectedVersion: undefined, conflict: false, moduleBaseline: '', moduleUploaded: false,
     sheet: '', productMenuId: '', sheetReturnFocus: '', homeToggleBusy: '',
     categoryDraft: null, categoryDirty: false, categorySaving: false, categoryError: '',
     tags: [], tagsLoaded: false, tagsLoading: false, tagsError: '',
@@ -158,6 +162,23 @@ function clearPrivate() {
 function unauthorized() { const hadSession = Boolean(state.merchant); clearPrivate(); render(); if (hadSession) toast('登录已失效，请重新登录。', 'error'); }
 const api = new MobileApi(unauthorized);
 function canonicalHome(value) { if (value?.home?.modules?.hero) value.home.modules.hero.enabled = true; return value; }
+function canonicalValue(value) {
+  if (Array.isArray(value)) return value.map(canonicalValue);
+  if (value && typeof value === 'object') {
+    const result = {};
+    for (const key of Object.keys(value).sort()) {
+      const item = canonicalValue(value[key]);
+      if (item !== undefined) result[key] = item;
+    }
+    return result;
+  }
+  return value;
+}
+function canonicalModuleSnapshot(key, module) {
+  const copy = canonicalValue(module && typeof module === 'object' ? module : {});
+  if (key === 'hero') copy.enabled = true;
+  return JSON.stringify(copy);
+}
 
 function field(label, path, value, { multiline = false, max = 100, required = false, inputmode = '', autocomplete = 'off', type = 'text', placeholder = '', className = '' } = {}) {
   const disabled = state.saving ? 'disabled' : '';
@@ -173,8 +194,8 @@ function switchControl(label, path, checked, { className = '' } = {}) {
 }
 function errorHtml() { return state.error ? `<div class="form-error" role="alert">${esc(state.error)}</div>` : ''; }
 function loadingHtml() { return '<div class="loading-state" role="status"><span class="spinner"></span>正在加载</div>'; }
-function fallback(message, { retry = false, iconName = 'shirt', action = '' } = {}) {
-  return `<div class="empty-state">${icon(iconName)}<p>${esc(message)}</p>${action}${retry ? '<button class="btn" type="button" data-action="reload">重试</button>' : ''}</div>`;
+function fallback(message, { retry = false, iconName = 'shirt', action = '', className = '' } = {}) {
+  return `<div class="empty-state${className ? ' ' + esc(className) : ''}">${icon(iconName)}<p>${esc(message)}</p>${action}${retry ? '<button class="btn" type="button" data-action="reload">重试</button>' : ''}</div>`;
 }
 
 function navigation() {
@@ -189,7 +210,7 @@ function homeHeader() {
   return `<header class="app-header home-header"><span class="header-spacer" aria-hidden="true"></span><h1 class="header-center merchant-name" title="${esc(name)}">${esc(name)}</h1><div class="header-right">${previewPill('home', '预览访客名片（首页）')}</div></header>`;
 }
 function productsHeader() {
-  return `<header class="app-header products-header"><div class="header-left"><h1 class="page-title">款式</h1><div class="status-switch" role="group" aria-label="款式状态"><button type="button" class="status-option" data-archived="0" aria-pressed="${!state.archived}">上架</button><span class="status-divider" aria-hidden="true"></span><button type="button" class="status-option" data-archived="1" aria-pressed="${state.archived}">下架</button></div></div><div class="header-right">${previewPill('products', '预览访客款式')}</div></header>`;
+  return `<header class="app-header products-header"><span class="header-spacer" aria-hidden="true"></span><div class="status-switch" role="group" aria-label="款式状态"><button type="button" class="status-option" data-archived="0" aria-pressed="${!state.archived}">上架</button><span class="status-divider" aria-hidden="true"></span><button type="button" class="status-option" data-archived="1" aria-pressed="${state.archived}">下架</button></div><div class="header-right">${previewPill('products', '预览访客款式')}</div></header>`;
 }
 function simpleHeader(title, screen, label) {
   return `<header class="app-header"><div class="header-left"><h1 class="page-title">${esc(title)}</h1></div><div class="header-right">${previewPill(screen, label)}</div></header>`;
@@ -244,7 +265,7 @@ function renderQueue(key) {
   syncSheetSaveButtons();
 }
 function createQueue(key, mediaIds, assets, limit) {
-  if (!state.queues.has(key)) state.queues.set(key, new UploadQueue({ mediaIds: mediaIds || [], assets: assets || [], limit, onChange: () => { if (!state.saving) state.dirty = true; renderQueue(key); }, onUnauthorized: unauthorized }));
+  if (!state.queues.has(key)) state.queues.set(key, new UploadQueue({ mediaIds: mediaIds || [], assets: assets || [], limit, onChange: () => { if (!state.saving) state.dirty = true; if (state.sheet === 'module') state.moduleUploaded = true; renderQueue(key); }, onUnauthorized: unauthorized }));
   return state.queues.get(key);
 }
 function queueSection(key, { label = '图片', required = false } = {}) {
@@ -309,6 +330,7 @@ function forceCloseSheet({ skipRender = false, restoreFocus = true } = {}) {
   disposeQueues();
   state.sheet = ''; state.draft = null; state.homeKey = ''; state.conflict = false;
   state.expectedVersion = undefined; state.error = ''; state.dirty = false; state.saving = false;
+  state.moduleBaseline = ''; state.moduleUploaded = false;
   state.productMenuId = ''; state.sheetReturnFocus = '';
   if (!skipRender) render();
   if (restoreFocus && returnSelector) {
@@ -351,7 +373,7 @@ function renderLogin() {
         <button class="login-submit" type="submit" ${state.saving ? 'disabled' : ''}>${state.saving ? '<span class="spinner"></span>登录中' : '登录'}</button>
       </form>
     </div>
-    <footer class="login-foot"><p>登录状态保留 30 天。公用手机使用后请退出。</p><p>仅限受邀合作商家登录，忘记密码请联系客服重置</p></footer>
+    <footer class="login-foot"><p>登录状态保留 30 天。公用手机使用后请退出。</p><p>仅限受邀合作商家登录，忘记密码请联系客服重置</p><a class="login-icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">粤ICP备2026173420号-3</a></footer>
   </main>`;
 }
 
@@ -487,6 +509,8 @@ function editModule(key) {
   if (['business', 'categories', 'featured', 'cooperation'].includes(key) && !Array.isArray(state.draft.items)) state.draft.items = [];
   if (key === 'hero' || key === 'factory') state.draft.mediaIds = Array.isArray(state.draft.mediaIds) ? state.draft.mediaIds : [];
   state.expectedVersion = state.home.dataVersion;
+  state.moduleBaseline = canonicalModuleSnapshot(key, state.home.home.modules?.[key]);
+  state.moduleUploaded = false;
   state.sheet = 'module';
   state.sheetReturnFocus = `[data-module="${key}"]`;
   state.error = ''; state.dirty = false; state.conflict = false; state.saving = false;
@@ -507,9 +531,26 @@ async function saveModule() {
   if (state.saving) return;
   if (!validateForm('#module-form')) return;
   if (anyQueueNotReady()) return;
-  const body = { expectedDataVersion: state.expectedVersion, module: modulePayload() };
+  const merchant = state.merchant, homeKey = state.homeKey, draft = state.draft;
   state.saving = true; state.error = ''; render();
   try {
+    if (state.moduleUploaded) {
+      let latest = null;
+      try {
+        latest = canonicalHome(await api.request('/home'));
+      } catch (error) {
+        if (error.name === 'AbortError' || error.status === 401) throw error;
+        latest = null;
+      }
+      if (state.merchant !== merchant || state.sheet !== 'module' || state.homeKey !== homeKey || state.draft !== draft) return;
+      if (latest) {
+        const latestModule = latest?.home?.modules?.[homeKey];
+        if (latestModule && canonicalModuleSnapshot(homeKey, latestModule) === state.moduleBaseline) {
+          state.expectedVersion = latest.dataVersion;
+        }
+      }
+    }
+    const body = { expectedDataVersion: state.expectedVersion, module: modulePayload() };
     const value = await api.request('/home/' + state.homeKey, { method: 'PUT', body });
     if (!state.merchant) return;
     state.home = canonicalHome(value);
@@ -572,7 +613,8 @@ function renderProducts() {
     const filtering = Boolean(state.query || state.categoryId);
     const message = filtering ? '没有找到款式' : state.archived ? '暂无下架款式' : '还没有款式，先新增一款';
     const action = filtering ? '<button type="button" class="btn" data-action="clear-product-filter">清除筛选</button>' : '';
-    body = fallback(message, { iconName: 'shirt', action });
+    const className = !filtering && !state.archived ? 'products-empty-fill' : '';
+    body = fallback(message, { iconName: 'shirt', action, className });
   } else {
     const cards = state.products.map(product => {
       const imageId = product.mediaIds?.[0];
@@ -651,18 +693,16 @@ async function reloadProductTags() {
 }
 function tagsEditorHtml(draft) {
   const selected = new Set(draft.tagIds || []);
-  let content;
+  let content = '';
   if (state.tagsLoading) content = '<div class="loading-inline" role="status"><span class="spinner"></span>正在加载标签</div>';
   else if (state.tagsError) content = `<p class="field-error" role="alert">${esc(state.tagsError)}</p><button type="button" class="btn" data-action="reload-tags">重试标签</button>`;
   else if (state.tagsLoaded && state.tags.length) content = `<div class="tag-choices" role="group" aria-label="展示标签">${state.tags.map(tag => {
     const active = selected.has(tag.id);
     return `<button type="button" class="tag-chip" data-product-tag="${esc(tag.id)}" role="checkbox" aria-checked="${active}" aria-pressed="${active}"><span class="tag-chip-inner">${active ? icon('check') : ''}<span>${esc(tag.name)}</span></span></button>`;
   }).join('')}</div>`;
-  else content = '<p class="hint">还没有标签，可新建后用于访客展示分类。</p>';
   return `<div class="field tags-section" data-tags-section>
     <div class="section-heading"><span class="field-label">展示标签</span><button type="button" class="link-btn" data-action="new-tag">${icon('plus')}<span>新建标签</span></button></div>
     ${content}
-    <p class="hint">保存后，访客名片可按这些标签展示款式；不设款数上限。</p>
   </div>`;
 }
 function productSheet() {
@@ -953,17 +993,27 @@ function renderContact() {
     ${actions ? `<div class="contact-card-actions">${actions}</div>` : ''}
   </section>`;
   const entry = `<button type="button" class="contact-edit-entry" data-action="edit-contact"><span class="entry-icon">${icon('pencil')}</span><span class="entry-copy"><strong>编辑联系方式</strong><small>修改电话、微信、地址与二维码</small></span><span class="entry-chevron" aria-hidden="true">${icon('chevron-right')}</span></button>`;
-  mountApp(shell(header, `${card}${entry}`, 'contact-content'));
+  const questionnaire = state.cardData?.questionnaire || { enabled: false, fields: [] };
+  const notificationText = notificationRuleLabel();
+  const rules = `<section class="card-rules contact-rules" aria-label="访客设置">
+    <button type="button" class="card-rule" data-card-rule="questionnaire"><span class="rule-copy"><strong>访客问卷设置</strong><small>解锁联系方式前需填写</small></span><span class="rule-right"><span>${questionnaire.enabled ? '已开启' : '已关闭'}</span>${icon('chevron-right')}</span></button>
+    <button type="button" class="card-rule" data-card-rule="notifications"><span class="rule-copy"><strong>留言通知</strong><small>企业微信群实时提醒</small></span><span class="rule-right">${notificationText ? `<span>${esc(notificationText)}</span>` : ''}${icon('chevron-right')}</span></button>
+  </section>`;
+  mountApp(shell(header, `${card}${entry}${rules}`, 'contact-content'));
 }
 async function loadContact() {
-  const sequence = ++state.listSequence; state.listLoading = true; state.listError = ''; state.draft = {}; render();
+  const sequence = ++state.listSequence; state.listLoading = true; state.listError = ''; state.draft = {};
+  state.cardData = null; state.cardNotification = null;
+  render();
   try {
-    const [value, home] = await Promise.all([
+    const [value, home, card, notifications] = await Promise.all([
       api.request('/contact'),
       api.request('/home').catch(error => { if (error.status === 401) throw error; return null; }),
+      api.request('/card').catch(error => { if (error.status === 401) throw error; return null; }),
+      api.request('/notifications').catch(error => { if (error.status === 401) throw error; return null; }),
     ]);
     if (sequence !== state.listSequence || state.screen !== 'contact') return;
-    state.contact = value; state.contactHome = home;
+    state.contact = value; state.contactHome = home; state.cardHome = home; state.cardData = card; state.cardNotification = notifications || null;
     state.draft = { name: value.name || '', phone: value.phone || '', wechatId: value.wechatId || '', address: value.address || '', qrMediaId: value.qrMediaId || '' };
     const existing = state.queues.get('contact-qr');
     if (existing) { existing.dispose(); state.queues.delete('contact-qr'); }
@@ -1048,16 +1098,12 @@ function renderCard() {
   else if (!card) content = loadingHtml();
   else {
     const summary = showcaseSummary(card, state.cardProducts || []);
-    const questionnaire = card.questionnaire || { enabled: false, fields: [] };
     const brand = state.cardHome?.home?.modules?.hero?.name || state.merchant?.name || '名片';
     const preview = state.cardPoster
       ? `<img class="card-poster-preview" data-card-poster-preview src="${esc(state.cardPoster)}" alt="${esc(brand)} 名片海报" width="750" height="1200">`
       : `<div class="card-poster-placeholder" role="status">${state.cardPosterLoading ? '<span class="spinner"></span>' : ''}<span>${esc(state.cardPosterError || '正在生成海报预览…')}</span></div>`;
-    const notificationText = notificationRuleLabel();
     const rules = `<section class="card-rules" aria-label="名片规则">
       <button type="button" class="card-rule" data-card-rule="showcase"><span class="rule-copy"><strong>对外展示设置</strong><small>${summary.tags} 个标签 · 共展示 ${summary.products} 款</small></span><span class="rule-right"><span>${summary.products} 款</span>${icon('chevron-right')}</span></button>
-      <button type="button" class="card-rule" data-card-rule="questionnaire"><span class="rule-copy"><strong>访客问卷设置</strong><small>解锁联系方式前需填写</small></span><span class="rule-right"><span>${questionnaire.enabled ? '已开启' : '已关闭'}</span>${icon('chevron-right')}</span></button>
-      <button type="button" class="card-rule" data-card-rule="notifications"><span class="rule-copy"><strong>留言通知</strong><small>企业微信群实时提醒</small></span><span class="rule-right">${notificationText ? `<span>${esc(notificationText)}</span>` : ''}${icon('chevron-right')}</span></button>
       <div class="card-rule card-rule-static"><span class="rule-copy"><strong>名片对外访问</strong><small>开启后访客可正常访问名片链接</small></span><button type="button" class="switch-btn card-access-switch" role="switch" aria-checked="${Boolean(card.accessEnabled)}" data-card-access aria-label="名片对外访问" ${state.cardAccessBusy ? 'disabled' : ''}><span class="switch-track"><span class="switch-knob"></span></span></button></div>
     </section>`;
     content = `<section class="card-poster-card">
@@ -1115,13 +1161,11 @@ async function loadCard() {
   state.cardAccessBusy = false; state.cardStyleBusy = false;
   render();
   try {
-    const notificationPromise = api.request('/notifications').catch(error => { if (error.status === 401) throw error; return null; });
-    const [card, home, contact, products, notifications] = await Promise.all([
-      api.request('/card'), api.request('/home'), api.request('/contact'), readAllCardProducts(), notificationPromise,
+    const [card, home, contact, products] = await Promise.all([
+      api.request('/card'), api.request('/home'), api.request('/contact'), readAllCardProducts(),
     ]);
     if (sequence !== state.cardSequence || state.screen !== 'card') return;
     state.cardData = card; state.cardHome = home; state.cardContact = contact; state.cardProducts = products;
-    state.cardNotification = notifications || null;
     state.cardLoading = false; state.cardPosterLoading = true; render();
     await ensureCardPoster();
     if (sequence === state.cardSequence && state.screen === 'card') render();
@@ -1172,7 +1216,7 @@ async function openCardPosterModal() {
   const brand = state.cardHome?.home?.modules?.hero?.name || state.merchant?.name || '名片';
   showDialog({
     title: '名片海报', variant: 'poster', returnFocus: '[data-action="card-poster-open"]',
-    body: `<img class="card-poster-image" id="card-poster-image" src="${esc(dataUrl)}" alt="${esc(brand)} 名片海报"><p class="poster-hint">长按保存图片发朋友圈</p><div class="poster-modal-actions"><button type="button" class="poster-close-btn" data-dialog-close>${icon('x')}<span>关闭</span></button><a class="poster-download-btn" id="card-poster-download" download="card-poster.png" href="${esc(dataUrl)}">下载图片</a></div>`,
+    body: `<img class="card-poster-image" id="card-poster-image" src="${esc(dataUrl)}" alt="${esc(brand)} 名片海报"><p class="poster-hint">长按上方海报保存图片或直接转发</p><div class="poster-modal-actions"><button type="button" class="poster-close-btn" data-dialog-close>${icon('x')}<span>关闭</span></button></div>`,
   });
 }
 
@@ -1325,7 +1369,8 @@ function newQuestionnaireFieldId() {
   return 'field-' + random;
 }
 function openQuestionnairePanel() {
-  const card = state.cardData; if (!card) return;
+  const card = state.cardData;
+  if (!card) { toast('资料读取失败，请重试。', 'error'); return; }
   const draft = clone(card.questionnaire || { enabled: true, fields: [] });
   if (!Array.isArray(draft.fields)) draft.fields = [];
   draft.enabled = draft.enabled === true;
@@ -1339,7 +1384,6 @@ function openQuestionnairePanel() {
     return `<div class="panel-stack">
       <section class="panel-card">
         <div class="panel-switch-row"><span class="panel-switch-label">解锁联系方式前需填写问卷</span>${switchControl('解锁联系方式前需填写问卷', 'questionnaire-enabled', draft.enabled, { className: 'panel-switch' }).replace('data-switch="questionnaire-enabled"', 'data-questionnaire-enabled')}</div>
-        <p class="hint">${draft.enabled ? '开启后，访客需填写问卷才可查看联系方式。' : '访客无需填写，直接查看联系方式。'}</p>
       </section>
       <section class="panel-card">
         <div class="panel-card-head"><span class="panel-title">自定义留资问题</span><span class="panel-hint">最多可添加 6 项</span></div>
@@ -1412,7 +1456,8 @@ function openQuestionnairePanel() {
   });
 }
 function openNotificationPanel() {
-  const card = state.cardData; if (!card) return;
+  const card = state.cardData;
+  if (!card) { toast('资料读取失败，请重试。', 'error'); return; }
   const view = { loading: true, error: '', settings: null, groupName: '', webhookUrl: '', enabled: false, notice: '', noticeTone: '' };
   const bound = () => view.settings?.mode === 'wecom' && Boolean(view.settings?.revision);
   function statusLabel(settings) {
@@ -1435,18 +1480,17 @@ function openNotificationPanel() {
     return `<div class="panel-stack">
       <section class="panel-card">
         <div class="panel-switch-row"><span class="panel-switch-label">开启企业微信群通知</span>${switchControl('开启企业微信群通知', 'notification-enabled', view.enabled, { className: 'panel-switch' }).replace('data-switch="notification-enabled"', 'data-notification-enabled')}</div>
-        <p class="hint">访客提交留言后，实时推送到已绑定的企微群</p>
       </section>
       <section class="panel-card">
         <div class="panel-card-head">
           <span class="panel-title">绑定企业微信群</span>
-          <details class="notify-guide"><summary>如何获取？</summary><div class="notify-guide-body"><ol><li>在企业微信群中打开「群机器人」。</li><li>点击「添加机器人」，选择自定义机器人。</li><li>复制机器人 Webhook 地址并粘贴到上方。</li></ol><p class="hint">本项目仅支持企业微信群机器人。</p></div></details>
+          <span class="status-chip" data-notification-status-chip>${esc(statusLabel(settings))}</span>
         </div>
-        <div class="notify-status-line"><span class="status-chip" data-notification-status-chip>${esc(statusLabel(settings))}</span>${isBound ? `<span class="hint">已绑定：${esc(settings.groupName)}</span>` : '<span class="hint">尚未绑定企业微信群</span>'}<span class="hint">最近测试：${esc(testLabel(settings.lastTestResult))}</span></div>
         <label class="field notify-field"><span class="notify-label-row"><span class="field-label">接收群名称</span><span class="notify-optional">选填</span></span><input class="field-input" data-notification-group value="${esc(view.groupName)}" maxlength="80" autocomplete="off" placeholder="例如：女装客服群"></label>
         <label class="field notify-field"><span class="notify-label-row"><span class="field-label">群机器人 Webhook 地址</span><span class="notify-optional">必填</span></span><input class="field-input" data-notification-webhook type="password" value="${esc(view.webhookUrl)}" maxlength="512" autocomplete="off" placeholder="${isBound ? '已绑定，如需更换请粘贴新的 Webhook 地址' : '粘贴企业微信群机器人 Webhook 地址'}"></label>
-        <p class="hint">${isBound ? '已绑定，如需更换请粘贴新的 Webhook 地址；原地址不会回显。' : '首次绑定需填写群名称与 Webhook 地址。'}</p>
+        ${isBound ? '<p class="hint">已绑定，如需更换请粘贴新的 Webhook 地址；原地址不会回显。</p>' : ''}
         <div class="notify-test-row"><span class="hint">绑定后可点击测试验证通道</span><button type="button" class="pill-hit" data-notification-test ${view.loading || view.error ? 'disabled' : ''}><span class="pill-visual">${icon('send')}<span>发送测试</span></span></button></div>
+        ${isBound ? `<p class="hint" data-notification-test-status>最近测试：${esc(testLabel(settings.lastTestResult))}</p>` : ''}
         ${view.notice ? `<p class="status-text ${view.noticeTone === 'error' ? 'field-error' : ''}" data-notification-notice role="status">${esc(view.notice)}</p>` : ''}
       </section>
       <section class="notification-example" data-notification-example><h3>通知示例</h3><pre>${esc(notificationExampleText(card.questionnaire))}</pre></section>
@@ -1499,7 +1543,7 @@ function openNotificationPanel() {
       view.notice = value.enabled ? '已开启留言通知。' : (value.mode === 'wecom' ? '企业微信群已绑定，请发送测试确认后再开启通知。' : '通知设置已保存。');
       view.noticeTone = '';
       setPanelBusy(false);
-      if (state.screen === 'card') render();
+      if (state.screen === 'card' || state.screen === 'contact') render();
       refreshPanel();
     } catch (error) {
       if (error.name === 'AbortError' || error.status === 401) return;
@@ -1526,7 +1570,7 @@ function openNotificationPanel() {
         : `测试未完成：${testLabel(value.lastTestResult)}`;
       view.noticeTone = value.lastTestResult === 'succeeded' || value.status === 'verified' ? '' : 'error';
       setPanelBusy(false);
-      if (state.screen === 'card') render();
+      if (state.screen === 'card' || state.screen === 'contact') render();
       refreshPanel();
     } catch (error) {
       if (error.name === 'AbortError' || error.status === 401) return;
@@ -1607,6 +1651,7 @@ function enter(screen) {
   state.error = ''; state.dirty = false; state.saving = false; state.listError = ''; state.tagsError = '';
   state.sheet = ''; state.productMenuId = ''; state.sheetReturnFocus = ''; state.homeToggleBusy = '';
   state.homeKey = ''; state.expectedVersion = undefined; state.conflict = false;
+  state.moduleBaseline = ''; state.moduleUploaded = false;
   resetCategoryDraft();
   state.screen = screen; state.active = screen; state.draft = null;
   window.scrollTo(0, 0);
@@ -1658,17 +1703,68 @@ app.addEventListener('submit', event => {
   else if (event.target.id === 'module-form') saveModule();
   else if (event.target.id === 'contact-form') saveContact();
 });
-app.addEventListener('change', event => {
+let cropInFlight = false;
+function abortCrop() { const controller = cropAbort; cropAbort = null; if (controller) controller.abort(); }
+function cropRatioForQueue(key) {
+  if (key === 'product') return '3:4';
+  if (key === 'contact-qr') return '1:1';
+  if (key === 'module-root') return state.homeKey === 'factory' ? '16:9' : '3:4';
+  if (typeof key === 'string' && key.startsWith('item-')) {
+    if (state.homeKey === 'categories') return '1:1';
+    if (state.homeKey === 'featured') return '3:4';
+    return '3:4';
+  }
+  return '3:4';
+}
+function shouldCropFile(file) { return typeof file?.type === 'string' && file.type.startsWith('image/'); }
+async function confirmCropFiles(files, ratio) {
+  const controller = new AbortController();
+  cropAbort = controller;
+  const { signal } = controller;
+  const active = () => !signal.aborted && Boolean(state.merchant);
+  const confirmed = [];
+  let cancelled = false;
+  try {
+    for (const file of files) {
+      if (!active()) { cancelled = true; break; }
+      if (!shouldCropFile(file)) { confirmed.push(file); continue; }
+      try {
+        const cropped = await openImageCrop(file, { ratio, showDialog, closeDialog, signal });
+        if (!active()) { cancelled = true; break; }
+        if (cropped) confirmed.push(cropped);
+      } catch (error) {
+        if (error.name === 'AbortError' || !active()) { cancelled = true; break; }
+        toast(error.message || '图片处理失败，请重试。', 'error');
+      }
+    }
+    return cancelled ? [] : confirmed;
+  } finally {
+    if (cropAbort === controller) cropAbort = null;
+  }
+}
+async function handleFileChange(event) {
   const target = event.target;
   if (!target || !target.dataset) return;
   if (target.dataset.fileAdd !== undefined) {
     const key = target.dataset.fileAdd;
-    const queue = state.queues.get(key);
-    if (queue) {
-      const excess = queue.add(target.files);
-      if (excess) toast(`最多选择 ${queue.limit} 张，请移除后再添加。`, 'error');
-    }
+    const files = Array.from(target.files || []);
     target.value = '';
+    const queue = state.queues.get(key);
+    if (!queue || !files.length || cropInFlight) return;
+    const available = Math.max(0, queue.limit - queue.items.length);
+    if (available <= 0) { toast(`最多选择 ${queue.limit} 张，请移除后再添加。`, 'error'); return; }
+    const selected = files.slice(0, available);
+    if (files.length > selected.length) toast(`最多选择 ${queue.limit} 张，请移除后再添加。`, 'error');
+    cropInFlight = true;
+    try {
+      const confirmed = await confirmCropFiles(selected, cropRatioForQueue(key));
+      const current = state.queues.get(key);
+      if (current === queue && !queue.disposed && confirmed.length) {
+        const remaining = Math.max(0, queue.limit - queue.items.length);
+        const excess = queue.add(confirmed.slice(0, remaining));
+        if (excess) toast(`最多选择 ${queue.limit} 张，请移除后再添加。`, 'error');
+      }
+    } finally { cropInFlight = false; }
     return;
   }
   if (target.dataset.fileReplace !== undefined) {
@@ -1676,10 +1772,23 @@ app.addEventListener('change', event => {
     const queue = state.queues.get(key);
     const itemKey = target.dataset.item;
     const file = target.files?.[0];
-    if (queue && itemKey && file) queue.replace(itemKey, file);
-    delete target.dataset.item;
     target.value = '';
+    delete target.dataset.item;
+    if (!queue || !itemKey || !file || cropInFlight) return;
+    const item = queue.items.find(entry => entry.key === itemKey);
+    if (!item || item.kind === 'video') return;
+    cropInFlight = true;
+    try {
+      const confirmed = await confirmCropFiles([file], cropRatioForQueue(key));
+      const cropped = confirmed[0];
+      if (!cropped) return;
+      const current = state.queues.get(key);
+      if (current === queue && !queue.disposed && queue.items.some(entry => entry.key === itemKey)) queue.replace(itemKey, cropped);
+    } finally { cropInFlight = false; }
   }
+}
+app.addEventListener('change', event => {
+  handleFileChange(event).catch(error => { if (error.name !== 'AbortError' && state.merchant) toast(error.message || '图片处理失败，请重试。', 'error'); });
 });
 async function handleClick(event) {
   const target = event.target;
@@ -1865,11 +1974,11 @@ app.addEventListener('click', event => { handleClick(event).catch(error => { if 
 dialogRoot.addEventListener('input', event => { if (dialog?.panel && dialog.onInput) dialog.onInput(event); });
 dialogRoot.addEventListener('click', event => {
   const target = event.target.closest('button');
-  if (event.target.classList.contains('dialog-mask') && !dialog?.busy) { const onClose = dialog?.onClose; closeDialog(); onClose?.(); return; }
+  if (event.target.classList.contains('dialog-mask') && !dialog?.busy) { closeDialog(); return; }
   if (!target || target.disabled) return;
   if (dialog?.panel && typeof dialog.onClick === 'function' && dialog.onClick(target, dialog)) return;
   const data = target.dataset;
-  if (data.dialogClose !== undefined && !dialog?.busy) { const onClose = dialog?.onClose; closeDialog(); onClose?.(); }
+  if (data.dialogClose !== undefined && !dialog?.busy) closeDialog();
   else if (data.dialogSubmit !== undefined) dialogSubmit();
   else if (data.dialogSecondary !== undefined) { if (dialog?.onSecondary) dialog.onSecondary(); else closeDialog(); }
   else if (data.iconChoice) { if (state.draft?.items?.[dialog.iconIndex]) { state.draft.items[dialog.iconIndex].icon = data.iconChoice; state.dirty = true; } closeDialog(); render(); }
@@ -1894,7 +2003,7 @@ document.addEventListener('keydown', event => {
     }
     return;
   }
-  if (event.key === 'Escape' && !dialog.busy) { event.preventDefault(); const onClose = dialog.onClose; closeDialog(); onClose?.(); return; }
+  if (event.key === 'Escape' && !dialog.busy) { event.preventDefault(); closeDialog(); return; }
   if (event.key === 'Enter' && event.target.id === 'dialog-text') { event.preventDefault(); dialogSubmit(); return; }
   if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) && event.target.closest?.('[role=listbox]')) {
     const options = [...event.target.closest('[role=listbox]').querySelectorAll('[role=option]:not(:disabled)')], index = options.indexOf(event.target.closest('[role=option]'));
@@ -1905,8 +2014,11 @@ document.addEventListener('keydown', event => {
     const focusables = [...dialogRoot.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),[tabindex="0"]')];
     if (!focusables.length) { event.preventDefault(); return; }
     const first = focusables[0], last = focusables.at(-1);
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    const active = document.activeElement;
+    const dialogEl = dialogRoot.querySelector('[role="dialog"]');
+    if (!dialogRoot.contains(active) || active === dialogEl) { event.preventDefault(); (event.shiftKey ? last : first).focus(); }
+    else if (event.shiftKey && active === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && active === last) { event.preventDefault(); first.focus(); }
   }
 });
 let mediaSessionCheck = false;

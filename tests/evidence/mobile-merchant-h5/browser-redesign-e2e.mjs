@@ -7,6 +7,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { deflateSync } from 'node:zlib';
 import { launchHeadlessBrowser } from '../plain-card-20261128/visual-headless-helper.mjs';
 import { garmentPng } from './fixture-image.mjs';
 import { openLocalMerchantStore } from '../../../src/server/local-merchant-store.mjs';
@@ -28,8 +29,7 @@ const REQUIRED_SHELL_PATHS = [
   '/m/', '/m/index.html', '/m/styles.css', '/m/card-poster.js', '/m/app.js', '/m/mobile-api.js',
   '/m/upload-queue.js', '/m/visitor-preview.js', '/m/visitor-preview.css', '/m/assets/lock.svg',
   '/m/manifest.webmanifest', '/m/icons/icon-192.png', '/m/icons/icon-512.png',
-  '/admin/ui-kit/ui-kit.css', '/admin/ui-kit/tokens.css', '/admin/ui-kit/components.css', '/admin/ui-kit/loaders.css',
-  '/admin/media-policy.js', '/admin/qr-code.js', '/admin/ui-kit/assets/fonts/Inter-latin-1.woff2',
+  '/admin/media-policy.js', '/admin/qr-code.js',
   '/admin/assets/lucide/house.svg', '/admin/assets/lucide/id-card.svg', '/admin/assets/lucide/chevron-right.svg',
   '/admin/assets/lucide/chevron-down.svg', '/admin/assets/lucide/qr-code.svg', '/admin/assets/lucide/map-pin.svg',
   '/admin/assets/lucide/user.svg', '/admin/assets/lucide/lock.svg',
@@ -40,16 +40,19 @@ const PLANNED_CASES = [
   '登录页校验与 /m 手机号新密码登录',
   '款式列表搜索、分类胶囊与上下架切换',
   '新增款式上传组件全流程与保存',
+  '图片裁剪弹层全交互与上传点比例',
   '款式操作菜单（编辑/设为主打/下架上架/删除/错误）',
   '分类管理全屏页、批量保存与草稿保留',
   '首页模块 Toggle（直接保存/失败回滚/409 刷新）',
   '首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）',
+  '上传后一次保存回归（hero/categories/featured 无 409）',
   '联系页黑卡与编辑联系方式抽屉',
   '名片页海报、样式、链接与海报弹窗',
   '对外展示、访客问卷、留言通知与对外访问设置',
   '访客预览四 Tab 打开与关闭',
-  'SW 缓存 v6 与离线壳缓存',
+  'SW 缓存 v7 与离线壳缓存',
   '退出登录与受保护接口 401',
+  '裁剪弹层遇 401 会话失效后重登恢复',
   '最终不变量核对',
 ];
 
@@ -65,6 +68,8 @@ const exceptions = [];
 const environmentLimitations = [];
 const wecomFetches = [];
 const layoutChecks = [];
+const mobileRequests = [];
+let mobilePhase = false;
 let disallowedNotificationCalls = 0;
 let disallowedWechatCalls = 0;
 
@@ -133,12 +138,43 @@ function orderedCases() {
 }
 
 const rel = path => path.replaceAll('\\', '/');
+function pngCrc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) { crc ^= byte; for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1)); }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function pngChunk(kind, data) {
+  const type = Buffer.from(kind), size = Buffer.alloc(4), crc = Buffer.alloc(4);
+  size.writeUInt32BE(data.length); crc.writeUInt32BE(pngCrc32(Buffer.concat([type, data])));
+  return Buffer.concat([size, type, data, crc]);
+}
+function rgbaPng(width, height, pixel) {
+  const rowLength = width * 4 + 1, raw = Buffer.alloc(rowLength * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const [r, g, b, a] = pixel(x, y);
+    const offset = y * rowLength + 1 + x * 4;
+    raw[offset] = r; raw[offset + 1] = g; raw[offset + 2] = b; raw[offset + 3] = a;
+  }
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0); header.writeUInt32BE(height, 4); header[8] = 8; header[9] = 6;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', header), pngChunk('IDAT', deflateSync(raw)), pngChunk('IEND', Buffer.alloc(0))]);
+}
+const cropFixtureBytes = (tint) => rgbaPng(600, 600, (x, y) => {
+  const u = x / 600, v = y / 600;
+  const edge = Math.min(u, 1 - u, v, 1 - v);
+  if (edge < 0.3) return [0, 0, 0, 0];
+  const stripe = Math.floor((x + y) / 30) % 2 === 0 ? 0 : 36;
+  return [Math.min(255, tint[0] + stripe + Math.round(u * 110)), Math.min(255, tint[1] + stripe + Math.round(v * 110)), Math.min(255, tint[2] + stripe), 255];
+});
 const tempDir = await mkdtemp(join(tmpdir(), TEMP_PREFIX));
 const filename = join(tempDir, 'isolated.sqlite');
 const largeFile = join(tempDir, 'photo-large.png');
 const secondFile = join(tempDir, 'photo-second.png');
 const replaceFile = join(tempDir, 'photo-replace.png');
 const categoryPhotoFile = join(tempDir, 'photo-category.png');
+const cropAlphaFile = join(tempDir, 'crop-alpha.png');
+const cropSecondFile = join(tempDir, 'crop-second.png');
+const cropThirdFile = join(tempDir, 'crop-third.png');
 const contactQrFiles = [join(tempDir, 'qr-1.png'), join(tempDir, 'qr-2.png'), join(tempDir, 'qr-final.png')];
 const smallFiles = Array.from({ length: 9 }, (_, index) => join(tempDir, `small-${index + 1}.png`));
 const largeImage = garmentPng({ width: 2000, height: 2600, noise: true });
@@ -147,6 +183,9 @@ await writeFile(largeFile, largeImage);
 await writeFile(secondFile, garmentPng({ variant: 1 }));
 await writeFile(replaceFile, garmentPng({ variant: 3 }));
 await writeFile(categoryPhotoFile, garmentPng({ variant: 5 }));
+await writeFile(cropAlphaFile, cropFixtureBytes([190, 70, 90]));
+await writeFile(cropSecondFile, cropFixtureBytes([70, 140, 190]));
+await writeFile(cropThirdFile, cropFixtureBytes([80, 170, 110]));
 for (let index = 0; index < contactQrFiles.length; index += 1) await writeFile(contactQrFiles[index], garmentPng({ variant: 6 + index }));
 for (let index = 0; index < smallFiles.length; index += 1) await writeFile(smallFiles[index], garmentPng({ width: 240, height: 320, variant: index % 2 }));
 
@@ -179,6 +218,7 @@ let failCategoryPostOnce = false;
 let failContactPutOnce = false;
 let uploadedRequests = 0;
 let failedUploads = 0;
+let unauthorizedUploads = 0;
 
 async function waitForHeldUpload(timeout = 15000) {
   const started = Date.now();
@@ -238,6 +278,7 @@ function buildReport(passed, failure = null) {
     disallowedWechatCalls,
     uploadRequests: uploadedRequests,
     failedUploads,
+    unauthorizedUploads,
     failure,
   };
 }
@@ -279,6 +320,7 @@ try {
     const message = JSON.parse(String(event.data));
     if (message.method === 'Fetch.requestPaused') {
       const { requestId, request } = message.params;
+      if (mobilePhase) mobileRequests.push(request.url);
       let url;
       try { url = new URL(request.url); } catch { url = null; }
       if (!url || url.origin !== base) {
@@ -427,6 +469,11 @@ try {
     await page.call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
     await page.call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
   }
+  async function pressTab(shift = false) {
+    const modifiers = shift ? 8 : 0;
+    await page.call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9, modifiers });
+    await page.call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9, modifiers });
+  }
   async function setFiles(selector, paths) {
     const { root: documentNode } = await page.call('DOM.getDocument', { depth: 0 });
     const { nodeId } = await page.call('DOM.querySelector', { nodeId: documentNode.nodeId, selector });
@@ -493,6 +540,176 @@ try {
   async function dialogCancel() {
     await click('#dialog-root [data-dialog-secondary]');
     await waitFor('!document.querySelector("#dialog-root [role=dialog]")');
+  }
+  async function clickAt(x, y) {
+    await page.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    await page.call('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, x, y, buttons: 1 });
+    await page.call('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, x, y, buttons: 0 });
+  }
+  async function handleCropDialogs(decisions, { ratio = '', label = '裁剪' } = {}) {
+    for (let index = 0; index < decisions.length; index += 1) {
+      await waitFor("Boolean(document.querySelector('.crop-dialog')) && Boolean(document.querySelector('.crop-confirm')) && !document.querySelector('.crop-confirm').disabled", 20000);
+      if (ratio) {
+        const hint = await page.evaluate("document.querySelector('[data-crop-hint]')?.textContent || ''");
+        checkIncludes(`${label} 第 ${index + 1} 次裁剪提示保持 ${ratio} 展示比例`, hint, `保持 ${ratio} 展示比例`);
+        const lock = await page.evaluate("document.querySelector('[data-crop-lock]')?.textContent.trim() || ''");
+        checkIncludes(`${label} 第 ${index + 1} 次裁剪锁定徽标 ${ratio}`, lock, `${ratio} 锁定`);
+      }
+      await page.evaluate("document.querySelector('.crop-dialog').dataset.cropMarker = 'current'");
+      const action = decisions[index];
+      if (action === 'confirm') await click('.crop-confirm');
+      else if (action === 'cancel') await click('.crop-cancel');
+      else if (action === 'close') await click('.crop-close');
+      else throw new Error('Unknown crop action: ' + action);
+      if (index < decisions.length - 1) await waitFor("Boolean(document.querySelector('.crop-dialog')) && document.querySelector('.crop-dialog').dataset.cropMarker !== 'current'", 20000);
+      else await waitFor('!document.querySelector(".crop-dialog")', 20000);
+    }
+    await pendingWait(120);
+  }
+  async function confirmCrops(count, options = {}) {
+    await handleCropDialogs(Array.from({ length: count }, () => 'confirm'), options);
+  }
+  async function dismissCrop(action = 'cancel') {
+    await waitFor("Boolean(document.querySelector('.crop-dialog')) && Boolean(document.querySelector('.crop-confirm')) && !document.querySelector('.crop-confirm').disabled", 15000);
+    if (action === 'escape') await pressEscape();
+    else if (action === 'mask') await page.evaluate("document.querySelector('.crop-mask')?.click()");
+    else if (action === 'close') await click('.crop-close');
+    else if (action === 'cancel') await click('.crop-cancel');
+    else throw new Error('Unknown crop dismiss action: ' + action);
+    await waitFor('!document.querySelector(".crop-dialog")', 15000);
+    await pendingWait(140);
+  }
+  async function cropModalInfo(ratio, label) {
+    await waitFor("Boolean(document.querySelector('.crop-dialog')) && Boolean(document.querySelector('.crop-confirm')) && !document.querySelector('.crop-confirm').disabled", 15000);
+    await pendingWait(80);
+    const info = await page.evaluate(`(() => {
+      const dialog = document.querySelector('.crop-dialog');
+      const rect = el => { if (!el) return null; const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height, centerX: (r.left + r.right) / 2, centerY: (r.top + r.bottom) / 2 }; };
+      const style = el => el ? getComputedStyle(el) : null;
+      const mask = dialog?.closest('.dialog-mask') || document.querySelector('.crop-mask');
+      const title = dialog?.querySelector('#dialog-title');
+      const hint = dialog?.querySelector('[data-crop-hint]');
+      const lock = dialog?.querySelector('[data-crop-lock]');
+      const confirm = dialog?.querySelector('.crop-confirm');
+      const cancel = dialog?.querySelector('.crop-cancel');
+      const close = dialog?.querySelector('.crop-close');
+      const foot = dialog?.querySelector('.crop-foot');
+      const canvas = dialog?.querySelector('.crop-canvas');
+      const range = dialog?.querySelector('[data-crop-range]');
+      const percent = dialog?.querySelector('[data-crop-percent]');
+      const active = document.activeElement;
+      return {
+        viewportWidth: innerWidth, viewportHeight: innerHeight,
+        box: rect(dialog), maskBg: style(mask)?.backgroundColor || '', dialogBg: style(dialog)?.backgroundColor || '', footBg: style(foot)?.backgroundColor || '',
+        title: title?.textContent.trim() || '', hint: hint?.textContent.trim() || '', lock: lock?.textContent.trim() || '',
+        activeInside: Boolean(active && dialog && dialog.contains(active)), activeIsContainer: active === dialog, activeClass: typeof active?.className === 'string' ? active.className : '', activeClose: active === close,
+        confirm: confirm ? { text: confirm.textContent.trim(), rect: rect(confirm), bg: getComputedStyle(confirm).backgroundColor, color: getComputedStyle(confirm).color, radius: getComputedStyle(confirm).borderTopLeftRadius } : null,
+        cancel: rect(cancel), close: rect(close), foot: rect(foot),
+        canvas: canvas ? { width: canvas.getAttribute('width'), height: canvas.getAttribute('height'), touchAction: getComputedStyle(canvas).touchAction, rect: rect(canvas) } : null,
+        range: range ? { min: range.getAttribute('min'), max: range.getAttribute('max'), step: range.getAttribute('step'), value: range.value } : null,
+        percent: percent?.textContent.trim() || '',
+        text: dialog?.innerText || '',
+      };
+    })()`);
+    checkEqual(`${label}: 初始焦点落在裁剪关闭按钮而非容器`, { inside: info.activeInside, isContainer: info.activeIsContainer, isClose: info.activeClose, cls: info.activeClass }, { inside: true, isContainer: false, isClose: true, cls: 'crop-close' });
+    checkEqual(`${label}: 裁剪弹层标题为裁剪图片`, info.title, '裁剪图片');
+    checkIncludes(`${label}: 提示含保持 ${ratio} 展示比例`, info.hint, `保持 ${ratio} 展示比例`);
+    checkIncludes(`${label}: 锁定徽标含 ${ratio} 锁定`, info.lock, `${ratio} 锁定`);
+    checkEqual(`${label}: 裁剪弹层深色底与底栏`, { mask: info.maskBg, dialog: info.dialogBg, foot: info.footBg }, { mask: 'rgb(14, 17, 20)', dialog: 'rgb(14, 17, 20)', foot: 'rgb(20, 24, 29)' });
+    checkEqual(`${label}: 确认裁剪按钮白底黑字 48px r10`, {
+      text: info.confirm?.text, bg: info.confirm?.bg, color: info.confirm?.color, radius: info.confirm?.radius,
+      height: Math.round(info.confirm?.rect?.height || 0),
+    }, { text: '确认裁剪', bg: 'rgb(255, 255, 255)', color: 'rgb(22, 26, 31)', radius: '10px', height: 48 });
+    check(`${label}: 取消/关闭按钮热区 >= 43`, info.cancel && info.cancel.width >= 43 && info.cancel.height >= 43 && info.close && info.close.width >= 43 && info.close.height >= 43, { cancel: info.cancel, close: info.close });
+    checkEqual(`${label}: 裁剪画布与滑杆初始值`, { touchAction: info.canvas?.touchAction, min: info.range?.min, max: info.range?.max, step: info.range?.step, value: info.range?.value, percent: info.percent }, { touchAction: 'none', min: '1', max: '3', step: '0.05', value: '1', percent: '100%' });
+    check(`${label}: 不提供旋转/更换图片按钮`, !/旋转/.test(info.text) && !/更换图片/.test(info.text), info.text.slice(0, 120));
+    check(`${label}: 裁剪弹层铺满视口且无横向溢出`, info.box && info.box.left >= -1 && info.box.right <= info.viewportWidth + 1 && info.box.top >= -1 && info.box.bottom <= info.viewportHeight + 1, info.box);
+    return info;
+  }
+  async function tileSnapshots(scope) {
+    return page.evaluate(`(() => [...document.querySelectorAll('[data-upload-target=${JSON.stringify(scope)}] .upload-tile')].map(tile => ({
+      key: tile.dataset.uploadTile || '', item: tile.dataset.item || '', state: tile.dataset.state || '',
+      src: tile.querySelector('.tile-media')?.getAttribute('src') || '',
+    })))()`);
+  }
+  async function canvasHash() {
+    return page.evaluate(`(() => {
+      const canvas = document.querySelector('.crop-canvas');
+      if (!canvas) return '';
+      const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      let hash = 2166136261;
+      for (let y = 0; y < canvas.height; y += 13) for (let x = 0; x < canvas.width; x += 13) {
+        const offset = (y * canvas.width + x) * 4;
+        hash ^= data[offset]; hash = Math.imul(hash, 16777619);
+        hash ^= data[offset + 1]; hash = Math.imul(hash, 16777619);
+        hash ^= data[offset + 2]; hash = Math.imul(hash, 16777619);
+      }
+      return String(hash >>> 0);
+    })()`);
+  }
+  // Canvas rasterization can differ by +/-1 LSB between draws on the same view, so
+  // composition restoration is asserted by per-pixel delta rather than exact hash.
+  async function saveCropBaseline() {
+    return page.evaluate(`(() => {
+      const canvas = document.querySelector('.crop-canvas');
+      if (!canvas) throw new Error('Missing crop canvas');
+      window.__cropBaseline = new Uint8ClampedArray(canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data);
+      return canvas.width * canvas.height;
+    })()`);
+  }
+  async function cropBaselineDiff() {
+    return page.evaluate(`(() => {
+      const canvas = document.querySelector('.crop-canvas');
+      const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      const base = window.__cropBaseline;
+      if (!base) throw new Error('Missing crop baseline');
+      let changed = 0, maxDelta = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const delta = Math.max(Math.abs(data[i] - base[i]), Math.abs(data[i + 1] - base[i + 1]), Math.abs(data[i + 2] - base[i + 2]));
+        if (delta > maxDelta) maxDelta = delta;
+        if (delta > 2) changed += 1;
+      }
+      return { changed, maxDelta, total: canvas.width * canvas.height };
+    })()`);
+  }
+  async function dragCanvasBy(dx, dy) {
+    const rect = await page.evaluate(`(() => { const r = document.querySelector('.crop-canvas').getBoundingClientRect(); return { centerX: r.left + r.width / 2, centerY: r.top + r.height / 2 }; })()`);
+    const startX = rect.centerX, startY = rect.centerY;
+    await page.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: startX, y: startY });
+    await page.call('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, x: startX, y: startY, buttons: 1 });
+    for (let step = 1; step <= 4; step += 1) {
+      await page.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: startX + dx * step / 4, y: startY + dy * step / 4, button: 'left', buttons: 1 });
+      await pendingWait(25);
+    }
+    await page.call('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, x: startX + dx, y: startY + dy, buttons: 0 });
+    await pendingWait(80);
+  }
+  const isUploadedMediaSrc = src => typeof src === 'string' && (src.startsWith('blob:') || src.includes('/api/mobile/media/'));
+  async function verifyUploadedImage(src, { ratio, label, tolerance = 0.02 }) {
+    const result = await page.evaluate(`(async () => {
+      const url = ${JSON.stringify(src)};
+      const response = await fetch(url, { cache: 'no-store', credentials: 'same-origin' });
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0);
+      const size = Math.min(6, canvas.width, canvas.height);
+      const pixels = context.getImageData(0, 0, size, size).data;
+      let cornerMin = 255;
+      for (let index = 0; index < pixels.length; index += 4) cornerMin = Math.min(cornerMin, pixels[index], pixels[index + 1], pixels[index + 2]);
+      return {
+        status: response.status, type: response.headers.get('content-type') || '',
+        magic: Array.from(bytes.slice(0, 3)), width: image.naturalWidth, height: image.naturalHeight, cornerMin,
+      };
+    })()`);
+    checkEqual(`${label}: 上传文件为真实 JPEG`, { status: result.status, type: result.type, magic: result.magic }, { status: 200, type: 'image/jpeg', magic: [255, 216, 255] });
+    check(`${label}: 输出像素比例符合 ${ratio}`, result.width > 0 && result.height > 0 && Math.abs(result.width / result.height - ratio) <= tolerance, `size=${result.width}x${result.height} ratio=${(result.width / result.height).toFixed(3)}`);
+    check(`${label}: 透明区域输出为白底`, result.cornerMin >= 240, `cornerMin=${result.cornerMin}`);
+    return result;
   }
 
   let merchantName = '';
@@ -664,6 +881,7 @@ try {
   });
 
   await runCase('登录页校验与 /m 手机号新密码登录', async () => {
+    mobilePhase = true;
     await setViewport(390, 844, true);
     await page.navigate(base + '/m/');
     await waitFor('Boolean(document.querySelector("#login-form")) && !document.querySelector(".loading-state")');
@@ -761,6 +979,7 @@ try {
     // Upload: first upload request is deliberately answered with 503.
     failNextUpload = true;
     await setFiles('[data-file-add="product"]', [largeFile, secondFile]);
+    await confirmCrops(2, { ratio: '3:4', label: '新增款式首传' });
     await waitFor(`document.querySelectorAll('.upload-tile').length === 2
       && [...document.querySelectorAll('.upload-tile')].some(tile => tile.dataset.state === 'error')
       && [...document.querySelectorAll('.upload-tile')].some(tile => tile.dataset.state === 'done')`, 30000);
@@ -813,6 +1032,7 @@ try {
     holdNextUpload = true;
     await click(`[data-queue-replace="product"][data-item="${replaceKey}"]`);
     await setFiles('[data-file-replace="product"]', [replaceFile]);
+    await confirmCrops(1, { ratio: '3:4', label: '新增款式换图' });
     const held = await waitForHeldUpload(15000);
     await waitFor(`document.querySelector('[data-upload-tile="${replaceKey}"]')?.dataset.state === "uploading"`);
     checkEqual('换图在途时保存按钮禁用', await page.evaluate('document.querySelector("[data-action=save-product]").disabled'), true);
@@ -833,6 +1053,7 @@ try {
     await setFiles('[data-file-add="product"]', smallFiles);
     await waitFor('document.querySelector("#toast").textContent.includes("最多选择 9 张")', 5000);
     checkIncludes('超出 9 张上限时 toast 提示', await page.evaluate('document.querySelector("#toast").textContent'), '最多选择 9 张，请移除后再添加。');
+    await confirmCrops(8, { ratio: '3:4', label: '新增款式上限批量' });
     await waitFor('document.querySelectorAll(".upload-tile").length === 9');
     checkEqual('达到 9 张上限隐藏添加入口', await page.evaluate('document.querySelector("[data-queue-add=product]") === null'), true);
     await waitFor('[...document.querySelectorAll(".upload-tile")].every(tile => tile.dataset.state === "done")', 30000);
@@ -903,6 +1124,157 @@ try {
       },
       { media: 2, tags: [tagA.id, tagB.id, newTagId].sort(), categoryId: catA.id, featured: true });
     await shot('products-after-save-390');
+  });
+
+  await runCase('图片裁剪弹层全交互与上传点比例', async () => {
+    await click(`[data-product-edit="${createdProductId}"]`);
+    await waitFor('Boolean(document.querySelector("#product-form")) && document.querySelectorAll(".upload-tile").length === 2 && [...document.querySelectorAll(".upload-tile")].every(tile => tile.dataset.state === "done")');
+    const productInitial = await tileSnapshots('product');
+    checkEqual('产品编辑抽屉初始 2 张完成瓦片', { count: productInitial.length, states: productInitial.map(tile => tile.state) }, { count: 2, states: ['done', 'done'] });
+
+    for (const [action, label] of [['close', '关闭 X'], ['escape', 'Escape'], ['mask', '遮罩点击']]) {
+      const uploadsBefore = uploadedRequests;
+      await setFiles('[data-file-add="product"]', [cropAlphaFile]);
+      await waitFor("Boolean(document.querySelector('.crop-dialog'))");
+      await dismissCrop(action);
+      checkEqual(`裁剪弹层${label}取消后队列瓦片不变`, await tileSnapshots('product'), productInitial);
+      checkEqual(`裁剪弹层${label}取消后不发上传请求`, uploadedRequests, uploadsBefore);
+    }
+
+    await setFiles('[data-file-add="product"]', [cropAlphaFile]);
+    await cropModalInfo('3:4', '裁剪弹层 3:4');
+    await shot('crop-modal-3-4-390');
+    // Focus trap: Tab / Shift+Tab stay inside the crop dialog even from its container or outside focus.
+    await pressTab(true);
+    const trapFromClose = await page.evaluate("(() => { const d = document.querySelector('.crop-dialog'); const a = document.activeElement; return { inside: Boolean(a && d && d.contains(a)), isLast: a === d?.querySelector('.crop-confirm') }; })()");
+    checkEqual('裁剪弹层从关闭按钮 Shift+Tab 回绕到确认按钮', trapFromClose, { inside: true, isLast: true });
+    await pressTab(false);
+    const trapFromLast = await page.evaluate("(() => { const d = document.querySelector('.crop-dialog'); const a = document.activeElement; return { inside: Boolean(a && d && d.contains(a)), isClose: a === d?.querySelector('.crop-close') }; })()");
+    checkEqual('裁剪弹层从确认按钮 Tab 回绕到关闭按钮', trapFromLast, { inside: true, isClose: true });
+    await page.evaluate("document.activeElement?.blur?.()");
+    await pressTab(false);
+    const trapFromBody = await page.evaluate("(() => { const d = document.querySelector('.crop-dialog'); const a = document.activeElement; return { inside: Boolean(a && d && d.contains(a)), isClose: a === d?.querySelector('.crop-close') }; })()");
+    checkEqual('焦点落到弹层外后 Tab 拉回裁剪弹层首控件', trapFromBody, { inside: true, isClose: true });
+    await page.evaluate("document.querySelector('.crop-dialog')?.focus()");
+    await pressTab(true);
+    const trapFromContainer = await page.evaluate("(() => { const d = document.querySelector('.crop-dialog'); const a = document.activeElement; return { inside: Boolean(a && d && d.contains(a)), isLast: a === d?.querySelector('.crop-confirm') }; })()");
+    checkEqual('焦点在裁剪容器自身 Shift+Tab 拉回最后控件', trapFromContainer, { inside: true, isLast: true });
+    await page.evaluate("document.querySelector('.crop-dialog')?.focus()");
+    await saveCropBaseline();
+    const baselineHash = await canvasHash();
+    check('裁剪画布初始像素哈希非空', baselineHash.length > 0, baselineHash);
+    await dragCanvasBy(52, 18);
+    const draggedDiff = await cropBaselineDiff();
+    const draggedHash = await canvasHash();
+    check('拖动画布改变预览像素（非仅 DOM 状态）', draggedHash !== baselineHash && draggedDiff.changed > 1000 && draggedDiff.maxDelta > 20, { draggedDiff, draggedHash });
+    await click('[data-crop-reset]');
+    await waitFor("document.querySelector('[data-crop-percent]')?.textContent.trim() === '100%' && document.querySelector('[data-crop-range]')?.value === '1'");
+    const resetAfterDragDiff = await cropBaselineDiff();
+    check('拖动后重置恢复初始构图（像素差 ≤ 2）', resetAfterDragDiff.maxDelta <= 2 && resetAfterDragDiff.changed === 0, resetAfterDragDiff);
+    await click('[data-crop-zoom-in]');
+    await waitFor("document.querySelector('[data-crop-percent]')?.textContent.trim() === '110%'");
+    checkEqual('点击放大 + 后滑杆为 1.1', await page.evaluate("document.querySelector('[data-crop-range]').value"), '1.1');
+    const zoomedDiff = await cropBaselineDiff();
+    check('放大后预览像素改变', zoomedDiff.changed > 500 && zoomedDiff.maxDelta > 8, zoomedDiff);
+    await click('[data-crop-zoom-out]');
+    await waitFor("document.querySelector('[data-crop-percent]')?.textContent.trim() === '100%'");
+    const zoomOutDiff = await cropBaselineDiff();
+    check('点击缩小 - 后画布像素回到初始（像素差 ≤ 2）', zoomOutDiff.maxDelta <= 2 && zoomOutDiff.changed === 0, zoomOutDiff);
+    await page.evaluate(`(() => { const range = document.querySelector('[data-crop-range]'); range.value = '2'; range.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await waitFor("document.querySelector('[data-crop-percent]')?.textContent.trim() === '200%'");
+    const sliderDiff = await cropBaselineDiff();
+    check('缩放滑杆到 200% 后像素改变且滑杆值同步', sliderDiff.changed > 1000 && sliderDiff.maxDelta > 20 && (await page.evaluate("document.querySelector('[data-crop-range]').value")) === '2', sliderDiff);
+    await click('[data-crop-zoom-out]');
+    await waitFor("document.querySelector('[data-crop-percent]')?.textContent.trim() === '190%'");
+    checkEqual('滑杆 200% 后点缩小 - 到 190%', await page.evaluate("document.querySelector('[data-crop-range]').value"), '1.9');
+    await click('[data-crop-reset]');
+    await waitFor("document.querySelector('[data-crop-percent]')?.textContent.trim() === '100%' && document.querySelector('[data-crop-range]').value === '1'");
+    const resetAfterZoomDiff = await cropBaselineDiff();
+    check('交互后重置恢复初始画布像素（像素差 ≤ 2）', resetAfterZoomDiff.maxDelta <= 2 && resetAfterZoomDiff.changed === 0, resetAfterZoomDiff);
+
+    const uploadsBeforeConfirm = uploadedRequests;
+    await click('.crop-confirm');
+    await waitFor('!document.querySelector(".crop-dialog")');
+    await waitFor('document.querySelectorAll(".upload-tile").length === 3 && [...document.querySelectorAll(".upload-tile")].every(tile => tile.dataset.state === "done")', 25000);
+    checkEqual('3:4 裁剪确认后新增 1 张并上传 1 次', uploadedRequests, uploadsBeforeConfirm + 1);
+    const productAfterCrop = await tileSnapshots('product');
+    const newTile = productAfterCrop.find(tile => !productInitial.some(old => old.key === tile.key));
+    check('3:4 裁剪新增瓦片完成且含媒体路径', Boolean(newTile) && newTile.state === 'done' && isUploadedMediaSrc(newTile.src), newTile);
+    await verifyUploadedImage(newTile.src, { ratio: 0.75, label: '3:4 产品图片' });
+
+    const uploadsBeforeReplaceCancel = uploadedRequests;
+    await click(`[data-queue-replace="product"][data-item="${newTile.key}"]`);
+    await setFiles('[data-file-replace="product"]', [cropSecondFile]);
+    await dismissCrop('cancel');
+    checkEqual('换图取消裁剪保留原瓦片 key/url/state/mediaId', await tileSnapshots('product'), productAfterCrop);
+    checkEqual('换图取消裁剪不发上传请求', uploadedRequests, uploadsBeforeReplaceCancel);
+
+    const multiBefore = await tileSnapshots('product');
+    const uploadsBeforeMulti = uploadedRequests;
+    await setFiles('[data-file-add="product"]', [cropAlphaFile, cropSecondFile, cropThirdFile]);
+    await handleCropDialogs(['confirm', 'cancel', 'confirm'], { ratio: '3:4', label: '多选顺序裁剪' });
+    await waitFor('document.querySelectorAll(".upload-tile").length === 5 && [...document.querySelectorAll(".upload-tile")].every(tile => tile.dataset.state === "done")', 30000);
+    const multiAfter = await tileSnapshots('product');
+    checkEqual('多选 3 文件按序裁剪确认 2 个仅新增 2 张', multiAfter.length - multiBefore.length, 2);
+    checkEqual('多选部分取消仅上传确认项（+2 次上传）', uploadedRequests, uploadsBeforeMulti + 2);
+    check('多选新增瓦片均完成上传', multiAfter.slice(-2).every(tile => tile.state === 'done' && isUploadedMediaSrc(tile.src)), multiAfter.slice(-2));
+    for (const tile of multiAfter.slice(-2)) await verifyUploadedImage(tile.src, { ratio: 0.75, label: '多选 3:4 图片' });
+
+    await click('[data-sheet-close]');
+    await waitFor('document.querySelector("#dialog-title")?.textContent === "放弃未保存修改？"');
+    await dialogSubmit();
+    await waitFor('!document.querySelector(".sheet[data-sheet=product]")');
+
+    // 1:1 contact QR crop output.
+    await click('[data-nav="contact"]');
+    await waitFor('Boolean(document.querySelector("[data-contact-preview]")) && !document.querySelector(".loading-state")', 15000);
+    await click('[data-action="edit-contact"]');
+    await waitFor('Boolean(document.querySelector("#contact-form")) && Boolean(document.querySelector("[data-upload-target=contact-qr] .upload-tile[data-state=done]"))');
+    const qrBefore = await tileSnapshots('contact-qr');
+    const uploadsBeforeQr = uploadedRequests;
+    const qrKey = qrBefore[0].key;
+    await click(`[data-queue-replace="contact-qr"][data-item="${qrKey}"]`);
+    await setFiles('[data-file-replace="contact-qr"]', [cropAlphaFile]);
+    await cropModalInfo('1:1', '裁剪弹层 1:1');
+    await shot('crop-modal-1-1-390');
+    await click('.crop-confirm');
+    await waitFor('!document.querySelector(".crop-dialog")');
+    await waitFor('Boolean(document.querySelector("[data-upload-target=contact-qr] .upload-tile[data-state=done]")) && !document.querySelector("[data-action=save-contact]").disabled', 25000);
+    checkEqual('1:1 二维码替换裁剪确认后上传 1 次', uploadedRequests, uploadsBeforeQr + 1);
+    const qrAfter = await tileSnapshots('contact-qr');
+    checkEqual('1:1 二维码替换保持单瓦片原 key', { count: qrAfter.length, key: qrAfter[0].key }, { count: 1, key: qrKey });
+    check('1:1 二维码瓦片预览更新为新媒体', qrAfter[0].src !== qrBefore[0].src && qrAfter[0].state === 'done', { before: qrBefore[0], after: qrAfter[0] });
+    await verifyUploadedImage(qrAfter[0].src, { ratio: 1, label: '1:1 联系二维码' });
+    await click('[data-sheet-close]');
+    await waitFor('document.querySelector("#dialog-title")?.textContent === "放弃未保存修改？"');
+    await dialogSubmit();
+    await waitFor('!document.querySelector(".sheet[data-sheet=contact]")');
+    checkEqual('1:1 二维码裁剪未保存时服务端联系资料保持不变', (await mobileNode('/contact')).data.qrMediaId, qrMedia.id);
+
+    // 16:9 factory image crop output (discard, no module change).
+    await click('[data-nav="home"]');
+    await waitFor('document.querySelectorAll("[data-module-card]").length === 6 && !document.querySelector(".loading-state")', 15000);
+    const factoryBefore = (await mobileNode('/home')).data.home.modules.factory;
+    await click('[data-module="factory"]');
+    await waitFor('Boolean(document.querySelector(".sheet[data-sheet=module]")) && document.querySelector("#sheet-title")?.textContent === "工厂实力"');
+    const uploadsBeforeFactory = uploadedRequests;
+    await setFiles('[data-file-add="module-root"]', [cropSecondFile]);
+    await cropModalInfo('16:9', '裁剪弹层 16:9');
+    await click('.crop-confirm');
+    await waitFor('!document.querySelector(".crop-dialog")');
+    await waitFor('document.querySelectorAll("[data-upload-target=module-root] .upload-tile").length === 2 && [...document.querySelectorAll("[data-upload-target=module-root] .upload-tile")].every(tile => tile.dataset.state === "done")', 25000);
+    checkEqual('工厂 16:9 裁剪确认后上传 1 次', uploadedRequests, uploadsBeforeFactory + 1);
+    const factoryTiles = await tileSnapshots('module-root');
+    const factoryNew = factoryTiles.find(tile => tile.state === 'done' && isUploadedMediaSrc(tile.src) && !factoryBefore.mediaIds.some(id => tile.src.includes(id)));
+    check('工厂新增 16:9 图片瓦片完成', Boolean(factoryNew), factoryTiles);
+    await verifyUploadedImage(factoryNew.src, { ratio: 16 / 9, label: '16:9 工厂图片', tolerance: 0.03 });
+    await click('[data-sheet-close]');
+    await waitFor('document.querySelector("#dialog-title")?.textContent === "放弃未保存修改？"');
+    await dialogSubmit();
+    await waitFor('!document.querySelector(".sheet[data-sheet=module]")');
+    checkEqual('工厂 16:9 裁剪未保存时服务端媒体保持原视频', (await mobileNode('/home')).data.home.modules.factory.mediaIds, factoryBefore.mediaIds);
+    await click('[data-nav="products"]');
+    await waitFor('document.querySelectorAll(".product-card").length === 5 && !document.querySelector(".loading-state")', 15000);
   });
 
   await runCase('款式操作菜单（编辑/设为主打/下架上架/删除/错误）', async () => {
@@ -1357,6 +1729,7 @@ try {
     await fill('[data-bind="items.1.title"]', '新品类项');
     await fill('[data-bind="items.1.description"]', '测试说明');
     await setFiles(`[data-file-add="item-${newCategoryItemId}"]`, [categoryPhotoFile]);
+    await confirmCrops(1, { ratio: '1:1', label: '生产品类图片' });
     await waitFor(`Boolean(document.querySelector('[data-upload-target="item-${newCategoryItemId}"] .upload-tile[data-state="done"]'))`, 20000);
     checkEqual('品类单图队列达 1 张后隐藏添加方块', await page.evaluate(`document.querySelector('[data-queue-add="item-${newCategoryItemId}"]') === null`), true);
     const categoryMark = await apiMark();
@@ -1434,6 +1807,106 @@ try {
     checkEqual('合作须知保存条目列表', cooperationBody.module?.items?.map(item => [item.title, item.description]), [['交期', '常规 7–10 天交付。']]);
   });
 
+  await runCase('上传后一次保存回归（hero/categories/featured 无 409）', async () => {
+    const statusLogStart = expectedHttpStatusLogs.length;
+    const moduleSaveCalls = (calls, key) => calls.filter(call => (call.method === 'GET' && call.path === '/api/mobile/home') || (call.method === 'PUT' && call.path === '/api/mobile/home/' + key));
+
+    // Hero: add a 3:4 image, confirm crop, wait done, save once.
+    await click('[data-module="hero"]');
+    await waitFor('Boolean(document.querySelector(".sheet[data-sheet=module]")) && document.querySelector("#sheet-title")?.textContent === "品牌门面"');
+    const heroTilesBefore = await tileSnapshots('module-root');
+    await setFiles('[data-file-add="module-root"]', [cropAlphaFile]);
+    await confirmCrops(1, { ratio: '3:4', label: 'hero 上传' });
+    await waitFor('document.querySelectorAll("[data-upload-target=module-root] .upload-tile").length === 2 && [...document.querySelectorAll("[data-upload-target=module-root] .upload-tile")].every(tile => tile.dataset.state === "done")', 25000);
+    const heroTilesAfter = await tileSnapshots('module-root');
+    const heroNew = heroTilesAfter.find(tile => !heroTilesBefore.some(old => old.key === tile.key));
+    check('hero 上传裁剪确认后新增完成瓦片', Boolean(heroNew) && heroNew.state === 'done' && isUploadedMediaSrc(heroNew.src), heroTilesAfter);
+    const homeBeforeHeroSave = (await mobileNode('/home')).data;
+    const heroBeforeIds = homeBeforeHeroSave.home.modules.hero.mediaIds;
+    const heroSaveMark = await apiMark();
+    await click('[data-action="save-module"]');
+    await waitFor('!document.querySelector(".sheet[data-sheet=module]") && document.querySelector("#toast").textContent.includes("模块已保存") && document.querySelectorAll("[data-module-card]").length === 6', 20000);
+    const heroCalls = moduleSaveCalls(await callsSince(heroSaveMark), 'hero');
+    checkEqual('hero 上传后保存请求序列为 GET /home → 一次 PUT /home/hero', heroCalls.map(call => `${call.method} ${call.path}`), ['GET /api/mobile/home', 'PUT /api/mobile/home/hero']);
+    const heroAfter = (await mobileNode('/home')).data;
+    const heroNewIds = heroAfter.home.modules.hero.mediaIds.filter(id => !heroBeforeIds.includes(id));
+    checkEqual('hero 服务端回读新增 1 个媒体并保留原有媒体', { added: heroNewIds.length, kept: heroBeforeIds.every(id => heroAfter.home.modules.hero.mediaIds.includes(id)) }, { added: 1, kept: true });
+    const heroNewId = heroNewIds[0];
+    const heroBody = heroCalls[1]?.body ? JSON.parse(heroCalls[1].body) : {};
+    checkEqual('hero PUT 仅一次、带当前 dataVersion 且保留 description 与新媒体', {
+      expectedDataVersion: heroBody.expectedDataVersion, currentVersion: homeBeforeHeroSave.dataVersion,
+      description: heroBody.module?.description, hasNewMedia: heroBody.module?.mediaIds?.includes(heroNewId), enabled: heroBody.module?.enabled,
+    }, { expectedDataVersion: homeBeforeHeroSave.dataVersion, currentVersion: homeBeforeHeroSave.dataVersion, description: heroDescription, hasNewMedia: true, enabled: true });
+    check('hero 服务端回读包含新媒体且 description 未丢失', heroAfter.home.modules.hero.mediaIds.includes(heroNewId) && heroAfter.home.modules.hero.description === heroDescription, heroAfter.home.modules.hero);
+    check('hero 上传后保存成功无冲突面板且无 409 日志', await page.evaluate('!document.querySelector(".conflict-panel") && document.querySelector("#toast").textContent.includes("模块已保存")') && expectedHttpStatusLogs.slice(statusLogStart).every(line => !line.includes('409')), expectedHttpStatusLogs.slice(statusLogStart));
+
+    // Categories: add item with 1:1 image, confirm crop, wait done, save once.
+    await click('[data-module="categories"]');
+    await waitFor('Boolean(document.querySelector(".sheet[data-sheet=module]")) && document.querySelector("#sheet-title")?.textContent === "编辑生产品类"');
+    const categoriesBeforeCount = await page.evaluate('document.querySelectorAll("[data-home-item]").length');
+    await click('[data-action="add-home-item"]');
+    await waitFor(`document.querySelectorAll("[data-home-item]").length === ${categoriesBeforeCount + 1}`);
+    const regressionCategoryId = await page.evaluate('[...document.querySelectorAll("[data-home-item]")].at(-1).dataset.homeItem');
+    await fill('[data-bind="items.' + categoriesBeforeCount + '.title"]', '上传回归品类');
+    await setFiles(`[data-file-add="item-${regressionCategoryId}"]`, [cropThirdFile]);
+    await confirmCrops(1, { ratio: '1:1', label: 'categories 上传' });
+    await waitFor(`Boolean(document.querySelector('[data-upload-target="item-${regressionCategoryId}"] .upload-tile[data-state="done"]'))`, 25000);
+    const categoryTiles = await tileSnapshots('item-' + regressionCategoryId);
+    check('categories 新增条目上传 1 张完成瓦片', categoryTiles.length === 1 && categoryTiles[0].state === 'done' && isUploadedMediaSrc(categoryTiles[0].src), categoryTiles);
+    const homeBeforeCategorySave = (await mobileNode('/home')).data;
+    const categorySaveMark = await apiMark();
+    await click('[data-action="save-module"]');
+    await waitFor('!document.querySelector(".sheet[data-sheet=module]") && document.querySelector("#toast").textContent.includes("模块已保存") && document.querySelectorAll("[data-module-card]").length === 6', 20000);
+    const categoryCalls = moduleSaveCalls(await callsSince(categorySaveMark), 'categories');
+    checkEqual('categories 上传后保存请求序列为 GET /home → 一次 PUT /home/categories', categoryCalls.map(call => `${call.method} ${call.path}`), ['GET /api/mobile/home', 'PUT /api/mobile/home/categories']);
+    const categoriesAfter = (await mobileNode('/home')).data;
+    const savedRegressionItem = categoriesAfter.home.modules.categories.items.find(item => item.title === '上传回归品类');
+    const categoryNewId = savedRegressionItem?.mediaIds?.[0] || '';
+    const categoryBody = categoryCalls[1]?.body ? JSON.parse(categoryCalls[1].body) : {};
+    const bodyRegressionItem = categoryBody.module?.items?.find(item => item.title === '上传回归品类');
+    checkEqual('categories PUT 仅一次、带当前 dataVersion 且含新媒体', {
+      expectedDataVersion: categoryBody.expectedDataVersion, currentVersion: homeBeforeCategorySave.dataVersion,
+      media: bodyRegressionItem?.mediaIds,
+    }, { expectedDataVersion: homeBeforeCategorySave.dataVersion, currentVersion: homeBeforeCategorySave.dataVersion, media: [categoryNewId] });
+    check('categories 服务端回读包含新条目图片', Boolean(categoryNewId) && savedRegressionItem.mediaIds.length === 1, savedRegressionItem);
+    check('categories 上传后保存成功无冲突面板且无 409 日志', await page.evaluate('!document.querySelector(".conflict-panel") && document.querySelector("#toast").textContent.includes("模块已保存")') && expectedHttpStatusLogs.slice(statusLogStart).every(line => !line.includes('409')), expectedHttpStatusLogs.slice(statusLogStart));
+
+    // Featured: replace one existing item image with 3:4 crop, wait done, save once.
+    await click('[data-module="featured"]');
+    await waitFor('Boolean(document.querySelector(".sheet[data-sheet=module]")) && document.querySelector("#sheet-title")?.textContent === "主打款式"');
+    const featuredGrid = await page.evaluate('document.querySelector(\'.sheet[data-sheet=module] [data-upload-grid^="item-"]\')?.dataset.uploadGrid || ""');
+    check('主打款式抽屉存在可裁剪图片队列', featuredGrid.startsWith('item-'), featuredGrid);
+    const featuredBefore = await tileSnapshots(featuredGrid);
+    check('主打款式队列初始含 1 张完成瓦片', featuredBefore.length === 1 && featuredBefore[0].state === 'done', featuredBefore);
+    const featuredTileKey = featuredBefore[0].key;
+    await click(`[data-queue-replace="${featuredGrid}"][data-item="${featuredTileKey}"]`);
+    await setFiles(`[data-file-replace="${featuredGrid}"]`, [cropAlphaFile]);
+    await confirmCrops(1, { ratio: '3:4', label: 'featured 换图' });
+    await waitFor(`document.querySelector('[data-upload-target="${featuredGrid}"] .upload-tile[data-state="done"]')?.querySelector('.tile-media')?.getAttribute('src') !== ${JSON.stringify(featuredBefore[0].src)} && !document.querySelector("[data-action=save-module]").disabled`, 25000);
+    const featuredTilesAfter = await tileSnapshots(featuredGrid);
+    checkEqual('featured 换图保持原瓦片 key 且状态完成', { count: featuredTilesAfter.length, key: featuredTilesAfter[0].key, state: featuredTilesAfter[0].state }, { count: 1, key: featuredTileKey, state: 'done' });
+    check('featured 换图后瓦片预览指向新上传文件', featuredTilesAfter[0].src !== featuredBefore[0].src && isUploadedMediaSrc(featuredTilesAfter[0].src), { before: featuredBefore[0], after: featuredTilesAfter[0] });
+    const homeBeforeFeaturedSave = (await mobileNode('/home')).data;
+    const featuredBeforeIds = homeBeforeFeaturedSave.home.modules.featured.items.flatMap(item => item.mediaIds || []);
+    const featuredSaveMark = await apiMark();
+    await click('[data-action="save-module"]');
+    await waitFor('!document.querySelector(".sheet[data-sheet=module]") && document.querySelector("#toast").textContent.includes("模块已保存") && document.querySelectorAll("[data-module-card]").length === 6', 20000);
+    const featuredCalls = moduleSaveCalls(await callsSince(featuredSaveMark), 'featured');
+    checkEqual('featured 上传后保存请求序列为 GET /home → 一次 PUT /home/featured', featuredCalls.map(call => `${call.method} ${call.path}`), ['GET /api/mobile/home', 'PUT /api/mobile/home/featured']);
+    const featuredAfter = (await mobileNode('/home')).data;
+    const featuredAfterIds = featuredAfter.home.modules.featured.items.flatMap(item => item.mediaIds || []);
+    const featuredNewIds = featuredAfterIds.filter(id => !featuredBeforeIds.includes(id));
+    checkEqual('featured 服务端回读新增 1 个媒体', { added: featuredNewIds.length, total: featuredAfterIds.length }, { added: 1, total: featuredBeforeIds.length });
+    const featuredNewId = featuredNewIds[0];
+    const featuredBody = featuredCalls[1]?.body ? JSON.parse(featuredCalls[1].body) : {};
+    checkEqual('featured PUT 仅一次、带当前 dataVersion 且含新媒体', {
+      expectedDataVersion: featuredBody.expectedDataVersion, currentVersion: homeBeforeFeaturedSave.dataVersion,
+      hasNewMedia: Array.isArray(featuredBody.module?.items) && featuredBody.module.items.some(item => item.mediaIds?.includes(featuredNewId)),
+    }, { expectedDataVersion: homeBeforeFeaturedSave.dataVersion, currentVersion: homeBeforeFeaturedSave.dataVersion, hasNewMedia: true });
+    check('featured 服务端回读包含新媒体', Boolean(featuredNewId) && featuredAfterIds.includes(featuredNewId), featuredAfter.home.modules.featured.items);
+    check('featured 上传后保存成功无冲突面板且无 409 日志', await page.evaluate('!document.querySelector(".conflict-panel") && document.querySelector("#toast").textContent.includes("模块已保存")') && expectedHttpStatusLogs.slice(statusLogStart).every(line => !line.includes('409')), expectedHttpStatusLogs.slice(statusLogStart));
+  });
+
   await runCase('联系页黑卡与编辑联系方式抽屉', async () => {
     await click('[data-nav="contact"]');
     await waitFor('Boolean(document.querySelector("[data-contact-preview]")) && !document.querySelector(".loading-state")', 15000);
@@ -1457,6 +1930,12 @@ try {
     checkIncludes('联系黑卡二维码图片指向已上传媒体', contactCard.qrSrc, `/api/mobile/media/${qrMedia.id}`);
     checkEqual('联系黑卡拨打电话为 tel 链接', contactCard.telHref, 'tel:13800138000');
     checkEqual('联系黑卡含复制微信号与编辑入口', { copy: contactCard.copyWechat, entry: contactCard.entry }, { copy: true, entry: true });
+    const contactRules = await page.evaluate(`(() => ({
+      rules: [...document.querySelectorAll('.contact-rules > .card-rule')].map(el => ({ rule: el.dataset.cardRule, text: el.innerText, chevron: Boolean(el.querySelector('.rule-right img')), rect: el.getBoundingClientRect().height })),
+      showcase: document.querySelectorAll('#app [data-card-rule="showcase"]').length,
+    }))()`);
+    checkEqual('联系页含访客问卷与留言通知两条规则入口', contactRules.rules.map(rule => rule.rule), ['questionnaire', 'notifications']);
+    check('联系页规则入口含状态文案、chevron 与热区且无对外展示入口', contactRules.showcase === 0 && contactRules.rules.every(rule => rule.chevron && rule.rect >= 63) && contactRules.rules[0].text.includes('访客问卷设置') && contactRules.rules[0].text.includes('已开启') && contactRules.rules[1].text.includes('留言通知') && contactRules.rules[1].text.includes('未绑定'), contactRules);
     await shot('contact-390');
 
     const copiedMark = (await copiedTexts()).length;
@@ -1498,12 +1977,14 @@ try {
     await click('[data-queue-remove="contact-qr"]');
     await waitFor('document.querySelectorAll("[data-upload-target=contact-qr] .upload-tile").length === 0 && Boolean(document.querySelector("[data-queue-add=contact-qr]"))');
     await setFiles('[data-file-add="contact-qr"]', [contactQrFiles[0]]);
+    await confirmCrops(1, { ratio: '1:1', label: '二维码首次上传' });
     await waitFor('Boolean(document.querySelector("[data-upload-target=contact-qr] .upload-tile[data-state=done]"))', 20000);
     checkEqual('上传二维码后 limit1 隐藏添加方块', await page.evaluate('document.querySelector("[data-queue-add=contact-qr]") === null'), true);
     const qrTileKey = await page.evaluate('document.querySelector("[data-upload-target=contact-qr] .upload-tile").dataset.item');
     holdNextUpload = true;
     await click(`[data-queue-replace="contact-qr"][data-item="${qrTileKey}"]`);
     await setFiles('[data-file-replace="contact-qr"]', [contactQrFiles[1]]);
+    await confirmCrops(1, { ratio: '1:1', label: '二维码换图' });
     const heldQr = await waitForHeldUpload(15000);
     checkEqual('二维码换图在途时保存禁用', await page.evaluate('document.querySelector("[data-action=save-contact]").disabled'), true);
     await page.call('Fetch.continueRequest', { requestId: heldQr.requestId });
@@ -1512,6 +1993,7 @@ try {
     await click('[data-queue-remove="contact-qr"]');
     await waitFor('document.querySelectorAll("[data-upload-target=contact-qr] .upload-tile").length === 0');
     await setFiles('[data-file-add="contact-qr"]', [contactQrFiles[2]]);
+    await confirmCrops(1, { ratio: '1:1', label: '二维码最终上传' });
     await waitFor('Boolean(document.querySelector("[data-upload-target=contact-qr] .upload-tile[data-state=done]")) && !document.querySelector("[data-action=save-contact]").disabled', 20000);
 
     await shot('contact-edit-drawer-390');
@@ -1574,16 +2056,16 @@ try {
     slug = cardData.data?.slug || '';
     checkMatch('名片 slug 格式正确', slug, /^[A-Za-z0-9_-]{8,32}$/);
     const cardInfo = await page.evaluate(`(() => ({
-      rules: ['showcase', 'questionnaire', 'notifications'].map(key => Boolean(document.querySelector('[data-card-rule="' + key + '"]'))).concat(Boolean(document.querySelector('[data-card-access]'))),
-      notificationRule: document.querySelector('[data-card-rule="notifications"]')?.innerText || '',
+      rules: ['showcase', 'questionnaire', 'notifications'].map(key => Boolean(document.querySelector('#app [data-card-rule="' + key + '"]'))).concat(Boolean(document.querySelector('[data-card-access]'))),
+      rulesText: document.querySelector('.card-rules')?.innerText || '',
       linkText: document.querySelector('[data-card-link]')?.textContent || '',
       linkHidden: document.querySelector('[data-card-link]')?.classList.contains('sr-only') || false,
       styles: [...document.querySelectorAll('[data-poster-style]')].map(node => [node.dataset.posterStyle, node.getAttribute('aria-pressed')]),
       account: document.querySelector('[data-account-phone]')?.textContent || '',
       logout: Boolean(document.querySelector('[data-action="logout"]')),
     }))()`);
-    checkEqual('名片页含三规则行与对外访问开关', cardInfo.rules, [true, true, true, true]);
-    checkIncludes('规则卡留言通知显示 GET /notifications 绑定状态', cardInfo.notificationRule, '未绑定');
+    checkEqual('名片页规则仅对外展示与对外访问开关', cardInfo.rules, [true, false, false, true]);
+    check('名片 Tab 规则不含访客问卷/留言通知入口', !cardInfo.rulesText.includes('访客问卷设置') && !cardInfo.rulesText.includes('留言通知'), cardInfo.rulesText);
     checkEqual('隐藏名片链接文本正确', cardInfo.linkText, `${base}/c/${slug}`);
     checkEqual('名片链接文本视觉隐藏（sr-only）', cardInfo.linkHidden, true);
     checkEqual('海报样式初始为极简封面', cardInfo.styles, [['minimal', 'true'], ['gallery', 'false'], ['single', 'false']]);
@@ -1622,20 +2104,38 @@ try {
         const sum = pixels[index] + pixels[index + 1] + pixels[index + 2];
         if (sum < 180) dark += 1; else if (sum > 690) light += 1;
       }
-      const download = document.querySelector('#card-poster-download');
+      const dialog = document.querySelector('#dialog-root [role="dialog"]');
+      const actions = dialog?.querySelector('.poster-modal-actions');
+      const actionButtons = actions ? [...actions.querySelectorAll('button')] : [];
+      const closeButton = actionButtons[0];
+      const closeRect = closeButton?.getBoundingClientRect();
+      const imageStyle = getComputedStyle(image);
       return {
         width: image.naturalWidth, height: image.naturalHeight,
         isPng: image.src.startsWith('data:image/png;base64,'),
-        hint: document.querySelector('.poster-hint')?.textContent || '',
-        hasDownload: Boolean(download && download.getAttribute('download') === 'card-poster.png' && download.href.startsWith('data:image/png;base64,')),
-        hasClose: Boolean(document.querySelector('#dialog-root [data-dialog-close]')),
+        alt: image.alt || '',
+        hint: dialog?.querySelector('.poster-hint')?.textContent || '',
+        dialogText: dialog?.innerText || '',
+        hasHead: Boolean(dialog?.querySelector('.dialog-head')),
+        hasClose: Boolean(dialog?.querySelector('[data-dialog-close]')),
+        downloadNodes: dialog?.querySelectorAll('#card-poster-download, [download], .poster-download, a[href^="data:image"]').length ?? -1,
+        actionButtons: actionButtons.length,
+        closeText: closeButton?.textContent.trim() || '',
+        closeIcon: closeButton?.querySelector('img')?.getAttribute('src') || '',
+        closeCenterDelta: closeRect ? Math.abs((closeRect.left + closeRect.right) / 2 - innerWidth / 2) : 999,
+        closeHeight: closeRect?.height || 0,
+        touchCallout: imageStyle.getPropertyValue('-webkit-touch-callout'),
+        userSelect: imageStyle.userSelect || imageStyle.webkitUserSelect,
         dark, light, total: pixels.length / 4,
       };
     })()`);
     checkEqual('海报弹窗为 750×1200 PNG（5:8）', { width: posterStats.width, height: posterStats.height, isPng: posterStats.isPng }, { width: 750, height: 1200, isPng: true });
-    checkEqual('海报弹窗提示文案', posterStats.hint, '长按保存图片发朋友圈');
-    checkEqual('海报弹窗保留下载次按钮', posterStats.hasDownload, true);
-    checkEqual('海报弹窗含关闭按钮', posterStats.hasClose, true);
+    checkIncludes('海报替代文本含品牌名', posterStats.alt, brandName);
+    checkEqual('海报弹窗提示文案', posterStats.hint, '长按上方海报保存图片或直接转发');
+    checkEqual('海报弹窗无下载按钮/链接/下载文案', { downloadNodes: posterStats.downloadNodes, hasDownloadText: posterStats.dialogText.includes('下载图片') || posterStats.dialogText.includes('下载海报') }, { downloadNodes: 0, hasDownloadText: false });
+    checkEqual('海报弹窗底部仅一个居中的 x 关闭按钮', { buttons: posterStats.actionButtons, text: posterStats.closeText, icon: posterStats.closeIcon.endsWith('/lucide/x.svg'), centered: posterStats.closeCenterDelta <= 1, height: posterStats.closeHeight >= 43 }, { buttons: 1, text: '关闭', icon: true, centered: true, height: true });
+    checkEqual('海报弹窗无白色 dialog-head 且保留关闭入口', { hasHead: posterStats.hasHead, hasClose: posterStats.hasClose }, { hasHead: false, hasClose: true });
+    check('海报不禁止长按保存/选择', posterStats.touchCallout !== 'none' && posterStats.userSelect !== 'none', `touchCallout=${posterStats.touchCallout} userSelect=${posterStats.userSelect}`);
     check('海报二维码区域黑白像素统计有效', posterStats.dark > 1500 && posterStats.light > 8000 && posterStats.dark + posterStats.light > posterStats.total * 0.4, `dark=${posterStats.dark} light=${posterStats.light}`);
     await shot('card-poster-modal-390');
     await click('#dialog-root [data-dialog-close]');
@@ -1646,6 +2146,11 @@ try {
     await pressEscape();
     await waitFor('!document.querySelector("#dialog-root [role=dialog]")');
     checkEqual('Escape 关闭海报弹窗并恢复焦点', await page.evaluate('document.activeElement?.dataset?.action || ""'), 'card-poster-open');
+    await click('[data-action="card-poster-open"]');
+    await waitFor('Boolean(document.querySelector("#card-poster-image")) && document.querySelector("#card-poster-image").complete && document.querySelector("#card-poster-image").naturalWidth === 750', 20000);
+    await clickAt(4, 4);
+    await waitFor('!document.querySelector("#dialog-root [role=dialog]")');
+    checkEqual('点击遮罩关闭海报弹窗并恢复焦点', await page.evaluate('document.activeElement?.dataset?.action || ""'), 'card-poster-open');
   });
 
   await runCase('对外展示、访客问卷、留言通知与对外访问设置', async () => {
@@ -1685,11 +2190,24 @@ try {
     check('访客产品接口已隐藏所选单款', !visitorProductsForTag.data?.items?.some(item => item.id === hiddenShowcaseProductId), 'hidden product excluded');
     check('访客 overview 接口可用', (await visitorNode('/api/visitor/cards/' + slug + '/overview')).status === 200, 'overview 200');
 
+    // Questionnaire & notification drawers now live under the contact tab.
+    await click('[data-nav="contact"]');
+    await waitFor('Boolean(document.querySelector("[data-contact-preview]")) && Boolean(document.querySelector(".contact-rules")) && !document.querySelector(".loading-state")', 15000);
+
     // Questionnaire drawer.
     await openRule('questionnaire', '访客问卷设置');
     await waitFor('document.querySelectorAll("[data-questionnaire-row]").length === 3');
     checkEqual('问卷总开关默认开启', await page.evaluate('document.querySelector("[data-questionnaire-enabled]").getAttribute("aria-checked")'), 'true');
     checkIncludes('问卷抽屉显示最多 6 项提示', await page.evaluate('document.querySelector("#dialog-root [role=dialog]").innerText'), '最多可添加 6 项');
+    const removedQuestionnaireCopy = ['开启后，访客需填写问卷才可查看联系方式。', '访客无需填写，直接查看联系方式。'];
+    const questionnaireOpenText = await page.evaluate('document.querySelector("#dialog-root [role=dialog]").innerText');
+    check('问卷抽屉开启态不出现已删开启/关闭说明文案', removedQuestionnaireCopy.every(text => !questionnaireOpenText.includes(text)), questionnaireOpenText.slice(0, 200));
+    await click('[data-questionnaire-enabled]');
+    await waitFor('document.querySelector("[data-questionnaire-enabled]").getAttribute("aria-checked") === "false"');
+    const questionnaireOffText = await page.evaluate('document.querySelector("#dialog-root [role=dialog]").innerText');
+    check('问卷抽屉关闭态不出现已删开启/关闭说明文案', removedQuestionnaireCopy.every(text => !questionnaireOffText.includes(text)), questionnaireOffText.slice(0, 200));
+    await click('[data-questionnaire-enabled]');
+    await waitFor('document.querySelector("[data-questionnaire-enabled]").getAttribute("aria-checked") === "true"');
     await click('[data-q-add]');
     await waitFor('document.querySelectorAll("[data-questionnaire-row]").length === 4');
     const qMark = await apiMark();
@@ -1713,22 +2231,36 @@ try {
     const savedQuestionnaire = (await mobileNode('/card')).data?.questionnaire;
     checkEqual('问卷服务端回读 4 项', savedQuestionnaire?.fields?.map(field => field.label), ['您的称呼', '微信号', '采购渠道/店铺名', '门店名称']);
     checkIncludes('问卷规则卡显示已开启', await page.evaluate('document.querySelector(\'[data-card-rule="questionnaire"]\').innerText'), '已开启');
+    checkEqual('问卷保存后联系页规则即时显示已开启', await page.evaluate('document.querySelector(\'.contact-rules [data-card-rule="questionnaire"] .rule-right\')?.innerText.trim() || ""'), '已开启');
 
     // Notification drawer (WeCom only, fake transport).
     await openRule('notifications', '留言通知');
     await waitFor('Boolean(document.querySelector("[data-notification-status-chip]")) && !document.querySelector("[data-notification-save]").disabled', 15000);
     const notifyInitial = await page.evaluate(`(() => {
       const root = document.querySelector('#dialog-root [role=dialog]');
+      const chip = document.querySelector('[data-notification-status-chip]');
+      const head = chip?.closest('.panel-card-head');
+      const title = head?.querySelector('.panel-title');
+      const r = el => { if (!el) return null; const box = el.getBoundingClientRect(); return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height, centerX: (box.left + box.right) / 2, centerY: (box.top + box.bottom) / 2 }; };
       return {
         text: root.innerText,
-        status: document.querySelector('[data-notification-status-chip]').textContent,
+        status: chip?.textContent || '',
         example: document.querySelector('[data-notification-example]')?.innerText || '',
+        guide: Boolean(root.querySelector('.notify-guide')),
+        statusLine: Boolean(root.querySelector('.notify-status-line')),
+        chipHead: chip && head ? {
+          title: title?.textContent.trim() || '', sameHead: chip.parentElement === head,
+          chipRect: r(chip), headRect: r(head), titleRect: r(title),
+        } : null,
       };
     })()`);
     checkIncludes('留言通知文案包含企业微信群机器人 Webhook', notifyInitial.text, '企业微信群');
     checkIncludes('留言通知文案包含 Webhook', notifyInitial.text, 'Webhook');
     checkNotIncludes('留言通知不含普通微信群文案', notifyInitial.text, '普通微信群');
     checkNotIncludes('留言通知不含个人微信文案', notifyInitial.text, '个人微信');
+    check('留言通知抽屉不含已删推送说明/尚未绑定/最近测试/如何获取 guide/首次绑定提示', !notifyInitial.text.includes('访客提交留言后，实时推送到已绑定的企微群') && !notifyInitial.text.includes('尚未绑定企业微信群') && !notifyInitial.text.includes('最近测试：尚未测试') && !notifyInitial.text.includes('如何获取？') && !notifyInitial.text.includes('首次绑定需填写群名称与 Webhook 地址。') && notifyInitial.guide === false && notifyInitial.statusLine === false, notifyInitial.text.slice(0, 260));
+    checkEqual('通知未绑定 chip 与绑定标题在同一 panel-card-head', { title: notifyInitial.chipHead?.title, sameHead: notifyInitial.chipHead?.sameHead }, { title: '绑定企业微信群', sameHead: true });
+    check('未绑定 chip 位于绑定标题行右上角且同一水平线', notifyInitial.chipHead && notifyInitial.chipHead.chipRect.left >= notifyInitial.chipHead.titleRect.right && notifyInitial.chipHead.chipRect.right <= notifyInitial.chipHead.headRect.right + 0.5 && Math.abs(notifyInitial.chipHead.chipRect.right - notifyInitial.chipHead.headRect.right) <= 1 && notifyInitial.chipHead.chipRect.top >= notifyInitial.chipHead.headRect.top - 0.5 && notifyInitial.chipHead.chipRect.bottom <= notifyInitial.chipHead.headRect.bottom + 0.5 && Math.abs(notifyInitial.chipHead.chipRect.centerY - notifyInitial.chipHead.titleRect.centerY) <= 2, notifyInitial.chipHead);
     checkIncludes('通知示例包含标题与问卷字段', notifyInitial.example, '名片工具 · 新留言');
     checkIncludes('通知示例包含新增问题字段', notifyInitial.example, '门店名称');
     checkEqual('通知初始状态为未绑定企业微信群', notifyInitial.status, '未绑定企业微信群');
@@ -1784,9 +2316,12 @@ try {
     check('通知服务端已开启且已验证', notifyAfter?.enabled === true && notifyAfter?.status === 'verified' && notifyAfter?.lastTestResult === 'succeeded', 'enabled+verified');
     checkEqual('开启通知后 fake WeCom 总调用仍为 1 次', wecomFetches.length, 1);
     await closeDialog();
-    checkIncludes('关闭通知抽屉后规则卡显示已绑定', await page.evaluate('document.querySelector(\'[data-card-rule="notifications"]\').innerText'), '已绑定');
+    checkIncludes('关闭通知抽屉后联系页规则卡显示已绑定', await page.evaluate('document.querySelector(\'.contact-rules [data-card-rule="notifications"]\').innerText'), '已绑定');
+    checkEqual('通知保存/测试后联系页规则即时显示已绑定', await page.evaluate('document.querySelector(\'.contact-rules [data-card-rule="notifications"] .rule-right\')?.innerText.trim() || ""'), '已绑定');
 
     // Access switch immediate effect + reload persistence.
+    await click('[data-nav="card"]');
+    await waitFor('Boolean(document.querySelector("[data-card-poster-preview]")) && document.querySelector("[data-card-poster-preview]").complete && document.querySelector("[data-card-poster-preview]").naturalWidth === 750 && Boolean(document.querySelector("[data-card-access]"))', 25000);
     await click('[data-card-access]');
     await waitFor('document.querySelector("[data-card-access]").getAttribute("aria-checked") === "false" && document.querySelector("#toast").textContent.includes("已暂停访客访问") && !document.querySelector("[data-card-access]").disabled', 10000);
     checkEqual('暂停访问后访客 overview 404', (await visitorNode('/api/visitor/cards/' + slug + '/overview')).status, 404);
@@ -1795,10 +2330,15 @@ try {
     await page.navigate(base + '/m/');
     await waitFor('Boolean(document.querySelector("[data-action=new-product]")) && !document.querySelector(".loading-state")', 15000);
     await click('[data-nav="card"]');
-    await waitFor('Boolean(document.querySelector("[data-card-poster-preview]")) && document.querySelector("[data-card-poster-preview]").complete && document.querySelector("[data-card-poster-preview]").naturalWidth === 750', 25000);
+    await waitFor('Boolean(document.querySelector("[data-card-poster-preview]")) && document.querySelector("[data-card-poster-preview]").complete && document.querySelector("[data-card-poster-preview]").naturalWidth === 750 && Boolean(document.querySelector("[data-card-access]"))', 25000);
     checkEqual('刷新后名片对外访问开关保持关闭', await page.evaluate('document.querySelector("[data-card-access]").getAttribute("aria-checked")'), 'false');
-    checkIncludes('刷新后规则卡仍显示留言通知已绑定', await page.evaluate('document.querySelector(\'[data-card-rule="notifications"]\').innerText'), '已绑定');
+    await click('[data-nav="contact"]');
+    await waitFor('Boolean(document.querySelector("[data-contact-preview]")) && Boolean(document.querySelector(".contact-rules")) && !document.querySelector(".loading-state")', 15000);
+    checkEqual('刷新后联系页规则卡仍显示留言通知已绑定', await page.evaluate('document.querySelector(\'.contact-rules [data-card-rule="notifications"] .rule-right\')?.innerText.trim() || ""'), '已绑定');
+    checkEqual('刷新后联系页规则卡仍显示问卷已开启', await page.evaluate('document.querySelector(\'.contact-rules [data-card-rule="questionnaire"] .rule-right\')?.innerText.trim() || ""'), '已开启');
     checkEqual('刷新后访客 overview 仍 404', (await visitorNode('/api/visitor/cards/' + slug + '/overview')).status, 404);
+    await click('[data-nav="card"]');
+    await waitFor('Boolean(document.querySelector("[data-card-poster-preview]")) && document.querySelector("[data-card-poster-preview]").complete && document.querySelector("[data-card-poster-preview]").naturalWidth === 750 && Boolean(document.querySelector("[data-card-access]"))', 25000);
     await click('[data-card-access]');
     await waitFor('document.querySelector("[data-card-access]").getAttribute("aria-checked") === "true" && document.querySelector("#toast").textContent.includes("已恢复访客访问") && !document.querySelector("[data-card-access]").disabled', 10000);
     checkEqual('恢复访问后访客 overview 200', (await visitorNode('/api/visitor/cards/' + slug + '/overview')).status, 200);
@@ -1829,6 +2369,7 @@ try {
         return {
           inert: document.querySelector('#app').inert,
           hero: Boolean(root.querySelector('.vp-hero')),
+          heroIntroNodes: root.querySelectorAll('.vp-hero-description, .hero-intro').length,
           contactPage: Boolean(root.querySelector('.vp-contact-page')),
           products: root.querySelectorAll('.vp-product').length,
           text: root.innerText,
@@ -1837,6 +2378,9 @@ try {
       checkEqual(`${tab} 预览打开时 app 为 inert`, previewInfo.inert, true);
       if (expectedScreen === 'home') {
         check(`${tab} 预览渲染访客首页并含品牌名`, previewInfo.hero && previewInfo.text.includes(brandName), `hero=${previewInfo.hero}`);
+        check(`${tab} 预览保留英文名与定位`, previewInfo.text.includes('LIN STUDIO') && previewInfo.text.includes('独立女装 · 新版定位'), 'english/slogan');
+        checkNotIncludes(`${tab} 预览首页不输出商家简介`, previewInfo.text, heroDescription);
+        checkEqual(`${tab} 预览无 hero 简介节点`, previewInfo.heroIntroNodes, 0);
         if (tab === 'card') { checkEqual('名片 Tab 预览不渲染联系页', previewInfo.contactPage, false); await shot('visitor-preview-390'); }
       } else if (expectedScreen === 'products') {
         checkEqual(`${tab} 预览渲染款式列表`, previewInfo.products > 0, true);
@@ -1862,11 +2406,12 @@ try {
       await page.evaluate('document.querySelectorAll(".sheet-layer, .dialog-mask, .vp-mask").length === 0 && document.querySelectorAll(".bottom-nav [data-nav]").length === 4'), true);
   });
 
-  await runCase('SW 缓存 v6 与离线壳缓存', async () => {
+  await runCase('SW 缓存 v7 与离线壳缓存', async () => {
     const swResponse = await fetch(base + '/m/sw.js');
     const swText = await swResponse.text();
     checkEqual('sw.js 返回 200', swResponse.status, 200);
-    checkIncludes('sw.js 缓存名 card-mobile-public-shell-v6', swText, "const CACHE = 'card-mobile-public-shell-v6'");
+    checkIncludes('sw.js 缓存名 card-mobile-public-shell-v7', swText, "const CACHE = 'card-mobile-public-shell-v7'");
+    checkNotIncludes('sw.js 不再声明 v6 缓存名', swText, 'card-mobile-public-shell-v6');
     for (const required of ['/m/visitor-preview.js', '/m/visitor-preview.css', '/m/assets/lock.svg']) {
       checkIncludes(`sw.js SHELL 包含 ${required}`, swText, required);
     }
@@ -1874,6 +2419,9 @@ try {
       checkIncludes(`sw.js LUCIDE 列表包含 ${iconName}`, swText, `'${iconName}'`);
     }
     checkNotIncludes('sw.js SHELL 未缓存 /api/', swText, "'/api/");
+    checkNotIncludes('sw.js SHELL 未缓存 /admin/ui-kit/ CSS', swText, '/admin/ui-kit/');
+    checkNotIncludes('sw.js SHELL 未缓存 Inter woff2 字体', swText, 'Inter-latin-1.woff2');
+    check('sw.js SHELL 不含任何 .woff2 字体', !/\.woff2/.test(swText), 'no woff2');
     for (const required of ['/m/app.js', '/m/styles.css', '/m/upload-queue.js', '/m/visitor-preview.js', '/m/assets/lock.svg', '/admin/assets/lucide/house.svg', '/admin/assets/lucide/qr-code.svg']) {
       const response = await fetch(base + required);
       await response.arrayBuffer();
@@ -1909,14 +2457,29 @@ try {
     } else if (!swInfo.ready || !cacheCheck.name) {
       limitation('离线壳缓存未在当前无头环境就绪', JSON.stringify({ swInfo, cacheCheck }));
     } else {
-      checkEqual('CacheStorage 缓存名为 card-mobile-public-shell-v6', cacheCheck.name, 'card-mobile-public-shell-v6');
+      checkEqual('CacheStorage 缓存名为 card-mobile-public-shell-v7', cacheCheck.name, 'card-mobile-public-shell-v7');
+      checkEqual('CacheStorage 不再保留 v6 缓存', cacheCheck.keys.includes('card-mobile-public-shell-v6'), false);
       check('仅存在 card-mobile-public-shell-* 缓存前缀', cacheCheck.keys.every(key => key.startsWith('card-mobile-public-shell-')), cacheCheck.keys.join(','));
+      check('SHELL 缓存不包含 /admin/ui-kit/ 资源', !cacheCheck.urls.some(path => path.startsWith('/admin/ui-kit/')), 'no ui-kit paths');
+      check('SHELL 缓存不包含字体文件', !cacheCheck.urls.some(path => /\.woff2?$/i.test(path)), 'no font paths');
       for (const required of REQUIRED_SHELL_PATHS) {
         check(`SHELL 缓存包含 ${required}`, cacheCheck.urls.includes(required), `${cacheCheck.urls.length} cached`);
       }
       check('SHELL 缓存不包含任何 /api/ 路径', !cacheCheck.urls.some(path => path.startsWith('/api/')), 'no api paths');
       checkEqual('缓存路径数量不少于必需清单', cacheCheck.urls.length >= REQUIRED_SHELL_PATHS.length, true);
     }
+    const pageResources = await page.evaluate(`(() => ({
+      links: Array.from(document.querySelectorAll('link[href], script[src]')).map(node => node.getAttribute('href') || node.getAttribute('src') || ''),
+      resources: performance.getEntriesByType('resource').map(entry => entry.name),
+    }))()`);
+    const loadedUrls = [...pageResources.links, ...pageResources.resources];
+    check('当前 /m 页面 DOM 不引用 admin ui-kit', !pageResources.links.some(url => url.includes('/admin/ui-kit/')), pageResources.links.join(','));
+    check('当前 /m 页面性能资源不含 admin ui-kit', !pageResources.resources.some(url => url.includes('/admin/ui-kit/')), 'no ui-kit resource');
+    check('当前 /m 页面不加载 Inter/woff2 字体', !loadedUrls.some(url => /\.woff2?(\?|$)/i.test(url)), 'no woff font');
+    check('当前 /m 页面已加载 /m/styles.css', pageResources.resources.some(url => new URL(url).pathname === '/m/styles.css'), 'styles loaded');
+    check('全程未请求 admin ui-kit 资源', !mobileRequests.some(url => url.includes('/admin/ui-kit/')), `requests=${mobileRequests.length}`);
+    check('全程未请求 woff/woff2 字体', !mobileRequests.some(url => /\.woff2?(\?|$)/i.test(url)), `requests=${mobileRequests.length}`);
+    check('全程已请求 /m/styles.css', mobileRequests.some(url => new URL(url).pathname === '/m/styles.css'), `requests=${mobileRequests.length}`);
     const manifest = await page.call('Page.getAppManifest');
     checkEqual('Web App Manifest 无解析错误', Array.isArray(manifest.errors) ? manifest.errors.length : -1, 0);
   });
@@ -1943,6 +2506,88 @@ try {
     checkEqual('刷新后本地手机号仍为空', await page.evaluate('localStorage.getItem("card-mobile-phone")'), null);
   });
 
+  await runCase('裁剪弹层遇 401 会话失效后重登恢复', async () => {
+    await fill('#login-form [name="phone"]', phone);
+    await fill('#login-form [name="password"]', password2);
+    await submit('#login-form');
+    await waitFor('document.querySelectorAll(".bottom-nav [data-nav]").length === 4 && Boolean(document.querySelector("[data-action=new-product]")) && document.querySelectorAll(".product-card").length === 4 && !document.querySelector(".loading-state")', 20000);
+    checkEqual('P1 回归：重新登录后进入款式页', await page.evaluate('document.querySelector(".bottom-nav [aria-current=page]")?.dataset.nav || ""'), 'products');
+
+    await click(`[data-product-edit="${p2.id}"]`);
+    await waitFor('Boolean(document.querySelector("#product-form")) && document.querySelectorAll(".upload-tile").length === 1 && [...document.querySelectorAll(".upload-tile")].every(tile => tile.dataset.state === "done")', 15000);
+    const beforeTiles = await tileSnapshots('product');
+    const tileKey = beforeTiles[0].key;
+    const uploadsBefore = uploadedRequests;
+    holdNextUpload = true;
+    await click(`[data-queue-replace="product"][data-item="${tileKey}"]`);
+    await setFiles('[data-file-replace="product"]', [replaceFile]);
+    await confirmCrops(1, { ratio: '3:4', label: '401 前换图裁剪' });
+    const held = await waitForHeldUpload(15000);
+    await waitFor(`document.querySelector('[data-upload-tile="${tileKey}"]')?.dataset.state === "uploading"`, 5000);
+    checkEqual('P1 回归：401 前在途上传已计入上传请求', uploadedRequests, uploadsBefore + 1);
+
+    await setFiles('[data-file-add="product"]', [cropAlphaFile]);
+    await waitFor("Boolean(document.querySelector('.crop-dialog')) && Boolean(document.querySelector('.crop-confirm')) && !document.querySelector('.crop-confirm').disabled", 15000);
+    await pendingWait(80);
+    const openState = await page.evaluate(`(() => {
+      const tileKey = ${JSON.stringify(tileKey)};
+      const dialog = document.querySelector('.crop-dialog');
+      const active = document.activeElement;
+      return {
+        crop: Boolean(dialog),
+        activeInside: Boolean(active && dialog && dialog.contains(active)),
+        activeClose: active === dialog?.querySelector('.crop-close'),
+        uploading: document.querySelector('[data-upload-tile="' + tileKey + '"]')?.dataset.state || '',
+      };
+    })()`);
+    checkEqual('P1 回归：在途上传期间可打开裁剪弹层且上传仍在途', { crop: openState.crop, uploading: openState.uploading, activeInside: openState.activeInside, activeClose: openState.activeClose }, { crop: true, uploading: 'uploading', activeInside: true, activeClose: true });
+    const exceptionsBefore = exceptions.length + (page.exceptions?.length || 0);
+
+    unauthorizedUploads += 1;
+    expectedStatusCount += 1;
+    await page.call('Fetch.fulfillRequest', {
+      requestId: held.requestId, responseCode: 401,
+      responseHeaders: [
+        { name: 'Content-Type', value: 'application/json; charset=utf-8' },
+        { name: 'Cache-Control', value: 'no-store' },
+      ],
+      body: Buffer.from(JSON.stringify({ error: { code: 'mobile_session_expired', message: '登录已失效，请重新登录。' } })).toString('base64'),
+    });
+    await waitFor('Boolean(document.querySelector("#login-form")) && !document.querySelector(".loading-state") && !document.querySelector(".sheet") && !document.querySelector(".crop-dialog") && !document.querySelector("#dialog-root [role=dialog]")', 15000);
+    await pendingWait(160);
+    const expiredState = await page.evaluate(`(() => ({
+      login: Boolean(document.querySelector('#login-form')),
+      bottomNav: Boolean(document.querySelector('.bottom-nav')),
+      cropDialog: Boolean(document.querySelector('.crop-dialog')),
+      anyDialog: Boolean(document.querySelector('#dialog-root [role=dialog]')),
+      dialogChildren: document.querySelector('#dialog-root')?.children.length ?? -1,
+      toast: document.querySelector('#toast')?.textContent || '',
+      localPhone: localStorage.getItem('card-mobile-phone'),
+    }))()`);
+    checkEqual('P1 回归：裁剪弹层被程序化关闭并回到登录页', { login: expiredState.login, bottomNav: expiredState.bottomNav, cropDialog: expiredState.cropDialog, anyDialog: expiredState.anyDialog, dialogChildren: expiredState.dialogChildren }, { login: true, bottomNav: false, cropDialog: false, anyDialog: false, dialogChildren: 0 });
+    checkIncludes('P1 回归：会话失效 toast 提示重新登录', expiredState.toast, '登录已失效');
+    checkEqual('P1 回归：裁剪弹层被程序化关闭无未捕获异常', exceptions.length + (page.exceptions?.length || 0), exceptionsBefore);
+
+    await fill('#login-form [name="phone"]', phone);
+    await fill('#login-form [name="password"]', password2);
+    await submit('#login-form');
+    await waitFor('document.querySelectorAll(".bottom-nav [data-nav]").length === 4 && Boolean(document.querySelector("[data-action=new-product]")) && document.querySelectorAll(".product-card").length === 4 && !document.querySelector(".loading-state")', 20000);
+    checkEqual('P1 回归：重新用测试账号登录进入款式页', await page.evaluate('document.querySelector(".bottom-nav [aria-current=page]")?.dataset.nav || ""'), 'products');
+
+    await click(`[data-product-edit="${p2.id}"]`);
+    await waitFor('Boolean(document.querySelector("#product-form")) && document.querySelectorAll(".upload-tile").length === 1 && [...document.querySelectorAll(".upload-tile")].every(tile => tile.dataset.state === "done")', 15000);
+    const reloginTiles = await tileSnapshots('product');
+    const uploadsBeforeReloginAdd = uploadedRequests;
+    await setFiles('[data-file-add="product"]', [cropAlphaFile]);
+    await waitFor("Boolean(document.querySelector('.crop-dialog')) && Boolean(document.querySelector('.crop-confirm')) && !document.querySelector('.crop-confirm').disabled", 15000);
+    checkEqual('P1 回归：重登后添图裁剪弹层正常出现（cropInFlight 已复位）', await page.evaluate("Boolean(document.querySelector('.crop-dialog'))"), true);
+    await dismissCrop('cancel');
+    checkEqual('P1 回归：重登后取消裁剪不改队列瓦片', await tileSnapshots('product'), reloginTiles);
+    checkEqual('P1 回归：重登后取消裁剪不发上传请求', uploadedRequests, uploadsBeforeReloginAdd);
+    await click('[data-sheet-close]');
+    await waitFor('!document.querySelector(".sheet[data-sheet=product]")', 10000);
+  });
+
   await runCase('最终不变量核对', async () => {
     checkEqual('无被拦截的非本地请求', blocked, []);
     checkEqual('无 consoleError', consoleErrors, []);
@@ -1952,7 +2597,7 @@ try {
     checkEqual('fake WeCom 调用次数为 1', wecomFetches.length, 1);
     checkEqual('禁止的真实通知发送回调未被调用', disallowedNotificationCalls, 0);
     checkEqual('禁止的外部微信请求回调未被调用', disallowedWechatCalls, 0);
-    check('上传请求计数符合完整流程（款式 12 + 分类 1 + 联系二维码 3 = 16 次，其中 1 次 503）', uploadedRequests === 16 && failedUploads === 1, `uploads=${uploadedRequests} failed=${failedUploads}`);
+    check('上传请求计数符合完整流程（款式 15 + 401 在途 1 + 分类 2 + 联系二维码 4 + hero 1 + featured 1 + factory 1 = 25 次，其中 1 次 503、1 次 401 会话失效）', uploadedRequests === 25 && failedUploads === 1 && unauthorizedUploads === 1, `uploads=${uploadedRequests} failed=${failedUploads} unauthorized=${unauthorizedUploads}`);
   });
 
   const report = await writeReport(true);
@@ -1967,6 +2612,7 @@ try {
     fakeWecomCalls: wecomFetches.length,
     environmentLimitations: environmentLimitations.length,
     uploadRequests: uploadedRequests,
+    unauthorizedUploads,
     report: rel(reportPath),
   }, null, 2));
 } catch (error) {

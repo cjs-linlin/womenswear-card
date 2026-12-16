@@ -103,7 +103,7 @@ export class VisitorPreview {
   home() {
     return previewHomeModules(this.data.home).filter(module => module.enabled).map(module => {
       const { key } = module, items = module.items || [], assets = this.data.home.assets || [];
-      if (key === 'hero') return `<section class="vp-hero" data-vp-module="hero">${this.media(module.mediaIds, assets,{kind:'vp-hero-media',name:module.name})}<div class="vp-hero-shade"></div><div class="vp-hero-copy">${module.englishName ? `<p>${esc(module.englishName)}</p>` : ''}<h2>${esc(module.name)}</h2><span></span>${module.slogan ? `<p>${esc(module.slogan)}</p>` : ''}</div></section>${module.description ? `<p class="vp-hero-description">${esc(module.description)}</p>` : ''}`;
+      if (key === 'hero') return `<section class="vp-hero" data-vp-module="hero">${this.media(module.mediaIds, assets,{kind:'vp-hero-media',name:module.name})}<div class="vp-hero-shade"></div><div class="vp-hero-copy">${module.englishName ? `<p>${esc(module.englishName)}</p>` : ''}<h2>${esc(module.name)}</h2><span></span>${module.slogan ? `<p>${esc(module.slogan)}</p>` : ''}</div></section>`;
       if (key === 'factory') return module.mediaIds?.length || module.title || module.description ? `<section class="vp-factory" data-vp-module="factory">${this.media(module.mediaIds,assets,{gallery:true,kind:'vp-factory-media',name:module.title})}<div class="vp-factory-copy"><h2>${esc(module.title || '工厂实力')}</h2><p>${esc(module.description)}</p></div></section>` : '';
       if (!items.length) return '';
       let content = '';

@@ -30,3 +30,25 @@ test('预览A迟到不能覆盖后打开的B，且切换账号后不落旧资料
     const c=VisitorPreview.prototype.open.call(fake,'home');identity={id:'C'};resolveC({home:{name:'OLD'}});await c;assert.equal(fake.data,null);
   }finally{globalThis.document=oldDocument;}
 });
+
+test('访客预览门面不渲染商家简介，保留品牌名/英文名/定位且其他模块描述正常',async()=>{
+  const {VisitorPreview}=await import('../../../src/mobile-web/visitor-preview.js');
+  const fake=Object.create(VisitorPreview.prototype);
+  fake.data={home:{assets:[],home:{moduleOrder:['hero','business','categories','featured','factory','cooperation'],modules:{
+    hero:{enabled:true,name:'晨间合成品牌',englishName:'MORNING BRAND',slogan:'独立女装 · 极简日常',description:'幽灵商家简介文本',mediaIds:[]},
+    business:{enabled:true,items:[{title:'女装设计',icon:'scissors'}]},
+    categories:{enabled:true,items:[{title:'上衣',description:'品类条目说明',mediaIds:[]}]},
+    featured:{enabled:true,items:[{title:'挺括白衬衫',description:'主打条目说明',mediaIds:[]}]},
+    factory:{enabled:true,title:'自有工厂',description:'工厂模块说明',mediaIds:[]},
+    cooperation:{enabled:true,items:[{title:'起订量',description:'合作条目说明'}]},
+  }}}};
+  const html=VisitorPreview.prototype.home.call(fake);
+  assert.ok(!html.includes('幽灵商家简介文本'),'hero description must not be rendered');
+  assert.ok(!html.includes('vp-hero-description'),'hero description class must not be rendered');
+  assert.ok(!html.includes('intro'),'no hero intro block is rendered');
+  assert.match(html,/data-vp-module="hero"/);
+  assert.ok(html.includes('晨间合成品牌'),'brand name kept');
+  assert.ok(html.includes('MORNING BRAND'),'english name kept');
+  assert.ok(html.includes('独立女装 · 极简日常'),'slogan kept');
+  for(const text of ['品类条目说明','主打条目说明','工厂模块说明','合作条目说明'])assert.ok(html.includes(text),'other module description stays: '+text);
+});

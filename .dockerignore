@@ -7,6 +7,7 @@
 !src/server/
 !src/server/**/
 !src/server/**/*.mjs
+!src/server/wechat-site-verification.txt
 !src/admin-web/
 !src/admin-web/index.html
 !src/admin-web/styles.css

@@ -253,6 +253,68 @@ test('PG or partial providers fail closed before reading body or calling any mob
   }
 });
 
+test('mobile module save succeeds after media upload and still rejects stale version', async t => {
+  const f = await fixture(t), cookie = f.authA.cookie;
+  const before = await f.send('/api/mobile/home', { cookie });
+  assert.equal(before.status, 200, JSON.stringify(before.data));
+  const version = before.data.dataVersion;
+  const form = new FormData();
+  form.set('kind', 'image');
+  form.set('file', new Blob([image], { type: 'image/png' }), 'upload.png');
+  const uploadResponse = await fetch(f.service.url + '/api/mobile/media/upload', {
+    method: 'POST', headers: { Cookie: cookie, Origin: f.service.url }, body: form,
+  });
+  const uploaded = await uploadResponse.json();
+  assert.equal(uploadResponse.status, 201, JSON.stringify(uploaded));
+  assert.match(uploaded.id, /^[0-9a-f-]{36}$/);
+  assert.equal(uploaded.kind, 'image');
+  const categories = before.data.home.modules.categories;
+  const module = {
+    enabled: categories.enabled,
+    items: [{ id: 'cat-upload-1', title: '上传后的品类', description: '', mediaIds: [uploaded.id] }],
+  };
+  const saved = await f.send('/api/mobile/home/categories', {
+    method: 'PUT', cookie, body: { expectedDataVersion: version, module },
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  const after = await f.send('/api/mobile/home', { cookie });
+  assert.equal(after.status, 200);
+  assert.ok(after.data.dataVersion > version);
+  assert.deepEqual(after.data.home.modules.categories.items, [module.items[0]]);
+  const media = await f.send(`/api/mobile/media/${uploaded.id}`, { cookie });
+  assert.equal(media.status, 200);
+  assert.equal(media.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(media.bytes), image);
+
+  const stale = await f.send('/api/mobile/home/categories', {
+    method: 'PUT', cookie,
+    body: {
+      expectedDataVersion: version,
+      module: { enabled: categories.enabled, items: [{ id: 'cat-upload-1', title: '过期覆盖', description: '', mediaIds: [] }] },
+    },
+  });
+  assert.equal(stale.status, 409, JSON.stringify(stale.data));
+  assert.equal(stale.data.error.code, 'business_source_changed');
+  assert.equal(typeof stale.data.error.message, 'string');
+  assert.ok(stale.data.error.message.length > 0);
+  const final = await f.send('/api/mobile/home', { cookie });
+  assert.equal(final.status, 200);
+  assert.equal(final.data.dataVersion, after.data.dataVersion);
+  assert.deepEqual(final.data.home.modules.categories.items, [module.items[0]]);
+  const wrongVersion = await f.send('/api/mobile/home/categories', {
+    method: 'PUT', cookie,
+    body: {
+      expectedDataVersion: after.data.dataVersion + 50,
+      module: { enabled: categories.enabled, items: [{ id: 'cat-upload-1', title: '非法版本覆盖', description: '', mediaIds: [] }] },
+    },
+  });
+  assert.equal(wrongVersion.status, 409, JSON.stringify(wrongVersion.data));
+  assert.equal(wrongVersion.data.error.code, 'business_source_changed');
+  const finalAfterWrong = await f.send('/api/mobile/home', { cookie });
+  assert.equal(finalAfterWrong.data.dataVersion, after.data.dataVersion);
+  assert.deepEqual(finalAfterWrong.data.home.modules.categories.items, [module.items[0]]);
+});
+
 test('SQLite HTTP products preserve omitted/null sku/tagIds, clear explicit values and keep DB rows consistent', async t => {
   const f = await fixture(t), cookie = f.authA.cookie;
   const media = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: image, schemaVersion: 2 });

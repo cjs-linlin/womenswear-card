@@ -106,7 +106,9 @@ test('visitor-web static closure matches route allowlist, Dockerfile, dockerigno
     assert.equal(missing.headers.get('cache-control'), 'no-store', path);
   }
 
-  assert.doesNotMatch(indexText, /https?:\/\//);
+  const icpLink = '<a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">粤ICP备2026173420号-3</a>';
+  assert.ok(indexText.includes(`<footer class="visitor-icp">${icpLink}</footer>`), 'visitor page renders the minimal ICP footer');
+  assert.doesNotMatch(indexText.replaceAll('https://beian.miit.gov.cn/', ''), /https?:\/\//);
   assert.doesNotMatch(indexText, /<[^>]+\son[a-z]+\s*=/i);
   const scriptTags = [...indexText.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   assert.equal(scriptTags.length, 1);
@@ -148,4 +150,56 @@ test('visitor-web static closure matches route allowlist, Dockerfile, dockerigno
     assert.ok((response.headers.get('content-type') || '').length > 0, path);
     assert.ok(response.bytes.length > 0, path);
   }
+});
+
+test('visitor H5 and mobile preview drop hero intro, poster download and long-press blockers', async () => {
+  const mobileRoot = join(root, 'src/mobile-web');
+  const view = await readFile(join(webRoot, 'visitor-view.js'), 'utf8');
+  const visitorCss = await readFile(join(webRoot, 'visitor.css'), 'utf8');
+  const visitorJs = await readFile(join(webRoot, 'visitor.js'), 'utf8');
+  const visitorPoster = await readFile(join(webRoot, 'visitor-poster.js'), 'utf8');
+  const previewJs = await readFile(join(mobileRoot, 'visitor-preview.js'), 'utf8');
+  const previewCss = await readFile(join(mobileRoot, 'visitor-preview.css'), 'utf8');
+  const mobileApp = await readFile(join(mobileRoot, 'app.js'), 'utf8');
+  const mobileCss = await readFile(join(mobileRoot, 'styles.css'), 'utf8');
+  const mobilePoster = await readFile(join(mobileRoot, 'card-poster.js'), 'utf8');
+
+  const heroBody = /function hero\(module\) \{([\s\S]*?)\n  \}/.exec(view);
+  assert.ok(heroBody, 'hero() renderer must exist');
+  assert.ok(!/\bdescription\b/.test(heroBody[1]), 'visitor hero must not read or render module.description');
+  assert.ok(!heroBody[1].includes('hero-intro'), 'visitor hero must not render hero-intro');
+  assert.ok(!view.includes('hero-intro'), 'visitor-view.js must not contain hero-intro');
+  assert.ok(!visitorCss.includes('.hero-intro'), 'visitor.css must not define .hero-intro');
+
+  assert.ok(!previewJs.includes('vp-hero-description'), 'visitor-preview.js must not render vp-hero-description');
+  assert.ok(!previewCss.includes('vp-hero-description'), 'visitor-preview.css must not define vp-hero-description');
+
+  for (const [name, source] of [['visitor-poster.js', visitorPoster], ['card-poster.js', mobilePoster]]) {
+    assert.match(source, /slogan\s*:\s*text\(hero\.slogan\)/, name + ' must use hero.slogan');
+    assert.ok(!/slogan\s*:\s*text\(hero\.slogan\)[^\n]*\|\|/.test(source), name + ' must not fall back from slogan to description');
+    assert.ok(!/hero\.slogan\s*\|\|/.test(source), name + ' must not OR-fallback hero.slogan');
+    assert.ok(!/hero\.description/.test(source), name + ' must not read hero.description');
+  }
+
+  assert.ok(view.includes('<img class="poster-image"'), 'visitor poster stays a real img element');
+  assert.ok(view.includes('长按上方海报保存图片或直接转发'), 'visitor poster hint matches /m wording');
+  assert.ok(!view.includes('下载图片'), 'visitor poster must not render a download label');
+  assert.ok(!view.includes('poster-download'), 'visitor-view.js must not contain poster-download');
+  assert.ok(!view.includes('download-poster'), 'visitor-view.js must not contain download-poster');
+  assert.ok(!visitorCss.includes('poster-download'), 'visitor.css must not contain poster-download');
+  assert.ok(!visitorPoster.includes('download-poster'), 'visitor-poster.js must not contain download-poster');
+
+  assert.ok(mobileApp.includes('<img class="card-poster-image" id="card-poster-image"'), 'mobile poster stays a real img element');
+  assert.ok(mobileApp.includes('长按上方海报保存图片或直接转发'), 'mobile poster hint matches');
+  assert.ok(!mobileApp.includes('下载图片'), 'mobile poster must not render a download label');
+  assert.ok(!mobileApp.includes('card-poster-download'), 'mobile app.js must not contain card-poster-download');
+  assert.ok(!mobileCss.includes('poster-download'), 'mobile styles.css must not contain poster-download');
+
+  for (const [name, source] of [['visitor.css', visitorCss], ['visitor-view.js', view], ['visitor.js', visitorJs], ['mobile styles.css', mobileCss], ['mobile app.js', mobileApp]]) {
+    assert.ok(!/-webkit-touch-callout\s*:\s*none/i.test(source), name + ' must not block long-press callout');
+    assert.ok(!/user-select\s*:\s*none/i.test(source), name + ' must not disable long-press selection');
+  }
+  assert.match(visitorCss, /-webkit-touch-callout:\s*default/, 'visitor poster explicitly keeps default long-press callout');
+  assert.match(visitorCss, /\.visitor-icp\s*\{[^}]*font-size:\s*11px[^}]*color:\s*var\(--muted\)/, 'visitor ICP footer stays minimal muted small text');
+  assert.match(visitorCss, /\.visitor-icp\s+a\s*\{[^}]*text-decoration:\s*none/, 'visitor ICP link stays minimal without underline');
 });

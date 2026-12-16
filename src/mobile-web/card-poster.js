@@ -300,7 +300,7 @@ export async function buildMobileCardPoster({ style = 'minimal', slug, url, home
   const data = {
     brandName,
     englishName: text(hero.englishName),
-    slogan: text(hero.slogan) || text(hero.description),
+    slogan: text(hero.slogan),
     productName: text(productList[0]?.name) || text(hero.name) || brandName,
     productSku: text(productList[0]?.sku),
     contactName: text(contact?.name),

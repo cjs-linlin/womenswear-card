@@ -664,6 +664,76 @@ test('production factory HTTP accepts custom 6–128 mobile passwords and reject
   await f.mobileLogin(phone, eleven);
 });
 
+test('33-migration production factory media upload advances dataVersion and module saves keep optimistic locking', async t => {
+  const f = await factoryHttp(t);
+  const bigPng = Buffer.concat([png, Buffer.alloc(307200 - png.length)]);
+  const merchant = await f.createMerchant('合成上传版本商家');
+  await f.setCredentials(merchant.id, '13800000181', 'Synthetic-upload-version-2026!');
+  const login = await f.mobileLogin('13800000181', 'Synthetic-upload-version-2026!');
+  const versionOf = async () => (await f.dbQuery(
+    'SELECT data_version FROM card_app.merchants WHERE id=$1', [merchant.id],
+  ))[0].data_version;
+  const v0 = await versionOf();
+  assert.equal(typeof v0, 'number');
+  const uploaded = await f.upload(login.cookie, bigPng);
+  assert.equal(uploaded.status, 201, JSON.stringify(uploaded.data));
+  const v1 = await versionOf();
+  assert.equal(v1, v0 + 1);
+  const home = await f.send('/api/mobile/home', { cookie: login.cookie });
+  assert.equal(home.status, 200, JSON.stringify(home.data));
+  assert.equal(home.data.dataVersion, v1);
+  const categories = home.data.home.modules.categories;
+  const categoryModule = {
+    enabled: categories.enabled,
+    items: [{ id: 'cat-media-1', title: '上传品类', description: '', mediaIds: [uploaded.data.id] }],
+  };
+  const staleV0 = await f.send('/api/mobile/home/categories', {
+    method: 'PUT', cookie: login.cookie, origin: f.origin,
+    body: { expectedDataVersion: v0, module: categoryModule },
+  });
+  assert.equal(staleV0.status, 409, JSON.stringify(staleV0.data));
+  assert.equal(staleV0.data.error.code, 'business_source_changed');
+  assert.equal(typeof staleV0.data.error.message, 'string');
+  assert.ok(staleV0.data.error.message.length > 0);
+
+  const hero = home.data.home.modules.hero;
+  const heroPut = await f.send('/api/mobile/home/hero', {
+    method: 'PUT', cookie: login.cookie, origin: f.origin,
+    body: { expectedDataVersion: v1, module: { ...hero, enabled: true,
+      name: '并发品牌', englishName: 'CONCURRENT', slogan: '并发', description: '并发简介', mediaIds: [] } },
+  });
+  assert.equal(heroPut.status, 200, JSON.stringify(heroPut.data));
+  const v2 = await versionOf();
+  assert.equal(v2, v1 + 1);
+  assert.equal(heroPut.data.dataVersion, v2);
+  const staleV1 = await f.send('/api/mobile/home/categories', {
+    method: 'PUT', cookie: login.cookie, origin: f.origin,
+    body: { expectedDataVersion: v1, module: categoryModule },
+  });
+  assert.equal(staleV1.status, 409, JSON.stringify(staleV1.data));
+  assert.equal(staleV1.data.error.code, 'business_source_changed');
+  assert.equal(staleV1.data.error.message, '资料已更新，请重试当前操作。');
+  const untouched = await f.send('/api/mobile/home', { cookie: login.cookie });
+  assert.equal(untouched.status, 200);
+  assert.equal(untouched.data.dataVersion, v2);
+  assert.deepEqual(untouched.data.home.modules.categories.items, []);
+
+  const latest = await f.send('/api/mobile/home', { cookie: login.cookie });
+  assert.equal(latest.data.dataVersion, v2);
+  const saved = await f.send('/api/mobile/home/categories', {
+    method: 'PUT', cookie: login.cookie, origin: f.origin,
+    body: { expectedDataVersion: latest.data.dataVersion, module: categoryModule },
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  assert.equal(saved.data.dataVersion, v2 + 1);
+  assert.deepEqual(saved.data.home.modules.categories.items, [categoryModule.items[0]]);
+  const verify = await f.send('/api/mobile/home', { cookie: login.cookie });
+  assert.equal(verify.status, 200);
+  assert.equal(verify.data.dataVersion, v2 + 1);
+  assert.deepEqual(verify.data.home.modules.categories.items[0].mediaIds, [uploaded.data.id]);
+  assert.equal(await versionOf(), v2 + 1);
+});
+
 test('32-migration production factory restart keeps readiness, old sessions and all business state consistent', async t => {
   const h = await createProductionHarness(t);
   const readinessCount = () => h.requests.filter(r => r.path.endsWith('/card_ui2_v1_read')

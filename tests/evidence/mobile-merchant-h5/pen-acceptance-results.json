@@ -1,6 +1,6 @@
 {
   "passed": true,
-  "createdAt": "2026-12-16T03:34:25.679Z",
+  "createdAt": "2026-12-16T07:32:24.760Z",
   "method": "隔离临时 SQLite（mkdtemp 系统 tmp，固定前缀，finally 清理并校验路径前缀）+ startLocalMerchantServer 端口 0 + launchHeadlessBrowser 全新临时 profile + CDP Fetch 协议层阻断非本地 origin（BlockedByClient）+ Node offline-network preload；合成 garment PNG 与合成商家资料；未操作现有桌面/浏览器，未联网，未使用真实云端/通知/生产配置。",
   "environment": {
     "node": "v24.15.0",
@@ -21,19 +21,14 @@
     ]
   },
   "scope": {
-    "includedPenScreens": 19,
-    "adminReference": "MUcxK / RZgqP（总控凭证弹窗，1440×900，不计入 /m 20 屏）",
+    "includedPenScreens": 21,
+    "adminReference": "MUcxK / RZgqP（总控凭证弹窗，1440×900，不计入 /m 21 屏）",
     "extraWidths": [
       320,
       430
     ],
-    "excluded": [
-      {
-        "id": "TA56j",
-        "name": "通用图片裁剪弹层",
-        "reason": "本轮不实现裁剪弹层（plan 第 7 节冲突点 #1），不截图、不断言。"
-      }
-    ],
+    "excluded": [],
+    "cropModal": "通用图片裁剪弹层（TA56j）已纳入：3:4（产品抽屉）与 1:1（联系二维码）各一屏；多文件/取消/拖拽/缩放/重置等交互在 browser-redesign-e2e.mjs 专项验证。",
     "caveats": [
       "无头网页截图不含真实手机系统状态栏（9:41）、安全区、原生相机/相册选择器，不等于真机验收。",
       "真实云端、真实企微通知、真实手机拍摄/相册、系统分享/长按保存均由 fake/无头替代，未执行。",
@@ -64,20 +59,20 @@
     }
   },
   "summary": {
-    "checksTotal": 1970,
-    "checksPassed": 1970,
+    "checksTotal": 2663,
+    "checksPassed": 2663,
     "checksFailed": 0,
-    "screenshots": 38,
-    "mainScreens390": 20,
+    "screenshots": 40,
+    "mainScreens390": 22,
     "extraScreens": 18,
-    "layoutChecks": 39,
+    "layoutChecks": 49,
     "blocked": 0,
     "consoleErrors": 0,
     "exceptions": 0,
-    "expectedHttpStatusLogs": 3,
+    "expectedHttpStatusLogs": 5,
     "wecomFetchCalls": 0,
     "sendNotificationCalls": 0,
-    "screensPassed": 38,
+    "screensPassed": 40,
     "screensFailed": 0
   },
   "failures": [],
@@ -336,6 +331,26 @@
     },
     {
       "screen": "00-login-390",
+      "name": "login: ICP 备案号文案",
+      "passed": true
+    },
+    {
+      "screen": "00-login-390",
+      "name": "login: ICP 备案链接地址与安全属性",
+      "passed": true
+    },
+    {
+      "screen": "00-login-390",
+      "name": "login: ICP 为极简浅灰小字",
+      "passed": true
+    },
+    {
+      "screen": "00-login-390",
+      "name": "login: ICP 位于页脚底部居中且不裁切",
+      "passed": true
+    },
+    {
+      "screen": "00-login-390",
       "name": "login: 无横向溢出",
       "passed": true
     },
@@ -525,6 +540,11 @@
     {
       "screen": "01-home-390",
       "name": "home: 预览胶囊位于右上角",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "home: 预览胶囊完整在视口内不裁切",
       "passed": true
     },
     {
@@ -1124,6 +1144,96 @@
     },
     {
       "screen": "01-home-390",
+      "name": "home: 未加载 admin ui-kit 样式与字体资源",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "home 模块卡左半 .module-open: 元素可 hover",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "home 模块卡左半 .module-open: 真实 hover 背景不变且无灰块",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "home 模块卡容器: 元素可 hover",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "home 模块卡容器: 真实 hover 背景不变且无灰块",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "home 模块卡 toggle: 元素可 hover",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "home 模块卡 toggle: 真实 hover 背景不变且无灰块",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "home: 键盘 Tab 聚焦命中 :focus-visible 并显示轮廓",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "home 模块卡左半点击反馈: 按下时 active 半透明反馈且不变灰底",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "home 模块卡左半点击反馈: 松开后恢复常态",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "home: active 反馈释放到空白处不误触抽屉",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "preview: 访客预览打开且 app inert",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "preview: 首屏渲染品牌名",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "preview: 首屏渲染英文名",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "preview: 首屏渲染定位 slogan",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "preview: 即使 seeded hero.description 存在也不显示",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "preview: 无 vp-hero-description / hero-intro 节点",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "preview: 首屏品牌门面图渲染",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
       "name": "home: Toggle 直接调用一次 PUT /home/layout",
       "passed": true
     },
@@ -1212,6 +1322,31 @@
     {
       "screen": "02-home-business-drawer-390",
       "name": "business: 抽屉背景色",
+      "passed": true
+    },
+    {
+      "screen": "02-home-business-drawer-390",
+      "name": "business: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "02-home-business-drawer-390",
+      "name": "business: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "02-home-business-drawer-390",
+      "name": "business: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "02-home-business-drawer-390",
+      "name": "business: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "02-home-business-drawer-390",
+      "name": "business: 关闭按钮完整位于抽屉内且不贴边",
       "passed": true
     },
     {
@@ -1775,6 +1910,31 @@
     {
       "screen": "03-home-categories-drawer-390",
       "name": "categories: 抽屉背景色",
+      "passed": true
+    },
+    {
+      "screen": "03-home-categories-drawer-390",
+      "name": "categories: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "03-home-categories-drawer-390",
+      "name": "categories: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "03-home-categories-drawer-390",
+      "name": "categories: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "03-home-categories-drawer-390",
+      "name": "categories: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "03-home-categories-drawer-390",
+      "name": "categories: 关闭按钮完整位于抽屉内且不贴边",
       "passed": true
     },
     {
@@ -2552,6 +2712,31 @@
     },
     {
       "screen": "04-home-hero-drawer-390",
+      "name": "hero: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "04-home-hero-drawer-390",
+      "name": "hero: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "04-home-hero-drawer-390",
+      "name": "hero: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "04-home-hero-drawer-390",
+      "name": "hero: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "04-home-hero-drawer-390",
+      "name": "hero: 关闭按钮完整位于抽屉内且不贴边",
+      "passed": true
+    },
+    {
+      "screen": "04-home-hero-drawer-390",
       "name": "hero: 抽屉遮罩存在",
       "passed": true
     },
@@ -2849,6 +3034,12 @@
     },
     {
       "screen": "04-home-hero-drawer-390",
+      "name": "hero: 门面图片添加方块宽为三列网格等分",
+      "passed": true,
+      "actual": 111.328125
+    },
+    {
+      "screen": "04-home-hero-drawer-390",
       "name": "hero: 无 data-choose-album/camera",
       "passed": true
     },
@@ -2977,6 +3168,31 @@
     {
       "screen": "05-home-featured-drawer-390",
       "name": "featured: 抽屉背景色",
+      "passed": true
+    },
+    {
+      "screen": "05-home-featured-drawer-390",
+      "name": "featured: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "05-home-featured-drawer-390",
+      "name": "featured: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "05-home-featured-drawer-390",
+      "name": "featured: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "05-home-featured-drawer-390",
+      "name": "featured: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "05-home-featured-drawer-390",
+      "name": "featured: 关闭按钮完整位于抽屉内且不贴边",
       "passed": true
     },
     {
@@ -3568,6 +3784,31 @@
     },
     {
       "screen": "06-home-factory-drawer-390",
+      "name": "factory: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "06-home-factory-drawer-390",
+      "name": "factory: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "06-home-factory-drawer-390",
+      "name": "factory: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "06-home-factory-drawer-390",
+      "name": "factory: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "06-home-factory-drawer-390",
+      "name": "factory: 关闭按钮完整位于抽屉内且不贴边",
+      "passed": true
+    },
+    {
+      "screen": "06-home-factory-drawer-390",
       "name": "factory: 抽屉遮罩存在",
       "passed": true
     },
@@ -3928,6 +4169,31 @@
     },
     {
       "screen": "07-home-cooperation-drawer-390",
+      "name": "cooperation: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "07-home-cooperation-drawer-390",
+      "name": "cooperation: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "07-home-cooperation-drawer-390",
+      "name": "cooperation: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "07-home-cooperation-drawer-390",
+      "name": "cooperation: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "07-home-cooperation-drawer-390",
+      "name": "cooperation: 关闭按钮完整位于抽屉内且不贴边",
+      "passed": true
+    },
+    {
+      "screen": "07-home-cooperation-drawer-390",
       "name": "cooperation: 抽屉遮罩存在",
       "passed": true
     },
@@ -4254,18 +4520,19 @@
     },
     {
       "screen": "08-products-390",
-      "name": "08-products-390: 顶栏标题为款式",
-      "passed": true
-    },
-    {
-      "screen": "08-products-390",
-      "name": "08-products-390: 顶栏标题 20px/600",
+      "name": "08-products-390: 顶栏左侧无「款式」标题",
       "passed": true
     },
     {
       "screen": "08-products-390",
       "name": "08-products-390: 顶栏左组含上下架切换、右组含预览胶囊",
       "passed": true
+    },
+    {
+      "screen": "08-products-390",
+      "name": "08-products-390: 上架|下架组水平中心与视口中心偏差 <=1px",
+      "passed": true,
+      "actual": 195
     },
     {
       "screen": "08-products-390",
@@ -4285,6 +4552,11 @@
     {
       "screen": "08-products-390",
       "name": "08-products-390: 预览胶囊指向 products",
+      "passed": true
+    },
+    {
+      "screen": "08-products-390",
+      "name": "08-products-390: 预览胶囊不裁切且不与上下架组重叠",
       "passed": true
     },
     {
@@ -4675,6 +4947,81 @@
       "passed": true
     },
     {
+      "screen": "08-products-390",
+      "name": "products 产品封面: 元素可 hover",
+      "passed": true
+    },
+    {
+      "screen": "08-products-390",
+      "name": "products 产品封面: 真实 hover 背景不变且无灰块",
+      "passed": true
+    },
+    {
+      "screen": "08-products-390",
+      "name": "products 更多操作: 元素可 hover",
+      "passed": true
+    },
+    {
+      "screen": "08-products-390",
+      "name": "products 更多操作: 真实 hover 背景不变且无灰块",
+      "passed": true
+    },
+    {
+      "screen": "08-products-390",
+      "name": "products 上架选项: 元素可 hover",
+      "passed": true
+    },
+    {
+      "screen": "08-products-390",
+      "name": "products 上架选项: 真实 hover 背景不变且无灰块",
+      "passed": true
+    },
+    {
+      "screen": "08-products-390",
+      "name": "products: 键盘 Tab 聚焦命中 :focus-visible 并显示轮廓",
+      "passed": true
+    },
+    {
+      "screen": "08-products-390",
+      "name": "products 产品封面点击反馈: 按下时 active 半透明反馈且不变灰底",
+      "passed": true
+    },
+    {
+      "screen": "08-products-390",
+      "name": "products 产品封面点击反馈: 松开后恢复常态",
+      "passed": true
+    },
+    {
+      "screen": "08-products-390",
+      "name": "products: active 释放到空白处不误开编辑抽屉",
+      "passed": true
+    },
+    {
+      "screen": "08-products-390",
+      "name": "08-products-390: 筛选无结果文案与清除筛选按钮",
+      "passed": true
+    },
+    {
+      "screen": "08-products-390",
+      "name": "08-products-390: 筛选无结果非主空态铺满",
+      "passed": true
+    },
+    {
+      "screen": "08-products-390",
+      "name": "08-products-390: 下架空态文案",
+      "passed": true
+    },
+    {
+      "screen": "08-products-390",
+      "name": "08-products-390: 下架空态不是主空态铺满",
+      "passed": true
+    },
+    {
+      "screen": "08-products-390",
+      "name": "08-products-390: 清除筛选/恢复上架后回到 4 款数据态",
+      "passed": true
+    },
+    {
       "screen": "09-product-edit-drawer-390",
       "name": "product-edit: 底部抽屉 sheet 存在",
       "passed": true
@@ -4729,6 +5076,36 @@
     {
       "screen": "09-product-edit-drawer-390",
       "name": "product-edit: 抽屉背景色",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 内容过长时内容区可滚动且底栏固定",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 关闭按钮完整位于抽屉内且不贴边",
       "passed": true
     },
     {
@@ -5120,6 +5497,11 @@
     },
     {
       "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 有标签态标签区无旧两行提示",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
       "name": "product-edit: 展示标签数量为 3",
       "passed": true
     },
@@ -5209,6 +5591,161 @@
       "passed": true
     },
     {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 裁剪弹层存在",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 标题为裁剪图片",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 提示含 3:4 展示比例",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 锁定徽标含 3:4",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 深色底 #0E1114",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 底部操作条 #14181D",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 确认按钮白底黑字 48px r10",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 取消/关闭按钮热区 >= 43",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 裁剪画布与缩放控件",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 未提供旋转/更换图片按钮",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 弹层在视口内且无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 初始焦点落在裁剪弹层关闭按钮而非容器",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 关闭按钮 Shift+Tab 回绕到裁剪弹层最后控件而不逃出",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 最后控件 Tab 回绕到关闭按钮而不逃出",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 容器自身 Shift+Tab 也被拉回最后控件",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 弹层在视口范围内",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 弹层内部无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 无横向溢出 (scrollWidth<=innerWidth+1)",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: body 无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 可见控件热区高度 >= 43px",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop-modal-3-4-390: 可见控件无越界/裁切",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "name": "crop 3:4: 取消裁剪后保留原抽屉与原队列瓦片",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 已保存标签当季新款默认选中",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 点击标签取消选中态",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 再次点击恢复标签选中态",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 新建标签弹窗标题/标签/按钮",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 新建标签输入 maxlength=40",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 取消新建标签不新增标签 chip",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 保存修改发送一次 PUT /products/:id",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 保存请求不含旧提示/保留原标签与图片",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 保存成功关闭抽屉并提示款式已保存",
+      "passed": true
+    },
+    {
       "screen": "10-product-action-menu-390",
       "name": "product-menu: 底部抽屉 sheet 存在",
       "passed": true
@@ -5263,6 +5800,31 @@
     {
       "screen": "10-product-action-menu-390",
       "name": "product-menu: 抽屉背景色",
+      "passed": true
+    },
+    {
+      "screen": "10-product-action-menu-390",
+      "name": "product-menu: 操作菜单高度保持紧凑（< 65% 视口）",
+      "passed": true
+    },
+    {
+      "screen": "10-product-action-menu-390",
+      "name": "product-menu: 操作菜单高度不超过 88% 视口上限",
+      "passed": true
+    },
+    {
+      "screen": "10-product-action-menu-390",
+      "name": "product-menu: 操作菜单 min-height 覆盖为 0px",
+      "passed": true
+    },
+    {
+      "screen": "10-product-action-menu-390",
+      "name": "product-menu: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "10-product-action-menu-390",
+      "name": "product-menu: 关闭按钮完整位于抽屉内且不贴边",
       "passed": true
     },
     {
@@ -5379,6 +5941,11 @@
     {
       "screen": "10-product-action-menu-390",
       "name": "product-menu: 操作菜单无底栏",
+      "passed": true
+    },
+    {
+      "screen": "10-product-action-menu-390",
+      "name": "product-menu: 菜单紧凑无大块底部空白（末项距底 <=24px）",
       "passed": true
     },
     {
@@ -5745,6 +6312,46 @@
     },
     {
       "screen": "12-contact-390",
+      "name": "12-contact-390: 联系页访客规则两条入口",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "12-contact-390: 联系页规则卡白底 r14",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "12-contact-390: 规则卡位于编辑联系方式入口下方",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "12-contact-390: 访客问卷设置入口文案",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "12-contact-390: 留言通知入口文案",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "12-contact-390: 规则行热区 >= 63px 且含 chevron-right",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "12-contact-390: 规则行分隔线 1px #EAECEF",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "12-contact-390: 联系页不含对外展示设置入口",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
       "name": "12-contact-390: 默认不展示内联编辑表单",
       "passed": true
     },
@@ -5756,6 +6363,11 @@
     {
       "screen": "12-contact-390",
       "name": "12-contact-390: 底部导航激活联系",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "12-contact-390: 可读取名片 slug 以验证通知示例",
       "passed": true
     },
     {
@@ -5776,6 +6388,71 @@
     {
       "screen": "12-contact-390",
       "name": "contact-390: 可见控件无越界/裁切",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "contact 编辑联系方式入口: 元素可 hover",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "contact 编辑联系方式入口: 真实 hover 背景不变且无灰块",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "contact 访客问卷入口: 元素可 hover",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "contact 访客问卷入口: 真实 hover 背景不变且无灰块",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "contact 留言通知入口: 元素可 hover",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "contact 留言通知入口: 真实 hover 背景不变且无灰块",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "contact: 键盘 Tab 聚焦命中 :focus-visible 并显示轮廓",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "contact 编辑联系方式点击反馈: 按下时 active 半透明反馈且不变灰底",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "contact 编辑联系方式点击反馈: 松开后恢复常态",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "contact: active 释放空白处不误触编辑抽屉",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "contact 访客问卷入口点击反馈: 按下时 active 半透明反馈且不变灰底",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "contact 访客问卷入口点击反馈: 松开后恢复常态",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "contact: active 规则释放空白处不误触抽屉",
       "passed": true
     },
     {
@@ -5843,6 +6520,31 @@
     {
       "screen": "13-contact-edit-drawer-390",
       "name": "contact-edit: 抽屉背景色",
+      "passed": true
+    },
+    {
+      "screen": "13-contact-edit-drawer-390",
+      "name": "contact-edit: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "13-contact-edit-drawer-390",
+      "name": "contact-edit: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "13-contact-edit-drawer-390",
+      "name": "contact-edit: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "13-contact-edit-drawer-390",
+      "name": "contact-edit: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "13-contact-edit-drawer-390",
+      "name": "contact-edit: 关闭按钮完整位于抽屉内且不贴边",
       "passed": true
     },
     {
@@ -6174,6 +6876,116 @@
       "passed": true
     },
     {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 裁剪弹层存在",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 标题为裁剪图片",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 提示含 1:1 展示比例",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 锁定徽标含 1:1",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 深色底 #0E1114",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 底部操作条 #14181D",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 确认按钮白底黑字 48px r10",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 取消/关闭按钮热区 >= 43",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 裁剪画布与缩放控件",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 未提供旋转/更换图片按钮",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 弹层在视口内且无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 初始焦点落在裁剪弹层关闭按钮而非容器",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 关闭按钮 Shift+Tab 回绕到裁剪弹层最后控件而不逃出",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 最后控件 Tab 回绕到关闭按钮而不逃出",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 容器自身 Shift+Tab 也被拉回最后控件",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 弹层在视口范围内",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 弹层内部无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 无横向溢出 (scrollWidth<=innerWidth+1)",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: body 无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 可见控件热区高度 >= 43px",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop-modal-1-1-390: 可见控件无越界/裁切",
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-1-1-390",
+      "name": "crop 1:1: 关闭裁剪后保留原二维码瓦片与抽屉",
+      "passed": true
+    },
+    {
       "screen": "14-card-390",
       "name": "14-card-390: 页面底色 #F6F7F8",
       "passed": true
@@ -6260,7 +7072,12 @@
     },
     {
       "screen": "14-card-390",
-      "name": "14-card-390: 规则卡 4 行（3 可点击 + 1 静态）",
+      "name": "14-card-390: 规则卡 2 行（对外展示 + 静态访问开关）",
+      "passed": true
+    },
+    {
+      "screen": "14-card-390",
+      "name": "14-card-390: 名片 Tab 规则不含问卷/通知入口",
       "passed": true
     },
     {
@@ -6270,17 +7087,7 @@
     },
     {
       "screen": "14-card-390",
-      "name": "14-card-390: 访客问卷设置文案",
-      "passed": true
-    },
-    {
-      "screen": "14-card-390",
-      "name": "14-card-390: 留言通知文案",
-      "passed": true
-    },
-    {
-      "screen": "14-card-390",
-      "name": "14-card-390: 规则行高度 >= 63px 且含 chevron",
+      "name": "14-card-390: 规则行高度 >= 63px 且仅可点击行含 chevron",
       "passed": true
     },
     {
@@ -6331,6 +7138,56 @@
     {
       "screen": "14-card-390",
       "name": "card-390: 可见控件无越界/裁切",
+      "passed": true
+    },
+    {
+      "screen": "14-card-390",
+      "name": "card 对外展示设置规则: 元素可 hover",
+      "passed": true
+    },
+    {
+      "screen": "14-card-390",
+      "name": "card 对外展示设置规则: 真实 hover 背景不变且无灰块",
+      "passed": true
+    },
+    {
+      "screen": "14-card-390",
+      "name": "card 复制链接按钮: 元素可 hover",
+      "passed": true
+    },
+    {
+      "screen": "14-card-390",
+      "name": "card 复制链接按钮: 真实 hover 背景不变且无灰块",
+      "passed": true
+    },
+    {
+      "screen": "14-card-390",
+      "name": "card 生成海报按钮: 元素可 hover",
+      "passed": true
+    },
+    {
+      "screen": "14-card-390",
+      "name": "card 生成海报按钮: 真实 hover 背景不变且无灰块",
+      "passed": true
+    },
+    {
+      "screen": "14-card-390",
+      "name": "card: 键盘 Tab 聚焦命中 :focus-visible 并显示轮廓",
+      "passed": true
+    },
+    {
+      "screen": "14-card-390",
+      "name": "card 展示规则点击反馈: 按下时 active 半透明反馈且不变灰底",
+      "passed": true
+    },
+    {
+      "screen": "14-card-390",
+      "name": "card 展示规则点击反馈: 松开后恢复常态",
+      "passed": true
+    },
+    {
+      "screen": "14-card-390",
+      "name": "card: active 规则释放空白处不误触抽屉",
       "passed": true
     },
     {
@@ -6420,6 +7277,31 @@
     {
       "screen": "15-card-showcase-drawer-390",
       "name": "showcase: 抽屉底色 #F6F7F8",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 关闭按钮完整位于抽屉内且不贴边",
       "passed": true
     },
     {
@@ -6714,7 +7596,7 @@
     },
     {
       "screen": "16-card-poster-modal-390",
-      "name": "poster-modal: 提示文案「长按保存图片发朋友圈」",
+      "name": "poster-modal: 提示文案「长按上方海报保存图片或直接转发」",
       "passed": true
     },
     {
@@ -6729,7 +7611,17 @@
     },
     {
       "screen": "16-card-poster-modal-390",
-      "name": "poster-modal: 下载链接保留 download=card-poster.png",
+      "name": "poster-modal: 底部仅一个居中的关闭按钮",
+      "passed": true
+    },
+    {
+      "screen": "16-card-poster-modal-390",
+      "name": "poster-modal: 无下载按钮/下载链接/下载文案",
+      "passed": true
+    },
+    {
+      "screen": "16-card-poster-modal-390",
+      "name": "poster-modal: 不禁止长按保存/选择",
       "passed": true
     },
     {
@@ -6775,6 +7667,16 @@
     {
       "screen": "16-card-poster-modal-390",
       "name": "poster: Escape 关闭后焦点还原到生成海报",
+      "passed": true
+    },
+    {
+      "screen": "16-card-poster-modal-390",
+      "name": "poster: 点击遮罩关闭后焦点还原到生成海报",
+      "passed": true
+    },
+    {
+      "screen": "16-card-poster-modal-390",
+      "name": "poster: 点击关闭按钮关闭后焦点还原到生成海报",
       "passed": true
     },
     {
@@ -6832,6 +7734,31 @@
     {
       "screen": "17-card-questionnaire-drawer-390",
       "name": "questionnaire: 抽屉底色 #F6F7F8",
+      "passed": true
+    },
+    {
+      "screen": "17-card-questionnaire-drawer-390",
+      "name": "questionnaire: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "17-card-questionnaire-drawer-390",
+      "name": "questionnaire: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "17-card-questionnaire-drawer-390",
+      "name": "questionnaire: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "17-card-questionnaire-drawer-390",
+      "name": "questionnaire: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "17-card-questionnaire-drawer-390",
+      "name": "questionnaire: 关闭按钮完整位于抽屉内且不贴边",
       "passed": true
     },
     {
@@ -6901,7 +7828,7 @@
     },
     {
       "screen": "17-card-questionnaire-drawer-390",
-      "name": "questionnaire: 开启提示文案",
+      "name": "questionnaire: 开启态不显示已删开启/关闭说明",
       "passed": true
     },
     {
@@ -6996,6 +7923,16 @@
     },
     {
       "screen": "17-card-questionnaire-drawer-390",
+      "name": "questionnaire: 关闭态不显示已删开启/关闭说明",
+      "passed": true
+    },
+    {
+      "screen": "17-card-questionnaire-drawer-390",
+      "name": "questionnaire: 开关恢复开启且仍无已删说明",
+      "passed": true
+    },
+    {
+      "screen": "17-card-questionnaire-drawer-390",
       "name": "questionnaire-390: 弹层在视口范围内",
       "passed": true
     },
@@ -7022,6 +7959,26 @@
     {
       "screen": "17-card-questionnaire-drawer-390",
       "name": "questionnaire-390: 可见控件无越界/裁切",
+      "passed": true
+    },
+    {
+      "screen": "17-card-questionnaire-drawer-390",
+      "name": "contact: 问卷保存关闭后状态即时更新为已关闭",
+      "passed": true
+    },
+    {
+      "screen": "17-card-questionnaire-drawer-390",
+      "name": "contact: 刷新后进入联系页问卷状态仍为已关闭",
+      "passed": true
+    },
+    {
+      "screen": "17-card-questionnaire-drawer-390",
+      "name": "contact: 问卷再次保存后状态即时恢复为已开启",
+      "passed": true
+    },
+    {
+      "screen": "12-contact-390",
+      "name": "contact: 离开重进联系页问卷状态仍为已开启",
       "passed": true
     },
     {
@@ -7079,6 +8036,31 @@
     {
       "screen": "18-card-notification-drawer-390",
       "name": "notifications: 抽屉底色 #F6F7F8",
+      "passed": true
+    },
+    {
+      "screen": "18-card-notification-drawer-390",
+      "name": "notifications: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "18-card-notification-drawer-390",
+      "name": "notifications: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "18-card-notification-drawer-390",
+      "name": "notifications: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "18-card-notification-drawer-390",
+      "name": "notifications: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "18-card-notification-drawer-390",
+      "name": "notifications: 关闭按钮完整位于抽屉内且不贴边",
       "passed": true
     },
     {
@@ -7143,27 +8125,22 @@
     },
     {
       "screen": "18-card-notification-drawer-390",
-      "name": "notifications: 推送说明文案",
-      "passed": true
-    },
-    {
-      "screen": "18-card-notification-drawer-390",
       "name": "notifications: 未绑定状态 chip",
       "passed": true
     },
     {
       "screen": "18-card-notification-drawer-390",
-      "name": "notifications: 状态行含未绑定与最近测试",
+      "name": "notifications: 未绑定 chip 位于绑定标题同一 panel-card-head 标题行右上角",
       "passed": true
     },
     {
       "screen": "18-card-notification-drawer-390",
-      "name": "notifications: 绑定区标题与如何获取",
+      "name": "notifications: 已移除推送说明/尚未绑定最近测试/如何获取 guide/首次绑定提示",
       "passed": true
     },
     {
       "screen": "18-card-notification-drawer-390",
-      "name": "notifications: 如何获取 summary 热区 >= 43px",
+      "name": "notifications: 绑定标题仍存在",
       "passed": true
     },
     {
@@ -7179,11 +8156,6 @@
     {
       "screen": "18-card-notification-drawer-390",
       "name": "notifications: Webhook 密码输入框不回显",
-      "passed": true
-    },
-    {
-      "screen": "18-card-notification-drawer-390",
-      "name": "notifications: 首次绑定提示文案",
       "passed": true
     },
     {
@@ -7326,6 +8298,31 @@
     {
       "screen": "hero-drawer-320",
       "name": "hero-320: 抽屉背景色",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-320",
+      "name": "hero-320: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-320",
+      "name": "hero-320: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-320",
+      "name": "hero-320: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-320",
+      "name": "hero-320: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-320",
+      "name": "hero-320: 关闭按钮完整位于抽屉内且不贴边",
       "passed": true
     },
     {
@@ -7627,6 +8624,12 @@
     },
     {
       "screen": "hero-drawer-320",
+      "name": "hero-320: 门面图片添加方块宽为三列网格等分",
+      "passed": true,
+      "actual": 90.671875
+    },
+    {
+      "screen": "hero-drawer-320",
       "name": "hero-320: 无 data-choose-album/camera",
       "passed": true
     },
@@ -7683,6 +8686,27 @@
     {
       "screen": "hero-drawer-320",
       "name": "hero-drawer-320: 可见控件无越界/裁切",
+      "passed": true
+    },
+    {
+      "screen": "products-320",
+      "name": "products-320: 顶栏存在且左侧无「款式」标题",
+      "passed": true
+    },
+    {
+      "screen": "products-320",
+      "name": "products-320: 上架|下架组水平中心与视口中心偏差 <=1px",
+      "passed": true,
+      "actual": 160
+    },
+    {
+      "screen": "products-320",
+      "name": "products-320: 预览胶囊完整不裁切且不与上下架组重叠",
+      "passed": true
+    },
+    {
+      "screen": "products-320",
+      "name": "products-320: 上下架文案",
       "passed": true
     },
     {
@@ -7760,6 +8784,36 @@
     {
       "screen": "product-edit-drawer-320",
       "name": "product-edit-320: 抽屉背景色",
+      "passed": true
+    },
+    {
+      "screen": "product-edit-drawer-320",
+      "name": "product-edit-320: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "product-edit-drawer-320",
+      "name": "product-edit-320: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "product-edit-drawer-320",
+      "name": "product-edit-320: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "product-edit-drawer-320",
+      "name": "product-edit-320: 内容过长时内容区可滚动且底栏固定",
+      "passed": true
+    },
+    {
+      "screen": "product-edit-drawer-320",
+      "name": "product-edit-320: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "product-edit-drawer-320",
+      "name": "product-edit-320: 关闭按钮完整位于抽屉内且不贴边",
       "passed": true
     },
     {
@@ -8191,6 +9245,11 @@
     },
     {
       "screen": "product-edit-drawer-320",
+      "name": "product-edit-320: 有标签态标签区无旧两行提示",
+      "passed": true
+    },
+    {
+      "screen": "product-edit-drawer-320",
       "name": "product-edit-320: 展示标签数量为 3",
       "passed": true
     },
@@ -8320,6 +9379,960 @@
       "passed": true
     },
     {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 底部抽屉 sheet 存在",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉标题",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉类型",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉贴底",
+      "passed": true,
+      "actual": 844
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉左右不超出视口",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉宽度等于视口",
+      "passed": true,
+      "actual": 320
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉左上圆角 20px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉右上圆角 20px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉左下圆角 0px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉右下圆角 0px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉背景色",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 关闭按钮完整位于抽屉内且不贴边",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉遮罩存在",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: app-shell 已 inert",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 打开抽屉时锁定 body 滚动",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉把手容器高 20px",
+      "passed": true,
+      "actual": 20
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉把手 36×4",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉把手颜色 #DDE1E6",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉标题字号 17px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉标题字重 600",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 关闭按钮热区 >= 43×43",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 关闭按钮视觉圆 32×32",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 保存按钮存在且可用",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 保存按钮文案",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 保存按钮高 48px",
+      "passed": true,
+      "actual": 48
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 保存按钮底色 #161A1F",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 保存按钮圆角 10px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 保存按钮字号 15px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 保存按钮字重 500",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 保存按钮文字白色",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 无底部添加按钮",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉内无重复商家名",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 抽屉内无「显示此模块」/enabled 开关/hero-lock-row",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 无旧全屏二级页壳（仍为底部 sheet）",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 无冲突面板（正常态）",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 表单 #contact-form 存在",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 白色表单面板样式",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 字段顺序",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 字段值",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 字段 label 文案",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 字段 maxlength",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 联系电话必填且为 tel",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 联系地址 textarea 高 72px",
+      "passed": true,
+      "actual": 72
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 所有字段热区高 >= 43px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 字段输入底色 #F6F7F8 r8",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 二维码上传标题",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 二维码计数 1 / 1",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 上传网格存在",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 上传网格为 3 列",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 上传网格间距 8px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 上传瓦片数量",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320 瓦片#1为正方形",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320 瓦片#1为已完成状态",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320 瓦片#1有缩略图",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320 瓦片#1删除按钮存在且在右上",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320 瓦片#1删除图标为 x.svg",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320 瓦片#1换图按钮存在且在右下",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320 瓦片#1换图图标为 pencil.svg",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320 瓦片#1删除热区 >= 44px（宽/高，容差 0.5）",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320 瓦片#1换图热区 >= 44px（宽/高，容差 0.5）",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320 瓦片#1删除图标中心命中删除按钮",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320 瓦片#1删除图标中心在删除热区内且不在换图热区内",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320 瓦片#1换图图标中心命中换图按钮",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320 瓦片#1换图图标中心在换图热区内且不在删除热区内",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320 瓦片#1删除与换图视觉圆（20px）不相交",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 已达上限时无添加方块",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 二维码首图标签",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 无 data-choose-album/camera",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 无 data-file-album/camera",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 无旧 photo-card/photo-state",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 无可见「从相册选择」「拍照」「已完成」",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 添加文件输入 accept=image/* multiple 无 capture",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 换图文件输入 accept=image/* 无 capture",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 保存修改按钮铺满且高 48px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-320: 保存按钮样式",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-drawer-320: 弹层在视口范围内",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-drawer-320: 弹层内部无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-drawer-320: 无横向溢出 (scrollWidth<=innerWidth+1)",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-drawer-320: body 无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-drawer-320: 可见控件热区高度 >= 43px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "name": "contact-edit-drawer-320: 可见控件无越界/裁切",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 底部抽屉存在",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 抽屉标题",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 使用 dialog-drawer 底部抽屉",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 遮罩底色 #0E111499",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 遮罩底部对齐",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 抽屉贴底",
+      "passed": true,
+      "actual": 844
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 抽屉左右不超出视口",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 抽屉宽度等于视口",
+      "passed": true,
+      "actual": 320
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 抽屉左上/右上圆角 20px",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 抽屉左下/右下圆角 0px",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 抽屉底色 #F6F7F8",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 关闭按钮完整位于抽屉内且不贴边",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 抽屉把手 36×4 #DDE1E6",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 标题字号 17px",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 标题字重 600",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 关闭按钮热区 >= 43×43",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 关闭按钮视觉圆 32×32",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 打开抽屉时 app 处于 inert",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 打开抽屉时锁定 body 滚动",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 底栏存在且顶线 #EAECEF",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 底栏无取消按钮",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 抽屉 body 无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 开关文案存在",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 总开关开启状态",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 总开关轨道 40×24 深色",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 开启态不显示已删开启/关闭说明",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 问题标题与最多 6 项提示",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 问题行数量为 3",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 问题文案",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 问题#1 输入框 >= 43px 且 maxlength=40",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 问题#1 必填 pill",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 问题#1 删除按钮 >= 43×43",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 问题#1 删除图标 trash-2",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 问题#2 输入框 >= 43px 且 maxlength=40",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 问题#2 必填 pill",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 问题#2 删除按钮 >= 43×43",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 问题#2 删除图标 trash-2",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 问题#3 输入框 >= 43px 且 maxlength=40",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 问题#3 必填 pill",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 问题#3 删除按钮 >= 43×43",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 问题#3 删除图标 trash-2",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 添加自定义问题按钮",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 仅保存按钮无取消",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 保存按钮铺满高 48px",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 关闭态不显示已删开启/关闭说明",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-320: 开关恢复开启且仍无已删说明",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-drawer-320: 弹层在视口范围内",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-drawer-320: 弹层内部无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-drawer-320: 无横向溢出 (scrollWidth<=innerWidth+1)",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-drawer-320: body 无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-drawer-320: 可见控件热区高度 >= 43px",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "questionnaire-drawer-320: 可见控件无越界/裁切",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 底部抽屉存在",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 抽屉标题",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 使用 dialog-drawer 底部抽屉",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 遮罩底色 #0E111499",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 遮罩底部对齐",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 抽屉贴底",
+      "passed": true,
+      "actual": 844
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 抽屉左右不超出视口",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 抽屉宽度等于视口",
+      "passed": true,
+      "actual": 320
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 抽屉左上/右上圆角 20px",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 抽屉左下/右下圆角 0px",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 抽屉底色 #F6F7F8",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 关闭按钮完整位于抽屉内且不贴边",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 抽屉把手 36×4 #DDE1E6",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 标题字号 17px",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 标题字重 600",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 关闭按钮热区 >= 43×43",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 关闭按钮视觉圆 32×32",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 打开抽屉时 app 处于 inert",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 打开抽屉时锁定 body 滚动",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 底栏存在且顶线 #EAECEF",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 底栏无取消按钮",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 抽屉 body 无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 开关文案与关闭状态",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 开关轨道 40×24",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 未绑定状态 chip",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 未绑定 chip 位于绑定标题同一 panel-card-head 标题行右上角",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 已移除推送说明/尚未绑定最近测试/如何获取 guide/首次绑定提示",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 绑定标题仍存在",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 群名称与 Webhook 字段标签",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 群名输入框",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: Webhook 密码输入框不回显",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 发送测试药丸按钮",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 绑定后可点击测试提示",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 通知示例卡片样式",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 通知示例内容",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 仅企业微信群/机器人/Webhook 文案，无个人微信或普通微信群支持",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 保存修改按钮可用",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notifications-320: 无取消按钮/无旧属性",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notification-drawer-320: 弹层在视口范围内",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notification-drawer-320: 弹层内部无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notification-drawer-320: 无横向溢出 (scrollWidth<=innerWidth+1)",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notification-drawer-320: body 无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notification-drawer-320: 可见控件热区高度 >= 43px",
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "name": "notification-drawer-320: 可见控件无越界/裁切",
+      "passed": true
+    },
+    {
       "screen": "card-320",
       "name": "card-320: 无横向溢出 (scrollWidth<=innerWidth+1)",
       "passed": true
@@ -8394,6 +10407,31 @@
     {
       "screen": "showcase-drawer-320",
       "name": "showcase-320: 抽屉底色 #F6F7F8",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 关闭按钮完整位于抽屉内且不贴边",
       "passed": true
     },
     {
@@ -8648,6 +10686,86 @@
     },
     {
       "screen": "poster-modal-320",
+      "name": "poster-modal-320: 海报弹窗存在",
+      "passed": true
+    },
+    {
+      "screen": "poster-modal-320",
+      "name": "poster-modal-320: 遮罩底色 #0E1114B8",
+      "passed": true
+    },
+    {
+      "screen": "poster-modal-320",
+      "name": "poster-modal-320: 全屏海报遮罩",
+      "passed": true
+    },
+    {
+      "screen": "poster-modal-320",
+      "name": "poster-modal-320: 无白色 dialog 头部外壳",
+      "passed": true
+    },
+    {
+      "screen": "poster-modal-320",
+      "name": "poster-modal-320: 标题仅 sr-only 不可见",
+      "passed": true
+    },
+    {
+      "screen": "poster-modal-320",
+      "name": "poster-modal-320: 海报成品 750×1200 PNG",
+      "passed": true
+    },
+    {
+      "screen": "poster-modal-320",
+      "name": "poster-modal-320: 海报保持 5:8 且不超出 260×460",
+      "passed": true
+    },
+    {
+      "screen": "poster-modal-320",
+      "name": "poster-modal-320: 海报替代文本含品牌名",
+      "passed": true
+    },
+    {
+      "screen": "poster-modal-320",
+      "name": "poster-modal-320: 提示文案「长按上方海报保存图片或直接转发」",
+      "passed": true
+    },
+    {
+      "screen": "poster-modal-320",
+      "name": "poster-modal-320: 提示文字 13px 白色居中",
+      "passed": true
+    },
+    {
+      "screen": "poster-modal-320",
+      "name": "poster-modal-320: 关闭胶囊按钮",
+      "passed": true
+    },
+    {
+      "screen": "poster-modal-320",
+      "name": "poster-modal-320: 底部仅一个居中的关闭按钮",
+      "passed": true
+    },
+    {
+      "screen": "poster-modal-320",
+      "name": "poster-modal-320: 无下载按钮/下载链接/下载文案",
+      "passed": true
+    },
+    {
+      "screen": "poster-modal-320",
+      "name": "poster-modal-320: 不禁止长按保存/选择",
+      "passed": true
+    },
+    {
+      "screen": "poster-modal-320",
+      "name": "poster-modal-320: 弹窗打开时 app inert",
+      "passed": true
+    },
+    {
+      "screen": "poster-modal-320",
+      "name": "poster-modal-320: QR 区域深浅像素断言",
+      "passed": true
+    },
+    {
+      "screen": "poster-modal-320",
       "name": "poster-modal-320: 弹层在视口范围内",
       "passed": true
     },
@@ -8694,6 +10812,472 @@
     {
       "screen": "home-430",
       "name": "home-430: 可见控件无越界/裁切",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 底部抽屉 sheet 存在",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉标题",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉类型",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉贴底",
+      "passed": true,
+      "actual": 844
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉左右不超出视口",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉宽度等于视口",
+      "passed": true,
+      "actual": 430
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉左上圆角 20px",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉右上圆角 20px",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉左下圆角 0px",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉右下圆角 0px",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉背景色",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 关闭按钮完整位于抽屉内且不贴边",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉遮罩存在",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: app-shell 已 inert",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 打开抽屉时锁定 body 滚动",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉把手容器高 20px",
+      "passed": true,
+      "actual": 20
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉把手 36×4",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉把手颜色 #DDE1E6",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉标题字号 17px",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉标题字重 600",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 关闭按钮热区 >= 43×43",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 关闭按钮视觉圆 32×32",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 保存按钮存在且可用",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 保存按钮文案",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 保存按钮高 48px",
+      "passed": true,
+      "actual": 48
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 保存按钮底色 #161A1F",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 保存按钮圆角 10px",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 保存按钮字号 15px",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 保存按钮字重 500",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 保存按钮文字白色",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 无底部添加按钮",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉内无重复商家名",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 抽屉内无「显示此模块」/enabled 开关/hero-lock-row",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 无旧全屏二级页壳（仍为底部 sheet）",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 无冲突面板（正常态）",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 字段 label 含 商家名称/英文名称/简短定位/门面图片",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 无「商家简介」字段",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 品牌门面字段 data-bind",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 品牌门面字段值",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 品牌门面 maxlength",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 商家名称必填",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 字段 name 高 >= 43px",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 字段 name 底色 #F1F3F5",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 字段 name 圆角 8px",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 字段 englishName 高 >= 43px",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 字段 englishName 底色 #F1F3F5",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 字段 englishName 圆角 8px",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 字段 slogan 高 >= 43px",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 字段 slogan 底色 #F1F3F5",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 字段 slogan 圆角 8px",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 门面图片计数",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 上传网格存在",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 上传网格为 3 列",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 上传网格间距 8px",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 上传瓦片数量",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430 瓦片#1为正方形",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430 瓦片#1为已完成状态",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430 瓦片#1有缩略图",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430 瓦片#1删除按钮存在且在右上",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430 瓦片#1删除图标为 x.svg",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430 瓦片#1换图按钮存在且在右下",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430 瓦片#1换图图标为 pencil.svg",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430 瓦片#1删除热区 >= 44px（宽/高，容差 0.5）",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430 瓦片#1换图热区 >= 44px（宽/高，容差 0.5）",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430 瓦片#1删除与换图热区不重叠",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 添加方块存在",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 添加方块为正方形",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 添加方块含 plus 图标",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 添加方块文案含添加图片",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 门面图片首图标签",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 门面图片添加方块为正方形且紧凑",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 门面图片添加方块宽为三列网格等分",
+      "passed": true,
+      "actual": 124.671875
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 无 data-choose-album/camera",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 无 data-file-album/camera",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 无旧 photo-card/photo-state",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 无可见「从相册选择」「拍照」「已完成」",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 添加文件输入 accept=image/* multiple 无 capture",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-430: 换图文件输入 accept=image/* 无 capture",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-drawer-430: 弹层在视口范围内",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-drawer-430: 弹层内部无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-drawer-430: 无横向溢出 (scrollWidth<=innerWidth+1)",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-drawer-430: body 无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-drawer-430: 可见控件热区高度 >= 43px",
+      "passed": true
+    },
+    {
+      "screen": "hero-drawer-430",
+      "name": "hero-drawer-430: 可见控件无越界/裁切",
+      "passed": true
+    },
+    {
+      "screen": "products-430",
+      "name": "products-430: 顶栏存在且左侧无「款式」标题",
+      "passed": true
+    },
+    {
+      "screen": "products-430",
+      "name": "products-430: 上架|下架组水平中心与视口中心偏差 <=1px",
+      "passed": true,
+      "actual": 215
+    },
+    {
+      "screen": "products-430",
+      "name": "products-430: 预览胶囊完整不裁切且不与上下架组重叠",
+      "passed": true
+    },
+    {
+      "screen": "products-430",
+      "name": "products-430: 上下架文案",
       "passed": true
     },
     {
@@ -8771,6 +11355,36 @@
     {
       "screen": "product-edit-drawer-430",
       "name": "product-edit-430: 抽屉背景色",
+      "passed": true
+    },
+    {
+      "screen": "product-edit-drawer-430",
+      "name": "product-edit-430: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "product-edit-drawer-430",
+      "name": "product-edit-430: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "product-edit-drawer-430",
+      "name": "product-edit-430: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "product-edit-drawer-430",
+      "name": "product-edit-430: 内容过长时内容区可滚动且底栏固定",
+      "passed": true
+    },
+    {
+      "screen": "product-edit-drawer-430",
+      "name": "product-edit-430: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "product-edit-drawer-430",
+      "name": "product-edit-430: 关闭按钮完整位于抽屉内且不贴边",
       "passed": true
     },
     {
@@ -9162,6 +11776,11 @@
     },
     {
       "screen": "product-edit-drawer-430",
+      "name": "product-edit-430: 有标签态标签区无旧两行提示",
+      "passed": true
+    },
+    {
+      "screen": "product-edit-drawer-430",
       "name": "product-edit-430: 展示标签数量为 3",
       "passed": true
     },
@@ -9271,6 +11890,698 @@
       "passed": true
     },
     {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 底部抽屉 sheet 存在",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉标题",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉类型",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉贴底",
+      "passed": true,
+      "actual": 844
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉左右不超出视口",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉宽度等于视口",
+      "passed": true,
+      "actual": 430
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉左上圆角 20px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉右上圆角 20px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉左下圆角 0px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉右下圆角 0px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉背景色",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 关闭按钮完整位于抽屉内且不贴边",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉遮罩存在",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: app-shell 已 inert",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 打开抽屉时锁定 body 滚动",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉把手容器高 20px",
+      "passed": true,
+      "actual": 20
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉把手 36×4",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉把手颜色 #DDE1E6",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉标题字号 17px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉标题字重 600",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 关闭按钮热区 >= 43×43",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 关闭按钮视觉圆 32×32",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 保存按钮存在且可用",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 保存按钮文案",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 保存按钮高 48px",
+      "passed": true,
+      "actual": 48
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 保存按钮底色 #161A1F",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 保存按钮圆角 10px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 保存按钮字号 15px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 保存按钮字重 500",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 保存按钮文字白色",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 无底部添加按钮",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉内无重复商家名",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 抽屉内无「显示此模块」/enabled 开关/hero-lock-row",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 无旧全屏二级页壳（仍为底部 sheet）",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 无冲突面板（正常态）",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 表单 #contact-form 存在",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 白色表单面板样式",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 字段顺序",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 字段值",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 字段 label 文案",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 字段 maxlength",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 联系电话必填且为 tel",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 联系地址 textarea 高 72px",
+      "passed": true,
+      "actual": 72
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 所有字段热区高 >= 43px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 字段输入底色 #F6F7F8 r8",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 二维码上传标题",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 二维码计数 1 / 1",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 上传网格存在",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 上传网格为 3 列",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 上传网格间距 8px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 上传瓦片数量",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430 瓦片#1为正方形",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430 瓦片#1为已完成状态",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430 瓦片#1有缩略图",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430 瓦片#1删除按钮存在且在右上",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430 瓦片#1删除图标为 x.svg",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430 瓦片#1换图按钮存在且在右下",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430 瓦片#1换图图标为 pencil.svg",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430 瓦片#1删除热区 >= 44px（宽/高，容差 0.5）",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430 瓦片#1换图热区 >= 44px（宽/高，容差 0.5）",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430 瓦片#1删除与换图热区不重叠",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 已达上限时无添加方块",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 二维码首图标签",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 无 data-choose-album/camera",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 无 data-file-album/camera",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 无旧 photo-card/photo-state",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 无可见「从相册选择」「拍照」「已完成」",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 添加文件输入 accept=image/* multiple 无 capture",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 换图文件输入 accept=image/* 无 capture",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 保存修改按钮铺满且高 48px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-430: 保存按钮样式",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-drawer-430: 弹层在视口范围内",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-drawer-430: 弹层内部无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-drawer-430: 无横向溢出 (scrollWidth<=innerWidth+1)",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-drawer-430: body 无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-drawer-430: 可见控件热区高度 >= 43px",
+      "passed": true
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "name": "contact-edit-drawer-430: 可见控件无越界/裁切",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 底部抽屉存在",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 抽屉标题",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 使用 dialog-drawer 底部抽屉",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 遮罩底色 #0E111499",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 遮罩底部对齐",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 抽屉贴底",
+      "passed": true,
+      "actual": 844
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 抽屉左右不超出视口",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 抽屉宽度等于视口",
+      "passed": true,
+      "actual": 430
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 抽屉左上/右上圆角 20px",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 抽屉左下/右下圆角 0px",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 抽屉底色 #F6F7F8",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 关闭按钮完整位于抽屉内且不贴边",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 抽屉把手 36×4 #DDE1E6",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 标题字号 17px",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 标题字重 600",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 关闭按钮热区 >= 43×43",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 关闭按钮视觉圆 32×32",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 打开抽屉时 app 处于 inert",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 打开抽屉时锁定 body 滚动",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 底栏存在且顶线 #EAECEF",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 底栏无取消按钮",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 抽屉 body 无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 开关文案存在",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 总开关开启状态",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 总开关轨道 40×24 深色",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 开启态不显示已删开启/关闭说明",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 问题标题与最多 6 项提示",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 问题行数量为 3",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 问题文案",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 问题#1 输入框 >= 43px 且 maxlength=40",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 问题#1 必填 pill",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 问题#1 删除按钮 >= 43×43",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 问题#1 删除图标 trash-2",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 问题#2 输入框 >= 43px 且 maxlength=40",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 问题#2 必填 pill",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 问题#2 删除按钮 >= 43×43",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 问题#2 删除图标 trash-2",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 问题#3 输入框 >= 43px 且 maxlength=40",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 问题#3 必填 pill",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 问题#3 删除按钮 >= 43×43",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 问题#3 删除图标 trash-2",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 添加自定义问题按钮",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 仅保存按钮无取消",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 保存按钮铺满高 48px",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 关闭态不显示已删开启/关闭说明",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-430: 开关恢复开启且仍无已删说明",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-drawer-430: 弹层在视口范围内",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-drawer-430: 弹层内部无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-drawer-430: 无横向溢出 (scrollWidth<=innerWidth+1)",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-drawer-430: body 无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-drawer-430: 可见控件热区高度 >= 43px",
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "name": "questionnaire-drawer-430: 可见控件无越界/裁切",
+      "passed": true
+    },
+    {
       "screen": "card-430",
       "name": "card-430: 无横向溢出 (scrollWidth<=innerWidth+1)",
       "passed": true
@@ -9349,6 +12660,31 @@
     },
     {
       "screen": "notification-drawer-430",
+      "name": "notifications-430: 抽屉高度 >= 65% 视口",
+      "passed": true
+    },
+    {
+      "screen": "notification-drawer-430",
+      "name": "notifications-430: 抽屉高度 <= 88% 视口",
+      "passed": true
+    },
+    {
+      "screen": "notification-drawer-430",
+      "name": "notifications-430: 内容区 overflow-y auto",
+      "passed": true
+    },
+    {
+      "screen": "notification-drawer-430",
+      "name": "notifications-430: 底栏固定在抽屉底部",
+      "passed": true
+    },
+    {
+      "screen": "notification-drawer-430",
+      "name": "notifications-430: 关闭按钮完整位于抽屉内且不贴边",
+      "passed": true
+    },
+    {
+      "screen": "notification-drawer-430",
       "name": "notifications-430: 抽屉把手 36×4 #DDE1E6",
       "passed": true
     },
@@ -9409,27 +12745,22 @@
     },
     {
       "screen": "notification-drawer-430",
-      "name": "notifications-430: 推送说明文案",
-      "passed": true
-    },
-    {
-      "screen": "notification-drawer-430",
       "name": "notifications-430: 未绑定状态 chip",
       "passed": true
     },
     {
       "screen": "notification-drawer-430",
-      "name": "notifications-430: 状态行含未绑定与最近测试",
+      "name": "notifications-430: 未绑定 chip 位于绑定标题同一 panel-card-head 标题行右上角",
       "passed": true
     },
     {
       "screen": "notification-drawer-430",
-      "name": "notifications-430: 绑定区标题与如何获取",
+      "name": "notifications-430: 已移除推送说明/尚未绑定最近测试/如何获取 guide/首次绑定提示",
       "passed": true
     },
     {
       "screen": "notification-drawer-430",
-      "name": "notifications-430: 如何获取 summary 热区 >= 43px",
+      "name": "notifications-430: 绑定标题仍存在",
       "passed": true
     },
     {
@@ -9445,11 +12776,6 @@
     {
       "screen": "notification-drawer-430",
       "name": "notifications-430: Webhook 密码输入框不回显",
-      "passed": true
-    },
-    {
-      "screen": "notification-drawer-430",
-      "name": "notifications-430: 首次绑定提示文案",
       "passed": true
     },
     {
@@ -9648,6 +12974,143 @@
       "passed": true
     },
     {
+      "screen": "products-empty-390",
+      "name": "products-empty-390: 主空态文案为还没有款式，先新增一款",
+      "passed": true
+    },
+    {
+      "screen": "products-empty-390",
+      "name": "products-empty-390: 主空态白卡样式",
+      "passed": true
+    },
+    {
+      "screen": "products-empty-390",
+      "name": "products-empty-390: 主空态白卡铺满至底部 Tab 附近",
+      "passed": true
+    },
+    {
+      "screen": "products-empty-390",
+      "name": "products-empty-390: 主空态内容水平居中",
+      "passed": true,
+      "actual": 195
+    },
+    {
+      "screen": "products-empty-390",
+      "name": "products-empty-390: 主空态内容垂直居中",
+      "passed": true,
+      "actual": 453
+    },
+    {
+      "screen": "products-empty-390",
+      "name": "products-empty-390: 主空态无清除筛选按钮且无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "products-empty-390",
+      "name": "products-empty-390: 无横向溢出 (scrollWidth<=innerWidth+1)",
+      "passed": true
+    },
+    {
+      "screen": "products-empty-390",
+      "name": "products-empty-390: body 无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "products-empty-390",
+      "name": "products-empty-390: 可见控件热区高度 >= 43px",
+      "passed": true
+    },
+    {
+      "screen": "products-empty-390",
+      "name": "products-empty-390: 可见控件无越界/裁切",
+      "passed": true
+    },
+    {
+      "screen": "product-empty-tags-390",
+      "name": "product-empty-tags-390: 新增款式抽屉打开",
+      "passed": true
+    },
+    {
+      "screen": "product-empty-tags-390",
+      "name": "product-empty-tags-390: 空标签态标签区保留标题与新建标签",
+      "passed": true
+    },
+    {
+      "screen": "product-empty-tags-390",
+      "name": "product-empty-tags-390: 空标签态无旧两行提示",
+      "passed": true
+    },
+    {
+      "screen": "products-pagination-390",
+      "name": "products-pagination-390: 第 1 页 20 张卡片",
+      "passed": true
+    },
+    {
+      "screen": "products-pagination-390",
+      "name": "products-pagination-390: 分页文案 1 / 2",
+      "passed": true
+    },
+    {
+      "screen": "products-pagination-390",
+      "name": "products-pagination-390: 第 1 页上一页禁用/下一页可用",
+      "passed": true
+    },
+    {
+      "screen": "products-pagination-390",
+      "name": "products-pagination-390: 分页按钮热区高度 >= 43px",
+      "passed": true
+    },
+    {
+      "screen": "products-pagination-390",
+      "name": "products-pagination-390: 第 1 页首款为分页款 21",
+      "passed": true
+    },
+    {
+      "screen": "products-pagination-390",
+      "name": "products-pagination-390: 无横向溢出 (scrollWidth<=innerWidth+1)",
+      "passed": true
+    },
+    {
+      "screen": "products-pagination-390",
+      "name": "products-pagination-390: body 无横向溢出",
+      "passed": true
+    },
+    {
+      "screen": "products-pagination-390",
+      "name": "products-pagination-390: 可见控件热区高度 >= 43px",
+      "passed": true
+    },
+    {
+      "screen": "products-pagination-390",
+      "name": "products-pagination-390: 可见控件无越界/裁切",
+      "passed": true
+    },
+    {
+      "screen": "products-pagination-390",
+      "name": "products-pagination-390: 第 2 页 1 张卡片",
+      "passed": true
+    },
+    {
+      "screen": "products-pagination-390",
+      "name": "products-pagination-390: 分页文案 2 / 2",
+      "passed": true
+    },
+    {
+      "screen": "products-pagination-390",
+      "name": "products-pagination-390: 第 2 页款名为分页款 01",
+      "passed": true
+    },
+    {
+      "screen": "products-pagination-390",
+      "name": "products-pagination-390: 第 2 页上一页可用/下一页禁用",
+      "passed": true
+    },
+    {
+      "screen": "products-pagination-390",
+      "name": "products-pagination-390: 返回第 1 页恢复 20 张卡片",
+      "passed": true
+    },
+    {
       "screen": "system",
       "name": "system: 移动端页面未触发原生 alert/confirm/prompt",
       "passed": true
@@ -9665,6 +13128,11 @@
     {
       "screen": "system",
       "name": "system: 总控页面 CdpPage 无未捕获异常",
+      "passed": true
+    },
+    {
+      "screen": "system",
+      "name": "system: 辅助隔离页面 CdpPage 无未捕获异常",
       "passed": true
     },
     {
@@ -9790,6 +13258,16 @@
     {
       "screen": "system",
       "name": "screens: 已将 390 主截图入账 19-admin-credential-dialog-1440.png",
+      "passed": true
+    },
+    {
+      "screen": "system",
+      "name": "screens: 已将 390 主截图入账 crop-modal-3-4-390.png",
+      "passed": true
+    },
+    {
+      "screen": "system",
+      "name": "screens: 已将 390 主截图入账 crop-modal-1-1-390.png",
       "passed": true
     },
     {
@@ -9944,6 +13422,11 @@
     },
     {
       "screen": "system",
+      "name": "screens: crop-modal-3-4-390.png 尺寸与视口一致",
+      "passed": true
+    },
+    {
+      "screen": "system",
       "name": "screens: 10-product-action-menu-390.png 尺寸与视口一致",
       "passed": true
     },
@@ -9960,6 +13443,11 @@
     {
       "screen": "system",
       "name": "screens: 13-contact-edit-drawer-390.png 尺寸与视口一致",
+      "passed": true
+    },
+    {
+      "screen": "system",
+      "name": "screens: crop-modal-1-1-390.png 尺寸与视口一致",
       "passed": true
     },
     {
@@ -10077,10 +13565,10 @@
     {
       "file": "00-login-390.png",
       "name": "00-login-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/00-login-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/00-login-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 22152,
+      "bytes": 23192,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "iUW6x",
@@ -10093,10 +13581,10 @@
     {
       "file": "login-320.png",
       "name": "login-320",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/login-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/login-320.png",
       "width": 320,
       "height": 844,
-      "bytes": 21568,
+      "bytes": 22535,
       "viewportWidth": 320,
       "viewportHeight": 844,
       "pen": "iUW6x",
@@ -10109,10 +13597,10 @@
     {
       "file": "login-430.png",
       "name": "login-430",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/login-430.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/login-430.png",
       "width": 430,
       "height": 844,
-      "bytes": 21862,
+      "bytes": 22907,
       "viewportWidth": 430,
       "viewportHeight": 844,
       "pen": "iUW6x",
@@ -10125,10 +13613,10 @@
     {
       "file": "01-home-390.png",
       "name": "01-home-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/01-home-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/01-home-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 28061,
+      "bytes": 28055,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "Z9AVg",
@@ -10141,10 +13629,10 @@
     {
       "file": "02-home-business-drawer-390.png",
       "name": "02-home-business-drawer-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/02-home-business-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/02-home-business-drawer-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 35030,
+      "bytes": 30873,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "XznJN",
@@ -10157,10 +13645,10 @@
     {
       "file": "03-home-categories-drawer-390.png",
       "name": "03-home-categories-drawer-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/03-home-categories-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/03-home-categories-drawer-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 37738,
+      "bytes": 36177,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "Y8HrM",
@@ -10173,10 +13661,10 @@
     {
       "file": "04-home-hero-drawer-390.png",
       "name": "04-home-hero-drawer-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/04-home-hero-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/04-home-hero-drawer-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 30070,
+      "bytes": 30059,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "KfDE2",
@@ -10189,10 +13677,10 @@
     {
       "file": "05-home-featured-drawer-390.png",
       "name": "05-home-featured-drawer-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/05-home-featured-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/05-home-featured-drawer-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 37259,
+      "bytes": 31753,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "Maj4t",
@@ -10205,10 +13693,10 @@
     {
       "file": "06-home-factory-drawer-390.png",
       "name": "06-home-factory-drawer-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/06-home-factory-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/06-home-factory-drawer-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 27587,
+      "bytes": 27754,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "OAl1P",
@@ -10221,10 +13709,10 @@
     {
       "file": "07-home-cooperation-drawer-390.png",
       "name": "07-home-cooperation-drawer-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/07-home-cooperation-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/07-home-cooperation-drawer-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 31513,
+      "bytes": 31543,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "y50MS",
@@ -10237,10 +13725,10 @@
     {
       "file": "08-products-390.png",
       "name": "08-products-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/08-products-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/08-products-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 29487,
+      "bytes": 28175,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "bq7OJ",
@@ -10253,10 +13741,10 @@
     {
       "file": "09-product-edit-drawer-390.png",
       "name": "09-product-edit-drawer-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/09-product-edit-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/09-product-edit-drawer-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 36452,
+      "bytes": 33973,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "r9mXf",
@@ -10267,12 +13755,28 @@
       "exceptionsAtCapture": 0
     },
     {
-      "file": "10-product-action-menu-390.png",
-      "name": "10-product-action-menu-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/10-product-action-menu-390.png",
+      "file": "crop-modal-3-4-390.png",
+      "name": "crop-modal-3-4-390",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/crop-modal-3-4-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 31668,
+      "bytes": 16938,
+      "viewportWidth": 390,
+      "viewportHeight": 844,
+      "pen": "TA56j",
+      "title": "通用图片裁剪弹层（3:4）",
+      "screenAtCapture": "crop-modal-3-4-390",
+      "blockedAtCapture": 0,
+      "consoleErrorsAtCapture": 0,
+      "exceptionsAtCapture": 0
+    },
+    {
+      "file": "10-product-action-menu-390.png",
+      "name": "10-product-action-menu-390",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/10-product-action-menu-390.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 30402,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "E2HI9i",
@@ -10285,10 +13789,10 @@
     {
       "file": "11-categories-page-390.png",
       "name": "11-categories-page-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/11-categories-page-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/11-categories-page-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 11500,
+      "bytes": 11495,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "MR6Pa",
@@ -10301,10 +13805,10 @@
     {
       "file": "12-contact-390.png",
       "name": "12-contact-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/12-contact-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/12-contact-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 25837,
+      "bytes": 31211,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "OVvuv",
@@ -10317,10 +13821,10 @@
     {
       "file": "13-contact-edit-drawer-390.png",
       "name": "13-contact-edit-drawer-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/13-contact-edit-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/13-contact-edit-drawer-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 27957,
+      "bytes": 27950,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "EUbUb",
@@ -10331,12 +13835,28 @@
       "exceptionsAtCapture": 0
     },
     {
-      "file": "14-card-390.png",
-      "name": "14-card-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/14-card-390.png",
+      "file": "crop-modal-1-1-390.png",
+      "name": "crop-modal-1-1-390",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/crop-modal-1-1-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 33301,
+      "bytes": 16802,
+      "viewportWidth": 390,
+      "viewportHeight": 844,
+      "pen": "TA56j",
+      "title": "通用图片裁剪弹层（1:1）",
+      "screenAtCapture": "crop-modal-1-1-390",
+      "blockedAtCapture": 0,
+      "consoleErrorsAtCapture": 0,
+      "exceptionsAtCapture": 0
+    },
+    {
+      "file": "14-card-390.png",
+      "name": "14-card-390",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/14-card-390.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 27760,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "dO5Kg",
@@ -10349,10 +13869,10 @@
     {
       "file": "15-card-showcase-drawer-390.png",
       "name": "15-card-showcase-drawer-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/15-card-showcase-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/15-card-showcase-drawer-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 39074,
+      "bytes": 39093,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "YTvnP",
@@ -10365,10 +13885,10 @@
     {
       "file": "16-card-poster-modal-390.png",
       "name": "16-card-poster-modal-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/16-card-poster-modal-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/16-card-poster-modal-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 40754,
+      "bytes": 35959,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "i4xmcn",
@@ -10381,10 +13901,10 @@
     {
       "file": "17-card-questionnaire-drawer-390.png",
       "name": "17-card-questionnaire-drawer-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/17-card-questionnaire-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/17-card-questionnaire-drawer-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 35882,
+      "bytes": 36357,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "SSnOF",
@@ -10397,10 +13917,10 @@
     {
       "file": "18-card-notification-drawer-390.png",
       "name": "18-card-notification-drawer-390",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/18-card-notification-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/18-card-notification-drawer-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 41573,
+      "bytes": 40269,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "A5krA",
@@ -10413,10 +13933,10 @@
     {
       "file": "home-320.png",
       "name": "home-320",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/home-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/home-320.png",
       "width": 320,
       "height": 844,
-      "bytes": 27337,
+      "bytes": 27330,
       "viewportWidth": 320,
       "viewportHeight": 844,
       "pen": "Z9AVg",
@@ -10429,10 +13949,10 @@
     {
       "file": "hero-drawer-320.png",
       "name": "hero-drawer-320",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/hero-drawer-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/hero-drawer-320.png",
       "width": 320,
       "height": 844,
-      "bytes": 29335,
+      "bytes": 29388,
       "viewportWidth": 320,
       "viewportHeight": 844,
       "pen": "KfDE2",
@@ -10445,10 +13965,10 @@
     {
       "file": "products-320.png",
       "name": "products-320",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/products-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/products-320.png",
       "width": 320,
       "height": 844,
-      "bytes": 26976,
+      "bytes": 25742,
       "viewportWidth": 320,
       "viewportHeight": 844,
       "pen": "bq7OJ",
@@ -10461,10 +13981,10 @@
     {
       "file": "product-edit-drawer-320.png",
       "name": "product-edit-drawer-320",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/product-edit-drawer-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/product-edit-drawer-320.png",
       "width": 320,
       "height": 844,
-      "bytes": 36556,
+      "bytes": 33214,
       "viewportWidth": 320,
       "viewportHeight": 844,
       "pen": "r9mXf",
@@ -10477,10 +13997,10 @@
     {
       "file": "categories-page-320.png",
       "name": "categories-page-320",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/categories-page-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/categories-page-320.png",
       "width": 320,
       "height": 844,
-      "bytes": 11092,
+      "bytes": 11087,
       "viewportWidth": 320,
       "viewportHeight": 844,
       "pen": "MR6Pa",
@@ -10493,10 +14013,10 @@
     {
       "file": "contact-320.png",
       "name": "contact-320",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/contact-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/contact-320.png",
       "width": 320,
       "height": 844,
-      "bytes": 25255,
+      "bytes": 30592,
       "viewportWidth": 320,
       "viewportHeight": 844,
       "pen": "OVvuv",
@@ -10509,10 +14029,10 @@
     {
       "file": "card-320.png",
       "name": "card-320",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/card-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/card-320.png",
       "width": 320,
       "height": 844,
-      "bytes": 32609,
+      "bytes": 27108,
       "viewportWidth": 320,
       "viewportHeight": 844,
       "pen": "dO5Kg",
@@ -10525,10 +14045,10 @@
     {
       "file": "showcase-drawer-320.png",
       "name": "showcase-drawer-320",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/showcase-drawer-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/showcase-drawer-320.png",
       "width": 320,
       "height": 844,
-      "bytes": 37544,
+      "bytes": 37406,
       "viewportWidth": 320,
       "viewportHeight": 844,
       "pen": "YTvnP",
@@ -10541,10 +14061,10 @@
     {
       "file": "poster-modal-320.png",
       "name": "poster-modal-320",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/poster-modal-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/poster-modal-320.png",
       "width": 320,
       "height": 844,
-      "bytes": 36036,
+      "bytes": 31651,
       "viewportWidth": 320,
       "viewportHeight": 844,
       "pen": "i4xmcn",
@@ -10557,10 +14077,10 @@
     {
       "file": "home-430.png",
       "name": "home-430",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/home-430.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/home-430.png",
       "width": 430,
       "height": 844,
-      "bytes": 28024,
+      "bytes": 28018,
       "viewportWidth": 430,
       "viewportHeight": 844,
       "pen": "Z9AVg",
@@ -10573,10 +14093,10 @@
     {
       "file": "products-430.png",
       "name": "products-430",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/products-430.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/products-430.png",
       "width": 430,
       "height": 844,
-      "bytes": 30427,
+      "bytes": 29128,
       "viewportWidth": 430,
       "viewportHeight": 844,
       "pen": "bq7OJ",
@@ -10589,10 +14109,10 @@
     {
       "file": "product-edit-drawer-430.png",
       "name": "product-edit-drawer-430",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/product-edit-drawer-430.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/product-edit-drawer-430.png",
       "width": 430,
       "height": 844,
-      "bytes": 37169,
+      "bytes": 33902,
       "viewportWidth": 430,
       "viewportHeight": 844,
       "pen": "r9mXf",
@@ -10605,10 +14125,10 @@
     {
       "file": "contact-430.png",
       "name": "contact-430",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/contact-430.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/contact-430.png",
       "width": 430,
       "height": 844,
-      "bytes": 25658,
+      "bytes": 31069,
       "viewportWidth": 430,
       "viewportHeight": 844,
       "pen": "OVvuv",
@@ -10621,10 +14141,10 @@
     {
       "file": "card-430.png",
       "name": "card-430",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/card-430.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/card-430.png",
       "width": 430,
       "height": 844,
-      "bytes": 33355,
+      "bytes": 27850,
       "viewportWidth": 430,
       "viewportHeight": 844,
       "pen": "dO5Kg",
@@ -10637,10 +14157,10 @@
     {
       "file": "notification-drawer-430.png",
       "name": "notification-drawer-430",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/notification-drawer-430.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/notification-drawer-430.png",
       "width": 430,
       "height": 844,
-      "bytes": 41603,
+      "bytes": 40270,
       "viewportWidth": 430,
       "viewportHeight": 844,
       "pen": "A5krA",
@@ -10653,10 +14173,10 @@
     {
       "file": "categories-page-430.png",
       "name": "categories-page-430",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/categories-page-430.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/categories-page-430.png",
       "width": 430,
       "height": 844,
-      "bytes": 11181,
+      "bytes": 11177,
       "viewportWidth": 430,
       "viewportHeight": 844,
       "pen": "MR6Pa",
@@ -10669,10 +14189,10 @@
     {
       "file": "19-admin-credential-dialog-1440.png",
       "name": "19-admin-credential-dialog-1440",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/19-admin-credential-dialog-1440.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/19-admin-credential-dialog-1440.png",
       "width": 1440,
       "height": 900,
-      "bytes": 66399,
+      "bytes": 77399,
       "viewportWidth": 1440,
       "viewportHeight": 900,
       "pen": "MUcxK",
@@ -10688,19 +14208,19 @@
       "file": "00-login-390.png",
       "pen": "iUW6x",
       "title": "登录页",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/00-login-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/00-login-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 22152,
-      "checksTotal": 55,
-      "checksPassed": 55,
+      "bytes": 23192,
+      "checksTotal": 59,
+      "checksPassed": 59,
       "checksFailed": 0,
       "layout": [
         {
           "label": "login-390",
           "innerWidth": 390,
-          "controls": 4,
+          "controls": 5,
           "minControlHeight": 44,
           "minControlWidth": 44,
           "controlsBelow44": 0,
@@ -10720,11 +14240,11 @@
       "file": "login-320.png",
       "pen": "iUW6x",
       "title": "登录页（320 宽度溢出检查）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/login-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/login-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
-      "bytes": 21568,
+      "bytes": 22535,
       "checksTotal": 4,
       "checksPassed": 4,
       "checksFailed": 0,
@@ -10732,7 +14252,7 @@
         {
           "label": "login-320",
           "innerWidth": 320,
-          "controls": 4,
+          "controls": 5,
           "minControlHeight": 44,
           "minControlWidth": 44,
           "controlsBelow44": 0,
@@ -10752,11 +14272,11 @@
       "file": "login-430.png",
       "pen": "iUW6x",
       "title": "登录页（430 宽度溢出检查）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/login-430.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/login-430.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
-      "bytes": 21862,
+      "bytes": 22907,
       "checksTotal": 4,
       "checksPassed": 4,
       "checksFailed": 0,
@@ -10764,7 +14284,7 @@
         {
           "label": "login-430",
           "innerWidth": 430,
-          "controls": 4,
+          "controls": 5,
           "minControlHeight": 44,
           "minControlWidth": 44,
           "controlsBelow44": 0,
@@ -10784,13 +14304,13 @@
       "file": "01-home-390.png",
       "pen": "Z9AVg",
       "title": "首页主界面",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/01-home-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/01-home-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 28061,
-      "checksTotal": 138,
-      "checksPassed": 138,
+      "bytes": 28055,
+      "checksTotal": 157,
+      "checksPassed": 157,
       "checksFailed": 0,
       "layout": [
         {
@@ -10816,13 +14336,13 @@
       "file": "02-home-business-drawer-390.png",
       "pen": "XznJN",
       "title": "编辑主营业务抽屉",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/02-home-business-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/02-home-business-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 35030,
-      "checksTotal": 109,
-      "checksPassed": 109,
+      "bytes": 30873,
+      "checksTotal": 114,
+      "checksPassed": 114,
       "checksFailed": 0,
       "layout": [
         {
@@ -10848,13 +14368,13 @@
       "file": "03-home-categories-drawer-390.png",
       "pen": "Y8HrM",
       "title": "编辑生产品类抽屉",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/03-home-categories-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/03-home-categories-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 37738,
-      "checksTotal": 151,
-      "checksPassed": 151,
+      "bytes": 36177,
+      "checksTotal": 156,
+      "checksPassed": 156,
       "checksFailed": 0,
       "layout": [
         {
@@ -10880,13 +14400,13 @@
       "file": "04-home-hero-drawer-390.png",
       "pen": "KfDE2",
       "title": "编辑品牌门面抽屉",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/04-home-hero-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/04-home-hero-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 30070,
-      "checksTotal": 85,
-      "checksPassed": 85,
+      "bytes": 30059,
+      "checksTotal": 91,
+      "checksPassed": 91,
       "checksFailed": 0,
       "layout": [
         {
@@ -10912,13 +14432,13 @@
       "file": "05-home-featured-drawer-390.png",
       "pen": "Maj4t",
       "title": "编辑主打款式抽屉",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/05-home-featured-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/05-home-featured-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 37259,
-      "checksTotal": 115,
-      "checksPassed": 115,
+      "bytes": 31753,
+      "checksTotal": 120,
+      "checksPassed": 120,
       "checksFailed": 0,
       "layout": [
         {
@@ -10944,13 +14464,13 @@
       "file": "06-home-factory-drawer-390.png",
       "pen": "OAl1P",
       "title": "编辑工厂实力抽屉",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/06-home-factory-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/06-home-factory-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 27587,
-      "checksTotal": 71,
-      "checksPassed": 71,
+      "bytes": 27754,
+      "checksTotal": 76,
+      "checksPassed": 76,
       "checksFailed": 0,
       "layout": [
         {
@@ -10976,13 +14496,13 @@
       "file": "07-home-cooperation-drawer-390.png",
       "pen": "y50MS",
       "title": "编辑合作须知抽屉",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/07-home-cooperation-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/07-home-cooperation-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 31513,
-      "checksTotal": 72,
-      "checksPassed": 72,
+      "bytes": 31543,
+      "checksTotal": 77,
+      "checksPassed": 77,
       "checksFailed": 0,
       "layout": [
         {
@@ -11008,13 +14528,13 @@
       "file": "08-products-390.png",
       "pen": "bq7OJ",
       "title": "款式列表主界面",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/08-products-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/08-products-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 29487,
-      "checksTotal": 87,
-      "checksPassed": 87,
+      "bytes": 28175,
+      "checksTotal": 103,
+      "checksPassed": 103,
       "checksFailed": 0,
       "layout": [
         {
@@ -11040,13 +14560,13 @@
       "file": "09-product-edit-drawer-390.png",
       "pen": "r9mXf",
       "title": "新增/编辑款式抽屉",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/09-product-edit-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/09-product-edit-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 36452,
-      "checksTotal": 106,
-      "checksPassed": 106,
+      "bytes": 33973,
+      "checksTotal": 122,
+      "checksPassed": 122,
       "checksFailed": 0,
       "layout": [
         {
@@ -11069,16 +14589,48 @@
       "exceptionsAtCapture": 0
     },
     {
-      "file": "10-product-action-menu-390.png",
-      "pen": "E2HI9i",
-      "title": "款式操作菜单",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/10-product-action-menu-390.png",
+      "file": "crop-modal-3-4-390.png",
+      "pen": "TA56j",
+      "title": "通用图片裁剪弹层（3:4）",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/crop-modal-3-4-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 31668,
-      "checksTotal": 40,
-      "checksPassed": 40,
+      "bytes": 16938,
+      "checksTotal": 22,
+      "checksPassed": 22,
+      "checksFailed": 0,
+      "layout": [
+        {
+          "label": "crop-modal-3-4-390",
+          "innerWidth": 390,
+          "controls": 22,
+          "minControlHeight": 44,
+          "minControlWidth": 44,
+          "controlsBelow44": 0,
+          "docScrollWidth": 390,
+          "bodyScrollWidth": 390,
+          "overflow": false,
+          "shortControlCount": 0,
+          "clippedControlCount": 0,
+          "passed": true
+        }
+      ],
+      "blockedAtCapture": 0,
+      "consoleErrorsAtCapture": 0,
+      "exceptionsAtCapture": 0
+    },
+    {
+      "file": "10-product-action-menu-390.png",
+      "pen": "E2HI9i",
+      "title": "款式操作菜单",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/10-product-action-menu-390.png",
+      "width": 390,
+      "height": 844,
+      "viewport": "390x844",
+      "bytes": 30402,
+      "checksTotal": 46,
+      "checksPassed": 46,
       "checksFailed": 0,
       "layout": [
         {
@@ -11104,11 +14656,11 @@
       "file": "11-categories-page-390.png",
       "pen": "MR6Pa",
       "title": "分类管理",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/11-categories-page-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/11-categories-page-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 11500,
+      "bytes": 11495,
       "checksTotal": 41,
       "checksPassed": 41,
       "checksFailed": 0,
@@ -11136,19 +14688,19 @@
       "file": "12-contact-390.png",
       "pen": "OVvuv",
       "title": "联系合作主界面",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/12-contact-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/12-contact-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 25837,
-      "checksTotal": 33,
-      "checksPassed": 33,
+      "bytes": 31211,
+      "checksTotal": 56,
+      "checksPassed": 56,
       "checksFailed": 0,
       "layout": [
         {
           "label": "contact-390",
           "innerWidth": 390,
-          "controls": 8,
+          "controls": 10,
           "minControlHeight": 44,
           "minControlWidth": 68,
           "controlsBelow44": 0,
@@ -11168,13 +14720,13 @@
       "file": "13-contact-edit-drawer-390.png",
       "pen": "EUbUb",
       "title": "编辑联系方式抽屉",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/13-contact-edit-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/13-contact-edit-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 27957,
-      "checksTotal": 76,
-      "checksPassed": 76,
+      "bytes": 27950,
+      "checksTotal": 81,
+      "checksPassed": 81,
       "checksFailed": 0,
       "layout": [
         {
@@ -11197,22 +14749,54 @@
       "exceptionsAtCapture": 0
     },
     {
-      "file": "14-card-390.png",
-      "pen": "dO5Kg",
-      "title": "名片主界面",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/14-card-390.png",
+      "file": "crop-modal-1-1-390.png",
+      "pen": "TA56j",
+      "title": "通用图片裁剪弹层（1:1）",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/crop-modal-1-1-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 33301,
-      "checksTotal": 38,
-      "checksPassed": 38,
+      "bytes": 16802,
+      "checksTotal": 22,
+      "checksPassed": 22,
+      "checksFailed": 0,
+      "layout": [
+        {
+          "label": "crop-modal-1-1-390",
+          "innerWidth": 390,
+          "controls": 9,
+          "minControlHeight": 44,
+          "minControlWidth": 44,
+          "controlsBelow44": 0,
+          "docScrollWidth": 390,
+          "bodyScrollWidth": 390,
+          "overflow": false,
+          "shortControlCount": 0,
+          "clippedControlCount": 0,
+          "passed": true
+        }
+      ],
+      "blockedAtCapture": 0,
+      "consoleErrorsAtCapture": 0,
+      "exceptionsAtCapture": 0
+    },
+    {
+      "file": "14-card-390.png",
+      "pen": "dO5Kg",
+      "title": "名片主界面",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/14-card-390.png",
+      "width": 390,
+      "height": 844,
+      "viewport": "390x844",
+      "bytes": 27760,
+      "checksTotal": 47,
+      "checksPassed": 47,
       "checksFailed": 0,
       "layout": [
         {
           "label": "card-390",
           "innerWidth": 390,
-          "controls": 15,
+          "controls": 13,
           "minControlHeight": 44,
           "minControlWidth": 44,
           "controlsBelow44": 0,
@@ -11232,13 +14816,13 @@
       "file": "15-card-showcase-drawer-390.png",
       "pen": "YTvnP",
       "title": "对外展示设置抽屉",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/15-card-showcase-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/15-card-showcase-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 39074,
-      "checksTotal": 61,
-      "checksPassed": 61,
+      "bytes": 39093,
+      "checksTotal": 66,
+      "checksPassed": 66,
       "checksFailed": 0,
       "layout": [
         {
@@ -11264,21 +14848,21 @@
       "file": "16-card-poster-modal-390.png",
       "pen": "i4xmcn",
       "title": "海报预览与保存弹窗",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/16-card-poster-modal-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/16-card-poster-modal-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 40754,
-      "checksTotal": 21,
-      "checksPassed": 21,
+      "bytes": 35959,
+      "checksTotal": 25,
+      "checksPassed": 25,
       "checksFailed": 0,
       "layout": [
         {
           "label": "poster-modal-390",
           "innerWidth": 390,
-          "controls": 2,
+          "controls": 1,
           "minControlHeight": 44,
-          "minControlWidth": 90,
+          "minControlWidth": 120,
           "controlsBelow44": 0,
           "docScrollWidth": 390,
           "bodyScrollWidth": 390,
@@ -11296,13 +14880,13 @@
       "file": "17-card-questionnaire-drawer-390.png",
       "pen": "SSnOF",
       "title": "访客问卷设置抽屉",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/17-card-questionnaire-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/17-card-questionnaire-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 35882,
-      "checksTotal": 49,
-      "checksPassed": 49,
+      "bytes": 36357,
+      "checksTotal": 59,
+      "checksPassed": 59,
       "checksFailed": 0,
       "layout": [
         {
@@ -11328,13 +14912,13 @@
       "file": "18-card-notification-drawer-390.png",
       "pen": "A5krA",
       "title": "留言通知抽屉",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/18-card-notification-drawer-390.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/18-card-notification-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 41573,
-      "checksTotal": 45,
-      "checksPassed": 45,
+      "bytes": 40269,
+      "checksTotal": 48,
+      "checksPassed": 48,
       "checksFailed": 0,
       "layout": [
         {
@@ -11360,11 +14944,11 @@
       "file": "home-320.png",
       "pen": "Z9AVg",
       "title": "首页（320 宽度）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/home-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/home-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
-      "bytes": 27337,
+      "bytes": 27330,
       "checksTotal": 4,
       "checksPassed": 4,
       "checksFailed": 0,
@@ -11392,13 +14976,13 @@
       "file": "hero-drawer-320.png",
       "pen": "KfDE2",
       "title": "品牌门面抽屉（320 宽度）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/hero-drawer-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/hero-drawer-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
-      "bytes": 29335,
-      "checksTotal": 82,
-      "checksPassed": 82,
+      "bytes": 29388,
+      "checksTotal": 88,
+      "checksPassed": 88,
       "checksFailed": 0,
       "layout": [
         {
@@ -11424,13 +15008,13 @@
       "file": "products-320.png",
       "pen": "bq7OJ",
       "title": "款式列表（320 宽度）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/products-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/products-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
-      "bytes": 26976,
-      "checksTotal": 4,
-      "checksPassed": 4,
+      "bytes": 25742,
+      "checksTotal": 8,
+      "checksPassed": 8,
       "checksFailed": 0,
       "layout": [
         {
@@ -11456,13 +15040,13 @@
       "file": "product-edit-drawer-320.png",
       "pen": "r9mXf",
       "title": "编辑款式抽屉（320 宽度）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/product-edit-drawer-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/product-edit-drawer-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
-      "bytes": 36556,
-      "checksTotal": 114,
-      "checksPassed": 114,
+      "bytes": 33214,
+      "checksTotal": 121,
+      "checksPassed": 121,
       "checksFailed": 0,
       "layout": [
         {
@@ -11488,11 +15072,11 @@
       "file": "categories-page-320.png",
       "pen": "MR6Pa",
       "title": "分类管理（320 宽度）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/categories-page-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/categories-page-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
-      "bytes": 11092,
+      "bytes": 11087,
       "checksTotal": 4,
       "checksPassed": 4,
       "checksFailed": 0,
@@ -11520,21 +15104,49 @@
       "file": "contact-320.png",
       "pen": "OVvuv",
       "title": "联系（320 宽度）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/contact-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/contact-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
-      "bytes": 25255,
-      "checksTotal": 4,
-      "checksPassed": 4,
+      "bytes": 30592,
+      "checksTotal": 108,
+      "checksPassed": 108,
       "checksFailed": 0,
       "layout": [
         {
           "label": "contact-320",
           "innerWidth": 320,
-          "controls": 8,
+          "controls": 10,
           "minControlHeight": 44,
           "minControlWidth": 68,
+          "controlsBelow44": 0,
+          "docScrollWidth": 320,
+          "bodyScrollWidth": 320,
+          "overflow": false,
+          "shortControlCount": 0,
+          "clippedControlCount": 0,
+          "passed": true
+        },
+        {
+          "label": "questionnaire-drawer-320",
+          "innerWidth": 320,
+          "controls": 13,
+          "minControlHeight": 44,
+          "minControlWidth": 38,
+          "controlsBelow44": 0,
+          "docScrollWidth": 320,
+          "bodyScrollWidth": 320,
+          "overflow": false,
+          "shortControlCount": 0,
+          "clippedControlCount": 0,
+          "passed": true
+        },
+        {
+          "label": "notification-drawer-320",
+          "innerWidth": 320,
+          "controls": 6,
+          "minControlHeight": 44,
+          "minControlWidth": 44,
           "controlsBelow44": 0,
           "docScrollWidth": 320,
           "bodyScrollWidth": 320,
@@ -11552,11 +15164,11 @@
       "file": "card-320.png",
       "pen": "dO5Kg",
       "title": "名片（320 宽度）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/card-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/card-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
-      "bytes": 32609,
+      "bytes": 27108,
       "checksTotal": 4,
       "checksPassed": 4,
       "checksFailed": 0,
@@ -11564,7 +15176,7 @@
         {
           "label": "card-320",
           "innerWidth": 320,
-          "controls": 15,
+          "controls": 13,
           "minControlHeight": 44,
           "minControlWidth": 44,
           "controlsBelow44": 0,
@@ -11584,13 +15196,13 @@
       "file": "showcase-drawer-320.png",
       "pen": "YTvnP",
       "title": "对外展示设置抽屉（320 宽度）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/showcase-drawer-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/showcase-drawer-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
-      "bytes": 37544,
-      "checksTotal": 61,
-      "checksPassed": 61,
+      "bytes": 37406,
+      "checksTotal": 66,
+      "checksPassed": 66,
       "checksFailed": 0,
       "layout": [
         {
@@ -11616,21 +15228,21 @@
       "file": "poster-modal-320.png",
       "pen": "i4xmcn",
       "title": "海报弹窗（320 宽度）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/poster-modal-320.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/poster-modal-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
-      "bytes": 36036,
-      "checksTotal": 6,
-      "checksPassed": 6,
+      "bytes": 31651,
+      "checksTotal": 22,
+      "checksPassed": 22,
       "checksFailed": 0,
       "layout": [
         {
           "label": "poster-modal-320",
           "innerWidth": 320,
-          "controls": 2,
+          "controls": 1,
           "minControlHeight": 44,
-          "minControlWidth": 90,
+          "minControlWidth": 120,
           "controlsBelow44": 0,
           "docScrollWidth": 320,
           "bodyScrollWidth": 320,
@@ -11648,11 +15260,11 @@
       "file": "home-430.png",
       "pen": "Z9AVg",
       "title": "首页（430 宽度）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/home-430.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/home-430.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
-      "bytes": 28024,
+      "bytes": 28018,
       "checksTotal": 4,
       "checksPassed": 4,
       "checksFailed": 0,
@@ -11680,13 +15292,13 @@
       "file": "products-430.png",
       "pen": "bq7OJ",
       "title": "款式列表（430 宽度）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/products-430.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/products-430.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
-      "bytes": 30427,
-      "checksTotal": 4,
-      "checksPassed": 4,
+      "bytes": 29128,
+      "checksTotal": 8,
+      "checksPassed": 8,
       "checksFailed": 0,
       "layout": [
         {
@@ -11712,13 +15324,13 @@
       "file": "product-edit-drawer-430.png",
       "pen": "r9mXf",
       "title": "编辑款式抽屉（430 宽度）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/product-edit-drawer-430.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/product-edit-drawer-430.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
-      "bytes": 37169,
-      "checksTotal": 106,
-      "checksPassed": 106,
+      "bytes": 33902,
+      "checksTotal": 113,
+      "checksPassed": 113,
       "checksFailed": 0,
       "layout": [
         {
@@ -11744,21 +15356,35 @@
       "file": "contact-430.png",
       "pen": "OVvuv",
       "title": "联系（430 宽度）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/contact-430.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/contact-430.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
-      "bytes": 25658,
-      "checksTotal": 4,
-      "checksPassed": 4,
+      "bytes": 31069,
+      "checksTotal": 60,
+      "checksPassed": 60,
       "checksFailed": 0,
       "layout": [
         {
           "label": "contact-430",
           "innerWidth": 430,
-          "controls": 8,
+          "controls": 10,
           "minControlHeight": 44,
           "minControlWidth": 68,
+          "controlsBelow44": 0,
+          "docScrollWidth": 430,
+          "bodyScrollWidth": 430,
+          "overflow": false,
+          "shortControlCount": 0,
+          "clippedControlCount": 0,
+          "passed": true
+        },
+        {
+          "label": "questionnaire-drawer-430",
+          "innerWidth": 430,
+          "controls": 13,
+          "minControlHeight": 44,
+          "minControlWidth": 38,
           "controlsBelow44": 0,
           "docScrollWidth": 430,
           "bodyScrollWidth": 430,
@@ -11776,11 +15402,11 @@
       "file": "card-430.png",
       "pen": "dO5Kg",
       "title": "名片（430 宽度）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/card-430.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/card-430.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
-      "bytes": 33355,
+      "bytes": 27850,
       "checksTotal": 4,
       "checksPassed": 4,
       "checksFailed": 0,
@@ -11788,7 +15414,7 @@
         {
           "label": "card-430",
           "innerWidth": 430,
-          "controls": 15,
+          "controls": 13,
           "minControlHeight": 44,
           "minControlWidth": 44,
           "controlsBelow44": 0,
@@ -11808,13 +15434,13 @@
       "file": "notification-drawer-430.png",
       "pen": "A5krA",
       "title": "留言通知抽屉（430 宽度）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/notification-drawer-430.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/notification-drawer-430.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
-      "bytes": 41603,
-      "checksTotal": 45,
-      "checksPassed": 45,
+      "bytes": 40270,
+      "checksTotal": 48,
+      "checksPassed": 48,
       "checksFailed": 0,
       "layout": [
         {
@@ -11840,11 +15466,11 @@
       "file": "categories-page-430.png",
       "pen": "MR6Pa",
       "title": "分类管理（430 宽度）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/categories-page-430.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/categories-page-430.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
-      "bytes": 11181,
+      "bytes": 11177,
       "checksTotal": 4,
       "checksPassed": 4,
       "checksFailed": 0,
@@ -11872,11 +15498,11 @@
       "file": "19-admin-credential-dialog-1440.png",
       "pen": "MUcxK",
       "title": "总控凭证弹窗（RZgqP 参考）",
-      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/19-admin-credential-dialog-1440.png",
+      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/19-admin-credential-dialog-1440.png",
       "width": 1440,
       "height": 900,
       "viewport": "1440x900",
-      "bytes": 66399,
+      "bytes": 77399,
       "checksTotal": 22,
       "checksPassed": 22,
       "checksFailed": 0,
@@ -11915,7 +15541,7 @@
       "innerHeight": 844,
       "docScrollWidth": 390,
       "bodyScrollWidth": 390,
-      "controls": 4,
+      "controls": 5,
       "minHeight": 44,
       "minWidth": 44,
       "below44": 0,
@@ -11934,7 +15560,7 @@
       "innerHeight": 844,
       "docScrollWidth": 320,
       "bodyScrollWidth": 320,
-      "controls": 4,
+      "controls": 5,
       "minHeight": 44,
       "minWidth": 44,
       "below44": 0,
@@ -11953,7 +15579,7 @@
       "innerHeight": 844,
       "docScrollWidth": 430,
       "bodyScrollWidth": 430,
-      "controls": 4,
+      "controls": 5,
       "minHeight": 44,
       "minWidth": 44,
       "below44": 0,
@@ -12003,10 +15629,10 @@
         "kind": "sheet",
         "left": 0,
         "right": 390,
-        "top": 445,
+        "top": 295.40625,
         "bottom": 844,
         "width": 390,
-        "height": 399,
+        "height": 548.59375,
         "scrollWidth": 390,
         "clientWidth": 390,
         "bodyOverflowX": 0,
@@ -12039,10 +15665,10 @@
         "kind": "sheet",
         "left": 0,
         "right": 390,
-        "top": 359,
+        "top": 295.40625,
         "bottom": 844,
         "width": 390,
-        "height": 485,
+        "height": 548.59375,
         "scrollWidth": 390,
         "clientWidth": 390,
         "bodyOverflowX": 0,
@@ -12111,10 +15737,10 @@
         "kind": "sheet",
         "left": 0,
         "right": 390,
-        "top": 469,
+        "top": 295.40625,
         "bottom": 844,
         "width": 390,
-        "height": 375,
+        "height": 548.59375,
         "scrollWidth": 390,
         "clientWidth": 390,
         "bodyOverflowX": 0,
@@ -12147,10 +15773,10 @@
         "kind": "sheet",
         "left": 0,
         "right": 390,
-        "top": 341.28125,
+        "top": 295.40625,
         "bottom": 844,
         "width": 390,
-        "height": 502.71875,
+        "height": 548.59375,
         "scrollWidth": 390,
         "clientWidth": 390,
         "bodyOverflowX": 0,
@@ -12183,10 +15809,10 @@
         "kind": "sheet",
         "left": 0,
         "right": 390,
-        "top": 307.40625,
+        "top": 295.40625,
         "bottom": 844,
         "width": 390,
-        "height": 536.59375,
+        "height": 548.59375,
         "scrollWidth": 390,
         "clientWidth": 390,
         "bodyOverflowX": 0,
@@ -12238,10 +15864,46 @@
         "kind": "sheet",
         "left": 0,
         "right": 390,
-        "top": 67.53125,
+        "top": 101.28125,
         "bottom": 844,
         "width": 390,
-        "height": 776.46875,
+        "height": 742.71875,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "bodyOverflowX": 0,
+        "borderRadius": "20px 20px 0px 0px"
+      },
+      "layerChecks": [
+        {
+          "boundsOk": true,
+          "innerOk": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "screen": "crop-modal-3-4-390",
+      "label": "crop-modal-3-4-390",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "controls": 22,
+      "minHeight": 44,
+      "minWidth": 44,
+      "below44": 0,
+      "shortCount": 0,
+      "short": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "layerBox": {
+        "kind": "sheet",
+        "left": 0,
+        "right": 390,
+        "top": 101.28125,
+        "bottom": 844,
+        "width": 390,
+        "height": 742.71875,
         "scrollWidth": 390,
         "clientWidth": 390,
         "bodyOverflowX": 0,
@@ -12317,7 +15979,7 @@
       "innerHeight": 844,
       "docScrollWidth": 390,
       "bodyScrollWidth": 390,
-      "controls": 8,
+      "controls": 10,
       "minHeight": 44,
       "minWidth": 68,
       "below44": 0,
@@ -12366,13 +16028,49 @@
       "passed": true
     },
     {
+      "screen": "crop-modal-1-1-390",
+      "label": "crop-modal-1-1-390",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "controls": 9,
+      "minHeight": 44,
+      "minWidth": 44,
+      "below44": 0,
+      "shortCount": 0,
+      "short": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "layerBox": {
+        "kind": "sheet",
+        "left": 0,
+        "right": 390,
+        "top": 113.015625,
+        "bottom": 844,
+        "width": 390,
+        "height": 730.984375,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "bodyOverflowX": 0,
+        "borderRadius": "20px 20px 0px 0px"
+      },
+      "layerChecks": [
+        {
+          "boundsOk": true,
+          "innerOk": true
+        }
+      ],
+      "passed": true
+    },
+    {
       "screen": "14-card-390",
       "label": "card-390",
       "innerWidth": 390,
       "innerHeight": 844,
       "docScrollWidth": 390,
       "bodyScrollWidth": 390,
-      "controls": 15,
+      "controls": 13,
       "minHeight": 44,
       "minWidth": 44,
       "below44": 0,
@@ -12427,9 +16125,9 @@
       "innerHeight": 844,
       "docScrollWidth": 390,
       "bodyScrollWidth": 390,
-      "controls": 2,
+      "controls": 1,
       "minHeight": 44,
-      "minWidth": 90,
+      "minWidth": 120,
       "below44": 0,
       "shortCount": 0,
       "short": [],
@@ -12475,10 +16173,10 @@
         "kind": "dialog",
         "left": 0,
         "right": 390,
-        "top": 281.21875,
+        "top": 295.40625,
         "bottom": 844,
         "width": 390,
-        "height": 562.78125,
+        "height": 548.59375,
         "scrollWidth": 390,
         "clientWidth": 390,
         "bodyOverflowX": 0,
@@ -12511,10 +16209,10 @@
         "kind": "dialog",
         "left": 0,
         "right": 390,
-        "top": 67.53125,
+        "top": 122.015625,
         "bottom": 844,
         "width": 390,
-        "height": 776.46875,
+        "height": 721.984375,
         "scrollWidth": 390,
         "clientWidth": 390,
         "bodyOverflowX": 0,
@@ -12566,10 +16264,10 @@
         "kind": "sheet",
         "left": 0,
         "right": 320,
-        "top": 309.140625,
+        "top": 295.40625,
         "bottom": 844,
         "width": 320,
-        "height": 534.859375,
+        "height": 548.59375,
         "scrollWidth": 320,
         "clientWidth": 320,
         "bodyOverflowX": 0,
@@ -12621,10 +16319,10 @@
         "kind": "sheet",
         "left": 0,
         "right": 320,
-        "top": 67.53125,
+        "top": 101.28125,
         "bottom": 844,
         "width": 320,
-        "height": 776.46875,
+        "height": 742.71875,
         "scrollWidth": 320,
         "clientWidth": 320,
         "bodyOverflowX": 0,
@@ -12664,7 +16362,7 @@
       "innerHeight": 844,
       "docScrollWidth": 320,
       "bodyScrollWidth": 320,
-      "controls": 8,
+      "controls": 10,
       "minHeight": 44,
       "minWidth": 68,
       "below44": 0,
@@ -12677,13 +16375,121 @@
       "passed": true
     },
     {
+      "screen": "contact-edit-drawer-320",
+      "label": "contact-edit-drawer-320",
+      "innerWidth": 320,
+      "innerHeight": 844,
+      "docScrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "controls": 9,
+      "minHeight": 44,
+      "minWidth": 44,
+      "below44": 0,
+      "shortCount": 0,
+      "short": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "layerBox": {
+        "kind": "sheet",
+        "left": 0,
+        "right": 320,
+        "top": 141.6875,
+        "bottom": 844,
+        "width": 320,
+        "height": 702.3125,
+        "scrollWidth": 320,
+        "clientWidth": 320,
+        "bodyOverflowX": 0,
+        "borderRadius": "20px 20px 0px 0px"
+      },
+      "layerChecks": [
+        {
+          "boundsOk": true,
+          "innerOk": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "label": "questionnaire-drawer-320",
+      "innerWidth": 320,
+      "innerHeight": 844,
+      "docScrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "controls": 13,
+      "minHeight": 44,
+      "minWidth": 38,
+      "below44": 0,
+      "shortCount": 0,
+      "short": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "layerBox": {
+        "kind": "dialog",
+        "left": 0,
+        "right": 320,
+        "top": 295.40625,
+        "bottom": 844,
+        "width": 320,
+        "height": 548.59375,
+        "scrollWidth": 320,
+        "clientWidth": 320,
+        "bodyOverflowX": 0,
+        "borderRadius": "20px 20px 0px 0px"
+      },
+      "layerChecks": [
+        {
+          "boundsOk": true,
+          "innerOk": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "screen": "contact-320",
+      "label": "notification-drawer-320",
+      "innerWidth": 320,
+      "innerHeight": 844,
+      "docScrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "controls": 6,
+      "minHeight": 44,
+      "minWidth": 44,
+      "below44": 0,
+      "shortCount": 0,
+      "short": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "layerBox": {
+        "kind": "dialog",
+        "left": 0,
+        "right": 320,
+        "top": 122.015625,
+        "bottom": 844,
+        "width": 320,
+        "height": 721.984375,
+        "scrollWidth": 320,
+        "clientWidth": 320,
+        "bodyOverflowX": 0,
+        "borderRadius": "20px 20px 0px 0px"
+      },
+      "layerChecks": [
+        {
+          "boundsOk": true,
+          "innerOk": true
+        }
+      ],
+      "passed": true
+    },
+    {
       "screen": "card-320",
       "label": "card-320",
       "innerWidth": 320,
       "innerHeight": 844,
       "docScrollWidth": 320,
       "bodyScrollWidth": 320,
-      "controls": 15,
+      "controls": 13,
       "minHeight": 44,
       "minWidth": 44,
       "below44": 0,
@@ -12738,9 +16544,9 @@
       "innerHeight": 844,
       "docScrollWidth": 320,
       "bodyScrollWidth": 320,
-      "controls": 2,
+      "controls": 1,
       "minHeight": 44,
-      "minWidth": 90,
+      "minWidth": 120,
       "below44": 0,
       "shortCount": 0,
       "short": [],
@@ -12787,6 +16593,42 @@
       "passed": true
     },
     {
+      "screen": "hero-drawer-430",
+      "label": "hero-drawer-430",
+      "innerWidth": 430,
+      "innerHeight": 844,
+      "docScrollWidth": 430,
+      "bodyScrollWidth": 430,
+      "controls": 9,
+      "minHeight": 44,
+      "minWidth": 44,
+      "below44": 0,
+      "shortCount": 0,
+      "short": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "layerBox": {
+        "kind": "sheet",
+        "left": 0,
+        "right": 430,
+        "top": 275.140625,
+        "bottom": 844,
+        "width": 430,
+        "height": 568.859375,
+        "scrollWidth": 430,
+        "clientWidth": 430,
+        "bodyOverflowX": 0,
+        "borderRadius": "20px 20px 0px 0px"
+      },
+      "layerChecks": [
+        {
+          "boundsOk": true,
+          "innerOk": true
+        }
+      ],
+      "passed": true
+    },
+    {
       "screen": "products-430",
       "label": "products-430",
       "innerWidth": 430,
@@ -12824,10 +16666,10 @@
         "kind": "sheet",
         "left": 0,
         "right": 430,
-        "top": 67.53125,
+        "top": 101.28125,
         "bottom": 844,
         "width": 430,
-        "height": 776.46875,
+        "height": 742.71875,
         "scrollWidth": 430,
         "clientWidth": 430,
         "bodyOverflowX": 0,
@@ -12848,7 +16690,7 @@
       "innerHeight": 844,
       "docScrollWidth": 430,
       "bodyScrollWidth": 430,
-      "controls": 8,
+      "controls": 10,
       "minHeight": 44,
       "minWidth": 68,
       "below44": 0,
@@ -12861,13 +16703,85 @@
       "passed": true
     },
     {
+      "screen": "contact-edit-drawer-430",
+      "label": "contact-edit-drawer-430",
+      "innerWidth": 430,
+      "innerHeight": 844,
+      "docScrollWidth": 430,
+      "bodyScrollWidth": 430,
+      "controls": 9,
+      "minHeight": 44,
+      "minWidth": 44,
+      "below44": 0,
+      "shortCount": 0,
+      "short": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "layerBox": {
+        "kind": "sheet",
+        "left": 0,
+        "right": 430,
+        "top": 101.28125,
+        "bottom": 844,
+        "width": 430,
+        "height": 742.71875,
+        "scrollWidth": 430,
+        "clientWidth": 430,
+        "bodyOverflowX": 0,
+        "borderRadius": "20px 20px 0px 0px"
+      },
+      "layerChecks": [
+        {
+          "boundsOk": true,
+          "innerOk": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "screen": "contact-430",
+      "label": "questionnaire-drawer-430",
+      "innerWidth": 430,
+      "innerHeight": 844,
+      "docScrollWidth": 430,
+      "bodyScrollWidth": 430,
+      "controls": 13,
+      "minHeight": 44,
+      "minWidth": 38,
+      "below44": 0,
+      "shortCount": 0,
+      "short": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "layerBox": {
+        "kind": "dialog",
+        "left": 0,
+        "right": 430,
+        "top": 295.40625,
+        "bottom": 844,
+        "width": 430,
+        "height": 548.59375,
+        "scrollWidth": 430,
+        "clientWidth": 430,
+        "bodyOverflowX": 0,
+        "borderRadius": "20px 20px 0px 0px"
+      },
+      "layerChecks": [
+        {
+          "boundsOk": true,
+          "innerOk": true
+        }
+      ],
+      "passed": true
+    },
+    {
       "screen": "card-430",
       "label": "card-430",
       "innerWidth": 430,
       "innerHeight": 844,
       "docScrollWidth": 430,
       "bodyScrollWidth": 430,
-      "controls": 15,
+      "controls": 13,
       "minHeight": 44,
       "minWidth": 44,
       "below44": 0,
@@ -12898,10 +16812,10 @@
         "kind": "dialog",
         "left": 0,
         "right": 430,
-        "top": 67.53125,
+        "top": 122.015625,
         "bottom": 844,
         "width": 430,
-        "height": 776.46875,
+        "height": 721.984375,
         "scrollWidth": 430,
         "clientWidth": 430,
         "bodyOverflowX": 0,
@@ -12969,6 +16883,44 @@
         "centerY": 422
       },
       "passed": true
+    },
+    {
+      "screen": "products-empty-390",
+      "label": "products-empty-390",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "controls": 11,
+      "minHeight": 44,
+      "minWidth": 30,
+      "below44": 0,
+      "shortCount": 0,
+      "short": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "layerBox": null,
+      "layerChecks": [],
+      "passed": true
+    },
+    {
+      "screen": "products-pagination-390",
+      "label": "products-pagination-390",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "controls": 53,
+      "minHeight": 44,
+      "minWidth": 30,
+      "below44": 0,
+      "shortCount": 0,
+      "short": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "layerBox": null,
+      "layerChecks": [],
+      "passed": true
     }
   ],
   "uploadTileHits": [
@@ -12978,12 +16930,12 @@
       "tileRect": {
         "left": 32,
         "right": 104,
-        "top": 455,
-        "bottom": 527,
+        "top": 391.40625,
+        "bottom": 463.40625,
         "width": 72,
         "height": 72,
         "centerX": 68,
-        "centerY": 491
+        "centerY": 427.40625
       },
       "shortSide": 72,
       "rule": "icon-hit-44px",
@@ -12991,7 +16943,7 @@
       "remove": {
         "iconCenter": {
           "x": 90,
-          "y": 469
+          "y": 405.40625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13005,13 +16957,13 @@
           "width": 20,
           "height": 20,
           "centerX": 90,
-          "centerY": 469
+          "centerY": 405.40625
         }
       },
       "replace": {
         "iconCenter": {
           "x": 90,
-          "y": 513
+          "y": 449.40625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13025,7 +16977,7 @@
           "width": 20,
           "height": 20,
           "centerX": 90,
-          "centerY": 513
+          "centerY": 449.40625
         }
       },
       "circleDistance": 44,
@@ -13037,12 +16989,12 @@
       "tileRect": {
         "left": 32,
         "right": 104,
-        "top": 561,
-        "bottom": 633,
+        "top": 497.40625,
+        "bottom": 569.40625,
         "width": 72,
         "height": 72,
         "centerX": 68,
-        "centerY": 597
+        "centerY": 533.40625
       },
       "shortSide": 72,
       "rule": "icon-hit-44px",
@@ -13050,7 +17002,7 @@
       "remove": {
         "iconCenter": {
           "x": 90,
-          "y": 575
+          "y": 511.40625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13064,13 +17016,13 @@
           "width": 20,
           "height": 20,
           "centerX": 90,
-          "centerY": 575
+          "centerY": 511.40625
         }
       },
       "replace": {
         "iconCenter": {
           "x": 90,
-          "y": 619
+          "y": 555.40625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13084,7 +17036,7 @@
           "width": 20,
           "height": 20,
           "centerX": 90,
-          "centerY": 619
+          "centerY": 555.40625
         }
       },
       "circleDistance": 44,
@@ -13096,12 +17048,12 @@
       "tileRect": {
         "left": 32,
         "right": 104,
-        "top": 667,
-        "bottom": 739,
+        "top": 603.40625,
+        "bottom": 675.40625,
         "width": 72,
         "height": 72,
         "centerX": 68,
-        "centerY": 703
+        "centerY": 639.40625
       },
       "shortSide": 72,
       "rule": "icon-hit-44px",
@@ -13109,7 +17061,7 @@
       "remove": {
         "iconCenter": {
           "x": 90,
-          "y": 681
+          "y": 617.40625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13123,13 +17075,13 @@
           "width": 20,
           "height": 20,
           "centerX": 90,
-          "centerY": 681
+          "centerY": 617.40625
         }
       },
       "replace": {
         "iconCenter": {
           "x": 90,
-          "y": 725
+          "y": 661.40625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13143,7 +17095,7 @@
           "width": 20,
           "height": 20,
           "centerX": 90,
-          "centerY": 725
+          "centerY": 661.40625
         }
       },
       "circleDistance": 44,
@@ -13214,12 +17166,12 @@
       "tileRect": {
         "left": 32,
         "right": 96,
-        "top": 565,
-        "bottom": 629,
+        "top": 391.40625,
+        "bottom": 455.40625,
         "width": 64,
         "height": 64,
         "centerX": 64,
-        "centerY": 597
+        "centerY": 423.40625
       },
       "shortSide": 64,
       "rule": "icon-hit-44px",
@@ -13227,7 +17179,7 @@
       "remove": {
         "iconCenter": {
           "x": 82,
-          "y": 579
+          "y": 405.40625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13241,13 +17193,13 @@
           "width": 20,
           "height": 20,
           "centerX": 82,
-          "centerY": 579
+          "centerY": 405.40625
         }
       },
       "replace": {
         "iconCenter": {
           "x": 82,
-          "y": 615
+          "y": 441.40625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13261,7 +17213,7 @@
           "width": 20,
           "height": 20,
           "centerX": 82,
-          "centerY": 615
+          "centerY": 441.40625
         }
       },
       "circleDistance": 36,
@@ -13273,12 +17225,12 @@
       "tileRect": {
         "left": 32,
         "right": 96,
-        "top": 671,
-        "bottom": 735,
+        "top": 497.40625,
+        "bottom": 561.40625,
         "width": 64,
         "height": 64,
         "centerX": 64,
-        "centerY": 703
+        "centerY": 529.40625
       },
       "shortSide": 64,
       "rule": "icon-hit-44px",
@@ -13286,7 +17238,7 @@
       "remove": {
         "iconCenter": {
           "x": 82,
-          "y": 685
+          "y": 511.40625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13300,13 +17252,13 @@
           "width": 20,
           "height": 20,
           "centerX": 82,
-          "centerY": 685
+          "centerY": 511.40625
         }
       },
       "replace": {
         "iconCenter": {
           "x": 82,
-          "y": 721
+          "y": 547.40625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13320,7 +17272,7 @@
           "width": 20,
           "height": 20,
           "centerX": 82,
-          "centerY": 721
+          "centerY": 547.40625
         }
       },
       "circleDistance": 36,
@@ -13332,12 +17284,12 @@
       "tileRect": {
         "left": 20,
         "right": 131.328125,
-        "top": 639.671875,
-        "bottom": 751,
+        "top": 593.796875,
+        "bottom": 705.125,
         "width": 111.328125,
         "height": 111.328125,
         "centerX": 75.6640625,
-        "centerY": 695.3359375
+        "centerY": 649.4609375
       },
       "shortSide": 111.328125,
       "rule": "overlap<=0.25",
@@ -13345,7 +17297,7 @@
       "remove": {
         "iconCenter": {
           "x": 117.328125,
-          "y": 653.671875
+          "y": 607.796875
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13359,13 +17311,13 @@
           "width": 20,
           "height": 20,
           "centerX": 117.328125,
-          "centerY": 653.671875
+          "centerY": 607.796875
         }
       },
       "replace": {
         "iconCenter": {
           "x": 117.328125,
-          "y": 737
+          "y": 691.125
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13379,7 +17331,7 @@
           "width": 20,
           "height": 20,
           "centerX": 117.328125,
-          "centerY": 737
+          "centerY": 691.125
         }
       },
       "circleDistance": 83.33,
@@ -13390,21 +17342,21 @@
       "tile": "product-edit 瓦片#1",
       "tileRect": {
         "left": 40,
-        "right": 136.328125,
-        "top": 204.328125,
-        "bottom": 300.65625,
-        "width": 96.328125,
-        "height": 96.328125,
-        "centerX": 88.1640625,
-        "centerY": 252.4921875
+        "right": 138,
+        "top": 238.078125,
+        "bottom": 336.078125,
+        "width": 98,
+        "height": 98,
+        "centerX": 89,
+        "centerY": 287.078125
       },
-      "shortSide": 96.328125,
+      "shortSide": 98,
       "rule": "overlap<=0.25",
       "overlapArea": 0,
       "remove": {
         "iconCenter": {
-          "x": 122.328125,
-          "y": 218.328125
+          "x": 124,
+          "y": 252.078125
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13417,14 +17369,14 @@
         "circle": {
           "width": 20,
           "height": 20,
-          "centerX": 122.328125,
-          "centerY": 218.328125
+          "centerX": 124,
+          "centerY": 252.078125
         }
       },
       "replace": {
         "iconCenter": {
-          "x": 122.328125,
-          "y": 286.65625
+          "x": 124,
+          "y": 322.078125
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13437,33 +17389,33 @@
         "circle": {
           "width": 20,
           "height": 20,
-          "centerX": 122.328125,
-          "centerY": 286.65625
+          "centerX": 124,
+          "centerY": 322.078125
         }
       },
-      "circleDistance": 68.33,
+      "circleDistance": 70,
       "scrolledIntoView": false
     },
     {
       "screen": "09-product-edit-drawer-390",
       "tile": "product-edit 瓦片#2",
       "tileRect": {
-        "left": 144.328125,
-        "right": 240.65625,
-        "top": 204.328125,
-        "bottom": 300.65625,
-        "width": 96.328125,
-        "height": 96.328125,
-        "centerX": 192.4921875,
-        "centerY": 252.4921875
+        "left": 146,
+        "right": 244,
+        "top": 238.078125,
+        "bottom": 336.078125,
+        "width": 98,
+        "height": 98,
+        "centerX": 195,
+        "centerY": 287.078125
       },
-      "shortSide": 96.328125,
+      "shortSide": 98,
       "rule": "overlap<=0.25",
       "overlapArea": 0,
       "remove": {
         "iconCenter": {
-          "x": 226.65625,
-          "y": 218.328125
+          "x": 230,
+          "y": 252.078125
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13476,14 +17428,14 @@
         "circle": {
           "width": 20,
           "height": 20,
-          "centerX": 226.65625,
-          "centerY": 218.328125
+          "centerX": 230,
+          "centerY": 252.078125
         }
       },
       "replace": {
         "iconCenter": {
-          "x": 226.65625,
-          "y": 286.65625
+          "x": 230,
+          "y": 322.078125
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13496,11 +17448,11 @@
         "circle": {
           "width": 20,
           "height": 20,
-          "centerX": 226.65625,
-          "centerY": 286.65625
+          "centerX": 230,
+          "centerY": 322.078125
         }
       },
-      "circleDistance": 68.33,
+      "circleDistance": 70,
       "scrolledIntoView": false
     },
     {
@@ -13568,12 +17520,12 @@
       "tileRect": {
         "left": 16,
         "right": 106.65625,
-        "top": 660.328125,
-        "bottom": 750.984375,
+        "top": 646.59375,
+        "bottom": 737.25,
         "width": 90.65625,
         "height": 90.65625,
         "centerX": 61.328125,
-        "centerY": 705.65625
+        "centerY": 691.921875
       },
       "shortSide": 90.65625,
       "rule": "overlap<=0.25",
@@ -13581,7 +17533,7 @@
       "remove": {
         "iconCenter": {
           "x": 92.65625,
-          "y": 674.328125
+          "y": 660.59375
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13595,12 +17547,248 @@
           "width": 20,
           "height": 20,
           "centerX": 92.65625,
-          "centerY": 674.328125
+          "centerY": 660.59375
         }
       },
       "replace": {
         "iconCenter": {
           "x": 92.65625,
+          "y": 723.25
+        },
+        "iconCenterInOwnButton": true,
+        "iconCenterInOtherButton": false,
+        "inViewport": true,
+        "hitTag": "IMG",
+        "hitClass": "icon",
+        "hitSelf": true,
+        "hitRemove": false,
+        "hitReplace": true,
+        "circle": {
+          "width": 20,
+          "height": 20,
+          "centerX": 92.65625,
+          "centerY": 723.25
+        }
+      },
+      "circleDistance": 62.66,
+      "scrolledIntoView": false
+    },
+    {
+      "screen": "product-edit-drawer-320",
+      "tile": "product-edit-320 瓦片#1",
+      "tileRect": {
+        "left": 36,
+        "right": 113.328125,
+        "top": 234.078125,
+        "bottom": 311.40625,
+        "width": 77.328125,
+        "height": 77.328125,
+        "centerX": 74.6640625,
+        "centerY": 272.7421875
+      },
+      "shortSide": 77.328125,
+      "rule": "icon-hit-44px",
+      "overlapArea": 469.56,
+      "remove": {
+        "iconCenter": {
+          "x": 99.328125,
+          "y": 248.078125
+        },
+        "iconCenterInOwnButton": true,
+        "iconCenterInOtherButton": false,
+        "inViewport": true,
+        "hitTag": "IMG",
+        "hitClass": "icon",
+        "hitSelf": true,
+        "hitRemove": true,
+        "hitReplace": false,
+        "circle": {
+          "width": 20,
+          "height": 20,
+          "centerX": 99.328125,
+          "centerY": 248.078125
+        }
+      },
+      "replace": {
+        "iconCenter": {
+          "x": 99.328125,
+          "y": 297.40625
+        },
+        "iconCenterInOwnButton": true,
+        "iconCenterInOtherButton": false,
+        "inViewport": true,
+        "hitTag": "IMG",
+        "hitClass": "icon",
+        "hitSelf": true,
+        "hitRemove": false,
+        "hitReplace": true,
+        "circle": {
+          "width": 20,
+          "height": 20,
+          "centerX": 99.328125,
+          "centerY": 297.40625
+        }
+      },
+      "circleDistance": 49.33,
+      "scrolledIntoView": false
+    },
+    {
+      "screen": "product-edit-drawer-320",
+      "tile": "product-edit-320 瓦片#2",
+      "tileRect": {
+        "left": 121.328125,
+        "right": 198.65625,
+        "top": 234.078125,
+        "bottom": 311.40625,
+        "width": 77.328125,
+        "height": 77.328125,
+        "centerX": 159.9921875,
+        "centerY": 272.7421875
+      },
+      "shortSide": 77.328125,
+      "rule": "icon-hit-44px",
+      "overlapArea": 469.56,
+      "remove": {
+        "iconCenter": {
+          "x": 184.65625,
+          "y": 248.078125
+        },
+        "iconCenterInOwnButton": true,
+        "iconCenterInOtherButton": false,
+        "inViewport": true,
+        "hitTag": "IMG",
+        "hitClass": "icon",
+        "hitSelf": true,
+        "hitRemove": true,
+        "hitReplace": false,
+        "circle": {
+          "width": 20,
+          "height": 20,
+          "centerX": 184.65625,
+          "centerY": 248.078125
+        }
+      },
+      "replace": {
+        "iconCenter": {
+          "x": 184.65625,
+          "y": 297.40625
+        },
+        "iconCenterInOwnButton": true,
+        "iconCenterInOtherButton": false,
+        "inViewport": true,
+        "hitTag": "IMG",
+        "hitClass": "icon",
+        "hitSelf": true,
+        "hitRemove": false,
+        "hitReplace": true,
+        "circle": {
+          "width": 20,
+          "height": 20,
+          "centerX": 184.65625,
+          "centerY": 297.40625
+        }
+      },
+      "circleDistance": 49.33,
+      "scrolledIntoView": false
+    },
+    {
+      "screen": "contact-edit-drawer-320",
+      "tile": "contact-edit-320 瓦片#1",
+      "tileRect": {
+        "left": 36,
+        "right": 113.328125,
+        "top": 657.671875,
+        "bottom": 735,
+        "width": 77.328125,
+        "height": 77.328125,
+        "centerX": 74.6640625,
+        "centerY": 696.3359375
+      },
+      "shortSide": 77.328125,
+      "rule": "icon-hit-44px",
+      "overlapArea": 469.56,
+      "remove": {
+        "iconCenter": {
+          "x": 99.328125,
+          "y": 671.671875
+        },
+        "iconCenterInOwnButton": true,
+        "iconCenterInOtherButton": false,
+        "inViewport": true,
+        "hitTag": "IMG",
+        "hitClass": "icon",
+        "hitSelf": true,
+        "hitRemove": true,
+        "hitReplace": false,
+        "circle": {
+          "width": 20,
+          "height": 20,
+          "centerX": 99.328125,
+          "centerY": 671.671875
+        }
+      },
+      "replace": {
+        "iconCenter": {
+          "x": 99.328125,
+          "y": 721
+        },
+        "iconCenterInOwnButton": true,
+        "iconCenterInOtherButton": false,
+        "inViewport": true,
+        "hitTag": "IMG",
+        "hitClass": "icon",
+        "hitSelf": true,
+        "hitRemove": false,
+        "hitReplace": true,
+        "circle": {
+          "width": 20,
+          "height": 20,
+          "centerX": 99.328125,
+          "centerY": 721
+        }
+      },
+      "circleDistance": 49.33,
+      "scrolledIntoView": false
+    },
+    {
+      "screen": "hero-drawer-430",
+      "tile": "hero-430 瓦片#1",
+      "tileRect": {
+        "left": 20,
+        "right": 144.65625,
+        "top": 626.328125,
+        "bottom": 750.984375,
+        "width": 124.65625,
+        "height": 124.65625,
+        "centerX": 82.328125,
+        "centerY": 688.65625
+      },
+      "shortSide": 124.65625,
+      "rule": "overlap<=0.25",
+      "overlapArea": 0,
+      "remove": {
+        "iconCenter": {
+          "x": 130.65625,
+          "y": 640.328125
+        },
+        "iconCenterInOwnButton": true,
+        "iconCenterInOtherButton": false,
+        "inViewport": true,
+        "hitTag": "IMG",
+        "hitClass": "icon",
+        "hitSelf": true,
+        "hitRemove": true,
+        "hitReplace": false,
+        "circle": {
+          "width": 20,
+          "height": 20,
+          "centerX": 130.65625,
+          "centerY": 640.328125
+        }
+      },
+      "replace": {
+        "iconCenter": {
+          "x": 130.65625,
           "y": 736.984375
         },
         "iconCenterInOwnButton": true,
@@ -13614,129 +17802,11 @@
         "circle": {
           "width": 20,
           "height": 20,
-          "centerX": 92.65625,
+          "centerX": 130.65625,
           "centerY": 736.984375
         }
       },
-      "circleDistance": 62.66,
-      "scrolledIntoView": false
-    },
-    {
-      "screen": "product-edit-drawer-320",
-      "tile": "product-edit-320 瓦片#1",
-      "tileRect": {
-        "left": 36,
-        "right": 111.65625,
-        "top": 200.328125,
-        "bottom": 275.984375,
-        "width": 75.65625,
-        "height": 75.65625,
-        "centerX": 73.828125,
-        "centerY": 238.15625
-      },
-      "shortSide": 75.65625,
-      "rule": "icon-hit-44px",
-      "overlapArea": 543.13,
-      "remove": {
-        "iconCenter": {
-          "x": 97.65625,
-          "y": 214.328125
-        },
-        "iconCenterInOwnButton": true,
-        "iconCenterInOtherButton": false,
-        "inViewport": true,
-        "hitTag": "IMG",
-        "hitClass": "icon",
-        "hitSelf": true,
-        "hitRemove": true,
-        "hitReplace": false,
-        "circle": {
-          "width": 20,
-          "height": 20,
-          "centerX": 97.65625,
-          "centerY": 214.328125
-        }
-      },
-      "replace": {
-        "iconCenter": {
-          "x": 97.65625,
-          "y": 261.984375
-        },
-        "iconCenterInOwnButton": true,
-        "iconCenterInOtherButton": false,
-        "inViewport": true,
-        "hitTag": "IMG",
-        "hitClass": "icon",
-        "hitSelf": true,
-        "hitRemove": false,
-        "hitReplace": true,
-        "circle": {
-          "width": 20,
-          "height": 20,
-          "centerX": 97.65625,
-          "centerY": 261.984375
-        }
-      },
-      "circleDistance": 47.66,
-      "scrolledIntoView": false
-    },
-    {
-      "screen": "product-edit-drawer-320",
-      "tile": "product-edit-320 瓦片#2",
-      "tileRect": {
-        "left": 119.65625,
-        "right": 195.328125,
-        "top": 200.328125,
-        "bottom": 276,
-        "width": 75.671875,
-        "height": 75.671875,
-        "centerX": 157.4921875,
-        "centerY": 238.1640625
-      },
-      "shortSide": 75.671875,
-      "rule": "icon-hit-44px",
-      "overlapArea": 542.44,
-      "remove": {
-        "iconCenter": {
-          "x": 181.328125,
-          "y": 214.328125
-        },
-        "iconCenterInOwnButton": true,
-        "iconCenterInOtherButton": false,
-        "inViewport": true,
-        "hitTag": "IMG",
-        "hitClass": "icon",
-        "hitSelf": true,
-        "hitRemove": true,
-        "hitReplace": false,
-        "circle": {
-          "width": 20,
-          "height": 20,
-          "centerX": 181.328125,
-          "centerY": 214.328125
-        }
-      },
-      "replace": {
-        "iconCenter": {
-          "x": 181.328125,
-          "y": 262
-        },
-        "iconCenterInOwnButton": true,
-        "iconCenterInOtherButton": false,
-        "inViewport": true,
-        "hitTag": "IMG",
-        "hitClass": "icon",
-        "hitSelf": true,
-        "hitRemove": false,
-        "hitReplace": true,
-        "circle": {
-          "width": 20,
-          "height": 20,
-          "centerX": 181.328125,
-          "centerY": 262
-        }
-      },
-      "circleDistance": 47.67,
+      "circleDistance": 96.66,
       "scrolledIntoView": false
     },
     {
@@ -13744,21 +17814,21 @@
       "tile": "product-edit-430 瓦片#1",
       "tileRect": {
         "left": 40,
-        "right": 149.65625,
-        "top": 204.328125,
-        "bottom": 313.984375,
-        "width": 109.65625,
-        "height": 109.65625,
-        "centerX": 94.828125,
-        "centerY": 259.15625
+        "right": 151.328125,
+        "top": 238.078125,
+        "bottom": 349.40625,
+        "width": 111.328125,
+        "height": 111.328125,
+        "centerX": 95.6640625,
+        "centerY": 293.7421875
       },
-      "shortSide": 109.65625,
+      "shortSide": 111.328125,
       "rule": "overlap<=0.25",
       "overlapArea": 0,
       "remove": {
         "iconCenter": {
-          "x": 135.65625,
-          "y": 218.328125
+          "x": 137.328125,
+          "y": 252.078125
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13771,14 +17841,14 @@
         "circle": {
           "width": 20,
           "height": 20,
-          "centerX": 135.65625,
-          "centerY": 218.328125
+          "centerX": 137.328125,
+          "centerY": 252.078125
         }
       },
       "replace": {
         "iconCenter": {
-          "x": 135.65625,
-          "y": 299.984375
+          "x": 137.328125,
+          "y": 335.40625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13791,33 +17861,33 @@
         "circle": {
           "width": 20,
           "height": 20,
-          "centerX": 135.65625,
-          "centerY": 299.984375
+          "centerX": 137.328125,
+          "centerY": 335.40625
         }
       },
-      "circleDistance": 81.66,
+      "circleDistance": 83.33,
       "scrolledIntoView": false
     },
     {
       "screen": "product-edit-drawer-430",
       "tile": "product-edit-430 瓦片#2",
       "tileRect": {
-        "left": 157.65625,
-        "right": 267.328125,
-        "top": 204.328125,
-        "bottom": 314,
-        "width": 109.671875,
-        "height": 109.671875,
-        "centerX": 212.4921875,
-        "centerY": 259.1640625
+        "left": 159.328125,
+        "right": 270.65625,
+        "top": 238.078125,
+        "bottom": 349.40625,
+        "width": 111.328125,
+        "height": 111.328125,
+        "centerX": 214.9921875,
+        "centerY": 293.7421875
       },
-      "shortSide": 109.671875,
+      "shortSide": 111.328125,
       "rule": "overlap<=0.25",
       "overlapArea": 0,
       "remove": {
         "iconCenter": {
-          "x": 253.328125,
-          "y": 218.328125
+          "x": 256.65625,
+          "y": 252.078125
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13830,14 +17900,14 @@
         "circle": {
           "width": 20,
           "height": 20,
-          "centerX": 253.328125,
-          "centerY": 218.328125
+          "centerX": 256.65625,
+          "centerY": 252.078125
         }
       },
       "replace": {
         "iconCenter": {
-          "x": 253.328125,
-          "y": 300
+          "x": 256.65625,
+          "y": 335.40625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -13850,11 +17920,70 @@
         "circle": {
           "width": 20,
           "height": 20,
-          "centerX": 253.328125,
-          "centerY": 300
+          "centerX": 256.65625,
+          "centerY": 335.40625
         }
       },
-      "circleDistance": 81.67,
+      "circleDistance": 83.33,
+      "scrolledIntoView": false
+    },
+    {
+      "screen": "contact-edit-drawer-430",
+      "tile": "contact-edit-430 瓦片#1",
+      "tileRect": {
+        "left": 40,
+        "right": 151.328125,
+        "top": 621.265625,
+        "bottom": 732.59375,
+        "width": 111.328125,
+        "height": 111.328125,
+        "centerX": 95.6640625,
+        "centerY": 676.9296875
+      },
+      "shortSide": 111.328125,
+      "rule": "overlap<=0.25",
+      "overlapArea": 0,
+      "remove": {
+        "iconCenter": {
+          "x": 137.328125,
+          "y": 635.265625
+        },
+        "iconCenterInOwnButton": true,
+        "iconCenterInOtherButton": false,
+        "inViewport": true,
+        "hitTag": "IMG",
+        "hitClass": "icon",
+        "hitSelf": true,
+        "hitRemove": true,
+        "hitReplace": false,
+        "circle": {
+          "width": 20,
+          "height": 20,
+          "centerX": 137.328125,
+          "centerY": 635.265625
+        }
+      },
+      "replace": {
+        "iconCenter": {
+          "x": 137.328125,
+          "y": 718.59375
+        },
+        "iconCenterInOwnButton": true,
+        "iconCenterInOtherButton": false,
+        "inViewport": true,
+        "hitTag": "IMG",
+        "hitClass": "icon",
+        "hitSelf": true,
+        "hitRemove": false,
+        "hitReplace": true,
+        "circle": {
+          "width": 20,
+          "height": 20,
+          "centerX": 137.328125,
+          "centerY": 718.59375
+        }
+      },
+      "circleDistance": 83.33,
       "scrolledIntoView": false
     }
   ],
@@ -13862,9 +17991,11 @@
   "consoleErrors": [],
   "exceptions": [],
   "expectedHttpStatusLogs": [
-    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:48081/api/mobile/auth/session)",
-    "admin: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:48081/api/admin/auth/session)",
-    "admin: log Failed to load resource: the server responded with a status of 404 (Not Found) (http://127.0.0.1:48081/favicon.ico)"
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:42893/api/mobile/auth/session)",
+    "admin: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:42893/api/admin/auth/session)",
+    "admin: log Failed to load resource: the server responded with a status of 404 (Not Found) (http://127.0.0.1:42893/favicon.ico)",
+    "aux: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:42893/api/mobile/auth/session)",
+    "aux: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:42893/api/mobile/auth/session)"
   ],
   "wecomFetches": []
 }

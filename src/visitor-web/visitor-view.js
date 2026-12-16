@@ -52,12 +52,10 @@ export function createVisitorView({ mediaUrl }) {
     const name = safeTag(module.name);
     const englishName = safeTag(module.englishName);
     const slogan = safeTag(module.slogan);
-    const description = safeTag(module.description);
     const mediaId = mediaIdOf(list(module.mediaIds)[0]);
     const cover = mediaId
       ? `<img class="media-img hero-img" data-media-id="${esc(mediaId)}" src="${esc(media(mediaId))}" alt="${esc(name || '品牌封面')}">`
       : '<span class="hero-fallback" aria-hidden="true"></span>';
-    const subline = slogan || description;
     return `<section class="hero" data-module="hero">
       <div class="hero-media">${cover}</div>
       <div class="hero-shade" aria-hidden="true"></div>
@@ -65,10 +63,9 @@ export function createVisitorView({ mediaUrl }) {
         ${englishName ? `<p class="hero-english">${esc(englishName)}</p>` : ''}
         <h1 class="hero-name">${esc(name || '名片')}</h1>
         <span class="hero-rule" aria-hidden="true"></span>
-        ${subline ? `<p class="hero-slogan">${esc(subline)}</p>` : ''}
+        ${slogan ? `<p class="hero-slogan">${esc(slogan)}</p>` : ''}
       </div>
-    </section>
-    ${description && slogan ? `<p class="hero-intro">${esc(description)}</p>` : ''}`;
+    </section>`;
   }
 
   function business(module) {
@@ -360,13 +357,11 @@ export function createVisitorView({ mediaUrl }) {
       <section class="poster-panel" role="dialog" aria-modal="true" aria-labelledby="poster-title">
         <header class="poster-head">
           <h2 id="poster-title">名片海报</h2>
-          <button type="button" class="icon-button" data-action="close-poster" aria-label="关闭海报">${icon('x')}</button>
         </header>
         <img class="poster-image" data-poster-style="${esc(style)}" alt="名片海报：${esc(brandName)}" src="${dataUrl}">
-        <p class="poster-tip">长按图片保存到相册</p>
+        <p class="poster-tip">长按上方海报保存图片或直接转发</p>
         <div class="poster-actions">
-          <button type="button" class="ghost-button" data-action="close-poster">关闭</button>
-          <a class="primary-button poster-download" data-action="download-poster" download="card-poster.png" href="${dataUrl}">下载图片</a>
+          <button type="button" class="ghost-button poster-close" data-action="close-poster">${icon('x')}<span>关闭</span></button>
         </div>
       </section>
     </div>`;

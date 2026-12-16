@@ -300,7 +300,7 @@ export async function buildVisitorPoster({ style = 'minimal', slug, url, overvie
   const data = {
     brandName,
     englishName: text(hero.englishName),
-    slogan: text(hero.slogan) || text(hero.description),
+    slogan: text(hero.slogan),
     productName: text(productList[0]?.name) || text(hero.name) || brandName,
     productSku: text(productList[0]?.sku),
   };

@@ -112,6 +112,8 @@ test('mobile-web static shell and new lucide assets are served with public heade
   assert.ok(stylesLink >= 0 && previewLink > stylesLink, 'visitor-preview.css follows styles.css');
   assert.doesNotMatch(indexText, /<style\b/i);
   assert.doesNotMatch(indexText, /\son[a-z]+\s*=/i);
+  assert.ok(!indexText.includes('/admin/ui-kit/'), 'index.html must not load admin ui-kit stylesheet');
+  assert.doesNotMatch(indexText, /ui-kit\.css/i);
   const scriptTags = [...indexText.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   assert.equal(scriptTags.length, 1);
   assert.match(scriptTags[0][1], /\bsrc="\/m\/app\.js"/);
@@ -140,20 +142,58 @@ test('mobile-web static shell and new lucide assets are served with public heade
   for (const legacy of ['.header-actions', '.preview-trigger', '.menu-trigger', '.module-locked', '.hero-lock-row', '.app-header', '.merchant-name']) {
     assert.ok(!previewCss.includes(legacy), 'legacy selector remains: ' + legacy);
   }
+  const appSource = await readFile(join(mobileRoot, 'app.js'), 'utf8');
+  assert.ok(appSource.includes('<a class="login-icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">粤ICP备2026173420号-3</a>'), 'login page renders the minimal ICP footer link');
+  const mobileCss = await readFile(join(mobileRoot, 'styles.css'), 'utf8');
+  assert.match(mobileCss, /\.login-icp\s*\{[^}]*font-size:\s*var\(--m-fs-10\)[^}]*color:\s*var\(--m-muted\)/, 'login ICP footer stays minimal muted small text');
 });
 
-test('mobile service worker v6 caches only public shell paths and every entry responds 200', async t => {
+test('wechat site verification file is served at the site root exactly and allowed in the Docker context', async t => {
+  const verificationPath = '/db88ad9508bfe999518e45414826e70b.txt';
+  const expectedText = '86e9bbd5fd74b11f8bd15c41193c3fa2e2e1c603';
+  const source = await readFile(join(root, 'src/server/wechat-site-verification.txt'));
+  assert.equal(source.toString('utf8'), expectedText);
+  assert.equal(source.length, 40);
+  const f = await fixture(t);
+  const get = await f.send(verificationPath);
+  assert.equal(get.status, 200);
+  assert.equal(get.headers.get('content-type'), 'text/plain; charset=utf-8');
+  assert.equal(get.headers.get('content-length'), '40');
+  assert.equal(get.headers.get('cache-control'), 'no-store');
+  assert.equal(get.headers.get('x-content-type-options'), 'nosniff');
+  assert.ok(get.bytes.equals(source));
+  assert.equal(get.text, expectedText);
+  const head = await f.send(verificationPath, { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.equal(head.bytes.length, 0);
+  assert.equal(head.headers.get('content-type'), 'text/plain; charset=utf-8');
+  assert.equal(head.headers.get('content-length'), '40');
+  assert.equal(head.headers.get('cache-control'), 'no-store');
+  const post = await f.send(verificationPath, { method: 'POST' });
+  assert.equal(post.status, 405);
+  assert.equal(post.headers.get('allow'), 'GET, HEAD');
+  assert.equal(post.headers.get('cache-control'), 'no-store');
+
+  const { included } = dockerignoreMatcher(await readFile(join(root, '.dockerignore'), 'utf8'));
+  assert.equal(included('src/server/wechat-site-verification.txt'), true, 'verification file must be included in the Docker build context');
+  const dockerfile = await readFile(join(root, 'Dockerfile'), 'utf8');
+  assert.match(dockerfile, /^COPY --chown=node:node src\/server\/ \.\/src\/server\/$/m);
+});
+
+test('mobile service worker v7 caches only public shell paths and every entry responds 200', async t => {
   const source = await readFile(join(mobileRoot, 'sw.js'), 'utf8');
   const { cache, shell } = readServiceWorker(source);
-  assert.equal(cache, 'card-mobile-public-shell-v6');
+  assert.equal(cache, 'card-mobile-public-shell-v7');
   assert.match(source, /key\.startsWith\('card-mobile-public-shell-'\) && key !== CACHE/);
   assert.equal(new Set(shell).size, shell.length, 'shell entries must be unique');
+  assert.equal(shell.length, 59, 'shell entry count');
+  assert.ok(shell.every(entry => !entry.startsWith('/admin/ui-kit/')), 'admin ui-kit assets must not be cached by /m shell');
+  assert.ok(shell.every(entry => !/\.woff2?$/i.test(entry)), 'font assets must not be cached by /m shell');
   for (const required of [
     '/m/', '/m/index.html', '/m/styles.css', '/m/card-poster.js', '/m/app.js', '/m/mobile-api.js',
     '/m/upload-queue.js', '/m/visitor-preview.js', '/m/visitor-preview.css', '/m/assets/lock.svg',
     '/m/manifest.webmanifest', '/m/icons/icon-192.png', '/m/icons/icon-512.png',
-    '/admin/ui-kit/ui-kit.css', '/admin/ui-kit/tokens.css', '/admin/ui-kit/components.css',
-    '/admin/ui-kit/loaders.css', '/admin/media-policy.js', '/admin/qr-code.js',
+    '/admin/media-policy.js', '/admin/qr-code.js',
     ...NEW_ICONS.map(name => '/admin/assets/lucide/' + name + '.svg'),
     ...['archive', 'check', 'copy', 'eye', 'pencil', 'plus', 'search', 'tags', 'trash-2', 'x',
       'image', 'grip-vertical', 'lock', 'scissors', 'layers', 'gem', 'factory', 'handshake',

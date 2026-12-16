@@ -128,6 +128,16 @@ test('production serves the fixed admin allowlist and health endpoints from one 
   const mobilePage = await call(f.service, '/m/');
   assert.equal(mobilePage.status, 200);
   assert.match(mobilePage.body, /<html/);
+  const verification = await call(f.service, '/db88ad9508bfe999518e45414826e70b.txt');
+  assert.equal(verification.status, 200);
+  assert.equal(verification.headers['content-type'], 'text/plain; charset=utf-8');
+  assert.equal(verification.headers['content-length'], '40');
+  assert.equal(verification.body, '86e9bbd5fd74b11f8bd15c41193c3fa2e2e1c603');
+  const verificationHead = await call(f.service, '/db88ad9508bfe999518e45414826e70b.txt', { method: 'HEAD' });
+  assert.equal(verificationHead.status, 200);
+  assert.equal(verificationHead.body, '');
+  assert.equal(verificationHead.headers['content-length'], '40');
+  assert.equal((await call(f.service, '/db88ad9508bfe999518e45414826e70b.txt', { method: 'POST' })).status, 405);
   for (const path of ['/admin/app.js', '/admin/styles.css', '/admin/platform-contact.js']) assert.equal((await call(f.service, path)).status, 200);
   assert.equal((await call(f.service, '/api/dev/sessions', { method: 'POST' })).status, 404);
   assert.equal(f.counts.drain, 0);

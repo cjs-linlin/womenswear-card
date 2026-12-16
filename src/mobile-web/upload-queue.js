@@ -54,6 +54,249 @@ export async function compressImage(file, { signal } = {}) {
   } finally { source.close?.(); }
 }
 
+export const CROP_MAX_ZOOM = 3;
+export const CROP_MAX_SIDE = 1600;
+const CROP_JPEG_QUALITY = 0.92;
+const CROP_SVG_PATHS = {
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  minus: '<path d="M5 12h14"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+};
+function cropSvg(name, size) {
+  return `<svg class="crop-icon" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CROP_SVG_PATHS[name]}</svg>`;
+}
+
+export function parseCropRatio(ratio = '3:4') {
+  const match = /^\s*(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)\s*$/.exec(String(ratio ?? ''));
+  let w = match ? Number(match[1]) : 3;
+  let h = match ? Number(match[2]) : 4;
+  if (!(w > 0) || !(h > 0)) { w = 3; h = 4; }
+  return { label: `${w}:${h}`, w, h, value: w / h };
+}
+
+export function cropRectFor(width, height, ratioValue, offsetX = 0, offsetY = 0, zoom = 1) {
+  const safeWidth = Math.max(1, Number(width) || 1);
+  const safeHeight = Math.max(1, Number(height) || 1);
+  const ratio = Number(ratioValue) > 0 ? Number(ratioValue) : 3 / 4;
+  const safeZoom = Math.min(CROP_MAX_ZOOM, Math.max(1, Number.isFinite(zoom) ? zoom : 1));
+  const cropWidth = Math.min(safeWidth, safeHeight * ratio) / safeZoom;
+  const cropHeight = cropWidth / ratio;
+  const x = Math.min(safeWidth - cropWidth, Math.max(0, (safeWidth - cropWidth) / 2 + (Number(offsetX) || 0)));
+  const y = Math.min(safeHeight - cropHeight, Math.max(0, (safeHeight - cropHeight) / 2 + (Number(offsetY) || 0)));
+  return { x, y, width: cropWidth, height: cropHeight };
+}
+
+export function clampCropState(width, height, ratioValue, { offsetX = 0, offsetY = 0, zoom = 1 } = {}) {
+  const safeWidth = Math.max(1, Number(width) || 1);
+  const safeHeight = Math.max(1, Number(height) || 1);
+  const safeZoom = Math.min(CROP_MAX_ZOOM, Math.max(1, Number.isFinite(Number(zoom)) ? Number(zoom) : 1));
+  const rect = cropRectFor(safeWidth, safeHeight, ratioValue, offsetX, offsetY, safeZoom);
+  return {
+    zoom: safeZoom,
+    offsetX: rect.x - (safeWidth - rect.width) / 2,
+    offsetY: rect.y - (safeHeight - rect.height) / 2,
+  };
+}
+
+export function cropOutputSize(rect, maxSide = CROP_MAX_SIDE) {
+  const width = Math.max(1, Number(rect?.width) || 1);
+  const height = Math.max(1, Number(rect?.height) || 1);
+  const limit = Number(maxSide) > 0 ? Number(maxSide) : CROP_MAX_SIDE;
+  const scale = Math.min(1, limit / Math.max(width, height));
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}
+
+function cropDialogBody(ratioInfo) {
+  return `<header class="crop-head">
+    <button type="button" class="crop-close" data-dialog-close aria-label="关闭"><span class="crop-close-visual">${cropSvg('x', 16)}</span></button>
+    <h2 id="dialog-title" class="crop-title">裁剪图片</h2>
+    <span class="crop-head-spacer" aria-hidden="true"></span>
+  </header>
+  <p class="crop-hint" data-crop-hint>拖动缩放 · 保持 ${ratioInfo.label} 展示比例</p>
+  <div class="crop-stage">
+    <div class="crop-frame" data-crop-frame style="--crop-ratio:${ratioInfo.value};aspect-ratio:${ratioInfo.w} / ${ratioInfo.h}">
+      <canvas class="crop-canvas" data-crop-canvas width="600" height="${Math.max(1, Math.round(600 / ratioInfo.value))}" aria-label="拖动图片调整裁剪位置"></canvas>
+      <div class="crop-guide" aria-hidden="true"></div>
+      <span class="crop-corner crop-corner-tl" aria-hidden="true"></span>
+      <span class="crop-corner crop-corner-tr" aria-hidden="true"></span>
+      <span class="crop-corner crop-corner-bl" aria-hidden="true"></span>
+      <span class="crop-corner crop-corner-br" aria-hidden="true"></span>
+      <span class="crop-lock" data-crop-lock>${cropSvg('lock', 11)}<span>${ratioInfo.label} 锁定</span></span>
+    </div>
+  </div>
+  <p class="error-text crop-error" id="dialog-error" role="alert" hidden></p>
+  <footer class="crop-foot">
+    <div class="crop-zoom">
+      <button type="button" class="crop-zoom-btn" data-crop-zoom-out aria-label="缩小">${cropSvg('minus', 18)}</button>
+      <input type="range" class="crop-range" data-crop-range min="1" max="${CROP_MAX_ZOOM}" step="0.05" value="1" aria-label="缩放">
+      <button type="button" class="crop-zoom-btn" data-crop-zoom-in aria-label="放大">${cropSvg('plus', 18)}</button>
+      <output class="crop-percent" data-crop-percent>100%</output>
+    </div>
+    <div class="crop-actions">
+      <button type="button" class="crop-tool" data-crop-reset aria-label="重置">${cropSvg('reset', 16)}<span>重置</span></button>
+      <button type="button" class="crop-tool crop-cancel" data-dialog-close aria-label="取消">${cropSvg('x', 16)}<span>取消</span></button>
+      <button type="button" class="crop-confirm" data-crop-confirm data-dialog-submit>${cropSvg('check', 16)}<span>确认裁剪</span></button>
+    </div>
+  </footer>`;
+}
+
+// Opens the shared crop dialog (TA56j) and resolves the cropped JPEG File, or null on cancel.
+// The dialog lifecycle (inert, focus trap/restore, Escape/mask close) is provided by the host's showDialog/closeDialog.
+export async function openImageCrop(file, { ratio = '3:4', signal, showDialog, closeDialog, root } = {}) {
+  if (signal?.aborted) return null;
+  let decoded;
+  try {
+    decoded = await decodeImage(file, signal);
+  } catch (error) {
+    if (error?.name === 'AbortError') return null;
+    throw error;
+  }
+  const { source, width, height } = decoded;
+  if (signal?.aborted) { source.close?.(); return null; }
+  const dialogRoot = root || document.querySelector('#dialog-root');
+  if (typeof showDialog !== 'function' || !dialogRoot) {
+    source.close?.();
+    throw new Error('当前页面无法打开裁剪弹层。');
+  }
+  const ratioInfo = parseCropRatio(ratio);
+  let resolvePromise;
+  const promise = new Promise(resolve => { resolvePromise = resolve; });
+  let finished = false, released = false, submitting = false;
+  let drag = null, offsetX = 0, offsetY = 0, zoom = 1;
+  let rect = cropRectFor(width, height, ratioInfo.value);
+  const release = () => {
+    if (released) return;
+    released = true;
+    try { source.close?.(); } catch { /* bitmap may already be closed */ }
+    signal?.removeEventListener('abort', onAbort);
+  };
+  const finish = (value, { close = false } = {}) => {
+    if (finished) return false;
+    finished = true;
+    release();
+    if (close && dialogRoot.querySelector('.crop-dialog') && typeof closeDialog === 'function') closeDialog();
+    resolvePromise(value);
+    return true;
+  };
+  const onAbort = () => { finish(null, { close: true }); };
+
+  showDialog({
+    title: '裁剪图片',
+    variant: 'crop',
+    body: cropDialogBody(ratioInfo),
+    returnFocus: '[data-sheet]',
+    onSubmit: async () => {
+      if (submitting || finished) return false;
+      if (signal?.aborted) { finish(null, { close: true }); return false; }
+      submitting = true;
+      const dialogEl = dialogRoot.querySelector('.crop-dialog');
+      const confirmButton = dialogRoot.querySelector('.crop-confirm');
+      const label = confirmButton?.querySelector('span') || null;
+      const originalLabel = label ? label.textContent : '';
+      const errorNode = dialogRoot.querySelector('#dialog-error');
+      if (errorNode) { errorNode.hidden = true; errorNode.textContent = ''; }
+      dialogEl?.setAttribute('aria-busy', 'true');
+      if (label) label.textContent = '处理中';
+      try {
+        const currentRect = cropRectFor(width, height, ratioInfo.value, offsetX, offsetY, zoom);
+        const { width: outWidth, height: outHeight } = cropOutputSize(currentRect);
+        const output = document.createElement('canvas');
+        output.width = outWidth; output.height = outHeight;
+        const context = output.getContext('2d');
+        if (!context) throw new Error('当前浏览器无法处理图片。');
+        context.fillStyle = '#fff'; context.fillRect(0, 0, outWidth, outHeight);
+        context.drawImage(source, currentRect.x, currentRect.y, currentRect.width, currentRect.height, 0, 0, outWidth, outHeight);
+        const blob = await new Promise((resolve, reject) => {
+          try {
+            output.toBlob(value => value ? resolve(value) : reject(new Error('裁剪失败，请重试。')), 'image/jpeg', CROP_JPEG_QUALITY);
+          } catch (error) { reject(error); }
+        });
+        if (signal?.aborted) { finish(null, { close: true }); return false; }
+        const baseName = String(file.name || '').replace(/\.[^.]+$/, '') || 'image';
+        const result = new File([blob], baseName + '.jpg', { type: 'image/jpeg', lastModified: file.lastModified });
+        return finish(result, { close: true }) ? result : false;
+      } finally {
+        submitting = false;
+        if (!finished) {
+          dialogEl?.setAttribute('aria-busy', 'false');
+          if (label) label.textContent = originalLabel;
+        }
+      }
+    },
+    onClose: () => { finish(null); },
+  });
+
+  const canvas = dialogRoot.querySelector('.crop-canvas');
+  if (!canvas) {
+    release();
+    if (dialogRoot.querySelector('.crop-dialog') && typeof closeDialog === 'function') closeDialog();
+    throw new Error('裁剪弹层初始化失败。');
+  }
+  const range = dialogRoot.querySelector('[data-crop-range]');
+  const percent = dialogRoot.querySelector('[data-crop-percent]');
+  const zoomOut = dialogRoot.querySelector('[data-crop-zoom-out]');
+  const zoomIn = dialogRoot.querySelector('[data-crop-zoom-in]');
+  const resetButton = dialogRoot.querySelector('[data-crop-reset]');
+
+  const drawPreview = () => {
+    rect = cropRectFor(width, height, ratioInfo.value, offsetX, offsetY, zoom);
+    const context = canvas.getContext?.('2d');
+    if (!context) return;
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(source, rect.x, rect.y, rect.width, rect.height, 0, 0, canvas.width, canvas.height);
+  };
+  const setView = ({ zoom: nextZoom = zoom, offsetX: nextOffsetX = offsetX, offsetY: nextOffsetY = offsetY } = {}) => {
+    const normalized = clampCropState(width, height, ratioInfo.value, { zoom: nextZoom, offsetX: nextOffsetX, offsetY: nextOffsetY });
+    zoom = normalized.zoom;
+    offsetX = normalized.offsetX;
+    offsetY = normalized.offsetY;
+    if (range) range.value = String(Number(zoom.toFixed(2)));
+    if (percent) percent.textContent = Math.round(zoom * 100) + '%';
+    drawPreview();
+  };
+
+  range?.addEventListener('input', () => { if (!submitting) setView({ zoom: Number(range.value) }); });
+  zoomOut?.addEventListener('click', () => { if (!submitting) setView({ zoom: zoom - 0.1 }); });
+  zoomIn?.addEventListener('click', () => { if (!submitting) setView({ zoom: zoom + 0.1 }); });
+  resetButton?.addEventListener('click', () => { if (!submitting) setView({ zoom: 1, offsetX: 0, offsetY: 0 }); });
+
+  canvas.addEventListener('pointerdown', event => {
+    if (submitting || drag) return;
+    event.preventDefault?.();
+    drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, offsetX, offsetY };
+    if (typeof canvas.setPointerCapture === 'function') { try { canvas.setPointerCapture(event.pointerId); } catch { /* pointer capture unavailable */ } }
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!drag || event.pointerId !== drag.pointerId || submitting) return;
+    const bounds = canvas.getBoundingClientRect?.();
+    const scale = bounds && bounds.width ? rect.width / bounds.width : 1;
+    setView({
+      offsetX: drag.offsetX - (event.clientX - drag.x) * scale,
+      offsetY: drag.offsetY - (event.clientY - drag.y) * scale,
+    });
+  });
+  const endDrag = event => {
+    if (!drag || (event && event.pointerId !== drag.pointerId)) return;
+    const pointerId = drag.pointerId;
+    drag = null;
+    if (typeof canvas.releasePointerCapture === 'function') { try { canvas.releasePointerCapture(pointerId); } catch { /* ignore */ } }
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('lostpointercapture', () => { drag = null; });
+
+  setView({ zoom: 1, offsetX: 0, offsetY: 0 });
+  if (signal) {
+    signal.addEventListener('abort', onAbort, { once: true });
+    if (signal.aborted) onAbort();
+  }
+  return promise;
+}
+
 export class UploadQueue {
   constructor({ mediaIds = [], assets = [], limit = 9, onChange = () => {}, onUnauthorized = () => {} } = {}) {
     this.limit = limit; this.onChange = onChange; this.onUnauthorized = onUnauthorized; this.active = 0; this.disposed = false; this.sequence = 0;

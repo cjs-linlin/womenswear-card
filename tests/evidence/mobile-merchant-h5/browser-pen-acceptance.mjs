@@ -70,6 +70,8 @@ const SCREEN_META = {
   '17-card-questionnaire-drawer-390': { pen: 'SSnOF', title: '访客问卷设置抽屉' },
   '18-card-notification-drawer-390': { pen: 'A5krA', title: '留言通知抽屉' },
   '19-admin-credential-dialog-1440': { pen: 'MUcxK', title: '总控凭证弹窗（RZgqP 参考）' },
+  'crop-modal-3-4-390': { pen: 'TA56j', title: '通用图片裁剪弹层（3:4）' },
+  'crop-modal-1-1-390': { pen: 'TA56j', title: '通用图片裁剪弹层（1:1）' },
   'login-320': { pen: 'iUW6x', title: '登录页（320 宽度溢出检查）' },
   'login-430': { pen: 'iUW6x', title: '登录页（430 宽度溢出检查）' },
   'home-320': { pen: 'Z9AVg', title: '首页（320 宽度）' },
@@ -96,7 +98,7 @@ const EXPECTED_390 = [
   '10-product-action-menu-390', '11-categories-page-390', '12-contact-390',
   '13-contact-edit-drawer-390', '14-card-390', '15-card-showcase-drawer-390',
   '16-card-poster-modal-390', '17-card-questionnaire-drawer-390', '18-card-notification-drawer-390',
-  '19-admin-credential-dialog-1440',
+  '19-admin-credential-dialog-1440', 'crop-modal-3-4-390', 'crop-modal-1-1-390',
 ];
 const EXPECTED_EXTRA = [
   'login-320', 'login-430', 'home-320', 'home-430', 'products-320', 'products-430',
@@ -159,7 +161,7 @@ function rgbaCheck(name, actual, prefix) {
 
 const DOM_HELPERS = `
   const rect = el => { if (!el) return null; const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height, centerX: (r.left + r.right) / 2, centerY: (r.top + r.bottom) / 2 }; };
-  const style = (el, pseudo) => { if (!el) return null; const s = getComputedStyle(el, pseudo || null); return { fontSize: s.fontSize, fontWeight: s.fontWeight, color: s.color, backgroundColor: s.backgroundColor, borderRadius: s.borderRadius, borderTopLeftRadius: s.borderTopLeftRadius, borderTopRightRadius: s.borderTopRightRadius, borderBottomLeftRadius: s.borderBottomLeftRadius, borderBottomRightRadius: s.borderBottomRightRadius, width: s.width, height: s.height, display: s.display, overflowX: s.overflowX, textAlign: s.textAlign, alignItems: s.alignItems, justifyContent: s.justifyContent, gap: s.gap, padding: s.padding, borderTopColor: s.borderTopColor, borderTopWidth: s.borderTopWidth, letterSpacing: s.letterSpacing, opacity: s.opacity, lineHeight: s.lineHeight, gridTemplateColumns: s.gridTemplateColumns, columnGap: s.columnGap, rowGap: s.rowGap, position: s.position, left: s.left, right: s.right, top: s.top, bottom: s.bottom, content: s.content, minWidth: s.minWidth, maxWidth: s.maxWidth, objectFit: s.objectFit }; };
+  const style = (el, pseudo) => { if (!el) return null; const s = getComputedStyle(el, pseudo || null); return { fontSize: s.fontSize, fontWeight: s.fontWeight, color: s.color, backgroundColor: s.backgroundColor, borderRadius: s.borderRadius, borderTopLeftRadius: s.borderTopLeftRadius, borderTopRightRadius: s.borderTopRightRadius, borderBottomLeftRadius: s.borderBottomLeftRadius, borderBottomRightRadius: s.borderBottomRightRadius, width: s.width, height: s.height, display: s.display, overflowX: s.overflowX, textAlign: s.textAlign, alignItems: s.alignItems, justifyContent: s.justifyContent, gap: s.gap, padding: s.padding, borderTopColor: s.borderTopColor, borderTopWidth: s.borderTopWidth, letterSpacing: s.letterSpacing, opacity: s.opacity, lineHeight: s.lineHeight, gridTemplateColumns: s.gridTemplateColumns, columnGap: s.columnGap, rowGap: s.rowGap, position: s.position, left: s.left, right: s.right, top: s.top, bottom: s.bottom, content: s.content, minWidth: s.minWidth, maxWidth: s.maxWidth, minHeight: s.minHeight, maxHeight: s.maxHeight, objectFit: s.objectFit }; };
   const visible = el => { if (!el) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.display !== 'none' && s.visibility !== 'hidden' && !el.closest('[hidden]') && !el.closest('.sr-only'); };
   const textCenter = el => { if (!el) return null; const range = document.createRange(); range.selectNodeContents(el); const r = range.getBoundingClientRect(); return { left: r.left, right: r.right, centerX: (r.left + r.right) / 2, width: r.width, height: r.height }; };
   const near = (a, b, tolerance) => typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= tolerance;
@@ -309,9 +311,11 @@ let base = '';
 let browser = null;
 let service = null;
 let tempDir = '';
+let cropFixturePath = '';
 let raw = null;
 let mobilePage = null;
 let adminPage = null;
+let auxPage = null;
 let wecomFetchCalls = 0;
 let sendNotificationCalls = 0;
 let fatalError = null;
@@ -409,6 +413,159 @@ async function submit(page, selector) {
 async function pressEscape(page) {
   await page.call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
   await page.call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+}
+
+async function clickAt(page, x, y) {
+  await page.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  await page.call('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, x, y });
+  await page.call('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, x, y });
+}
+
+async function setFiles(page, selector, files) {
+  const { root: documentNode } = await page.call('DOM.getDocument', { depth: 0 });
+  const { nodeId } = await page.call('DOM.querySelector', { nodeId: documentNode.nodeId, selector });
+  if (!nodeId) throw new Error('Missing file input: ' + selector);
+  await page.call('DOM.setFileInputFiles', { nodeId, files });
+}
+
+async function checkCropModal(page, label, ratio) {
+  await page.waitFor("Boolean(document.querySelector('.crop-dialog')) && Boolean(document.querySelector('.crop-confirm'))", 10000);
+  await settle(page);
+  const info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const dialog = document.querySelector('.crop-dialog');
+    if (!dialog) return null;
+    const mask = dialog.closest('.dialog-mask') || document.querySelector('#dialog-root .dialog-mask');
+    const title = dialog.querySelector('#dialog-title');
+    const hint = dialog.querySelector('[data-crop-hint]');
+    const lock = dialog.querySelector('[data-crop-lock]');
+    const confirm = dialog.querySelector('.crop-confirm');
+    const cancel = dialog.querySelector('.crop-cancel');
+    const close = dialog.querySelector('.crop-close');
+    const foot = dialog.querySelector('.crop-foot');
+    const canvas = dialog.querySelector('.crop-canvas');
+    const range = dialog.querySelector('[data-crop-range]');
+    const percent = dialog.querySelector('[data-crop-percent]');
+    return {
+      viewportWidth: innerWidth, viewportHeight: innerHeight,
+      box: rect(dialog), maskStyle: style(mask), dialogStyle: style(dialog),
+      title: title?.textContent.trim() || '', titleStyle: style(title),
+      hint: hint?.textContent.trim() || '', hintStyle: style(hint),
+      lock: lock?.textContent.trim() || '',
+      confirm: confirm ? { text: confirm.textContent.trim(), rect: rect(confirm), style: style(confirm) } : null,
+      cancel: cancel ? { text: cancel.textContent.trim(), rect: rect(cancel), style: style(cancel) } : null,
+      close: close ? { rect: rect(close), style: style(close) } : null,
+      foot: foot ? { rect: rect(foot), style: style(foot) } : null,
+      canvas: canvas ? { width: canvas.getAttribute('width'), height: canvas.getAttribute('height'), rect: rect(canvas), touchAction: getComputedStyle(canvas).touchAction } : null,
+      range: range ? { min: range.getAttribute('min'), max: range.getAttribute('max'), value: range.value } : null,
+      percent: percent?.textContent.trim() || '',
+      text: dialog.innerText,
+      buttons: [...dialog.querySelectorAll('button')].map(b => b.textContent.trim()).filter(Boolean),
+    };
+  })()`);
+  check(`${label}: 裁剪弹层存在`, Boolean(info), info);
+  if (!info) return null;
+  eq(`${label}: 标题为裁剪图片`, info.title, '裁剪图片');
+  check(`${label}: 提示含 ${ratio} 展示比例`, info.hint.includes(`保持 ${ratio} 展示比例`), info.hint);
+  check(`${label}: 锁定徽标含 ${ratio}`, info.lock.includes(`${ratio} 锁定`), info.lock);
+  check(`${label}: 深色底 #0E1114`, info.maskStyle?.backgroundColor === 'rgb(14, 17, 20)' && info.dialogStyle?.backgroundColor === 'rgb(14, 17, 20)', { mask: info.maskStyle?.backgroundColor, dialog: info.dialogStyle?.backgroundColor });
+  check(`${label}: 底部操作条 #14181D`, info.foot?.style?.backgroundColor === 'rgb(20, 24, 29)', info.foot?.style?.backgroundColor);
+  check(`${label}: 确认按钮白底黑字 48px r10`, info.confirm && info.confirm.text.includes('确认裁剪') && info.confirm.style.backgroundColor === 'rgb(255, 255, 255)' && info.confirm.style.color === 'rgb(22, 26, 31)' && Math.abs(info.confirm.rect.height - 48) <= 0.5 && info.confirm.style.borderTopLeftRadius === '10px', info.confirm);
+  check(`${label}: 取消/关闭按钮热区 >= 43`, info.cancel && info.cancel.rect.width >= 43 && info.cancel.rect.height >= 43 && info.close && info.close.rect.width >= 43 && info.close.rect.height >= 43, { cancel: info.cancel?.rect, close: info.close?.rect });
+  check(`${label}: 裁剪画布与缩放控件`, info.canvas && Number(info.canvas.width) > 0 && Number(info.canvas.height) > 0 && info.canvas.touchAction === 'none' && info.range && info.range.min === '1' && info.range.max === '3' && info.percent === '100%', { canvas: info.canvas, range: info.range, percent: info.percent });
+  check(`${label}: 未提供旋转/更换图片按钮`, !/旋转/.test(info.text) && !/更换图片/.test(info.text), info.buttons);
+  check(`${label}: 弹层在视口内且无横向溢出`, info.box.left >= -1 && info.box.right <= info.viewportWidth + 1 && info.box.top >= -1 && info.box.bottom <= info.viewportHeight + 1, info.box);
+  await settle(page);
+  const focusState = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const dialog = document.querySelector('.crop-dialog');
+    const active = document.activeElement;
+    return {
+      activeInside: Boolean(active && dialog && dialog.contains(active)),
+      activeIsContainer: active === dialog,
+      activeClass: typeof active?.className === 'string' ? active.className : '',
+      activeLabel: active?.getAttribute?.('aria-label') || '',
+      closeFocused: active === dialog?.querySelector('.crop-close'),
+    };
+  })()`);
+  check(`${label}: 初始焦点落在裁剪弹层关闭按钮而非容器`, focusState.activeInside === true && focusState.activeIsContainer === false && focusState.closeFocused === true, focusState);
+  await page.call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9, modifiers: 8 });
+  await page.call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9, modifiers: 8 });
+  const afterShiftTab = await page.evaluate("(() => { const d = document.querySelector('.crop-dialog'); const a = document.activeElement; return { inside: Boolean(a && d && d.contains(a)), isLast: a === d?.querySelector('.crop-confirm'), label: a?.getAttribute?.('aria-label') || a?.textContent?.trim() || '' }; })()");
+  check(`${label}: 关闭按钮 Shift+Tab 回绕到裁剪弹层最后控件而不逃出`, afterShiftTab.inside === true && afterShiftTab.isLast === true, afterShiftTab);
+  await page.call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
+  await page.call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
+  const afterTab = await page.evaluate("(() => { const d = document.querySelector('.crop-dialog'); const a = document.activeElement; return { inside: Boolean(a && d && d.contains(a)), isClose: a === d?.querySelector('.crop-close') }; })()");
+  check(`${label}: 最后控件 Tab 回绕到关闭按钮而不逃出`, afterTab.inside === true && afterTab.isClose === true, afterTab);
+  await page.evaluate("(() => { const d = document.querySelector('.crop-dialog'); d?.focus(); })()");
+  await page.call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9, modifiers: 8 });
+  await page.call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9, modifiers: 8 });
+  const afterContainerShiftTab = await page.evaluate("(() => { const d = document.querySelector('.crop-dialog'); const a = document.activeElement; return { inside: Boolean(a && d && d.contains(a)), isLast: a === d?.querySelector('.crop-confirm') }; })()");
+  check(`${label}: 容器自身 Shift+Tab 也被拉回最后控件`, afterContainerShiftTab.inside === true && afterContainerShiftTab.isLast === true, afterContainerShiftTab);
+  await page.evaluate("document.querySelector('.crop-dialog')?.focus()");
+  return info;
+}
+
+async function hoverState(page, selector) {
+  return page.evaluate(`(() => { ${DOM_HELPERS}
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, rect: rect(el), viewportWidth: innerWidth, viewportHeight: innerHeight, backgroundColor: s.backgroundColor, backgroundImage: s.backgroundImage, color: s.color, opacity: s.opacity };
+  })()`);
+}
+
+async function checkHoverNoGray(page, selector, label) {
+  const savedScroll = await page.evaluate('window.scrollY');
+  await page.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (el) el.scrollIntoView({ block: 'center', inline: 'nearest' }); })()`);
+  await pending(50);
+  const before = await hoverState(page, selector);
+  if (!before) { check(`${label}: 元素存在`, false, selector); return null; }
+  check(`${label}: 元素可 hover`, before.rect.width > 0 && before.rect.height > 0 && before.x >= 0 && before.x <= before.viewportWidth && before.y >= 0 && before.y <= before.viewportHeight, before.rect);
+  await page.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: before.x, y: before.y });
+  await pending(90);
+  const after = await hoverState(page, selector);
+  const gray = new Set(['rgb(235, 237, 240)', 'rgb(221, 225, 230)']);
+  check(`${label}: 真实 hover 背景不变且无灰块`, after.backgroundColor === before.backgroundColor && after.backgroundImage === before.backgroundImage && !gray.has(after.backgroundColor), { before, after });
+  await page.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 70 });
+  await pending(60);
+  await page.evaluate(`window.scrollTo(0, ${Number(savedScroll) || 0})`);
+  return { before, after };
+}
+
+async function checkActiveFeedback(page, selector, label) {
+  const savedScroll = await page.evaluate('window.scrollY');
+  const info = await page.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return { x: r.left + r.width / 2, y: r.top + r.height / 2, opacity: s.opacity, backgroundColor: s.backgroundColor }; })()`);
+  if (!info) { check(`${label}: 元素存在`, false, selector); return; }
+  await page.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: info.x, y: info.y });
+  await page.call('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, x: info.x, y: info.y });
+  await pending(80);
+  const pressed = await page.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); const s = getComputedStyle(el); return { opacity: s.opacity, backgroundColor: s.backgroundColor }; })()`);
+  await page.call('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, x: 2, y: 70 });
+  await pending(80);
+  const released = await page.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); const s = getComputedStyle(el); return { opacity: s.opacity, backgroundColor: s.backgroundColor }; })()`);
+  check(`${label}: 按下时 active 半透明反馈且不变灰底`, pressed.opacity === '0.78' && pressed.backgroundColor === info.backgroundColor, { before: info, pressed });
+  check(`${label}: 松开后恢复常态`, released.opacity === info.opacity && released.backgroundColor === info.backgroundColor, { before: info, released });
+  await page.evaluate(`window.scrollTo(0, ${Number(savedScroll) || 0})`);
+}
+
+async function checkFocusVisible(page, label) {
+  await page.evaluate('document.activeElement?.blur?.();');
+  await page.call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
+  await page.call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
+  await pending(80);
+  const info = await page.evaluate(`(() => { const el = document.activeElement; if (!el || el === document.body) return null; const s = getComputedStyle(el); return { tag: el.tagName, text: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 20), focusVisible: el.matches(':focus-visible'), outlineStyle: s.outlineStyle, outlineWidth: s.outlineWidth, outlineColor: s.outlineColor }; })()`);
+  check(`${label}: 键盘 Tab 聚焦命中 :focus-visible 并显示轮廓`, info && info.focusVisible === true && info.outlineStyle !== 'none' && parseFloat(info.outlineWidth) >= 1, info);
+  await page.evaluate('document.activeElement?.blur?.();');
+  return info;
+}
+
+async function checkNoUIKit(page, label) {
+  const info = await page.evaluate(`(() => ({
+    sheets: [...document.styleSheets].map(sheet => sheet.href || ''),
+    links: [...document.querySelectorAll('link[rel="stylesheet"]')].map(link => link.getAttribute('href') || ''),
+    resources: performance.getEntriesByType('resource').map(entry => { try { return new URL(entry.name).pathname; } catch { return entry.name; } }).filter(path => path.startsWith('/admin/ui-kit/') || /\\.woff2?$/.test(path)),
+  }))()`);
+  check(`${label}: 未加载 admin ui-kit 样式与字体资源`, info.links.every(href => !href.includes('/admin/ui-kit/')) && info.sheets.every(href => !href.includes('/admin/ui-kit/')) && info.resources.length === 0, info);
 }
 
 async function pageJson(page, path, { method = 'GET', body } = {}) {
@@ -542,6 +699,7 @@ async function checkLogin390(page) {
     const phoneInput = q('#login-form [name=phone]');
     const eye = q('[data-action="password"]');
     const footer = [...document.querySelectorAll('.login-foot p')].map(p => ({ text: p.textContent.trim(), rect: rect(p), range: textCenter(p), style: style(p) }));
+    const icpEl = q('.login-foot .login-icp');
     return {
       viewportWidth: innerWidth, viewportHeight: innerHeight, viewportCenterX: innerWidth / 2,
       title: document.title,
@@ -563,6 +721,7 @@ async function checkLogin390(page) {
       submit: submit ? { text: submit.textContent.trim(), rect: rect(submit), style: style(submit) } : null,
       aux: q('.login-aux')?.textContent.trim() || '',
       footer,
+      icp: icpEl ? { text: icpEl.textContent.trim(), href: icpEl.getAttribute('href'), target: icpEl.getAttribute('target'), rel: icpEl.getAttribute('rel'), rect: rect(icpEl), range: textCenter(icpEl), style: style(icpEl), textDecoration: getComputedStyle(icpEl).textDecorationLine } : null,
       old: { minlength12: Boolean(q('[minlength="12"]')), oldError: /密码需要 12/.test(document.body.innerText), oldBrandClass: document.querySelectorAll('.login-shell .legacy-brand').length },
       docScrollWidth: document.documentElement.scrollWidth,
     };
@@ -609,6 +768,10 @@ async function checkLogin390(page) {
   eq('login: 页脚两行文案', info.footer.map(item => item.text), ['登录状态保留 30 天。公用手机使用后请退出。', '仅限受邀合作商家登录，忘记密码请联系客服重置']);
   check('login: 页脚 30 天提示居中', info.footer.length >= 1 && Math.abs(info.footer[0].rect.centerX - info.viewportCenterX) <= 1.5 && info.footer[0].style.textAlign === 'center', info.footer.map(item => ({ centerX: item.rect.centerX, textAlign: item.style.textAlign })));
   check('login: 页脚受邀提示居中', info.footer.length >= 2 && Math.abs(info.footer[1].rect.centerX - info.viewportCenterX) <= 1.5 && info.footer[1].style.textAlign === 'center', info.footer.map(item => ({ centerX: item.rect.centerX, textAlign: item.style.textAlign })));
+  eq('login: ICP 备案号文案', info.icp?.text, '粤ICP备2026173420号-3');
+  eq('login: ICP 备案链接地址与安全属性', [info.icp?.href, info.icp?.target, info.icp?.rel], ['https://beian.miit.gov.cn/', '_blank', 'noopener noreferrer']);
+  check('login: ICP 为极简浅灰小字', info.icp?.style?.fontSize === '10px' && info.icp?.style?.color === 'rgb(138, 145, 155)' && info.icp?.textDecoration === 'none', info.icp && { style: info.icp.style, textDecoration: info.icp.textDecoration });
+  check('login: ICP 位于页脚底部居中且不裁切', info.icp && Math.abs(info.icp.rect.centerX - info.viewportCenterX) <= 1.5 && info.icp.rect.left >= 0 && info.icp.rect.right <= info.viewportWidth + 0.5 && info.icp.rect.top >= info.footer[1]?.rect?.bottom - 0.5, info.icp && { rect: info.icp.rect, footer: info.footer.map(item => item.rect), viewportCenterX: info.viewportCenterX, viewportWidth: info.viewportWidth });
   check('login: 无横向溢出', info.docScrollWidth <= info.viewportWidth + 1, { docScrollWidth: info.docScrollWidth, viewportWidth: info.viewportWidth });
   check('login: 已移除旧 12 位最小长度限制', info.old.minlength12 === false && info.passwordInput?.minLength === '6', info.old);
 }
@@ -670,6 +833,7 @@ async function checkHome390(page) {
   eq('home: 预览胶囊圆角 999px', info.pill.innerStyle?.borderTopLeftRadius, '999px');
   check('home: 预览胶囊点击热区高度 >= 43px', info.pill.rect?.height >= 43, info.pill.rect);
   check('home: 预览胶囊位于右上角', info.pill.rect && info.pill.rect.right <= info.viewportWidth - 20 + 1 && info.pill.rect.right >= info.viewportWidth - 20 - 2 && info.pill.rect.top >= 0 && info.pill.rect.bottom <= 60 + 1, info.pill.rect);
+  check('home: 预览胶囊完整在视口内不裁切', info.pill.rect && info.pill.rect.left >= 0 && info.pill.rect.right <= info.viewportWidth + 0.5, info.pill.rect);
   check('home: 6 个模块卡按默认顺序渲染', JSON.stringify(info.cards.map(card => card.key)) === JSON.stringify(MODULE_ORDER), info.cards.map(card => card.key));
   eq('home: 模块卡数量为 6', info.cards.length, 6);
   for (const card of info.cards) {
@@ -713,6 +877,45 @@ async function checkHome390(page) {
   await inspectLayout(page, 'home-390');
 }
 
+async function checkHomeHoverFocusAndPreview(page) {
+  setScreen('01-home-390');
+  await checkNoUIKit(page, 'home');
+  await checkHoverNoGray(page, '[data-module-card="hero"] .module-open', 'home 模块卡左半 .module-open');
+  await checkHoverNoGray(page, '[data-module-card="business"]', 'home 模块卡容器');
+  await checkHoverNoGray(page, '[data-home-toggle="factory"]', 'home 模块卡 toggle');
+  await checkFocusVisible(page, 'home');
+  await checkActiveFeedback(page, '[data-module-card="hero"] .module-open', 'home 模块卡左半点击反馈');
+  check('home: active 反馈释放到空白处不误触抽屉', await page.evaluate("!document.querySelector('.sheet')"), true);
+  await click(page, '[data-preview-screen="home"]');
+  await page.waitFor("Boolean(document.querySelector('#visitor-preview-root .visitor-preview .vp-hero')) && !document.querySelector('#visitor-preview-root .vp-status')", 15000);
+  await settle(page);
+  const preview = await page.evaluate(`(() => {
+    const root = document.querySelector('#visitor-preview-root');
+    const hero = root?.querySelector('.vp-hero');
+    return {
+      inert: Boolean(document.querySelector('#app')?.inert),
+      text: root?.innerText || '',
+      html: root?.innerHTML || '',
+      hasDescriptionClass: Boolean(root?.querySelector('.vp-hero-description')),
+      hasHeroIntro: Boolean(root?.querySelector('.hero-intro')),
+      hasHero: Boolean(hero),
+      heroText: hero?.innerText || '',
+      heroImage: Boolean(hero?.querySelector('img')),
+      merchantIntroBlock: /商家简介/.test(root?.innerText || ''),
+    };
+  })()`);
+  check('preview: 访客预览打开且 app inert', preview.inert === true && preview.hasHero === true, preview.inert);
+  check('preview: 首屏渲染品牌名', preview.heroText.includes(brandName), preview.heroText);
+  check('preview: 首屏渲染英文名', preview.heroText.includes('LIN STUDIO'), preview.heroText);
+  check('preview: 首屏渲染定位 slogan', preview.heroText.includes(heroSlogan), preview.heroText);
+  check('preview: 即使 seeded hero.description 存在也不显示', !preview.text.includes(heroDescription) && !preview.heroText.includes(heroDescription) && preview.merchantIntroBlock === false, preview.heroText);
+  check('preview: 无 vp-hero-description / hero-intro 节点', preview.hasDescriptionClass === false && preview.hasHeroIntro === false && !preview.html.includes('vp-hero-description'), preview.html.slice(0, 300));
+  check('preview: 首屏品牌门面图渲染', preview.heroImage === true, preview.heroImage);
+  await click(page, '[data-vp-close]');
+  await page.waitFor("document.querySelector('#visitor-preview-root').children.length === 0 && !document.querySelector('#app').inert", 10000);
+  await settle(page);
+}
+
 async function checkHomeToggleDirect(page) {
   setScreen('01-home-390');
   const before = await page.evaluate("window.__apiRequests.filter(r => r.method === 'PUT' && r.url.includes('/home/layout')).length");
@@ -747,13 +950,31 @@ async function sheetInfo(page) {
     const close = sheet.querySelector('[data-sheet-close]');
     const save = sheet.querySelector('.sheet-save');
     const add = sheet.querySelector('.sheet-add');
+    const body = sheet.querySelector('.sheet-body');
+    const foot = sheet.querySelector('.sheet-foot');
     const gripBefore = grip ? getComputedStyle(grip, '::before') : null;
     const closeBefore = close ? getComputedStyle(close, '::before') : null;
+    let bodyScroll = null;
+    if (body) {
+      const footBefore = foot ? rect(foot) : null;
+      const beforeTop = body.scrollTop;
+      body.scrollTop = body.scrollHeight;
+      const scrolled = body.scrollTop;
+      const footAfter = foot ? rect(foot) : null;
+      body.scrollTop = beforeTop;
+      bodyScroll = {
+        scrollable: body.scrollHeight > body.clientHeight + 1,
+        moved: scrolled > 0,
+        footStable: !footBefore || !footAfter || Math.abs(footBefore.bottom - footAfter.bottom) <= 1
+      };
+    }
     return {
       viewportWidth: innerWidth, viewportHeight: innerHeight,
       type: sheet.dataset.sheet,
       title: titleEl?.textContent, titleStyle: style(titleEl),
       box: rect(sheet), style: style(sheet),
+      body: body ? { rect: rect(body), scrollHeight: body.scrollHeight, clientHeight: body.clientHeight, scrollWidth: body.scrollWidth, clientWidth: body.clientWidth, overflowY: getComputedStyle(body).overflowY, scrollTest: bodyScroll } : null,
+      foot: foot ? { rect: rect(foot), style: style(foot) } : null,
       mask: Boolean(document.querySelector('.sheet-layer .sheet-mask')),
       appShellInert: Boolean(document.querySelector('.app-shell')?.hasAttribute('inert') || document.querySelector('.app-shell')?.inert),
       bodyOverflow: document.body.style.overflow,
@@ -786,6 +1007,23 @@ function verifySheetCommon(info, { title, bg, allowAdd, viewportWidth = 390, lab
   eq(`${prefix}抽屉左下圆角 0px`, info.style.borderBottomLeftRadius, '0px');
   eq(`${prefix}抽屉右下圆角 0px`, info.style.borderBottomRightRadius, '0px');
   eq(`${prefix}抽屉背景色`, info.style.backgroundColor, bg);
+  const isProductMenu = info.type === 'product-menu';
+  if (!isProductMenu) {
+    check(`${prefix}抽屉高度 >= 65% 视口`, info.box.height >= info.viewportHeight * 0.65 - 1.5, { height: info.box.height, min: info.viewportHeight * 0.65 });
+    check(`${prefix}抽屉高度 <= 88% 视口`, info.box.height <= info.viewportHeight * 0.88 + 1.5, { height: info.box.height, max: info.viewportHeight * 0.88 });
+  } else {
+    check(`${prefix}操作菜单高度保持紧凑（< 65% 视口）`, info.box.height < info.viewportHeight * 0.65, { height: info.box.height, limit: info.viewportHeight * 0.65 });
+    check(`${prefix}操作菜单高度不超过 88% 视口上限`, info.box.height <= info.viewportHeight * 0.88 + 1.5, { height: info.box.height, max: info.viewportHeight * 0.88 });
+    eq(`${prefix}操作菜单 min-height 覆盖为 0px`, info.style.minHeight, '0px');
+  }
+  check(`${prefix}内容区 overflow-y auto`, info.body?.overflowY === 'auto', info.body);
+  if (info.body?.scrollTest?.scrollable) {
+    check(`${prefix}内容过长时内容区可滚动且底栏固定`, info.body.scrollTest.moved && info.body.scrollTest.footStable, info.body.scrollTest);
+  }
+  if (!isProductMenu) {
+    check(`${prefix}底栏固定在抽屉底部`, info.foot && Math.abs(info.foot.rect.bottom - info.box.bottom) <= 1, { foot: info.foot?.rect, box: info.box });
+  }
+  check(`${prefix}关闭按钮完整位于抽屉内且不贴边`, info.close && info.close.rect.left >= info.box.left - 0.5 && info.close.rect.right <= info.box.right - 8 + 0.5 && info.close.rect.top >= info.box.top - 0.5 && info.close.rect.bottom <= info.box.bottom + 0.5, { close: info.close?.rect, box: info.box });
   check(`${prefix}抽屉遮罩存在`, info.mask === true);
   check(`${prefix}app-shell 已 inert`, info.appShellInert === true, info.appShellInert);
   eq(`${prefix}打开抽屉时锁定 body 滚动`, info.bodyOverflow, 'hidden');
@@ -1085,7 +1323,10 @@ async function checkHeroSheet(page, label = 'hero', viewportWidth = 390) {
   eq(`${label}: 门面图片计数`, detail?.countText, '1 / 3');
   verifyUploadTiles(label, detail?.upload, { expectAdd: true, expectedTileCount: 1 });
   eq(`${label}: 门面图片首图标签`, detail?.upload?.tiles?.[0]?.coverTag, '首图');
-  check(`${label}: 门面图片添加方块为正方形且紧凑`, detail?.upload?.add?.square === true && detail.upload.add.rect.width >= 60 && detail.upload.add.rect.width <= 120, detail?.upload?.add?.rect);
+  const heroAddWidth = detail?.upload?.add?.rect?.width ?? 0;
+  const heroAddMaxWidth = viewportWidth <= 390 ? 120 : 125;
+  check(`${label}: 门面图片添加方块为正方形且紧凑`, detail?.upload?.add?.square === true && heroAddWidth >= 60 && heroAddWidth <= heroAddMaxWidth, detail?.upload?.add?.rect);
+  nearCheck(`${label}: 门面图片添加方块宽为三列网格等分`, heroAddWidth, (viewportWidth - (viewportWidth <= 350 ? 48 : 56)) / 3, 0.75);
   verifyOldUpload(label, detail?.oldUpload || {}, { expectAddInput: true, expectReplaceInput: true });
 }
 
@@ -1203,11 +1444,12 @@ async function checkProductsScreen(page, label = '08-products-390') {
         buttons: [...card.querySelectorAll('button')].map(b => ({ cls: b.className, text: b.textContent.trim().slice(0, 16) }))
       };
     });
+    const statusSwitch = header?.querySelector('.status-switch');
     return {
       viewportWidth: innerWidth, bodyBg: getComputedStyle(document.body).backgroundColor,
-      header: header ? { rect: rect(header), title: q('.products-header .page-title')?.textContent, titleStyle: style(q('.products-header .page-title')), leftHasStatus: Boolean(header.querySelector('.header-left .status-switch')), rightHasPill: Boolean(header.querySelector('.header-right .preview-pill')) } : null,
+      header: header ? { rect: rect(header), hasTitle: Boolean(header.querySelector('.page-title')), text: header.innerText.trim(), title: q('.products-header .page-title')?.textContent, leftHasStatus: Boolean(header.querySelector('.header-left .status-switch') || header.querySelector('.status-switch')), rightHasPill: Boolean(header.querySelector('.header-right .preview-pill')), statusRect: rect(statusSwitch) } : null,
       status, divider: divider ? { width: rect(divider).width, height: rect(divider).height, bg: style(divider).backgroundColor } : null,
-      pill: pill ? { exists: true, screen: pill.dataset.previewScreen, text: pill.innerText.trim(), icon: pill.querySelector('img')?.getAttribute('src') || '', rect: rect(pill), innerRect: rect(pill.querySelector('.preview-pill-inner')) } : { exists: false },
+      pill: pill ? { exists: true, screen: pill.dataset.previewScreen, text: pill.innerText.trim(), icon: pill.querySelector('img')?.getAttribute('src') || '', rect: rect(pill), innerRect: rect(pill.querySelector('.preview-pill-inner')), overlapStatus: overlapArea(rect(statusSwitch), rect(pill)) } : { exists: false },
       search: searchInput ? { placeholder: searchInput.placeholder, rect: rect(searchInput), formBefore: style(searchForm, '::before'), icon: q('.search-icon img')?.getAttribute('src') || '' } : null,
       newBtn: newBtn ? { text: newBtn.innerText.trim(), rect: rect(newBtn), visualRect: rect(visual), visualStyle: style(visual), icon: newBtn.querySelector('img')?.getAttribute('src') || '' } : null,
       pills, pillsRow: (() => { const row = q('.category-pills'); return row ? { overflowX: getComputedStyle(row).overflowX, rect: rect(row) } : null; })(),
@@ -1220,13 +1462,14 @@ async function checkProductsScreen(page, label = '08-products-390') {
   })()`);
   eq(`${label}: 页面底色 #F6F7F8`, info.bodyBg, 'rgb(246, 247, 248)');
   check(`${label}: 顶栏高 60px`, info.header && Math.abs(info.header.rect.height - 60) <= 1, info.header?.rect);
-  eq(`${label}: 顶栏标题为款式`, info.header?.title, '款式');
-  eq(`${label}: 顶栏标题 20px/600`, [info.header?.titleStyle?.fontSize, info.header?.titleStyle?.fontWeight], ['20px', '600']);
-  check(`${label}: 顶栏左组含上下架切换、右组含预览胶囊`, info.header?.leftHasStatus === true && info.header?.rightHasPill === true, info.header);
+  check(`${label}: 顶栏左侧无「款式」标题`, info.header?.hasTitle === false && !info.header.text.split(/\s+/).includes('款式'), info.header);
+  check(`${label}: 顶栏左组含上下架切换、右组含预览胶囊`, info.header?.leftHasStatus === true && info.header?.rightHasPill === true && info.header?.statusRect?.width > 0, info.header);
+  nearCheck(`${label}: 上架|下架组水平中心与视口中心偏差 <=1px`, info.header?.statusRect?.centerX, info.viewportWidth / 2, 1);
   eq(`${label}: 上下架文本切换`, info.status.map(item => [item.archived, item.text, item.pressed, item.color, item.fontWeight]), [['0', '上架', 'true', 'rgb(22, 26, 31)', '600'], ['1', '下架', 'false', 'rgb(138, 145, 155)', '400']]);
   check(`${label}: 上下架按钮热区高度 >= 43px`, info.status.every(item => item.rect?.height >= 43), info.status.map(item => item.rect));
   check(`${label}: 分隔线 1×10 #DDE1E6`, info.divider && Math.abs(info.divider.width - 1) <= 0.5 && Math.abs(info.divider.height - 10) <= 0.5 && info.divider.bg === 'rgb(221, 225, 230)', info.divider);
   check(`${label}: 预览胶囊指向 products`, info.pill.exists === true && info.pill.screen === 'products' && info.pill.text.includes('预览') && info.pill.icon.endsWith('/lucide/eye.svg'), info.pill);
+  check(`${label}: 预览胶囊不裁切且不与上下架组重叠`, info.pill.rect && info.pill.rect.left >= 0 && info.pill.rect.right <= info.viewportWidth + 0.5 && info.pill.overlapStatus <= 0.5, { pill: info.pill.rect, status: info.header?.statusRect, overlap: info.pill.overlapStatus });
   nearCheck(`${label}: 预览胶囊高 32px`, info.pill.innerRect?.height, 32, 0.5);
   eq(`${label}: 搜索框 placeholder`, info.search?.placeholder, '搜索款式');
   check(`${label}: 搜索框热区高 >= 43px`, info.search?.rect?.height >= 43, info.search?.rect);
@@ -1272,6 +1515,170 @@ async function checkProductsScreen(page, label = '08-products-390') {
   eq(`${label}: 底部导航激活款式`, info.navActive, 'products');
 }
 
+async function checkProductsHeader(page, label) {
+  setScreen(label);
+  const info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const header = document.querySelector('.products-header');
+    if (!header) return null;
+    const status = header.querySelector('.status-switch');
+    const pill = header.querySelector('.preview-pill');
+    return {
+      viewportWidth: innerWidth,
+      hasTitle: Boolean(header.querySelector('.page-title')),
+      text: header.innerText.trim(),
+      statusRect: rect(status),
+      pillRect: rect(pill),
+      overlapStatus: overlapArea(rect(status), rect(pill)),
+      statusTexts: [...status.querySelectorAll('.status-option')].map(b => b.textContent.trim())
+    };
+  })()`);
+  check(`${label}: 顶栏存在且左侧无「款式」标题`, info && info.hasTitle === false && !info.text.split(/\s+/).includes('款式'), info);
+  if (!info) return;
+  nearCheck(`${label}: 上架|下架组水平中心与视口中心偏差 <=1px`, info.statusRect?.centerX, info.viewportWidth / 2, 1);
+  check(`${label}: 预览胶囊完整不裁切且不与上下架组重叠`, info.pillRect && info.pillRect.left >= 0 && info.pillRect.right <= info.viewportWidth + 0.5 && info.overlapStatus <= 0.5, info);
+  eq(`${label}: 上下架文案`, info.statusTexts, ['上架', '下架']);
+}
+
+async function checkProductsInteractions(page) {
+  setScreen('08-products-390');
+  await checkHoverNoGray(page, '.product-cover', 'products 产品封面');
+  await checkHoverNoGray(page, '.product-more', 'products 更多操作');
+  await checkHoverNoGray(page, '.status-option[data-archived="0"]', 'products 上架选项');
+  await checkFocusVisible(page, 'products');
+  await checkActiveFeedback(page, '.product-cover', 'products 产品封面点击反馈');
+  check('products: active 释放到空白处不误开编辑抽屉', await page.evaluate("!document.querySelector('.sheet')"), true);
+}
+
+async function checkProductsStates(page, label = '08-products-390') {
+  setScreen('08-products-390');
+  await fill(page, '#search-form [name=query]', '不存在的款式');
+  await submit(page, '#search-form');
+  await page.waitFor("Boolean(document.querySelector('.products-content .empty-state')) && document.querySelector('.products-content .empty-state').innerText.includes('没有找到款式') && !document.querySelector('.loading-state')", 10000);
+  await settle(page);
+  let info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const empty = document.querySelector('.products-content .empty-state');
+    return {
+      text: empty?.innerText || '',
+      fill: Boolean(empty?.classList.contains('products-empty-fill')),
+      action: empty?.querySelector('[data-action="clear-product-filter"]')?.textContent.trim() || '',
+      height: rect(empty)?.height || 0,
+      cards: document.querySelectorAll('.product-card').length
+    };
+  })()`);
+  check(`${label}: 筛选无结果文案与清除筛选按钮`, info.text.includes('没有找到款式') && info.action === '清除筛选', info);
+  check(`${label}: 筛选无结果非主空态铺满`, info.fill === false && info.height >= 180 && info.height < 400 && info.cards === 0, info);
+  await click(page, '[data-action="clear-product-filter"]');
+  await page.waitFor("document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.products-content .empty-state') && !document.querySelector('.loading-state')", 10000);
+  await settle(page);
+  await click(page, '.status-option[data-archived="1"]');
+  await page.waitFor("document.querySelector('.status-option[data-archived=\"1\"]')?.getAttribute('aria-pressed') === 'true' && Boolean(document.querySelector('.products-content .empty-state')) && document.querySelector('.products-content .empty-state').innerText.includes('暂无下架款式') && !document.querySelector('.loading-state')", 10000);
+  await settle(page);
+  info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const empty = document.querySelector('.products-content .empty-state');
+    return {
+      text: empty?.innerText || '',
+      fill: Boolean(empty?.classList.contains('products-empty-fill')),
+      action: empty?.querySelector('[data-action="clear-product-filter"]')?.textContent.trim() || '',
+      height: rect(empty)?.height || 0,
+      cards: document.querySelectorAll('.product-card').length
+    };
+  })()`);
+  check(`${label}: 下架空态文案`, info.text.includes('暂无下架款式') && info.cards === 0, info);
+  check(`${label}: 下架空态不是主空态铺满`, info.fill === false && info.height >= 180 && info.height < 400, info);
+  await click(page, '.status-option[data-archived="0"]');
+  await page.waitFor("document.querySelector('.status-option[data-archived=\"0\"]')?.getAttribute('aria-pressed') === 'true' && document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.products-content .empty-state') && !document.querySelector('.loading-state')", 10000);
+  await settle(page);
+  check(`${label}: 清除筛选/恢复上架后回到 4 款数据态`, await page.evaluate("document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.products-content .empty-state')"), true);
+}
+
+async function checkEmptyProductsState(page, label = 'products-empty-390') {
+  setScreen('products-empty-390');
+  await page.waitFor("Boolean(document.querySelector('.products-empty-fill')) && !document.querySelector('.loading-state')", 15000);
+  await settle(page);
+  const info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const fill = document.querySelector('.products-empty-fill');
+    const nav = document.querySelector('.bottom-nav');
+    const content = document.querySelector('.products-content');
+    const r = rect(fill);
+    const children = [...fill.children].map(el => rect(el)).filter(Boolean);
+    return {
+      viewportWidth: innerWidth, viewportHeight: innerHeight,
+      text: fill?.innerText.trim() || '', style: style(fill), rect: r, navRect: rect(nav), contentRect: rect(content),
+      actionCount: fill?.querySelectorAll('button').length || 0,
+      children
+    };
+  })()`);
+  check(`${label}: 主空态文案为还没有款式，先新增一款`, info.text === '还没有款式，先新增一款', info.text);
+  eq(`${label}: 主空态白卡样式`, [info.style?.backgroundColor, info.style?.borderTopLeftRadius], ['rgb(255, 255, 255)', '14px']);
+  check(`${label}: 主空态白卡铺满至底部 Tab 附近`, info.rect && info.rect.height >= info.viewportHeight * 0.65 && info.rect.bottom <= info.navRect.top + 0.5 && info.rect.bottom >= info.navRect.top - 24 && info.rect.width >= info.viewportWidth - 40 - 1, { fill: info.rect, nav: info.navRect, content: info.contentRect });
+  const minX = Math.min(...info.children.map(item => item.left));
+  const maxX = Math.max(...info.children.map(item => item.right));
+  const minY = Math.min(...info.children.map(item => item.top));
+  const maxY = Math.max(...info.children.map(item => item.bottom));
+  nearCheck(`${label}: 主空态内容水平居中`, (minX + maxX) / 2, info.rect.centerX, 2);
+  nearCheck(`${label}: 主空态内容垂直居中`, (minY + maxY) / 2, info.rect.centerY, 2);
+  check(`${label}: 主空态无清除筛选按钮且无横向溢出`, info.actionCount === 0 && info.rect.left >= 0 && info.rect.right <= info.viewportWidth + 0.5, { actions: info.actionCount, rect: info.rect });
+  await inspectLayout(page, 'products-empty-390');
+}
+
+async function checkEmptyTagsState(page, label = 'product-empty-tags-390') {
+  setScreen('product-empty-tags-390');
+  await click(page, '[data-action="new-product"]');
+  await page.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product\"] [data-tags-section]')) && !document.querySelector('[data-tags-section] .loading-inline')", 15000);
+  await settle(page);
+  const info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const sheet = document.querySelector('.sheet[data-sheet="product"]');
+    const section = sheet?.querySelector('[data-tags-section]');
+    if (!sheet || !section) return null;
+    return {
+      sheetTitle: sheet.querySelector('#sheet-title')?.textContent,
+      heading: section.querySelector('.field-label')?.textContent.trim() || '',
+      newTag: Boolean(section.querySelector('[data-action="new-tag"]')),
+      chips: section.querySelectorAll('.tag-chip').length,
+      hints: [...section.querySelectorAll('.hint')].map(el => el.textContent.trim()),
+      text: section.innerText.trim(),
+      tagsSectionTag: section.dataset.tagsSection !== undefined
+    };
+  })()`);
+  check(`${label}: 新增款式抽屉打开`, info?.sheetTitle === '新增款式' && info?.tagsSectionTag === true, info);
+  check(`${label}: 空标签态标签区保留标题与新建标签`, info?.heading === '展示标签' && info?.newTag === true && info?.chips === 0, info);
+  check(`${label}: 空标签态无旧两行提示`, info && info.hints.length === 0 && !info.text.includes('还没有标签，可新建后用于访客展示分类。') && !info.text.includes('保存后，访客名片可按这些标签展示款式；不设款数上限。'), info);
+  await closeSheet(page);
+}
+
+async function checkPaginationState(page, label = 'products-pagination-390') {
+  setScreen('products-pagination-390');
+  await page.waitFor("document.querySelectorAll('.product-card').length === 20 && Boolean(document.querySelector('.pagination')) && !document.querySelector('.loading-state')", 15000);
+  await settle(page);
+  let info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const pagination = document.querySelector('.pagination');
+    const buttons = [...pagination.querySelectorAll('button[data-page]')].map(b => ({ page: b.dataset.page, text: b.textContent.trim(), disabled: b.disabled, rect: rect(b) }));
+    return { cards: document.querySelectorAll('.product-card').length, range: pagination.querySelector('span')?.textContent.trim() || '', buttons, names: [...document.querySelectorAll('.product-name')].map(el => el.textContent.trim()).slice(0, 3) };
+  })()`);
+  eq(`${label}: 第 1 页 20 张卡片`, info.cards, 20);
+  eq(`${label}: 分页文案 1 / 2`, info.range, '1 / 2');
+  check(`${label}: 第 1 页上一页禁用/下一页可用`, info.buttons.length === 2 && info.buttons[0].text === '上一页' && info.buttons[0].disabled === true && info.buttons[1].text === '下一页' && info.buttons[1].disabled === false, info.buttons);
+  check(`${label}: 分页按钮热区高度 >= 43px`, info.buttons.every(item => item.rect.height >= 43), info.buttons);
+  eq(`${label}: 第 1 页首款为分页款 21`, info.names[0], '分页款 21');
+  await inspectLayout(page, 'products-pagination-390');
+  await click(page, '.pagination button[data-page="2"]');
+  await page.waitFor("document.querySelectorAll('.product-card').length === 1 && document.querySelector('.pagination span')?.textContent.trim() === '2 / 2' && !document.querySelector('.loading-state')", 15000);
+  await settle(page);
+  info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const pagination = document.querySelector('.pagination');
+    const buttons = [...pagination.querySelectorAll('button[data-page]')].map(b => ({ page: b.dataset.page, text: b.textContent.trim(), disabled: b.disabled, rect: rect(b) }));
+    return { cards: document.querySelectorAll('.product-card').length, range: pagination.querySelector('span')?.textContent.trim() || '', buttons, names: [...document.querySelectorAll('.product-name')].map(el => el.textContent.trim()) };
+  })()`);
+  eq(`${label}: 第 2 页 1 张卡片`, info.cards, 1);
+  eq(`${label}: 分页文案 2 / 2`, info.range, '2 / 2');
+  eq(`${label}: 第 2 页款名为分页款 01`, info.names, ['分页款 01']);
+  check(`${label}: 第 2 页上一页可用/下一页禁用`, info.buttons[0].disabled === false && info.buttons[1].disabled === true, info.buttons);
+  await click(page, '.pagination button[data-page="1"]');
+  await page.waitFor("document.querySelectorAll('.product-card').length === 20 && document.querySelector('.pagination span')?.textContent.trim() === '1 / 2' && !document.querySelector('.loading-state')", 15000);
+  await settle(page);
+  eq(`${label}: 返回第 1 页恢复 20 张卡片`, await page.evaluate("document.querySelectorAll('.product-card').length"), 20);
+}
+
 /* ---------- Product edit drawer ---------- */
 async function checkProductEditSheet(page, label = 'product-edit', viewportWidth = 390) {
   const info = await sheetInfo(page);
@@ -1312,7 +1719,7 @@ async function checkProductEditSheet(page, label = 'product-edit', viewportWidth
       desc: desc ? { value: desc.value, maxLength: desc.getAttribute('maxlength'), rect: rect(desc), style: style(desc), label: desc.closest('.field')?.querySelector('.field-label')?.textContent.trim() || '' } : null,
       cats,
       tags,
-      tagsSection: tagsSection ? { exists: true, heading: tagsSection.querySelector('.field-label')?.textContent.trim() || '', newTag: Boolean(tagsSection.querySelector('[data-action="new-tag"]')), newTagIcon: tagsSection.querySelector('[data-action="new-tag"] img')?.getAttribute('src') || '', text: tagsSection.innerText } : { exists: false },
+      tagsSection: tagsSection ? { exists: true, heading: tagsSection.querySelector('.field-label')?.textContent.trim() || '', newTag: Boolean(tagsSection.querySelector('[data-action="new-tag"]')), newTagIcon: tagsSection.querySelector('[data-action="new-tag"] img')?.getAttribute('src') || '', hints: [...tagsSection.querySelectorAll('.hint')].map(el => el.textContent.trim()), text: tagsSection.innerText } : { exists: false },
       manage: manage ? { rect: rect(manage), icon: manage.querySelector('img')?.getAttribute('src') || '', visualRect: rect(manage.querySelector('.icon-box-visual')) } : null,
       featured: sw ? { exists: true, checked: sw.getAttribute('aria-checked'), role: sw.getAttribute('role'), rect: rect(sw), trackRect: rect(sw.querySelector('.switch-track')), knobRect: rect(sw.querySelector('.switch-knob')), rowText: sheet.querySelector('.featured-row')?.innerText.trim() || '' } : { exists: false },
       divider: divider ? { rect: rect(divider), bg: style(divider).backgroundColor } : null,
@@ -1343,6 +1750,7 @@ async function checkProductEditSheet(page, label = 'product-edit', viewportWidth
   check(`${label}: 分类胶囊视觉高 28px 热区高 >= 43px`, (detail?.cats || []).every(item => Math.abs(item.innerRect.height - 28) <= 0.5 && item.rect.height >= 43), detail?.cats?.map(item => ({ inner: item.innerRect?.height, hit: item.rect?.height })));
   check(`${label}: 管理分类按钮位于分类区`, detail?.manage && detail.manage.rect.height >= 43 && detail.manage.rect.width >= 43 && detail.manage.icon.endsWith('/lucide/tags.svg'), detail?.manage);
   check(`${label}: 展示标签区保留`, detail?.tagsSection?.exists === true && detail.tagsSection.heading === '展示标签' && detail.tagsSection.newTag === true && detail.tagsSection.newTagIcon.endsWith('/lucide/plus.svg'), detail?.tagsSection);
+  check(`${label}: 有标签态标签区无旧两行提示`, detail?.tagsSection?.exists === true && detail.tagsSection.hints.length === 0 && !detail.tagsSection.text.includes('还没有标签，可新建后用于访客展示分类。') && !detail.tagsSection.text.includes('保存后，访客名片可按这些标签展示款式；不设款数上限。'), detail?.tagsSection);
   eq(`${label}: 展示标签数量为 3`, detail?.tags?.length, 3);
   eq(`${label}: 展示标签名称集合`, (detail?.tags || []).map(item => item.text).slice().sort(), EXPECTED_TAG_NAMES.slice().sort());
   for (const tag of detail?.tags || []) {
@@ -1358,18 +1766,63 @@ async function checkProductEditSheet(page, label = 'product-edit', viewportWidth
   eq(`${label}: 保存修改按钮样式`, [detail?.save?.style?.backgroundColor, detail?.save?.style?.borderTopLeftRadius], ['rgb(22, 26, 31)', '10px']);
 }
 
-/* ---------- Product action menu ---------- */
+async function checkProductTagInteractions(page) {
+  setScreen('09-product-edit-drawer-390');
+  const tagA = `[data-product-tag="${seeded.tagA.id}"]`;
+  const before = await page.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(tagA)}); return el ? { pressed: el.getAttribute('aria-pressed'), checked: el.getAttribute('aria-checked') } : null; })()`);
+  check('product-edit: 已保存标签当季新款默认选中', before?.pressed === 'true' && before?.checked === 'true', before);
+  await click(page, tagA);
+  await page.waitFor(`document.querySelector(${JSON.stringify(tagA)})?.getAttribute('aria-pressed') === 'false'`, 5000);
+  check('product-edit: 点击标签取消选中态', await page.evaluate(`document.querySelector(${JSON.stringify(tagA)}).getAttribute('aria-checked') === 'false'`), true);
+  await click(page, tagA);
+  await page.waitFor(`document.querySelector(${JSON.stringify(tagA)})?.getAttribute('aria-pressed') === 'true'`, 5000);
+  check('product-edit: 再次点击恢复标签选中态', await page.evaluate(`document.querySelector(${JSON.stringify(tagA)}).getAttribute('aria-checked') === 'true'`), true);
+  await click(page, '[data-action="new-tag"]');
+  await page.waitFor("Boolean(document.querySelector('#dialog-root #dialog-text')) && document.querySelector('#dialog-title')?.textContent === '新建标签'", 10000);
+  await settle(page);
+  const dialog = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const root = document.querySelector('#dialog-root [role="dialog"]');
+    const input = root?.querySelector('#dialog-text');
+    return {
+      title: root?.querySelector('#dialog-title')?.textContent,
+      label: root?.querySelector('.field-label')?.textContent.trim() || '',
+      maxLength: input?.getAttribute('maxlength'),
+      inputId: input?.id || '',
+      submit: root?.querySelector('[data-dialog-submit]')?.textContent.trim() || '',
+      cancel: root?.querySelector('[data-dialog-secondary]')?.textContent.trim() || '',
+      focused: document.activeElement?.id || ''
+    };
+  })()`);
+  eq('product-edit: 新建标签弹窗标题/标签/按钮', [dialog.title, dialog.label, dialog.submit, dialog.cancel], ['新建标签', '标签名称', '保存', '取消']);
+  eq('product-edit: 新建标签输入 maxlength=40', dialog.maxLength, '40');
+  await click(page, '#dialog-root [data-dialog-secondary]');
+  await page.waitFor("!document.querySelector('#dialog-root [role=dialog]')", 10000);
+  await settle(page);
+  check('product-edit: 取消新建标签不新增标签 chip', await page.evaluate("document.querySelectorAll('.sheet[data-sheet=\"product\"] .tag-chip').length === 3"), true);
+  const putBefore = await page.evaluate("window.__apiRequests.filter(r => r.method === 'PUT' && r.url.includes('/api/mobile/products/')).length");
+  await click(page, '[data-action="save-product"]');
+  await page.waitFor("!document.querySelector('.sheet') && document.querySelector('#toast')?.textContent.includes('款式已保存') && document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.loading-state')", 15000);
+  await settle(page);
+  const saved = await page.evaluate(`(() => {
+    const requests = window.__apiRequests.filter(r => r.method === 'PUT' && r.url.includes('/api/mobile/products/'));
+    return { count: requests.length, last: requests[requests.length - 1] || null };
+  })()`);
+  eq('product-edit: 保存修改发送一次 PUT /products/:id', saved.count - putBefore, 1);
+  check('product-edit: 保存请求不含旧提示/保留原标签与图片', saved.last?.body?.name === '挺括白衬衫' && JSON.stringify(saved.last.body.tagIds.slice().sort()) === JSON.stringify([seeded.tagA.id, seeded.tagC.id].sort()) && JSON.stringify(saved.last.body.mediaIds) === JSON.stringify(seeded.p1.mediaIds), saved.last?.body);
+  check('product-edit: 保存成功关闭抽屉并提示款式已保存', await page.evaluate("!document.querySelector('.sheet') && document.querySelector('#toast')?.textContent.includes('款式已保存')"), true);
+}
 async function checkProductMenuSheet(page, label = 'product-menu') {
   const info = await sheetInfo(page);
   verifySheetCommon(info, { title: '款式操作', bg: 'rgb(255, 255, 255)', allowAdd: false, viewportWidth: 390, labelPrefix: label, type: 'product-menu', expectSave: false });
   const detail = await page.evaluate(`(() => { ${DOM_HELPERS}
     const sheet = document.querySelector('.sheet');
     if (!sheet) return null;
+    const sheetRect = rect(sheet);
     const items = [...sheet.querySelectorAll('.menu-item')].map(b => {
       const before = getComputedStyle(b, '::before');
       return { text: b.textContent.trim(), icon: b.querySelector('img')?.getAttribute('src') || '', rect: rect(b), style: style(b), disabled: b.disabled, danger: b.classList.contains('menu-item-danger'), dividerHeight: before.height, dividerBg: before.backgroundColor };
     });
-    return { subtitle: sheet.querySelector('.sheet-subtitle')?.textContent || '', items, foot: Boolean(sheet.querySelector('.sheet-foot')) };
+    return { subtitle: sheet.querySelector('.sheet-subtitle')?.textContent || '', items, foot: Boolean(sheet.querySelector('.sheet-foot')), box: sheetRect, bottomGap: items.length ? sheetRect.bottom - items[items.length - 1].rect.bottom : null };
   })()`);
   eq(`${label}: 菜单副标题为款式名`, detail?.subtitle, seeded.p2.name);
   eq(`${label}: 菜单四项文案`, detail?.items?.map(item => item.text), ['编辑款式', '设为主打', '下架', '删除']);
@@ -1378,6 +1831,7 @@ async function checkProductMenuSheet(page, label = 'product-menu') {
   eq(`${label}: 删除项危险色 #B04A42`, detail?.items?.[3]?.style?.color, 'rgb(176, 74, 66)');
   check(`${label}: 菜单分割线 1px #EAECEF`, detail?.items?.slice(1).every(item => item.dividerHeight === '1px' && item.dividerBg === 'rgb(234, 236, 239)'), detail?.items?.slice(1));
   check(`${label}: 操作菜单无底栏`, detail?.foot === false);
+  check(`${label}: 菜单紧凑无大块底部空白（末项距底 <=24px）`, typeof detail?.bottomGap === 'number' && detail.bottomGap >= 0 && detail.bottomGap <= 24, { bottomGap: detail?.bottomGap, height: detail?.box?.height });
 }
 
 /* ---------- Categories page ---------- */
@@ -1465,6 +1919,19 @@ async function checkContactScreen(page, label = '12-contact-390') {
     const copy = card?.querySelector('[data-action="contact-copy-wechat"]');
     const dividerEl = card?.querySelector('.contact-action-divider');
     const entry = q('.contact-edit-entry');
+    const rulesEl = q('.contact-rules');
+    const rules = [...document.querySelectorAll('.contact-rules > .card-rule')].map(el => {
+      const before = getComputedStyle(el, '::before');
+      return {
+        tag: el.tagName, rule: el.dataset.cardRule || '', rect: rect(el), style: style(el),
+        strong: el.querySelector('.rule-copy strong')?.textContent.trim() || '',
+        small: el.querySelector('.rule-copy small')?.textContent.trim() || '',
+        rightText: el.querySelector('.rule-right')?.innerText.trim() || '',
+        chevron: el.querySelector('.rule-right img')?.getAttribute('src') || '',
+        hasChevron: Boolean(el.querySelector('.rule-right img')),
+        dividerHeight: before.height, dividerBg: before.backgroundColor
+      };
+    });
     return {
       viewportWidth: innerWidth, bodyBg: getComputedStyle(document.body).backgroundColor,
       header: header ? { height: rect(header).height, title: header.querySelector('.page-title')?.textContent, titleStyle: style(header.querySelector('.page-title')) } : null,
@@ -1482,6 +1949,8 @@ async function checkContactScreen(page, label = '12-contact-390') {
       copy: copy ? { action: copy.dataset.action, text: copy.textContent.trim(), icon: copy.querySelector('img')?.getAttribute('src') || '', rect: rect(copy) } : null,
       divider: dividerEl ? { rect: rect(dividerEl), style: style(dividerEl) } : null,
       entry: entry ? { action: entry.dataset.action, rect: rect(entry), style: style(entry), strong: entry.querySelector('strong')?.textContent, small: entry.querySelector('small')?.textContent, icons: [...entry.querySelectorAll('img')].map(img => img.getAttribute('src')) } : null,
+      rules, rulesStyle: rulesEl ? style(rulesEl) : null, rulesRect: rulesEl ? rect(rulesEl) : null, rulesText: rulesEl?.innerText || '',
+      showcaseRules: document.querySelectorAll('#app [data-card-rule="showcase"]').length,
       hasInlineForm: Boolean(q('#contact-form')) || document.querySelectorAll('#app [data-bind]').length > 0,
       oldBlack: /rgb\(24, 24, 27\)/.test(getComputedStyle(card || document.body).backgroundColor),
       navActive: q('.bottom-nav [aria-current="page"]')?.dataset.nav || ''
@@ -1511,9 +1980,32 @@ async function checkContactScreen(page, label = '12-contact-390') {
   check(`${label}: 动作竖线 1×16`, info.divider && Math.abs(info.divider.rect.width - 1) <= 0.5 && Math.abs(info.divider.rect.height - 16) <= 0.5, info.divider?.rect);
   check(`${label}: 编辑联系方式入口行`, info.entry && info.entry.action === 'edit-contact' && info.entry.strong === '编辑联系方式' && info.entry.small === '修改电话、微信、地址与二维码' && info.entry.rect.height >= 64 && info.entry.style.backgroundColor === 'rgb(255, 255, 255)' && info.entry.style.borderTopLeftRadius === '14px', info.entry);
   eq(`${label}: 入口行图标 pencil/chevron-right`, (info.entry?.icons || []).map(src => src.replace('/admin/assets/lucide/', '').replace('.svg', '')).sort(), ['chevron-right', 'pencil']);
+  eq(`${label}: 联系页访客规则两条入口`, info.rules.map(row => row.rule), ['questionnaire', 'notifications']);
+  eq(`${label}: 联系页规则卡白底 r14`, [info.rulesStyle?.backgroundColor, info.rulesStyle?.borderTopLeftRadius], ['rgb(255, 255, 255)', '14px']);
+  check(`${label}: 规则卡位于编辑联系方式入口下方`, info.rulesRect && info.entry?.rect && info.rulesRect.top >= info.entry.rect.bottom - 0.5, { rules: info.rulesRect, entry: info.entry?.rect });
+  eq(`${label}: 访客问卷设置入口文案`, [info.rules[0]?.strong, info.rules[0]?.small, info.rules[0]?.rightText], ['访客问卷设置', '解锁联系方式前需填写', '已开启']);
+  eq(`${label}: 留言通知入口文案`, [info.rules[1]?.strong, info.rules[1]?.small, info.rules[1]?.rightText], ['留言通知', '企业微信群实时提醒', '未绑定']);
+  check(`${label}: 规则行热区 >= 63px 且含 chevron-right`, info.rules.every(row => row.tag === 'BUTTON' && row.rect.height >= 63 && row.hasChevron && row.chevron.endsWith('/lucide/chevron-right.svg')), info.rules);
+  check(`${label}: 规则行分隔线 1px #EAECEF`, info.rules.length === 2 && info.rules[1].dividerHeight === '1px' && info.rules[1].dividerBg === 'rgb(234, 236, 239)', info.rules[1]);
+  check(`${label}: 联系页不含对外展示设置入口`, info.showcaseRules === 0 && !info.rulesText.includes('对外展示设置'), info.rulesText);
   check(`${label}: 默认不展示内联编辑表单`, info.hasInlineForm === false, info.hasInlineForm);
   check(`${label}: 不再使用旧黑色 #18181b`, info.oldBlack === false);
   eq(`${label}: 底部导航激活联系`, info.navActive, 'contact');
+  const cardData = await pageJson(page, '/api/mobile/card');
+  if (cardData.status === 200 && cardData.data?.slug) slug = cardData.data.slug;
+  check(`${label}: 可读取名片 slug 以验证通知示例`, Boolean(slug), slug);
+}
+
+async function checkContactInteractions(page) {
+  setScreen('12-contact-390');
+  await checkHoverNoGray(page, '.contact-edit-entry', 'contact 编辑联系方式入口');
+  await checkHoverNoGray(page, '.contact-rules [data-card-rule="questionnaire"]', 'contact 访客问卷入口');
+  await checkHoverNoGray(page, '.contact-rules [data-card-rule="notifications"]', 'contact 留言通知入口');
+  await checkFocusVisible(page, 'contact');
+  await checkActiveFeedback(page, '.contact-edit-entry', 'contact 编辑联系方式点击反馈');
+  check('contact: active 释放空白处不误触编辑抽屉', await page.evaluate("!document.querySelector('.sheet')"), true);
+  await checkActiveFeedback(page, '.contact-rules [data-card-rule="questionnaire"]', 'contact 访客问卷入口点击反馈');
+  check('contact: active 规则释放空白处不误触抽屉', await page.evaluate("!document.querySelector('#dialog-root .dialog')"), true);
 }
 
 /* ---------- Contact edit drawer ---------- */
@@ -1552,7 +2044,7 @@ async function checkContactSheet(page, label = 'contact-edit', viewportWidth = 3
   verifyUploadTiles(label, detail?.upload, { expectAdd: false, expectedTileCount: 1 });
   eq(`${label}: 二维码首图标签`, detail?.upload?.tiles?.[0]?.coverTag, '首图');
   verifyOldUpload(label, detail?.oldUpload || {}, { expectAddInput: true, expectReplaceInput: true });
-  check(`${label}: 保存修改按钮铺满且高 48px`, detail?.save?.exists === true && detail.save.action === 'save-contact' && detail.save.text === '保存修改' && detail.save.rect.height === 48 && detail.save.rect.width >= 300 && detail.save.disabled === false, detail?.save);
+  check(`${label}: 保存修改按钮铺满且高 48px`, detail?.save?.exists === true && detail.save.action === 'save-contact' && detail.save.text === '保存修改' && detail.save.rect.height === 48 && detail.save.rect.width >= viewportWidth - 40 && detail.save.disabled === false, detail?.save);
   eq(`${label}: 保存按钮样式`, [detail?.save?.style?.backgroundColor, detail?.save?.style?.borderTopLeftRadius], ['rgb(22, 26, 31)', '10px']);
 }
 
@@ -1596,7 +2088,8 @@ async function checkCardScreen(page, label = '14-card-390') {
       copy: copy ? { text: copy.textContent.trim(), rect: rect(copy), style: style(copy) } : null,
       open: open ? { text: open.textContent.trim(), rect: rect(open), style: style(open), disabled: open.disabled } : null,
       actionsStyle: style(q('.card-actions')),
-      rules, rulesStyle: style(q('.card-rules')),
+      rules, rulesStyle: style(q('.card-rules')), rulesText: q('.card-rules')?.innerText || '',
+      showcasePayload: [...document.querySelectorAll('#app [data-card-rule]')].map(el => el.dataset.cardRule),
       access: access ? { checked: access.getAttribute('aria-checked'), role: access.getAttribute('role'), rect: rect(access), trackRect: rect(access.querySelector('.switch-track')), knobRect: rect(access.querySelector('.switch-knob')) } : { exists: false },
       account: account ? { rect: rect(account), style: style(account) } : null,
       accountPhone: phoneEl ? { text: phoneEl.textContent.trim(), style: style(phoneEl) } : null,
@@ -1625,18 +2118,27 @@ async function checkCardScreen(page, label = '14-card-390') {
   check(`${label}: 生成海报按钮高 44px`, info.open?.text === '生成海报' && info.open.rect.height === 44 && info.open.style.backgroundColor === 'rgb(22, 26, 31)' && info.open.disabled === false, info.open);
   eq(`${label}: 双按钮两列等宽`, String(info.actionsStyle?.gridTemplateColumns || '').trim().split(/\s+/).filter(Boolean).length, 2);
   eq(`${label}: 规则卡白底 r14`, [info.rulesStyle?.backgroundColor, info.rulesStyle?.borderTopLeftRadius], ['rgb(255, 255, 255)', '14px']);
-  eq(`${label}: 规则卡 4 行（3 可点击 + 1 静态）`, info.rules.map(row => [row.rule, row.static]), [['showcase', false], ['questionnaire', false], ['notifications', false], ['access', true]]);
-  const showcaseRule = info.rules[0], questionnaireRule = info.rules[1], notificationRule = info.rules[2];
+  eq(`${label}: 规则卡 2 行（对外展示 + 静态访问开关）`, info.rules.map(row => [row.rule, row.static]), [['showcase', false], ['access', true]]);
+  check(`${label}: 名片 Tab 规则不含问卷/通知入口`, info.showcasePayload.join(',') === 'showcase' && !info.rulesText.includes('访客问卷设置') && !info.rulesText.includes('留言通知'), { payload: info.showcasePayload, text: info.rulesText });
+  const showcaseRule = info.rules[0];
   eq(`${label}: 对外展示设置文案`, [showcaseRule.strong, showcaseRule.small, showcaseRule.rightText], ['对外展示设置', '3 个标签 · 共展示 6 款', '6 款']);
-  eq(`${label}: 访客问卷设置文案`, [questionnaireRule.strong, questionnaireRule.small, questionnaireRule.rightText], ['访客问卷设置', '解锁联系方式前需填写', '已开启']);
-  eq(`${label}: 留言通知文案`, [notificationRule.strong, notificationRule.small, notificationRule.rightText], ['留言通知', '企业微信群实时提醒', '未绑定']);
-  check(`${label}: 规则行高度 >= 63px 且含 chevron`, info.rules.every(row => row.rect.height >= 63) && info.rules.slice(0, 3).every(row => row.hasChevron), info.rules.map(row => ({ height: row.rect?.height, chevron: row.hasChevron })));
-  check(`${label}: 规则行分隔线 1px #EAECEF`, info.rules.slice(1).every(row => row.dividerHeight === '1px' && row.dividerBg === 'rgb(234, 236, 239)'), info.rules.slice(1).map(row => ({ h: row.dividerHeight, bg: row.dividerBg })));
+  check(`${label}: 规则行高度 >= 63px 且仅可点击行含 chevron`, info.rules.every(row => row.rect.height >= 63) && showcaseRule.hasChevron && info.rules[1].hasChevron === false, info.rules.map(row => ({ height: row.rect?.height, chevron: row.hasChevron })));
+  check(`${label}: 规则行分隔线 1px #EAECEF`, info.rules[1].dividerHeight === '1px' && info.rules[1].dividerBg === 'rgb(234, 236, 239)', info.rules[1]);
   check(`${label}: 名片对外访问开关`, info.access && info.access.role === 'switch' && info.access.checked === 'true' && info.access.rect.height >= 43 && Math.abs(info.access.trackRect.width - 40) <= 0.5 && Math.abs(info.access.trackRect.height - 24) <= 0.5, info.access);
   eq(`${label}: 底部账号区显示登录手机号`, info.accountPhone?.text, phone);
   eq(`${label}: 账号手机号 13px/500`, [info.accountPhone?.style?.fontSize, info.accountPhone?.style?.fontWeight], ['13px', '500']);
   check(`${label}: 退出登录仅在名片底部`, info.logout?.text === '退出登录' && info.logout.rect.height >= 43 && info.hasOldAccountLabel === false, { logout: info.logout, hasOldAccountLabel: info.hasOldAccountLabel });
   eq(`${label}: 底部导航激活名片`, info.navActive, 'card');
+}
+
+async function checkCardInteractions(page) {
+  setScreen('14-card-390');
+  await checkHoverNoGray(page, '.card-rules [data-card-rule="showcase"]', 'card 对外展示设置规则');
+  await checkHoverNoGray(page, '.card-copy', 'card 复制链接按钮');
+  await checkHoverNoGray(page, '.card-generate', 'card 生成海报按钮');
+  await checkFocusVisible(page, 'card');
+  await checkActiveFeedback(page, '.card-rules [data-card-rule="showcase"]', 'card 展示规则点击反馈');
+  check('card: active 规则释放空白处不误触抽屉', await page.evaluate("!document.querySelector('#dialog-root .dialog')"), true);
 }
 
 async function checkConfirmDialogCentered(page) {
@@ -1679,6 +2181,20 @@ async function dialogInfo(page) {
     const body = dialog.querySelector('.dialog-body');
     const headBefore = head ? getComputedStyle(head, '::before') : null;
     const closeBefore = close ? getComputedStyle(close, '::before') : null;
+    let bodyScroll = null;
+    if (body) {
+      const footBefore = foot ? rect(foot) : null;
+      const beforeTop = body.scrollTop;
+      body.scrollTop = body.scrollHeight;
+      const scrolled = body.scrollTop;
+      const footAfter = foot ? rect(foot) : null;
+      body.scrollTop = beforeTop;
+      bodyScroll = {
+        scrollable: body.scrollHeight > body.clientHeight + 1,
+        moved: scrolled > 0,
+        footStable: !footBefore || !footAfter || Math.abs(footBefore.bottom - footAfter.bottom) <= 1
+      };
+    }
     return {
       viewportWidth: innerWidth, viewportHeight: innerHeight,
       title: dialog.querySelector('#dialog-title')?.textContent || '',
@@ -1688,7 +2204,7 @@ async function dialogInfo(page) {
       head: head ? { rect: rect(head), beforeWidth: headBefore.width, beforeHeight: headBefore.height, beforeBg: headBefore.backgroundColor, beforeContent: headBefore.content } : null,
       close: close ? { rect: rect(close), beforeWidth: closeBefore.width, beforeHeight: closeBefore.height, beforeBg: closeBefore.backgroundColor, icon: close.querySelector('img')?.getAttribute('src') || '', text: close.textContent.trim() } : null,
       foot: foot ? { rect: rect(foot), style: style(foot), buttons: [...foot.querySelectorAll('button')].map(b => ({ text: b.textContent.trim(), rect: rect(b), style: style(b), disabled: b.disabled, action: b.dataset.showcaseSave !== undefined ? 'showcase-save' : b.dataset.questionnaireSave !== undefined ? 'questionnaire-save' : b.dataset.notificationSave !== undefined ? 'notification-save' : '' })) } : null,
-      body: body ? { rect: rect(body), scrollWidth: body.scrollWidth, clientWidth: body.clientWidth, style: style(body), overflowY: getComputedStyle(body).overflowY } : null,
+      body: body ? { rect: rect(body), scrollHeight: body.scrollHeight, clientHeight: body.clientHeight, scrollWidth: body.scrollWidth, clientWidth: body.clientWidth, style: style(body), overflowY: getComputedStyle(body).overflowY, scrollTest: bodyScroll } : null,
       appInert: Boolean(document.querySelector('#app')?.inert || document.querySelector('#app')?.hasAttribute('inert')),
       bodyOverflow: document.body.style.overflow,
       text: dialog.innerText
@@ -1710,6 +2226,14 @@ function verifyDrawerCommon(info, { title, labelPrefix = '' }) {
   eq(`${prefix}抽屉左上/右上圆角 20px`, [info.style?.borderTopLeftRadius, info.style?.borderTopRightRadius], ['20px', '20px']);
   eq(`${prefix}抽屉左下/右下圆角 0px`, [info.style?.borderBottomLeftRadius, info.style?.borderBottomRightRadius], ['0px', '0px']);
   eq(`${prefix}抽屉底色 #F6F7F8`, info.style?.backgroundColor, 'rgb(246, 247, 248)');
+  check(`${prefix}抽屉高度 >= 65% 视口`, info.box.height >= info.viewportHeight * 0.65 - 1.5, { height: info.box.height, min: info.viewportHeight * 0.65 });
+  check(`${prefix}抽屉高度 <= 88% 视口`, info.box.height <= info.viewportHeight * 0.88 + 1.5, { height: info.box.height, max: info.viewportHeight * 0.88 });
+  check(`${prefix}内容区 overflow-y auto`, info.body?.overflowY === 'auto', info.body);
+  if (info.body?.scrollTest?.scrollable) {
+    check(`${prefix}内容过长时内容区可滚动且底栏固定`, info.body.scrollTest.moved && info.body.scrollTest.footStable, info.body.scrollTest);
+  }
+  check(`${prefix}底栏固定在抽屉底部`, info.foot && Math.abs(info.foot.rect.bottom - info.box.bottom) <= 1, { foot: info.foot?.rect, box: info.box });
+  check(`${prefix}关闭按钮完整位于抽屉内且不贴边`, info.close && info.close.rect.left >= info.box.left - 0.5 && info.close.rect.right <= info.box.right - 8 + 0.5 && info.close.rect.top >= info.box.top - 0.5 && info.close.rect.bottom <= info.box.bottom + 0.5, { close: info.close?.rect, box: info.box });
   eq(`${prefix}抽屉把手 36×4 #DDE1E6`, [info.head?.beforeWidth, info.head?.beforeHeight, info.head?.beforeBg], ['36px', '4px', 'rgb(221, 225, 230)']);
   eq(`${prefix}标题字号 17px`, info.titleStyle?.fontSize, '17px');
   eq(`${prefix}标题字重 600`, info.titleStyle?.fontWeight, '600');
@@ -1794,17 +2318,21 @@ async function checkQuestionnaireDrawer(page, label = 'questionnaire') {
     const add = dialog.querySelector('[data-q-add]');
     const save = dialog.querySelector('[data-questionnaire-save]');
     return {
+      viewportWidth: innerWidth,
+      text: dialog.innerText,
       switch: switchBtn ? { checked: switchBtn.getAttribute('aria-checked'), role: switchBtn.getAttribute('role'), rect: rect(switchBtn), trackRect: rect(switchBtn.querySelector('.switch-track')), knobRect: rect(switchBtn.querySelector('.switch-knob')) } : null,
       labels: [...dialog.querySelectorAll('.panel-switch-label, .panel-title, .panel-hint, .hint')].map(el => el.textContent.trim()),
+      hints: [...dialog.querySelectorAll('.hint')].map(el => el.textContent.trim()),
       rows, add: add ? { text: add.textContent.trim(), rect: rect(add), style: style(add), disabled: add.disabled, icon: add.querySelector('img')?.getAttribute('src') || '' } : null,
       save: save ? { text: save.textContent.trim(), rect: rect(save), style: style(save) } : null,
       hasCancel: [...dialog.querySelectorAll('.dialog-foot button')].some(b => /取消/.test(b.textContent))
     };
   })()`);
+  const removedQuestionnaireHints = ['开启后，访客需填写问卷才可查看联系方式。', '访客无需填写，直接查看联系方式。'];
   check(`${label}: 开关文案存在`, detail?.labels?.includes('解锁联系方式前需填写问卷'), detail?.labels);
   check(`${label}: 总开关开启状态`, detail?.switch && detail.switch.role === 'switch' && detail.switch.checked === 'true' && detail.switch.rect.height >= 43, detail?.switch);
   check(`${label}: 总开关轨道 40×24 深色`, detail?.switch && Math.abs(detail.switch.trackRect.width - 40) <= 0.5 && Math.abs(detail.switch.trackRect.height - 24) <= 0.5, detail?.switch);
-  check(`${label}: 开启提示文案`, detail?.labels?.includes('开启后，访客需填写问卷才可查看联系方式。'), detail?.labels);
+  check(`${label}: 开启态不显示已删开启/关闭说明`, removedQuestionnaireHints.every(text => !detail?.text?.includes(text)) && (detail?.hints || []).every(text => !removedQuestionnaireHints.includes(text)), { text: detail?.text?.slice(0, 200), hints: detail?.hints });
   check(`${label}: 问题标题与最多 6 项提示`, detail?.labels?.includes('自定义留资问题') && detail?.labels?.includes('最多可添加 6 项'), detail?.labels);
   eq(`${label}: 问题行数量为 3`, detail?.rows?.length, 3);
   eq(`${label}: 问题文案`, detail?.rows?.map(row => row.value), ['您的称呼', '微信号', '采购渠道/店铺名']);
@@ -1816,7 +2344,16 @@ async function checkQuestionnaireDrawer(page, label = 'questionnaire') {
   }
   check(`${label}: 添加自定义问题按钮`, detail?.add && detail.add.text.includes('添加自定义问题') && detail.add.rect.height >= 43 && detail.add.style.backgroundColor === 'rgb(241, 243, 245)' && detail.add.style.borderTopLeftRadius === '10px' && detail.add.disabled === false && detail.add.icon.endsWith('/lucide/plus.svg'), detail?.add);
   check(`${label}: 仅保存按钮无取消`, detail?.hasCancel === false && detail?.save?.text === '保存修改', { hasCancel: detail?.hasCancel, save: detail?.save });
-  check(`${label}: 保存按钮铺满高 48px`, detail?.save && detail.save.rect.height === 48 && detail.save.rect.width >= 300 && detail.save.style.backgroundColor === 'rgb(22, 26, 31)', detail?.save);
+  check(`${label}: 保存按钮铺满高 48px`, detail?.save && detail.save.rect.height === 48 && detail.save.rect.width >= detail.viewportWidth - 40 && detail.save.style.backgroundColor === 'rgb(22, 26, 31)', detail?.save);
+  await click(page, '[data-questionnaire-enabled]');
+  await page.waitFor("document.querySelector('[data-questionnaire-enabled]')?.getAttribute('aria-checked') === 'false'", 5000);
+  await settle(page);
+  const offText = await page.evaluate("document.querySelector('#dialog-root .dialog')?.innerText || ''");
+  check(`${label}: 关闭态不显示已删开启/关闭说明`, removedQuestionnaireHints.every(text => !offText.includes(text)), offText.slice(0, 240));
+  await click(page, '[data-questionnaire-enabled]');
+  await page.waitFor("document.querySelector('[data-questionnaire-enabled]')?.getAttribute('aria-checked') === 'true'", 5000);
+  await settle(page);
+  check(`${label}: 开关恢复开启且仍无已删说明`, await page.evaluate(`(() => { const text = document.querySelector('#dialog-root .dialog')?.innerText || ''; return document.querySelector('[data-questionnaire-enabled]')?.getAttribute('aria-checked') === 'true' && ${JSON.stringify(removedQuestionnaireHints)}.every(item => !text.includes(item)); })()`), true);
 }
 
 async function checkNotificationDrawer(page, label = 'notifications') {
@@ -1834,10 +2371,13 @@ async function checkNotificationDrawer(page, label = 'notifications') {
     const guide = dialog.querySelector('.notify-guide');
     const save = dialog.querySelector('[data-notification-save]');
     const notices = dialog.querySelector('[data-notification-notice]');
+    const chipHead = chip?.closest('.panel-card-head') || null;
     return {
+      viewportWidth: innerWidth,
       text: dialog.innerText,
       switch: switchBtn ? { checked: switchBtn.getAttribute('aria-checked'), role: switchBtn.getAttribute('role'), rect: rect(switchBtn), trackRect: rect(switchBtn.querySelector('.switch-track')) } : null,
-      chip: chip ? { text: chip.textContent.trim(), rect: rect(chip) } : null,
+      chip: chip ? { text: chip.textContent.trim(), rect: rect(chip), style: style(chip) } : null,
+      chipHead: chip && chipHead ? { rect: rect(chipHead), title: chipHead.querySelector('.panel-title')?.textContent.trim() || '', titleRect: rect(chipHead.querySelector('.panel-title')), chipRect: rect(chip), sameHead: chip.parentElement === chipHead } : null,
       statusLine: dialog.querySelector('.notify-status-line')?.innerText.trim() || '',
       group: group ? { value: group.value, placeholder: group.placeholder, maxLength: group.getAttribute('maxlength'), rect: rect(group), style: style(group) } : null,
       webhook: webhook ? { type: webhook.type, value: webhook.value, placeholder: webhook.placeholder, maxLength: webhook.getAttribute('maxlength'), rect: rect(webhook), style: style(webhook) } : null,
@@ -1853,21 +2393,19 @@ async function checkNotificationDrawer(page, label = 'notifications') {
   })()`);
   check(`${label}: 开关文案与关闭状态`, detail?.switch && detail.switch.role === 'switch' && detail.switch.checked === 'false' && detail.switch.rect.height >= 43 && detail.text.includes('开启企业微信群通知'), detail?.switch);
   check(`${label}: 开关轨道 40×24`, detail?.switch && Math.abs(detail.switch.trackRect.width - 40) <= 0.5 && Math.abs(detail.switch.trackRect.height - 24) <= 0.5, detail?.switch);
-  check(`${label}: 推送说明文案`, detail?.text?.includes('访客提交留言后，实时推送到已绑定的企微群'), detail?.text?.slice(0, 200));
   eq(`${label}: 未绑定状态 chip`, detail?.chip?.text, '未绑定企业微信群');
-  check(`${label}: 状态行含未绑定与最近测试`, detail?.statusLine?.includes('尚未绑定企业微信群') && detail.statusLine.includes('最近测试：尚未测试'), detail?.statusLine);
-  check(`${label}: 绑定区标题与如何获取`, detail?.text?.includes('绑定企业微信群') && detail?.guide?.summary === '如何获取？' && detail.guide.steps === 3 && detail.guide.text.includes('群机器人'), detail?.guide);
-  check(`${label}: 如何获取 summary 热区 >= 43px`, detail?.guide?.summaryRect?.height >= 43, detail?.guide?.summaryRect);
+  check(`${label}: 未绑定 chip 位于绑定标题同一 panel-card-head 标题行右上角`, detail?.chipHead && detail.chipHead.sameHead === true && detail.chipHead.title === '绑定企业微信群' && detail.chipHead.chipRect.left >= detail.chipHead.titleRect.right && detail.chipHead.chipRect.right <= detail.chipHead.rect.right + 0.5 && Math.abs(detail.chipHead.chipRect.right - detail.chipHead.rect.right) <= 1 && detail.chipHead.chipRect.top >= detail.chipHead.rect.top - 0.5 && detail.chipHead.chipRect.bottom <= detail.chipHead.rect.bottom + 0.5 && Math.abs(detail.chipHead.chipRect.centerY - detail.chipHead.titleRect.centerY) <= 2, detail?.chipHead);
+  check(`${label}: 已移除推送说明/尚未绑定最近测试/如何获取 guide/首次绑定提示`, detail && !detail.text.includes('访客提交留言后，实时推送到已绑定的企微群') && !detail.text.includes('尚未绑定企业微信群') && !detail.text.includes('最近测试：尚未测试') && !detail.text.includes('如何获取？') && !detail.text.includes('首次绑定需填写群名称与 Webhook 地址。') && detail.guide === null && detail.statusLine === '', { text: detail?.text?.slice(0, 260), guide: detail?.guide, statusLine: detail?.statusLine });
+  check(`${label}: 绑定标题仍存在`, detail?.text?.includes('绑定企业微信群'), detail?.text?.slice(0, 160));
   check(`${label}: 群名称与 Webhook 字段标签`, detail?.text?.includes('接收群名称') && detail.text.includes('选填') && detail.text.includes('群机器人 Webhook 地址') && detail.text.includes('必填'), detail?.labels);
   check(`${label}: 群名输入框`, detail?.group && detail.group.placeholder === '例如：女装客服群' && detail.group.maxLength === '80' && detail.group.rect.height >= 43 && detail.group.style.backgroundColor === 'rgb(246, 247, 248)', detail?.group);
   check(`${label}: Webhook 密码输入框不回显`, detail?.webhook && detail.webhook.type === 'password' && detail.webhook.value === '' && detail.webhook.placeholder === '粘贴企业微信群机器人 Webhook 地址' && detail.webhook.maxLength === '512' && detail.webhook.rect.height >= 43, detail?.webhook);
-  check(`${label}: 首次绑定提示文案`, detail?.text?.includes('首次绑定需填写群名称与 Webhook 地址。'), detail?.text?.slice(-300));
   check(`${label}: 发送测试药丸按钮`, detail?.test && detail.test.text.includes('发送测试') && detail.test.icon.endsWith('/lucide/send.svg') && detail.test.rect.height >= 43 && Math.abs(detail.test.visualRect.height - 32) <= 0.5 && detail.test.visualStyle.borderTopLeftRadius === '999px', detail?.test);
   check(`${label}: 绑定后可点击测试提示`, detail?.text?.includes('绑定后可点击测试验证通道'));
   check(`${label}: 通知示例卡片样式`, detail?.example && detail.example.style.backgroundColor === 'rgb(241, 243, 245)' && detail.example.style.borderTopLeftRadius === '14px' && detail.example.title === '通知示例', detail?.example);
   check(`${label}: 通知示例内容`, detail?.example?.text?.includes('名片工具 · 新留言') && detail.example.text.includes('账号：' + brandName) && detail.example.text.includes('来源：访客名片 ' + slug) && detail.example.text.includes('提交时间：2026-12-15 12:00') && detail.example.text.includes('您的称呼：示例内容') && detail.example.text.includes('微信号：示例内容') && detail.example.text.includes('采购渠道/店铺名：示例内容'), detail?.example?.text);
   check(`${label}: 仅企业微信群/机器人/Webhook 文案，无个人微信或普通微信群支持`, detail?.text?.includes('企业微信群') && detail.text.includes('群机器人') && detail.text.includes('Webhook') && !/个人微信|私人微信|普通微信群|微信推送|模拟通知/.test(detail.text), detail?.text?.match(/个人微信|私人微信|普通微信群|微信推送|模拟通知/)?.[0] || null);
-  check(`${label}: 保存修改按钮可用`, detail?.save?.text === '保存修改' && detail.save.disabled === false && detail.save.rect.height === 48 && detail.save.style.backgroundColor === 'rgb(22, 26, 31)' && detail.save.rect.width >= 300, detail?.save);
+  check(`${label}: 保存修改按钮可用`, detail?.save?.text === '保存修改' && detail.save.disabled === false && detail.save.rect.height === 48 && detail.save.style.backgroundColor === 'rgb(22, 26, 31)' && detail.save.rect.width >= detail.viewportWidth - 40, detail?.save);
   check(`${label}: 无取消按钮/无旧属性`, detail?.hasCancel === false && detail?.oldEnableAttr === 0, { hasCancel: detail?.hasCancel, oldEnableAttr: detail?.oldEnableAttr });
 }
 
@@ -1882,6 +2420,10 @@ async function checkPosterModal(page, label = 'poster-modal') {
     const hint = dialog.querySelector('.poster-hint');
     const close = dialog.querySelector('[data-dialog-close]');
     const download = document.querySelector('#card-poster-download');
+    const actions = dialog.querySelector('.poster-modal-actions');
+    const imageStyle = getComputedStyle(image);
+    const hintStyle = hint ? getComputedStyle(hint) : null;
+    const dialogComputed = getComputedStyle(dialog);
     return {
       viewportWidth: innerWidth, viewportHeight: innerHeight,
       maskClass: mask?.className || '', maskStyle: style(mask),
@@ -1889,10 +2431,15 @@ async function checkPosterModal(page, label = 'poster-modal') {
       hasHead: Boolean(dialog.querySelector('.dialog-head')),
       titleText: dialog.querySelector('#dialog-title')?.textContent || '',
       titleVisible: visible(dialog.querySelector('#dialog-title')),
-      image: { naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, complete: image.complete, srcIsPng: image.src.startsWith('data:image/png;base64,'), alt: image.alt, rect: rect(image), style: style(image) },
-      hint: hint ? { text: hint.textContent.trim(), style: style(hint), rect: rect(hint) } : null,
+      allText: dialog.innerText,
+      image: { naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, complete: image.complete, srcIsPng: image.src.startsWith('data:image/png;base64,'), alt: image.alt, rect: rect(image), style: style(image), touchCallout: imageStyle.getPropertyValue('-webkit-touch-callout'), userSelect: imageStyle.userSelect || imageStyle.webkitUserSelect },
+      hint: hint ? { text: hint.textContent.trim(), style: style(hint), rect: rect(hint), touchCallout: hintStyle.getPropertyValue('-webkit-touch-callout'), userSelect: hintStyle.userSelect || hintStyle.webkitUserSelect } : null,
       close: close ? { text: close.textContent.trim(), rect: rect(close), style: style(close), icon: close.querySelector('img')?.getAttribute('src') || '' } : null,
-      download: download ? { tag: download.tagName, text: download.textContent.trim(), download: download.getAttribute('download'), hrefIsPng: download.href.startsWith('data:image/png;base64,'), rect: rect(download), style: style(download) } : null,
+      actions: actions ? { rect: rect(actions), buttons: [...actions.querySelectorAll('button')].map(b => ({ text: b.textContent.trim(), rect: rect(b), icon: b.querySelector('img')?.getAttribute('src') || '' })) } : null,
+      totalButtons: dialog.querySelectorAll('button').length,
+      download: download ? { tag: download.tagName, text: download.textContent.trim(), download: download.getAttribute('download'), rect: rect(download) } : null,
+      downloadNodes: dialog.querySelectorAll('[download], #card-poster-download, .poster-download, a[href^="data:image"]').length,
+      dialogTouchCallout: dialogComputed.getPropertyValue('-webkit-touch-callout'), dialogUserSelect: dialogComputed.userSelect || dialogComputed.webkitUserSelect,
       appInert: Boolean(document.querySelector('#app')?.inert || document.querySelector('#app')?.hasAttribute('inert'))
     };
   })()`);
@@ -1905,10 +2452,12 @@ async function checkPosterModal(page, label = 'poster-modal') {
   check(`${label}: 海报成品 750×1200 PNG`, info.image.complete && info.image.naturalWidth === 750 && info.image.naturalHeight === 1200 && info.image.srcIsPng, info.image);
   check(`${label}: 海报保持 5:8 且不超出 260×460`, info.image.rect.width <= 260.5 && info.image.rect.height <= 460.5 && Math.abs(info.image.rect.width / info.image.rect.height - 0.625) <= 0.01 && info.image.style.objectFit === 'contain', info.image.rect);
   check(`${label}: 海报替代文本含品牌名`, info.image.alt.includes(brandName), info.image.alt);
-  eq(`${label}: 提示文案「长按保存图片发朋友圈」`, info.hint?.text, '长按保存图片发朋友圈');
+  eq(`${label}: 提示文案「长按上方海报保存图片或直接转发」`, info.hint?.text, '长按上方海报保存图片或直接转发');
   eq(`${label}: 提示文字 13px 白色居中`, [info.hint?.style?.fontSize, info.hint?.style?.color, info.hint?.style?.textAlign], ['13px', 'rgb(255, 255, 255)', 'center']);
-  check(`${label}: 关闭胶囊按钮`, info.close && info.close.text.includes('关闭') && info.close.rect.height >= 43 && info.close.rect.width >= 120 && info.close.style.borderTopLeftRadius === '999px' && info.close.style.backgroundColor.startsWith('rgba(255, 255, 255, 0.12') && info.close.icon.endsWith('/lucide/x.svg'), info.close);
-  check(`${label}: 下载链接保留 download=card-poster.png`, info.download && info.download.tag === 'A' && info.download.download === 'card-poster.png' && info.download.hrefIsPng && info.download.text.includes('下载图片') && info.download.rect.height >= 43, info.download);
+  check(`${label}: 关闭胶囊按钮`, info.close && info.close.text === '关闭' && info.close.rect.height >= 43 && info.close.rect.width >= 120 && info.close.style.borderTopLeftRadius === '999px' && info.close.style.backgroundColor.startsWith('rgba(255, 255, 255, 0.12') && info.close.icon.endsWith('/lucide/x.svg'), info.close);
+  check(`${label}: 底部仅一个居中的关闭按钮`, info.actions && info.actions.buttons.length === 1 && info.actions.buttons[0].text === '关闭' && info.actions.buttons[0].icon.endsWith('/lucide/x.svg') && Math.abs(info.actions.buttons[0].rect.centerX - info.viewportWidth / 2) <= 1 && Math.abs(info.close.rect.centerX - info.viewportWidth / 2) <= 1 && info.totalButtons === 1, { actions: info.actions, totalButtons: info.totalButtons, close: info.close?.rect });
+  check(`${label}: 无下载按钮/下载链接/下载文案`, info.download === null && info.downloadNodes === 0 && !info.allText.includes('下载图片') && !info.allText.includes('下载海报') && info.totalButtons === 1, { download: info.download, nodes: info.downloadNodes, buttons: info.totalButtons });
+  check(`${label}: 不禁止长按保存/选择`, info.image.touchCallout !== 'none' && info.image.userSelect !== 'none' && info.hint?.touchCallout !== 'none' && info.hint?.userSelect !== 'none' && info.dialogTouchCallout !== 'none' && info.dialogUserSelect !== 'none', { image: info.image, hint: info.hint, dialog: [info.dialogTouchCallout, info.dialogUserSelect] });
   check(`${label}: 弹窗打开时 app inert`, info.appInert === true);
   const stats = await page.evaluate(`(() => {
     const image = document.querySelector('#card-poster-image');
@@ -2058,9 +2607,33 @@ async function checkLoginInteractions(page) {
 
 let slug = '';
 
+async function gotoContact(page) {
+  await click(page, '[data-nav="contact"]');
+  await page.waitFor("Boolean(document.querySelector('[data-contact-preview]')) && Boolean(document.querySelector('.contact-rules')) && !document.querySelector('.loading-state')", 15000);
+  await page.waitFor("Boolean(document.querySelector('.contact-qr-img')?.complete && document.querySelector('.contact-qr-img')?.naturalWidth > 0)", 10000).catch(() => {});
+  await settle(page);
+}
+
+async function contactRuleRightText(page, rule) {
+  return page.evaluate(`document.querySelector('.contact-rules [data-card-rule="${rule}"] .rule-right')?.innerText.trim() || ''`);
+}
+
+async function loginAux(page, phoneValue, passwordValue) {
+  await page.navigate(base + '/m/');
+  await page.waitFor("Boolean(document.querySelector('#login-form'))", 15000);
+  await settle(page);
+  await fill(page, '#login-form [name=phone]', phoneValue);
+  await fill(page, '#login-form [name=password]', passwordValue);
+  await submit(page, '#login-form');
+  await page.waitFor("Boolean(document.querySelector('.bottom-nav')) && !document.querySelector('#login-form')", 15000);
+  await settle(page);
+}
+
 /* ---------- Main flow ---------- */
 try {
   tempDir = await mkdtemp(join(tmpdir(), TEMP_PREFIX));
+  cropFixturePath = join(tempDir, 'crop-fixture.png');
+  await writeFile(cropFixturePath, garmentPng({ variant: 11 }));
   const filename = join(tempDir, 'isolated.sqlite');
   const wecomEncryptionKey = randomBytes(32).toString('base64url');
   const wecomFetch = async (url, init = {}) => {
@@ -2102,6 +2675,16 @@ try {
   const p3 = raw.saveProduct(merchant.id, null, { name: '廓形长风衣', sku: 'AC-003', description: '挺括面料，利落长线条。', categoryId: catCoat.id, tagIds: [tagB.id], mediaIds: [productMedia[3].id] });
   const p4 = raw.saveProduct(merchant.id, null, { name: '轻盈半裙', sku: 'AC-004', description: '轻盈垂坠，通勤日常。', categoryId: catDress.id, tagIds: [tagB.id, tagC.id], mediaIds: [productMedia[4].id] });
   seeded = { merchant, p1, p2, p3, p4, catTop, catCoat, catDress, tagA, tagB, tagC, heroMedia, categoryMedia, productMedia, qrMedia, factoryMedia };
+  const emptyMerchant = raw.createMerchant('空款式工作室');
+  const emptyPhone = '139' + String(Date.now()).slice(-8);
+  await raw.setMobileCredentials(emptyMerchant.id, { phone: emptyPhone, password });
+  const pageMerchant = raw.createMerchant('分页测试工作室');
+  const pagePhone = '137' + String(Date.now()).slice(-8);
+  await raw.setMobileCredentials(pageMerchant.id, { phone: pagePhone, password });
+  const pageMedia = raw.uploadMedia(pageMerchant.id, { kind: 'image', bytes: garmentPng({ variant: 12 }) });
+  for (let index = 1; index <= 21; index++) {
+    raw.saveProduct(pageMerchant.id, null, { name: `分页款 ${String(index).padStart(2, '0')}`, sku: `PG-${String(index).padStart(3, '0')}`, description: '', categoryId: null, tagIds: [], mediaIds: [pageMedia.id] });
+  }
   const seedLogin = await raw.mobileLogin({ phone, password });
   raw.mobileSaveProduct(seedLogin.token, p1.id, { name: p1.name, description: p1.description, categoryId: p1.categoryId || null, mediaIds: p1.mediaIds, featured: true, sku: p1.sku, tagIds: p1.tagIds });
   const homeAfterFeatured = raw.getHome(merchant.id);
@@ -2181,6 +2764,7 @@ try {
   await settle(mobilePage);
   await checkHome390(mobilePage);
   await shot(mobilePage, '01-home-390');
+  await checkHomeHoverFocusAndPreview(mobilePage);
   await checkHomeToggleDirect(mobilePage);
 
   // 02-07 module drawers
@@ -2205,6 +2789,8 @@ try {
   await checkProductsScreen(mobilePage, '08-products-390');
   await inspectLayout(mobilePage, 'products-390');
   await shot(mobilePage, '08-products-390');
+  await checkProductsInteractions(mobilePage);
+  await checkProductsStates(mobilePage, '08-products-390');
 
   // 09 product edit drawer
   setScreen('09-product-edit-drawer-390');
@@ -2214,7 +2800,19 @@ try {
   await checkProductEditSheet(mobilePage, 'product-edit', 390);
   await inspectLayout(mobilePage, 'product-edit-390');
   await shot(mobilePage, '09-product-edit-drawer-390');
-  await closeSheet(mobilePage);
+  setScreen('crop-modal-3-4-390');
+  const productTilesBeforeCrop = await mobilePage.evaluate("[...document.querySelectorAll('.sheet[data-sheet=\"product\"] .upload-tile')].map(tile => tile.dataset.uploadTile)");
+  await setFiles(mobilePage, 'input[data-file-add="product"]', [cropFixturePath]);
+  await checkCropModal(mobilePage, 'crop-modal-3-4-390', '3:4');
+  await inspectLayout(mobilePage, 'crop-modal-3-4-390');
+  await shot(mobilePage, 'crop-modal-3-4-390');
+  await click(mobilePage, '.crop-cancel');
+  await mobilePage.waitFor("!document.querySelector('.crop-dialog')", 10000);
+  await settle(mobilePage);
+  const productTilesAfterCrop = await mobilePage.evaluate("[...document.querySelectorAll('.sheet[data-sheet=\"product\"] .upload-tile')].map(tile => tile.dataset.uploadTile)");
+  check('crop 3:4: 取消裁剪后保留原抽屉与原队列瓦片', await mobilePage.evaluate("Boolean(document.querySelector('.sheet[data-sheet=\"product\"]')) && !document.querySelector('.crop-dialog')") && JSON.stringify(productTilesAfterCrop) === JSON.stringify(productTilesBeforeCrop), { before: productTilesBeforeCrop, after: productTilesAfterCrop });
+  setScreen('09-product-edit-drawer-390');
+  await checkProductTagInteractions(mobilePage);
 
   // 10 product action menu
   setScreen('10-product-action-menu-390');
@@ -2240,13 +2838,11 @@ try {
 
   // 12 contact
   setScreen('12-contact-390');
-  await click(mobilePage, '[data-nav="contact"]');
-  await mobilePage.waitFor("Boolean(document.querySelector('[data-contact-preview]')) && !document.querySelector('.loading-state')", 15000);
-  await mobilePage.waitFor("Boolean(document.querySelector('.contact-qr-img')?.complete && document.querySelector('.contact-qr-img')?.naturalWidth > 0)", 10000).catch(() => {});
-  await settle(mobilePage);
+  await gotoContact(mobilePage);
   await checkContactScreen(mobilePage, '12-contact-390');
   await inspectLayout(mobilePage, 'contact-390');
   await shot(mobilePage, '12-contact-390');
+  await checkContactInteractions(mobilePage);
   await click(mobilePage, '[data-action="contact-copy-wechat"]');
   await mobilePage.waitFor("Array.isArray(window.__copiedTexts) && window.__copiedTexts.includes('lin_studio') && document.querySelector('#toast')?.textContent.includes('微信号已复制')", 10000);
   eq('contact: 复制微信号写入剪贴板', await mobilePage.evaluate("window.__copiedTexts[window.__copiedTexts.length - 1]"), contactFixture.wechatId);
@@ -2260,6 +2856,19 @@ try {
   await checkContactSheet(mobilePage, 'contact-edit', 390);
   await inspectLayout(mobilePage, 'contact-edit-390');
   await shot(mobilePage, '13-contact-edit-drawer-390');
+  setScreen('crop-modal-1-1-390');
+  const contactTileBeforeCrop = await mobilePage.evaluate(`(() => { const tile = document.querySelector('.sheet[data-sheet="contact"] .upload-tile'); return tile ? { key: tile.dataset.uploadTile, state: tile.dataset.state, src: tile.querySelector('.tile-media')?.getAttribute('src') || '' } : null; })()`);
+  await click(mobilePage, '.sheet[data-sheet="contact"] .tile-replace');
+  await setFiles(mobilePage, 'input[data-file-replace="contact-qr"]', [cropFixturePath]);
+  await checkCropModal(mobilePage, 'crop-modal-1-1-390', '1:1');
+  await inspectLayout(mobilePage, 'crop-modal-1-1-390');
+  await shot(mobilePage, 'crop-modal-1-1-390');
+  await click(mobilePage, '.crop-close');
+  await mobilePage.waitFor("!document.querySelector('.crop-dialog')", 10000);
+  await settle(mobilePage);
+  const contactTileAfterCrop = await mobilePage.evaluate(`(() => { const tile = document.querySelector('.sheet[data-sheet="contact"] .upload-tile'); return tile ? { key: tile.dataset.uploadTile, state: tile.dataset.state, src: tile.querySelector('.tile-media')?.getAttribute('src') || '' } : null; })()`);
+  check('crop 1:1: 关闭裁剪后保留原二维码瓦片与抽屉', await mobilePage.evaluate("Boolean(document.querySelector('.sheet[data-sheet=\"contact\"]')) && !document.querySelector('.crop-dialog')") && JSON.stringify(contactTileAfterCrop) === JSON.stringify(contactTileBeforeCrop), { before: contactTileBeforeCrop, after: contactTileAfterCrop });
+  setScreen('13-contact-edit-drawer-390');
   await closeSheet(mobilePage);
 
   // 14 card
@@ -2270,6 +2879,7 @@ try {
   await checkCardScreen(mobilePage, '14-card-390');
   await inspectLayout(mobilePage, 'card-390');
   await shot(mobilePage, '14-card-390');
+  await checkCardInteractions(mobilePage);
   await checkConfirmDialogCentered(mobilePage);
 
   // 15 showcase drawer
@@ -2294,20 +2904,61 @@ try {
   await mobilePage.waitFor("!document.querySelector('#dialog-root [role=dialog]')", 10000);
   await settle(mobilePage);
   eq('poster: Escape 关闭后焦点还原到生成海报', await mobilePage.evaluate("document.activeElement?.dataset?.action || ''"), 'card-poster-open');
+  await click(mobilePage, '[data-action="card-poster-open"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('#card-poster-image')) && document.querySelector('#card-poster-image').complete && document.querySelector('#card-poster-image').naturalWidth === 750", 25000);
+  await settle(mobilePage);
+  await clickAt(mobilePage, 4, 4);
+  await mobilePage.waitFor("!document.querySelector('#dialog-root [role=dialog]')", 10000);
+  await settle(mobilePage);
+  eq('poster: 点击遮罩关闭后焦点还原到生成海报', await mobilePage.evaluate("document.activeElement?.dataset?.action || ''"), 'card-poster-open');
+  await click(mobilePage, '[data-action="card-poster-open"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('#card-poster-image')) && document.querySelector('#card-poster-image').complete && document.querySelector('#card-poster-image').naturalWidth === 750", 25000);
+  await settle(mobilePage);
+  await click(mobilePage, '#dialog-root .poster-dialog [data-dialog-close]');
+  await mobilePage.waitFor("!document.querySelector('#dialog-root [role=dialog]')", 10000);
+  await settle(mobilePage);
+  eq('poster: 点击关闭按钮关闭后焦点还原到生成海报', await mobilePage.evaluate("document.activeElement?.dataset?.action || ''"), 'card-poster-open');
 
-  // 17 questionnaire drawer
+  // 17 questionnaire drawer (moved to contact tab)
   setScreen('17-card-questionnaire-drawer-390');
-  await click(mobilePage, '[data-card-rule="questionnaire"]');
+  await gotoContact(mobilePage);
+  await click(mobilePage, '.contact-rules [data-card-rule="questionnaire"]');
   await mobilePage.waitFor("Boolean(document.querySelector('.dialog.dialog-drawer')) && document.querySelector('#dialog-title')?.textContent === '访客问卷设置' && document.querySelectorAll('[data-questionnaire-row]').length === 3", 10000);
   await settle(mobilePage);
   await checkQuestionnaireDrawer(mobilePage, 'questionnaire');
   await inspectLayout(mobilePage, 'questionnaire-390');
   await shot(mobilePage, '17-card-questionnaire-drawer-390');
-  await closeDialogPanel(mobilePage);
+  await click(mobilePage, '[data-questionnaire-enabled]');
+  await mobilePage.waitFor("document.querySelector('[data-questionnaire-enabled]')?.getAttribute('aria-checked') === 'false'", 5000);
+  await settle(mobilePage);
+  await click(mobilePage, '[data-questionnaire-save]');
+  await mobilePage.waitFor("!document.querySelector('#dialog-root [role=dialog]') && document.querySelector('#toast')?.textContent.includes('访客问卷已保存')", 15000);
+  await settle(mobilePage);
+  eq('contact: 问卷保存关闭后状态即时更新为已关闭', await contactRuleRightText(mobilePage, 'questionnaire'), '已关闭');
+  await mobilePage.navigate(base + '/m/');
+  await mobilePage.waitFor("Boolean(document.querySelector('.bottom-nav')) && !document.querySelector('.loading-state')", 15000);
+  await settle(mobilePage);
+  await gotoContact(mobilePage);
+  eq('contact: 刷新后进入联系页问卷状态仍为已关闭', await contactRuleRightText(mobilePage, 'questionnaire'), '已关闭');
+  await click(mobilePage, '.contact-rules [data-card-rule="questionnaire"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('.dialog.dialog-drawer')) && document.querySelector('#dialog-title')?.textContent === '访客问卷设置' && document.querySelector('[data-questionnaire-enabled]')?.getAttribute('aria-checked') === 'false'", 10000);
+  await settle(mobilePage);
+  await click(mobilePage, '[data-questionnaire-enabled]');
+  await mobilePage.waitFor("document.querySelector('[data-questionnaire-enabled]')?.getAttribute('aria-checked') === 'true'", 5000);
+  await settle(mobilePage);
+  await click(mobilePage, '[data-questionnaire-save]');
+  await mobilePage.waitFor("!document.querySelector('#dialog-root [role=dialog]') && document.querySelector('#toast')?.textContent.includes('访客问卷已保存')", 15000);
+  await settle(mobilePage);
+  eq('contact: 问卷再次保存后状态即时恢复为已开启', await contactRuleRightText(mobilePage, 'questionnaire'), '已开启');
+  setScreen('12-contact-390');
+  await click(mobilePage, '[data-nav="home"]');
+  await mobilePage.waitFor("document.querySelectorAll('[data-module-card]').length === 6 && !document.querySelector('.loading-state')", 15000);
+  await gotoContact(mobilePage);
+  eq('contact: 离开重进联系页问卷状态仍为已开启', await contactRuleRightText(mobilePage, 'questionnaire'), '已开启');
 
-  // 18 notification drawer
+  // 18 notification drawer (moved to contact tab)
   setScreen('18-card-notification-drawer-390');
-  await click(mobilePage, '[data-card-rule="notifications"]');
+  await click(mobilePage, '.contact-rules [data-card-rule="notifications"]');
   await mobilePage.waitFor("Boolean(document.querySelector('.dialog.dialog-drawer')) && document.querySelector('#dialog-title')?.textContent === '留言通知' && Boolean(document.querySelector('[data-notification-status-chip]')) && !document.querySelector('[data-notification-save]')?.disabled", 15000);
   await settle(mobilePage);
   await checkNotificationDrawer(mobilePage, 'notifications');
@@ -2334,6 +2985,7 @@ try {
   await click(mobilePage, '[data-nav="products"]');
   await mobilePage.waitFor("document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.loading-state')", 15000);
   await settle(mobilePage);
+  await checkProductsHeader(mobilePage, 'products-320');
   await inspectLayout(mobilePage, 'products-320');
   await shot(mobilePage, 'products-320');
   setScreen('product-edit-drawer-320');
@@ -2354,11 +3006,30 @@ try {
   await mobilePage.waitFor("Boolean(document.querySelector('[data-action=\"new-product\"]')) && !document.querySelector('.categories-page')", 15000);
   await settle(mobilePage);
   setScreen('contact-320');
-  await click(mobilePage, '[data-nav="contact"]');
-  await mobilePage.waitFor("Boolean(document.querySelector('[data-contact-preview]')) && !document.querySelector('.loading-state')", 15000);
-  await settle(mobilePage);
+  await gotoContact(mobilePage);
   await inspectLayout(mobilePage, 'contact-320');
   await shot(mobilePage, 'contact-320');
+  setScreen('contact-edit-drawer-320');
+  await click(mobilePage, '[data-action="edit-contact"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"contact\"]')) && Boolean(document.querySelector('#contact-form'))", 10000);
+  await settle(mobilePage);
+  await checkContactSheet(mobilePage, 'contact-edit-320', 320);
+  await inspectLayout(mobilePage, 'contact-edit-drawer-320');
+  await closeSheet(mobilePage);
+  setScreen('contact-320');
+  await click(mobilePage, '.contact-rules [data-card-rule="questionnaire"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('.dialog.dialog-drawer')) && document.querySelector('#dialog-title')?.textContent === '访客问卷设置' && document.querySelectorAll('[data-questionnaire-row]').length === 3", 10000);
+  await settle(mobilePage);
+  await checkQuestionnaireDrawer(mobilePage, 'questionnaire-320');
+  await inspectLayout(mobilePage, 'questionnaire-drawer-320');
+  await closeDialogPanel(mobilePage);
+  setScreen('contact-320');
+  await click(mobilePage, '.contact-rules [data-card-rule="notifications"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('.dialog.dialog-drawer')) && document.querySelector('#dialog-title')?.textContent === '留言通知' && Boolean(document.querySelector('[data-notification-status-chip]')) && !document.querySelector('[data-notification-save]')?.disabled", 15000);
+  await settle(mobilePage);
+  await checkNotificationDrawer(mobilePage, 'notifications-320');
+  await inspectLayout(mobilePage, 'notification-drawer-320');
+  await closeDialogPanel(mobilePage);
   setScreen('card-320');
   await click(mobilePage, '[data-nav="card"]');
   await mobilePage.waitFor("Boolean(document.querySelector('[data-card-poster-preview]')) && document.querySelector('[data-card-poster-preview]').complete && document.querySelector('[data-card-poster-preview]').naturalWidth === 750 && Boolean(document.querySelector('[data-card-rule=\"showcase\"]')) && !document.querySelector('.loading-state')", 25000);
@@ -2377,6 +3048,7 @@ try {
   await click(mobilePage, '[data-action="card-poster-open"]');
   await mobilePage.waitFor("Boolean(document.querySelector('#card-poster-image')) && document.querySelector('#card-poster-image').complete && document.querySelector('#card-poster-image').naturalWidth === 750", 25000);
   await settle(mobilePage);
+  await checkPosterModal(mobilePage, 'poster-modal-320');
   await inspectLayout(mobilePage, 'poster-modal-320');
   await shot(mobilePage, 'poster-modal-320');
   await closeDialogPanel(mobilePage);
@@ -2390,10 +3062,16 @@ try {
   await settle(mobilePage);
   await inspectLayout(mobilePage, 'home-430');
   await shot(mobilePage, 'home-430');
+  setScreen('hero-drawer-430');
+  await openModuleSheet(mobilePage, 'hero');
+  await checkHeroSheet(mobilePage, 'hero-430', 430);
+  await inspectLayout(mobilePage, 'hero-drawer-430');
+  await closeSheet(mobilePage);
   setScreen('products-430');
   await click(mobilePage, '[data-nav="products"]');
   await mobilePage.waitFor("document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.loading-state')", 15000);
   await settle(mobilePage);
+  await checkProductsHeader(mobilePage, 'products-430');
   await inspectLayout(mobilePage, 'products-430');
   await shot(mobilePage, 'products-430');
   setScreen('product-edit-drawer-430');
@@ -2405,11 +3083,23 @@ try {
   await shot(mobilePage, 'product-edit-drawer-430');
   await closeSheet(mobilePage);
   setScreen('contact-430');
-  await click(mobilePage, '[data-nav="contact"]');
-  await mobilePage.waitFor("Boolean(document.querySelector('[data-contact-preview]')) && !document.querySelector('.loading-state')", 15000);
-  await settle(mobilePage);
+  await gotoContact(mobilePage);
   await inspectLayout(mobilePage, 'contact-430');
   await shot(mobilePage, 'contact-430');
+  setScreen('contact-edit-drawer-430');
+  await click(mobilePage, '[data-action="edit-contact"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"contact\"]')) && Boolean(document.querySelector('#contact-form'))", 10000);
+  await settle(mobilePage);
+  await checkContactSheet(mobilePage, 'contact-edit-430', 430);
+  await inspectLayout(mobilePage, 'contact-edit-drawer-430');
+  await closeSheet(mobilePage);
+  setScreen('contact-430');
+  await click(mobilePage, '.contact-rules [data-card-rule="questionnaire"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('.dialog.dialog-drawer')) && document.querySelector('#dialog-title')?.textContent === '访客问卷设置' && document.querySelectorAll('[data-questionnaire-row]').length === 3", 10000);
+  await settle(mobilePage);
+  await checkQuestionnaireDrawer(mobilePage, 'questionnaire-430');
+  await inspectLayout(mobilePage, 'questionnaire-drawer-430');
+  await closeDialogPanel(mobilePage);
   setScreen('card-430');
   await click(mobilePage, '[data-nav="card"]');
   await mobilePage.waitFor("Boolean(document.querySelector('[data-card-poster-preview]')) && document.querySelector('[data-card-poster-preview]').complete && document.querySelector('[data-card-poster-preview]').naturalWidth === 750 && Boolean(document.querySelector('[data-card-rule=\"showcase\"]')) && !document.querySelector('.loading-state')", 25000);
@@ -2417,7 +3107,8 @@ try {
   await inspectLayout(mobilePage, 'card-430');
   await shot(mobilePage, 'card-430');
   setScreen('notification-drawer-430');
-  await click(mobilePage, '[data-card-rule="notifications"]');
+  await gotoContact(mobilePage);
+  await click(mobilePage, '.contact-rules [data-card-rule="notifications"]');
   await mobilePage.waitFor("Boolean(document.querySelector('.dialog.dialog-drawer')) && document.querySelector('#dialog-title')?.textContent === '留言通知' && Boolean(document.querySelector('[data-notification-status-chip]')) && !document.querySelector('[data-notification-save]')?.disabled", 15000);
   await settle(mobilePage);
   await checkNotificationDrawer(mobilePage, 'notifications-430');
@@ -2457,6 +3148,17 @@ try {
   await adminPage.waitFor("Boolean(document.querySelector('#merchant-login-dialog')?.open) && !document.querySelector('#merchant-login-save')?.disabled", 15000);
   await settle(adminPage);
   await checkAdminDialog(adminPage);
+
+  // Auxiliary isolated merchants: empty main state, empty tags state, pagination
+  auxPage = await openPage('aux', { width: 390, height: 844, mobile: true });
+  await auxPage.call('Network.clearBrowserCookies');
+  await loginAux(auxPage, emptyPhone, password);
+  await checkEmptyProductsState(auxPage, 'products-empty-390');
+  await checkEmptyTagsState(auxPage, 'product-empty-tags-390');
+  await auxPage.call('Network.clearBrowserCookies');
+  await auxPage.evaluate("localStorage.removeItem('card-mobile-phone')").catch(() => {});
+  await loginAux(auxPage, pagePhone, password);
+  await checkPaginationState(auxPage, 'products-pagination-390');
 } catch (error) {
   fatalError = error;
 }
@@ -2477,6 +3179,9 @@ try {
     const nativeDialogs = await adminPage.evaluate("Array.isArray(window.__nativeDialogs) ? window.__nativeDialogs.length : -1").catch(() => -1);
     check('system: 总控页面未触发原生 alert/confirm/prompt', nativeDialogs === 0, nativeDialogs);
     check('system: 总控页面 CdpPage 无未捕获异常', (adminPage.exceptions || []).length === 0, adminPage.exceptions);
+  }
+  if (auxPage) {
+    check('system: 辅助隔离页面 CdpPage 无未捕获异常', (auxPage.exceptions || []).length === 0, auxPage.exceptions);
   }
   check('system: 无非本地 origin 请求被阻断', blocked.length === 0, blocked.slice(0, 10));
   check('system: 无 console.error', consoleErrors.length === 0, consoleErrors.slice(0, 10));
@@ -2529,9 +3234,10 @@ try {
     },
     scope: {
       includedPenScreens: EXPECTED_390.length - 1,
-      adminReference: 'MUcxK / RZgqP（总控凭证弹窗，1440×900，不计入 /m 20 屏）',
+      adminReference: 'MUcxK / RZgqP（总控凭证弹窗，1440×900，不计入 /m 21 屏）',
       extraWidths: [320, 430],
-      excluded: [{ id: 'TA56j', name: '通用图片裁剪弹层', reason: '本轮不实现裁剪弹层（plan 第 7 节冲突点 #1），不截图、不断言。' }],
+      excluded: [],
+      cropModal: '通用图片裁剪弹层（TA56j）已纳入：3:4（产品抽屉）与 1:1（联系二维码）各一屏；多文件/取消/拖拽/缩放/重置等交互在 browser-redesign-e2e.mjs 专项验证。',
       caveats: [
         '无头网页截图不含真实手机系统状态栏（9:41）、安全区、原生相机/相册选择器，不等于真机验收。',
         '真实云端、真实企微通知、真实手机拍摄/相册、系统分享/长按保存均由 fake/无头替代，未执行。',
@@ -2590,7 +3296,7 @@ try {
 }
 
 async function cleanup() {
-  for (const target of [mobilePage, adminPage]) { try { await target?.close?.(); } catch { /* best effort */ } }
+  for (const target of [mobilePage, adminPage, auxPage]) { try { await target?.close?.(); } catch { /* best effort */ } }
   try { if (browser) await browser.close(); } catch (error) { console.error('Browser cleanup warning:', error.message); }
   try { if (service) await service.close(); } catch (error) { console.error('Service cleanup warning:', error.message); }
   if (tempDir) {
