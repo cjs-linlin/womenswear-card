@@ -14,12 +14,13 @@ import { readMobileToken, mobileCookie, checkMobileOrigin } from '../../src/serv
 const password = 'Synthetic-http-mobile-2026!';
 const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII=', 'base64');
 
-async function fixture(t) {
+async function fixture(t, { publicOrigin } = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'mobile-merchant-http-'));
   const filename = join(directory, 'isolated.sqlite');
   let raw, sessionRead;
   let clock = Date.now();
-  const admin = { username: 'synthetic-admin', password: 'Synthetic-admin-http-2026!', sessionFilename: ':memory:' };
+  const admin = { username: 'synthetic-admin', password: 'Synthetic-admin-http-2026!', sessionFilename: ':memory:',
+    ...(publicOrigin ? { publicOrigin } : {}) };
   const service = await startLocalMerchantServer({ filename, port: 0, now: () => clock, authMode: 'development', adminConfiguration: admin,
     storeFactory: async ({ filename, options }) => {
       raw = openLocalMerchantStore(filename, options);
@@ -35,7 +36,7 @@ async function fixture(t) {
   const a = raw.createMerchant('合成商家A'), b = raw.createMerchant('合成商家B');
   await raw.setMobileCredentials(a.id, { phone: '13800000001', password });
   await raw.setMobileCredentials(b.id, { phone: '13900000002', password });
-  async function send(path, { method = 'GET', body, cookie, origin = service.url, headers = {} } = {}) {
+  async function send(path, { method = 'GET', body, cookie, origin = publicOrigin ?? service.url, headers = {} } = {}) {
     const response = await fetch(service.url + path, { method, headers: { ...(cookie ? { Cookie: cookie } : {}),
       ...(origin === null ? {} : { Origin: origin }), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
     body: body === undefined ? undefined : JSON.stringify(body) });
@@ -64,6 +65,34 @@ test('mobile Cookie is exact, rejects duplicate tokens and cross-site/missing Or
   assert.match(mobileCookie({ socket: { encrypted: true }, headers: { host: 'example.invalid' } }, token, '2027-01-11T04:00:00Z'), /; Secure;/);
   assert.throws(() => mobileCookie({ socket: {}, headers: { host: 'example.invalid' } }, token, '2027-01-11T04:00:00Z'), { code: 'mobile_origin_denied' });
   assert.match(mobileCookie(request, ''), /Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0;/);
+  const proxy = { socket: {}, headers: { host: 'card.zisen.work', origin: 'https://card.zisen.work' } };
+  assert.throws(() => checkMobileOrigin(proxy), { code: 'mobile_origin_denied' });
+  assert.throws(() => mobileCookie(proxy, token, '2027-01-11T04:00:00.000Z'), { code: 'mobile_origin_denied' });
+  assert.doesNotThrow(() => checkMobileOrigin(proxy, 'https://card.zisen.work'));
+  assert.throws(() => checkMobileOrigin({ ...proxy, headers: { ...proxy.headers, origin: 'https://evil.invalid' } }, 'https://card.zisen.work'), { code: 'mobile_origin_denied' });
+  for (const badOrigin of ['http://card.zisen.work', 'https://card.zisen.work/', 'not-a-url']) {
+    assert.throws(() => checkMobileOrigin(proxy, badOrigin), { code: 'mobile_origin_denied' });
+  }
+  assert.match(mobileCookie(proxy, token, '2027-01-11T04:00:00.000Z', 'https://card.zisen.work'), /Path=\/api\/mobile; HttpOnly; SameSite=Strict; Secure;/);
+});
+
+test('trusted HTTPS public origin supports proxied mobile login, cookie clearing and logout', async t => {
+  const origin = 'https://card.zisen.work';
+  const f = await fixture(t, { publicOrigin: origin });
+  assert.match(f.authA.headers.get('set-cookie'), /; Secure/);
+  const missing = await f.send('/api/mobile/auth/session');
+  assert.equal(missing.status, 401);
+  assert.equal(missing.data.error.code, 'mobile_session_required');
+  assert.match(missing.headers.get('set-cookie'), /^card_mobile_session=; .*; Secure; Max-Age=0;/);
+  const rejected = await f.send('/api/mobile/auth/login', { method: 'POST', origin: 'https://evil.invalid',
+    body: { phone: '13800000001', password } });
+  assert.equal(rejected.status, 403);
+  assert.equal(rejected.data.error.code, 'mobile_origin_denied');
+  const session = await f.send('/api/mobile/auth/session', { cookie: f.authA.cookie });
+  assert.equal(session.status, 200);
+  const logout = await f.send('/api/mobile/auth/logout', { method: 'POST', cookie: f.authA.cookie });
+  assert.equal(logout.status, 204);
+  assert.match(logout.headers.get('set-cookie'), /^card_mobile_session=; .*; Secure; Max-Age=0;/);
 });
 
 test('real HTTP keeps role/tenant/whitelist boundaries and private media HEAD/Range non-oracular', async t => {

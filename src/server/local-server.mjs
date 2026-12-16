@@ -181,7 +181,7 @@ function validateLocalHost(request) {
 export function createMerchantHttpHandler({
   store, adminAuth, now = Date.now, sessionTtlMs = SESSION_LIFETIME_MS,
   wakeNotifications = () => {}, wechat, storageContext, validateHost = validateLocalHost,
-  mediaControls, publicationControls, mobileEnabled = true,
+  mediaControls, publicationControls, mobileEnabled = true, publicOrigin,
 } = {}) {
   const sessions = new Map();
   const testCards = new Map();
@@ -194,7 +194,7 @@ export function createMerchantHttpHandler({
     adminAuth.checkOrigin(request);
     return session;
   };
-  const dispatchMobileMerchant = createMobileMerchantDispatcher({ store, authorizeAdmin, readJson, sendJson, now, mediaControls });
+  const dispatchMobileMerchant = createMobileMerchantDispatcher({ store, authorizeAdmin, readJson, sendJson, now, mediaControls, publicOrigin });
   const dispatchVisitorH5 = createVisitorH5Dispatcher({ store, readJson, sendJson, now, mediaControls });
 
   function limit(windows, key, maximum) {
@@ -510,7 +510,8 @@ export async function startLocalMerchantServer({
     }).finally(() => { notificationWork = undefined; });
   };
   const server = createServer(createMerchantHttpHandler({ store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat, storageContext,
-    mediaControls: storageContext?.mediaControls, publicationControls: storageContext?.publicationControls, mobileEnabled }));
+    mediaControls: storageContext?.mediaControls, publicationControls: storageContext?.publicationControls, mobileEnabled,
+    publicOrigin: administrator.publicOrigin }));
   try {
     await new Promise((resolveListen, rejectListen) => {
       server.once('error', rejectListen);
