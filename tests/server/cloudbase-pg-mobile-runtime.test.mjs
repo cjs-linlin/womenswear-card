@@ -1646,6 +1646,55 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
   assert.equal(adminHeaders.cookie.startsWith(`card_admin_session=`), true);
 });
 
+test('PG mobile credentials accept custom 6–128 passwords and reject invalid inputs without changing stored verifier', async t => {
+  const f = await createMobileRuntime(t);
+  let merchant;
+  await f.admin(async () => { merchant = await f.store.createMerchant('合成PG密码边界商家'); });
+  const phone = '13800000161';
+  const six = 'Ab1!xy';
+  const set6 = await f.admin(() => f.store.setMobileCredentials(merchant.id, { phone, password: six }));
+  assert.equal(set6.configured, true);
+  assert.equal(set6.phone, phone);
+  assert.match(set6.updatedAt, ISO_RE);
+  assert.equal(JSON.stringify(set6).includes(six), false);
+  const readVerifier = async () => (await f.db.query(
+    'SELECT password_verifier FROM card_app.merchant_mobile_credentials WHERE merchant_id=$1', [merchant.id],
+  )).rows[0].password_verifier;
+  const verifier6 = await readVerifier();
+  assert.match(verifier6, /^scrypt\$32768\$8\$3\$/);
+  assert.equal(verifier6.includes(six), false);
+  const login6 = await f.store.mobileLogin({ phone, password: six });
+  assert.equal(login6.merchant.id, merchant.id);
+  const token6 = login6.token;
+
+  for (const password of ['12345', 'a'.repeat(129), '      ', 'abcde\x00f', 'abcde\x1ff', 'abcde\x7ff']) {
+    await expectError(() => f.admin(() => f.store.setMobileCredentials(merchant.id, { phone, password })),
+      'invalid_mobile_input', 400, '请检查填写内容。');
+  }
+  await expectError(() => f.admin(() => f.store.setMobileCredentials(merchant.id, {
+    phone, password: 'abcdef', extra: true,
+  })), 'invalid_mobile_input', 400, '请检查填写内容。');
+  assert.equal(await readVerifier(), verifier6);
+  assert.equal((await f.store.mobileLogin({ phone, password: six })).merchant.id, merchant.id);
+
+  const eleven = 'Eleven-pass';
+  const set11 = await f.admin(() => f.store.setMobileCredentials(merchant.id, { phone, password: eleven }));
+  assert.equal(set11.configured, true);
+  assert.equal(set11.phone, phone);
+  assert.equal(JSON.stringify(set11).includes(eleven), false);
+  const verifier11 = await readVerifier();
+  assert.match(verifier11, /^scrypt\$32768\$8\$3\$/);
+  assert.equal(verifier11.includes(eleven), false);
+  assert.notEqual(verifier11, verifier6);
+  await expectError(() => f.store.mobileGetSession(token6), 'mobile_session_required', 401);
+  await expectError(() => f.store.mobileLogin({ phone, password: six }),
+    'mobile_login_failed', 401, '手机号或密码不正确。');
+  await expectError(() => f.store.mobileLogin({ phone, password: '12345' }),
+    'invalid_mobile_input', 400, '请检查填写内容。');
+  const login11 = await f.store.mobileLogin({ phone, password: eleven });
+  assert.equal(login11.merchant.id, merchant.id);
+});
+
 test('mobile media controls reject ambient token and media id guards before any RPC or blob read', async t => {
   const f = await createMobileRuntime(t);
   let merchant;

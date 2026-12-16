@@ -1,7 +1,7 @@
 import { randomBytes as nativeRandomBytes, randomUUID as nativeRandomUUID } from 'node:crypto';
 import { detectMedia } from '../../local-merchant-content.mjs';
 import { createContentRules } from '../domain/content.mjs';
-import { hashAdminPassword, verifyPassword } from '../domain/admin-auth.mjs';
+import { hashPasswordVerifier, verifyPassword } from '../domain/admin-auth.mjs';
 import {
   MOBILE_TOKEN_PATTERN, dummyMobileVerifier, mobileDigest, mobileLoginInput, mobileShape,
   invalidMobileInput, mobileSessionRequired, mobileLoginFailed, deriveMobileKdf,
@@ -110,7 +110,7 @@ export function createMobileExtension(bus, { blobStore, runRequest, engagement, 
 
     async setMobileCredentials(merchantId, input) {
       const { phone, password } = mobileLoginInput(input);
-      const verifier = await deriveMobileKdf(() => hashAdminPassword(password));
+      const verifier = await deriveMobileKdf(() => hashPasswordVerifier(password, { minLength: 6 }));
       const epoch = randomUUID();
       if (typeof epoch !== 'string' || !UUID.test(epoch)) throw unavailable();
       return await authInvoke('credentials.set', { merchantId, phone, verifier, epoch });

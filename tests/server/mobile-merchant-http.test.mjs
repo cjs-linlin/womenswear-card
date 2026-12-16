@@ -160,6 +160,51 @@ test('revoke while HTTP body is suspended prevents final product commit', async 
   assert.equal(f.raw.listProducts(f.a.id, {}).total, 0);
 });
 
+test('admin PUT mobile credentials accepts custom 6–128 passwords, rejects invalid input and revokes old sessions', async t => {
+  const f = await fixture(t), { send } = f;
+  const admin = await send('/api/admin/auth/login', { method: 'POST', body: { username: 'synthetic-admin', password: 'Synthetic-admin-http-2026!' } });
+  assert.equal(admin.status, 200);
+  const path = `/api/admin/merchants/${f.a.id}/mobile-credentials`;
+  assert.equal((await send(path, { method: 'PUT', body: { phone: '13800000001', password: 'abcdef' } })).status, 401);
+  assert.equal((await send(path, { method: 'PUT', cookie: f.authA.cookie, body: { phone: '13800000001', password: 'abcdef' } })).status, 401);
+
+  for (const password of ['12345', 'a'.repeat(129), '      ', 'abcde\x00f', 'abcde\x1ff', 'abcde\x7ff']) {
+    const result = await send(path, { method: 'PUT', cookie: admin.cookie, body: { phone: '13800000001', password } });
+    assert.equal(result.status, 400, JSON.stringify(password));
+    assert.deepEqual(result.data.error, { code: 'invalid_mobile_input', message: '请检查填写内容。' });
+  }
+  for (const body of [{ phone: '13800000001', password: 123456 }, { phone: '13800000001', password: 'abcdef', extra: true },
+    { phone: '12345678901', password: 'abcdef' }]) {
+    const result = await send(path, { method: 'PUT', cookie: admin.cookie, body });
+    assert.equal(result.status, 400);
+    assert.equal(result.data.error.code, 'invalid_mobile_input');
+  }
+  assert.equal((await send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000001', password } })).status, 200);
+
+  const six = 'Ab1!xy';
+  const saved6 = await send(path, { method: 'PUT', cookie: admin.cookie, body: { phone: ' 13800000001 ', password: six } });
+  assert.equal(saved6.status, 200);
+  assert.deepEqual(Object.keys(saved6.data).sort(), ['configured', 'phone', 'updatedAt']);
+  assert.equal(saved6.data.configured, true);
+  assert.equal(saved6.data.phone, '13800000001');
+  assert.equal(JSON.stringify(saved6.data).includes(six), false);
+  assert.equal(JSON.stringify(saved6.data).includes('verifier'), false);
+  assert.equal((await send('/api/mobile/auth/session', { cookie: f.authA.cookie })).status, 401);
+  assert.equal((await send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000001', password } })).status, 401);
+  const login6 = await send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000001', password: six } });
+  assert.equal(login6.status, 200);
+  assert.ok(login6.cookie);
+
+  const eleven = 'Eleven-pass';
+  const saved11 = await send(path, { method: 'PUT', cookie: admin.cookie, body: { phone: '13800000001', password: eleven } });
+  assert.equal(saved11.status, 200);
+  assert.equal(saved11.data.phone, '13800000001');
+  assert.equal(JSON.stringify(saved11.data).includes(eleven), false);
+  assert.equal((await send('/api/mobile/auth/session', { cookie: login6.cookie })).status, 401);
+  assert.equal((await send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000001', password: six } })).status, 401);
+  assert.equal((await send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000001', password: eleven } })).status, 200);
+});
+
 test('mobile rejects hidden hero writes over HTTP and keeps dataVersion unchanged', async t => {
   const f = await fixture(t), cookie = f.authA.cookie;
   const before = await f.send('/api/mobile/home', { cookie });

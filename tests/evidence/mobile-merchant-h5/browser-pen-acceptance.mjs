@@ -1,0 +1,2617 @@
+// Isolated headless Chromium acceptance for /m .pen alignment (UujIS) + admin credentials dialog.
+// Temporary SQLite, fresh browser profile via launchHeadlessBrowser, synthetic garment fixtures.
+// Non-local requests are blocked at the protocol layer (CDP Fetch BlockedByClient); no user browser/desktop/network.
+import { randomBytes } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { launchHeadlessBrowser } from '../plain-card-20261128/visual-headless-helper.mjs';
+import { garmentPng } from './fixture-image.mjs';
+import { openLocalMerchantStore } from '../../../src/server/local-merchant-store.mjs';
+import { startLocalMerchantServer } from '../../../src/server/local-server.mjs';
+import { createAsyncMerchantStore } from '../../../src/server/storage/contracts.mjs';
+
+const root = fileURLToPath(new URL('../../../', import.meta.url));
+const outputDir = resolve(root, 'tests/evidence/mobile-merchant-h5');
+const visualDir = join(outputDir, 'pen-acceptance');
+const resultsPath = join(outputDir, 'pen-acceptance-results.json');
+const TEMP_PREFIX = 'mobile-pen-acceptance-';
+const ADMIN_USERNAME = 'pen_acceptance_admin';
+const ADMIN_PASSWORD = 'PenAcceptance@2026!';
+const rel = path => path.replaceAll('\\', '/');
+const pending = ms => new Promise(resolveWait => setTimeout(resolveWait, ms));
+await mkdir(visualDir, { recursive: true });
+
+const MODULE_CARDS = {
+  hero: ['品牌门面', 'shirt'],
+  business: ['主营业务', 'scissors'],
+  categories: ['生产品类', 'layers'],
+  featured: ['主打款式', 'gem'],
+  factory: ['工厂实力', 'factory'],
+  cooperation: ['合作须知', 'handshake'],
+};
+const MODULE_ORDER = ['hero', 'business', 'categories', 'featured', 'factory', 'cooperation'];
+const MODULE_SHEETS = {
+  business: { title: '编辑主营业务', bg: 'rgb(255, 255, 255)', pen: 'XznJN' },
+  categories: { title: '编辑生产品类', bg: 'rgb(246, 247, 248)', pen: 'Y8HrM' },
+  hero: { title: '品牌门面', bg: 'rgb(255, 255, 255)', pen: 'KfDE2' },
+  featured: { title: '主打款式', bg: 'rgb(246, 247, 248)', pen: 'Maj4t' },
+  factory: { title: '工厂实力', bg: 'rgb(255, 255, 255)', pen: 'OAl1P' },
+  cooperation: { title: '合作须知', bg: 'rgb(242, 243, 245)', pen: 'y50MS' },
+};
+const SHEET_ORDER = ['business', 'categories', 'hero', 'featured', 'factory', 'cooperation'];
+const MODULE_SHEET_FILES = {
+  business: '02-home-business-drawer-390',
+  categories: '03-home-categories-drawer-390',
+  hero: '04-home-hero-drawer-390',
+  featured: '05-home-featured-drawer-390',
+  factory: '06-home-factory-drawer-390',
+  cooperation: '07-home-cooperation-drawer-390',
+};
+const SCREEN_META = {
+  '00-login-390': { pen: 'iUW6x', title: '登录页' },
+  '01-home-390': { pen: 'Z9AVg', title: '首页主界面' },
+  '02-home-business-drawer-390': { pen: 'XznJN', title: '编辑主营业务抽屉' },
+  '03-home-categories-drawer-390': { pen: 'Y8HrM', title: '编辑生产品类抽屉' },
+  '04-home-hero-drawer-390': { pen: 'KfDE2', title: '编辑品牌门面抽屉' },
+  '05-home-featured-drawer-390': { pen: 'Maj4t', title: '编辑主打款式抽屉' },
+  '06-home-factory-drawer-390': { pen: 'OAl1P', title: '编辑工厂实力抽屉' },
+  '07-home-cooperation-drawer-390': { pen: 'y50MS', title: '编辑合作须知抽屉' },
+  '08-products-390': { pen: 'bq7OJ', title: '款式列表主界面' },
+  '09-product-edit-drawer-390': { pen: 'r9mXf', title: '新增/编辑款式抽屉' },
+  '10-product-action-menu-390': { pen: 'E2HI9i', title: '款式操作菜单' },
+  '11-categories-page-390': { pen: 'MR6Pa', title: '分类管理' },
+  '12-contact-390': { pen: 'OVvuv', title: '联系合作主界面' },
+  '13-contact-edit-drawer-390': { pen: 'EUbUb', title: '编辑联系方式抽屉' },
+  '14-card-390': { pen: 'dO5Kg', title: '名片主界面' },
+  '15-card-showcase-drawer-390': { pen: 'YTvnP', title: '对外展示设置抽屉' },
+  '16-card-poster-modal-390': { pen: 'i4xmcn', title: '海报预览与保存弹窗' },
+  '17-card-questionnaire-drawer-390': { pen: 'SSnOF', title: '访客问卷设置抽屉' },
+  '18-card-notification-drawer-390': { pen: 'A5krA', title: '留言通知抽屉' },
+  '19-admin-credential-dialog-1440': { pen: 'MUcxK', title: '总控凭证弹窗（RZgqP 参考）' },
+  'login-320': { pen: 'iUW6x', title: '登录页（320 宽度溢出检查）' },
+  'login-430': { pen: 'iUW6x', title: '登录页（430 宽度溢出检查）' },
+  'home-320': { pen: 'Z9AVg', title: '首页（320 宽度）' },
+  'home-430': { pen: 'Z9AVg', title: '首页（430 宽度）' },
+  'products-320': { pen: 'bq7OJ', title: '款式列表（320 宽度）' },
+  'products-430': { pen: 'bq7OJ', title: '款式列表（430 宽度）' },
+  'contact-320': { pen: 'OVvuv', title: '联系（320 宽度）' },
+  'contact-430': { pen: 'OVvuv', title: '联系（430 宽度）' },
+  'card-320': { pen: 'dO5Kg', title: '名片（320 宽度）' },
+  'card-430': { pen: 'dO5Kg', title: '名片（430 宽度）' },
+  'product-edit-drawer-320': { pen: 'r9mXf', title: '编辑款式抽屉（320 宽度）' },
+  'product-edit-drawer-430': { pen: 'r9mXf', title: '编辑款式抽屉（430 宽度）' },
+  'hero-drawer-320': { pen: 'KfDE2', title: '品牌门面抽屉（320 宽度）' },
+  'showcase-drawer-320': { pen: 'YTvnP', title: '对外展示设置抽屉（320 宽度）' },
+  'notification-drawer-430': { pen: 'A5krA', title: '留言通知抽屉（430 宽度）' },
+  'categories-page-320': { pen: 'MR6Pa', title: '分类管理（320 宽度）' },
+  'categories-page-430': { pen: 'MR6Pa', title: '分类管理（430 宽度）' },
+  'poster-modal-320': { pen: 'i4xmcn', title: '海报弹窗（320 宽度）' },
+};
+const EXPECTED_390 = [
+  '00-login-390', '01-home-390', '02-home-business-drawer-390', '03-home-categories-drawer-390',
+  '04-home-hero-drawer-390', '05-home-featured-drawer-390', '06-home-factory-drawer-390',
+  '07-home-cooperation-drawer-390', '08-products-390', '09-product-edit-drawer-390',
+  '10-product-action-menu-390', '11-categories-page-390', '12-contact-390',
+  '13-contact-edit-drawer-390', '14-card-390', '15-card-showcase-drawer-390',
+  '16-card-poster-modal-390', '17-card-questionnaire-drawer-390', '18-card-notification-drawer-390',
+  '19-admin-credential-dialog-1440',
+];
+const EXPECTED_EXTRA = [
+  'login-320', 'login-430', 'home-320', 'home-430', 'products-320', 'products-430',
+  'contact-320', 'contact-430', 'card-320', 'card-430', 'product-edit-drawer-320',
+  'product-edit-drawer-430', 'hero-drawer-320', 'showcase-drawer-320', 'notification-drawer-430',
+  'categories-page-320', 'categories-page-430', 'poster-modal-320',
+];
+
+const checks = [];
+const screenshots = [];
+const layoutChecks = [];
+const uploadTileHits = [];
+const blocked = [];
+const consoleErrors = [];
+const exceptions = [];
+const expectedHttpStatusLogs = [];
+const wecomFetches = [];
+let currentScreen = 'setup';
+let merchantName = '翎间工作室';
+const brandName = merchantName;
+const heroDescription = '记录剪裁、面料与日常穿着的女装作品。';
+const heroSlogan = '独立女装 · 极简日常';
+const contactFixture = { name: '林然', phone: '138 0013 8000', wechatId: 'lin_studio', address: '杭州市余杭区合成路 88 号' };
+const HOME_ENABLED = { hero: true, business: true, categories: true, featured: false, factory: true, cooperation: false };
+const EXPECTED_TAG_NAMES = ['当季新款', '经典常青', '通勤系列'];
+const EXPECTED_CATEGORY_NAMES = ['上衣', '外套', '连衣裙'];
+const EXPECTED_PRODUCTS = [
+  { name: '挺括白衬衫', sku: 'AC-001', category: '上衣', featured: true },
+  { name: '柔和针织衫', sku: 'AC-002', category: '上衣', featured: false },
+  { name: '廓形长风衣', sku: 'AC-003', category: '外套', featured: false },
+  { name: '轻盈半裙', sku: 'AC-004', category: '连衣裙', featured: false },
+];
+
+function setScreen(id) { currentScreen = id; }
+function check(name, condition, detail) {
+  const passed = Boolean(condition);
+  checks.push({ screen: currentScreen, name, passed, ...(passed ? {} : { detail: detail === undefined ? null : detail }) });
+  return passed;
+}
+function eq(name, actual, expected) {
+  const passed = JSON.stringify(actual) === JSON.stringify(expected);
+  checks.push({ screen: currentScreen, name, passed, ...(passed ? {} : { expected, actual }) });
+  return passed;
+}
+function nearCheck(name, actual, expected, tolerance) {
+  const passed = typeof actual === 'number' && Math.abs(actual - expected) <= tolerance;
+  checks.push({ screen: currentScreen, name, passed, ...(passed ? { actual } : { expected, tolerance, actual }) });
+  return passed;
+}
+function matchCheck(name, actual, regex) {
+  const passed = typeof actual === 'string' && regex.test(actual);
+  checks.push({ screen: currentScreen, name, passed, ...(passed ? {} : { pattern: String(regex), actual }) });
+  return passed;
+}
+function rgbaCheck(name, actual, prefix) {
+  const passed = typeof actual === 'string' && actual.startsWith(prefix);
+  checks.push({ screen: currentScreen, name, passed, ...(passed ? {} : { expectedPrefix: prefix, actual }) });
+  return passed;
+}
+
+const DOM_HELPERS = `
+  const rect = el => { if (!el) return null; const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height, centerX: (r.left + r.right) / 2, centerY: (r.top + r.bottom) / 2 }; };
+  const style = (el, pseudo) => { if (!el) return null; const s = getComputedStyle(el, pseudo || null); return { fontSize: s.fontSize, fontWeight: s.fontWeight, color: s.color, backgroundColor: s.backgroundColor, borderRadius: s.borderRadius, borderTopLeftRadius: s.borderTopLeftRadius, borderTopRightRadius: s.borderTopRightRadius, borderBottomLeftRadius: s.borderBottomLeftRadius, borderBottomRightRadius: s.borderBottomRightRadius, width: s.width, height: s.height, display: s.display, overflowX: s.overflowX, textAlign: s.textAlign, alignItems: s.alignItems, justifyContent: s.justifyContent, gap: s.gap, padding: s.padding, borderTopColor: s.borderTopColor, borderTopWidth: s.borderTopWidth, letterSpacing: s.letterSpacing, opacity: s.opacity, lineHeight: s.lineHeight, gridTemplateColumns: s.gridTemplateColumns, columnGap: s.columnGap, rowGap: s.rowGap, position: s.position, left: s.left, right: s.right, top: s.top, bottom: s.bottom, content: s.content, minWidth: s.minWidth, maxWidth: s.maxWidth, objectFit: s.objectFit }; };
+  const visible = el => { if (!el) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.display !== 'none' && s.visibility !== 'hidden' && !el.closest('[hidden]') && !el.closest('.sr-only'); };
+  const textCenter = el => { if (!el) return null; const range = document.createRange(); range.selectNodeContents(el); const r = range.getBoundingClientRect(); return { left: r.left, right: r.right, centerX: (r.left + r.right) / 2, width: r.width, height: r.height }; };
+  const near = (a, b, tolerance) => typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= tolerance;
+  const overlapArea = (a, b) => { if (!a || !b) return 0; const w = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)); const h = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); return Math.round(w * h * 100) / 100; };
+  const circleBox = (buttonEl, buttonRect) => {
+    if (!buttonEl || !buttonRect) return null;
+    const ps = getComputedStyle(buttonEl, '::before');
+    if (!ps || ps.content === 'none' || ps.display === 'none') return null;
+    const w = parseFloat(ps.width), h = parseFloat(ps.height);
+    const top = parseFloat(ps.top), right = parseFloat(ps.right), bottom = parseFloat(ps.bottom), left = parseFloat(ps.left);
+    if (!Number.isFinite(w) || !Number.isFinite(h)) return null;
+    const cx = Number.isFinite(right) ? buttonRect.right - right - w / 2 : (Number.isFinite(left) ? buttonRect.left + left + w / 2 : null);
+    const cy = Number.isFinite(top) ? buttonRect.top + top + h / 2 : (Number.isFinite(bottom) ? buttonRect.bottom - bottom - h / 2 : null);
+    if (cx === null || cy === null) return null;
+    return { width: w, height: h, centerX: cx, centerY: cy };
+  };
+  const probeTileHit = (tileEl, removeEl, replaceEl) => {
+    if (!removeEl && !replaceEl) return null;
+    const scroller = tileEl.closest('.sheet-body, .dialog-body');
+    const savedScroll = scroller ? scroller.scrollTop : null;
+    const savedWin = { x: window.scrollX, y: window.scrollY };
+    const iconOf = el => (el ? el.querySelector('.icon') : null);
+    const inViewport = r => Boolean(r) && r.centerX >= 0 && r.centerY >= 0 && r.centerX <= innerWidth && r.centerY <= innerHeight;
+    const needsScroll = [removeEl, replaceEl].some(el => { const r = rect(iconOf(el)); return r && !inViewport(r); });
+    if (needsScroll) tileEl.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const probe = (el, otherEl) => {
+      if (!el) return null;
+      const iconEl = iconOf(el);
+      const iconRect = rect(iconEl);
+      const buttonRect = rect(el);
+      const otherRect = otherEl ? rect(otherEl) : null;
+      const cx = iconRect ? iconRect.centerX : null;
+      const cy = iconRect ? iconRect.centerY : null;
+      const vp = cx !== null && cy !== null && cx >= 0 && cy >= 0 && cx <= innerWidth && cy <= innerHeight;
+      const target = vp ? document.elementFromPoint(cx, cy) : null;
+      const hitButton = target ? target.closest('button') : null;
+      const inRect = (x, y, r) => Boolean(r) && x !== null && y !== null && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+      return {
+        iconRect, buttonRect,
+        iconCenter: { x: cx, y: cy },
+        inViewport: vp,
+        hitTag: target ? target.tagName : null,
+        hitClass: target && typeof target.className === 'string' ? target.className : '',
+        hitSelf: Boolean(hitButton && hitButton === el),
+        hitRemove: Boolean(target && target.closest('.tile-remove')),
+        hitReplace: Boolean(target && target.closest('.tile-replace')),
+        centerInOwnButton: inRect(cx, cy, buttonRect),
+        centerInOtherButton: inRect(cx, cy, otherRect),
+        circle: circleBox(el, buttonRect)
+      };
+    };
+    const removeProbe = probe(removeEl, replaceEl);
+    const replaceProbe = probe(replaceEl, removeEl);
+    let circleDistance = null;
+    if (removeProbe?.circle && replaceProbe?.circle) {
+      circleDistance = Math.hypot(removeProbe.circle.centerX - replaceProbe.circle.centerX, removeProbe.circle.centerY - replaceProbe.circle.centerY);
+      circleDistance = Math.round(circleDistance * 100) / 100;
+    }
+    if (needsScroll) {
+      if (scroller && savedScroll !== null) scroller.scrollTop = savedScroll;
+      window.scrollTo(savedWin.x, savedWin.y);
+    }
+    return { remove: removeProbe, replace: replaceProbe, circleDistance, scrolledIntoView: needsScroll };
+  };
+  const collectUpload = grid => {
+    if (!grid) return null;
+    const tiles = [...grid.querySelectorAll('.upload-tile')].map(tile => {
+      const tr = rect(tile);
+      const removeEl = tile.querySelector('.tile-remove');
+      const replaceEl = tile.querySelector('.tile-replace');
+      const firstEl = tile.querySelector('.tile-first');
+      const rm = rect(removeEl); const rp = rect(replaceEl);
+      const hit = probeTileHit(tile, removeEl, replaceEl);
+      return {
+        key: tile.dataset.uploadTile, state: tile.dataset.state, kind: tile.dataset.kind, rect: tr,
+        square: Math.abs(tr.width - tr.height) <= 0.75,
+        mediaSrc: tile.querySelector('.tile-media')?.getAttribute('src') || '',
+        coverTag: tile.querySelector('.cover-tag')?.textContent || '',
+        remove: removeEl ? { rect: rm, icon: removeEl.querySelector('img')?.getAttribute('src') || '', label: removeEl.getAttribute('aria-label') || '', inTopRight: rm.centerX > tr.left + tr.width / 2 && rm.centerY < tr.top + tr.height / 2, contained: rm.left >= tr.left - 1 && rm.right <= tr.right + 1 && rm.top >= tr.top - 1 && rm.bottom <= tr.bottom + 1 } : null,
+        replace: replaceEl ? { rect: rp, icon: replaceEl.querySelector('img')?.getAttribute('src') || '', label: replaceEl.getAttribute('aria-label') || '', inBottomRight: rp.centerX > tr.left + tr.width / 2 && rp.centerY > tr.top + tr.height / 2, contained: rp.left >= tr.left - 1 && rp.right <= tr.right + 1 && rp.top >= tr.top - 1 && rp.bottom <= tr.bottom + 1 } : null,
+        overlapArea: overlapArea(rm, rp),
+        hit,
+        first: firstEl ? { rect: rect(firstEl), text: firstEl.textContent.trim(), label: firstEl.getAttribute('aria-label') || '' } : null,
+        srState: tile.querySelector('[data-upload-state]')?.textContent || ''
+      };
+    });
+    const addEl = grid.querySelector('.upload-add');
+    const addRect = rect(addEl);
+    return {
+      gridRect: rect(grid), display: getComputedStyle(grid).display, columns: getComputedStyle(grid).gridTemplateColumns, gap: getComputedStyle(grid).gap,
+      tiles, tileCount: tiles.length,
+      add: addEl ? { rect: addRect, square: Math.abs(addRect.width - addRect.height) <= 0.75, icon: addEl.querySelector('img')?.getAttribute('src') || '', text: addEl.textContent.trim(), ariaLabel: addEl.getAttribute('aria-label') || '' } : null
+    };
+  };
+  const collectOldUpload = rootEl => {
+    const scope = rootEl || document;
+    const visibleText = text => [...scope.querySelectorAll('*')].some(el => el.children.length === 0 && el.textContent.trim() === text && visible(el));
+    const fileAdd = scope.querySelector('[data-file-add]');
+    const fileReplace = scope.querySelector('[data-file-replace]');
+    return {
+      chooseAlbum: scope.querySelectorAll('[data-choose-album]').length,
+      chooseCamera: scope.querySelectorAll('[data-choose-camera]').length,
+      fileAlbum: scope.querySelectorAll('[data-file-album]').length,
+      fileCamera: scope.querySelectorAll('[data-file-camera]').length,
+      photoCard: scope.querySelectorAll('.photo-card').length,
+      photoState: scope.querySelectorAll('.photo-state').length,
+      visibleAlbum: visibleText('从相册选择'),
+      visibleCamera: visibleText('+ 拍照') || visibleText('拍照'),
+      visibleDone: visibleText('已完成'),
+      fileAdd: fileAdd ? { accept: fileAdd.getAttribute('accept'), multiple: fileAdd.multiple, capture: fileAdd.hasAttribute('capture'), hidden: fileAdd.hidden } : null,
+      fileReplace: fileReplace ? { accept: fileReplace.getAttribute('accept'), capture: fileReplace.hasAttribute('capture'), hidden: fileReplace.hidden } : null
+    };
+  };
+`;
+
+const INJECTED_SCRIPT = `
+  (() => {
+    window.__apiRequests = [];
+    window.__nativeDialogs = [];
+    window.__copiedTexts = [];
+    const nativeDialog = name => function () { window.__nativeDialogs.push(name); throw new Error('Native dialog forbidden during acceptance: ' + name); };
+    window.alert = nativeDialog('alert');
+    window.confirm = nativeDialog('confirm');
+    window.prompt = nativeDialog('prompt');
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (input, options = {}) => {
+      try {
+        const url = typeof input === 'string' ? input : (input && input.url) || String(input);
+        const method = String((options && options.method) || (input && input.method) || 'GET').toUpperCase();
+        let body = null;
+        if (options && typeof options.body === 'string') { try { body = JSON.parse(options.body); } catch { body = options.body; } }
+        window.__apiRequests.push({ url, method, body });
+      } catch (error) { /* recording must never break app requests */ }
+      return originalFetch(input, options);
+    };
+    try {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async value => { window.__copiedTexts.push(String(value)); } }
+      });
+      Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    } catch (error) { /* ignore */ }
+  })();
+`;
+
+let base = '';
+let browser = null;
+let service = null;
+let tempDir = '';
+let raw = null;
+let mobilePage = null;
+let adminPage = null;
+let wecomFetchCalls = 0;
+let sendNotificationCalls = 0;
+let fatalError = null;
+const pages = [];
+let phone = '';
+let password = 'Card26';
+let seeded = null;
+
+async function openPage(label, { width, height, mobile }) {
+  const page = await browser.newPage();
+  pages.push({ page, label });
+  page.socket.addEventListener('message', event => {
+    const message = JSON.parse(String(event.data));
+    if (message.method === 'Fetch.requestPaused') {
+      const { requestId, request } = message.params;
+      let origin = '';
+      try { origin = new URL(request.url).origin; } catch { origin = ''; }
+      if (origin !== base) {
+        blocked.push({ label, url: request.url });
+        void page.call('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
+      } else void page.call('Fetch.continueRequest', { requestId }).catch(() => {});
+    } else if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+      consoleErrors.push(label + ': ' + message.params.args.map(item => item.value || item.description || '').join(' '));
+    } else if (message.method === 'Log.entryAdded' && message.params.entry.level === 'error') {
+      const entry = message.params.entry;
+      const line = label + ': log ' + entry.text + (entry.url ? ' (' + entry.url + ')' : '');
+      if (entry.source === 'network' || /^Failed to load resource: the server responded with a status of (400|401|403|404|409|503)/.test(entry.text)) {
+        expectedHttpStatusLogs.push(line);
+      } else consoleErrors.push(line);
+    } else if (message.method === 'Runtime.exceptionThrown') {
+      const detail = message.params.exceptionDetails;
+      exceptions.push(label + ': ' + (detail.exception?.description || detail.text || 'exception'));
+    }
+  });
+  await page.call('Log.enable');
+  await page.call('Fetch.enable', { patterns: [{ urlPattern: 'http*', requestStage: 'Request' }] });
+  await page.call('Page.addScriptToEvaluateOnNewDocument', { source: INJECTED_SCRIPT });
+  await setViewport(page, width, height, mobile);
+  return page;
+}
+
+async function setViewport(page, width, height, mobile = true) {
+  await page.call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
+}
+
+async function settle(page) {
+  await page.call('Page.bringToFront').catch(() => {});
+  await page.waitFor("document.visibilityState === 'visible' && document.getAnimations().every(animation => animation.playState !== 'running' || animation.animationName === 'spin')", 4000).catch(() => {});
+  await page.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))').catch(() => {});
+}
+
+async function waitImages(page) {
+  await page.waitFor(`(() => {
+    const images = [...document.querySelectorAll('img')].filter(image => {
+      const r = image.getBoundingClientRect();
+      return r.width > 1 && r.height > 1 && !image.closest('[hidden]');
+    });
+    return images.every(image => image.complete && image.naturalWidth > 0);
+  })()`, 6000).catch(() => {});
+}
+
+async function click(page, selector) {
+  await page.waitFor(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); return Boolean(el) && !el.disabled; })()`, 10000);
+  await page.evaluate(`(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) throw new Error('Missing element: ' + ${JSON.stringify(selector)});
+    if (el.disabled) throw new Error('Disabled element: ' + ${JSON.stringify(selector)});
+    el.click();
+  })()`);
+}
+
+async function fill(page, selector, value) {
+  await page.waitFor(`Boolean(document.querySelector(${JSON.stringify(selector)}))`, 10000);
+  await page.evaluate(`(() => {
+    const selector = ${JSON.stringify(selector)};
+    const element = document.querySelector(selector);
+    if (!element) throw new Error('Missing field: ' + selector);
+    const proto = element.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+    setter.call(element, ${JSON.stringify(value)});
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+    element.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+}
+
+async function submit(page, selector) {
+  await page.waitFor(`Boolean(document.querySelector(${JSON.stringify(selector)}))`, 10000);
+  await page.evaluate(`(() => {
+    const form = document.querySelector(${JSON.stringify(selector)});
+    if (!form) throw new Error('Missing form ' + ${JSON.stringify(selector)});
+    form.requestSubmit();
+  })()`);
+}
+
+async function pressEscape(page) {
+  await page.call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+  await page.call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+}
+
+async function pageJson(page, path, { method = 'GET', body } = {}) {
+  return page.evaluate(`fetch(${JSON.stringify(path)}, {
+    method: ${JSON.stringify(method)}, credentials: 'same-origin', cache: 'no-store',
+    headers: ${body === undefined ? '{}' : JSON.stringify({ 'Content-Type': 'application/json' })},
+    ${body === undefined ? '' : `body: ${JSON.stringify(JSON.stringify(body))},`}
+  }).then(async response => {
+    const text = await response.text();
+    let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+    return { status: response.status, data };
+  })`);
+}
+
+async function shot(page, name) {
+  await settle(page);
+  await waitImages(page);
+  const file = join(visualDir, name + '.png');
+  await page.call('Page.bringToFront').catch(() => {});
+  try { await page.screenshot(file); } catch {
+    await page.call('Page.bringToFront').catch(() => {});
+    await pending(150);
+    await page.screenshot(file);
+  }
+  const buffer = await readFile(file);
+  const width = buffer.readUInt32BE(16), height = buffer.readUInt32BE(20);
+  const viewport = await page.evaluate('({ width: innerWidth, height: innerHeight })');
+  const meta = SCREEN_META[name] || { pen: 'n/a', title: name };
+  screenshots.push({
+    file: name + '.png', name, path: rel(file), width, height, bytes: buffer.length,
+    viewportWidth: viewport.width, viewportHeight: viewport.height,
+    pen: meta.pen, title: meta.title, screenAtCapture: currentScreen,
+    blockedAtCapture: blocked.length, consoleErrorsAtCapture: consoleErrors.length, exceptionsAtCapture: exceptions.length,
+  });
+}
+
+async function inspectLayout(page, label) {
+  const result = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const sheet = document.querySelector('.sheet');
+    const dialog = document.querySelector('#dialog-root [role="dialog"]');
+    const scope = sheet || dialog || document.querySelector('#app');
+    const controls = scope ? [...scope.querySelectorAll('button, a[href], input, textarea')].filter(visible) : [];
+    const measured = controls.map(el => {
+      const r = el.getBoundingClientRect();
+      let insideScrollX = false;
+      let parent = el.parentElement;
+      while (parent) {
+        const cs = getComputedStyle(parent);
+        if (['auto', 'scroll'].includes(cs.overflowX)) { insideScrollX = true; break; }
+        parent = parent.parentElement;
+      }
+      return {
+        tag: el.tagName,
+        key: el.dataset.action || el.dataset.homeToggle || el.dataset.productMenu || el.dataset.sheetClose || el.dataset.dialogClose || el.dataset.cardRule || el.dataset.posterStyle || '',
+        text: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24),
+        height: Math.round(r.height * 10) / 10, width: Math.round(r.width * 10) / 10,
+        left: Math.round(r.left * 10) / 10, right: Math.round(r.right * 10) / 10, insideScrollX
+      };
+    });
+    const short = measured.filter(c => c.height < 43);
+    const clipped = measured.filter(c => !c.insideScrollX && (c.left < -1 || c.right > innerWidth + 1));
+    let layerBox = null;
+    if (sheet || dialog) {
+      const box = sheet || dialog;
+      const r = box.getBoundingClientRect();
+      const body = box.querySelector('.sheet-body, .dialog-body');
+      layerBox = {
+        kind: sheet ? 'sheet' : 'dialog',
+        left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height,
+        scrollWidth: box.scrollWidth, clientWidth: box.clientWidth,
+        bodyOverflowX: body ? body.scrollWidth - body.clientWidth : 0,
+        borderRadius: getComputedStyle(box).borderRadius
+      };
+    }
+    return {
+      innerWidth, innerHeight,
+      docScrollWidth: document.documentElement.scrollWidth,
+      bodyScrollWidth: document.body.scrollWidth,
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      controls: measured.length,
+      minHeight: measured.length ? Math.min(...measured.map(c => c.height)) : null,
+      minWidth: measured.length ? Math.min(...measured.map(c => c.width)) : null,
+      below44: measured.filter(c => c.height < 44).length,
+      short, clipped, layerBox,
+      appInert: Boolean(document.querySelector('#app')?.inert || document.querySelector('#app')?.hasAttribute('inert'))
+    };
+  })()`);
+  const tag = label;
+  const docOk = result.docScrollWidth <= result.innerWidth + 1;
+  const bodyOk = result.bodyScrollWidth <= result.innerWidth + 1;
+  const heightOk = result.short.length === 0;
+  const clippedOk = result.clipped.length === 0;
+  let layerOk = true;
+  const layerChecks = [];
+  if (result.layerBox) {
+    const b = result.layerBox;
+    const boundsOk = b.left >= -1 && b.right <= result.innerWidth + 1 && b.top >= -1 && b.bottom <= result.innerHeight + 1;
+    const innerOk = b.scrollWidth <= b.clientWidth + 1 && b.bodyOverflowX <= 1;
+    layerOk = boundsOk && innerOk;
+    layerChecks.push({ boundsOk, innerOk });
+    check(`${tag}: 弹层在视口范围内`, boundsOk, b);
+    check(`${tag}: 弹层内部无横向溢出`, innerOk, b);
+  }
+  check(`${tag}: 无横向溢出 (scrollWidth<=innerWidth+1)`, docOk, { docScrollWidth: result.docScrollWidth, innerWidth: result.innerWidth });
+  check(`${tag}: body 无横向溢出`, bodyOk, { bodyScrollWidth: result.bodyScrollWidth, innerWidth: result.innerWidth });
+  check(`${tag}: 可见控件热区高度 >= 43px`, heightOk, result.short.slice(0, 12));
+  check(`${tag}: 可见控件无越界/裁切`, clippedOk, result.clipped.slice(0, 12));
+  layoutChecks.push({
+    screen: currentScreen, label, innerWidth: result.innerWidth, innerHeight: result.innerHeight,
+    docScrollWidth: result.docScrollWidth, bodyScrollWidth: result.bodyScrollWidth,
+    controls: result.controls, minHeight: result.minHeight, minWidth: result.minWidth, below44: result.below44,
+    shortCount: result.short.length, short: result.short.slice(0, 12),
+    clippedCount: result.clipped.length, clipped: result.clipped.slice(0, 12),
+    layerBox: result.layerBox, layerChecks,
+    passed: docOk && bodyOk && heightOk && clippedOk && layerOk,
+  });
+  return result;
+}
+
+/* ---------- Login screen ---------- */
+async function checkLogin390(page) {
+  setScreen('00-login-390');
+  const info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const q = sel => document.querySelector(sel);
+    const title = q('.login-title');
+    const subtitle = q('.login-subtitle');
+    const mark = q('.login-mark');
+    const markIcon = q('.login-mark img');
+    const submit = q('.login-submit');
+    const password = q('#login-form [name=password]');
+    const phoneInput = q('#login-form [name=phone]');
+    const eye = q('[data-action="password"]');
+    const footer = [...document.querySelectorAll('.login-foot p')].map(p => ({ text: p.textContent.trim(), rect: rect(p), range: textCenter(p), style: style(p) }));
+    return {
+      viewportWidth: innerWidth, viewportHeight: innerHeight, viewportCenterX: innerWidth / 2,
+      title: document.title,
+      bg: getComputedStyle(document.body).backgroundColor,
+      css: {
+        mBg: getComputedStyle(document.documentElement).getPropertyValue('--m-bg').trim(),
+        mAccent: getComputedStyle(document.documentElement).getPropertyValue('--m-accent').trim(),
+        font: getComputedStyle(document.documentElement).getPropertyValue('--m-font').trim(),
+        bodyFont: getComputedStyle(document.body).fontFamily
+      },
+      mark: mark ? { rect: rect(mark), style: style(mark), icon: markIcon?.getAttribute('src') || '', iconRect: rect(markIcon) } : null,
+      titleText: title?.textContent, titleRange: textCenter(title), titleStyle: style(title),
+      subtitleText: subtitle?.textContent, subtitleRange: textCenter(subtitle), subtitleStyle: style(subtitle),
+      labels: [...document.querySelectorAll('.login-field .field-label')].map(el => ({ text: el.textContent.trim(), style: style(el) })),
+      phoneInput: phoneInput ? { exists: true, type: phoneInput.type, placeholder: phoneInput.placeholder, height: rect(phoneInput).height, shellHeight: rect(phoneInput.closest('.login-input-shell')).height, shellRadius: style(phoneInput.closest('.login-input-shell')).borderTopLeftRadius } : null,
+      passwordInput: password ? { exists: true, type: password.type, minLength: password.getAttribute('minlength'), maxLength: password.getAttribute('maxlength'), placeholder: password.placeholder, height: rect(password).height } : null,
+      inputIcons: [...document.querySelectorAll('.login-input-shell img')].map(img => img.getAttribute('src')),
+      eye: eye ? { exists: true, label: eye.getAttribute('aria-label'), rect: rect(eye), icon: eye.querySelector('img')?.getAttribute('src') || '' } : { exists: false },
+      submit: submit ? { text: submit.textContent.trim(), rect: rect(submit), style: style(submit) } : null,
+      aux: q('.login-aux')?.textContent.trim() || '',
+      footer,
+      old: { minlength12: Boolean(q('[minlength="12"]')), oldError: /密码需要 12/.test(document.body.innerText), oldBrandClass: document.querySelectorAll('.login-shell .legacy-brand').length },
+      docScrollWidth: document.documentElement.scrollWidth,
+    };
+  })()`);
+
+  eq('login: document.title 为商家工作台', info.title, '商家工作台');
+  eq('login: 页面底色 #F6F7F8', info.bg, 'rgb(246, 247, 248)');
+  eq('login: Token --m-bg = #F6F7F8', info.css.mBg, '#F6F7F8');
+  eq('login: Token --m-accent = #161A1F', info.css.mAccent, '#161A1F');
+  check('login: 字体栈含 Noto Sans SC 与 sans-serif', /Noto Sans SC/.test(info.css.font) && /sans-serif/.test(info.css.bodyFont), info.css);
+  matchCheck('login: 顶部图标为 lucide shirt', info.mark?.icon || '', /\/admin\/assets\/lucide\/shirt\.svg$/);
+  nearCheck('login: 顶部图标容器宽 48px', info.mark?.rect?.width, 48, 0.5);
+  nearCheck('login: 顶部图标容器高 48px', info.mark?.rect?.height, 48, 0.5);
+  eq('login: 顶部图标容器底色 #EAECEF', info.mark?.style?.backgroundColor, 'rgb(234, 236, 239)');
+  eq('login: 顶部图标容器圆角 14px', info.mark?.style?.borderTopLeftRadius, '14px');
+  nearCheck('login: 顶部图标 26px', info.mark?.iconRect?.width, 26, 0.5);
+  nearCheck('login: 顶部图标水平居中', info.mark?.rect?.centerX, info.viewportCenterX, 1);
+  eq('login: 标题文案为商家工作台', info.titleText, '商家工作台');
+  eq('login: 标题字号 22px', info.titleStyle?.fontSize, '22px');
+  eq('login: 标题字重 600', info.titleStyle?.fontWeight, '600');
+  eq('login: 标题颜色 #161A1F', info.titleStyle?.color, 'rgb(22, 26, 31)');
+  nearCheck('login: 标题文字水平居中', info.titleRange?.centerX, info.viewportCenterX, 1);
+  eq('login: 副标题文案', info.subtitleText, '用管理员设置的手机号和登录密码登录');
+  eq('login: 副标题字号 12px', info.subtitleStyle?.fontSize, '12px');
+  eq('login: 副标题颜色 #8A919B', info.subtitleStyle?.color, 'rgb(138, 145, 155)');
+  nearCheck('login: 副标题文字水平居中', info.subtitleRange?.centerX, info.viewportCenterX, 1);
+  eq('login: 字段 label 文案', info.labels.map(label => label.text), ['手机号', '登录密码']);
+  check('login: 字段 label 12px/500/#4D555F', info.labels.every(label => label.style?.fontSize === '12px' && label.style?.fontWeight === '500' && label.style?.color === 'rgb(77, 85, 95)'), info.labels);
+  check('login: 手机号/密码输入框存在', info.phoneInput?.exists === true && info.passwordInput?.exists === true, { phone: info.phoneInput, password: info.passwordInput });
+  eq('login: 密码输入 minlength=6', info.passwordInput?.minLength, '6');
+  eq('login: 密码输入 maxlength=128', info.passwordInput?.maxLength, '128');
+  check('login: 输入框高度 48px', info.phoneInput?.height === 48 && info.passwordInput?.height === 48, { phone: info.phoneInput?.height, password: info.passwordInput?.height });
+  check('login: 输入框图标含 user/lock/eye', ['user', 'lock', 'eye'].every(name => info.inputIcons.some(src => src.endsWith(`/lucide/${name}.svg`))), info.inputIcons);
+  matchCheck('login: 密码眼睛按钮为 eye 图标', info.eye?.icon || '', /\/admin\/assets\/lucide\/eye\.svg$/);
+  check('login: 密码眼睛按钮热区高度 >= 43px', info.eye?.exists === true && info.eye.rect.height >= 43, info.eye);
+  eq('login: 登录按钮文案', info.submit?.text, '登录');
+  nearCheck('login: 登录按钮高度 48px', info.submit?.rect?.height, 48, 0.5);
+  eq('login: 登录按钮底色 #161A1F', info.submit?.style?.backgroundColor, 'rgb(22, 26, 31)');
+  eq('login: 登录按钮圆角 10px', info.submit?.style?.borderTopLeftRadius, '10px');
+  eq('login: 登录按钮字号 15px', info.submit?.style?.fontSize, '15px');
+  eq('login: 登录按钮字重 500', info.submit?.style?.fontWeight, '500');
+  eq('login: 登录按钮文字白色', info.submit?.style?.color, 'rgb(255, 255, 255)');
+  check('login: 辅助行含 30 天与忘记密码文案', info.aux.includes('30 天内免重复登录') && info.aux.includes('忘记密码请联系客服重置'), info.aux);
+  eq('login: 页脚两行文案', info.footer.map(item => item.text), ['登录状态保留 30 天。公用手机使用后请退出。', '仅限受邀合作商家登录，忘记密码请联系客服重置']);
+  check('login: 页脚 30 天提示居中', info.footer.length >= 1 && Math.abs(info.footer[0].rect.centerX - info.viewportCenterX) <= 1.5 && info.footer[0].style.textAlign === 'center', info.footer.map(item => ({ centerX: item.rect.centerX, textAlign: item.style.textAlign })));
+  check('login: 页脚受邀提示居中', info.footer.length >= 2 && Math.abs(info.footer[1].rect.centerX - info.viewportCenterX) <= 1.5 && info.footer[1].style.textAlign === 'center', info.footer.map(item => ({ centerX: item.rect.centerX, textAlign: item.style.textAlign })));
+  check('login: 无横向溢出', info.docScrollWidth <= info.viewportWidth + 1, { docScrollWidth: info.docScrollWidth, viewportWidth: info.viewportWidth });
+  check('login: 已移除旧 12 位最小长度限制', info.old.minlength12 === false && info.passwordInput?.minLength === '6', info.old);
+}
+
+/* ---------- Home screen ---------- */
+async function checkHome390(page) {
+  setScreen('01-home-390');
+  const info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const q = sel => document.querySelector(sel);
+    const header = q('.home-header');
+    const heading = q('.merchant-name');
+    const pill = q('.preview-pill');
+    const cards = [...document.querySelectorAll('[data-module-card]')].map(card => {
+      const open = card.querySelector('.module-open');
+      const iconBox = card.querySelector('.module-icon');
+      const toggle = card.querySelector('[data-home-toggle]');
+      const lock = card.querySelector('.module-lock');
+      return {
+        key: card.dataset.moduleCard,
+        rect: rect(card), style: style(card),
+        openRect: rect(open),
+        title: card.querySelector('.module-copy strong')?.textContent || '',
+        status: card.querySelector('.module-copy small')?.textContent || '',
+        icon: iconBox?.querySelector('img')?.getAttribute('src') || '', iconRect: rect(iconBox), iconStyle: style(iconBox),
+        grip: card.querySelector('.module-grip img')?.getAttribute('src') || '',
+        chevron: card.querySelector('.module-chevron img')?.getAttribute('src') || '',
+        hasToggle: Boolean(toggle),
+        toggleRole: toggle?.getAttribute('role') || '', toggleChecked: toggle?.getAttribute('aria-checked') || '', toggleRect: rect(toggle),
+        hasLock: Boolean(lock), lockIcon: lock?.querySelector('img')?.getAttribute('src') || '', lockRect: rect(lock), lockStyle: style(lock),
+        switchInsideOpen: Boolean(open?.querySelector('[role=switch]')),
+      };
+    });
+    const nav = [...document.querySelectorAll('.bottom-nav [data-nav]')].map(el => ({ key: el.dataset.nav, text: el.textContent.trim(), icon: el.querySelector('img')?.getAttribute('src') || '', current: el.getAttribute('aria-current'), color: style(el).color, fontWeight: style(el).fontWeight, rect: rect(el) }));
+    const navEl = q('.bottom-nav');
+    return {
+      viewportWidth: innerWidth, viewportHeight: innerHeight, viewportCenterX: innerWidth / 2,
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      header: header ? { rect: rect(header), innerText: header.innerText.trim(), hasPageTitle: Boolean(header.querySelector('.page-title')), headingText: heading?.textContent.trim() || '', headingRect: rect(heading), headingStyle: style(heading), headingRange: textCenter(heading) } : null,
+      pill: pill ? { exists: true, screen: pill.dataset.previewScreen, label: pill.getAttribute('aria-label'), text: pill.innerText.trim(), rect: rect(pill), innerRect: rect(pill.querySelector('.preview-pill-inner')), innerStyle: style(pill.querySelector('.preview-pill-inner')), icon: pill.querySelector('img')?.getAttribute('src') || '' } : { exists: false },
+      cards,
+      nav, navRect: rect(navEl), navStyle: style(navEl),
+      old: { menuTrigger: document.querySelectorAll('.menu-trigger').length, dataMenu: document.querySelectorAll('[data-menu]').length, headerEllipsis: document.querySelectorAll('.app-header img[src*="ellipsis"]').length, cardEllipsis: document.querySelectorAll('[data-module-card] img[src*="ellipsis"]').length, logout: document.querySelectorAll('[data-action="logout"]').length, heroLockRow: document.querySelectorAll('.hero-lock-row').length, showModuleText: /显示此模块/.test(q('#app')?.innerText || ''), enabledSwitch: document.querySelectorAll('[data-switch="enabled"]').length },
+    };
+  })()`);
+
+  eq('home: 页面底色 #F6F7F8', info.bodyBg, 'rgb(246, 247, 248)');
+  check('home: 顶栏存在且高 60px', info.header && Math.abs(info.header.rect.height - 60) <= 1, info.header?.rect);
+  check('home: 顶栏无「首页」大标题', info.header?.hasPageTitle === false && !info.header.innerText.split(/\s+/).includes('首页'), info.header);
+  eq('home: 顶栏居中显示商家名', info.header?.headingText, merchantName);
+  eq('home: 商家名字号 20px', info.header?.headingStyle?.fontSize, '20px');
+  eq('home: 商家名字重 600', info.header?.headingStyle?.fontWeight, '600');
+  nearCheck('home: 商家名块居中偏差 <=1px', info.header?.headingRect?.centerX, info.viewportCenterX, 1);
+  nearCheck('home: 商家名文字居中偏差 <=1px', info.header?.headingRange?.centerX, info.viewportCenterX, 1);
+  check('home: 右上常驻预览胶囊存在', info.pill.exists === true && info.pill.screen === 'home', info.pill);
+  check('home: 预览胶囊文案含预览', info.pill.text?.includes('预览') === true, info.pill.text);
+  matchCheck('home: 预览胶囊为 eye 图标', info.pill.icon || '', /\/admin\/assets\/lucide\/eye\.svg$/);
+  nearCheck('home: 预览胶囊视觉高 32px', info.pill.innerRect?.height, 32, 0.5);
+  eq('home: 预览胶囊底色白色', info.pill.innerStyle?.backgroundColor, 'rgb(255, 255, 255)');
+  eq('home: 预览胶囊圆角 999px', info.pill.innerStyle?.borderTopLeftRadius, '999px');
+  check('home: 预览胶囊点击热区高度 >= 43px', info.pill.rect?.height >= 43, info.pill.rect);
+  check('home: 预览胶囊位于右上角', info.pill.rect && info.pill.rect.right <= info.viewportWidth - 20 + 1 && info.pill.rect.right >= info.viewportWidth - 20 - 2 && info.pill.rect.top >= 0 && info.pill.rect.bottom <= 60 + 1, info.pill.rect);
+  check('home: 6 个模块卡按默认顺序渲染', JSON.stringify(info.cards.map(card => card.key)) === JSON.stringify(MODULE_ORDER), info.cards.map(card => card.key));
+  eq('home: 模块卡数量为 6', info.cards.length, 6);
+  for (const card of info.cards) {
+    const expected = MODULE_CARDS[card.key];
+    nearCheck(`home: ${card.key} 卡片高 76px`, card.rect?.height, 76, 0.5);
+    eq(`home: ${card.key} 卡片底色白色`, card.style?.backgroundColor, 'rgb(255, 255, 255)');
+    eq(`home: ${card.key} 卡片圆角 14px`, card.style?.borderTopLeftRadius, '14px');
+    eq(`home: ${card.key} 标题`, card.title, expected[0]);
+    eq(`home: ${card.key} 图标`, card.icon, `/admin/assets/lucide/${expected[1]}.svg`);
+    nearCheck(`home: ${card.key} 图标底 40×40`, card.iconRect?.width, 40, 0.5);
+    nearCheck(`home: ${card.key} 图标底高度 40`, card.iconRect?.height, 40, 0.5);
+    eq(`home: ${card.key} 图标底底色 #F1F3F5`, card.iconStyle?.backgroundColor, 'rgb(241, 243, 245)');
+    eq(`home: ${card.key} 图标底圆角 10px`, card.iconStyle?.borderTopLeftRadius, '10px');
+    matchCheck(`home: ${card.key} 拖拽手柄`, card.grip, /\/admin\/assets\/lucide\/grip-vertical\.svg$/);
+    matchCheck(`home: ${card.key} chevron 图标`, card.chevron, /\/admin\/assets\/lucide\/chevron-right\.svg$/);
+    eq(`home: ${card.key} 状态文案`, card.status, card.key === 'hero' ? '常显' : (HOME_ENABLED[card.key] ? '已显示' : '已隐藏'));
+    check(`home: ${card.key} 开关不在打开按钮内部`, card.switchInsideOpen === false);
+    if (card.key === 'hero') {
+      check('home: hero 为锁 pill 且没有 Toggle', card.hasToggle === false && card.hasLock === true, { hasToggle: card.hasToggle, hasLock: card.hasLock });
+      matchCheck('home: hero 锁图标为 lock.svg', card.lockIcon, /\/admin\/assets\/lucide\/lock\.svg$/);
+      nearCheck('home: hero 锁 pill 高 24px', card.lockRect?.height, 24, 0.5);
+      eq('home: hero 锁 pill 底色 #F1F3F5', card.lockStyle?.backgroundColor, 'rgb(241, 243, 245)');
+    } else {
+      check(`home: ${card.key} 右侧直接 Toggle`, card.hasToggle === true && card.toggleRole === 'switch' && card.hasLock === false, { hasToggle: card.hasToggle, role: card.toggleRole, hasLock: card.hasLock });
+      eq(`home: ${card.key} Toggle aria-checked 与状态一致`, card.toggleChecked, String(HOME_ENABLED[card.key]));
+      check(`home: ${card.key} Toggle 热区高度 >= 43px`, card.toggleRect?.height >= 43, card.toggleRect);
+    }
+  }
+  eq('home: 底部导航 4 项文案', info.nav.map(item => item.text), ['首页', '款式', '联系', '名片']);
+  eq('home: 底部导航图标', info.nav.map(item => item.icon), ['house', 'shirt', 'phone', 'id-card'].map(name => `/admin/assets/lucide/${name}.svg`));
+  check('home: 底部导航激活态唯一且为首页', info.nav.filter(item => item.current === 'page').length === 1 && info.nav[0].current === 'page', info.nav.map(item => ({ key: item.key, current: item.current })));
+  eq('home: 底部导航激活态文字颜色 #161A1F', info.nav[0].color, 'rgb(22, 26, 31)');
+  eq('home: 底部导航激活态字重 600', info.nav[0].fontWeight, '600');
+  eq('home: 底部导航非激活文字颜色 #8A919B', info.nav[1].color, 'rgb(138, 145, 155)');
+  eq('home: 底部导航非激活字重 400', info.nav[1].fontWeight, '400');
+  nearCheck('home: 底部导航高 76px', info.navRect?.height, 76, 1);
+  eq('home: 底部导航底色白色', info.navStyle?.backgroundColor, 'rgb(255, 255, 255)');
+  eq('home: 底部导航顶线 #EAECEF', info.navStyle?.borderTopColor, 'rgb(234, 236, 239)');
+  check('home: 无旧「...」菜单/分类管理/退出入口', info.old.menuTrigger === 0 && info.old.dataMenu === 0 && info.old.headerEllipsis === 0 && info.old.cardEllipsis === 0 && info.old.logout === 0, info.old);
+  check('home: 卡片无旧「显示此模块」/hero-lock-row/enabled 开关', info.old.heroLockRow === 0 && info.old.showModuleText === false && info.old.enabledSwitch === 0, info.old);
+  await inspectLayout(page, 'home-390');
+}
+
+async function checkHomeToggleDirect(page) {
+  setScreen('01-home-390');
+  const before = await page.evaluate("window.__apiRequests.filter(r => r.method === 'PUT' && r.url.includes('/home/layout')).length");
+  await click(page, '[data-home-toggle="factory"]');
+  await page.waitFor("document.querySelector('[data-home-toggle=\"factory\"]')?.getAttribute('aria-checked') === 'false' && !document.querySelector('[data-home-toggle=\"factory\"]')?.disabled && document.querySelector('#toast')?.textContent.includes('已隐藏')", 10000);
+  const middle = await page.evaluate(`(() => {
+    const requests = window.__apiRequests.filter(r => r.method === 'PUT' && r.url.includes('/home/layout'));
+    const last = requests[requests.length - 1] || null;
+    return { count: requests.length, last };
+  })()`);
+  eq('home: Toggle 直接调用一次 PUT /home/layout', middle.count - before, 1);
+  const body = middle.last?.body || {};
+  eq('home: layout 请求体字段严格', Object.keys(body).sort(), ['expectedDataVersion', 'moduleOrder', 'visibility']);
+  check('home: layout 请求体 moduleOrder 含 6 模块', Array.isArray(body.moduleOrder) && body.moduleOrder.length === 6 && MODULE_ORDER.every(key => body.moduleOrder.includes(key)), body.moduleOrder);
+  check('home: layout 请求体 visibility 含 6 键且 hero=true', body.visibility && Object.keys(body.visibility).sort().join(',') === [...MODULE_ORDER].sort().join(',') && body.visibility.hero === true && body.visibility.factory === false, body.visibility);
+  check('home: layout 请求体 expectedDataVersion 为数字', typeof body.expectedDataVersion === 'number', body.expectedDataVersion);
+  const persistedOff = await pageJson(page, '/api/mobile/home');
+  check('home: Toggle 关闭后服务端持久化', persistedOff.status === 200 && persistedOff.data?.home?.modules?.factory?.enabled === false, persistedOff.data?.home?.modules?.factory);
+  await click(page, '[data-home-toggle="factory"]');
+  await page.waitFor("document.querySelector('[data-home-toggle=\"factory\"]')?.getAttribute('aria-checked') === 'true' && !document.querySelector('[data-home-toggle=\"factory\"]')?.disabled && document.querySelector('#toast')?.textContent.includes('已显示')", 10000);
+  const persistedOn = await pageJson(page, '/api/mobile/home');
+  check('home: Toggle 恢复后服务端持久化', persistedOn.status === 200 && persistedOn.data?.home?.modules?.factory?.enabled === true, persistedOn.data?.home?.modules?.factory);
+}
+
+/* ---------- Shared sheet helpers ---------- */
+async function sheetInfo(page) {
+  return page.evaluate(`(() => { ${DOM_HELPERS}
+    const sheet = document.querySelector('.sheet');
+    if (!sheet) return null;
+    const titleEl = sheet.querySelector('#sheet-title');
+    const grip = sheet.querySelector('.sheet-grip');
+    const close = sheet.querySelector('[data-sheet-close]');
+    const save = sheet.querySelector('.sheet-save');
+    const add = sheet.querySelector('.sheet-add');
+    const gripBefore = grip ? getComputedStyle(grip, '::before') : null;
+    const closeBefore = close ? getComputedStyle(close, '::before') : null;
+    return {
+      viewportWidth: innerWidth, viewportHeight: innerHeight,
+      type: sheet.dataset.sheet,
+      title: titleEl?.textContent, titleStyle: style(titleEl),
+      box: rect(sheet), style: style(sheet),
+      mask: Boolean(document.querySelector('.sheet-layer .sheet-mask')),
+      appShellInert: Boolean(document.querySelector('.app-shell')?.hasAttribute('inert') || document.querySelector('.app-shell')?.inert),
+      bodyOverflow: document.body.style.overflow,
+      grip: grip ? { rect: rect(grip), beforeWidth: gripBefore.width, beforeHeight: gripBefore.height, beforeBg: gripBefore.backgroundColor } : null,
+      close: close ? { rect: rect(close), beforeWidth: closeBefore.width, beforeHeight: closeBefore.height, beforeBg: closeBefore.backgroundColor, icon: close.querySelector('img')?.getAttribute('src') || '' } : null,
+      save: save ? { text: save.textContent.trim(), rect: rect(save), style: style(save), disabled: save.disabled } : null,
+      add: add ? { text: add.textContent.trim(), rect: rect(add), style: style(add), disabled: add.disabled, icon: add.querySelector('img')?.getAttribute('src') || '' } : null,
+      text: sheet.innerText,
+      hasMerchantName: sheet.innerText.includes(${JSON.stringify(merchantName)}),
+      showEnabledSwitch: Boolean(sheet.querySelector('[data-switch="enabled"]')),
+      heroLockRow: Boolean(sheet.querySelector('.hero-lock-row')),
+      hasDisplayModuleText: /显示此模块/.test(sheet.innerText),
+      conflictPanel: Boolean(sheet.querySelector('.conflict-panel')),
+      oldPageTitle: Boolean(sheet.querySelector('.app-header, .bottom-nav')),
+    };
+  })()`);
+}
+
+function verifySheetCommon(info, { title, bg, allowAdd, viewportWidth = 390, labelPrefix = '', type = 'module', expectSave = true }) {
+  const prefix = labelPrefix ? `${labelPrefix}: ` : '';
+  check(`${prefix}底部抽屉 sheet 存在`, Boolean(info), info);
+  if (!info) return;
+  eq(`${prefix}抽屉标题`, info.title, title);
+  eq(`${prefix}抽屉类型`, info.type, type);
+  nearCheck(`${prefix}抽屉贴底`, info.box.bottom, info.viewportHeight, 1);
+  check(`${prefix}抽屉左右不超出视口`, info.box.left >= -1 && info.box.right <= info.viewportWidth + 1, info.box);
+  nearCheck(`${prefix}抽屉宽度等于视口`, info.box.width, viewportWidth, 0.5);
+  eq(`${prefix}抽屉左上圆角 20px`, info.style.borderTopLeftRadius, '20px');
+  eq(`${prefix}抽屉右上圆角 20px`, info.style.borderTopRightRadius, '20px');
+  eq(`${prefix}抽屉左下圆角 0px`, info.style.borderBottomLeftRadius, '0px');
+  eq(`${prefix}抽屉右下圆角 0px`, info.style.borderBottomRightRadius, '0px');
+  eq(`${prefix}抽屉背景色`, info.style.backgroundColor, bg);
+  check(`${prefix}抽屉遮罩存在`, info.mask === true);
+  check(`${prefix}app-shell 已 inert`, info.appShellInert === true, info.appShellInert);
+  eq(`${prefix}打开抽屉时锁定 body 滚动`, info.bodyOverflow, 'hidden');
+  nearCheck(`${prefix}抽屉把手容器高 20px`, info.grip?.rect?.height, 20, 0.5);
+  eq(`${prefix}抽屉把手 36×4`, [info.grip?.beforeWidth, info.grip?.beforeHeight], ['36px', '4px']);
+  eq(`${prefix}抽屉把手颜色 #DDE1E6`, info.grip?.beforeBg, 'rgb(221, 225, 230)');
+  eq(`${prefix}抽屉标题字号 17px`, info.titleStyle?.fontSize, '17px');
+  eq(`${prefix}抽屉标题字重 600`, info.titleStyle?.fontWeight, '600');
+  check(`${prefix}关闭按钮热区 >= 43×43`, info.close && info.close.rect.height >= 43 && info.close.rect.width >= 43, info.close);
+  eq(`${prefix}关闭按钮视觉圆 32×32`, [info.close?.beforeWidth, info.close?.beforeHeight], ['32px', '32px']);
+  if (expectSave) {
+    check(`${prefix}保存按钮存在且可用`, info.save && info.save.disabled === false, info.save);
+    eq(`${prefix}保存按钮文案`, info.save?.text, '保存修改');
+    nearCheck(`${prefix}保存按钮高 48px`, info.save?.rect?.height, 48, 0.5);
+    eq(`${prefix}保存按钮底色 #161A1F`, info.save?.style?.backgroundColor, 'rgb(22, 26, 31)');
+    eq(`${prefix}保存按钮圆角 10px`, info.save?.style?.borderTopLeftRadius, '10px');
+    eq(`${prefix}保存按钮字号 15px`, info.save?.style?.fontSize, '15px');
+    eq(`${prefix}保存按钮字重 500`, info.save?.style?.fontWeight, '500');
+    eq(`${prefix}保存按钮文字白色`, info.save?.style?.color, 'rgb(255, 255, 255)');
+  } else {
+    check(`${prefix}该抽屉无保存底栏`, info.save === null, info.save);
+  }
+  if (allowAdd) {
+    check(`${prefix}添加按钮存在`, Boolean(info.add) && info.add.disabled === false, info.add);
+    nearCheck(`${prefix}添加按钮宽 120px`, info.add?.rect?.width, 120, 0.5);
+    nearCheck(`${prefix}添加按钮高 48px`, info.add?.rect?.height, 48, 0.5);
+    eq(`${prefix}添加按钮底色 #F1F3F5`, info.add?.style?.backgroundColor, 'rgb(241, 243, 245)');
+    eq(`${prefix}添加按钮圆角 10px`, info.add?.style?.borderTopLeftRadius, '10px');
+    check(`${prefix}添加按钮含 plus 图标与「添加」`, (info.add?.icon || '').endsWith('/lucide/plus.svg') && (info.add?.text || '').includes('添加'), info.add);
+  } else {
+    check(`${prefix}无底部添加按钮`, info.add === null, info.add);
+  }
+  check(`${prefix}抽屉内无重复商家名`, info.hasMerchantName === false, info.text?.slice(0, 120));
+  check(`${prefix}抽屉内无「显示此模块」/enabled 开关/hero-lock-row`, info.showEnabledSwitch === false && info.heroLockRow === false && info.hasDisplayModuleText === false, { showEnabledSwitch: info.showEnabledSwitch, heroLockRow: info.heroLockRow, hasDisplayModuleText: info.hasDisplayModuleText });
+  check(`${prefix}无旧全屏二级页壳（仍为底部 sheet）`, info.oldPageTitle === false && info.box.top > 1, { oldPageTitle: info.oldPageTitle, top: info.box.top });
+  check(`${prefix}无冲突面板（正常态）`, info.conflictPanel === false);
+}
+
+async function verifyUploadTiles(prefix, upload, { expectAdd, expectedTileCount }) {
+  check(`${prefix}: 上传网格存在`, Boolean(upload), upload);
+  if (!upload) return;
+  const columns = String(upload.columns || '').trim().split(/\s+/).filter(Boolean);
+  eq(`${prefix}: 上传网格为 3 列`, columns.length, 3);
+  eq(`${prefix}: 上传网格间距 8px`, upload.gap, '8px');
+  if (expectedTileCount !== undefined) eq(`${prefix}: 上传瓦片数量`, upload.tileCount, expectedTileCount);
+  for (const [index, tile] of upload.tiles.entries()) {
+    const label = `${prefix} 瓦片#${index + 1}`;
+    check(`${label}为正方形`, tile.square === true, tile.rect);
+    check(`${label}为已完成状态`, tile.state === 'done' && tile.srState === '已完成', { state: tile.state, srState: tile.srState });
+    check(`${label}有缩略图`, tile.mediaSrc.startsWith('/api/mobile/media/'), tile.mediaSrc);
+    check(`${label}删除按钮存在且在右上`, tile.remove && tile.remove.inTopRight && tile.remove.contained, tile.remove);
+    matchCheck(`${label}删除图标为 x.svg`, tile.remove?.icon || '', /\/admin\/assets\/lucide\/x\.svg$/);
+    check(`${label}换图按钮存在且在右下`, tile.replace && tile.replace.inBottomRight && tile.replace.contained, tile.replace);
+    matchCheck(`${label}换图图标为 pencil.svg`, tile.replace?.icon || '', /\/admin\/assets\/lucide\/pencil\.svg$/);
+    check(`${label}删除热区 >= 44px（宽/高，容差 0.5）`, tile.remove && tile.remove.rect.width >= 43.5 && tile.remove.rect.height >= 43.5, tile.remove?.rect);
+    check(`${label}换图热区 >= 44px（宽/高，容差 0.5）`, tile.replace && tile.replace.rect.width >= 43.5 && tile.replace.rect.height >= 43.5, tile.replace?.rect);
+    const tileShortSide = Math.min(tile.rect?.width ?? 0, tile.rect?.height ?? 0);
+    const hit = tile.hit;
+    const hitSummary = side => side ? {
+      rect: side.rect,
+      iconCenter: side.iconCenter,
+      iconCenterInOwnButton: side.centerInOwnButton,
+      iconCenterInOtherButton: side.centerInOtherButton,
+      inViewport: side.inViewport,
+      hitTag: side.hitTag,
+      hitClass: side.hitClass,
+      hitSelf: side.hitSelf,
+      hitRemove: side.hitRemove,
+      hitReplace: side.hitReplace,
+      circle: side.circle
+    } : null;
+    uploadTileHits.push({
+      screen: currentScreen, tile: label, tileRect: tile.rect, shortSide: tileShortSide,
+      rule: tileShortSide >= 88 ? 'overlap<=0.25' : 'icon-hit-44px',
+      overlapArea: tile.overlapArea,
+      remove: hitSummary(hit?.remove), replace: hitSummary(hit?.replace),
+      circleDistance: hit?.circleDistance ?? null,
+      scrolledIntoView: hit?.scrolledIntoView ?? false
+    });
+    if (tileShortSide >= 88) {
+      check(`${label}删除与换图热区不重叠`, tile.overlapArea <= 0.25, { overlapArea: tile.overlapArea, remove: tile.remove?.rect, replace: tile.replace?.rect, tile: tile.rect });
+    } else {
+      // 小瓦片（品类 72、主打 64、320 窄屏 60/64/75.7 等）短边 < 88px：两个 44×44 透明热区在几何上必然交叠，
+      // 无法同时满足矩形不相交；改为验证真实可点性——图标视觉中心唯一命中各自按钮、点位互不侵犯、20px 视觉圆不相交。
+      if (tile.remove) {
+        check(`${label}删除图标中心命中删除按钮`, hit?.remove && hit.remove.inViewport === true && hit.remove.hitSelf === true && hit.remove.hitRemove === true && hit.remove.hitReplace === false, hit?.remove);
+        check(`${label}删除图标中心在删除热区内且不在换图热区内`, hit?.remove && hit.remove.centerInOwnButton === true && hit.remove.centerInOtherButton === false, hit?.remove);
+      }
+      if (tile.replace) {
+        check(`${label}换图图标中心命中换图按钮`, hit?.replace && hit.replace.inViewport === true && hit.replace.hitSelf === true && hit.replace.hitReplace === true && hit.replace.hitRemove === false, hit?.replace);
+        check(`${label}换图图标中心在换图热区内且不在删除热区内`, hit?.replace && hit.replace.centerInOwnButton === true && hit.replace.centerInOtherButton === false, hit?.replace);
+      }
+      if (tile.remove && tile.replace) {
+        check(`${label}删除与换图视觉圆（20px）不相交`, typeof hit?.circleDistance === 'number' && hit.circleDistance >= 20, { circleDistance: hit?.circleDistance, remove: hit?.remove?.circle, replace: hit?.replace?.circle });
+      }
+    }
+  }
+  if (expectAdd) {
+    check(`${prefix}: 添加方块存在`, Boolean(upload.add), upload.add);
+    check(`${prefix}: 添加方块为正方形`, upload.add?.square === true, upload.add?.rect);
+    matchCheck(`${prefix}: 添加方块含 plus 图标`, upload.add?.icon || '', /\/admin\/assets\/lucide\/plus\.svg$/);
+    check(`${prefix}: 添加方块文案含添加图片`, (upload.add?.text || '').includes('添加图片') && (upload.add?.ariaLabel || '').length > 0, upload.add);
+  } else {
+    check(`${prefix}: 已达上限时无添加方块`, upload.add === null, upload.add);
+  }
+}
+
+function verifyOldUpload(prefix, old, { expectAddInput, expectReplaceInput }) {
+  eq(`${prefix}: 无 data-choose-album/camera`, [old.chooseAlbum, old.chooseCamera], [0, 0]);
+  eq(`${prefix}: 无 data-file-album/camera`, [old.fileAlbum, old.fileCamera], [0, 0]);
+  eq(`${prefix}: 无旧 photo-card/photo-state`, [old.photoCard, old.photoState], [0, 0]);
+  check(`${prefix}: 无可见「从相册选择」「拍照」「已完成」`, old.visibleAlbum === false && old.visibleCamera === false && old.visibleDone === false, old);
+  if (expectAddInput) {
+    check(`${prefix}: 添加文件输入 accept=image/* multiple 无 capture`, old.fileAdd && old.fileAdd.accept === 'image/*' && old.fileAdd.multiple === true && old.fileAdd.capture === false && old.fileAdd.hidden === true, old.fileAdd);
+  }
+  if (expectReplaceInput) {
+    check(`${prefix}: 换图文件输入 accept=image/* 无 capture`, old.fileReplace && old.fileReplace.accept === 'image/*' && old.fileReplace.capture === false && old.fileReplace.hidden === true, old.fileReplace);
+  }
+}
+
+/* ---------- Module drawers ---------- */
+async function openModuleSheet(page, key) {
+  await click(page, `[data-module-card="${key}"] .module-open`);
+  await page.waitFor(`Boolean(document.querySelector('.sheet[data-sheet="module"]')) && document.querySelector('#sheet-title')?.textContent === ${JSON.stringify(MODULE_SHEETS[key].title)}`, 10000);
+  await settle(page);
+}
+
+async function closeSheet(page, { expectGone = true } = {}) {
+  await click(page, '[data-sheet-close]');
+  if (expectGone) await page.waitFor("!document.querySelector('.sheet')", 10000);
+  await settle(page);
+}
+
+async function checkBusinessSheet(page, label = 'business', viewportWidth = 390) {
+  const info = await sheetInfo(page);
+  verifySheetCommon(info, { title: MODULE_SHEETS.business.title, bg: MODULE_SHEETS.business.bg, allowAdd: true, viewportWidth, labelPrefix: label });
+  const detail = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const sheet = document.querySelector('.sheet');
+    if (!sheet) return null;
+    const rows = [...sheet.querySelectorAll('.biz-row')].map(row => {
+      const iconBtn = row.querySelector('.biz-icon-btn');
+      const input = row.querySelector('.biz-input');
+      const remove = row.querySelector('.biz-remove');
+      const marker = row.querySelector('.biz-icon-marker');
+      return {
+        id: row.dataset.homeItem, iconRect: rect(iconBtn), iconBefore: style(iconBtn, '::before'),
+        iconSrc: iconBtn?.querySelector('img')?.getAttribute('src') || '',
+        markerSrc: marker?.querySelector('img')?.getAttribute('src') || '', markerRect: rect(marker),
+        inputRect: rect(input), inputStyle: style(input), value: input?.value,
+        maxLength: input?.getAttribute('maxlength'), required: input?.required,
+        removeRect: rect(remove), removeIcon: remove?.querySelector('img')?.getAttribute('src') || ''
+      };
+    });
+    return { formExists: Boolean(sheet.querySelector('#module-form')), rows, listGap: style(sheet.querySelector('[data-home-items]'))?.gap, oldUpload: collectOldUpload(sheet) };
+  })()`);
+  check(`${label}: 表单 #module-form 存在`, detail?.formExists === true);
+  eq(`${label}: 业务项数量为 4`, detail?.rows?.length, 4);
+  eq(`${label}: 业务项顺序/ID`, detail?.rows?.map(row => row.id), ['biz-1', 'biz-2', 'biz-3', 'biz-4']);
+  eq(`${label}: 业务项文案`, detail?.rows?.map(row => row.value), ['女装设计', '小批量打样', '面辅料采购', '成衣生产']);
+  for (const [index, row] of (detail?.rows || []).entries()) {
+    nearCheck(`${label}: 业务项#${index + 1} 图标按钮 44×44`, row.iconRect?.width, 44, 0.5);
+    nearCheck(`${label}: 业务项#${index + 1} 图标按钮高度 44`, row.iconRect?.height, 44, 0.5);
+    eq(`${label}: 业务项#${index + 1} 图标底宽 40px`, row.iconBefore?.width, '40px');
+    eq(`${label}: 业务项#${index + 1} 图标底高 40px`, row.iconBefore?.height, '40px');
+    eq(`${label}: 业务项#${index + 1} 图标底圆角 10px`, row.iconBefore?.borderTopLeftRadius, '10px');
+    eq(`${label}: 业务项#${index + 1} 图标底底色 #F1F3F5`, row.iconBefore?.backgroundColor, 'rgb(241, 243, 245)');
+    matchCheck(`${label}: 业务项#${index + 1} 图标为 lucide`, row.iconSrc, /\/admin\/assets\/lucide\/[a-z-]+\.svg$/);
+    matchCheck(`${label}: 业务项#${index + 1} 右下角标 chevron-down`, row.markerSrc, /\/admin\/assets\/lucide\/chevron-down\.svg$/);
+    nearCheck(`${label}: 业务项#${index + 1} 名称输入高 >= 43px`, row.inputRect?.height, 44, 1);
+    eq(`${label}: 业务项#${index + 1} 名称输入底色 #F1F3F5`, row.inputStyle?.backgroundColor, 'rgb(241, 243, 245)');
+    eq(`${label}: 业务项#${index + 1} 名称输入圆角 6px`, row.inputStyle?.borderTopLeftRadius, '6px');
+    eq(`${label}: 业务项#${index + 1} maxlength=100 required`, [row.maxLength, row.required], ['100', true]);
+    check(`${label}: 业务项#${index + 1} 删除按钮热区高度 >= 43px`, row.removeRect?.height >= 43, row.removeRect);
+    matchCheck(`${label}: 业务项#${index + 1} 删除图标 trash-2`, row.removeIcon, /\/admin\/assets\/lucide\/trash-2\.svg$/);
+  }
+  verifyOldUpload(label, detail?.oldUpload || {}, { expectAddInput: false, expectReplaceInput: false });
+}
+
+async function checkCategoriesSheet(page, label = 'categories', viewportWidth = 390) {
+  const info = await sheetInfo(page);
+  verifySheetCommon(info, { title: MODULE_SHEETS.categories.title, bg: MODULE_SHEETS.categories.bg, allowAdd: true, viewportWidth, labelPrefix: label });
+  const detail = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const sheet = document.querySelector('.sheet');
+    if (!sheet) return null;
+    const cards = [...sheet.querySelectorAll('.item-card')].map(card => {
+      const media = card.querySelector('.item-media');
+      const title = card.querySelector('[data-bind$=".title"]');
+      const desc = card.querySelector('[data-bind$=".description"]');
+      const remove = card.querySelector('.item-remove');
+      return {
+        id: card.dataset.homeItem, cardRect: rect(card), cardStyle: style(card),
+        mediaRect: rect(media), upload: collectUpload(card.querySelector('.upload-tiles')),
+        titleValue: title?.value, titleMax: title?.getAttribute('maxlength'), titleRequired: title?.required, titleRect: rect(title),
+        descValue: desc?.value, descMax: desc?.getAttribute('maxlength'), descRect: rect(desc),
+        removeRect: rect(remove), removeIcon: remove?.querySelector('img')?.getAttribute('src') || '',
+        titleStyle: style(title), descStyle: style(desc)
+      };
+    });
+    return { cards, oldUpload: collectOldUpload(sheet) };
+  })()`);
+  eq(`${label}: 品类卡片数量为 3`, detail?.cards?.length, 3);
+  eq(`${label}: 品类条目 ID 顺序`, detail?.cards?.map(card => card.id), ['cat-1', 'cat-2', 'cat-3']);
+  eq(`${label}: 品类名称文案`, detail?.cards?.map(card => card.titleValue), ['女装上衣', '连衣裙', '外套']);
+  eq(`${label}: 品类说明文案`, detail?.cards?.map(card => card.descValue), ['衬衫与针织', '通勤与日常', '风衣与西装']);
+  for (const [index, card] of (detail?.cards || []).entries()) {
+    const tag = `${label}#${index + 1}`;
+    eq(`${tag} 白卡底色`, card.cardStyle?.backgroundColor, 'rgb(255, 255, 255)');
+    eq(`${tag} 白卡圆角 14px`, card.cardStyle?.borderTopLeftRadius, '14px');
+    nearCheck(`${tag} 白卡高度 96px`, card.cardRect?.height, 96, 1);
+    nearCheck(`${tag} 缩略图容器 72×72`, card.mediaRect?.width, 72, 0.5);
+    nearCheck(`${tag} 缩略图容器高 72`, card.mediaRect?.height, 72, 0.5);
+    verifyUploadTiles(tag, card.upload, { expectAdd: false, expectedTileCount: 1 });
+    nearCheck(`${tag} 缩略图边长 72px`, card.upload?.tiles?.[0]?.rect?.width, 72, 0.5);
+    eq(`${tag} 首图标签`, card.upload?.tiles?.[0]?.coverTag, '首图');
+    check(`${tag} 名称输入高 >= 43px`, card.titleRect?.height >= 43, card.titleRect);
+    eq(`${tag} 名称 maxlength=100 required`, [card.titleMax, card.titleRequired], ['100', true]);
+    eq(`${tag} 说明 maxlength=20`, card.descMax, '20');
+    check(`${tag} 说明输入高 >= 43px`, card.descRect?.height >= 43, card.descRect);
+    check(`${tag} 删除按钮热区高度 >= 43px`, card.removeRect?.height >= 43, card.removeRect);
+    matchCheck(`${tag} 删除图标 trash-2`, card.removeIcon, /\/admin\/assets\/lucide\/trash-2\.svg$/);
+  }
+  verifyOldUpload(label, detail?.oldUpload || {}, { expectAddInput: true, expectReplaceInput: true });
+}
+
+async function checkFeaturedSheet(page, label = 'featured', viewportWidth = 390) {
+  const info = await sheetInfo(page);
+  verifySheetCommon(info, { title: MODULE_SHEETS.featured.title, bg: MODULE_SHEETS.featured.bg, allowAdd: true, viewportWidth, labelPrefix: label });
+  const detail = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const sheet = document.querySelector('.sheet');
+    if (!sheet) return null;
+    const cards = [...sheet.querySelectorAll('.item-card-featured')].map(card => {
+      const media = card.querySelector('.item-media');
+      const title = card.querySelector('[data-bind$=".title"]');
+      const desc = card.querySelector('[data-bind$=".description"]');
+      const remove = card.querySelector('.item-remove');
+      return {
+        id: card.dataset.homeItem, cardRect: rect(card), cardStyle: style(card),
+        mediaRect: rect(media), upload: collectUpload(card.querySelector('.upload-tiles')),
+        titleValue: title?.value, titleMax: title?.getAttribute('maxlength'), titleRequired: title?.required, titleRect: rect(title),
+        descValue: desc?.value, descMax: desc?.getAttribute('maxlength'), descRect: rect(desc),
+        removeRect: rect(remove), removeIcon: remove?.querySelector('img')?.getAttribute('src') || ''
+      };
+    });
+    return { cards, oldUpload: collectOldUpload(sheet) };
+  })()`);
+  eq(`${label}: 主打款式卡片数量为 2`, detail?.cards?.length, 2);
+  check(`${label}: 主打款式名称包含挺括白衬衫与柔和针织衫`, (detail?.cards || []).some(card => card.titleValue === '挺括白衬衫') && (detail?.cards || []).some(card => card.titleValue === '柔和针织衫'), detail?.cards?.map(card => card.titleValue));
+  for (const [index, card] of (detail?.cards || []).entries()) {
+    const tag = `${label}#${index + 1}`;
+    eq(`${tag} 白卡底色`, card.cardStyle?.backgroundColor, 'rgb(255, 255, 255)');
+    eq(`${tag} 白卡圆角 14px`, card.cardStyle?.borderTopLeftRadius, '14px');
+    nearCheck(`${tag} 缩略图容器 64×64`, card.mediaRect?.width, 64, 0.5);
+    nearCheck(`${tag} 缩略图容器高 64`, card.mediaRect?.height, 64, 0.5);
+    verifyUploadTiles(tag, card.upload, { expectAdd: false, expectedTileCount: 1 });
+    nearCheck(`${tag} 缩略图边长 64px`, card.upload?.tiles?.[0]?.rect?.width, 64, 0.5);
+    eq(`${tag} 首图标签`, card.upload?.tiles?.[0]?.coverTag, '首图');
+    check(`${tag} 名称输入高 >= 43px`, card.titleRect?.height >= 43, card.titleRect);
+    eq(`${tag} 名称 maxlength=100 required`, [card.titleMax, card.titleRequired], ['100', true]);
+    eq(`${tag} 说明 maxlength=20`, card.descMax, '20');
+    check(`${tag} 说明输入高 >= 43px`, card.descRect?.height >= 43, card.descRect);
+    check(`${tag} 删除按钮热区高度 >= 43px`, card.removeRect?.height >= 43, card.removeRect);
+    matchCheck(`${tag} 删除图标 trash-2`, card.removeIcon, /\/admin\/assets\/lucide\/trash-2\.svg$/);
+  }
+  verifyOldUpload(label, detail?.oldUpload || {}, { expectAddInput: true, expectReplaceInput: true });
+}
+
+async function checkHeroSheet(page, label = 'hero', viewportWidth = 390) {
+  const info = await sheetInfo(page);
+  verifySheetCommon(info, { title: MODULE_SHEETS.hero.title, bg: MODULE_SHEETS.hero.bg, allowAdd: false, viewportWidth, labelPrefix: label });
+  const detail = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const sheet = document.querySelector('.sheet');
+    if (!sheet) return null;
+    const labels = [...sheet.querySelectorAll('.field-label')].map(el => el.textContent.trim());
+    const binds = [...sheet.querySelectorAll('[data-bind]')].map(el => ({ bind: el.dataset.bind, value: el.value, maxLength: el.getAttribute('maxlength'), required: el.required, rect: rect(el), style: style(el), tag: el.tagName }));
+    const grid = sheet.querySelector('[data-upload-grid]');
+    const upload = collectUpload(grid);
+    return {
+      labels, binds,
+      hasDescriptionBind: Boolean(sheet.querySelector('[data-bind="description"]')),
+      textareaCount: sheet.querySelectorAll('textarea').length,
+      sheetText: sheet.innerText,
+      countText: sheet.querySelector('.upload-count')?.textContent.trim() || '',
+      upload, oldUpload: collectOldUpload(sheet)
+    };
+  })()`);
+  check(`${label}: 字段 label 含 商家名称/英文名称/简短定位/门面图片`, ['商家名称 *', '英文名称', '简短定位', '门面图片'].every(text => detail?.labels?.includes(text)), detail?.labels);
+  check(`${label}: 无「商家简介」字段`, detail?.labels?.every(text => !text.includes('商家简介')) && detail?.hasDescriptionBind === false && detail?.textareaCount === 0 && !detail?.sheetText?.includes('商家简介'), { labels: detail?.labels, hasDescriptionBind: detail?.hasDescriptionBind, textareaCount: detail?.textareaCount });
+  eq(`${label}: 品牌门面字段 data-bind`, detail?.binds?.map(item => item.bind), ['name', 'englishName', 'slogan']);
+  eq(`${label}: 品牌门面字段值`, detail?.binds?.map(item => item.value), [merchantName, 'LIN STUDIO', heroSlogan]);
+  eq(`${label}: 品牌门面 maxlength`, detail?.binds?.map(item => item.maxLength), ['100', '100', '20']);
+  check(`${label}: 商家名称必填`, detail?.binds?.[0]?.required === true);
+  for (const [index, bind] of (detail?.binds || []).entries()) {
+    check(`${label}: 字段 ${bind.bind} 高 >= 43px`, bind.rect?.height >= 43, bind.rect);
+    eq(`${label}: 字段 ${bind.bind} 底色 #F1F3F5`, bind.style?.backgroundColor, 'rgb(241, 243, 245)');
+    eq(`${label}: 字段 ${bind.bind} 圆角 8px`, bind.style?.borderTopLeftRadius, '8px');
+  }
+  eq(`${label}: 门面图片计数`, detail?.countText, '1 / 3');
+  verifyUploadTiles(label, detail?.upload, { expectAdd: true, expectedTileCount: 1 });
+  eq(`${label}: 门面图片首图标签`, detail?.upload?.tiles?.[0]?.coverTag, '首图');
+  check(`${label}: 门面图片添加方块为正方形且紧凑`, detail?.upload?.add?.square === true && detail.upload.add.rect.width >= 60 && detail.upload.add.rect.width <= 120, detail?.upload?.add?.rect);
+  verifyOldUpload(label, detail?.oldUpload || {}, { expectAddInput: true, expectReplaceInput: true });
+}
+
+async function checkHeroSavePreservesDescription(page) {
+  setScreen('04-home-hero-drawer-390');
+  await click(page, '[data-action="save-module"]');
+  await page.waitFor("!document.querySelector('.sheet') && document.querySelector('#toast')?.textContent.includes('模块已保存')", 15000);
+  const saveReq = await page.evaluate(`(() => {
+    const requests = window.__apiRequests.filter(r => r.method === 'PUT' && r.url.includes('/home/hero'));
+    return requests[requests.length - 1] || null;
+  })()`);
+  check('hero: 保存请求仍携带原商家简介 description', saveReq?.body?.module?.description === heroDescription, saveReq?.body?.module);
+  eq('hero: 保存请求 module.enabled 为 true', saveReq?.body?.module?.enabled, true);
+  const after = await pageJson(page, '/api/mobile/home');
+  check('hero: 保存后 GET /home 原 description 不丢失', after.status === 200 && after.data?.home?.modules?.hero?.description === heroDescription, after.data?.home?.modules?.hero);
+  setScreen('01-home-390');
+}
+
+async function checkFactorySheet(page, label = 'factory', viewportWidth = 390) {
+  const info = await sheetInfo(page);
+  verifySheetCommon(info, { title: MODULE_SHEETS.factory.title, bg: MODULE_SHEETS.factory.bg, allowAdd: false, viewportWidth, labelPrefix: label });
+  const detail = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const sheet = document.querySelector('.sheet');
+    if (!sheet) return null;
+    const labels = [...sheet.querySelectorAll('.field-label')].map(el => el.textContent.trim());
+    const binds = [...sheet.querySelectorAll('[data-bind]')].map(el => ({ bind: el.dataset.bind, value: el.value, maxLength: el.getAttribute('maxlength'), rect: rect(el), style: style(el), tag: el.tagName }));
+    const upload = collectUpload(sheet.querySelector('[data-upload-grid]'));
+    return { labels, binds, countText: sheet.querySelector('.upload-count')?.textContent.trim() || '', upload, oldUpload: collectOldUpload(sheet) };
+  })()`);
+  check(`${label}: 字段 label 含 标题/简述/工厂媒体`, ['标题', '简述', '工厂媒体'].every(text => detail?.labels?.includes(text)), detail?.labels);
+  eq(`${label}: 工厂字段 data-bind`, detail?.binds?.map(item => item.bind), ['title', 'description']);
+  eq(`${label}: 工厂字段值`, detail?.binds?.map(item => item.value), ['自有合作工厂', '稳定产能，支持小单快返。']);
+  eq(`${label}: 工厂字段 maxlength`, detail?.binds?.map(item => item.maxLength), ['100', '60']);
+  nearCheck(`${label}: 简述 textarea 高 72px`, detail?.binds?.[1]?.rect?.height, 72, 1);
+  eq(`${label}: 工厂媒体计数`, detail?.countText, '1 / 3');
+  verifyUploadTiles(label, detail?.upload, { expectAdd: true, expectedTileCount: 1 });
+  eq(`${label}: 工厂媒体首图标签`, detail?.upload?.tiles?.[0]?.coverTag, '首图');
+  verifyOldUpload(label, detail?.oldUpload || {}, { expectAddInput: true, expectReplaceInput: true });
+}
+
+async function checkCooperationSheet(page, label = 'cooperation', viewportWidth = 390) {
+  const info = await sheetInfo(page);
+  verifySheetCommon(info, { title: MODULE_SHEETS.cooperation.title, bg: MODULE_SHEETS.cooperation.bg, allowAdd: true, viewportWidth, labelPrefix: label });
+  const detail = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const sheet = document.querySelector('.sheet');
+    if (!sheet) return null;
+    const cards = [...sheet.querySelectorAll('.coop-card')].map(card => {
+      const title = card.querySelector('[data-bind$=".title"]');
+      const desc = card.querySelector('[data-bind$=".description"]');
+      const remove = card.querySelector('.coop-remove');
+      return {
+        id: card.dataset.homeItem, cardRect: rect(card), cardStyle: style(card),
+        headLabel: card.querySelector('.coop-head .field-label')?.textContent.trim() || '',
+        titleValue: title?.value, titleMax: title?.getAttribute('maxlength'), titleRequired: title?.required, titleRect: rect(title),
+        descValue: desc?.value, descMax: desc?.getAttribute('maxlength'), descRect: rect(desc), descStyle: style(desc),
+        removeRect: rect(remove), removeIcon: remove?.querySelector('img')?.getAttribute('src') || ''
+      };
+    });
+    const labels = [...sheet.querySelectorAll('.field-label')].map(el => el.textContent.trim());
+    return { cards, labels, oldUpload: collectOldUpload(sheet) };
+  })()`);
+  eq(`${label}: 合作须知卡片数量为 2`, detail?.cards?.length, 2);
+  eq(`${label}: 合作须知标题值`, detail?.cards?.map(card => card.titleValue), ['起订量与打样', '交付与结算']);
+  check(`${label}: 合作须知内容字段存在`, (detail?.cards || []).every(card => typeof card.descValue === 'string' && card.descValue.length > 0), detail?.cards?.map(card => card.descValue));
+  for (const [index, card] of (detail?.cards || []).entries()) {
+    const tag = `${label}#${index + 1}`;
+    eq(`${tag} 白卡底色`, card.cardStyle?.backgroundColor, 'rgb(255, 255, 255)');
+    eq(`${tag} 白卡圆角 14px`, card.cardStyle?.borderTopLeftRadius, '14px');
+    eq(`${tag} 顶部标题标签`, card.headLabel, '标题 *');
+    check(`${tag} 标题输入高 >= 43px`, card.titleRect?.height >= 43, card.titleRect);
+    eq(`${tag} 标题 maxlength=100 required`, [card.titleMax, card.titleRequired], ['100', true]);
+    check(`${tag} 内容 textarea 高 >= 43px`, card.descRect?.height >= 43, card.descRect);
+    nearCheck(`${tag} 内容 textarea 高 54px`, card.descRect?.height, 54, 1);
+    eq(`${tag} 内容 maxlength=1000`, card.descMax, '1000');
+    check(`${tag} 删除按钮热区高度 >= 43px`, card.removeRect?.height >= 43, card.removeRect);
+    matchCheck(`${tag} 删除图标 trash-2`, card.removeIcon, /\/admin\/assets\/lucide\/trash-2\.svg$/);
+  }
+  verifyOldUpload(label, detail?.oldUpload || {}, { expectAddInput: false, expectReplaceInput: false });
+}
+
+/* ---------- Products list ---------- */
+async function checkProductsScreen(page, label = '08-products-390') {
+  const info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const q = sel => document.querySelector(sel);
+    const header = q('.products-header');
+    const status = [...document.querySelectorAll('.status-option')].map(b => ({ archived: b.dataset.archived, text: b.textContent.trim(), pressed: b.getAttribute('aria-pressed'), color: style(b).color, fontWeight: style(b).fontWeight, rect: rect(b) }));
+    const divider = q('.status-divider');
+    const pill = q('.preview-pill');
+    const searchForm = q('#search-form');
+    const searchInput = q('#search-form input[name=query]');
+    const newBtn = q('[data-action="new-product"]');
+    const visual = newBtn?.querySelector('.btn-dark-visual');
+    const pills = [...document.querySelectorAll('[data-category-pill]')].map(b => {
+      const inner = b.querySelector('.category-pill-inner');
+      return { id: b.dataset.categoryPill, text: b.textContent.trim(), pressed: b.getAttribute('aria-pressed'), innerRect: rect(inner), innerStyle: style(inner), rect: rect(b) };
+    });
+    const manage = q('.manage-categories-btn');
+    const manageVisual = manage?.querySelector('.icon-box-visual');
+    const grid = q('.product-grid');
+    const cards = [...document.querySelectorAll('.product-card')].map(card => {
+      const cover = card.querySelector('.product-cover');
+      const img = card.querySelector('.product-image');
+      const more = card.querySelector('.product-more');
+      return {
+        id: card.dataset.productId,
+        coverRect: rect(cover), coverTag: cover?.tagName, coverStyle: style(cover),
+        editAttr: cover?.dataset.productEdit || '',
+        imgSrc: img?.getAttribute('src') || '',
+        badge: card.querySelector('.featured-badge')?.textContent.trim() || '',
+        name: card.querySelector('.product-name')?.textContent || '',
+        nameStyle: style(card.querySelector('.product-name')),
+        more: more ? { exists: true, attr: more.dataset.productMenu || '', rect: rect(more), icon: more.querySelector('img')?.getAttribute('src') || '', label: more.getAttribute('aria-label') || '' } : null,
+        category: card.querySelector('.product-category')?.textContent || '',
+        categoryStyle: style(card.querySelector('.product-category')),
+        buttons: [...card.querySelectorAll('button')].map(b => ({ cls: b.className, text: b.textContent.trim().slice(0, 16) }))
+      };
+    });
+    return {
+      viewportWidth: innerWidth, bodyBg: getComputedStyle(document.body).backgroundColor,
+      header: header ? { rect: rect(header), title: q('.products-header .page-title')?.textContent, titleStyle: style(q('.products-header .page-title')), leftHasStatus: Boolean(header.querySelector('.header-left .status-switch')), rightHasPill: Boolean(header.querySelector('.header-right .preview-pill')) } : null,
+      status, divider: divider ? { width: rect(divider).width, height: rect(divider).height, bg: style(divider).backgroundColor } : null,
+      pill: pill ? { exists: true, screen: pill.dataset.previewScreen, text: pill.innerText.trim(), icon: pill.querySelector('img')?.getAttribute('src') || '', rect: rect(pill), innerRect: rect(pill.querySelector('.preview-pill-inner')) } : { exists: false },
+      search: searchInput ? { placeholder: searchInput.placeholder, rect: rect(searchInput), formBefore: style(searchForm, '::before'), icon: q('.search-icon img')?.getAttribute('src') || '' } : null,
+      newBtn: newBtn ? { text: newBtn.innerText.trim(), rect: rect(newBtn), visualRect: rect(visual), visualStyle: style(visual), icon: newBtn.querySelector('img')?.getAttribute('src') || '' } : null,
+      pills, pillsRow: (() => { const row = q('.category-pills'); return row ? { overflowX: getComputedStyle(row).overflowX, rect: rect(row) } : null; })(),
+      manage: manage ? { action: manage.dataset.action, rect: rect(manage), visualRect: rect(manageVisual), visualStyle: style(manageVisual), icon: manage.querySelector('img')?.getAttribute('src') || '' } : null,
+      grid: grid ? { columns: getComputedStyle(grid).gridTemplateColumns, columnGap: getComputedStyle(grid).columnGap, rowGap: getComputedStyle(grid).rowGap, rect: rect(grid) } : null,
+      cards,
+      old: { pillClass: document.querySelectorAll('.product-card .pill').length, segmented: document.querySelectorAll('.segmented').length, chooseAlbum: document.querySelectorAll('[data-choose-album]').length, chooseCamera: document.querySelectorAll('[data-choose-camera]').length, filterCategory: document.querySelectorAll('[data-filter-category]').length, actionButtons: [...document.querySelectorAll('.product-card button')].map(b => b.textContent.trim()).filter(text => ['编辑', '下架', '上架', '删除'].includes(text)) },
+      navActive: q('.bottom-nav [aria-current="page"]')?.dataset.nav || ''
+    };
+  })()`);
+  eq(`${label}: 页面底色 #F6F7F8`, info.bodyBg, 'rgb(246, 247, 248)');
+  check(`${label}: 顶栏高 60px`, info.header && Math.abs(info.header.rect.height - 60) <= 1, info.header?.rect);
+  eq(`${label}: 顶栏标题为款式`, info.header?.title, '款式');
+  eq(`${label}: 顶栏标题 20px/600`, [info.header?.titleStyle?.fontSize, info.header?.titleStyle?.fontWeight], ['20px', '600']);
+  check(`${label}: 顶栏左组含上下架切换、右组含预览胶囊`, info.header?.leftHasStatus === true && info.header?.rightHasPill === true, info.header);
+  eq(`${label}: 上下架文本切换`, info.status.map(item => [item.archived, item.text, item.pressed, item.color, item.fontWeight]), [['0', '上架', 'true', 'rgb(22, 26, 31)', '600'], ['1', '下架', 'false', 'rgb(138, 145, 155)', '400']]);
+  check(`${label}: 上下架按钮热区高度 >= 43px`, info.status.every(item => item.rect?.height >= 43), info.status.map(item => item.rect));
+  check(`${label}: 分隔线 1×10 #DDE1E6`, info.divider && Math.abs(info.divider.width - 1) <= 0.5 && Math.abs(info.divider.height - 10) <= 0.5 && info.divider.bg === 'rgb(221, 225, 230)', info.divider);
+  check(`${label}: 预览胶囊指向 products`, info.pill.exists === true && info.pill.screen === 'products' && info.pill.text.includes('预览') && info.pill.icon.endsWith('/lucide/eye.svg'), info.pill);
+  nearCheck(`${label}: 预览胶囊高 32px`, info.pill.innerRect?.height, 32, 0.5);
+  eq(`${label}: 搜索框 placeholder`, info.search?.placeholder, '搜索款式');
+  check(`${label}: 搜索框热区高 >= 43px`, info.search?.rect?.height >= 43, info.search?.rect);
+  eq(`${label}: 搜索框视觉底白色`, info.search?.formBefore?.backgroundColor, 'rgb(255, 255, 255)');
+  eq(`${label}: 搜索框视觉圆角 10px`, info.search?.formBefore?.borderTopLeftRadius, '10px');
+  matchCheck(`${label}: 搜索图标为 search.svg`, info.search?.icon || '', /\/admin\/assets\/lucide\/search\.svg$/);
+  check(`${label}: 新增按钮文案与图标`, info.newBtn?.text.includes('新增') && info.newBtn?.icon.endsWith('/lucide/plus.svg'), info.newBtn);
+  nearCheck(`${label}: 新增按钮视觉高 36px`, info.newBtn?.visualRect?.height, 36, 0.5);
+  eq(`${label}: 新增按钮视觉底色 #161A1F`, info.newBtn?.visualStyle?.backgroundColor, 'rgb(22, 26, 31)');
+  check(`${label}: 新增按钮热区高度 >= 43px`, info.newBtn?.rect?.height >= 43, info.newBtn?.rect);
+  eq(`${label}: 分类胶囊数量为 4（全部 + 3 分类）`, info.pills.length, 4);
+  eq(`${label}: 分类胶囊文案集合`, info.pills.map(item => item.text).slice().sort(), ['全部', ...EXPECTED_CATEGORY_NAMES].sort());
+  eq(`${label}: 「全部」选中态`, [info.pills[0]?.text, info.pills[0]?.pressed, info.pills[0]?.innerStyle?.backgroundColor, info.pills[0]?.innerStyle?.color, info.pills[0]?.innerStyle?.fontWeight], ['全部', 'true', 'rgb(22, 26, 31)', 'rgb(255, 255, 255)', '600']);
+  check(`${label}: 未选分类胶囊样式`, info.pills.slice(1).every(item => item.pressed === 'false' && item.innerStyle.backgroundColor === 'rgb(255, 255, 255)' && item.innerStyle.color === 'rgb(77, 85, 95)' && item.innerStyle.fontWeight === '400'), info.pills.slice(1).map(item => ({ text: item.text, bg: item.innerStyle.backgroundColor, color: item.innerStyle.color })));
+  check(`${label}: 分类胶囊视觉高 30px 热区高 >= 43px`, info.pills.every(item => Math.abs(item.innerRect.height - 30) <= 0.5 && item.rect.height >= 43), info.pills.map(item => ({ inner: item.innerRect?.height, hit: item.rect?.height })));
+  eq(`${label}: 分类胶囊栏可横向滚动`, info.pillsRow?.overflowX, 'auto');
+  check(`${label}: 管理分类按钮 data-action 与图标`, info.manage?.action === 'manage-categories' && (info.manage?.icon || '').endsWith('/lucide/tags.svg'), info.manage);
+  check(`${label}: 管理分类视觉 32×32 白底 r8`, info.manage && Math.abs(info.manage.visualRect.width - 32) <= 0.5 && Math.abs(info.manage.visualRect.height - 32) <= 0.5 && info.manage.visualStyle.backgroundColor === 'rgb(255, 255, 255)' && info.manage.visualStyle.borderTopLeftRadius === '8px', info.manage);
+  check(`${label}: 管理分类热区 >= 43×43`, info.manage?.rect?.width >= 43 && info.manage?.rect?.height >= 43, info.manage?.rect);
+  const gridColumns = String(info.grid?.columns || '').trim().split(/\s+/).filter(Boolean);
+  eq(`${label}: 款式网格为 2 列`, gridColumns.length, 2);
+  eq(`${label}: 款式网格间距 12/16`, [info.grid?.columnGap, info.grid?.rowGap], ['12px', '16px']);
+  eq(`${label}: 款式卡片数量为 4`, info.cards.length, 4);
+  eq(`${label}: 款式名称集合`, info.cards.map(card => card.name).slice().sort(), EXPECTED_PRODUCTS.map(item => item.name).sort());
+  for (const expectedProduct of EXPECTED_PRODUCTS) {
+    const card = info.cards.find(item => item.name === expectedProduct.name);
+    const seededProduct = [seeded.p1, seeded.p2, seeded.p3, seeded.p4].find(item => item && item.name === expectedProduct.name);
+    check(`${label}: ${expectedProduct.name} 卡片存在`, Boolean(card), expectedProduct);
+    if (!card) continue;
+    eq(`${label}: ${expectedProduct.name} 图片按钮打开编辑`, [card.coverTag, card.editAttr], ['BUTTON', seededProduct?.id]);
+    check(`${label}: ${expectedProduct.name} 封面 3:4 比例`, card.coverRect && Math.abs(card.coverRect.width / card.coverRect.height - 0.75) <= 0.02, card.coverRect);
+    eq(`${label}: ${expectedProduct.name} 封面圆角 6px`, card.coverStyle?.borderTopLeftRadius, '6px');
+    check(`${label}: ${expectedProduct.name} 封面图存在`, card.imgSrc.startsWith('/api/mobile/media/'), card.imgSrc);
+    eq(`${label}: ${expectedProduct.name} 主打 badge`, card.badge, expectedProduct.featured ? '主打' : '');
+    eq(`${label}: ${expectedProduct.name} 名称 14px/500`, [card.nameStyle?.fontSize, card.nameStyle?.fontWeight], ['14px', '500']);
+    eq(`${label}: ${expectedProduct.name} 分类文案`, card.category, expectedProduct.category);
+    eq(`${label}: ${expectedProduct.name} 分类 11px/#8A919B`, [card.categoryStyle?.fontSize, card.categoryStyle?.color], ['11px', 'rgb(138, 145, 155)']);
+    check(`${label}: ${expectedProduct.name} 更多操作按钮存在`, card.more?.exists === true && card.more.attr === seededProduct?.id && card.more.icon.endsWith('/lucide/ellipsis.svg') && card.more.label === '更多操作', card.more);
+    check(`${label}: ${expectedProduct.name} 更多按钮热区 >= 43px`, card.more?.rect?.width >= 43 && card.more?.rect?.height >= 43, card.more?.rect);
+    check(`${label}: ${expectedProduct.name} 卡片无旧操作按钮`, !card.buttons.some(button => /编辑|下架|上架|删除/.test(button.text)), card.buttons);
+  }
+  check(`${label}: 无旧筛选弹窗入口/分段/相册拍照`, info.old.pillClass === 0 && info.old.segmented === 0 && info.old.chooseAlbum === 0 && info.old.chooseCamera === 0 && info.old.filterCategory === 0 && info.old.actionButtons.length === 0, info.old);
+  eq(`${label}: 底部导航激活款式`, info.navActive, 'products');
+}
+
+/* ---------- Product edit drawer ---------- */
+async function checkProductEditSheet(page, label = 'product-edit', viewportWidth = 390) {
+  const info = await sheetInfo(page);
+  verifySheetCommon(info, { title: '编辑款式', bg: 'rgb(246, 247, 248)', allowAdd: false, viewportWidth, labelPrefix: label, type: 'product' });
+  const detail = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const sheet = document.querySelector('.sheet');
+    if (!sheet) return null;
+    const form = sheet.querySelector('#product-form');
+    const panel = sheet.querySelector('.form-panel');
+    const upload = collectUpload(sheet.querySelector('[data-upload-grid="product"]'));
+    const children = [...(panel?.children || [])].map(el => ({
+      tag: el.tagName, cls: el.className,
+      bind: el.querySelector('[data-bind]')?.dataset.bind || '',
+      hasUpload: Boolean(el.querySelector('.upload-tiles')),
+      hasTags: el.matches('[data-tags-section]'),
+      hasCategory: el.matches('.category-field'),
+      hasFeatured: el.matches('.featured-section')
+    }));
+    const nameInput = sheet.querySelector('[data-bind="name"]');
+    const desc = sheet.querySelector('[data-bind="description"]');
+    const cats = [...sheet.querySelectorAll('[data-product-category-choice]')].map(b => {
+      const inner = b.querySelector('.choice-pill-inner');
+      return { id: b.dataset.productCategoryChoice, text: b.textContent.trim(), pressed: b.getAttribute('aria-pressed'), innerStyle: style(inner), innerRect: rect(inner), rect: rect(b) };
+    });
+    const tags = [...sheet.querySelectorAll('[data-product-tag]')].map(b => ({ id: b.dataset.productTag, text: b.textContent.trim(), pressed: b.getAttribute('aria-pressed'), checked: b.getAttribute('aria-checked'), rect: rect(b) }));
+    const tagsSection = sheet.querySelector('[data-tags-section]');
+    const manage = sheet.querySelector('.category-field [data-action="manage-categories"]');
+    const sw = sheet.querySelector('[data-switch="featured"]');
+    const divider = sheet.querySelector('.featured-divider');
+    const save = sheet.querySelector('[data-action="save-product"]');
+    return {
+      formExists: Boolean(form),
+      panelStyle: style(panel),
+      children, upload,
+      countText: sheet.querySelector('.upload-count')?.textContent.trim() || '',
+      oldUpload: collectOldUpload(sheet),
+      name: nameInput ? { value: nameInput.value, maxLength: nameInput.getAttribute('maxlength'), required: nameInput.required, rect: rect(nameInput), style: style(nameInput), label: nameInput.closest('.field')?.querySelector('.field-label')?.textContent.trim() || '' } : null,
+      desc: desc ? { value: desc.value, maxLength: desc.getAttribute('maxlength'), rect: rect(desc), style: style(desc), label: desc.closest('.field')?.querySelector('.field-label')?.textContent.trim() || '' } : null,
+      cats,
+      tags,
+      tagsSection: tagsSection ? { exists: true, heading: tagsSection.querySelector('.field-label')?.textContent.trim() || '', newTag: Boolean(tagsSection.querySelector('[data-action="new-tag"]')), newTagIcon: tagsSection.querySelector('[data-action="new-tag"] img')?.getAttribute('src') || '', text: tagsSection.innerText } : { exists: false },
+      manage: manage ? { rect: rect(manage), icon: manage.querySelector('img')?.getAttribute('src') || '', visualRect: rect(manage.querySelector('.icon-box-visual')) } : null,
+      featured: sw ? { exists: true, checked: sw.getAttribute('aria-checked'), role: sw.getAttribute('role'), rect: rect(sw), trackRect: rect(sw.querySelector('.switch-track')), knobRect: rect(sw.querySelector('.switch-knob')), rowText: sheet.querySelector('.featured-row')?.innerText.trim() || '' } : { exists: false },
+      divider: divider ? { rect: rect(divider), bg: style(divider).backgroundColor } : null,
+      save: save ? { exists: true, text: save.textContent.trim(), rect: rect(save), style: style(save), disabled: save.disabled } : null
+    };
+  })()`);
+  check(`${label}: 表单 #product-form 存在`, detail?.formExists === true);
+  eq(`${label}: 白色表单面板样式`, [detail?.panelStyle?.backgroundColor, detail?.panelStyle?.borderTopLeftRadius, detail?.panelStyle?.padding, detail?.panelStyle?.gap], ['rgb(255, 255, 255)', '14px', viewportWidth <= 350 ? '16px' : '20px', '22px']);
+  const children = detail?.children || [];
+  check(`${label}: 表单字段顺序（图片→名称→分类→标签→简介→主打）`, children.length === 6 && children[0].hasUpload && children[1].bind === 'name' && children[2].hasCategory && children[3].hasTags && children[4].bind === 'description' && children[5].hasFeatured, children);
+  eq(`${label}: 图片计数 2 / 9`, detail?.countText, '2 / 9');
+  verifyUploadTiles(label, detail?.upload, { expectAdd: true, expectedTileCount: 2 });
+  eq(`${label}: 第 1 张为首图标签`, detail?.upload?.tiles?.[0]?.coverTag, '首图');
+  eq(`${label}: 第 2 张无首图标签`, detail?.upload?.tiles?.[1]?.coverTag, '');
+  check(`${label}: 第 2 张可设为首图`, detail?.upload?.tiles?.[1]?.first?.text === '首图' && detail?.upload?.tiles?.[1]?.first?.label === '设为首图', detail?.upload?.tiles?.[1]?.first);
+  check(`${label}: 第 1 张无设为首图按钮`, detail?.upload?.tiles?.[0]?.first == null, detail?.upload?.tiles?.[0]?.first);
+  check(`${label}: 添加方块为正方形且紧凑`, detail?.upload?.add?.square === true && detail.upload.add.rect.width >= 60 && detail.upload.add.rect.width <= 160, detail?.upload?.add?.rect);
+  verifyOldUpload(label, detail?.oldUpload || {}, { expectAddInput: true, expectReplaceInput: true });
+  check(`${label}: 款式名称字段`, detail?.name && detail.name.value === '挺括白衬衫' && detail.name.maxLength === '100' && detail.name.required === true && detail.name.label === '款式名称 *' && detail.name.rect.height >= 43, detail?.name);
+  eq(`${label}: 款式名称输入样式`, [detail?.name?.style?.backgroundColor, detail?.name?.style?.borderTopLeftRadius], ['rgb(246, 247, 248)', '8px']);
+  check(`${label}: 款式简介字段`, detail?.desc && detail.desc.value === '高支棉质面料，直身廓形。' && detail.desc.maxLength === '1000' && detail.desc.label === '款式简介' && detail.desc.rect.height >= 43, detail?.desc);
+  eq(`${label}: 分类点选胶囊数量 4`, detail?.cats?.length, 4);
+  eq(`${label}: 分类胶囊文案集合`, (detail?.cats || []).map(item => item.text).slice().sort(), ['未分类', ...EXPECTED_CATEGORY_NAMES].sort());
+  const pressedCategory = (detail?.cats || []).find(item => item.pressed === 'true');
+  check(`${label}: 当前分类选中项为上衣`, pressedCategory?.id === seeded.catTop.id && pressedCategory?.text === '上衣', pressedCategory);
+  check(`${label}: 未选分类样式`, (detail?.cats || []).filter(item => item.pressed === 'false').every(item => item.innerStyle.backgroundColor === 'rgb(246, 247, 248)' && item.innerStyle.color === 'rgb(77, 85, 95)'), detail?.cats);
+  eq(`${label}: 选中分类胶囊深色底白字`, [pressedCategory?.innerStyle?.backgroundColor, pressedCategory?.innerStyle?.color, pressedCategory?.innerStyle?.fontWeight], ['rgb(22, 26, 31)', 'rgb(255, 255, 255)', '600']);
+  check(`${label}: 分类胶囊视觉高 28px 热区高 >= 43px`, (detail?.cats || []).every(item => Math.abs(item.innerRect.height - 28) <= 0.5 && item.rect.height >= 43), detail?.cats?.map(item => ({ inner: item.innerRect?.height, hit: item.rect?.height })));
+  check(`${label}: 管理分类按钮位于分类区`, detail?.manage && detail.manage.rect.height >= 43 && detail.manage.rect.width >= 43 && detail.manage.icon.endsWith('/lucide/tags.svg'), detail?.manage);
+  check(`${label}: 展示标签区保留`, detail?.tagsSection?.exists === true && detail.tagsSection.heading === '展示标签' && detail.tagsSection.newTag === true && detail.tagsSection.newTagIcon.endsWith('/lucide/plus.svg'), detail?.tagsSection);
+  eq(`${label}: 展示标签数量为 3`, detail?.tags?.length, 3);
+  eq(`${label}: 展示标签名称集合`, (detail?.tags || []).map(item => item.text).slice().sort(), EXPECTED_TAG_NAMES.slice().sort());
+  for (const tag of detail?.tags || []) {
+    check(`${label}: 标签 ${tag.text} 热区高度 >= 43px`, tag.rect?.height >= 43, tag.rect);
+  }
+  const selectedTagIds = (detail?.tags || []).filter(item => item.pressed === 'true').map(item => item.id).sort();
+  eq(`${label}: 标签选中态与已保存一致`, selectedTagIds, [seeded.tagA.id, seeded.tagC.id].sort());
+  check(`${label}: 标签 aria-checked 与 aria-pressed 一致`, (detail?.tags || []).every(item => item.pressed === item.checked), detail?.tags);
+  check(`${label}: 设为主打开关`, detail?.featured?.exists === true && detail.featured.role === 'switch' && detail.featured.checked === 'true' && detail.featured.rowText === '设为主打' && detail.featured.rect.height >= 43, detail?.featured);
+  check(`${label}: 设为主打开关轨道 38×22`, detail?.featured && Math.abs(detail.featured.trackRect.width - 38) <= 0.5 && Math.abs(detail.featured.trackRect.height - 22) <= 0.5 && Math.abs(detail.featured.knobRect.width - 18) <= 0.5, detail?.featured);
+  check(`${label}: 设为主打分割线 1px #F0F1F3`, detail?.divider && Math.abs(detail.divider.rect.height - 1) <= 0.5 && detail.divider.bg === 'rgb(240, 241, 243)', detail?.divider);
+  check(`${label}: 保存修改按钮可用且高 48px`, detail?.save?.exists === true && detail.save.text === '保存修改' && detail.save.rect.height === 48 && detail.save.disabled === false, detail?.save);
+  eq(`${label}: 保存修改按钮样式`, [detail?.save?.style?.backgroundColor, detail?.save?.style?.borderTopLeftRadius], ['rgb(22, 26, 31)', '10px']);
+}
+
+/* ---------- Product action menu ---------- */
+async function checkProductMenuSheet(page, label = 'product-menu') {
+  const info = await sheetInfo(page);
+  verifySheetCommon(info, { title: '款式操作', bg: 'rgb(255, 255, 255)', allowAdd: false, viewportWidth: 390, labelPrefix: label, type: 'product-menu', expectSave: false });
+  const detail = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const sheet = document.querySelector('.sheet');
+    if (!sheet) return null;
+    const items = [...sheet.querySelectorAll('.menu-item')].map(b => {
+      const before = getComputedStyle(b, '::before');
+      return { text: b.textContent.trim(), icon: b.querySelector('img')?.getAttribute('src') || '', rect: rect(b), style: style(b), disabled: b.disabled, danger: b.classList.contains('menu-item-danger'), dividerHeight: before.height, dividerBg: before.backgroundColor };
+    });
+    return { subtitle: sheet.querySelector('.sheet-subtitle')?.textContent || '', items, foot: Boolean(sheet.querySelector('.sheet-foot')) };
+  })()`);
+  eq(`${label}: 菜单副标题为款式名`, detail?.subtitle, seeded.p2.name);
+  eq(`${label}: 菜单四项文案`, detail?.items?.map(item => item.text), ['编辑款式', '设为主打', '下架', '删除']);
+  eq(`${label}: 菜单四项图标`, detail?.items?.map(item => item.icon.replace('/admin/assets/lucide/', '').replace('.svg', '')), ['pencil', 'gem', 'archive', 'trash-2']);
+  check(`${label}: 菜单项高 52px`, detail?.items?.every(item => Math.abs(item.rect.height - 52) <= 0.5), detail?.items?.map(item => item.rect?.height));
+  eq(`${label}: 删除项危险色 #B04A42`, detail?.items?.[3]?.style?.color, 'rgb(176, 74, 66)');
+  check(`${label}: 菜单分割线 1px #EAECEF`, detail?.items?.slice(1).every(item => item.dividerHeight === '1px' && item.dividerBg === 'rgb(234, 236, 239)'), detail?.items?.slice(1));
+  check(`${label}: 操作菜单无底栏`, detail?.foot === false);
+}
+
+/* ---------- Categories page ---------- */
+async function checkCategoriesPage(page, label = '11-categories-page-390') {
+  const info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const pageEl = document.querySelector('.categories-page');
+    if (!pageEl) return null;
+    const header = pageEl.querySelector('.categories-header');
+    const title = header?.querySelector('.page-title');
+    const back = pageEl.querySelector('[data-action="categories-back"]');
+    const rows = [...pageEl.querySelectorAll('.category-manage-row')].map(row => ({
+      id: row.dataset.categoryRow,
+      name: row.querySelector('.category-manage-name')?.textContent.trim() || '',
+      rect: rect(row),
+      nameStyle: style(row.querySelector('.category-manage-name')),
+      editRect: rect(row.querySelector('[data-category-edit]')),
+      editIcon: row.querySelector('[data-category-edit] img')?.getAttribute('src') || '',
+      deleteRect: rect(row.querySelector('[data-category-delete]')),
+      deleteIcon: row.querySelector('[data-category-delete] img')?.getAttribute('src') || ''
+    }));
+    const list = pageEl.querySelector('.category-manage-list');
+    const foot = pageEl.querySelector('.page-foot');
+    const add = pageEl.querySelector('[data-action="categories-add"]');
+    const save = pageEl.querySelector('[data-action="categories-save"]');
+    return {
+      viewportWidth: innerWidth, viewportHeight: innerHeight,
+      header: header ? { rect: rect(header), height: rect(header).height, titleText: title?.textContent, titleRect: rect(title), titleRange: textCenter(title), titleStyle: style(title), backRect: rect(back), backIcon: back?.querySelector('img')?.getAttribute('src') || '', backLabel: back?.getAttribute('aria-label') || '', hasCloseX: Boolean(pageEl.querySelector('[data-sheet-close], .dialog-close, .round-hit')), spacer: Boolean(header.querySelector('.header-spacer')) } : null,
+      rows,
+      list: list ? { rect: rect(list), style: style(list) } : null,
+      foot: foot ? { rect: rect(foot), style: style(foot) } : null,
+      add: add ? { rect: rect(add), text: add.textContent.trim(), style: style(add), icon: add.querySelector('img')?.getAttribute('src') || '' } : null,
+      save: save ? { rect: rect(save), text: save.textContent.trim(), style: style(save) } : null,
+      hasBottomNav: Boolean(pageEl.querySelector('.bottom-nav')),
+      bodyBg: getComputedStyle(document.body).backgroundColor
+    };
+  })()`);
+  check(`${label}: 分类管理页存在`, Boolean(info), info);
+  if (!info) return;
+  eq(`${label}: 页面底色 #F6F7F8`, info.bodyBg, 'rgb(246, 247, 248)');
+  check(`${label}: 顶栏高 60px`, Math.abs(info.header?.height - 60) <= 1, info.header?.height);
+  eq(`${label}: 标题为分类管理`, info.header?.titleText, '分类管理');
+  eq(`${label}: 标题 20px/600`, [info.header?.titleStyle?.fontSize, info.header?.titleStyle?.fontWeight], ['20px', '600']);
+  nearCheck(`${label}: 标题水平居中偏差 <=1px（rect）`, info.header?.titleRect?.centerX, info.viewportWidth / 2, 1);
+  nearCheck(`${label}: 标题水平居中偏差 <=1px（文字）`, info.header?.titleRange?.centerX, info.viewportWidth / 2, 1);
+  matchCheck(`${label}: 左上返回按钮为 chevron-left`, info.header?.backIcon || '', /\/admin\/assets\/lucide\/chevron-left\.svg$/);
+  check(`${label}: 返回按钮位于左上且热区 >= 43×43`, info.header?.backRect && info.header.backRect.left <= 21 && info.header.backRect.left >= -1 && info.header.backRect.width >= 43 && info.header.backRect.height >= 43, info.header?.backRect);
+  check(`${label}: 无旧右上关闭 X / 无底部导航`, info.header?.hasCloseX === false && info.hasBottomNav === false, { hasCloseX: info.header?.hasCloseX, hasBottomNav: info.hasBottomNav });
+  eq(`${label}: 分类行数量为 3`, info.rows.length, 3);
+  eq(`${label}: 分类名称顺序`, info.rows.map(row => row.name), EXPECTED_CATEGORY_NAMES);
+  for (const [index, row] of info.rows.entries()) {
+    nearCheck(`${label}: 分类行#${index + 1} 高 56px`, row.rect?.height, 56, 0.5);
+    eq(`${label}: 分类行#${index + 1} 名称 14px/500`, [row.nameStyle?.fontSize, row.nameStyle?.fontWeight], ['14px', '500']);
+    check(`${label}: 分类行#${index + 1} 编辑/删除热区 >= 43×43`, row.editRect?.width >= 43 && row.editRect?.height >= 43 && row.deleteRect?.width >= 43 && row.deleteRect?.height >= 43, { edit: row.editRect, delete: row.deleteRect });
+    matchCheck(`${label}: 分类行#${index + 1} 编辑图标 pencil`, row.editIcon, /\/admin\/assets\/lucide\/pencil\.svg$/);
+    matchCheck(`${label}: 分类行#${index + 1} 删除图标 trash-2`, row.deleteIcon, /\/admin\/assets\/lucide\/trash-2\.svg$/);
+  }
+  eq(`${label}: 分类列表白卡 r14`, [info.list?.style?.backgroundColor, info.list?.style?.borderTopLeftRadius], ['rgb(255, 255, 255)', '14px']);
+  check(`${label}: 底部操作栏贴底固定`, info.foot && Math.abs(info.foot.rect.bottom - info.viewportHeight) <= 1 && info.foot.style.position === 'fixed', info.foot);
+  eq(`${label}: 底部操作栏顶线 #EAECEF`, info.foot?.style?.borderTopColor, 'rgb(234, 236, 239)');
+  nearCheck(`${label}: 添加按钮宽 120px`, info.add?.rect?.width, 120, 0.5);
+  nearCheck(`${label}: 添加按钮高 48px`, info.add?.rect?.height, 48, 0.5);
+  eq(`${label}: 添加按钮样式`, [info.add?.style?.backgroundColor, info.add?.style?.borderTopLeftRadius], ['rgb(241, 243, 245)', '10px']);
+  check(`${label}: 添加按钮含 plus 图标与文案`, info.add?.text.includes('添加') && (info.add?.icon || '').endsWith('/lucide/plus.svg'), info.add);
+  eq(`${label}: 保存按钮文案`, info.save?.text, '保存修改');
+  check(`${label}: 保存按钮高度 48px 且铺满剩余宽度`, info.save && Math.abs(info.save.rect.height - 48) <= 0.5 && info.save.rect.width >= 150, info.save?.rect);
+  eq(`${label}: 保存按钮样式`, [info.save?.style?.backgroundColor, info.save?.style?.borderTopLeftRadius], ['rgb(22, 26, 31)', '10px']);
+}
+
+/* ---------- Contact screen ---------- */
+async function checkContactScreen(page, label = '12-contact-390') {
+  const info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const q = sel => document.querySelector(sel);
+    const header = q('.app-header');
+    const pill = q('.preview-pill');
+    const card = q('[data-contact-preview]');
+    const qrBox = card?.querySelector('.contact-qr-box');
+    const qrImg = card?.querySelector('.contact-qr-img');
+    const brand = card?.querySelector('.contact-brand h2');
+    const english = card?.querySelector('.contact-black-en');
+    const person = card?.querySelector('.contact-contact-person');
+    const phone = card?.querySelector('.contact-phone');
+    const address = card?.querySelector('.contact-address');
+    const actions = card?.querySelector('.contact-card-actions');
+    const call = card?.querySelector('a.contact-action[href^="tel:"]');
+    const copy = card?.querySelector('[data-action="contact-copy-wechat"]');
+    const dividerEl = card?.querySelector('.contact-action-divider');
+    const entry = q('.contact-edit-entry');
+    return {
+      viewportWidth: innerWidth, bodyBg: getComputedStyle(document.body).backgroundColor,
+      header: header ? { height: rect(header).height, title: header.querySelector('.page-title')?.textContent, titleStyle: style(header.querySelector('.page-title')) } : null,
+      pill: pill ? { exists: true, screen: pill.dataset.previewScreen, text: pill.innerText.trim(), icon: pill.querySelector('img')?.getAttribute('src') || '', rect: rect(pill) } : { exists: false },
+      card: card ? { rect: rect(card), style: style(card) } : null,
+      brand: brand ? { text: brand.textContent, style: style(brand) } : null,
+      english: english ? { text: english.textContent, style: style(english) } : null,
+      qrBox: qrBox ? { rect: rect(qrBox), style: style(qrBox), hasImg: Boolean(qrImg), imgLoaded: Boolean(qrImg && qrImg.complete && qrImg.naturalWidth > 0), imgSrc: qrImg?.getAttribute('src') || '' } : null,
+      person: person ? { text: person.textContent, style: style(person) } : null,
+      phone: phone ? { text: phone.textContent, style: style(phone) } : null,
+      phoneEmpty: card?.querySelector('.contact-phone-empty')?.textContent || '',
+      address: address ? { text: address.textContent, style: style(address), icon: address.querySelector('img')?.getAttribute('src') || '' } : null,
+      actions: actions ? { style: style(actions) } : null,
+      call: call ? { href: call.getAttribute('href'), text: call.textContent.trim(), icon: call.querySelector('img')?.getAttribute('src') || '', rect: rect(call) } : null,
+      copy: copy ? { action: copy.dataset.action, text: copy.textContent.trim(), icon: copy.querySelector('img')?.getAttribute('src') || '', rect: rect(copy) } : null,
+      divider: dividerEl ? { rect: rect(dividerEl), style: style(dividerEl) } : null,
+      entry: entry ? { action: entry.dataset.action, rect: rect(entry), style: style(entry), strong: entry.querySelector('strong')?.textContent, small: entry.querySelector('small')?.textContent, icons: [...entry.querySelectorAll('img')].map(img => img.getAttribute('src')) } : null,
+      hasInlineForm: Boolean(q('#contact-form')) || document.querySelectorAll('#app [data-bind]').length > 0,
+      oldBlack: /rgb\(24, 24, 27\)/.test(getComputedStyle(card || document.body).backgroundColor),
+      navActive: q('.bottom-nav [aria-current="page"]')?.dataset.nav || ''
+    };
+  })()`);
+  eq(`${label}: 页面底色 #F6F7F8`, info.bodyBg, 'rgb(246, 247, 248)');
+  check(`${label}: 顶栏高 60px`, Math.abs(info.header?.height - 60) <= 1, info.header?.height);
+  eq(`${label}: 顶栏标题联系 20px/600`, [info.header?.title, info.header?.titleStyle?.fontSize, info.header?.titleStyle?.fontWeight], ['联系', '20px', '600']);
+  check(`${label}: 顶栏预览胶囊指向 contact`, info.pill.exists === true && info.pill.screen === 'contact' && info.pill.text.includes('预览') && info.pill.icon.endsWith('/lucide/eye.svg') && info.pill.rect.height >= 43, info.pill);
+  check(`${label}: 黑色名片卡存在`, Boolean(info.card), info.card);
+  eq(`${label}: 黑色名片卡底色 #161A1F`, info.card?.style?.backgroundColor, 'rgb(22, 26, 31)');
+  eq(`${label}: 黑色名片卡圆角 14px`, info.card?.style?.borderTopLeftRadius, '14px');
+  eq(`${label}: 黑色名片卡内边距 20px`, info.card?.style?.padding, '20px');
+  eq(`${label}: 品牌名`, info.brand?.text, brandName);
+  eq(`${label}: 品牌名 20px/600 白色`, [info.brand?.style?.fontSize, info.brand?.style?.fontWeight, info.brand?.style?.color], ['20px', '600', 'rgb(255, 255, 255)']);
+  eq(`${label}: 英文名文案`, info.english?.text, 'LIN STUDIO');
+  eq(`${label}: 英文名 10px 半透明白`, [info.english?.style?.fontSize, info.english?.style?.color], ['10px', 'rgba(255, 255, 255, 0.7)']);
+  eq(`${label}: 英文名字距 1.2px`, info.english?.style?.letterSpacing, '1.2px');
+  check(`${label}: 二维码盒 76×76 白底 r8 含已加载图片`, info.qrBox && Math.abs(info.qrBox.rect.width - 76) <= 0.5 && Math.abs(info.qrBox.rect.height - 76) <= 0.5 && info.qrBox.style.backgroundColor === 'rgb(255, 255, 255)' && info.qrBox.style.borderTopLeftRadius === '8px' && info.qrBox.hasImg && info.qrBox.imgLoaded, info.qrBox);
+  eq(`${label}: 联系人文案`, info.person?.text, '联系人 · 林然');
+  eq(`${label}: 电话文案`, info.phone?.text, '138 0013 8000');
+  eq(`${label}: 电话 22px/600 白色`, [info.phone?.style?.fontSize, info.phone?.style?.fontWeight, info.phone?.style?.color], ['22px', '600', 'rgb(255, 255, 255)']);
+  check(`${label}: 地址行含文案与 map-pin 图标`, info.address && info.address.text.includes(contactFixture.address) && info.address.icon.endsWith('/lucide/map-pin.svg'), info.address);
+  check(`${label}: 动作区顶部分隔线 1px 白 15%`, info.actions && info.actions.style.borderTopWidth === '1px' && info.actions.style.borderTopColor.startsWith('rgba(255, 255, 255, 0.12'), info.actions?.style);
+  check(`${label}: 拨打电话为 tel: 链接`, info.call && info.call.href === 'tel:13800138000' && info.call.text.includes('拨打电话') && info.call.icon.endsWith('/lucide/phone.svg') && info.call.rect.height >= 43, info.call);
+  check(`${label}: 复制微信号按钮`, info.copy && info.copy.action === 'contact-copy-wechat' && info.copy.text.includes('复制微信号') && info.copy.icon.endsWith('/lucide/copy.svg') && info.copy.rect.height >= 43, info.copy);
+  check(`${label}: 动作竖线 1×16`, info.divider && Math.abs(info.divider.rect.width - 1) <= 0.5 && Math.abs(info.divider.rect.height - 16) <= 0.5, info.divider?.rect);
+  check(`${label}: 编辑联系方式入口行`, info.entry && info.entry.action === 'edit-contact' && info.entry.strong === '编辑联系方式' && info.entry.small === '修改电话、微信、地址与二维码' && info.entry.rect.height >= 64 && info.entry.style.backgroundColor === 'rgb(255, 255, 255)' && info.entry.style.borderTopLeftRadius === '14px', info.entry);
+  eq(`${label}: 入口行图标 pencil/chevron-right`, (info.entry?.icons || []).map(src => src.replace('/admin/assets/lucide/', '').replace('.svg', '')).sort(), ['chevron-right', 'pencil']);
+  check(`${label}: 默认不展示内联编辑表单`, info.hasInlineForm === false, info.hasInlineForm);
+  check(`${label}: 不再使用旧黑色 #18181b`, info.oldBlack === false);
+  eq(`${label}: 底部导航激活联系`, info.navActive, 'contact');
+}
+
+/* ---------- Contact edit drawer ---------- */
+async function checkContactSheet(page, label = 'contact-edit', viewportWidth = 390) {
+  const info = await sheetInfo(page);
+  verifySheetCommon(info, { title: '编辑联系方式', bg: 'rgb(246, 247, 248)', allowAdd: false, viewportWidth, labelPrefix: label, type: 'contact' });
+  const detail = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const sheet = document.querySelector('.sheet');
+    if (!sheet) return null;
+    const panel = sheet.querySelector('.form-panel');
+    const binds = [...sheet.querySelectorAll('#contact-form [data-bind]')].map(el => ({ bind: el.dataset.bind, value: el.value, maxLength: el.getAttribute('maxlength'), required: el.required, type: el.getAttribute('type') || '', tag: el.tagName, rect: rect(el), style: style(el), label: el.closest('.field')?.querySelector('.field-label')?.textContent.trim() || '' }));
+    const upload = collectUpload(sheet.querySelector('[data-upload-grid="contact-qr"]'));
+    const save = sheet.querySelector('[data-action="save-contact"]');
+    return {
+      formExists: Boolean(sheet.querySelector('#contact-form')),
+      panelStyle: style(panel),
+      binds,
+      countText: sheet.querySelector('.upload-count')?.textContent.trim() || '',
+      uploadLabel: sheet.querySelector('.upload-heading .field-label')?.textContent.trim() || '',
+      upload, oldUpload: collectOldUpload(sheet),
+      save: save ? { exists: true, action: save.dataset.action, text: save.textContent.trim(), rect: rect(save), style: style(save), disabled: save.disabled } : null
+    };
+  })()`);
+  check(`${label}: 表单 #contact-form 存在`, detail?.formExists === true);
+  eq(`${label}: 白色表单面板样式`, [detail?.panelStyle?.backgroundColor, detail?.panelStyle?.borderTopLeftRadius, detail?.panelStyle?.padding, detail?.panelStyle?.gap], ['rgb(255, 255, 255)', '14px', viewportWidth <= 350 ? '16px' : '20px', '22px']);
+  eq(`${label}: 字段顺序`, detail?.binds?.map(item => item.bind), ['name', 'phone', 'wechatId', 'address']);
+  eq(`${label}: 字段值`, detail?.binds?.map(item => item.value), [contactFixture.name, contactFixture.phone, contactFixture.wechatId, contactFixture.address]);
+  eq(`${label}: 字段 label 文案`, detail?.binds?.map(item => item.label), ['联系人', '联系电话 *', '微信号', '联系地址']);
+  eq(`${label}: 字段 maxlength`, detail?.binds?.map(item => item.maxLength), ['100', '40', '80', '240']);
+  check(`${label}: 联系电话必填且为 tel`, detail?.binds?.[1]?.required === true && detail?.binds?.[1]?.type === 'tel', detail?.binds?.[1]);
+  nearCheck(`${label}: 联系地址 textarea 高 72px`, detail?.binds?.[3]?.rect?.height, 72, 1);
+  check(`${label}: 所有字段热区高 >= 43px`, (detail?.binds || []).every(item => item.rect?.height >= 43), (detail?.binds || []).map(item => ({ bind: item.bind, height: item.rect?.height })));
+  check(`${label}: 字段输入底色 #F6F7F8 r8`, (detail?.binds || []).every(item => item.style?.backgroundColor === 'rgb(246, 247, 248)' && item.style?.borderTopLeftRadius === '8px'), (detail?.binds || []).map(item => ({ bg: item.style?.backgroundColor, radius: item.style?.borderTopLeftRadius })));
+  eq(`${label}: 二维码上传标题`, detail?.uploadLabel, '微信二维码');
+  eq(`${label}: 二维码计数 1 / 1`, detail?.countText, '1 / 1');
+  verifyUploadTiles(label, detail?.upload, { expectAdd: false, expectedTileCount: 1 });
+  eq(`${label}: 二维码首图标签`, detail?.upload?.tiles?.[0]?.coverTag, '首图');
+  verifyOldUpload(label, detail?.oldUpload || {}, { expectAddInput: true, expectReplaceInput: true });
+  check(`${label}: 保存修改按钮铺满且高 48px`, detail?.save?.exists === true && detail.save.action === 'save-contact' && detail.save.text === '保存修改' && detail.save.rect.height === 48 && detail.save.rect.width >= 300 && detail.save.disabled === false, detail?.save);
+  eq(`${label}: 保存按钮样式`, [detail?.save?.style?.backgroundColor, detail?.save?.style?.borderTopLeftRadius], ['rgb(22, 26, 31)', '10px']);
+}
+
+/* ---------- Card screen ---------- */
+async function checkCardScreen(page, label = '14-card-390') {
+  const info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const q = sel => document.querySelector(sel);
+    const header = q('.app-header');
+    const pill = q('.preview-pill');
+    const posterCard = q('.card-poster-card');
+    const preview = q('[data-card-poster-preview]');
+    const styles = [...document.querySelectorAll('[data-poster-style]')].map(b => {
+      const inner = b.querySelector('.poster-style-inner');
+      return { key: b.dataset.posterStyle, text: b.textContent.trim(), pressed: b.getAttribute('aria-pressed'), innerRect: rect(inner), innerStyle: style(inner), rect: rect(b) };
+    });
+    const link = q('[data-card-link]');
+    const copy = q('[data-action="card-copy-link"]');
+    const open = q('[data-action="card-poster-open"]');
+    const rules = [...document.querySelectorAll('.card-rules > .card-rule')].map((el, index) => {
+      const before = getComputedStyle(el, '::before');
+      return {
+        tag: el.tagName, rule: el.dataset.cardRule || 'access', static: el.classList.contains('card-rule-static'), rect: rect(el),
+        strong: el.querySelector('.rule-copy strong')?.textContent.trim() || '',
+        small: el.querySelector('.rule-copy small')?.textContent.trim() || '',
+        rightText: el.querySelector('.rule-right')?.innerText.trim() || '',
+        hasChevron: Boolean(el.querySelector('.rule-right img')),
+        dividerHeight: before.height, dividerBg: before.backgroundColor, dividerContent: before.content
+      };
+    });
+    const access = q('[data-card-access]');
+    const account = q('.card-account');
+    const phoneEl = q('[data-account-phone]');
+    const logout = q('[data-action="logout"]');
+    return {
+      viewportWidth: innerWidth, bodyBg: getComputedStyle(document.body).backgroundColor,
+      header: header ? { height: rect(header).height, title: header.querySelector('.page-title')?.textContent, titleStyle: style(header.querySelector('.page-title')) } : null,
+      pill: pill ? { exists: true, screen: pill.dataset.previewScreen, text: pill.innerText.trim(), icon: pill.querySelector('img')?.getAttribute('src') || '', rect: rect(pill) } : { exists: false },
+      posterCard: posterCard ? { rect: rect(posterCard), style: style(posterCard) } : null,
+      preview: preview ? { naturalWidth: preview.naturalWidth, naturalHeight: preview.naturalHeight, complete: preview.complete, srcIsPng: preview.src.startsWith('data:image/png;base64,'), rect: rect(preview), style: style(preview) } : null,
+      styles, link: link ? { text: link.textContent.trim(), rect: rect(link), srOnly: Boolean(link.closest('.sr-only') || link.classList.contains('sr-only')), visible: visible(link) } : null,
+      copy: copy ? { text: copy.textContent.trim(), rect: rect(copy), style: style(copy) } : null,
+      open: open ? { text: open.textContent.trim(), rect: rect(open), style: style(open), disabled: open.disabled } : null,
+      actionsStyle: style(q('.card-actions')),
+      rules, rulesStyle: style(q('.card-rules')),
+      access: access ? { checked: access.getAttribute('aria-checked'), role: access.getAttribute('role'), rect: rect(access), trackRect: rect(access.querySelector('.switch-track')), knobRect: rect(access.querySelector('.switch-knob')) } : { exists: false },
+      account: account ? { rect: rect(account), style: style(account) } : null,
+      accountPhone: phoneEl ? { text: phoneEl.textContent.trim(), style: style(phoneEl) } : null,
+      logout: logout ? { text: logout.textContent.trim(), rect: rect(logout) } : null,
+      hasOldAccountLabel: /当前登录账号/.test(q('#app')?.innerText || ''),
+      navActive: q('.bottom-nav [aria-current="page"]')?.dataset.nav || '',
+      oldRulesDesc: q('.card-rules .card-rule-desc')?.textContent || ''
+    };
+  })()`);
+  const cardData = await pageJson(page, '/api/mobile/card');
+  if (cardData.status === 200 && cardData.data?.slug) slug = cardData.data.slug;
+  eq(`${label}: 页面底色 #F6F7F8`, info.bodyBg, 'rgb(246, 247, 248)');
+  check(`${label}: 顶栏高 60px`, Math.abs(info.header?.height - 60) <= 1, info.header?.height);
+  eq(`${label}: 顶栏标题名片 20px/600`, [info.header?.title, info.header?.titleStyle?.fontSize, info.header?.titleStyle?.fontWeight], ['名片', '20px', '600']);
+  check(`${label}: 顶栏预览胶囊指向 home`, info.pill.exists === true && info.pill.screen === 'home' && info.pill.text.includes('预览') && info.pill.icon.endsWith('/lucide/eye.svg') && info.pill.rect.height >= 43, info.pill);
+  eq(`${label}: 海报白卡样式`, [info.posterCard?.style?.backgroundColor, info.posterCard?.style?.borderTopLeftRadius, info.posterCard?.style?.padding], ['rgb(255, 255, 255)', '14px', '14px']);
+  check(`${label}: 竖版海报 750×1200 PNG 自然尺寸`, info.preview && info.preview.complete && info.preview.naturalWidth === 750 && info.preview.naturalHeight === 1200 && info.preview.srcIsPng, info.preview);
+  check(`${label}: 海报预览高 160px 保持 5:8 不裁切`, info.preview && Math.abs(info.preview.rect.height - 160) <= 1 && Math.abs(info.preview.rect.width - 100) <= 1.5 && Math.abs(info.preview.rect.width / info.preview.rect.height - 0.625) <= 0.01 && info.preview.style.objectFit === 'contain', info.preview);
+  eq(`${label}: 三种海报样式胶囊`, info.styles.map(item => [item.key, item.text]), [['minimal', '极简封面'], ['gallery', '画册多图'], ['single', '单品推荐']]);
+  eq(`${label}: 默认选中极简封面`, info.styles.map(item => item.pressed), ['true', 'false', 'false']);
+  check(`${label}: 样式胶囊视觉高 28px 热区高 >= 43px`, info.styles.every(item => Math.abs(item.innerRect.height - 28) <= 0.5 && item.rect.height >= 43), info.styles.map(item => ({ inner: item.innerRect?.height, hit: item.rect?.height })));
+  check(`${label}: 选中/未选样式胶囊配色`, info.styles[0].innerStyle.backgroundColor === 'rgb(22, 26, 31)' && info.styles[0].innerStyle.color === 'rgb(255, 255, 255)' && info.styles.slice(1).every(item => item.innerStyle.color === 'rgb(77, 85, 95)'), info.styles.map(item => ({ bg: item.innerStyle.backgroundColor, color: item.innerStyle.color })));
+  eq(`${label}: 名片链接文本完整`, info.link?.text, base + '/c/' + slug);
+  check(`${label}: 名片链接视觉隐藏 sr-only`, info.link && info.link.srOnly === true && info.link.visible === false && info.link.rect.width <= 1 && info.link.rect.height <= 1, info.link);
+  check(`${label}: 复制链接按钮高 44px`, info.copy?.text === '复制链接' && info.copy.rect.height === 44 && info.copy.style.backgroundColor === 'rgb(255, 255, 255)', info.copy);
+  check(`${label}: 生成海报按钮高 44px`, info.open?.text === '生成海报' && info.open.rect.height === 44 && info.open.style.backgroundColor === 'rgb(22, 26, 31)' && info.open.disabled === false, info.open);
+  eq(`${label}: 双按钮两列等宽`, String(info.actionsStyle?.gridTemplateColumns || '').trim().split(/\s+/).filter(Boolean).length, 2);
+  eq(`${label}: 规则卡白底 r14`, [info.rulesStyle?.backgroundColor, info.rulesStyle?.borderTopLeftRadius], ['rgb(255, 255, 255)', '14px']);
+  eq(`${label}: 规则卡 4 行（3 可点击 + 1 静态）`, info.rules.map(row => [row.rule, row.static]), [['showcase', false], ['questionnaire', false], ['notifications', false], ['access', true]]);
+  const showcaseRule = info.rules[0], questionnaireRule = info.rules[1], notificationRule = info.rules[2];
+  eq(`${label}: 对外展示设置文案`, [showcaseRule.strong, showcaseRule.small, showcaseRule.rightText], ['对外展示设置', '3 个标签 · 共展示 6 款', '6 款']);
+  eq(`${label}: 访客问卷设置文案`, [questionnaireRule.strong, questionnaireRule.small, questionnaireRule.rightText], ['访客问卷设置', '解锁联系方式前需填写', '已开启']);
+  eq(`${label}: 留言通知文案`, [notificationRule.strong, notificationRule.small, notificationRule.rightText], ['留言通知', '企业微信群实时提醒', '未绑定']);
+  check(`${label}: 规则行高度 >= 63px 且含 chevron`, info.rules.every(row => row.rect.height >= 63) && info.rules.slice(0, 3).every(row => row.hasChevron), info.rules.map(row => ({ height: row.rect?.height, chevron: row.hasChevron })));
+  check(`${label}: 规则行分隔线 1px #EAECEF`, info.rules.slice(1).every(row => row.dividerHeight === '1px' && row.dividerBg === 'rgb(234, 236, 239)'), info.rules.slice(1).map(row => ({ h: row.dividerHeight, bg: row.dividerBg })));
+  check(`${label}: 名片对外访问开关`, info.access && info.access.role === 'switch' && info.access.checked === 'true' && info.access.rect.height >= 43 && Math.abs(info.access.trackRect.width - 40) <= 0.5 && Math.abs(info.access.trackRect.height - 24) <= 0.5, info.access);
+  eq(`${label}: 底部账号区显示登录手机号`, info.accountPhone?.text, phone);
+  eq(`${label}: 账号手机号 13px/500`, [info.accountPhone?.style?.fontSize, info.accountPhone?.style?.fontWeight], ['13px', '500']);
+  check(`${label}: 退出登录仅在名片底部`, info.logout?.text === '退出登录' && info.logout.rect.height >= 43 && info.hasOldAccountLabel === false, { logout: info.logout, hasOldAccountLabel: info.hasOldAccountLabel });
+  eq(`${label}: 底部导航激活名片`, info.navActive, 'card');
+}
+
+async function checkConfirmDialogCentered(page) {
+  await click(page, '[data-action="logout"]');
+  await page.waitFor("Boolean(document.querySelector('#dialog-root [role=dialog]'))", 10000);
+  await settle(page);
+  const info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const dialog = document.querySelector('#dialog-root [role="dialog"]');
+    if (!dialog) return null;
+    const rectBox = rect(dialog);
+    return {
+      viewportWidth: innerWidth, viewportHeight: innerHeight,
+      title: dialog.querySelector('#dialog-title')?.textContent,
+      box: rectBox,
+      bodyOverflow: dialog.querySelector('.dialog-body') ? dialog.querySelector('.dialog-body').scrollWidth - dialog.querySelector('.dialog-body').clientWidth : 0,
+      buttons: [...dialog.querySelectorAll('button')].map(b => ({ text: b.textContent.trim(), rect: rect(b), disabled: b.disabled })),
+      appInert: Boolean(document.querySelector('#app')?.inert || document.querySelector('#app')?.hasAttribute('inert'))
+    };
+  })()`);
+  nearCheck('confirm: 居中 dialog 水平居中', info?.box?.centerX, info?.viewportWidth / 2, 1.5);
+  nearCheck('confirm: 居中 dialog 垂直居中', info?.box?.centerY, info?.viewportHeight / 2, 1.5);
+  check('confirm: dialog 在视口范围内且无内部横向溢出', info?.box?.left >= -1 && info.box.right <= info.viewportWidth + 1 && info.bodyOverflow <= 1, info?.box);
+  eq('confirm: 退出确认标题', info?.title, '退出登录？');
+  check('confirm: dialog 按钮热区高度 >= 43px', info?.buttons?.every(button => button.rect.height >= 43), info?.buttons);
+  check('confirm: 打开居中 dialog 时 app 处于 inert', info?.appInert === true, info?.appInert);
+  await click(page, '#dialog-root [data-dialog-secondary]');
+  await page.waitFor("!document.querySelector('#dialog-root [role=dialog]')", 10000);
+  await settle(page);
+}
+
+/* ---------- Dialog drawers & modals ---------- */
+async function dialogInfo(page) {
+  return page.evaluate(`(() => { ${DOM_HELPERS}
+    const mask = document.querySelector('#dialog-root .dialog-mask');
+    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]');
+    if (!dialog) return null;
+    const head = dialog.querySelector('.dialog-head');
+    const close = dialog.querySelector('[data-dialog-close]');
+    const foot = dialog.querySelector('.dialog-foot');
+    const body = dialog.querySelector('.dialog-body');
+    const headBefore = head ? getComputedStyle(head, '::before') : null;
+    const closeBefore = close ? getComputedStyle(close, '::before') : null;
+    return {
+      viewportWidth: innerWidth, viewportHeight: innerHeight,
+      title: dialog.querySelector('#dialog-title')?.textContent || '',
+      titleStyle: style(dialog.querySelector('#dialog-title')),
+      dialogClass: dialog.className, maskClass: mask?.className || '',
+      maskStyle: style(mask), box: rect(dialog), style: style(dialog),
+      head: head ? { rect: rect(head), beforeWidth: headBefore.width, beforeHeight: headBefore.height, beforeBg: headBefore.backgroundColor, beforeContent: headBefore.content } : null,
+      close: close ? { rect: rect(close), beforeWidth: closeBefore.width, beforeHeight: closeBefore.height, beforeBg: closeBefore.backgroundColor, icon: close.querySelector('img')?.getAttribute('src') || '', text: close.textContent.trim() } : null,
+      foot: foot ? { rect: rect(foot), style: style(foot), buttons: [...foot.querySelectorAll('button')].map(b => ({ text: b.textContent.trim(), rect: rect(b), style: style(b), disabled: b.disabled, action: b.dataset.showcaseSave !== undefined ? 'showcase-save' : b.dataset.questionnaireSave !== undefined ? 'questionnaire-save' : b.dataset.notificationSave !== undefined ? 'notification-save' : '' })) } : null,
+      body: body ? { rect: rect(body), scrollWidth: body.scrollWidth, clientWidth: body.clientWidth, style: style(body), overflowY: getComputedStyle(body).overflowY } : null,
+      appInert: Boolean(document.querySelector('#app')?.inert || document.querySelector('#app')?.hasAttribute('inert')),
+      bodyOverflow: document.body.style.overflow,
+      text: dialog.innerText
+    };
+  })()`);
+}
+
+function verifyDrawerCommon(info, { title, labelPrefix = '' }) {
+  const prefix = labelPrefix ? `${labelPrefix}: ` : '';
+  check(`${prefix}底部抽屉存在`, Boolean(info), info);
+  if (!info) return;
+  eq(`${prefix}抽屉标题`, info.title, title);
+  check(`${prefix}使用 dialog-drawer 底部抽屉`, info.dialogClass.includes('dialog-drawer') && info.maskClass.includes('drawer-mask'), { dialogClass: info.dialogClass, maskClass: info.maskClass });
+  eq(`${prefix}遮罩底色 #0E111499`, info.maskStyle?.backgroundColor, 'rgba(14, 17, 20, 0.6)');
+  check(`${prefix}遮罩底部对齐`, ['flex-end', 'flow-end'].includes(info.maskStyle?.alignItems), info.maskStyle?.alignItems);
+  nearCheck(`${prefix}抽屉贴底`, info.box?.bottom, info.viewportHeight, 1);
+  check(`${prefix}抽屉左右不超出视口`, info.box?.left >= -1 && info.box?.right <= info.viewportWidth + 1, info.box);
+  nearCheck(`${prefix}抽屉宽度等于视口`, info.box?.width, info.viewportWidth, 0.5);
+  eq(`${prefix}抽屉左上/右上圆角 20px`, [info.style?.borderTopLeftRadius, info.style?.borderTopRightRadius], ['20px', '20px']);
+  eq(`${prefix}抽屉左下/右下圆角 0px`, [info.style?.borderBottomLeftRadius, info.style?.borderBottomRightRadius], ['0px', '0px']);
+  eq(`${prefix}抽屉底色 #F6F7F8`, info.style?.backgroundColor, 'rgb(246, 247, 248)');
+  eq(`${prefix}抽屉把手 36×4 #DDE1E6`, [info.head?.beforeWidth, info.head?.beforeHeight, info.head?.beforeBg], ['36px', '4px', 'rgb(221, 225, 230)']);
+  eq(`${prefix}标题字号 17px`, info.titleStyle?.fontSize, '17px');
+  eq(`${prefix}标题字重 600`, info.titleStyle?.fontWeight, '600');
+  check(`${prefix}关闭按钮热区 >= 43×43`, info.close && info.close.rect.height >= 43 && info.close.rect.width >= 43, info.close);
+  eq(`${prefix}关闭按钮视觉圆 32×32`, [info.close?.beforeWidth, info.close?.beforeHeight], ['32px', '32px']);
+  check(`${prefix}打开抽屉时 app 处于 inert`, info.appInert === true, info.appInert);
+  eq(`${prefix}打开抽屉时锁定 body 滚动`, info.bodyOverflow, 'hidden');
+  check(`${prefix}底栏存在且顶线 #EAECEF`, info.foot && info.foot.style.borderTopWidth === '1px' && info.foot.style.borderTopColor === 'rgb(234, 236, 239)', info.foot);
+  check(`${prefix}底栏无取消按钮`, info.foot && !info.foot.buttons.some(button => /取消/.test(button.text)), info.foot?.buttons?.map(button => button.text));
+  check(`${prefix}抽屉 body 无横向溢出`, info.body && info.body.scrollWidth <= info.body.clientWidth + 1, info.body);
+}
+
+async function checkShowcaseDrawer(page, label = 'showcase') {
+  const info = await dialogInfo(page);
+  verifyDrawerCommon(info, { title: '对外展示设置', labelPrefix: label });
+  const detail = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]');
+    if (!dialog) return null;
+    const cards = [...dialog.querySelectorAll('.panel-card')].map(card => ({ rect: rect(card), style: style(card), title: card.querySelector('.panel-title')?.textContent.trim() || '', hint: card.querySelector('.panel-hint')?.textContent.trim() || '' }));
+    const tags = [...dialog.querySelectorAll('[data-showcase-tag]')].map(b => ({ id: b.dataset.showcaseTag, text: b.textContent.trim(), checked: b.getAttribute('aria-checked'), role: b.getAttribute('role'), rect: rect(b), style: style(b) }));
+    const all = dialog.querySelector('[data-showcase-all]');
+    const summary = dialog.querySelector('[data-showcase-summary]');
+    const save = dialog.querySelector('[data-showcase-save]');
+    const reset = dialog.querySelector('[data-showcase-reset]');
+    const rows = [...dialog.querySelectorAll('[data-showcase-product]')].map(b => {
+      const thumb = b.querySelector('.showcase-thumb');
+      return { value: b.dataset.showcaseProduct, checked: b.getAttribute('aria-checked'), role: b.getAttribute('role'), rect: rect(b), name: b.querySelector('.showcase-row-name')?.textContent.trim() || '', state: b.querySelector('.showcase-row-state')?.textContent.trim() || '', thumbRect: rect(thumb), thumbStyle: style(thumb), checkboxRect: rect(b.querySelector('.checkbox-visual')), checkboxStyle: style(b.querySelector('.checkbox-visual')) };
+    });
+    const allRow = dialog.querySelector('.showcase-all-row');
+    return {
+      cards, tags, rows,
+      all: all ? { checked: all.getAttribute('aria-checked'), role: all.getAttribute('role'), text: all.textContent.trim(), rect: rect(all), checkboxRect: rect(all.querySelector('.checkbox-visual')), checkboxStyle: style(all.querySelector('.checkbox-visual')) } : null,
+      allRowText: allRow?.textContent.trim() || '',
+      summary: summary ? { text: summary.textContent.trim(), tags: summary.dataset.tags, products: summary.dataset.products, style: style(summary) } : null,
+      reset: reset ? { text: reset.textContent.trim(), rect: rect(reset) } : null,
+      save: save ? { text: save.textContent.trim(), rect: rect(save), style: style(save), disabled: save.disabled } : null,
+      emptyTagHint: dialog.querySelector('.hint')?.textContent || ''
+    };
+  })()`);
+  eq(`${label}: 内容两张白卡`, detail?.cards?.length, 2);
+  check(`${label}: 白卡样式 r14 pad16`, (detail?.cards || []).every(card => card.style.backgroundColor === 'rgb(255, 255, 255)' && card.style.borderTopLeftRadius === '14px' && card.style.padding === '16px'), detail?.cards);
+  eq(`${label}: 第一卡标题与提示`, [detail?.cards?.[0]?.title, detail?.cards?.[0]?.hint], ['对外展示标签', '按访客端展示分类选款']);
+  eq(`${label}: 标签按钮数量为 3`, detail?.tags?.length, 3);
+  for (const tag of detail?.tags || []) {
+    check(`${label}: 标签 ${tag.text} 文案含可见/总数`, /^.+（\d+\/\d+）$/.test(tag.text), tag.text);
+    check(`${label}: 标签 ${tag.text} 选中态样式`, tag.role === 'checkbox' && tag.checked === 'true' && tag.style.backgroundColor === 'rgb(22, 26, 31)' && tag.style.color === 'rgb(255, 255, 255)', tag);
+    check(`${label}: 标签 ${tag.text} 高 44px 圆角 10px`, Math.abs(tag.rect.height - 44) <= 0.5 && tag.style.borderTopLeftRadius === '10px', tag.rect);
+    check(`${label}: 标签 ${tag.text} 为 2/2`, tag.text.includes('（2/2）'), tag.text);
+  }
+  check(`${label}: 第二卡标题为当前标签且共 2 款`, detail && detail.cards[1] && detail.tags.some(tag => tag.text.startsWith(detail.cards[1].title)) && detail.cards[1].hint === '共 2 款', detail?.cards?.[1]);
+  check(`${label}: 全选当前标签复选框`, detail?.all && detail.all.role === 'checkbox' && detail.all.checked === 'true' && detail.all.text.includes('全选当前标签全部款式') && detail.all.rect.height >= 43, detail?.all);
+  check(`${label}: 全选行提示「取消勾选可隐藏单款」`, detail?.allRowText?.includes('取消勾选可隐藏单款') === true, detail?.allRowText);
+  check(`${label}: 全选复选框 18×18 r5 选中深色`, detail?.all && Math.abs(detail.all.checkboxRect.width - 18) <= 0.5 && Math.abs(detail.all.checkboxRect.height - 18) <= 0.5 && detail.all.checkboxStyle.borderTopLeftRadius === '5px' && detail.all.checkboxStyle.backgroundColor === 'rgb(22, 26, 31)', detail?.all);
+  eq(`${label}: 当前标签款式行数量为 2`, detail?.rows?.length, 2);
+  for (const [index, row] of (detail?.rows || []).entries()) {
+    check(`${label}: 款式行#${index + 1} 高 >= 64px 状态展示中`, row.rect.height >= 64 && row.state === '展示中' && row.checked === 'true', row);
+    check(`${label}: 款式行#${index + 1} 缩略图 48×48 r6`, Math.abs(row.thumbRect.width - 48) <= 0.5 && Math.abs(row.thumbRect.height - 48) <= 0.5 && row.thumbStyle.borderTopLeftRadius === '6px', row.thumbRect);
+    check(`${label}: 款式行#${index + 1} 名称含 NO. SKU`, / · NO\. AC-00\d/.test(row.name), row.name);
+    check(`${label}: 款式行#${index + 1} 复选框选中`, row.checkboxStyle.backgroundColor === 'rgb(22, 26, 31)', row.checkboxStyle);
+  }
+  eq(`${label}: 底栏统计文案`, detail?.summary?.text, '已选展示 6 款');
+  check(`${label}: 底栏统计 data 属性`, detail?.summary?.tags === '3' && detail?.summary?.products === '6', detail?.summary);
+  check(`${label}: 底栏保留小号重置按钮`, detail?.reset?.text === '重置' && detail.reset.rect.height >= 43, detail?.reset);
+  eq(`${label}: 保存修改按钮文案`, detail?.save?.text, '保存修改');
+  check(`${label}: 保存修改按钮高 48px 深色`, detail?.save && detail.save.rect.height === 48 && detail.save.style.backgroundColor === 'rgb(22, 26, 31)' && detail.save.style.borderTopLeftRadius === '10px' && detail.save.disabled === false, detail?.save);
+}
+
+async function checkQuestionnaireDrawer(page, label = 'questionnaire') {
+  const info = await dialogInfo(page);
+  verifyDrawerCommon(info, { title: '访客问卷设置', labelPrefix: label });
+  const detail = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]');
+    if (!dialog) return null;
+    const switchBtn = dialog.querySelector('[data-questionnaire-enabled]');
+    const rows = [...dialog.querySelectorAll('[data-questionnaire-row]')].map(row => {
+      const input = row.querySelector('[data-q-label]');
+      const required = row.querySelector('[data-q-required]');
+      const remove = row.querySelector('[data-q-delete]');
+      const badge = required?.querySelector('.q-required-inner');
+      return { index: row.dataset.questionnaireRow, value: input?.value, maxLength: input?.getAttribute('maxlength'), inputRect: rect(input), inputStyle: style(input), requiredText: required?.textContent.trim() || '', requiredPressed: required?.getAttribute('aria-pressed'), requiredRect: rect(required), badgeRect: rect(badge), badgeStyle: style(badge), deleteRect: rect(remove), deleteIcon: remove?.querySelector('img')?.getAttribute('src') || '' };
+    });
+    const add = dialog.querySelector('[data-q-add]');
+    const save = dialog.querySelector('[data-questionnaire-save]');
+    return {
+      switch: switchBtn ? { checked: switchBtn.getAttribute('aria-checked'), role: switchBtn.getAttribute('role'), rect: rect(switchBtn), trackRect: rect(switchBtn.querySelector('.switch-track')), knobRect: rect(switchBtn.querySelector('.switch-knob')) } : null,
+      labels: [...dialog.querySelectorAll('.panel-switch-label, .panel-title, .panel-hint, .hint')].map(el => el.textContent.trim()),
+      rows, add: add ? { text: add.textContent.trim(), rect: rect(add), style: style(add), disabled: add.disabled, icon: add.querySelector('img')?.getAttribute('src') || '' } : null,
+      save: save ? { text: save.textContent.trim(), rect: rect(save), style: style(save) } : null,
+      hasCancel: [...dialog.querySelectorAll('.dialog-foot button')].some(b => /取消/.test(b.textContent))
+    };
+  })()`);
+  check(`${label}: 开关文案存在`, detail?.labels?.includes('解锁联系方式前需填写问卷'), detail?.labels);
+  check(`${label}: 总开关开启状态`, detail?.switch && detail.switch.role === 'switch' && detail.switch.checked === 'true' && detail.switch.rect.height >= 43, detail?.switch);
+  check(`${label}: 总开关轨道 40×24 深色`, detail?.switch && Math.abs(detail.switch.trackRect.width - 40) <= 0.5 && Math.abs(detail.switch.trackRect.height - 24) <= 0.5, detail?.switch);
+  check(`${label}: 开启提示文案`, detail?.labels?.includes('开启后，访客需填写问卷才可查看联系方式。'), detail?.labels);
+  check(`${label}: 问题标题与最多 6 项提示`, detail?.labels?.includes('自定义留资问题') && detail?.labels?.includes('最多可添加 6 项'), detail?.labels);
+  eq(`${label}: 问题行数量为 3`, detail?.rows?.length, 3);
+  eq(`${label}: 问题文案`, detail?.rows?.map(row => row.value), ['您的称呼', '微信号', '采购渠道/店铺名']);
+  for (const [index, row] of (detail?.rows || []).entries()) {
+    check(`${label}: 问题#${index + 1} 输入框 >= 43px 且 maxlength=40`, row.inputRect?.height >= 43 && row.maxLength === '40' && row.inputStyle.backgroundColor === 'rgb(246, 247, 248)' && row.inputStyle.borderTopLeftRadius === '8px', row);
+    check(`${label}: 问题#${index + 1} 必填 pill`, row.requiredText === '必填' && row.requiredPressed === 'true' && row.requiredRect.height >= 43 && Math.abs(row.badgeRect.height - 24) <= 0.5 && row.badgeStyle.backgroundColor === 'rgb(22, 26, 31)', row);
+    check(`${label}: 问题#${index + 1} 删除按钮 >= 43×43`, row.deleteRect?.width >= 43 && row.deleteRect?.height >= 43, row.deleteRect);
+    matchCheck(`${label}: 问题#${index + 1} 删除图标 trash-2`, row.deleteIcon, /\/admin\/assets\/lucide\/trash-2\.svg$/);
+  }
+  check(`${label}: 添加自定义问题按钮`, detail?.add && detail.add.text.includes('添加自定义问题') && detail.add.rect.height >= 43 && detail.add.style.backgroundColor === 'rgb(241, 243, 245)' && detail.add.style.borderTopLeftRadius === '10px' && detail.add.disabled === false && detail.add.icon.endsWith('/lucide/plus.svg'), detail?.add);
+  check(`${label}: 仅保存按钮无取消`, detail?.hasCancel === false && detail?.save?.text === '保存修改', { hasCancel: detail?.hasCancel, save: detail?.save });
+  check(`${label}: 保存按钮铺满高 48px`, detail?.save && detail.save.rect.height === 48 && detail.save.rect.width >= 300 && detail.save.style.backgroundColor === 'rgb(22, 26, 31)', detail?.save);
+}
+
+async function checkNotificationDrawer(page, label = 'notifications') {
+  const info = await dialogInfo(page);
+  verifyDrawerCommon(info, { title: '留言通知', labelPrefix: label });
+  const detail = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]');
+    if (!dialog) return null;
+    const switchBtn = dialog.querySelector('[data-notification-enabled]');
+    const chip = dialog.querySelector('[data-notification-status-chip]');
+    const group = dialog.querySelector('[data-notification-group]');
+    const webhook = dialog.querySelector('[data-notification-webhook]');
+    const test = dialog.querySelector('[data-notification-test]');
+    const example = dialog.querySelector('[data-notification-example]');
+    const guide = dialog.querySelector('.notify-guide');
+    const save = dialog.querySelector('[data-notification-save]');
+    const notices = dialog.querySelector('[data-notification-notice]');
+    return {
+      text: dialog.innerText,
+      switch: switchBtn ? { checked: switchBtn.getAttribute('aria-checked'), role: switchBtn.getAttribute('role'), rect: rect(switchBtn), trackRect: rect(switchBtn.querySelector('.switch-track')) } : null,
+      chip: chip ? { text: chip.textContent.trim(), rect: rect(chip) } : null,
+      statusLine: dialog.querySelector('.notify-status-line')?.innerText.trim() || '',
+      group: group ? { value: group.value, placeholder: group.placeholder, maxLength: group.getAttribute('maxlength'), rect: rect(group), style: style(group) } : null,
+      webhook: webhook ? { type: webhook.type, value: webhook.value, placeholder: webhook.placeholder, maxLength: webhook.getAttribute('maxlength'), rect: rect(webhook), style: style(webhook) } : null,
+      labels: [...dialog.querySelectorAll('.field-label, .notify-label-row, .panel-title, .panel-switch-label, .status-chip, .hint, .notify-optional')].map(el => el.textContent.trim()),
+      test: test ? { text: test.textContent.trim(), rect: rect(test), icon: test.querySelector('img')?.getAttribute('src') || '', visualRect: rect(test.querySelector('.pill-visual')), visualStyle: style(test.querySelector('.pill-visual')) } : null,
+      guide: guide ? { summary: guide.querySelector('summary')?.textContent.trim() || '', summaryRect: rect(guide.querySelector('summary')), steps: guide.querySelectorAll('ol li').length, text: guide.textContent } : null,
+      example: example ? { tag: example.tagName, rect: rect(example), style: style(example), title: example.querySelector('h3')?.textContent.trim() || '', text: example.querySelector('pre')?.textContent || '', titleStyle: style(example.querySelector('h3')), textStyle: style(example.querySelector('pre')) } : null,
+      save: save ? { text: save.textContent.trim(), rect: rect(save), style: style(save), disabled: save.disabled } : null,
+      notice: notices?.textContent || '',
+      oldEnableAttr: dialog.querySelectorAll('[data-notification-enable]').length,
+      hasCancel: [...dialog.querySelectorAll('.dialog-foot button')].some(b => /取消/.test(b.textContent))
+    };
+  })()`);
+  check(`${label}: 开关文案与关闭状态`, detail?.switch && detail.switch.role === 'switch' && detail.switch.checked === 'false' && detail.switch.rect.height >= 43 && detail.text.includes('开启企业微信群通知'), detail?.switch);
+  check(`${label}: 开关轨道 40×24`, detail?.switch && Math.abs(detail.switch.trackRect.width - 40) <= 0.5 && Math.abs(detail.switch.trackRect.height - 24) <= 0.5, detail?.switch);
+  check(`${label}: 推送说明文案`, detail?.text?.includes('访客提交留言后，实时推送到已绑定的企微群'), detail?.text?.slice(0, 200));
+  eq(`${label}: 未绑定状态 chip`, detail?.chip?.text, '未绑定企业微信群');
+  check(`${label}: 状态行含未绑定与最近测试`, detail?.statusLine?.includes('尚未绑定企业微信群') && detail.statusLine.includes('最近测试：尚未测试'), detail?.statusLine);
+  check(`${label}: 绑定区标题与如何获取`, detail?.text?.includes('绑定企业微信群') && detail?.guide?.summary === '如何获取？' && detail.guide.steps === 3 && detail.guide.text.includes('群机器人'), detail?.guide);
+  check(`${label}: 如何获取 summary 热区 >= 43px`, detail?.guide?.summaryRect?.height >= 43, detail?.guide?.summaryRect);
+  check(`${label}: 群名称与 Webhook 字段标签`, detail?.text?.includes('接收群名称') && detail.text.includes('选填') && detail.text.includes('群机器人 Webhook 地址') && detail.text.includes('必填'), detail?.labels);
+  check(`${label}: 群名输入框`, detail?.group && detail.group.placeholder === '例如：女装客服群' && detail.group.maxLength === '80' && detail.group.rect.height >= 43 && detail.group.style.backgroundColor === 'rgb(246, 247, 248)', detail?.group);
+  check(`${label}: Webhook 密码输入框不回显`, detail?.webhook && detail.webhook.type === 'password' && detail.webhook.value === '' && detail.webhook.placeholder === '粘贴企业微信群机器人 Webhook 地址' && detail.webhook.maxLength === '512' && detail.webhook.rect.height >= 43, detail?.webhook);
+  check(`${label}: 首次绑定提示文案`, detail?.text?.includes('首次绑定需填写群名称与 Webhook 地址。'), detail?.text?.slice(-300));
+  check(`${label}: 发送测试药丸按钮`, detail?.test && detail.test.text.includes('发送测试') && detail.test.icon.endsWith('/lucide/send.svg') && detail.test.rect.height >= 43 && Math.abs(detail.test.visualRect.height - 32) <= 0.5 && detail.test.visualStyle.borderTopLeftRadius === '999px', detail?.test);
+  check(`${label}: 绑定后可点击测试提示`, detail?.text?.includes('绑定后可点击测试验证通道'));
+  check(`${label}: 通知示例卡片样式`, detail?.example && detail.example.style.backgroundColor === 'rgb(241, 243, 245)' && detail.example.style.borderTopLeftRadius === '14px' && detail.example.title === '通知示例', detail?.example);
+  check(`${label}: 通知示例内容`, detail?.example?.text?.includes('名片工具 · 新留言') && detail.example.text.includes('账号：' + brandName) && detail.example.text.includes('来源：访客名片 ' + slug) && detail.example.text.includes('提交时间：2026-12-15 12:00') && detail.example.text.includes('您的称呼：示例内容') && detail.example.text.includes('微信号：示例内容') && detail.example.text.includes('采购渠道/店铺名：示例内容'), detail?.example?.text);
+  check(`${label}: 仅企业微信群/机器人/Webhook 文案，无个人微信或普通微信群支持`, detail?.text?.includes('企业微信群') && detail.text.includes('群机器人') && detail.text.includes('Webhook') && !/个人微信|私人微信|普通微信群|微信推送|模拟通知/.test(detail.text), detail?.text?.match(/个人微信|私人微信|普通微信群|微信推送|模拟通知/)?.[0] || null);
+  check(`${label}: 保存修改按钮可用`, detail?.save?.text === '保存修改' && detail.save.disabled === false && detail.save.rect.height === 48 && detail.save.style.backgroundColor === 'rgb(22, 26, 31)' && detail.save.rect.width >= 300, detail?.save);
+  check(`${label}: 无取消按钮/无旧属性`, detail?.hasCancel === false && detail?.oldEnableAttr === 0, { hasCancel: detail?.hasCancel, oldEnableAttr: detail?.oldEnableAttr });
+}
+
+/* ---------- Poster modal ---------- */
+async function checkPosterModal(page, label = 'poster-modal') {
+  setScreen(currentScreen);
+  const info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const mask = document.querySelector('#dialog-root .dialog-mask');
+    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]');
+    const image = document.querySelector('#card-poster-image');
+    if (!dialog || !image) return null;
+    const hint = dialog.querySelector('.poster-hint');
+    const close = dialog.querySelector('[data-dialog-close]');
+    const download = document.querySelector('#card-poster-download');
+    return {
+      viewportWidth: innerWidth, viewportHeight: innerHeight,
+      maskClass: mask?.className || '', maskStyle: style(mask),
+      dialogClass: dialog.className, dialogStyle: style(dialog), box: rect(dialog),
+      hasHead: Boolean(dialog.querySelector('.dialog-head')),
+      titleText: dialog.querySelector('#dialog-title')?.textContent || '',
+      titleVisible: visible(dialog.querySelector('#dialog-title')),
+      image: { naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, complete: image.complete, srcIsPng: image.src.startsWith('data:image/png;base64,'), alt: image.alt, rect: rect(image), style: style(image) },
+      hint: hint ? { text: hint.textContent.trim(), style: style(hint), rect: rect(hint) } : null,
+      close: close ? { text: close.textContent.trim(), rect: rect(close), style: style(close), icon: close.querySelector('img')?.getAttribute('src') || '' } : null,
+      download: download ? { tag: download.tagName, text: download.textContent.trim(), download: download.getAttribute('download'), hrefIsPng: download.href.startsWith('data:image/png;base64,'), rect: rect(download), style: style(download) } : null,
+      appInert: Boolean(document.querySelector('#app')?.inert || document.querySelector('#app')?.hasAttribute('inert'))
+    };
+  })()`);
+  check(`${label}: 海报弹窗存在`, Boolean(info), info);
+  if (!info) return;
+  rgbaCheck(`${label}: 遮罩底色 #0E1114B8`, info.maskStyle?.backgroundColor, 'rgba(14, 17, 20, 0.72');
+  check(`${label}: 全屏海报遮罩`, info.maskClass.includes('poster-mask') && info.maskStyle.display === 'flex', info.maskClass);
+  check(`${label}: 无白色 dialog 头部外壳`, info.hasHead === false && info.dialogClass.includes('poster-dialog') && (info.dialogStyle.backgroundColor === 'rgba(0, 0, 0, 0)' || info.dialogStyle.backgroundColor === 'transparent'), { hasHead: info.hasHead, cls: info.dialogClass, bg: info.dialogStyle.backgroundColor });
+  check(`${label}: 标题仅 sr-only 不可见`, info.titleText === '名片海报' && info.titleVisible === false, { title: info.titleText, visible: info.titleVisible });
+  check(`${label}: 海报成品 750×1200 PNG`, info.image.complete && info.image.naturalWidth === 750 && info.image.naturalHeight === 1200 && info.image.srcIsPng, info.image);
+  check(`${label}: 海报保持 5:8 且不超出 260×460`, info.image.rect.width <= 260.5 && info.image.rect.height <= 460.5 && Math.abs(info.image.rect.width / info.image.rect.height - 0.625) <= 0.01 && info.image.style.objectFit === 'contain', info.image.rect);
+  check(`${label}: 海报替代文本含品牌名`, info.image.alt.includes(brandName), info.image.alt);
+  eq(`${label}: 提示文案「长按保存图片发朋友圈」`, info.hint?.text, '长按保存图片发朋友圈');
+  eq(`${label}: 提示文字 13px 白色居中`, [info.hint?.style?.fontSize, info.hint?.style?.color, info.hint?.style?.textAlign], ['13px', 'rgb(255, 255, 255)', 'center']);
+  check(`${label}: 关闭胶囊按钮`, info.close && info.close.text.includes('关闭') && info.close.rect.height >= 43 && info.close.rect.width >= 120 && info.close.style.borderTopLeftRadius === '999px' && info.close.style.backgroundColor.startsWith('rgba(255, 255, 255, 0.12') && info.close.icon.endsWith('/lucide/x.svg'), info.close);
+  check(`${label}: 下载链接保留 download=card-poster.png`, info.download && info.download.tag === 'A' && info.download.download === 'card-poster.png' && info.download.hrefIsPng && info.download.text.includes('下载图片') && info.download.rect.height >= 43, info.download);
+  check(`${label}: 弹窗打开时 app inert`, info.appInert === true);
+  const stats = await page.evaluate(`(() => {
+    const image = document.querySelector('#card-poster-image');
+    if (!image) return null;
+    const canvas = document.createElement('canvas'); canvas.width = 750; canvas.height = 1200;
+    const context = canvas.getContext('2d'); context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(480, 916, 240, 240).data;
+    let dark = 0, light = 0;
+    for (let index = 0; index < pixels.length; index += 4) {
+      const sum = pixels[index] + pixels[index + 1] + pixels[index + 2];
+      if (sum < 180) dark++; else if (sum > 690) light++;
+    }
+    return { width: image.naturalWidth, height: image.naturalHeight, isPng: image.src.startsWith('data:image/png;base64,'), dark, light, total: pixels.length / 4 };
+  })()`);
+  check(`${label}: QR 区域深浅像素断言`, stats && stats.width === 750 && stats.height === 1200 && stats.isPng && stats.dark > 1500 && stats.light > 8000 && stats.dark + stats.light > stats.total * 0.4, stats);
+}
+
+/* ---------- Admin credentials dialog ---------- */
+async function checkAdminDialog(page) {
+  setScreen('19-admin-credential-dialog-1440');
+  const info = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const dialog = document.querySelector('#merchant-login-dialog');
+    if (!dialog) return null;
+    const heading = document.querySelector('#merchant-login-heading');
+    const entry = document.querySelector('#merchant-login-entry');
+    const phoneInput = document.querySelector('#merchant-login-phone');
+    const password = document.querySelector('#merchant-login-password');
+    const random = document.querySelector('#merchant-login-random');
+    const row = document.querySelector('.merchant-login-password-row');
+    const status = document.querySelector('#merchant-login-status');
+    const save = document.querySelector('#merchant-login-save');
+    const copy = document.querySelector('#merchant-login-copy');
+    const note = dialog.querySelector('p.muted.small');
+    return {
+      open: dialog.open,
+      viewportWidth: innerWidth, viewportHeight: innerHeight,
+      box: rect(dialog), scrollWidth: dialog.scrollWidth, clientWidth: dialog.clientWidth,
+      heading: heading?.textContent,
+      entry: entry ? { value: entry.value, readOnly: entry.readOnly } : null,
+      phone: phoneInput ? { value: phoneInput.value, maxLength: phoneInput.getAttribute('maxlength') } : null,
+      password: password ? { value: password.value, readOnly: password.readOnly, type: password.type, minLength: password.getAttribute('minlength'), maxLength: password.getAttribute('maxlength'), placeholder: password.placeholder, rect: rect(password), style: style(password) } : null,
+      random: random ? { text: random.textContent.trim(), type: random.type, rect: rect(random), style: style(random), disabled: random.disabled } : null,
+      row: row ? { style: style(row), rect: rect(row) } : null,
+      note: note?.textContent || '',
+      status: status ? { text: status.textContent.trim(), tone: status.dataset.tone || '' } : null,
+      save: save ? { text: save.textContent.trim(), rect: rect(save), disabled: save.disabled } : null,
+      copy: copy ? { text: copy.textContent.trim(), disabled: copy.disabled, rect: rect(copy) } : null,
+      listRowAction: [...document.querySelectorAll('#merchant-rows tr')].find(tr => tr.textContent.includes(${JSON.stringify(merchantName)}))?.querySelector('[data-action="mobile-login"]')?.textContent.trim() || ''
+    };
+  })()`);
+  check('admin: 凭证弹窗已打开', info?.open === true, info);
+  if (!info) return;
+  eq('admin: 弹窗标题', info.heading, '登录凭证');
+  eq('admin: 统一登录入口只读', [info.entry?.value, info.entry?.readOnly], [base + '/m', true]);
+  eq('admin: 登录手机号回填', info.phone?.value, phone);
+  check('admin: 密码输入框可编辑（非 readonly）', info.password && info.password.readOnly === false && info.password.type === 'text' && info.password.value === '', info.password);
+  eq('admin: 密码 minlength=6 maxlength=128', [info.password?.minLength, info.password?.maxLength], ['6', '128']);
+  eq('admin: 密码 placeholder', info.password?.placeholder, '输入 6–128 位登录密码');
+  check('admin: 随机生成按钮存在', info.random && info.random.text === '随机生成' && info.random.type === 'button' && info.random.disabled === false && info.random.rect.height >= 43, info.random);
+  check('admin: 密码行 flex 并排', info.row && info.row.style.display === 'flex' && info.row.style.gap === '8px' && info.row.style.alignItems === 'center' && Math.abs(info.password.rect.top - info.random.rect.top) <= 2 && Math.abs(info.password.rect.height - info.random.rect.height) <= 2, { row: info.row?.style, password: info.password?.rect, random: info.random?.rect });
+  check('admin: 密码行在弹窗内不溢出', info.password.rect.right <= info.box.right + 1 && info.random.rect.right <= info.box.right + 1 && info.random.rect.left < info.box.right, { box: info.box, password: info.password.rect, random: info.random.rect });
+  check('admin: 说明文案含手输/随机/6–128/仅本次显示', info.note.includes('可手动输入或随机生成') && info.note.includes('6–128') && info.note.includes('密码仅本次显示'), info.note);
+  eq('admin: 已配置时保存按钮文案', info.save?.text, '保存修改');
+  check('admin: 初始复制按钮禁用', info.copy?.disabled === true, info.copy);
+  eq('admin: 列表凭证入口文案', info.listRowAction, '登录凭证');
+  check('admin: 弹窗在 1440 视口内不溢出', info.box.left >= -1 && info.box.right <= info.viewportWidth + 1 && info.box.top >= -1 && info.box.bottom <= info.viewportHeight + 1 && info.scrollWidth <= info.clientWidth + 1, info.box);
+  const putBefore = await page.evaluate("window.__apiRequests.filter(r => r.method === 'PUT' && r.url.includes('/mobile-credentials')).length");
+  await click(page, '#merchant-login-random');
+  await page.waitFor("document.querySelector('#merchant-login-password').value.length === 16", 10000);
+  const generated = await page.evaluate("document.querySelector('#merchant-login-password').value");
+  matchCheck('admin: 随机生成 16 位合法字符密码', generated, /^[ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789]{16}$/);
+  const afterRandom = await page.evaluate(`(() => ({
+    puts: window.__apiRequests.filter(r => r.method === 'PUT' && r.url.includes('/mobile-credentials')).length,
+    status: document.querySelector('#merchant-login-status').textContent.trim(),
+    copyDisabled: document.querySelector('#merchant-login-copy').disabled,
+  }))()`);
+  eq('admin: 随机生成不发送保存请求', afterRandom.puts, putBefore);
+  eq('admin: 随机生成本地提示文案', afterRandom.status, '已随机生成密码，保存后生效。');
+  eq('admin: 随机生成后复制仍禁用', afterRandom.copyDisabled, true);
+  await settle(page);
+  await shot(page, '19-admin-credential-dialog-1440');
+  await setViewport(page, 390, 844, true);
+  await settle(page);
+  const small = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const dialog = document.querySelector('#merchant-login-dialog');
+    const body = dialog.querySelector('.merchant-login-body');
+    const password = document.querySelector('#merchant-login-password');
+    const random = document.querySelector('#merchant-login-random');
+    const save = document.querySelector('#merchant-login-save');
+    const copy = document.querySelector('#merchant-login-copy');
+    const close = document.querySelector('#merchant-login-close');
+    const row = dialog.querySelector('.merchant-login-password-row');
+    return {
+      viewportWidth: innerWidth, viewportHeight: innerHeight,
+      dialog: rect(dialog), dialogScrollWidth: dialog.scrollWidth, dialogClientWidth: dialog.clientWidth,
+      bodyScrollWidth: body.scrollWidth, bodyClientWidth: body.clientWidth,
+      row: rect(row), password: rect(password), random: rect(random), save: rect(save), copy: rect(copy), close: rect(close)
+    };
+  })()`);
+  check('admin: 390 宽度弹窗在视口内', small.dialog.left >= -1 && small.dialog.right <= small.viewportWidth + 1 && small.dialog.top >= -1 && small.dialog.bottom <= small.viewportHeight + 1, small.dialog);
+  check('admin: 390 宽度弹窗内部无横向溢出', small.dialogScrollWidth <= small.dialogClientWidth + 1 && small.bodyScrollWidth <= small.bodyClientWidth + 1, { dialog: [small.dialogScrollWidth, small.dialogClientWidth], body: [small.bodyScrollWidth, small.bodyClientWidth] });
+  check('admin: 390 宽度密码行/按钮不超出弹窗', small.row.right <= small.dialog.right + 1 && small.password.width >= 80 && small.random.right <= small.row.right + 1 && small.random.right <= small.dialog.right + 1 && small.save.right <= small.dialog.right + 1 && small.copy.right <= small.dialog.right + 1 && small.close.right <= small.dialog.right + 1, { dialog: small.dialog, row: small.row, password: small.password, random: small.random });
+  layoutChecks.push({ screen: '19-admin-credential-dialog-1440', label: 'admin-credential-dialog-1440', innerWidth: info.viewportWidth, controls: 6, docScrollWidth: info.box.right - info.box.left, dialogBox: info.box, passed: info.scrollWidth <= info.clientWidth + 1 });
+  layoutChecks.push({ screen: '19-admin-credential-dialog-1440', label: 'admin-credential-dialog-390', innerWidth: small.viewportWidth, controls: 6, docScrollWidth: small.dialogScrollWidth, dialogBox: small.dialog, passed: small.dialogScrollWidth <= small.dialogClientWidth + 1 && small.dialog.right <= small.viewportWidth + 1 });
+}
+
+async function checkModuleSheet(page, key) {
+  if (key === 'business') return checkBusinessSheet(page, 'business', 390);
+  if (key === 'categories') return checkCategoriesSheet(page, 'categories', 390);
+  if (key === 'hero') return checkHeroSheet(page, 'hero', 390);
+  if (key === 'featured') return checkFeaturedSheet(page, 'featured', 390);
+  if (key === 'factory') return checkFactorySheet(page, 'factory', 390);
+  if (key === 'cooperation') return checkCooperationSheet(page, 'cooperation', 390);
+}
+
+async function closeDialogPanel(page) {
+  await click(page, '#dialog-root [data-dialog-close]');
+  await page.waitFor("!document.querySelector('#dialog-root [role=dialog]')", 10000);
+  await settle(page);
+}
+
+async function checkLoginInteractions(page) {
+  setScreen('00-login-390');
+  await fill(page, '#login-form [name=phone]', phone);
+  await fill(page, '#login-form [name=password]', 'abc12');
+  await click(page, '[data-action="password"]');
+  eq('login: 密码眼睛切换为明文 text', await page.evaluate("document.querySelector('#login-form [name=password]').type"), 'text');
+  await click(page, '[data-action="password"]');
+  eq('login: 密码眼睛再次点击恢复 password', await page.evaluate("document.querySelector('#login-form [name=password]').type"), 'password');
+  const before = await page.evaluate("window.__apiRequests.filter(r => r.method === 'POST' && r.url.includes('/api/mobile/auth/login')).length");
+  await submit(page, '#login-form');
+  await page.waitFor("Boolean(document.querySelector('#login-form .form-error'))", 10000);
+  eq('login: 5 位密码客户端错误文案', await page.evaluate("document.querySelector('#login-form .form-error').textContent.trim()"), '密码需要 6–128 个字符。');
+  const after = await page.evaluate("window.__apiRequests.filter(r => r.method === 'POST' && r.url.includes('/api/mobile/auth/login')).length");
+  eq('login: 5 位密码不发送登录请求', after - before, 0);
+  await fill(page, '#login-form [name=phone]', phone);
+  await fill(page, '#login-form [name=password]', password);
+  await submit(page, '#login-form');
+  await page.waitFor("Boolean(document.querySelector('.bottom-nav [data-nav=products]')) && document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.loading-state')", 20000);
+  const sessionInfo = await page.evaluate(`(() => ({ storedPhone: localStorage.getItem('card-mobile-phone'), cookie: document.cookie, hasLoginForm: Boolean(document.querySelector('#login-form')) }))()`);
+  eq('login: 6 位密码登录成功进入主界面', sessionInfo.hasLoginForm, false);
+  eq('login: 登录手机号写入 localStorage', sessionInfo.storedPhone, phone);
+  check('login: JS 不可读 HttpOnly 会话 Cookie', !sessionInfo.cookie.includes('card_mobile_session'), sessionInfo.cookie);
+  const session = await pageJson(page, '/api/mobile/auth/session');
+  check('login: 登录后会话接口 200', session.status === 200 && session.data?.merchant?.name === merchantName, session);
+}
+
+let slug = '';
+
+/* ---------- Main flow ---------- */
+try {
+  tempDir = await mkdtemp(join(tmpdir(), TEMP_PREFIX));
+  const filename = join(tempDir, 'isolated.sqlite');
+  const wecomEncryptionKey = randomBytes(32).toString('base64url');
+  const wecomFetch = async (url, init = {}) => {
+    wecomFetchCalls += 1;
+    wecomFetches.push({ url: String(url), method: init.method || 'GET' });
+    return Response.json({ errcode: 0, errmsg: 'ok' });
+  };
+  service = await startLocalMerchantServer({
+    filename, port: 0, authMode: 'development',
+    adminConfiguration: { username: ADMIN_USERNAME, password: ADMIN_PASSWORD, sessionFilename: ':memory:' },
+    wecomEncryptionKey, wecomFetch,
+    sendNotification: async () => { sendNotificationCalls += 1; throw new Error('Simulated notification transport forbidden in pen acceptance'); },
+    storeFactory: async ({ filename: databasePath, options }) => {
+      raw = openLocalMerchantStore(databasePath, options);
+      return createAsyncMerchantStore(raw);
+    },
+  });
+  base = service.url;
+
+  setScreen('setup');
+  const merchant = raw.createMerchant(merchantName);
+  phone = '138' + String(Date.now()).slice(-8);
+  password = 'Card26';
+  await raw.setMobileCredentials(merchant.id, { phone, password });
+  const upload = variant => raw.uploadMedia(merchant.id, { kind: 'image', bytes: garmentPng({ variant }) });
+  const heroMedia = upload(0);
+  const categoryMedia = [upload(1), upload(2), upload(3)];
+  const productMedia = [upload(4), upload(5), upload(6), upload(7), upload(8)];
+  const qrMedia = upload(9);
+  const factoryMedia = upload(10);
+  const catTop = raw.saveTerm(merchant.id, 'categories', null, '上衣');
+  const catCoat = raw.saveTerm(merchant.id, 'categories', null, '外套');
+  const catDress = raw.saveTerm(merchant.id, 'categories', null, '连衣裙');
+  const tagA = raw.saveTerm(merchant.id, 'tags', null, '当季新款');
+  const tagB = raw.saveTerm(merchant.id, 'tags', null, '经典常青');
+  const tagC = raw.saveTerm(merchant.id, 'tags', null, '通勤系列');
+  const p1 = raw.saveProduct(merchant.id, null, { name: '挺括白衬衫', sku: 'AC-001', description: '高支棉质面料，直身廓形。', categoryId: catTop.id, tagIds: [tagA.id, tagC.id], mediaIds: [productMedia[0].id, productMedia[1].id] });
+  const p2 = raw.saveProduct(merchant.id, null, { name: '柔和针织衫', sku: 'AC-002', description: '细腻针织，柔和肩线。', categoryId: catTop.id, tagIds: [tagA.id], mediaIds: [productMedia[2].id] });
+  const p3 = raw.saveProduct(merchant.id, null, { name: '廓形长风衣', sku: 'AC-003', description: '挺括面料，利落长线条。', categoryId: catCoat.id, tagIds: [tagB.id], mediaIds: [productMedia[3].id] });
+  const p4 = raw.saveProduct(merchant.id, null, { name: '轻盈半裙', sku: 'AC-004', description: '轻盈垂坠，通勤日常。', categoryId: catDress.id, tagIds: [tagB.id, tagC.id], mediaIds: [productMedia[4].id] });
+  seeded = { merchant, p1, p2, p3, p4, catTop, catCoat, catDress, tagA, tagB, tagC, heroMedia, categoryMedia, productMedia, qrMedia, factoryMedia };
+  const seedLogin = await raw.mobileLogin({ phone, password });
+  raw.mobileSaveProduct(seedLogin.token, p1.id, { name: p1.name, description: p1.description, categoryId: p1.categoryId || null, mediaIds: p1.mediaIds, featured: true, sku: p1.sku, tagIds: p1.tagIds });
+  const homeAfterFeatured = raw.getHome(merchant.id);
+  const autoFeaturedItem = homeAfterFeatured.home.modules.featured.items.find(item => item.title === p1.name) || homeAfterFeatured.home.modules.featured.items[0];
+  const saveModule = (key, module) => {
+    const current = raw.getHome(merchant.id);
+    return raw.saveHomeModule(merchant.id, key, { expectedDataVersion: current.dataVersion, module });
+  };
+  saveModule('hero', { enabled: true, name: brandName, englishName: 'LIN STUDIO', slogan: heroSlogan, description: heroDescription, mediaIds: [heroMedia.id] });
+  saveModule('business', { enabled: true, items: [
+    { id: 'biz-1', title: '女装设计', icon: 'pen-tool' },
+    { id: 'biz-2', title: '小批量打样', icon: 'scissors' },
+    { id: 'biz-3', title: '面辅料采购', icon: 'swatch-book' },
+    { id: 'biz-4', title: '成衣生产', icon: 'factory' },
+  ] });
+  saveModule('categories', { enabled: true, items: [
+    { id: 'cat-1', title: '女装上衣', description: '衬衫与针织', mediaIds: [categoryMedia[0].id] },
+    { id: 'cat-2', title: '连衣裙', description: '通勤与日常', mediaIds: [categoryMedia[1].id] },
+    { id: 'cat-3', title: '外套', description: '风衣与西装', mediaIds: [categoryMedia[2].id] },
+  ] });
+  saveModule('featured', { enabled: false, items: [
+    autoFeaturedItem,
+    { id: 'feat-2', title: '柔和针织衫', description: '柔和线条', mediaIds: [productMedia[2].id] },
+  ] });
+  saveModule('factory', { enabled: true, title: '自有合作工厂', description: '稳定产能，支持小单快返。', mediaIds: [factoryMedia.id] });
+  saveModule('cooperation', { enabled: false, items: [
+    { id: 'coop-1', title: '起订量与打样', description: '支持小批量起订，打样周期 5–7 天。' },
+    { id: 'coop-2', title: '交付与结算', description: '确认订单后安排生产，交付时间双方确认。' },
+  ] });
+  raw.saveContact(merchant.id, { schemaVersion: 2, name: contactFixture.name, phone: contactFixture.phone, wechatId: contactFixture.wechatId, address: contactFixture.address, qrMediaId: qrMedia.id });
+
+  const seededHome = raw.getHome(merchant.id);
+  const seededProducts = raw.listProducts(merchant.id, { archived: '0', page: '1', limit: '20' });
+  const seededCategories = raw.listTerms(merchant.id, 'categories');
+  const seededTags = raw.listTerms(merchant.id, 'tags');
+  const seededContact = raw.getContactV2(merchant.id);
+  const seededCredential = raw.getMobileCredentialSummary(merchant.id);
+  check('seed: 移动凭证已设置（6 位合成密码）', seededCredential.configured === true && seededCredential.phone === phone);
+  check('seed: 首页 6 模块顺序', JSON.stringify(seededHome.home.moduleOrder) === JSON.stringify(MODULE_ORDER), seededHome.home.moduleOrder);
+  check('seed: 6 个模块内容已填充', MODULE_ORDER.every(key => {
+    const module = seededHome.home.modules[key];
+    if (key === 'hero') return module.name === brandName && module.englishName === 'LIN STUDIO' && module.slogan === heroSlogan && module.mediaIds.length === 1;
+    if (key === 'factory') return module.title.length > 0 && module.description.length > 0 && module.mediaIds.length === 1;
+    return Array.isArray(module.items) && module.items.length > 0;
+  }), seededHome.home.modules);
+  check('seed: 首页显隐按 .pen 示例填充', seededHome.home.modules.business.enabled === true && seededHome.home.modules.categories.enabled === true && seededHome.home.modules.featured.enabled === false && seededHome.home.modules.factory.enabled === true && seededHome.home.modules.cooperation.enabled === false, Object.fromEntries(MODULE_ORDER.map(key => [key, seededHome.home.modules[key].enabled])));
+  check('seed: 4 款 / 3 分类 / 3 标签', seededProducts.total === 4 && seededCategories.items.length === 3 && seededTags.items.length === 3, { products: seededProducts.total, categories: seededCategories.items.length, tags: seededTags.items.length });
+  check('seed: 已生成主打款并同步首页项', Boolean(autoFeaturedItem) && seededHome.home.modules.featured.items.some(item => item.title === p1.name), seededHome.home.modules.featured.items.map(item => item.title));
+  check('seed: 品牌门面 description 已设置', seededHome.home.modules.hero.description === heroDescription, seededHome.home.modules.hero.description);
+  check('seed: 联系资料与二维码', seededContact.phone === contactFixture.phone && seededContact.wechatId === contactFixture.wechatId && seededContact.address === contactFixture.address && seededContact.qrMediaId === qrMedia.id, seededContact);
+
+  browser = await launchHeadlessBrowser({ width: 390, height: 844 });
+  mobilePage = await openPage('mobile', { width: 390, height: 844, mobile: true });
+  await mobilePage.navigate(base + '/m/');
+  await mobilePage.waitFor("Boolean(document.querySelector('#login-form'))", 15000);
+  await settle(mobilePage);
+
+  // 00 login
+  await checkLogin390(mobilePage);
+  await inspectLayout(mobilePage, 'login-390');
+  await shot(mobilePage, '00-login-390');
+  for (const width of [320, 430]) {
+    setScreen(`login-${width}`);
+    await setViewport(mobilePage, width, 844, true);
+    await settle(mobilePage);
+    await inspectLayout(mobilePage, `login-${width}`);
+    await shot(mobilePage, `login-${width}`);
+  }
+  await setViewport(mobilePage, 390, 844, true);
+  await settle(mobilePage);
+  await checkLoginInteractions(mobilePage);
+
+  // 01 home
+  setScreen('01-home-390');
+  await click(mobilePage, '[data-nav="home"]');
+  await mobilePage.waitFor("document.querySelectorAll('[data-module-card]').length === 6 && !document.querySelector('.loading-state')", 15000);
+  await settle(mobilePage);
+  await checkHome390(mobilePage);
+  await shot(mobilePage, '01-home-390');
+  await checkHomeToggleDirect(mobilePage);
+
+  // 02-07 module drawers
+  for (const key of SHEET_ORDER) {
+    const file = MODULE_SHEET_FILES[key];
+    setScreen(file);
+    await openModuleSheet(mobilePage, key);
+    await checkModuleSheet(mobilePage, key);
+    await inspectLayout(mobilePage, file);
+    await shot(mobilePage, file);
+    if (key === 'hero') await checkHeroSavePreservesDescription(mobilePage);
+    else await closeSheet(mobilePage);
+  }
+
+  // 08 products list
+  setScreen('08-products-390');
+  await click(mobilePage, '[data-nav="products"]');
+  await mobilePage.waitFor("document.querySelectorAll('.product-card').length === 4 && Boolean(document.querySelector('[data-action=\"new-product\"]')) && !document.querySelector('.loading-state')", 15000);
+  await settle(mobilePage);
+  const mobileProducts = await pageJson(mobilePage, '/api/mobile/products?archived=0&page=1&limit=20');
+  check('products: 主打款仅 1 款且为挺括白衬衫', mobileProducts.status === 200 && Array.isArray(mobileProducts.data?.items) && mobileProducts.data.items.filter(item => item.featured).length === 1 && mobileProducts.data.items.find(item => item.featured)?.id === seeded.p1.id, { status: mobileProducts.status, featured: (mobileProducts.data?.items || []).filter(item => item.featured).map(item => item.name) });
+  await checkProductsScreen(mobilePage, '08-products-390');
+  await inspectLayout(mobilePage, 'products-390');
+  await shot(mobilePage, '08-products-390');
+
+  // 09 product edit drawer
+  setScreen('09-product-edit-drawer-390');
+  await click(mobilePage, `[data-product-edit="${seeded.p1.id}"]`);
+  await mobilePage.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product\"]')) && document.querySelectorAll('.tag-chip').length === 3", 15000);
+  await settle(mobilePage);
+  await checkProductEditSheet(mobilePage, 'product-edit', 390);
+  await inspectLayout(mobilePage, 'product-edit-390');
+  await shot(mobilePage, '09-product-edit-drawer-390');
+  await closeSheet(mobilePage);
+
+  // 10 product action menu
+  setScreen('10-product-action-menu-390');
+  await click(mobilePage, `[data-product-menu="${seeded.p2.id}"]`);
+  await mobilePage.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product-menu\"]'))", 10000);
+  await settle(mobilePage);
+  await checkProductMenuSheet(mobilePage, 'product-menu');
+  await inspectLayout(mobilePage, 'product-menu-390');
+  await shot(mobilePage, '10-product-action-menu-390');
+  await closeSheet(mobilePage);
+
+  // 11 categories page
+  setScreen('11-categories-page-390');
+  await click(mobilePage, '[data-action="manage-categories"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('.categories-page')) && document.querySelectorAll('.category-manage-row').length === 3", 10000);
+  await settle(mobilePage);
+  await checkCategoriesPage(mobilePage, '11-categories-page-390');
+  await inspectLayout(mobilePage, 'categories-page-390');
+  await shot(mobilePage, '11-categories-page-390');
+  await click(mobilePage, '[data-action="categories-back"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('[data-action=\"new-product\"]')) && document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.categories-page')", 15000);
+  await settle(mobilePage);
+
+  // 12 contact
+  setScreen('12-contact-390');
+  await click(mobilePage, '[data-nav="contact"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('[data-contact-preview]')) && !document.querySelector('.loading-state')", 15000);
+  await mobilePage.waitFor("Boolean(document.querySelector('.contact-qr-img')?.complete && document.querySelector('.contact-qr-img')?.naturalWidth > 0)", 10000).catch(() => {});
+  await settle(mobilePage);
+  await checkContactScreen(mobilePage, '12-contact-390');
+  await inspectLayout(mobilePage, 'contact-390');
+  await shot(mobilePage, '12-contact-390');
+  await click(mobilePage, '[data-action="contact-copy-wechat"]');
+  await mobilePage.waitFor("Array.isArray(window.__copiedTexts) && window.__copiedTexts.includes('lin_studio') && document.querySelector('#toast')?.textContent.includes('微信号已复制')", 10000);
+  eq('contact: 复制微信号写入剪贴板', await mobilePage.evaluate("window.__copiedTexts[window.__copiedTexts.length - 1]"), contactFixture.wechatId);
+  check('contact: 复制微信号 toast 提示', (await mobilePage.evaluate("document.querySelector('#toast').textContent")).includes('微信号已复制'));
+
+  // 13 contact edit drawer
+  setScreen('13-contact-edit-drawer-390');
+  await click(mobilePage, '[data-action="edit-contact"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"contact\"]')) && Boolean(document.querySelector('#contact-form'))", 10000);
+  await settle(mobilePage);
+  await checkContactSheet(mobilePage, 'contact-edit', 390);
+  await inspectLayout(mobilePage, 'contact-edit-390');
+  await shot(mobilePage, '13-contact-edit-drawer-390');
+  await closeSheet(mobilePage);
+
+  // 14 card
+  setScreen('14-card-390');
+  await click(mobilePage, '[data-nav="card"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('[data-card-poster-preview]')) && document.querySelector('[data-card-poster-preview]').complete && document.querySelector('[data-card-poster-preview]').naturalWidth === 750 && document.querySelector('[data-card-poster-preview]').naturalHeight === 1200 && Boolean(document.querySelector('[data-card-rule=\"showcase\"]')) && !document.querySelector('.loading-state')", 25000);
+  await settle(mobilePage);
+  await checkCardScreen(mobilePage, '14-card-390');
+  await inspectLayout(mobilePage, 'card-390');
+  await shot(mobilePage, '14-card-390');
+  await checkConfirmDialogCentered(mobilePage);
+
+  // 15 showcase drawer
+  setScreen('15-card-showcase-drawer-390');
+  await click(mobilePage, '[data-card-rule="showcase"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('.dialog.dialog-drawer')) && document.querySelector('#dialog-title')?.textContent === '对外展示设置' && document.querySelectorAll('[data-showcase-tag]').length === 3", 10000);
+  await settle(mobilePage);
+  await checkShowcaseDrawer(mobilePage, 'showcase');
+  await inspectLayout(mobilePage, 'showcase-390');
+  await shot(mobilePage, '15-card-showcase-drawer-390');
+  await closeDialogPanel(mobilePage);
+
+  // 16 poster modal
+  setScreen('16-card-poster-modal-390');
+  await click(mobilePage, '[data-action="card-poster-open"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('#card-poster-image')) && document.querySelector('#card-poster-image').complete && document.querySelector('#card-poster-image').naturalWidth === 750 && document.querySelector('#card-poster-image').naturalHeight === 1200", 25000);
+  await settle(mobilePage);
+  await checkPosterModal(mobilePage, 'poster-modal');
+  await inspectLayout(mobilePage, 'poster-modal-390');
+  await shot(mobilePage, '16-card-poster-modal-390');
+  await pressEscape(mobilePage);
+  await mobilePage.waitFor("!document.querySelector('#dialog-root [role=dialog]')", 10000);
+  await settle(mobilePage);
+  eq('poster: Escape 关闭后焦点还原到生成海报', await mobilePage.evaluate("document.activeElement?.dataset?.action || ''"), 'card-poster-open');
+
+  // 17 questionnaire drawer
+  setScreen('17-card-questionnaire-drawer-390');
+  await click(mobilePage, '[data-card-rule="questionnaire"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('.dialog.dialog-drawer')) && document.querySelector('#dialog-title')?.textContent === '访客问卷设置' && document.querySelectorAll('[data-questionnaire-row]').length === 3", 10000);
+  await settle(mobilePage);
+  await checkQuestionnaireDrawer(mobilePage, 'questionnaire');
+  await inspectLayout(mobilePage, 'questionnaire-390');
+  await shot(mobilePage, '17-card-questionnaire-drawer-390');
+  await closeDialogPanel(mobilePage);
+
+  // 18 notification drawer
+  setScreen('18-card-notification-drawer-390');
+  await click(mobilePage, '[data-card-rule="notifications"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('.dialog.dialog-drawer')) && document.querySelector('#dialog-title')?.textContent === '留言通知' && Boolean(document.querySelector('[data-notification-status-chip]')) && !document.querySelector('[data-notification-save]')?.disabled", 15000);
+  await settle(mobilePage);
+  await checkNotificationDrawer(mobilePage, 'notifications');
+  await inspectLayout(mobilePage, 'notification-390');
+  await shot(mobilePage, '18-card-notification-drawer-390');
+  await closeDialogPanel(mobilePage);
+
+  // Extra 320 width checks
+  await setViewport(mobilePage, 320, 844, true);
+  await settle(mobilePage);
+  setScreen('home-320');
+  await click(mobilePage, '[data-nav="home"]');
+  await mobilePage.waitFor("document.querySelectorAll('[data-module-card]').length === 6 && !document.querySelector('.loading-state')", 15000);
+  await settle(mobilePage);
+  await inspectLayout(mobilePage, 'home-320');
+  await shot(mobilePage, 'home-320');
+  setScreen('hero-drawer-320');
+  await openModuleSheet(mobilePage, 'hero');
+  await checkHeroSheet(mobilePage, 'hero-320', 320);
+  await inspectLayout(mobilePage, 'hero-drawer-320');
+  await shot(mobilePage, 'hero-drawer-320');
+  await closeSheet(mobilePage);
+  setScreen('products-320');
+  await click(mobilePage, '[data-nav="products"]');
+  await mobilePage.waitFor("document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.loading-state')", 15000);
+  await settle(mobilePage);
+  await inspectLayout(mobilePage, 'products-320');
+  await shot(mobilePage, 'products-320');
+  setScreen('product-edit-drawer-320');
+  await click(mobilePage, `[data-product-edit="${seeded.p1.id}"]`);
+  await mobilePage.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product\"]')) && document.querySelectorAll('.tag-chip').length === 3", 15000);
+  await settle(mobilePage);
+  await checkProductEditSheet(mobilePage, 'product-edit-320', 320);
+  await inspectLayout(mobilePage, 'product-edit-drawer-320');
+  await shot(mobilePage, 'product-edit-drawer-320');
+  await closeSheet(mobilePage);
+  setScreen('categories-page-320');
+  await click(mobilePage, '[data-action="manage-categories"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('.categories-page')) && document.querySelectorAll('.category-manage-row').length === 3", 10000);
+  await settle(mobilePage);
+  await inspectLayout(mobilePage, 'categories-page-320');
+  await shot(mobilePage, 'categories-page-320');
+  await click(mobilePage, '[data-action="categories-back"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('[data-action=\"new-product\"]')) && !document.querySelector('.categories-page')", 15000);
+  await settle(mobilePage);
+  setScreen('contact-320');
+  await click(mobilePage, '[data-nav="contact"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('[data-contact-preview]')) && !document.querySelector('.loading-state')", 15000);
+  await settle(mobilePage);
+  await inspectLayout(mobilePage, 'contact-320');
+  await shot(mobilePage, 'contact-320');
+  setScreen('card-320');
+  await click(mobilePage, '[data-nav="card"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('[data-card-poster-preview]')) && document.querySelector('[data-card-poster-preview]').complete && document.querySelector('[data-card-poster-preview]').naturalWidth === 750 && Boolean(document.querySelector('[data-card-rule=\"showcase\"]')) && !document.querySelector('.loading-state')", 25000);
+  await settle(mobilePage);
+  await inspectLayout(mobilePage, 'card-320');
+  await shot(mobilePage, 'card-320');
+  setScreen('showcase-drawer-320');
+  await click(mobilePage, '[data-card-rule="showcase"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('.dialog.dialog-drawer')) && document.querySelectorAll('[data-showcase-tag]').length === 3", 10000);
+  await settle(mobilePage);
+  await checkShowcaseDrawer(mobilePage, 'showcase-320');
+  await inspectLayout(mobilePage, 'showcase-drawer-320');
+  await shot(mobilePage, 'showcase-drawer-320');
+  await closeDialogPanel(mobilePage);
+  setScreen('poster-modal-320');
+  await click(mobilePage, '[data-action="card-poster-open"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('#card-poster-image')) && document.querySelector('#card-poster-image').complete && document.querySelector('#card-poster-image').naturalWidth === 750", 25000);
+  await settle(mobilePage);
+  await inspectLayout(mobilePage, 'poster-modal-320');
+  await shot(mobilePage, 'poster-modal-320');
+  await closeDialogPanel(mobilePage);
+
+  // Extra 430 width checks
+  await setViewport(mobilePage, 430, 844, true);
+  await settle(mobilePage);
+  setScreen('home-430');
+  await click(mobilePage, '[data-nav="home"]');
+  await mobilePage.waitFor("document.querySelectorAll('[data-module-card]').length === 6 && !document.querySelector('.loading-state')", 15000);
+  await settle(mobilePage);
+  await inspectLayout(mobilePage, 'home-430');
+  await shot(mobilePage, 'home-430');
+  setScreen('products-430');
+  await click(mobilePage, '[data-nav="products"]');
+  await mobilePage.waitFor("document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.loading-state')", 15000);
+  await settle(mobilePage);
+  await inspectLayout(mobilePage, 'products-430');
+  await shot(mobilePage, 'products-430');
+  setScreen('product-edit-drawer-430');
+  await click(mobilePage, `[data-product-edit="${seeded.p1.id}"]`);
+  await mobilePage.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product\"]')) && document.querySelectorAll('.tag-chip').length === 3", 15000);
+  await settle(mobilePage);
+  await checkProductEditSheet(mobilePage, 'product-edit-430', 430);
+  await inspectLayout(mobilePage, 'product-edit-drawer-430');
+  await shot(mobilePage, 'product-edit-drawer-430');
+  await closeSheet(mobilePage);
+  setScreen('contact-430');
+  await click(mobilePage, '[data-nav="contact"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('[data-contact-preview]')) && !document.querySelector('.loading-state')", 15000);
+  await settle(mobilePage);
+  await inspectLayout(mobilePage, 'contact-430');
+  await shot(mobilePage, 'contact-430');
+  setScreen('card-430');
+  await click(mobilePage, '[data-nav="card"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('[data-card-poster-preview]')) && document.querySelector('[data-card-poster-preview]').complete && document.querySelector('[data-card-poster-preview]').naturalWidth === 750 && Boolean(document.querySelector('[data-card-rule=\"showcase\"]')) && !document.querySelector('.loading-state')", 25000);
+  await settle(mobilePage);
+  await inspectLayout(mobilePage, 'card-430');
+  await shot(mobilePage, 'card-430');
+  setScreen('notification-drawer-430');
+  await click(mobilePage, '[data-card-rule="notifications"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('.dialog.dialog-drawer')) && document.querySelector('#dialog-title')?.textContent === '留言通知' && Boolean(document.querySelector('[data-notification-status-chip]')) && !document.querySelector('[data-notification-save]')?.disabled", 15000);
+  await settle(mobilePage);
+  await checkNotificationDrawer(mobilePage, 'notifications-430');
+  await inspectLayout(mobilePage, 'notification-drawer-430');
+  await shot(mobilePage, 'notification-drawer-430');
+  await closeDialogPanel(mobilePage);
+  setScreen('categories-page-430');
+  await click(mobilePage, '[data-nav="products"]');
+  await mobilePage.waitFor("document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.loading-state')", 15000);
+  await settle(mobilePage);
+  await click(mobilePage, '[data-action="manage-categories"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('.categories-page')) && document.querySelectorAll('.category-manage-row').length === 3", 10000);
+  await settle(mobilePage);
+  await inspectLayout(mobilePage, 'categories-page-430');
+  await shot(mobilePage, 'categories-page-430');
+  await click(mobilePage, '[data-action="categories-back"]');
+  await mobilePage.waitFor("Boolean(document.querySelector('[data-action=\"new-product\"]')) && !document.querySelector('.categories-page')", 15000);
+  await settle(mobilePage);
+
+  // 19 admin credentials dialog (separate 1440 desktop page)
+  setScreen('19-admin-credential-dialog-1440');
+  adminPage = await openPage('admin', { width: 1440, height: 900, mobile: false });
+  await adminPage.navigate(base + '/admin/');
+  await adminPage.waitFor("!document.querySelector('#login-view').hidden && !document.querySelector('#login-fields').hidden && !document.querySelector('#login-submit').disabled", 20000);
+  await fill(adminPage, '#admin-account', ADMIN_USERNAME);
+  await fill(adminPage, '#admin-password', ADMIN_PASSWORD);
+  await click(adminPage, '#login-submit');
+  await adminPage.waitFor("!document.querySelector('#admin-view').hidden && !document.querySelector('#refresh-merchants').disabled && document.querySelector('#merchant-total').textContent !== '—'", 25000);
+  await adminPage.waitFor(`document.querySelector('#merchant-rows')?.textContent.includes(${JSON.stringify(merchantName)})`, 15000);
+  await settle(adminPage);
+  await adminPage.evaluate(`(() => {
+    const row = [...document.querySelectorAll('#merchant-rows tr')].find(item => item.textContent.includes(${JSON.stringify(merchantName)}));
+    const button = row?.querySelector('[data-action="mobile-login"]');
+    if (!button) throw new Error('Missing mobile credential button in admin list');
+    button.click();
+  })()`);
+  await adminPage.waitFor("Boolean(document.querySelector('#merchant-login-dialog')?.open) && !document.querySelector('#merchant-login-save')?.disabled", 15000);
+  await settle(adminPage);
+  await checkAdminDialog(adminPage);
+} catch (error) {
+  fatalError = error;
+}
+
+/* ---------- Wrap-up, report, cleanup ---------- */
+let report = null;
+let wrapError = null;
+try {
+  setScreen('system');
+  if (mobilePage) {
+    const nativeDialogs = await mobilePage.evaluate("Array.isArray(window.__nativeDialogs) ? window.__nativeDialogs.length : -1").catch(() => -1);
+    check('system: 移动端页面未触发原生 alert/confirm/prompt', nativeDialogs === 0, nativeDialogs);
+    check('system: 移动端页面 CdpPage 无未捕获异常', (mobilePage.exceptions || []).length === 0, mobilePage.exceptions);
+  } else {
+    check('system: 移动端页面已创建', false);
+  }
+  if (adminPage) {
+    const nativeDialogs = await adminPage.evaluate("Array.isArray(window.__nativeDialogs) ? window.__nativeDialogs.length : -1").catch(() => -1);
+    check('system: 总控页面未触发原生 alert/confirm/prompt', nativeDialogs === 0, nativeDialogs);
+    check('system: 总控页面 CdpPage 无未捕获异常', (adminPage.exceptions || []).length === 0, adminPage.exceptions);
+  }
+  check('system: 无非本地 origin 请求被阻断', blocked.length === 0, blocked.slice(0, 10));
+  check('system: 无 console.error', consoleErrors.length === 0, consoleErrors.slice(0, 10));
+  check('system: 无未捕获异常（Runtime.exceptionThrown）', exceptions.length === 0, exceptions.slice(0, 10));
+  const badStatus = expectedHttpStatusLogs.filter(line => /status of 5\d\d|net::ERR_(?!FAILED|ABORTED)/.test(line));
+  check('system: 预期网络日志不含 5xx/异常网络错误', badStatus.length === 0, badStatus);
+  check('system: 未调用真实企微/通知 transport', wecomFetchCalls === 0 && sendNotificationCalls === 0, { wecomFetchCalls, sendNotificationCalls });
+  for (const name of EXPECTED_390) check(`screens: 已将 390 主截图入账 ${name}.png`, screenshots.some(item => item.name === name), screenshots.map(item => item.name));
+  for (const name of EXPECTED_EXTRA) check(`screens: 已生成 320/430 截图 ${name}.png`, screenshots.some(item => item.name === name), screenshots.map(item => item.name));
+  for (const item of screenshots) check(`screens: ${item.name}.png 尺寸与视口一致`, item.width === item.viewportWidth && item.height === item.viewportHeight, { png: [item.width, item.height], viewport: [item.viewportWidth, item.viewportHeight] });
+} catch (error) {
+  wrapError = error;
+  if (!fatalError) fatalError = error;
+}
+
+try {
+  const failures = checks.filter(entry => !entry.passed);
+  const passed = failures.length === 0 && !fatalError;
+  const screenSummaries = screenshots.map(item => {
+    const relatedChecks = checks.filter(entry => entry.screen === item.screenAtCapture);
+    const relatedLayout = layoutChecks.filter(entry => entry.screen === item.screenAtCapture);
+    return {
+      file: item.file, pen: item.pen, title: item.title, path: item.path, width: item.width, height: item.height,
+      viewport: item.viewportWidth + 'x' + item.viewportHeight, bytes: item.bytes,
+      checksTotal: relatedChecks.length,
+      checksPassed: relatedChecks.filter(entry => entry.passed).length,
+      checksFailed: relatedChecks.filter(entry => !entry.passed).length,
+      layout: relatedLayout.map(entry => ({
+        label: entry.label, innerWidth: entry.innerWidth, controls: entry.controls,
+        minControlHeight: entry.minHeight, minControlWidth: entry.minWidth, controlsBelow44: entry.below44,
+        docScrollWidth: entry.docScrollWidth, bodyScrollWidth: entry.bodyScrollWidth,
+        overflow: entry.docScrollWidth > entry.innerWidth + 1 || entry.bodyScrollWidth > entry.innerWidth + 1,
+        shortControlCount: entry.shortCount || 0, clippedControlCount: entry.clippedCount || 0, passed: entry.passed,
+      })),
+      blockedAtCapture: item.blockedAtCapture,
+      consoleErrorsAtCapture: item.consoleErrorsAtCapture,
+      exceptionsAtCapture: item.exceptionsAtCapture,
+    };
+  });
+  report = {
+    passed,
+    createdAt: new Date().toISOString(),
+    method: '隔离临时 SQLite（mkdtemp 系统 tmp，固定前缀，finally 清理并校验路径前缀）+ startLocalMerchantServer 端口 0 + launchHeadlessBrowser 全新临时 profile + CDP Fetch 协议层阻断非本地 origin（BlockedByClient）+ Node offline-network preload；合成 garment PNG 与合成商家资料；未操作现有桌面/浏览器，未联网，未使用真实云端/通知/生产配置。',
+    environment: {
+      node: process.version, platform: process.platform,
+      browser: '本机既有 Chromium（launchHeadlessBrowser，隔离临时 profile）',
+      deviceScaleFactor: 1,
+      mobileViewport: '390x844', extraWidths: [320, 430], adminViewport: '1440x900',
+      methodsUsed: ['Page.captureScreenshot (CDP)', 'Emulation.setDeviceMetricsOverride', 'Fetch.failRequest', 'Runtime/Log listeners'],
+    },
+    scope: {
+      includedPenScreens: EXPECTED_390.length - 1,
+      adminReference: 'MUcxK / RZgqP（总控凭证弹窗，1440×900，不计入 /m 20 屏）',
+      extraWidths: [320, 430],
+      excluded: [{ id: 'TA56j', name: '通用图片裁剪弹层', reason: '本轮不实现裁剪弹层（plan 第 7 节冲突点 #1），不截图、不断言。' }],
+      caveats: [
+        '无头网页截图不含真实手机系统状态栏（9:41）、安全区、原生相机/相册选择器，不等于真机验收。',
+        '真实云端、真实企微通知、真实手机拍摄/相册、系统分享/长按保存均由 fake/无头替代，未执行。',
+        'Docker 构建/真实多连接 PG 未执行（本脚本仅隔离 SQLite）。',
+      ],
+    },
+    syntheticData: {
+      merchantName, brandName,
+      productCount: 4, categoryCount: 3, tagCount: 3,
+      phoneIsSynthetic: true,
+      passwordPolicyExercised: '6 位合成密码（验证客户端 minlength=6 与服务端接受）',
+      seededModules: MODULE_ORDER,
+      seededContact: { name: contactFixture.name, phone: contactFixture.phone, wechatId: contactFixture.wechatId, address: contactFixture.address },
+    },
+    summary: {
+      checksTotal: checks.length,
+      checksPassed: checks.length - failures.length,
+      checksFailed: failures.length,
+      screenshots: screenshots.length,
+      mainScreens390: EXPECTED_390.filter(name => screenshots.some(item => item.name === name)).length,
+      extraScreens: EXPECTED_EXTRA.filter(name => screenshots.some(item => item.name === name)).length,
+      layoutChecks: layoutChecks.length,
+      blocked: blocked.length,
+      consoleErrors: consoleErrors.length,
+      exceptions: exceptions.length,
+      expectedHttpStatusLogs: expectedHttpStatusLogs.length,
+      wecomFetchCalls, sendNotificationCalls,
+      screensPassed: screenSummaries.filter(item => item.checksFailed === 0).length,
+      screensFailed: screenSummaries.filter(item => item.checksFailed > 0).length,
+    },
+    failures,
+    checks,
+    screenshots,
+    screens: screenSummaries,
+    layoutChecks,
+    uploadTileHits,
+    blocked,
+    consoleErrors,
+    exceptions,
+    expectedHttpStatusLogs,
+    wecomFetches,
+    ...(fatalError ? { fatalError: fatalError.stack || String(fatalError) } : {}),
+    ...(wrapError ? { wrapError: wrapError.stack || String(wrapError) } : {}),
+  };
+  await writeFile(resultsPath, JSON.stringify(report, null, 2));
+  console.log(JSON.stringify({
+    passed, checksTotal: report.summary.checksTotal, checksPassed: report.summary.checksPassed, checksFailed: report.summary.checksFailed,
+    screenshots: report.summary.screenshots, layoutChecks: report.summary.layoutChecks,
+    blocked: report.summary.blocked, consoleErrors: report.summary.consoleErrors, exceptions: report.summary.exceptions,
+    fatalError: fatalError ? (fatalError.message || String(fatalError)) : null,
+    firstFailures: failures.slice(0, 25).map(entry => ({ screen: entry.screen, name: entry.name, detail: entry.detail ?? entry.actual ?? null })),
+  }, null, 2));
+} catch (error) {
+  if (!fatalError) fatalError = error;
+  console.error('Failed to write pen acceptance report:', error);
+}
+
+async function cleanup() {
+  for (const target of [mobilePage, adminPage]) { try { await target?.close?.(); } catch { /* best effort */ } }
+  try { if (browser) await browser.close(); } catch (error) { console.error('Browser cleanup warning:', error.message); }
+  try { if (service) await service.close(); } catch (error) { console.error('Service cleanup warning:', error.message); }
+  if (tempDir) {
+    const absolute = resolve(tempDir);
+    const tempRoot = resolve(tmpdir()) + sep;
+    if (!absolute.startsWith(tempRoot) || !basename(absolute).startsWith(TEMP_PREFIX)) {
+      throw new Error('Refusing temp cleanup outside isolated prefix: ' + absolute);
+    }
+    await rm(absolute, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 });
+  }
+}
+try { await cleanup(); } catch (error) { console.error('Cleanup error:', error); if (!fatalError) fatalError = error; }
+
+const failedChecks = checks.filter(entry => !entry.passed);
+if (!report || !report.passed) {
+  console.error(`pen acceptance FAILED: ${failedChecks.length} failed checks, fatalError=${fatalError ? (fatalError.message || fatalError) : 'none'}`);
+  for (const entry of failedChecks.slice(0, 50)) console.error(`- [${entry.screen}] ${entry.name}: ${JSON.stringify(entry.detail ?? entry.actual ?? entry.expected ?? null)}`);
+  process.exitCode = 1;
+  if (fatalError && failedChecks.length === 0) throw fatalError;
+  throw new Error(`pen acceptance failed: ${failedChecks.length} failed checks${fatalError ? '; fatal: ' + (fatalError.message || fatalError) : ''}`);
+}
+console.log(`pen acceptance PASSED: ${checks.length} checks, ${screenshots.length} screenshots`);
+
+

@@ -53,7 +53,7 @@ const ADMIN_ASSETS = new Map([
   ['/admin/assets/fonts/cormorant-garamond.ttf',{file:'assets/fonts/cormorant-garamond.ttf',contentType:'font/ttf'}],
   ['/admin/assets/fonts/OFL.txt',{file:'assets/fonts/OFL.txt',contentType:'text/plain; charset=utf-8'}],
   ['/admin/assets/lucide/LICENSE.txt',{file:'assets/lucide/LICENSE.txt',contentType:'text/plain; charset=utf-8'}],
-  ...["pen-tool","scissors","factory","truck","badge-check","sliders-horizontal","boxes","shirt","ruler","package","gem","swatch-book","handshake","warehouse","shopping-bag","tags","palette","layers","pencil","pencil-ruler","sparkles","chevron-left","x","plus","search","check","trash-2","ellipsis","grip-vertical","image","upload","crop","phone","copy","heart","archive","eye","send"].map(key=>['/admin/assets/lucide/'+key+'.svg',{file:'assets/lucide/'+key+'.svg',contentType:'image/svg+xml'}]),
+  ...["pen-tool","scissors","factory","truck","badge-check","sliders-horizontal","boxes","shirt","ruler","package","gem","swatch-book","handshake","warehouse","shopping-bag","tags","palette","layers","pencil","pencil-ruler","sparkles","chevron-left","x","plus","search","check","trash-2","ellipsis","grip-vertical","image","upload","crop","phone","copy","heart","archive","eye","send","house","id-card","chevron-right","chevron-down","qr-code","map-pin","user","lock"].map(key=>['/admin/assets/lucide/'+key+'.svg',{file:'assets/lucide/'+key+'.svg',contentType:'image/svg+xml'}]),
 ]);
 
 const ADMIN_MOBILE_CREDENTIALS_PATH = /^\/api\/admin\/merchants\/[\w-]+\/mobile-credentials(?:\/reset)?$/;

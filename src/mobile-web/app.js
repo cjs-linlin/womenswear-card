@@ -1,6 +1,7 @@
 import { MobileApi, mediaUrl } from './mobile-api.js';
 import { UploadQueue } from './upload-queue.js';
 import { buildMobileCardPoster } from './card-poster.js';
+import { VisitorPreview } from './visitor-preview.js';
 
 const app = document.querySelector('#app');
 const dialogRoot = document.querySelector('#dialog-root');
@@ -12,21 +13,34 @@ const modules = [
   { key: 'categories', name: '生产品类', icon: 'layers' }, { key: 'featured', name: '主打款式', icon: 'gem' },
   { key: 'factory', name: '工厂实力', icon: 'factory' }, { key: 'cooperation', name: '合作须知', icon: 'handshake' },
 ];
+const MODULE_TITLES = { hero: '品牌门面', business: '编辑主营业务', categories: '编辑生产品类', featured: '主打款式', factory: '工厂实力', cooperation: '合作须知' };
 const businessIcons = ['scissors','shirt','factory','boxes','truck','package','ruler','gem','warehouse','shopping-bag','palette','pen-tool','swatch-book','tags','pencil-ruler','badge-check','handshake','heart','sparkles'];
 const POSTER_STYLE_LABELS = [['minimal', '极简封面'], ['gallery', '画册多图'], ['single', '单品推荐']];
 const PHONE_STORAGE_KEY = 'card-mobile-phone';
+const UPLOAD_STATES = { queued: '等待上传', compressing: '压缩中', uploading: '上传中', done: '已完成', error: '上传失败', cancelled: '已取消' };
 const state = {
-  merchant: null, phone: '', screen: 'loading', active: 'products', dirty: false, saving: false, error: '',
+  merchant: null, phone: '', loginPhone: null, screen: 'loading', active: 'products', dirty: false, saving: false, error: '',
   products: [], categories: [], total: 0, page: 1, limit: 20, query: '', categoryId: '', archived: false,
   listLoading: false, listError: '', home: null, contact: null, contactHome: null, queues: new Map(), draft: null, homeKey: '', listSequence: 0, navigationSequence: 0,
+  expectedVersion: undefined, conflict: false,
+  sheet: '', productMenuId: '', sheetReturnFocus: '', homeToggleBusy: '',
+  categoryDraft: null, categoryDirty: false, categorySaving: false, categoryError: '',
   tags: [], tagsLoaded: false, tagsLoading: false, tagsError: '',
   cardSequence: 0, cardData: null, cardHome: null, cardContact: null, cardProducts: [], cardLoading: false, cardError: '',
+  cardNotification: null,
   cardPoster: '', cardPosterLoading: false, cardPosterError: '', cardPosterSeq: 0, cardAccessBusy: false, cardStyleBusy: false,
 };
-let dialog = null, toastTimer;
+let dialog = null, toastTimer, visitorPreview = null;
+
+const newId = () => globalThis.crypto?.randomUUID?.() || 'item-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+const categoryItems = () => (Array.isArray(state.categories) ? state.categories : (state.categories?.items || []));
+const setCategories = items => { state.categories = Array.isArray(items) ? items : []; return state.categories; };
+const anyQueueNotReady = () => [...state.queues.values()].some(queue => !queue.ready);
 
 function toast(message, tone = '') {
-  const element = document.querySelector('#toast'); clearTimeout(toastTimer); element.textContent = message; element.dataset.tone = tone; element.hidden = false;
+  const element = document.querySelector('#toast'); clearTimeout(toastTimer); element.textContent = message;
+  if (element.dataset) element.dataset.tone = tone;
+  element.hidden = false;
   toastTimer = setTimeout(() => { element.hidden = true; }, 3200);
 }
 function readStoredPhone() { try { return localStorage.getItem(PHONE_STORAGE_KEY) || ''; } catch { return ''; } }
@@ -47,23 +61,29 @@ async function copyText(text) {
 
 function closeDialog() {
   if (!dialog) return;
-  const { previous, returnFocus } = dialog; dialog = null; dialogRoot.innerHTML = ''; app.inert = false; document.body.style.overflow = '';
+  const { previous, returnFocus } = dialog; dialog = null; dialogRoot.innerHTML = ''; app.inert = false;
+  document.body.style.overflow = state.sheet && state.screen !== 'categories' ? 'hidden' : '';
   const target = previous?.isConnected && previous !== document.body ? previous : (returnFocus ? document.querySelector(returnFocus) : null);
   target?.focus?.();
 }
-function showDialog({ title, body, primary = '', secondary = '', danger = false, onSubmit, onSecondary, onClose, returnFocus = null } = {}) {
+function showDialog({ title, body, primary = '', secondary = '', danger = false, onSubmit, onSecondary, onClose, returnFocus = null, variant = '' } = {}) {
   closeDialog();
   const previous = document.activeElement;
-  dialog = { previous, returnFocus, onSubmit, onSecondary, onClose, busy: false };
-  dialogRoot.innerHTML = `<div class="dialog-mask"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><header class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2><button class="btn btn-icon btn-quiet" type="button" data-dialog-close aria-label="关闭">${icon('x')}</button></header><div class="dialog-body">${body}<p class="error-text" id="dialog-error" role="alert" hidden></p></div>${primary || secondary ? `<footer class="dialog-foot">${secondary ? `<button type="button" class="btn" data-dialog-secondary>${esc(secondary)}</button>` : ''}${primary ? `<button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-dialog-submit>${esc(primary)}</button>` : ''}</footer>` : ''}</section></div>`;
+  dialog = { previous, returnFocus, onSubmit, onSecondary, onClose, busy: false, variant };
+  if (variant === 'poster') {
+    dialogRoot.innerHTML = `<div class="dialog-mask poster-mask"><section class="dialog poster-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><div class="dialog-body"><h2 id="dialog-title" class="sr-only">${esc(title)}</h2>${body}</div></section></div>`;
+  } else {
+    dialogRoot.innerHTML = `<div class="dialog-mask"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><header class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2><button class="dialog-close round-hit" type="button" data-dialog-close aria-label="关闭">${icon('x')}</button></header><div class="dialog-body">${body}<p class="error-text" id="dialog-error" role="alert" hidden></p></div>${primary || secondary ? `<footer class="dialog-foot">${secondary ? `<button type="button" class="btn" data-dialog-secondary>${esc(secondary)}</button>` : ''}${primary ? `<button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-dialog-submit>${esc(primary)}</button>` : ''}</footer>` : ''}</section></div>`;
+  }
   app.inert = true; document.body.style.overflow = 'hidden';
-  requestAnimationFrame(() => dialogRoot.querySelector('input,textarea,.dialog-option,button[data-dialog-submit],.dialog')?.focus());
+  requestAnimationFrame(() => dialogRoot.querySelector(variant === 'poster' ? '.dialog [data-dialog-close],.dialog' : 'input,textarea,.dialog-option,button[data-dialog-submit],.dialog')?.focus());
 }
-function openPanel({ title, className = '', body, footer = null, onClick, onInput, onClose } = {}) {
+function openPanel({ title, className = '', body, footer = null, onClick, onInput, onClose, returnFocus = null } = {}) {
   closeDialog();
   const previous = document.activeElement;
-  dialog = { previous, panel: true, busy: false, error: '', title, className, body, footer, onClick, onInput, onClose };
-  dialogRoot.innerHTML = `<div class="dialog-mask"><section class="dialog ${esc(className)}" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><header class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2><button class="btn btn-icon btn-quiet" type="button" data-dialog-close aria-label="关闭">${icon('x')}</button></header><div class="dialog-body">${body(dialog)}<p class="error-text" data-panel-error role="alert" hidden></p></div>${footer ? `<footer class="dialog-foot">${footer(dialog)}</footer>` : ''}</section></div>`;
+  const drawer = className.includes('dialog-drawer');
+  dialog = { previous, returnFocus, panel: true, busy: false, error: '', title, className, body, footer, onClick, onInput, onClose };
+  dialogRoot.innerHTML = `<div class="dialog-mask ${drawer ? 'drawer-mask' : ''}"><section class="dialog ${esc(className)}" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><header class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2><button class="dialog-close round-hit" type="button" data-dialog-close aria-label="关闭">${icon('x')}</button></header><div class="dialog-body">${body(dialog)}<p class="error-text" data-panel-error role="alert" hidden></p></div>${footer ? `<footer class="dialog-foot">${footer(dialog)}</footer>` : ''}</section></div>`;
   app.inert = true; document.body.style.overflow = 'hidden';
   requestAnimationFrame(() => dialogRoot.querySelector('.dialog input:not([disabled]),.dialog textarea:not([disabled]),.dialog button:not([disabled]),.dialog')?.focus());
 }
@@ -103,7 +123,7 @@ async function dialogSubmit() {
     if (dialog === current && result !== false) closeDialog();
   } catch (error) {
     if (error.name === 'AbortError' || dialog !== current) return;
-    const target = document.querySelector('#dialog-error'); target.textContent = error.message; target.hidden = false;
+    const target = document.querySelector('#dialog-error'); if (target) { target.textContent = error.message; target.hidden = false; }
   } finally {
     if (dialog === current) { current.busy = false; dialogRoot.querySelectorAll('button').forEach(button => { button.disabled = false; }); }
   }
@@ -112,7 +132,7 @@ function confirmAction(title, message, action, { primary = '确定', danger = fa
   showDialog({ title, body: `<p>${esc(message)}</p>`, primary, secondary: '取消', danger, onSubmit: action });
 }
 function textDialog(title, value, action, { label = '名称', max = 40 } = {}) {
-  showDialog({ title, body: `<label class="field"><span class="field-label">${esc(label)}</span><input id="dialog-text" value="${esc(value)}" maxlength="${max}" autocomplete="off"></label>`, primary: '保存', secondary: '取消', onSubmit: async () => {
+  showDialog({ title, body: `<label class="field"><span class="field-label">${esc(label)}</span><input id="dialog-text" class="field-input" value="${esc(value)}" maxlength="${max}" autocomplete="off"></label>`, primary: '保存', secondary: '取消', onSubmit: async () => {
     const value = document.querySelector('#dialog-text').value.trim(); if (!value) throw new Error('请输入' + label + '。'); await action(value);
   } });
 }
@@ -120,106 +140,882 @@ function textDialog(title, value, action, { label = '名称', max = 40 } = {}) {
 function disposeQueues() { for (const queue of state.queues.values()) queue.dispose(); state.queues.clear(); }
 function clearPrivate() {
   api.reset(); state.listSequence++; state.navigationSequence++; state.cardSequence++; state.cardPosterSeq++; disposeQueues(); closeDialog();
+  if (visitorPreview) { try { visitorPreview.close?.(); } catch { /* preview may already be closed */ } visitorPreview = null; }
   clearStoredPhone();
   Object.assign(state, {
-    merchant: null, phone: '', screen: 'login', active: 'products', dirty: false, saving: false, error: '',
-    products: [], categories: [], total: 0, page: 1, query: '', categoryId: '', archived: false,
-    home: null, contact: null, contactHome: null, draft: null, listError: '',
+    merchant: null, phone: '', loginPhone: null, screen: 'login', active: 'products', dirty: false, saving: false, error: '',
+    products: [], categories: [], total: 0, page: 1, limit: 20, query: '', categoryId: '', archived: false,
+    listLoading: false, listError: '', home: null, contact: null, contactHome: null, draft: null,
+    homeKey: '', expectedVersion: undefined, conflict: false,
+    sheet: '', productMenuId: '', sheetReturnFocus: '', homeToggleBusy: '',
+    categoryDraft: null, categoryDirty: false, categorySaving: false, categoryError: '',
     tags: [], tagsLoaded: false, tagsLoading: false, tagsError: '',
     cardData: null, cardHome: null, cardContact: null, cardProducts: [], cardLoading: false, cardError: '',
+    cardNotification: null,
     cardPoster: '', cardPosterLoading: false, cardPosterError: '', cardAccessBusy: false, cardStyleBusy: false,
   });
 }
 function unauthorized() { const hadSession = Boolean(state.merchant); clearPrivate(); render(); if (hadSession) toast('登录已失效，请重新登录。', 'error'); }
 const api = new MobileApi(unauthorized);
-const lockIcon = '<img class="icon" src="/m/assets/lock.svg" alt="" aria-hidden="true">';
 function canonicalHome(value) { if (value?.home?.modules?.hero) value.home.modules.hero.enabled = true; return value; }
-function field(label, path, value, { multiline = false, max = 100, required = false, inputmode = '', autocomplete = 'off', type = 'text' } = {}) {
-  return `<label class="field"><span class="field-label">${esc(label)}${required ? ' *' : ''}</span>${multiline ? `<textarea data-bind="${esc(path)}" maxlength="${max}" ${state.saving?'disabled':''} ${required ? 'required' : ''}>${esc(value)}</textarea>` : `<input type="${esc(type)}" data-bind="${esc(path)}" value="${esc(value)}" maxlength="${max}" ${state.saving?'disabled':''} ${inputmode ? `inputmode="${esc(inputmode)}"` : ''} autocomplete="${esc(autocomplete)}" ${required ? 'required' : ''}>`}</label>`;
+
+function field(label, path, value, { multiline = false, max = 100, required = false, inputmode = '', autocomplete = 'off', type = 'text', placeholder = '', className = '' } = {}) {
+  const disabled = state.saving ? 'disabled' : '';
+  const attrs = `data-bind="${esc(path)}" maxlength="${max}" ${disabled} ${required ? 'required' : ''}`;
+  const ph = placeholder ? `placeholder="${esc(placeholder)}"` : '';
+  const control = multiline
+    ? `<textarea class="field-input field-textarea ${esc(className)}" ${attrs} ${ph}>${esc(value ?? '')}</textarea>`
+    : `<input class="field-input ${esc(className)}" type="${esc(type)}" value="${esc(value ?? '')}" ${attrs} ${inputmode ? `inputmode="${esc(inputmode)}"` : ''} autocomplete="${esc(autocomplete)}" ${ph}>`;
+  return `<label class="field"><span class="field-label">${esc(label)}${required ? ' *' : ''}</span>${control}</label>`;
 }
-function switchControl(label, path, checked) { return `<div class="switch-row"><span>${esc(label)}</span><button type="button" class="switch" role="switch" aria-checked="${Boolean(checked)}" data-switch="${esc(path)}" aria-label="${esc(label)}"><span class="switch-track"></span></button></div>`; }
+function switchControl(label, path, checked, { className = '' } = {}) {
+  return `<button type="button" class="switch-btn ${esc(className)}" role="switch" aria-checked="${Boolean(checked)}" data-switch="${esc(path)}" aria-label="${esc(label)}"><span class="switch-track"><span class="switch-knob"></span></span></button>`;
+}
 function errorHtml() { return state.error ? `<div class="form-error" role="alert">${esc(state.error)}</div>` : ''; }
 function loadingHtml() { return '<div class="loading-state" role="status"><span class="spinner"></span>正在加载</div>'; }
-function fallback(message, { retry = false, iconName = 'shirt' } = {}) { return `<div class="empty-state">${icon(iconName)}<p>${esc(message)}</p>${retry ? '<button class="btn" type="button" data-action="reload">重试</button>' : ''}</div>`; }
+function fallback(message, { retry = false, iconName = 'shirt', action = '' } = {}) {
+  return `<div class="empty-state">${icon(iconName)}<p>${esc(message)}</p>${action}${retry ? '<button class="btn" type="button" data-action="reload">重试</button>' : ''}</div>`;
+}
+
 function navigation() {
-  return `<nav class="bottom-nav" aria-label="主导航">${[['home','layers','首页'],['products','shirt','款式'],['contact','phone','联系'],['card','heart','名片']].map(([key, name, text]) => `<button type="button" class="nav-item" data-nav="${key}" ${state.active === key ? 'aria-current="page"' : ''}>${icon(name)}<span>${text}</span></button>`).join('')}</nav>`;
+  const tabs = [['home', 'house', '首页'], ['products', 'shirt', '款式'], ['contact', 'phone', '联系'], ['card', 'id-card', '名片']];
+  return `<nav class="bottom-nav" aria-label="主导航">${tabs.map(([key, name, text]) => `<button type="button" class="nav-item" data-nav="${key}" ${state.active === key ? 'aria-current="page"' : ''}>${icon(name)}<span>${text}</span></button>`).join('')}</nav>`;
 }
-function header(title, { close = false } = {}) {
-  return `<header class="app-header"><div class="header-title"><span class="merchant-name">${esc(state.merchant?.name || '商家工作台')}</span><h1>${esc(title)}</h1></div>${close ? `<button type="button" class="btn btn-icon btn-quiet" data-action="close-editor" aria-label="关闭编辑">${icon('x')}</button>` : `<div class="header-actions"><button type="button" class="btn btn-icon btn-quiet menu-trigger" data-action="menu" aria-label="更多操作">${icon('ellipsis')}</button></div>`}</header>`;
+function previewPill(screen, label) {
+  return `<button type="button" class="preview-pill" data-action="visitor-preview" data-preview-screen="${esc(screen)}" aria-label="${esc(label)}"><span class="preview-pill-inner">${icon('eye')}<span>预览</span></span></button>`;
 }
-function footer(label, action = 'save', { disabled = false } = {}) {
-  return `<footer class="action-bar"><button type="button" class="btn btn-quiet" data-action="close-editor" ${state.saving ? 'disabled' : ''}>取消</button><button type="button" class="btn btn-primary" data-action="${action}" data-save ${state.saving || disabled ? 'disabled' : ''}>${state.saving ? '<span class="spinner"></span>保存中' : esc(label)}</button></footer>`;
+function homeHeader() {
+  const name = state.merchant?.name || '商家工作台';
+  return `<header class="app-header home-header"><span class="header-spacer" aria-hidden="true"></span><h1 class="header-center merchant-name" title="${esc(name)}">${esc(name)}</h1><div class="header-right">${previewPill('home', '预览访客名片（首页）')}</div></header>`;
 }
-function renderLogin() {
-  app.innerHTML = `<main class="login-shell"><div class="login-header"><div class="login-mark">${icon('shirt')}</div><h1>商家工作台</h1><p>用管理员设置的手机号和密码登录</p></div><form novalidate id="login-form" class="login-form"><label class="field"><span class="field-label">手机号</span><input name="phone" type="tel" inputmode="tel" autocomplete="username" maxlength="11" required></label><label class="field"><span class="field-label">密码</span><span class="password-row"><input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required><button type="button" class="btn btn-icon btn-quiet" data-action="password" aria-label="显示密码">${icon('eye')}</button></span></label>${errorHtml()}<button class="btn btn-primary btn-block" type="submit" ${state.saving ? 'disabled' : ''}>${state.saving ? '<span class="spinner"></span>登录中' : '登录'}</button></form><p class="login-foot">登录状态保留 30 天。公用手机使用后请退出。</p></main>`;
+function productsHeader() {
+  return `<header class="app-header products-header"><div class="header-left"><h1 class="page-title">款式</h1><div class="status-switch" role="group" aria-label="款式状态"><button type="button" class="status-option" data-archived="0" aria-pressed="${!state.archived}">上架</button><span class="status-divider" aria-hidden="true"></span><button type="button" class="status-option" data-archived="1" aria-pressed="${state.archived}">下架</button></div></div><div class="header-right">${previewPill('products', '预览访客款式')}</div></header>`;
 }
-function renderProducts() {
-  const category = state.categories.find(item => item.id === state.categoryId)?.name || '全部分类';
-  const cards = state.products.map(product => {
-    const imageId = product.mediaIds?.[0];
-    return `<article class="product-card"><button class="photo-preview-button" data-product-edit="${esc(product.id)}" aria-label="编辑${esc(product.name)}">${imageId ? `<img class="product-thumb" src="${mediaUrl(imageId)}" alt="${esc(product.name)}" loading="lazy">` : `<span class="product-thumb queue-empty">${icon('image')}</span>`}</button><div class="product-summary"><h2 class="product-name">${esc(product.name)}</h2><div class="product-meta">${product.featured ? '<span class="pill">主打</span>' : ''}${product.archived ? '<span class="pill">已下架</span>' : ''}${product.categoryId ? `<span class="pill">${esc(state.categories.find(item => item.id === product.categoryId)?.name || '分类')}</span>` : ''}</div>${product.description ? `<p class="product-description">${esc(product.description)}</p>` : ''}</div><div class="product-actions"><button class="btn" data-product-edit="${esc(product.id)}">${icon('pencil')}编辑</button><button class="btn" data-product-status="${esc(product.id)}">${icon('archive')}${product.archived ? '上架' : '下架'}</button><button class="btn btn-danger" data-product-delete="${esc(product.id)}" aria-label="删除${esc(product.name)}">${icon('trash-2')}</button></div></article>`;
-  }).join('');
-  app.innerHTML = `<div class="app-shell">${header('款式')}<main class="content"><div class="toolbar"><form novalidate class="search-form" id="search-form">${icon('search')}<input name="query" aria-label="搜索款式" placeholder="搜索款式" value="${esc(state.query)}" maxlength="100"><button type="submit" class="btn btn-icon" aria-label="搜索">${icon('check')}</button></form><button class="btn btn-primary" data-action="new-product">${icon('plus')}新增</button></div><div class="filter-row"><button class="btn" data-action="filter-category" aria-haspopup="dialog"><span class="filter-value">${esc(category)}</span>${icon('layers')}</button><div class="segmented" role="group" aria-label="上下架筛选"><button type="button" data-archived="0" aria-pressed="${!state.archived}">上架</button><button type="button" data-archived="1" aria-pressed="${state.archived}">下架</button></div></div>${state.listLoading ? loadingHtml() : state.listError ? fallback(state.listError, { retry: true }) : cards ? `<div class="product-list">${cards}</div>` : fallback(state.query || state.categoryId ? '没有找到款式' : state.archived ? '暂无下架款式' : '还没有款式，先新增一款')}${state.total > state.limit ? `<div class="pagination"><button class="btn" data-page="${state.page - 1}" ${state.page <= 1 ? 'disabled' : ''}>上一页</button><span>${state.page} / ${Math.ceil(state.total / state.limit)}</span><button class="btn" data-page="${state.page + 1}" ${state.page * state.limit >= state.total ? 'disabled' : ''}>下一页</button></div>` : ''}</main>${navigation()}</div>`;
+function simpleHeader(title, screen, label) {
+  return `<header class="app-header"><div class="header-left"><h1 class="page-title">${esc(title)}</h1></div><div class="header-right">${previewPill(screen, label)}</div></header>`;
 }
+function shell(headerHtml, contentHtml, extraClass = '') {
+  return `<div class="app-shell">${headerHtml}<main class="content ${esc(extraClass)}">${contentHtml}</main>${navigation()}</div>`;
+}
+
+/* ---------- Upload component ---------- */
 function queueHtml(queue, key) {
-  const states = { queued: '等待上传', compressing: '压缩中', uploading: '上传中', done: '已完成', error: '上传失败', cancelled: '已取消' };
-  return `<div class="photo-grid">${queue.items.length ? queue.items.map((item, index) => `<div class="photo-card"><button type="button" class="photo-preview-button" data-queue-preview="${esc(key)}" data-item="${esc(item.key)}" aria-label="预览第${index + 1}张${item.kind === 'video' ? '视频' : '图片'}">${item.kind === 'video' ? `<video class="photo-preview" src="${esc(item.url)}" preload="metadata" muted playsinline></video>` : `<img class="photo-preview" src="${esc(item.url)}" alt="第${index + 1}张图片">`}${index === 0 ? '<span class="cover-tag">首图</span>' : ''}</button><div class="photo-state ${item.state === 'error' ? 'error' : ''}" aria-live="polite">${states[item.state]}${item.state === 'uploading' ? ` ${item.percent}%` : ''}</div>${item.state === 'uploading' ? `<div class="photo-progress" role="progressbar" aria-label="图片上传进度" aria-valuenow="${item.percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${item.percent}%"></span></div>` : ''}${item.error && item.state === 'error' ? `<p class="queue-error">${esc(item.error)}</p>` : ''}<div class="photo-actions">${['error','cancelled'].includes(item.state) ? `<button type="button" data-queue-retry="${esc(key)}" data-item="${esc(item.key)}">重试</button>` : ['queued','compressing','uploading'].includes(item.state) ? `<button type="button" data-queue-cancel="${esc(key)}" data-item="${esc(item.key)}">取消</button>` : index > 0 ? `<button type="button" data-queue-first="${esc(key)}" data-item="${esc(item.key)}">设首图</button>` : ''}<button type="button" data-queue-remove="${esc(key)}" data-item="${esc(item.key)}" aria-label="移除第${index + 1}张图片">${icon('x')}</button></div></div>`).join('') : `<div class="queue-empty">${icon('image')}</div>`}</div><div class="photo-picker"><button class="btn" type="button" data-choose-album="${esc(key)}" ${queue.items.length >= queue.limit || state.saving ? 'disabled' : ''}>${icon('image')}从相册选择</button><button class="btn" type="button" data-choose-camera="${esc(key)}" ${queue.items.length >= queue.limit || state.saving ? 'disabled' : ''}>${icon('plus')}拍照</button></div><input type="file" data-file-album="${esc(key)}" accept="image/*" multiple hidden><input type="file" data-file-camera="${esc(key)}" accept="image/*" capture="environment" hidden>`;
+  if (!queue) return '';
+  const limit = Number.isFinite(queue.limit) ? queue.limit : 9;
+  const items = Array.isArray(queue.items) ? queue.items : [];
+  const tiles = items.map((item, index) => {
+    const video = item.kind === 'video';
+    const done = item.state === 'done';
+    const pending = ['queued', 'compressing', 'uploading'].includes(item.state);
+    const failed = item.state === 'error' || item.state === 'cancelled';
+    const percent = Math.max(0, Math.min(100, Number(item.percent) || 0));
+    const preview = video
+      ? `<video class="tile-media" src="${esc(item.url)}" muted playsinline preload="metadata"></video>`
+      : `<img class="tile-media" src="${esc(item.url)}" alt="第${index + 1}张图片" loading="lazy">`;
+    const statusText = item.state === 'uploading' ? percent + '%' : '处理中';
+    return `<div class="upload-tile" data-upload-tile="${esc(item.key)}" data-item="${esc(item.key)}" data-kind="${esc(item.kind || 'image')}" data-state="${esc(item.state)}">
+      <button type="button" class="upload-preview" data-queue-preview="${esc(key)}" data-item="${esc(item.key)}" aria-label="预览第${index + 1}${video ? '个视频' : '张图片'}">${preview}</button>
+      ${index === 0 ? '<span class="cover-tag">首图</span>' : ''}
+      ${done && index > 0 ? `<button type="button" class="tile-action tile-first" data-queue-first="${esc(key)}" data-item="${esc(item.key)}" aria-label="设为首图"><span>首图</span></button>` : ''}
+      <button type="button" class="tile-action tile-remove" data-queue-remove="${esc(key)}" data-item="${esc(item.key)}" aria-label="${done ? '删除' : '移除'}第${index + 1}${video ? '个视频' : '张图片'}">${icon('x')}</button>
+      ${done && !video ? `<button type="button" class="tile-action tile-replace" data-queue-replace="${esc(key)}" data-item="${esc(item.key)}" aria-label="更换第${index + 1}张图片">${icon('pencil')}</button>` : ''}
+      ${failed ? `<span class="tile-failed" aria-hidden="true">${item.state === 'cancelled' ? '已取消' : '上传失败'}</span><button type="button" class="tile-retry" data-queue-retry="${esc(key)}" data-item="${esc(item.key)}">重试</button>` : ''}
+      ${pending ? `<span class="tile-status" role="status"><span class="spinner"></span>${esc(statusText)}</span>` : ''}
+      ${item.state === 'uploading' ? `<div class="tile-progress" role="progressbar" aria-label="图片上传进度" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${percent}%"></span></div>` : ''}
+      ${failed && item.error ? `<span class="sr-only" role="alert">${esc(item.error)}</span>` : ''}
+      <span class="sr-only" data-upload-state="${esc(item.state)}">${esc(UPLOAD_STATES[item.state] || '')}</span>
+    </div>`;
+  }).join('');
+  const canAdd = items.length < limit && !state.saving;
+  const add = canAdd ? `<button type="button" class="upload-add" data-queue-add="${esc(key)}" aria-label="添加图片">${icon('plus')}<span>添加图片</span></button>` : '';
+  return `<div class="upload-tiles" data-upload-grid="${esc(key)}">${tiles}${add}</div><input type="file" data-file-add="${esc(key)}" accept="image/*" multiple hidden><input type="file" data-file-replace="${esc(key)}" accept="image/*" hidden>`;
+}
+function syncSheetSaveButtons() {
+  const ready = !anyQueueNotReady();
+  app.querySelectorAll('[data-save]').forEach(button => { button.disabled = state.saving || !ready; });
 }
 function renderQueue(key) {
-  const queue = state.queues.get(key), target = app.querySelector(`[data-upload-target="${key}"]`); if (!queue || !target) return;
+  const queue = state.queues.get(key);
+  const target = app.querySelector(`[data-upload-target="${key}"]`);
+  if (!queue || !target) { syncSheetSaveButtons(); return; }
   target.innerHTML = queueHtml(queue, key);
-  app.querySelectorAll('[data-save]').forEach(button => { button.disabled = state.saving || [...state.queues.values()].some(value => !value.ready); });
+  const counter = app.querySelector(`[data-upload-count="${key}"]`);
+  if (counter) counter.textContent = `${queue.items.length} / ${queue.limit}`;
+  syncSheetSaveButtons();
 }
 function createQueue(key, mediaIds, assets, limit) {
-  if (!state.queues.has(key)) state.queues.set(key, new UploadQueue({ mediaIds: mediaIds || [], assets: assets || [], limit, onChange: () => { state.dirty = true; renderQueue(key); }, onUnauthorized: unauthorized }));
+  if (!state.queues.has(key)) state.queues.set(key, new UploadQueue({ mediaIds: mediaIds || [], assets: assets || [], limit, onChange: () => { if (!state.saving) state.dirty = true; renderQueue(key); }, onUnauthorized: unauthorized }));
   return state.queues.get(key);
 }
-function queueSection(key, { note = '', label = '图片' } = {}) { return `<section class="field"><div class="section-heading"><span class="field-label">${esc(label)}</span></div><div data-upload-target="${esc(key)}">${queueHtml(state.queues.get(key), key)}</div>${note ? `<p class="photo-note">${esc(note)}</p>` : ''}</section>`; }
+function queueSection(key, { label = '图片', required = false } = {}) {
+  const queue = state.queues.get(key);
+  const count = queue ? queue.items.length : 0;
+  const limit = queue?.limit ?? 9;
+  return `<section class="field upload-field">
+    <div class="upload-heading"><span class="field-label">${esc(label)}${required ? ' *' : ''}</span><span class="upload-count" data-upload-count="${esc(key)}">${count} / ${limit}</span></div>
+    <div data-upload-target="${esc(key)}">${queueHtml(queue, key)}</div>
+  </section>`;
+}
+
+/* ---------- Sheet frame ---------- */
+function sheetFrame({ type, title, subtitle = '', body, foot = '', className = '' }) {
+  return `<div class="sheet-layer" data-sheet-layer>
+    <button type="button" class="sheet-mask" data-sheet-dismiss aria-label="关闭"></button>
+    <section class="sheet sheet-${esc(type)} ${esc(className)} ${foot ? 'sheet-has-foot' : 'sheet-no-foot'}" data-sheet="${esc(type)}" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <header class="sheet-head">
+        <div class="sheet-title-col"><h2 id="sheet-title">${esc(title)}</h2>${subtitle ? `<p class="sheet-subtitle">${esc(subtitle)}</p>` : ''}</div>
+        <button class="sheet-close round-hit" type="button" data-sheet-close aria-label="关闭">${icon('x')}</button>
+      </header>
+      <div class="sheet-body">${body}</div>
+      ${foot ? `<footer class="sheet-foot">${foot}</footer>` : ''}
+    </section>
+  </div>`;
+}
+function sheetHtml() {
+  if (!state.sheet || state.screen === 'categories') return '';
+  if (state.sheet === 'module') return moduleSheet();
+  if (state.sheet === 'product') return productSheet();
+  if (state.sheet === 'product-menu') return productMenuSheet();
+  if (state.sheet === 'contact') return contactSheet();
+  return '';
+}
+function mountApp(shellHtml) {
+  const sheet = sheetHtml();
+  app.innerHTML = sheet ? shellHtml + sheet : shellHtml;
+  const appShell = app.querySelector?.('.app-shell');
+  if (sheet) {
+    appShell?.setAttribute('inert', '');
+    document.body.style.overflow = 'hidden';
+  } else {
+    appShell?.removeAttribute('inert');
+    if (!dialog) document.body.style.overflow = '';
+  }
+}
+function focusSheet() {
+  requestAnimationFrame(() => {
+    const sheet = app.querySelector?.('.sheet');
+    if (!sheet) return;
+    if (!document.activeElement || document.activeElement === document.body || !sheet.contains(document.activeElement)) sheet.focus?.({ preventScroll: true });
+  });
+}
+function restoreSheetFocus() {
+  const selector = state.sheetReturnFocus;
+  if (!selector || state.sheet) return;
+  requestAnimationFrame(() => { if (!state.sheet) app.querySelector(selector)?.focus?.({ preventScroll: true }); });
+}
+function forceCloseSheet({ skipRender = false, restoreFocus = true } = {}) {
+  const returnSelector = state.sheetReturnFocus;
+  disposeQueues();
+  state.sheet = ''; state.draft = null; state.homeKey = ''; state.conflict = false;
+  state.expectedVersion = undefined; state.error = ''; state.dirty = false; state.saving = false;
+  state.productMenuId = ''; state.sheetReturnFocus = '';
+  if (!skipRender) render();
+  if (restoreFocus && returnSelector) {
+    requestAnimationFrame(() => {
+      if (state.sheet) return;
+      app.querySelector?.(returnSelector)?.focus?.({ preventScroll: true });
+    });
+  }
+}
+function requestCloseSheet() {
+  if (state.saving) return;
+  if (state.dirty) {
+    confirmAction('放弃未保存修改？', '本次修改和未关联的上传结果将离开当前编辑。', () => { forceCloseSheet(); }, { primary: '放弃修改' });
+  } else {
+    forceCloseSheet();
+  }
+}
+
+/* ---------- Login ---------- */
+function renderLogin() {
+  const phoneValue = state.loginPhone ?? readStoredPhone();
+  app.innerHTML = `<main class="login-shell">
+    <div class="login-main">
+      <div class="login-brand">
+        <div class="login-mark">${icon('shirt')}</div>
+        <h1 class="login-title">商家工作台</h1>
+        <p class="login-subtitle">用管理员设置的手机号和登录密码登录</p>
+      </div>
+      <form novalidate id="login-form" class="login-form">
+        <div class="field login-field">
+          <label class="field-label" for="login-phone">手机号</label>
+          <div class="login-input-shell">${icon('user')}<input id="login-phone" name="phone" type="tel" inputmode="tel" autocomplete="username" maxlength="11" placeholder="请输入手机号" value="${esc(phoneValue)}" required></div>
+        </div>
+        <div class="field login-field">
+          <label class="field-label" for="login-password">登录密码</label>
+          <div class="login-input-shell password-shell">${icon('lock')}<input id="login-password" name="password" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="请输入密码" required><button type="button" class="login-eye" data-action="password" aria-label="显示密码">${icon('eye')}</button></div>
+        </div>
+        <div class="login-aux"><span>30 天内免重复登录</span><span class="login-aux-strong">忘记密码请联系客服重置</span></div>
+        ${errorHtml()}
+        <button class="login-submit" type="submit" ${state.saving ? 'disabled' : ''}>${state.saving ? '<span class="spinner"></span>登录中' : '登录'}</button>
+      </form>
+    </div>
+    <footer class="login-foot"><p>登录状态保留 30 天。公用手机使用后请退出。</p><p>仅限受邀合作商家登录，忘记密码请联系客服重置</p></footer>
+  </main>`;
+}
+
+/* ---------- Home ---------- */
+function moduleCard(key) {
+  const definition = modules.find(item => item.key === key) || { key, name: key, icon: 'shirt' };
+  const module = state.home?.home?.modules?.[key] || {};
+  const isHero = key === 'hero';
+  const enabled = isHero ? true : Boolean(module.enabled);
+  const status = isHero ? '常显' : enabled ? '已显示' : '已隐藏';
+  const busy = state.homeToggleBusy === key;
+  const toggle = isHero
+    ? `<span class="module-lock" aria-label="品牌门面常显">${icon('lock')}</span>`
+    : `<button type="button" class="toggle-hit" role="switch" aria-checked="${enabled}" data-home-toggle="${esc(key)}" aria-label="${enabled ? '隐藏' : '显示'}${esc(definition.name)}" ${busy ? 'disabled aria-busy="true"' : ''}><span class="switch-track"><span class="switch-knob"></span></span></button>`;
+  return `<article class="module-card" data-module-card="${esc(key)}">
+    <button type="button" class="module-open" data-module="${esc(key)}" aria-label="编辑${esc(definition.name)}">
+      <span class="module-grip" aria-hidden="true">${icon('grip-vertical')}</span>
+      <span class="module-icon">${icon(definition.icon)}</span>
+      <span class="module-copy"><strong>${esc(definition.name)}</strong><small>${status}</small></span>
+    </button>
+    ${toggle}
+    <span class="module-chevron" aria-hidden="true">${icon('chevron-right')}</span>
+  </article>`;
+}
+function renderHome() {
+  const order = state.home?.home?.moduleOrder || modules.map(item => item.key);
+  let body;
+  if (state.listLoading && !state.home) body = loadingHtml();
+  else if (state.listError && !state.home) body = fallback(state.listError, { retry: true, iconName: 'layers' });
+  else {
+    const errorPanel = state.listError ? `<div class="form-error" role="alert">${esc(state.listError)}<button type="button" class="btn" data-action="reload">重试</button></div>` : '';
+    if (state.listLoading) body = loadingHtml();
+    else body = `${errorPanel}<div class="module-list">${order.map(moduleCard).join('')}</div>`;
+  }
+  mountApp(shell(homeHeader(), body, 'home-content'));
+}
+async function toggleHomeModule(key) {
+  if (state.saving || state.homeToggleBusy || !state.home || key === 'hero') return;
+  const module = state.home.home.modules?.[key]; if (!module) return;
+  const merchant = state.merchant;
+  state.homeToggleBusy = key;
+  const next = !module.enabled;
+  const moduleOrder = [...state.home.home.moduleOrder];
+  const visibility = Object.fromEntries(modules.map(({ key: itemKey }) => [itemKey, itemKey === 'hero' ? true : itemKey === key ? next : Boolean(state.home.home.modules?.[itemKey]?.enabled)]));
+  module.enabled = next;
+  render();
+  try {
+    const value = await api.request('/home/layout', { method: 'PUT', body: { expectedDataVersion: state.home.dataVersion, moduleOrder, visibility } });
+    if (state.merchant !== merchant) return;
+    state.home = canonicalHome(value);
+    state.homeToggleBusy = '';
+    if (state.screen === 'home') render();
+    toast(next ? '已显示' : '已隐藏');
+  } catch (error) {
+    if (error.name === 'AbortError' || state.merchant !== merchant) return;
+    if (error.status === 401) return;
+    if (error.status === 409) {
+      state.homeToggleBusy = '';
+      toast('资料已被其他操作更新，已刷新最新状态', 'error');
+      if (state.screen === 'home' && state.merchant === merchant) await loadHome();
+      return;
+    }
+    const current = state.home?.home?.modules?.[key];
+    if (current) current.enabled = !next;
+    state.homeToggleBusy = '';
+    if (state.screen === 'home') render();
+    toast(error.message || '保存失败，请重试。', 'error');
+  }
+}
+function businessRows(draft) {
+  return (draft.items || []).map((item, index) => {
+    const iconName = businessIcons.includes(item.icon) ? item.icon : 'scissors';
+    return `<div class="field biz-row" data-home-item="${esc(item.id)}">
+      <span class="sr-only field-label">业务名称</span>
+      <button type="button" class="biz-icon-btn" data-business-icon="${index}" aria-label="选择业务图标" ${state.saving ? 'disabled' : ''}>${icon(iconName)}<span class="biz-icon-marker" aria-hidden="true">${icon('chevron-down')}</span></button>
+      <input class="field-input biz-input" type="text" data-bind="items.${index}.title" value="${esc(item.title ?? '')}" maxlength="100" required aria-label="业务名称" placeholder="业务名称" ${state.saving ? 'disabled' : ''}>
+      <button type="button" class="biz-remove" data-remove-home-item="${esc(item.id)}" aria-label="删除${esc(item.title || '业务')}" ${state.saving ? 'disabled' : ''}>${icon('trash-2')}</button>
+    </div>`;
+  }).join('');
+}
+function mediaItemRows(draft, variant) {
+  const cardClass = variant === 'featured' ? 'item-card item-card-featured' : 'item-card';
+  return (draft.items || []).map((item, index) => {
+    const queueKey = 'item-' + item.id;
+    return `<div class="${cardClass}" data-home-item="${esc(item.id)}">
+      <div class="item-media" data-upload-target="${esc(queueKey)}">${queueHtml(state.queues.get(queueKey), queueKey)}</div>
+      <div class="item-fields">
+        <label class="field field-compact"><span class="sr-only field-label">${variant === 'featured' ? '款式名称' : '名称'}</span><input class="field-input item-title-input" type="text" data-bind="items.${index}.title" value="${esc(item.title ?? '')}" maxlength="100" required aria-label="${variant === 'featured' ? '款式名称' : '名称'}" placeholder="${variant === 'featured' ? '款式名称' : '名称'}" ${state.saving ? 'disabled' : ''}></label>
+        <label class="field field-compact"><span class="sr-only field-label">说明</span><input class="field-input item-desc-input" type="text" data-bind="items.${index}.description" value="${esc(item.description ?? '')}" maxlength="20" aria-label="说明" placeholder="说明" ${state.saving ? 'disabled' : ''}></label>
+      </div>
+      <button type="button" class="item-remove" data-remove-home-item="${esc(item.id)}" aria-label="删除${esc(item.title || '条目')}" ${state.saving ? 'disabled' : ''}>${icon('trash-2')}</button>
+    </div>`;
+  }).join('');
+}
+function cooperationRows(draft) {
+  return (draft.items || []).map((item, index) => `<div class="coop-card" data-home-item="${esc(item.id)}">
+    <div class="coop-head"><span class="field-label" aria-hidden="true">标题 *</span><button type="button" class="coop-remove" data-remove-home-item="${esc(item.id)}" aria-label="移除${esc(item.title || '条目')}" ${state.saving ? 'disabled' : ''}>${icon('trash-2')}</button></div>
+    <label class="field coop-field"><span class="sr-only field-label">标题</span><input class="field-input coop-title" type="text" data-bind="items.${index}.title" value="${esc(item.title ?? '')}" maxlength="100" required aria-label="标题" placeholder="标题" ${state.saving ? 'disabled' : ''}></label>
+    <label class="field coop-field"><span class="field-label">内容</span><textarea class="field-input coop-textarea" data-bind="items.${index}.description" maxlength="1000" aria-label="内容" placeholder="内容" ${state.saving ? 'disabled' : ''}>${esc(item.description ?? '')}</textarea></label>
+  </div>`).join('');
+}
+function moduleSheet() {
+  const key = state.homeKey, draft = state.draft;
+  if (!draft) return '';
+  let fields = '';
+  if (key === 'hero') {
+    fields = `${field('商家名称', 'name', draft.name, { max: 100, required: true })}${field('英文名称', 'englishName', draft.englishName, { max: 100 })}${field('简短定位', 'slogan', draft.slogan, { max: 20 })}${queueSection('module-root', { label: '门面图片' })}`;
+  } else if (key === 'factory') {
+    fields = `${field('标题', 'title', draft.title, { max: 100 })}${field('简述', 'description', draft.description, { multiline: true, max: 60 })}${queueSection('module-root', { label: '工厂媒体' })}`;
+  } else if (key === 'business') {
+    fields = `<div class="compact-list" data-home-items>${businessRows(draft)}</div>`;
+  } else if (key === 'categories') {
+    fields = `<div class="item-list" data-home-items>${mediaItemRows(draft, 'categories')}</div>`;
+  } else if (key === 'featured') {
+    fields = `<div class="item-list" data-home-items>${mediaItemRows(draft, 'featured')}</div>`;
+  } else if (key === 'cooperation') {
+    fields = `<div class="coop-list" data-home-items>${cooperationRows(draft)}</div>`;
+  }
+  const conflict = state.conflict ? `<section class="conflict-panel" role="alert"><p>资料已被其他操作更新，你的草稿已保留。</p><button type="button" class="conflict-action" data-action="resolve-conflict">核对最新资料</button></section>` : '';
+  const body = `<form novalidate id="module-form" class="sheet-form">${conflict}${fields}${errorHtml()}</form>`;
+  const hasAdd = ['business', 'categories', 'featured', 'cooperation'].includes(key);
+  const items = Array.isArray(draft.items) ? draft.items : [];
+  const addDisabled = (key === 'business' && items.length >= 6) || (key === 'cooperation' && items.length >= 30) || state.saving;
+  const foot = `${hasAdd ? `<button type="button" class="sheet-add" data-action="add-home-item" ${addDisabled ? 'disabled' : ''}>${icon('plus')}<span>添加</span></button>` : ''}<button type="button" class="sheet-save" data-action="save-module" data-save ${state.saving || anyQueueNotReady() ? 'disabled' : ''}>${state.saving ? '<span class="spinner"></span>保存中' : '保存修改'}</button>`;
+  return sheetFrame({ type: 'module', title: MODULE_TITLES[key] || '编辑模块', className: `sheet-key-${key}`, body, foot });
+}
+function editModule(key) {
+  if (state.saving || state.sheet || !state.home) return;
+  state.navigationSequence++; disposeQueues();
+  state.homeKey = key;
+  state.draft = clone(state.home.home.modules[key] || {});
+  if (key === 'hero') state.draft.enabled = true;
+  if (['business', 'categories', 'featured', 'cooperation'].includes(key) && !Array.isArray(state.draft.items)) state.draft.items = [];
+  if (key === 'hero' || key === 'factory') state.draft.mediaIds = Array.isArray(state.draft.mediaIds) ? state.draft.mediaIds : [];
+  state.expectedVersion = state.home.dataVersion;
+  state.sheet = 'module';
+  state.sheetReturnFocus = `[data-module="${key}"]`;
+  state.error = ''; state.dirty = false; state.conflict = false; state.saving = false;
+  if (key === 'hero' || key === 'factory') createQueue('module-root', state.draft.mediaIds, state.home.assets || [], 3);
+  if (key === 'categories' || key === 'featured') for (const item of state.draft.items) createQueue('item-' + item.id, item.mediaIds || [], state.home.assets || [], 1);
+  render(); focusSheet();
+}
+function modulePayload() {
+  const body = clone(state.draft), key = state.homeKey;
+  if (key === 'hero') { body.enabled = true; body.mediaIds = [...(state.queues.get('module-root')?.mediaIds || [])]; }
+  else if (key === 'factory') { body.mediaIds = [...(state.queues.get('module-root')?.mediaIds || [])]; }
+  else if ((key === 'categories' || key === 'featured') && Array.isArray(body.items)) {
+    body.items = body.items.map(item => ({ ...item, mediaIds: [...(state.queues.get('item-' + item.id)?.mediaIds || item.mediaIds || [])] }));
+  }
+  return body;
+}
+async function saveModule() {
+  if (state.saving) return;
+  if (!validateForm('#module-form')) return;
+  if (anyQueueNotReady()) return;
+  const body = { expectedDataVersion: state.expectedVersion, module: modulePayload() };
+  state.saving = true; state.error = ''; render();
+  try {
+    const value = await api.request('/home/' + state.homeKey, { method: 'PUT', body });
+    if (!state.merchant) return;
+    state.home = canonicalHome(value);
+    state.saving = false; state.dirty = false;
+    disposeQueues();
+    forceCloseSheet({ skipRender: true, restoreFocus: false });
+    state.screen = 'home'; state.active = 'home';
+    render(); window.scrollTo(0, 0); toast('模块已保存');
+  } catch (error) {
+    if (error.name === 'AbortError' || !state.merchant) return;
+    state.saving = false;
+    if (error.status === 409) { state.conflict = true; state.dirty = true; state.error = ''; }
+    else if (error.status !== 401) state.error = error.message;
+    render();
+  }
+}
+function latestModuleText(module) {
+  const lines = [];
+  lines.push(module.enabled ? '显示中' : '已隐藏');
+  for (const key of ['name', 'englishName', 'slogan', 'title', 'description']) if (module[key]) lines.push(module[key]);
+  for (const item of module.items || []) lines.push([item.title, item.description].filter(Boolean).join(' · '));
+  if (module.mediaIds?.length) lines.push('媒体：' + module.mediaIds.length + ' 份');
+  return lines.join('\n');
+}
+async function resolveConflict() {
+  const sequence = state.navigationSequence, draft = state.draft;
+  try {
+    const latest = canonicalHome(await api.request('/home'));
+    if (state.sheet !== 'module' || state.navigationSequence !== sequence || state.draft !== draft) return;
+    showDialog({
+      title: '核对最新资料',
+      body: `<p>最新内容如下。继续使用草稿会以你的修改替换此模块。</p><div class="latest-copy">${esc(latestModuleText(latest.home.modules[state.homeKey]))}</div>`,
+      primary: '使用草稿继续保存', secondary: '继续编辑',
+      onSubmit: async () => { state.expectedVersion = latest.dataVersion; state.conflict = false; closeDialog(); await saveModule(); },
+    });
+  } catch (error) { if (error.name !== 'AbortError' && state.merchant) toast(error.message, 'error'); }
+}
+
+/* ---------- Products ---------- */
+function renderProducts() {
+  const cats = categoryItems();
+  const categoryName = id => cats.find(item => item.id === id)?.name || '未分类';
+  const toolbar = `<div class="products-toolbar">
+    <div class="search-row">
+      <form novalidate class="search-form" id="search-form" role="search"><span class="search-icon" aria-hidden="true">${icon('search')}</span><input name="query" type="text" inputmode="search" aria-label="搜索款式" placeholder="搜索款式" value="${esc(state.query)}" maxlength="100" autocomplete="off"></form>
+      <button type="button" class="new-product-btn" data-action="new-product"><span class="btn-dark-visual">${icon('plus')}<span>新增</span></span></button>
+    </div>
+    <div class="category-pills-row">
+      <div class="category-pills" role="group" aria-label="款式分类">
+        <button type="button" class="category-pill" data-category-pill="" aria-pressed="${!state.categoryId}"><span class="category-pill-inner">全部</span></button>
+        ${cats.map(cat => `<button type="button" class="category-pill" data-category-pill="${esc(cat.id)}" aria-pressed="${state.categoryId === cat.id}"><span class="category-pill-inner">${esc(cat.name)}</span></button>`).join('')}
+      </div>
+      <button type="button" class="icon-box-btn manage-categories-btn" data-action="manage-categories" aria-label="管理分类"><span class="icon-box-visual">${icon('tags')}</span></button>
+    </div>
+  </div>`;
+  let body;
+  if (state.listLoading) body = loadingHtml();
+  else if (state.listError) body = fallback(state.listError, { retry: true, iconName: 'shirt' });
+  else if (!state.products.length) {
+    const filtering = Boolean(state.query || state.categoryId);
+    const message = filtering ? '没有找到款式' : state.archived ? '暂无下架款式' : '还没有款式，先新增一款';
+    const action = filtering ? '<button type="button" class="btn" data-action="clear-product-filter">清除筛选</button>' : '';
+    body = fallback(message, { iconName: 'shirt', action });
+  } else {
+    const cards = state.products.map(product => {
+      const imageId = product.mediaIds?.[0];
+      const image = imageId
+        ? `<img class="product-image" src="${mediaUrl(imageId)}" alt="${esc(product.name)}" loading="lazy">`
+        : `<span class="product-image product-image-empty">${icon('image')}</span>`;
+      return `<article class="product-card product-grid-card" data-product-id="${esc(product.id)}">
+        <button type="button" class="product-cover" data-product-edit="${esc(product.id)}" aria-label="编辑${esc(product.name)}">${image}${product.featured ? '<span class="featured-badge">主打</span>' : ''}</button>
+        <div class="product-info">
+          <div class="product-name-row"><h2 class="product-name">${esc(product.name)}</h2><button type="button" class="product-more" data-product-menu="${esc(product.id)}" aria-label="更多操作">${icon('ellipsis')}</button></div>
+          <p class="product-category">${esc(product.categoryId ? categoryName(product.categoryId) : '未分类')}</p>
+        </div>
+      </article>`;
+    }).join('');
+    const pages = Math.max(1, Math.ceil(state.total / state.limit));
+    const pagination = state.total > state.limit
+      ? `<div class="pagination"><button class="btn" type="button" data-page="${state.page - 1}" ${state.page <= 1 ? 'disabled' : ''}>上一页</button><span>${state.page} / ${pages}</span><button class="btn" type="button" data-page="${state.page + 1}" ${state.page >= pages ? 'disabled' : ''}>下一页</button></div>`
+      : '';
+    body = `<div class="product-grid">${cards}</div>${pagination}`;
+  }
+  mountApp(shell(productsHeader(), `${toolbar}${body}`, 'products-content'));
+}
+async function loadProducts() {
+  const sequence = ++state.listSequence; state.listLoading = true; state.listError = ''; render();
+  try {
+    const params = new URLSearchParams({ q: state.query, categoryId: state.categoryId, archived: state.archived ? '1' : '0', page: String(state.page), limit: String(state.limit) });
+    const [products, categories] = await Promise.all([api.request('/products?' + params), api.request('/categories')]);
+    if (sequence !== state.listSequence || state.screen !== 'products') return;
+    state.products = products.items; state.total = products.total; setCategories(categories.items);
+  } catch (error) { if (sequence !== state.listSequence || error.name === 'AbortError' || !state.merchant) return; state.listError = error.message; }
+  finally { if (sequence === state.listSequence) { state.listLoading = false; if (state.screen === 'products') render(); } }
+}
+async function editProduct(id) {
+  const sequence = ++state.navigationSequence, merchant = state.merchant, sourceScreen = state.screen;
+  const current = () => state.navigationSequence === sequence && state.merchant === merchant && state.screen === sourceScreen;
+  try {
+    const tagsPromise = api.request('/tags').then(value => ({ items: Array.isArray(value?.items) ? value.items : null })).catch(error => ({ error }));
+    const [value, categories, tagsResult] = await Promise.all([
+      id ? api.request('/products/' + encodeURIComponent(id)) : Promise.resolve({ product: { name: '', description: '', categoryId: null, mediaIds: [], featured: false, sku: '', tagIds: [] } }),
+      api.request('/categories'),
+      tagsPromise,
+    ]);
+    if (!current()) return;
+    setCategories(categories.items);
+    if (tagsResult.error) {
+      if (tagsResult.error.status === 401) return;
+      state.tags = []; state.tagsError = tagsResult.error.message || '标签读取失败。'; state.tagsLoaded = false; state.tagsLoading = false;
+    } else if (Array.isArray(tagsResult.items)) {
+      state.tags = tagsResult.items; state.tagsError = ''; state.tagsLoaded = true; state.tagsLoading = false;
+    } else {
+      state.tags = []; state.tagsError = '标签读取异常，请重试。'; state.tagsLoaded = false; state.tagsLoading = false;
+    }
+    disposeQueues();
+    state.draft = clone(value.product);
+    state.draft.tagIds = [...new Set((state.draft.tagIds || []).filter(tagId => typeof tagId === 'string'))];
+    state.sheet = 'product';
+    state.sheetReturnFocus = id ? `[data-product-edit="${id}"]` : '[data-action="new-product"]';
+    state.productMenuId = '';
+    state.error = ''; state.dirty = false; state.conflict = false; state.saving = false;
+    createQueue('product', state.draft.mediaIds || [], state.draft.assets || [], 9);
+    render(); focusSheet();
+  } catch (error) { if (error.name !== 'AbortError' && current()) toast(error.message, 'error'); }
+}
+async function reloadProductTags() {
+  if (state.sheet !== 'product') return;
+  state.tagsLoading = true; state.tagsError = ''; render();
+  try {
+    const value = await api.request('/tags');
+    if (state.sheet !== 'product') return;
+    state.tags = Array.isArray(value?.items) ? value.items : [];
+    state.tagsLoaded = true; state.tagsLoading = false; state.tagsError = ''; render();
+  } catch (error) {
+    if (error.name === 'AbortError' || !state.merchant || state.sheet !== 'product') return;
+    state.tagsLoading = false; state.tagsLoaded = false; state.tagsError = error.message || '标签读取失败。'; render();
+  }
+}
 function tagsEditorHtml(draft) {
   const selected = new Set(draft.tagIds || []);
   let content;
   if (state.tagsLoading) content = '<div class="loading-inline" role="status"><span class="spinner"></span>正在加载标签</div>';
-  else if (state.tagsError) content = `<p class="field-error" role="alert">${esc(state.tagsError)}</p><button type="button" class="btn btn-small" data-action="reload-tags">重试标签</button>`;
+  else if (state.tagsError) content = `<p class="field-error" role="alert">${esc(state.tagsError)}</p><button type="button" class="btn" data-action="reload-tags">重试标签</button>`;
   else if (state.tagsLoaded && state.tags.length) content = `<div class="tag-choices" role="group" aria-label="展示标签">${state.tags.map(tag => {
     const active = selected.has(tag.id);
-    return `<button type="button" class="tag-chip" data-product-tag="${esc(tag.id)}" role="checkbox" aria-checked="${active}" aria-pressed="${active}">${active ? icon('check') : ''}<span>${esc(tag.name)}</span></button>`;
+    return `<button type="button" class="tag-chip" data-product-tag="${esc(tag.id)}" role="checkbox" aria-checked="${active}" aria-pressed="${active}"><span class="tag-chip-inner">${active ? icon('check') : ''}<span>${esc(tag.name)}</span></span></button>`;
   }).join('')}</div>`;
   else content = '<p class="hint">还没有标签，可新建后用于访客展示分类。</p>';
-  return `<div class="field" data-tags-section><div class="section-heading"><span class="field-label">展示标签</span><button type="button" class="btn btn-small" data-action="new-tag">${icon('plus')}新建标签</button></div>${content}<p class="hint">保存后，访客名片可按这些标签展示款式；不设款数上限。</p></div>`;
+  return `<div class="field tags-section" data-tags-section>
+    <div class="section-heading"><span class="field-label">展示标签</span><button type="button" class="link-btn" data-action="new-tag">${icon('plus')}<span>新建标签</span></button></div>
+    ${content}
+    <p class="hint">保存后，访客名片可按这些标签展示款式；不设款数上限。</p>
+  </div>`;
 }
-function renderProductEditor() {
+function productSheet() {
   const draft = state.draft, queue = state.queues.get('product');
-  const category = state.categories.find(item => item.id === draft.categoryId)?.name || '未分类';
-  app.innerHTML = `<div class="app-shell">${header(draft.id ? '编辑款式' : '新增款式', { close: true })}<form novalidate class="content" id="product-form"><div class="form-panel">${queueSection('product', { label: '款式图片 *', note: '最多 9 张，首图用于主打展示；图片自动压缩。' })}${field('款式名称','name',draft.name,{max:100,required:true})}<div class="field"><span class="field-label">分类</span><button type="button" class="btn" data-action="product-category" aria-haspopup="dialog" style="justify-content:space-between"><span>${esc(category)}</span>${icon('layers')}</button></div>${tagsEditorHtml(draft)}${field('款式简介','description',draft.description,{multiline:true,max:1000})}${switchControl('设为主打','featured',draft.featured)}${draft.archived ? '<p class="hint">下架款式上架后可设为主打。</p>' : ''}${errorHtml()}</div></form>${footer('保存款式','save-product',{disabled:!queue.ready})}</div>`;
+  if (!draft) return '';
+  const cats = categoryItems();
+  const choices = `<div class="field category-field">
+    <div class="field-head"><span class="field-label">分类</span><button type="button" class="icon-box-btn" data-action="manage-categories" aria-label="管理分类"><span class="icon-box-visual">${icon('tags')}</span></button></div>
+    <div class="category-choices" role="group" aria-label="选择分类">
+      <button type="button" class="choice-pill" data-product-category-choice="" aria-pressed="${!draft.categoryId}"><span class="choice-pill-inner">未分类</span></button>
+      ${cats.map(cat => `<button type="button" class="choice-pill" data-product-category-choice="${esc(cat.id)}" aria-pressed="${draft.categoryId === cat.id}"><span class="choice-pill-inner">${esc(cat.name)}</span></button>`).join('')}
+    </div>
+  </div>`;
+  const featuredRow = `<div class="featured-section">
+    <span class="featured-divider" aria-hidden="true"></span>
+    <div class="switch-row featured-row"><span>设为主打</span>${switchControl('设为主打', 'featured', draft.featured)}</div>
+    ${draft.archived ? '<p class="hint">下架款式上架后可设为主打。</p>' : ''}
+  </div>`;
+  const panel = `<form novalidate id="product-form" class="sheet-form"><div class="form-panel">
+    ${queueSection('product', { label: '款式图片', required: true })}
+    ${field('款式名称', 'name', draft.name, { max: 100, required: true })}
+    ${choices}
+    ${tagsEditorHtml(draft)}
+    ${field('款式简介', 'description', draft.description, { multiline: true, max: 1000 })}
+    ${featuredRow}
+    ${errorHtml()}
+  </div></form>`;
+  const foot = `<button type="button" class="sheet-save" data-action="save-product" data-save ${state.saving || !queue?.ready ? 'disabled' : ''}>${state.saving ? '<span class="spinner"></span>保存中' : '保存修改'}</button>`;
+  return sheetFrame({ type: 'product', title: draft.id ? '编辑款式' : '新增款式', body: panel, foot });
 }
-function renderHome() {
-  app.innerHTML = `<div class="app-shell">${header('首页')}<main class="content">${state.listLoading ? loadingHtml() : state.listError ? fallback(state.listError, { retry: true, iconName:'layers' }) : `<div class="module-list">${(state.home?.home.moduleOrder || modules.map(item => item.key)).map(key => {
-    const definition = modules.find(item => item.key === key), module = state.home.home.modules[key];
-    return `<button type="button" class="module-row" data-module="${key}"><span class="module-icon">${icon(definition.icon)}</span><span class="module-row-text"><strong>${definition.name}</strong><small>${key === 'hero' ? '常显' : module.enabled ? '已显示' : '已隐藏'}</small></span>${key === 'hero' ? `<span class="module-locked">${lockIcon}</span>` : ''}${icon('pencil')}</button>`;
-  }).join('')}</div>`}</main>${navigation()}</div>`;
+async function saveProduct() {
+  if (state.saving) return;
+  if (!validateForm('#product-form')) return;
+  const queue = state.queues.get('product');
+  if (!queue || !queue.ready || !queue.mediaIds.length) { state.error = '请选择 1–9 张图片，并等待全部上传完成。'; render(); return; }
+  const draft = state.draft;
+  const tagIds = state.tagsLoaded ? (draft.tagIds || []).filter(tagId => state.tags.some(tag => tag.id === tagId)) : (draft.tagIds || []);
+  const body = { name: draft.name, description: draft.description || '', categoryId: draft.categoryId || null, mediaIds: queue.mediaIds, featured: Boolean(draft.featured), sku: draft.sku || '', tagIds };
+  state.saving = true; state.error = ''; render();
+  try {
+    await api.request('/products' + (draft.id ? '/' + encodeURIComponent(draft.id) : ''), { method: draft.id ? 'PUT' : 'POST', body });
+    if (!state.merchant) return;
+    state.saving = false; state.dirty = false;
+    disposeQueues();
+    forceCloseSheet({ skipRender: true, restoreFocus: false });
+    await loadProducts();
+    toast('款式已保存');
+  } catch (error) { if (error.name !== 'AbortError' && state.merchant) { state.saving = false; state.error = error.message; render(); } }
 }
-function moduleItemsHtml(key, draft) {
-  return `<div class="field"><div class="section-heading"><span class="field-label">${key === 'business' ? '业务项目' : key === 'cooperation' ? '合作条目' : '展示条目'}</span><button class="btn btn-quiet" type="button" data-action="add-home-item" ${draft.items.length >= (key === 'business' ? 6 : 30) ? 'disabled' : ''}>${icon('plus')}新增</button></div>${draft.items.length ? draft.items.map((item,index) => `<section class="item-editor"><header class="item-header"><span>条目 ${index + 1}</span><button class="btn btn-icon btn-quiet" type="button" data-remove-home-item="${esc(item.id)}" aria-label="移除${esc(item.title || '条目')}">${icon('trash-2')}</button></header><div class="item-fields">${field('名称',`items.${index}.title`,item.title,{max:100,required:true})}${key === 'business' ? `<div class="field"><span class="field-label">图标</span><button class="btn" type="button" data-business-icon="${index}" aria-label="选择业务图标">${icon(businessIcons.includes(item.icon) ? item.icon : 'scissors')}选择图标</button></div>` : field(key === 'cooperation' ? '内容' : '说明',`items.${index}.description`,item.description,{multiline:key === 'cooperation',max:key === 'cooperation'?1000:20})}${key === 'categories' || key === 'featured' ? queueSection('item-' + item.id,{note:'最多 1 张图片'}) : ''}</div></section>`).join('') : '<p class="hint">还没有条目</p>'}</div>`;
+function productMenuSheet() {
+  const product = state.products.find(item => item.id === state.productMenuId);
+  if (!product) return '';
+  const featured = Boolean(product.featured), archived = Boolean(product.archived);
+  const body = `<div class="menu-list">
+    <button type="button" class="menu-item" data-product-menu-edit="${esc(product.id)}" ${state.saving ? 'disabled' : ''}>${icon('pencil')}<span>编辑款式</span></button>
+    <button type="button" class="menu-item" data-product-menu-featured="${esc(product.id)}" ${featured || state.saving ? 'disabled' : ''} ${archived ? 'aria-disabled="true"' : ''}>${icon('gem')}<span>${featured ? '已为主打' : '设为主打'}</span></button>
+    <button type="button" class="menu-item" data-product-menu-status="${esc(product.id)}" ${state.saving ? 'disabled' : ''}>${icon('archive')}<span>${archived ? '上架' : '下架'}</span></button>
+    <button type="button" class="menu-item menu-item-danger" data-product-menu-delete="${esc(product.id)}" ${state.saving ? 'disabled' : ''}>${icon('trash-2')}<span>删除</span></button>
+  </div>`;
+  return sheetFrame({ type: 'product-menu', title: '款式操作', subtitle: product.name || '', body });
 }
-function renderModuleEditor() {
-  const draft = state.draft, key = state.homeKey, definition = modules.find(item => item.key === key);
-  let content = '';
-  if (key === 'hero') content = `${field('商家名称','name',draft.name,{max:100,required:true})}${field('英文名称','englishName',draft.englishName,{max:100})}${field('简短定位','slogan',draft.slogan,{max:20})}${field('商家简介','description',draft.description,{multiline:true,max:1000})}${queueSection('module-root',{label:'门面图片',note:'最多 3 张图片'})}`;
-  else if (key === 'factory') content = `${field('标题','title',draft.title,{max:100})}${field('简述','description',draft.description,{multiline:true,max:60})}${queueSection('module-root',{label:'工厂媒体',note:'最多 3 份媒体；保留原视频，手机仅新增图片。'})}`;
-  else content = moduleItemsHtml(key,draft);
-  app.innerHTML = `<div class="app-shell">${header(definition.name,{close:true})}<form novalidate class="content" id="module-form">${state.conflict ? '<section class="conflict-panel" role="alert"><p>资料已被其他操作更新，你的草稿已保留。</p><button class="btn" type="button" data-action="resolve-conflict">核对最新资料</button></section>' : ''}<div class="form-panel">${key === 'hero' ? `<div class="hero-lock-row"><span>品牌门面</span><span class="module-locked">${lockIcon}常显</span></div>` : switchControl('显示此模块','enabled',draft.enabled)}${content}${errorHtml()}</div></form>${footer('保存模块','save-module',{disabled:[...state.queues.values()].some(queue => !queue.ready)})}</div>`;
+function openProductMenu(id) {
+  if (state.saving) return;
+  const product = state.products.find(item => item.id === id);
+  if (!product) return;
+  state.sheet = 'product-menu';
+  state.productMenuId = id;
+  state.sheetReturnFocus = `[data-product-menu="${id}"]`;
+  state.dirty = false; state.error = ''; state.conflict = false;
+  render(); focusSheet();
 }
+async function productMenuFeatured(id) {
+  if (state.saving) return;
+  const product = state.products.find(item => item.id === id);
+  if (!product) return;
+  if (product.archived) { toast('请先上架款式。'); return; }
+  if (product.featured) return;
+  state.saving = true; render();
+  try {
+    const detail = await api.request('/products/' + encodeURIComponent(id));
+    if (!state.merchant) return;
+    const item = detail?.product || {};
+    const body = {
+      name: item.name ?? product.name ?? '', description: item.description ?? product.description ?? '',
+      categoryId: item.categoryId || null, mediaIds: item.mediaIds || product.mediaIds || [],
+      featured: true, sku: item.sku || '', tagIds: item.tagIds || [],
+    };
+    await api.request('/products/' + encodeURIComponent(id), { method: 'PUT', body });
+    if (!state.merchant) return;
+    state.saving = false;
+    forceCloseSheet({ skipRender: true, restoreFocus: false });
+    await loadProducts();
+    toast('已设为主打');
+  } catch (error) {
+    if (error.name === 'AbortError' || !state.merchant || error.status === 401) return;
+    state.saving = false;
+    if (state.sheet === 'product-menu') render();
+    if (error.code === 'mobile_featured_full') toast('主打款式已满，请先移除一项。', 'error');
+    else if (error.code === 'mobile_featured_unavailable') toast('请先上架款式。', 'error');
+    else toast(error.message || '保存失败，请重试。', 'error');
+  }
+}
+function productMenuStatus(id) {
+  const product = state.products.find(item => item.id === id);
+  if (!product) return;
+  const nextArchived = !product.archived;
+  forceCloseSheet({ restoreFocus: false });
+  confirmAction(product.archived ? '上架款式？' : '下架款式？', product.archived ? '上架后款式将重新显示。' : '下架后将从主打款式中移除。', async () => {
+    await api.request('/products/' + encodeURIComponent(product.id) + '/status', { method: 'PATCH', body: { archived: nextArchived } });
+    closeDialog();
+    await loadProducts();
+  }, { primary: product.archived ? '上架' : '下架' });
+}
+function productMenuDelete(id) {
+  const product = state.products.find(item => item.id === id);
+  if (!product) return;
+  forceCloseSheet({ restoreFocus: false });
+  confirmAction('删除款式？', `“${product.name}”将从当前款式中移除。`, async () => {
+    await api.request('/products/' + encodeURIComponent(product.id), { method: 'DELETE' });
+    closeDialog();
+    await loadProducts();
+  }, { primary: '删除', danger: true });
+}
+
+/* ---------- Categories page ---------- */
+function openCategoriesPage() {
+  if (state.saving) return;
+  state.categoryDraft = clone(categoryItems().map(item => ({ id: item.id, name: item.name })));
+  state.categoryDirty = false; state.categoryError = ''; state.categorySaving = false;
+  state.screen = 'categories';
+  window.scrollTo(0, 0);
+  render();
+}
+function resetCategoryDraft() {
+  state.categoryDraft = null; state.categoryDirty = false; state.categorySaving = false; state.categoryError = '';
+}
+function leaveCategoriesPage() {
+  if (state.categorySaving) return;
+  const goBack = () => { resetCategoryDraft(); state.screen = state.active || 'products'; render(); window.scrollTo(0, 0); };
+  if (state.categoryDirty) confirmAction('放弃未保存修改？', '分类修改尚未保存。', goBack, { primary: '放弃修改' });
+  else goBack();
+}
+function renderCategories() {
+  const draft = Array.isArray(state.categoryDraft) ? state.categoryDraft : [];
+  const list = draft.length
+    ? `<div class="category-manage-list">${draft.map(item => `<div class="category-manage-row" data-category-row="${esc(item.id)}">
+        <span class="category-manage-name">${esc(item.name)}</span>
+        <button type="button" class="cat-icon-btn" data-category-edit="${esc(item.id)}" aria-label="编辑${esc(item.name)}" ${state.categorySaving ? 'disabled' : ''}>${icon('pencil')}</button>
+        <button type="button" class="cat-icon-btn" data-category-delete="${esc(item.id)}" aria-label="删除${esc(item.name)}" ${state.categorySaving ? 'disabled' : ''}>${icon('trash-2')}</button>
+      </div>`).join('')}</div>`
+    : fallback('还没有分类', { iconName: 'layers' });
+  const error = state.categoryError ? `<div class="form-error" data-category-error role="alert">${esc(state.categoryError)}</div>` : '';
+  const html = `<div class="app-shell categories-page">
+    <header class="app-header categories-header">
+      <div class="header-left"><button type="button" class="back-btn" data-action="categories-back" aria-label="返回" ${state.categorySaving ? 'disabled' : ''}>${icon('chevron-left')}</button></div>
+      <h1 class="page-title header-center">分类管理</h1>
+      <span class="header-spacer" aria-hidden="true"></span>
+    </header>
+    <main class="content categories-content">${error}${list}</main>
+    <footer class="page-foot">
+      <button type="button" class="sheet-add" data-action="categories-add" ${state.categorySaving ? 'disabled' : ''}>${icon('plus')}<span>添加</span></button>
+      <button type="button" class="sheet-save" data-action="categories-save" ${state.categorySaving ? 'disabled' : ''}>${state.categorySaving ? '<span class="spinner"></span>保存中' : '保存修改'}</button>
+    </footer>
+  </div>`;
+  app.innerHTML = html;
+  document.body.style.overflow = '';
+}
+function addCategoryDraft() {
+  if (state.categorySaving || !Array.isArray(state.categoryDraft)) return;
+  textDialog('新增分类', '', name => {
+    const value = name.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+    if (!value) throw new Error('请输入分类名称。');
+    if (Array.from(value).length > 40) throw new Error('分类名称最多 40 个字。');
+    if (state.categoryDraft.some(item => String(item.name).trim().toLocaleLowerCase() === value.toLocaleLowerCase())) throw new Error('分类名称不能重复。');
+    state.categoryDraft.push({ id: 'new-' + newId(), name: value });
+    state.categoryDirty = true;
+    render();
+  }, { label: '分类名称', max: 40 });
+}
+function editCategoryDraft(id) {
+  if (state.categorySaving || !Array.isArray(state.categoryDraft)) return;
+  const item = state.categoryDraft.find(entry => entry.id === id);
+  if (!item) return;
+  textDialog('编辑分类', item.name, name => {
+    const value = name.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+    if (!value) throw new Error('请输入分类名称。');
+    if (Array.from(value).length > 40) throw new Error('分类名称最多 40 个字。');
+    if (state.categoryDraft.some(entry => entry.id !== id && String(entry.name).trim().toLocaleLowerCase() === value.toLocaleLowerCase())) throw new Error('分类名称不能重复。');
+    item.name = value;
+    state.categoryDirty = true;
+    render();
+  }, { label: '分类名称', max: 40 });
+}
+function deleteCategoryDraft(id) {
+  if (state.categorySaving || !Array.isArray(state.categoryDraft)) return;
+  state.categoryDraft = state.categoryDraft.filter(item => item.id !== id);
+  state.categoryDirty = true;
+  render();
+}
+async function saveCategories() {
+  if (state.categorySaving || !Array.isArray(state.categoryDraft)) return;
+  const draft = state.categoryDraft;
+  const names = draft.map(item => String(item.name ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim());
+  if (names.some(name => !name)) { state.categoryError = '请填写分类名称。'; render(); return; }
+  if (names.some(name => Array.from(name).length > 40)) { state.categoryError = '分类名称最多 40 个字。'; render(); return; }
+  const seen = new Set();
+  for (const name of names) {
+    const key = name.toLocaleLowerCase();
+    if (seen.has(key)) { state.categoryError = '分类名称不能重复。'; render(); return; }
+    seen.add(key);
+  }
+  draft.forEach((item, index) => { item.name = names[index]; });
+  const baseline = categoryItems();
+  const originalIds = new Set(baseline.map(item => item.id));
+  const draftIds = new Set(draft.map(item => item.id));
+  const removed = baseline.filter(item => !draftIds.has(item.id));
+  const updated = draft.filter(item => originalIds.has(item.id) && baseline.find(entry => entry.id === item.id)?.name !== item.name);
+  const added = draft.filter(item => !originalIds.has(item.id));
+  state.categorySaving = true; state.categoryError = ''; render();
+  let attempted = false;
+  try {
+    for (const item of removed) {
+      attempted = true;
+      await api.request('/categories/' + encodeURIComponent(item.id), { method: 'DELETE' });
+      setCategories(categoryItems().filter(entry => entry.id !== item.id));
+    }
+    for (const item of updated) {
+      attempted = true;
+      const value = await api.request('/categories/' + encodeURIComponent(item.id), { method: 'PUT', body: { name: item.name } });
+      setCategories(categoryItems().map(entry => entry.id === item.id ? { ...entry, ...(value?.id ? value : { name: item.name }) } : entry));
+    }
+    for (const item of added) {
+      attempted = true;
+      const value = await api.request('/categories', { method: 'POST', body: { name: item.name } });
+      if (value?.id) {
+        item.id = value.id;
+        setCategories([...categoryItems(), { id: value.id, name: value.name || item.name }]);
+      }
+    }
+    let fresh = null;
+    try { const result = await api.request('/categories'); fresh = Array.isArray(result?.items) ? result.items : null; } catch (error) { if (error.status === 401 || error.name === 'AbortError') throw error; fresh = null; }
+    if (fresh) setCategories(fresh);
+    state.categorySaving = false;
+    state.categoryDraft = null; state.categoryDirty = false; state.categoryError = '';
+    if (state.draft && state.sheet === 'product' && state.draft.categoryId && !categoryItems().some(item => item.id === state.draft.categoryId)) {
+      state.draft.categoryId = null; state.dirty = true;
+    }
+    state.screen = state.active || 'products';
+    render(); window.scrollTo(0, 0); toast('分类已保存');
+  } catch (error) {
+    if (error.name === 'AbortError' || !state.merchant) return;
+    if (error.status === 401) return;
+    state.categorySaving = false;
+    state.categoryError = error.message || '保存失败，请重试。';
+    if (attempted) {
+      try {
+        const latest = await api.request('/categories');
+        if (Array.isArray(latest?.items)) setCategories(latest.items);
+      } catch (refreshError) { /* keep the local draft and let the user retry */ }
+    }
+    if (state.screen === 'categories') render();
+  }
+}
+
+/* ---------- Contact ---------- */
+function normalizeTel(value) { return String(value || '').replace(/[^\d+]/g, ''); }
 function renderContact() {
-  if (state.listLoading) { app.innerHTML = `<div class="app-shell">${header('联系')}<main class="content">${loadingHtml()}</main>${navigation()}</div>`; return; }
-  if (state.listError) { app.innerHTML = `<div class="app-shell">${header('联系')}<main class="content">${fallback(state.listError,{retry:true,iconName:'phone'})}</main>${navigation()}</div>`; return; }
-  const draft = state.draft || {};
+  const header = simpleHeader('联系', 'contact', '预览访客联系方式');
+  if (state.listLoading) { mountApp(shell(header, loadingHtml(), 'contact-content')); return; }
+  if (state.listError) { mountApp(shell(header, fallback(state.listError, { retry: true, iconName: 'phone' }), 'contact-content')); return; }
   const stored = state.contact || {};
   const hero = state.contactHome?.home?.modules?.hero || {};
   const brandName = hero.name || state.merchant?.name || '名片';
-  const preview = `<section class="contact-black-card" data-contact-preview><p class="contact-black-en">${esc(hero.englishName || '')}</p><h2>${esc(brandName)}</h2>${hero.slogan ? `<p class="contact-black-slogan">${esc(hero.slogan)}</p>` : ''}<span class="contact-black-line"></span><div class="contact-black-info">${stored.name ? `<p>联系人 ${esc(stored.name)}</p>` : ''}${stored.phone ? `<p class="contact-black-phone">${esc(stored.phone)}</p>` : '<p class="contact-black-placeholder">尚未填写联系电话</p>'}${stored.wechatId ? `<p>微信号 ${esc(stored.wechatId)}</p>` : ''}${stored.address ? `<p class="contact-black-address">${esc(stored.address)}</p>` : ''}</div>${stored.qrMediaId ? `<img class="contact-black-qr" src="${mediaUrl(stored.qrMediaId)}" alt="联系二维码">` : ''}</section>`;
-  const form = `<form novalidate class="content" id="contact-form"><div class="form-panel"><div class="section-heading"><h2 class="field-label">编辑联系方式</h2></div>${field('联系人','name',draft.name,{max:100,autocomplete:'name'})}${field('联系电话','phone',draft.phone,{max:40,required:true,type:'tel',inputmode:'tel',autocomplete:'tel'})}${field('微信号','wechatId',draft.wechatId,{max:80})}${field('地址','address',draft.address,{multiline:true,max:240,autocomplete:'street-address'})}${queueSection('contact-qr',{label:'联系二维码',note:'可选；访客解锁联系方式后可查看。'})}${errorHtml()}<button class="btn btn-primary btn-block" type="submit" data-save ${state.saving ? 'disabled' : ''}>${state.saving ? '<span class="spinner"></span>保存中' : '保存联系方式'}</button></div></form>`;
-  app.innerHTML = `<div class="app-shell">${header('联系')}<main class="content contact-content">${preview}${form}</main>${navigation()}</div>`;
+  const qr = stored.qrMediaId
+    ? `<img class="contact-qr-img" src="${mediaUrl(stored.qrMediaId)}" alt="联系二维码">`
+    : `<span class="contact-qr-icon">${icon('qr-code')}</span>`;
+  const actions = `${stored.phone ? `<a class="contact-action" href="tel:${esc(normalizeTel(stored.phone))}">${icon('phone')}<span>拨打电话</span></a>` : ''}${stored.phone && stored.wechatId ? '<span class="contact-action-divider" aria-hidden="true"></span>' : ''}${stored.wechatId ? `<button type="button" class="contact-action" data-action="contact-copy-wechat">${icon('copy')}<span>复制微信号</span></button>` : ''}`;
+  const card = `<section class="contact-black-card" data-contact-preview>
+    <div class="contact-card-top">
+      <div class="contact-brand"><h2>${esc(brandName)}</h2>${hero.englishName ? `<p class="contact-black-en">${esc(hero.englishName)}</p>` : ''}</div>
+      <div class="contact-qr-box">${qr}</div>
+    </div>
+    <div class="contact-info">
+      ${stored.name ? `<p class="contact-contact-person">联系人 · ${esc(stored.name)}</p>` : ''}
+      ${stored.phone ? `<p class="contact-phone">${esc(stored.phone)}</p>` : '<p class="contact-phone-empty">尚未填写联系电话</p>'}
+      ${stored.address ? `<p class="contact-address">${icon('map-pin')}<span>${esc(stored.address)}</span></p>` : ''}
+    </div>
+    ${actions ? `<div class="contact-card-actions">${actions}</div>` : ''}
+  </section>`;
+  const entry = `<button type="button" class="contact-edit-entry" data-action="edit-contact"><span class="entry-icon">${icon('pencil')}</span><span class="entry-copy"><strong>编辑联系方式</strong><small>修改电话、微信、地址与二维码</small></span><span class="entry-chevron" aria-hidden="true">${icon('chevron-right')}</span></button>`;
+  mountApp(shell(header, `${card}${entry}`, 'contact-content'));
 }
+async function loadContact() {
+  const sequence = ++state.listSequence; state.listLoading = true; state.listError = ''; state.draft = {}; render();
+  try {
+    const [value, home] = await Promise.all([
+      api.request('/contact'),
+      api.request('/home').catch(error => { if (error.status === 401) throw error; return null; }),
+    ]);
+    if (sequence !== state.listSequence || state.screen !== 'contact') return;
+    state.contact = value; state.contactHome = home;
+    state.draft = { name: value.name || '', phone: value.phone || '', wechatId: value.wechatId || '', address: value.address || '', qrMediaId: value.qrMediaId || '' };
+    const existing = state.queues.get('contact-qr');
+    if (existing) { existing.dispose(); state.queues.delete('contact-qr'); }
+    createQueue('contact-qr', state.draft.qrMediaId ? [state.draft.qrMediaId] : [], value.assets || [], 1);
+  } catch (error) { if (sequence !== state.listSequence || error.name === 'AbortError' || !state.merchant) return; state.listError = error.message; }
+  finally { if (sequence === state.listSequence) { state.listLoading = false; if (state.screen === 'contact') render(); } }
+}
+function openContactSheet() {
+  if (state.saving || !state.contact) return;
+  if (!state.draft) state.draft = { name: state.contact.name || '', phone: state.contact.phone || '', wechatId: state.contact.wechatId || '', address: state.contact.address || '', qrMediaId: state.contact.qrMediaId || '' };
+  if (!state.queues.has('contact-qr')) createQueue('contact-qr', state.draft.qrMediaId ? [state.draft.qrMediaId] : [], state.contact.assets || [], 1);
+  state.sheet = 'contact';
+  state.sheetReturnFocus = '[data-action="edit-contact"]';
+  state.error = ''; state.dirty = false; state.conflict = false;
+  render(); focusSheet();
+}
+function contactSheet() {
+  const draft = state.draft; if (!draft) return '';
+  const queue = state.queues.get('contact-qr');
+  const panel = `<form novalidate id="contact-form" class="sheet-form"><div class="form-panel">
+    ${field('联系人', 'name', draft.name, { max: 100, autocomplete: 'name' })}
+    ${field('联系电话', 'phone', draft.phone, { max: 40, required: true, type: 'tel', inputmode: 'tel', autocomplete: 'tel' })}
+    ${field('微信号', 'wechatId', draft.wechatId, { max: 80 })}
+    ${field('联系地址', 'address', draft.address, { multiline: true, max: 240, autocomplete: 'street-address' })}
+    ${queueSection('contact-qr', { label: '微信二维码' })}
+    ${errorHtml()}
+  </div></form>`;
+  const foot = `<button type="button" class="sheet-save" data-action="save-contact" data-save ${state.saving || !queue?.ready ? 'disabled' : ''}>${state.saving ? '<span class="spinner"></span>保存中' : '保存修改'}</button>`;
+  return sheetFrame({ type: 'contact', title: '编辑联系方式', body: panel, foot });
+}
+async function saveContact() {
+  if (state.saving) return;
+  if (!validateForm('#contact-form')) return;
+  const queue = state.queues.get('contact-qr');
+  if (queue && !queue.ready) { state.error = '请等待二维码上传完成。'; render(); return; }
+  state.saving = true; state.error = ''; render();
+  try {
+    const draft = state.draft || {};
+    const qrMediaId = queue ? (queue.mediaIds[0] || '') : (draft.qrMediaId || '');
+    const value = await api.request('/contact', { method: 'PUT', body: { schemaVersion: 2, name: draft.name || '', phone: draft.phone || '', wechatId: draft.wechatId || '', address: draft.address || '', qrMediaId } });
+    if (!state.merchant) return;
+    state.contact = value; state.saving = false; state.dirty = false;
+    state.sheet = ''; state.sheetReturnFocus = '';
+    disposeQueues();
+    state.draft = { ...draft, qrMediaId: value.qrMediaId || '' };
+    render(); restoreSheetFocus(); toast('联系方式已保存');
+  } catch (error) {
+    if (error.name !== 'AbortError' && state.merchant) { state.saving = false; state.error = error.message; render(); }
+  }
+}
+
+/* ---------- Card ---------- */
 function cardLink() { return location.origin + '/c/' + encodeURIComponent(state.cardData?.slug || ''); }
 function showcaseSummary(card, products) {
   const tags = card?.tags || [];
@@ -237,8 +1033,14 @@ function showcaseSummary(card, products) {
   }
   return { tags: selected.length, products: productCount };
 }
-function accountLabel() { return state.phone || state.merchant?.name || '当前账号'; }
+function accountLabel() { return state.phone || state.merchant?.name || ''; }
+function notificationRuleLabel() {
+  const value = state.cardNotification;
+  if (!value) return '';
+  return value.mode === 'wecom' && value.revision ? '已绑定' : '未绑定';
+}
 function renderCard() {
+  const header = simpleHeader('名片', 'home', '预览访客名片（首页）');
   const card = state.cardData;
   let content;
   if (state.cardLoading && !card) content = loadingHtml();
@@ -249,178 +1051,132 @@ function renderCard() {
     const questionnaire = card.questionnaire || { enabled: false, fields: [] };
     const brand = state.cardHome?.home?.modules?.hero?.name || state.merchant?.name || '名片';
     const preview = state.cardPoster
-      ? `<img class="card-preview-image" data-card-poster-preview src="${esc(state.cardPoster)}" alt="${esc(brand)} 名片海报" width="750" height="1200">`
-      : `<div class="card-preview-placeholder" role="status"><span class="spinner"></span>${state.cardPosterError ? esc(state.cardPosterError) : '正在生成海报预览…'}</div>`;
-    content = `<section class="card-hero-panel"><div class="card-preview-frame">${preview}</div><div class="poster-styles" role="group" aria-label="海报样式">${POSTER_STYLE_LABELS.map(([key, label]) => `<button type="button" class="style-option" data-poster-style="${key}" aria-pressed="${card.posterStyle === key}" ${state.cardStyleBusy ? 'disabled' : ''}>${label}</button>`).join('')}</div><p class="card-link-text" data-card-link>${esc(cardLink())}</p><div class="card-actions"><button type="button" class="btn" data-action="card-copy-link">${icon('copy')}复制链接</button><button type="button" class="btn btn-primary" data-action="card-poster-open" ${state.cardPosterLoading ? 'disabled' : ''}>${icon('image')}${state.cardPosterLoading ? '生成中' : '生成海报'}</button></div></section><section class="card-rules" aria-label="名片规则"><button type="button" class="rule-row" data-card-rule="showcase"><span class="rule-icon">${icon('sliders-horizontal')}</span><span class="rule-copy"><strong>对外展示设置</strong><small>${summary.tags} 个标签 / ${summary.products} 款</small></span><span class="rule-chevron" aria-hidden="true">›</span></button><button type="button" class="rule-row" data-card-rule="questionnaire"><span class="rule-icon">${icon('tags')}</span><span class="rule-copy"><strong>访客问卷设置</strong><small>${questionnaire.enabled ? `已开启 · ${questionnaire.fields?.length || 0} 项问题` : '已关闭 · 访客直接查看联系方式'}</small></span><span class="rule-chevron" aria-hidden="true">›</span></button><button type="button" class="rule-row" data-card-rule="notifications"><span class="rule-icon">${icon('send')}</span><span class="rule-copy"><strong>留言通知</strong><small>企业微信群机器人</small></span><span class="rule-chevron" aria-hidden="true">›</span></button><div class="rule-row rule-row-static"><span class="rule-icon">${icon('eye')}</span><span class="rule-copy"><strong>名片对外访问</strong><small>${card.accessEnabled ? '已开启，访客可打开名片' : '已暂停，访客打开链接将不可用'}。暂停后访客打开链接将不可用。</small></span><button type="button" class="switch" role="switch" aria-checked="${Boolean(card.accessEnabled)}" data-card-access aria-label="名片对外访问" ${state.cardAccessBusy ? 'disabled' : ''}><span class="switch-track"></span></button></div></section><section class="card-account"><div class="account-info"><span class="field-label">当前登录账号</span><strong data-account-phone>${esc(accountLabel())}</strong></div><button type="button" class="btn btn-danger" data-action="logout">退出登录</button></section>`;
+      ? `<img class="card-poster-preview" data-card-poster-preview src="${esc(state.cardPoster)}" alt="${esc(brand)} 名片海报" width="750" height="1200">`
+      : `<div class="card-poster-placeholder" role="status">${state.cardPosterLoading ? '<span class="spinner"></span>' : ''}<span>${esc(state.cardPosterError || '正在生成海报预览…')}</span></div>`;
+    const notificationText = notificationRuleLabel();
+    const rules = `<section class="card-rules" aria-label="名片规则">
+      <button type="button" class="card-rule" data-card-rule="showcase"><span class="rule-copy"><strong>对外展示设置</strong><small>${summary.tags} 个标签 · 共展示 ${summary.products} 款</small></span><span class="rule-right"><span>${summary.products} 款</span>${icon('chevron-right')}</span></button>
+      <button type="button" class="card-rule" data-card-rule="questionnaire"><span class="rule-copy"><strong>访客问卷设置</strong><small>解锁联系方式前需填写</small></span><span class="rule-right"><span>${questionnaire.enabled ? '已开启' : '已关闭'}</span>${icon('chevron-right')}</span></button>
+      <button type="button" class="card-rule" data-card-rule="notifications"><span class="rule-copy"><strong>留言通知</strong><small>企业微信群实时提醒</small></span><span class="rule-right">${notificationText ? `<span>${esc(notificationText)}</span>` : ''}${icon('chevron-right')}</span></button>
+      <div class="card-rule card-rule-static"><span class="rule-copy"><strong>名片对外访问</strong><small>开启后访客可正常访问名片链接</small></span><button type="button" class="switch-btn card-access-switch" role="switch" aria-checked="${Boolean(card.accessEnabled)}" data-card-access aria-label="名片对外访问" ${state.cardAccessBusy ? 'disabled' : ''}><span class="switch-track"><span class="switch-knob"></span></span></button></div>
+    </section>`;
+    content = `<section class="card-poster-card">
+      <div class="card-poster-frame">${preview}</div>
+      <div class="poster-styles" role="group" aria-label="海报样式">${POSTER_STYLE_LABELS.map(([key, label]) => `<button type="button" class="poster-style-btn" data-poster-style="${key}" aria-pressed="${card.posterStyle === key}" ${state.cardStyleBusy ? 'disabled' : ''}><span class="poster-style-inner">${esc(label)}</span></button>`).join('')}</div>
+      <p class="card-link-text sr-only" data-card-link>${esc(cardLink())}</p>
+      <div class="card-actions">
+        <button type="button" class="card-action-btn card-copy" data-action="card-copy-link">复制链接</button>
+        <button type="button" class="card-action-btn card-generate" data-action="card-poster-open" ${state.cardPosterLoading ? 'disabled' : ''}>${state.cardPosterLoading ? '生成中' : '生成海报'}</button>
+      </div>
+    </section>${rules}
+    <section class="card-account"><span class="account-phone" data-account-phone>${esc(accountLabel())}</span><button type="button" class="logout-btn" data-action="logout">退出登录</button></section>`;
   }
-  app.innerHTML = `<div class="app-shell">${header('名片')}<main class="content card-content">${content}</main>${navigation()}</div>`;
+  mountApp(shell(header, content, 'card-content'));
 }
-function renderCategories() {
-  app.innerHTML = `<div class="app-shell">${header('分类管理',{close:true})}<main class="content"><button class="btn btn-primary btn-block" data-action="new-category">${icon('plus')}新增分类</button>${state.categories.length ? `<div class="category-list">${state.categories.map(category => `<div class="category-row"><span>${esc(category.name)}</span><button type="button" class="btn btn-icon btn-quiet" data-category-edit="${esc(category.id)}" aria-label="编辑${esc(category.name)}">${icon('pencil')}</button><button type="button" class="btn btn-icon btn-quiet" data-category-delete="${esc(category.id)}" aria-label="删除${esc(category.name)}">${icon('trash-2')}</button></div>`).join('')}</div>` : fallback('还没有分类',{iconName:'layers'})}</main></div>`;
+async function readAllCardProducts() {
+  const items = [], ids = new Set();
+  let page = 1, total = Infinity;
+  while (items.length < total) {
+    const value = await api.request('/products?' + new URLSearchParams({ archived: '0', page: String(page), limit: '100' }));
+    if (!Array.isArray(value?.items) || !Number.isSafeInteger(value?.total) || value.total < 0) throw new Error('款式读取异常，请重试。');
+    total = value.total;
+    if (!value.items.length && items.length < total) throw new Error('款式资料已变化，请重新打开名片页。');
+    let added = 0;
+    for (const item of value.items) if (!ids.has(item.id)) { ids.add(item.id); items.push(item); added++; }
+    if (!added && items.length < total) throw new Error('款式资料已变化，请重新打开名片页。');
+    page++;
+  }
+  return items.filter(item => !item.archived);
 }
-function render() {
-  if (state.screen === 'loading') { app.innerHTML = loadingHtml(); return; }
-  if (state.screen === 'login') return renderLogin();
-  if (state.screen === 'products') return renderProducts();
-  if (state.screen === 'product') return renderProductEditor();
-  if (state.screen === 'home') return renderHome();
-  if (state.screen === 'module') return renderModuleEditor();
-  if (state.screen === 'contact') return renderContact();
-  if (state.screen === 'card') return renderCard();
-  if (state.screen === 'categories') return renderCategories();
-}
-function setPath(object, path, value) { const parts = path.split('.'); let target = object; for (const part of parts.slice(0,-1)) target = target[part]; target[parts.at(-1)] = value; }
-function getPath(object,path) { return path.split('.').reduce((value,key) => value?.[key],object); }
-function navigate(action) {
-  if (state.saving) return;
-  if (state.dirty) confirmAction('放弃未保存修改？','本次修改和未关联的上传结果将离开当前编辑。',() => { state.dirty = false; action(); },{primary:'放弃修改'});
-  else action();
-}
-function enter(screen) {
-  state.navigationSequence++; state.cardSequence++; state.cardPosterSeq++; disposeQueues(); state.error = ''; state.dirty = false; state.screen = screen; state.active = screen; state.draft = null; state.listError = ''; state.tagsError = ''; window.scrollTo(0,0);
-  if (screen === 'products') loadProducts(); else if (screen === 'home') loadHome(); else if (screen === 'contact') loadContact(); else if (screen === 'card') loadCard();
-}
-async function loadProducts() {
-  const sequence = ++state.listSequence; state.listLoading = true; state.listError = ''; render();
+async function ensureCardPoster() {
+  if (!state.cardData || state.screen !== 'card') return '';
+  const sequence = ++state.cardPosterSeq;
+  state.cardPosterLoading = true; state.cardPosterError = '';
   try {
-    const params = new URLSearchParams({ q:state.query, categoryId:state.categoryId, archived:state.archived?'1':'0', page:String(state.page), limit:String(state.limit) });
-    const [products,categories] = await Promise.all([api.request('/products?' + params), api.request('/categories')]);
-    if (sequence !== state.listSequence || state.screen !== 'products') return;
-    state.products = products.items; state.total = products.total; state.categories = categories.items;
-  } catch (error) { if (sequence !== state.listSequence || error.name === 'AbortError' || !state.merchant) return; state.listError = error.message; }
-  finally { if (sequence === state.listSequence && state.screen === 'products') { state.listLoading = false; render(); } }
-}
-async function loadHome() {
-  const sequence = ++state.listSequence; state.listLoading = true; state.listError = ''; render();
-  try { const value = await api.request('/home'); if (sequence === state.listSequence && state.screen === 'home') state.home = canonicalHome(value); }
-  catch (error) { if (sequence !== state.listSequence || error.name === 'AbortError' || !state.merchant) return; state.listError = error.message; }
-  finally { if (sequence === state.listSequence && state.screen === 'home') { state.listLoading = false; render(); } }
-}
-async function loadContact() {
-  const sequence = ++state.listSequence; state.listLoading = true; state.listError = ''; state.draft = {}; render();
-  try {
-    const [value, home] = await Promise.all([
-      api.request('/contact'),
-      api.request('/home').catch(error => { if (error.status === 401) throw error; return null; }),
-    ]);
-    if (sequence !== state.listSequence || state.screen !== 'contact') return;
-    state.contact = value; state.contactHome = home;
-    state.draft = { name:value.name || '', phone:value.phone || '', wechatId:value.wechatId || '', address:value.address || '', qrMediaId:value.qrMediaId || '' };
-    const existing = state.queues.get('contact-qr');
-    if (existing) { existing.dispose(); state.queues.delete('contact-qr'); }
-    createQueue('contact-qr', state.draft.qrMediaId ? [state.draft.qrMediaId] : [], value.assets || [], 1);
-  } catch (error) { if (sequence !== state.listSequence || error.name === 'AbortError' || !state.merchant) return; state.listError = error.message; }
-  finally { if (sequence === state.listSequence && state.screen === 'contact') { state.listLoading = false; render(); } }
-}
-async function editProduct(id) {
-  const sequence=++state.navigationSequence,merchant=state.merchant,sourceScreen=state.screen;
-  const current=()=>state.navigationSequence===sequence&&state.merchant===merchant&&state.screen===sourceScreen;
-  try {
-    const tagsPromise = api.request('/tags').then(value => ({ items: Array.isArray(value?.items) ? value.items : null })).catch(error => ({ error }));
-    const [value,categories,tagsResult] = await Promise.all([
-      id ? api.request('/products/' + encodeURIComponent(id)) : Promise.resolve({product:{name:'',description:'',categoryId:null,mediaIds:[],featured:false,sku:'',tagIds:[]}}),
-      api.request('/categories'),
-      tagsPromise,
-    ]);
-    if(!current())return;
-    state.categories = categories.items;
-    if (tagsResult.error) {
-      if (tagsResult.error.status === 401) return;
-      state.tags = []; state.tagsError = tagsResult.error.message || '标签读取失败。'; state.tagsLoaded = false; state.tagsLoading = false;
-    } else if (Array.isArray(tagsResult.items)) {
-      state.tags = tagsResult.items; state.tagsError = ''; state.tagsLoaded = true; state.tagsLoading = false;
-    } else {
-      state.tags = []; state.tagsError = '标签读取异常，请重试。'; state.tagsLoaded = false; state.tagsLoading = false;
-    }
-    disposeQueues(); state.draft = clone(value.product);
-    state.draft.tagIds = [...new Set((state.draft.tagIds || []).filter(tagId => typeof tagId === 'string'))];
-    state.screen = 'product'; state.error = ''; state.dirty = false;
-    createQueue('product',state.draft.mediaIds,state.draft.assets,9); render(); window.scrollTo(0,0);
-  } catch (error) { if (error.name !== 'AbortError' && current()) toast(error.message,'error'); }
-}
-async function reloadProductTags() {
-  if (state.screen !== 'product') return;
-  state.tagsLoading = true; state.tagsError = ''; render();
-  try {
-    const value = await api.request('/tags');
-    if (state.screen !== 'product') return;
-    state.tags = Array.isArray(value?.items) ? value.items : [];
-    state.tagsLoaded = true; state.tagsLoading = false; state.tagsError = ''; render();
+    const dataUrl = await buildMobileCardPoster({
+      style: state.cardData.posterStyle || 'minimal', slug: state.cardData.slug, url: cardLink(),
+      home: state.cardHome?.home || {}, contact: state.cardContact || {},
+      merchantName: state.merchant?.name || '', products: state.cardProducts || [],
+    });
+    if (sequence !== state.cardPosterSeq) return '';
+    state.cardPoster = dataUrl; state.cardPosterLoading = false; state.cardPosterError = '';
+    return dataUrl;
   } catch (error) {
-    if (error.name === 'AbortError' || !state.merchant || state.screen !== 'product') return;
-    state.tagsLoading = false; state.tagsLoaded = false; state.tagsError = error.message || '标签读取失败。'; render();
+    if (sequence !== state.cardPosterSeq) return '';
+    state.cardPosterLoading = false; state.cardPosterError = error.message || '海报预览生成失败。';
+    return '';
   }
 }
-function editModule(key) {
-  state.navigationSequence++; disposeQueues(); state.homeKey = key; state.draft = clone(state.home.home.modules[key]); if (key === 'hero') state.draft.enabled = true; state.expectedVersion = state.home.dataVersion; state.screen = 'module'; state.error = ''; state.dirty = false; state.conflict = false;
-  if (key === 'hero' || key === 'factory') createQueue('module-root',state.draft.mediaIds,state.home.assets,3);
-  if (key === 'categories' || key === 'featured') for (const item of state.draft.items) createQueue('item-' + item.id,item.mediaIds,state.home.assets,1);
-  render(); window.scrollTo(0,0);
-}
-function chooseCategory({ filter = false } = {}) {
-  const current = filter ? state.categoryId : state.draft.categoryId;
-  showDialog({title:filter?'筛选分类':'选择分类',body:`<div class="option-list" role="listbox" aria-label="分类"><button type="button" class="dialog-option" role="option" aria-selected="${!current}" data-category-choice="">${filter?'全部分类':'未分类'}${!current?icon('check'):''}</button>${state.categories.map(item=>`<button type="button" class="dialog-option" role="option" aria-selected="${item.id===current}" data-category-choice="${esc(item.id)}">${esc(item.name)}${item.id===current?icon('check'):''}</button>`).join('')}</div>`,secondary:filter?'管理分类':'新增分类',onSecondary:()=>{
-    closeDialog(); if(filter){state.navigationSequence++;state.screen='categories';render();}else createCategory(true);
-  }});
-  dialog.filter = filter;
-}
-function createCategory(selectCreated = false) {
-  textDialog('新增分类','',async name=>{const value=await api.request('/categories',{method:'POST',body:{name}});state.categories.push(value);if(selectCreated){state.draft.categoryId=value.id;state.dirty=true;}render();});
-}
-async function saveProduct() {
-  if(state.saving)return;if(!validateForm('#product-form'))return;
-  const queue=state.queues.get('product');if(!queue.ready||!queue.mediaIds.length){state.error='请选择 1–9 张图片，并等待全部上传完成。';render();return;}
-  const draft=state.draft;
-  const tagIds = state.tagsLoaded ? (draft.tagIds || []).filter(tagId => state.tags.some(tag => tag.id === tagId)) : (draft.tagIds || []);
-  const body={name:draft.name,description:draft.description,categoryId:draft.categoryId||null,mediaIds:queue.mediaIds,featured:Boolean(draft.featured),sku:draft.sku||'',tagIds};
-  state.saving=true;state.error='';render();
-  try {await api.request('/products'+(draft.id?'/'+encodeURIComponent(draft.id):''),{method:draft.id?'PUT':'POST',body});state.saving=false;state.dirty=false;enter('products');toast('款式已保存');}
-  catch(error){if(error.name!=='AbortError'&&state.merchant){state.saving=false;state.error=error.message;render();}}
-}
-function modulePayload() {
-  const body=clone(state.draft),key=state.homeKey; if(key==='hero')body.enabled=true;
-  if(key==='hero'||key==='factory')body.mediaIds=state.queues.get('module-root').mediaIds;
-  if(key==='categories'||key==='featured')for(const item of body.items)item.mediaIds=state.queues.get('item-'+item.id).mediaIds;
-  return body;
-}
-function validateForm(selector) {
-  const form=app.querySelector(selector), invalid=[...form.elements].find(element=>element.willValidate&&!element.checkValidity());
-  if(!invalid)return true;
-  const path=invalid.dataset.bind, label=invalid.closest('.field')?.querySelector('.field-label')?.textContent.replace(/\s*\*$/,'')||'内容';
-  state.error=invalid.validity.valueMissing?'请填写'+label+'。':'请检查'+label+'的格式。';
-  render();if(path)app.querySelector(`[data-bind="${path}"]`)?.focus();return false;
-}
-async function saveModule() {
-  if(state.saving)return;if(!validateForm('#module-form'))return;if([...state.queues.values()].some(queue=>!queue.ready))return;
-  const body={expectedDataVersion:state.expectedVersion,module:modulePayload()};state.saving=true;state.error='';render();
-  try {const value=await api.request('/home/'+state.homeKey,{method:'PUT',body});state.home=canonicalHome(value);state.saving=false;state.dirty=false;disposeQueues();state.screen='home';render();window.scrollTo(0,0);toast('模块已保存');}
-  catch(error){if(error.name!=='AbortError'&&state.merchant){state.saving=false;if(error.status===409){state.conflict=true;state.dirty=true;state.error='';}else state.error=error.message;render();}}
-}
-function latestModuleText(module) {
-  const lines=[];lines.push(module.enabled?'显示中':'已隐藏');for(const key of ['name','englishName','slogan','title','description'])if(module[key])lines.push(module[key]);
-  for(const item of module.items||[])lines.push([item.title,item.description].filter(Boolean).join(' · '));
-  if(module.mediaIds?.length)lines.push('媒体：'+module.mediaIds.length+' 份');return lines.join('\n');
-}
-async function resolveConflict() {
-  const sequence=state.navigationSequence,draft=state.draft;
-  try {const latest=canonicalHome(await api.request('/home'));if(state.screen!=='module'||state.navigationSequence!==sequence||state.draft!==draft)return;
-    showDialog({title:'核对最新资料',body:`<p>最新内容如下。继续使用草稿会以你的修改替换此模块。</p><div class="latest-copy">${esc(latestModuleText(latest.home.modules[state.homeKey]))}</div>`,primary:'使用草稿继续保存',secondary:'继续编辑',onSubmit:async()=>{state.expectedVersion=latest.dataVersion;state.conflict=false;closeDialog();await saveModule();}});
-  }catch(error){if(error.name!=='AbortError'&&state.merchant)toast(error.message,'error');}
-}
-async function saveContact() {
-  if(state.saving)return;if(!validateForm('#contact-form'))return;
-  const queue=state.queues.get('contact-qr');
-  if(queue && !queue.ready){state.error='请等待二维码上传完成。';render();return;}
-  state.saving=true;state.error='';render();
-  try{
-    const draft=state.draft||{};
-    const qrMediaId=queue ? (queue.mediaIds[0] || '') : (draft.qrMediaId || '');
-    const value=await api.request('/contact',{method:'PUT',body:{schemaVersion:2,name:draft.name||'',phone:draft.phone||'',wechatId:draft.wechatId||'',address:draft.address||'',qrMediaId}});
-    if(!state.merchant)return;
-    state.contact=value;state.saving=false;state.dirty=false;state.draft={...draft,qrMediaId:value.qrMediaId||''};render();toast('联系方式已保存');
+async function loadCard() {
+  const sequence = ++state.cardSequence;
+  state.cardPosterSeq++;
+  state.cardLoading = true; state.cardError = ''; state.cardPoster = ''; state.cardPosterError = ''; state.cardPosterLoading = false;
+  state.cardData = null; state.cardHome = null; state.cardContact = null; state.cardProducts = []; state.cardNotification = null;
+  state.cardAccessBusy = false; state.cardStyleBusy = false;
+  render();
+  try {
+    const notificationPromise = api.request('/notifications').catch(error => { if (error.status === 401) throw error; return null; });
+    const [card, home, contact, products, notifications] = await Promise.all([
+      api.request('/card'), api.request('/home'), api.request('/contact'), readAllCardProducts(), notificationPromise,
+    ]);
+    if (sequence !== state.cardSequence || state.screen !== 'card') return;
+    state.cardData = card; state.cardHome = home; state.cardContact = contact; state.cardProducts = products;
+    state.cardNotification = notifications || null;
+    state.cardLoading = false; state.cardPosterLoading = true; render();
+    await ensureCardPoster();
+    if (sequence === state.cardSequence && state.screen === 'card') render();
+  } catch (error) {
+    if (sequence !== state.cardSequence || error.name === 'AbortError' || !state.merchant) return;
+    state.cardLoading = false; state.cardError = error.message; render();
   }
-  catch(error){if(error.name!=='AbortError'&&state.merchant){state.saving=false;state.error=error.message;render();}}
 }
+async function setPosterStyle(style) {
+  if (state.cardStyleBusy || !state.cardData || state.cardData.posterStyle === style) return;
+  state.cardStyleBusy = true; render();
+  try {
+    const value = await api.request('/card', { method: 'PUT', body: { posterStyle: style } });
+    if (!state.merchant || state.screen !== 'card') return;
+    state.cardData = value; state.cardPoster = ''; state.cardStyleBusy = false; state.cardPosterLoading = true; render();
+    await ensureCardPoster();
+    if (state.screen !== 'card') return;
+    state.cardPosterLoading = false; render(); toast('海报样式已保存');
+  } catch (error) {
+    if (error.name === 'AbortError' || !state.merchant) return;
+    state.cardStyleBusy = false; render(); toast(error.message || '保存失败，请重试。', 'error');
+  }
+}
+async function toggleCardAccess() {
+  if (state.cardAccessBusy || !state.cardData) return;
+  const previous = state.cardData.accessEnabled;
+  const next = !previous;
+  state.cardAccessBusy = true; state.cardData = { ...state.cardData, accessEnabled: next }; render();
+  try {
+    const value = await api.request('/card', { method: 'PUT', body: { accessEnabled: next } });
+    if (!state.merchant || state.screen !== 'card') return;
+    state.cardData = value; state.cardAccessBusy = false; render();
+    toast(next ? '已恢复访客访问' : '已暂停访客访问');
+  } catch (error) {
+    if (error.name === 'AbortError' || !state.merchant) return;
+    state.cardAccessBusy = false; state.cardData = { ...state.cardData, accessEnabled: previous }; render();
+    toast(error.message || '保存失败，请重试。', 'error');
+  }
+}
+async function openCardPosterModal() {
+  if (!state.cardData) return;
+  state.cardPosterLoading = true; render();
+  let dataUrl = state.cardPoster;
+  if (!dataUrl) dataUrl = await ensureCardPoster();
+  if (state.screen !== 'card') return;
+  state.cardPosterLoading = false; render();
+  if (!dataUrl) { toast(state.cardPosterError || '海报生成失败，请重试。', 'error'); return; }
+  const brand = state.cardHome?.home?.modules?.hero?.name || state.merchant?.name || '名片';
+  showDialog({
+    title: '名片海报', variant: 'poster', returnFocus: '[data-action="card-poster-open"]',
+    body: `<img class="card-poster-image" id="card-poster-image" src="${esc(dataUrl)}" alt="${esc(brand)} 名片海报"><p class="poster-hint">长按保存图片发朋友圈</p><div class="poster-modal-actions"><button type="button" class="poster-close-btn" data-dialog-close>${icon('x')}<span>关闭</span></button><a class="poster-download-btn" id="card-poster-download" download="card-poster.png" href="${esc(dataUrl)}">下载图片</a></div>`,
+  });
+}
+
+/* ---------- Card panels ---------- */
 function notificationErrorText(error) {
   const messages = {
     invalid_wecom_address: '请粘贴企业微信群机器人生成的完整 Webhook 地址。',
@@ -454,6 +1210,7 @@ function openShowcasePanel() {
     : tagList.map(tag => tag.id));
   const hidden = new Map();
   for (const tag of tagList) hidden.set(tag.id, new Set(savedHidden.get(tag.id) || []));
+  let activeTagId = tagList.find(tag => selected.has(tag.id))?.id || tagList[0]?.id || '';
   const productsFor = tagId => products.filter(product => (product.tagIds || []).includes(tagId));
   function counts() {
     const selectedTags = tagList.filter(tag => selected.has(tag.id));
@@ -466,18 +1223,46 @@ function openShowcasePanel() {
   }
   function bodyHtml() {
     const summary = counts();
-    return `<p class="panel-desc">选择展示标签，可隐藏单个款式；不设款数上限。</p><div class="showcase-summary" data-showcase-summary>当前展示 ${summary.tags} 个标签 / ${summary.products} 款</div>${selected.size === 0 ? '<p class="field-error">未选择任何标签，访客前端将不显示款式。</p>' : ''}${tagList.length ? tagList.map(tag => {
-      const isSelected = selected.has(tag.id);
-      const hiddenSet = hidden.get(tag.id) || new Set();
-      const items = productsFor(tag.id);
-      return `<section class="showcase-tag"><div class="showcase-tag-head"><button type="button" class="check-chip" role="checkbox" aria-checked="${isSelected}" data-showcase-tag="${esc(tag.id)}">${isSelected ? icon('check') : ''}<span>${esc(tag.name)}</span></button><span class="hint">${items.filter(product => !hiddenSet.has(product.id)).length} 款</span></div>${isSelected ? `<div class="showcase-products">${items.length ? items.map(product => {
+    const activeTag = tagList.find(tag => tag.id === activeTagId) || tagList[0] || null;
+    const activeItems = activeTag ? productsFor(activeTag.id) : [];
+    const hiddenSet = activeTag ? (hidden.get(activeTag.id) || new Set()) : new Set();
+    const allShown = activeItems.length > 0 && activeItems.every(product => !hiddenSet.has(product.id));
+    const sectionOne = `<section class="panel-card showcase-card">
+      <div class="panel-card-head"><span class="panel-title">对外展示标签</span><span class="panel-hint">按访客端展示分类选款</span></div>
+      ${tagList.length ? `<div class="showcase-tags" role="group" aria-label="展示标签">${tagList.map(tag => {
+        const isSelected = selected.has(tag.id);
+        const items = productsFor(tag.id);
+        const hiddenForTag = hidden.get(tag.id) || new Set();
+        const visible = items.filter(product => !hiddenForTag.has(product.id)).length;
+        return `<button type="button" class="showcase-tag-btn" data-showcase-tag="${esc(tag.id)}" role="checkbox" aria-checked="${isSelected}"><span class="showcase-tag-inner">${esc(tag.name)}（${visible}/${items.length}）</span></button>`;
+      }).join('')}</div>` : '<p class="hint">还没有展示标签，请先在款式编辑中新建标签。</p>'}
+      ${selected.size === 0 ? '<p class="field-error">未选择任何标签，访客前端将不显示款式。</p>' : ''}
+      ${activeTag ? `<div class="showcase-all-row">
+        <button type="button" class="showcase-all-btn" data-showcase-all="${esc(activeTag.id)}" role="checkbox" aria-checked="${allShown}"><span class="checkbox-visual ${allShown ? 'is-checked' : ''}" aria-hidden="true">${allShown ? icon('check') : ''}</span><span>全选当前标签全部款式</span></button>
+        <span class="hint">取消勾选可隐藏单款</span>
+      </div>` : ''}
+    </section>`;
+    const sectionTwo = activeTag ? `<section class="panel-card showcase-products-card">
+      <div class="panel-card-head"><span class="panel-title">${esc(activeTag.name)}</span><span class="panel-hint">共 ${activeItems.length} 款</span></div>
+      ${activeItems.length ? `<div class="showcase-list">${activeItems.map(product => {
         const isHidden = hiddenSet.has(product.id);
-        const value = tag.id + ':' + product.id;
-        return `<div class="showcase-product"><span class="showcase-product-name">${esc(product.name)}</span><button type="button" class="btn btn-small ${isHidden ? 'is-hidden' : ''}" data-showcase-product="${esc(value)}" aria-pressed="${isHidden}">${isHidden ? '隐藏中 · 点击展示' : '展示中 · 点击隐藏'}</button></div>`;
-      }).join('') : '<p class="hint">该标签下暂无款式</p>'}</div><button type="button" class="btn btn-small" data-showcase-all="${esc(tag.id)}" ${hiddenSet.size ? '' : 'disabled'}>全部展示</button>` : ''}</section>`;
-    }).join('') : '<p class="hint">还没有展示标签，请先在款式编辑中新建标签。</p>'}`;
+        const value = activeTag.id + ':' + product.id;
+        const imageId = product.mediaIds?.[0];
+        const thumb = imageId ? `<img class="showcase-thumb" src="${mediaUrl(imageId)}" alt="" loading="lazy">` : `<span class="showcase-thumb showcase-thumb-empty">${icon('image')}</span>`;
+        return `<button type="button" class="showcase-row" data-showcase-product="${esc(value)}" role="checkbox" aria-checked="${!isHidden}">
+          <span class="checkbox-visual ${isHidden ? '' : 'is-checked'}" aria-hidden="true">${isHidden ? '' : icon('check')}</span>
+          ${thumb}
+          <span class="showcase-row-name">${esc(product.name)}${product.sku ? ` · NO. ${esc(product.sku)}` : ''}</span>
+          <span class="showcase-row-state">${isHidden ? '已隐藏' : '展示中'}</span>
+        </button>`;
+      }).join('')}</div>` : '<p class="hint">该标签下暂无款式</p>'}
+    </section>` : '';
+    return `<div class="panel-stack">${sectionOne}${sectionTwo}</div>`;
   }
-  function footerHtml() { return `<button type="button" class="btn" data-dialog-close>取消</button><button type="button" class="btn" data-showcase-reset>重置为全部展示</button><button type="button" class="btn btn-primary" data-showcase-save>保存设置</button>`; }
+  function footerHtml() {
+    const summary = counts();
+    return `<div class="showcase-foot-left"><span class="showcase-summary" data-showcase-summary data-tags="${summary.tags}" data-products="${summary.products}">已选展示 ${summary.products} 款</span><button type="button" class="showcase-reset" data-showcase-reset>重置</button></div><button type="button" class="sheet-save" data-showcase-save>保存修改</button>`;
+  }
   async function save(dialogRef) {
     if (!panelStarted(dialogRef)) return;
     const showcase = {
@@ -487,20 +1272,25 @@ function openShowcasePanel() {
     try {
       const value = await api.request('/card', { method: 'PUT', body: { showcase } });
       if (dialog !== dialogRef) return;
-      state.cardData = value; closeDialog(); toast('对外展示设置已保存'); render();
+      state.cardData = value; render(); closeDialog(); toast('对外展示设置已保存');
     } catch (error) {
       if (error.name === 'AbortError' || error.status === 401) return;
       panelFailed(dialogRef, error.message || '保存失败，请重试。');
     }
   }
   openPanel({
-    title: '对外展示设置', className: 'dialog-drawer', body: bodyHtml, footer: footerHtml,
+    title: '对外展示设置', className: 'dialog-drawer', body: bodyHtml, footer: footerHtml, returnFocus: '[data-card-rule="showcase"]',
     onClick(button, dialogRef) {
       if (dialogRef.busy) return true;
       const data = button.dataset;
       if (data.showcaseTag !== undefined) {
         const id = data.showcaseTag;
-        if (selected.has(id)) selected.delete(id); else selected.add(id);
+        if (selected.has(id)) {
+          selected.delete(id);
+          if (activeTagId === id) activeTagId = tagList.find(tag => selected.has(tag.id))?.id || tagList[0]?.id || '';
+        } else {
+          selected.add(id); activeTagId = id;
+        }
         refreshPanel(`[data-showcase-tag="${id}"]`); return true;
       }
       if (data.showcaseProduct !== undefined) {
@@ -512,12 +1302,18 @@ function openShowcasePanel() {
         refreshPanel(`[data-showcase-product="${data.showcaseProduct}"]`); return true;
       }
       if (data.showcaseAll !== undefined) {
-        hidden.get(data.showcaseAll)?.clear();
-        refreshPanel(`[data-showcase-all="${data.showcaseAll}"]`); return true;
+        const tagId = data.showcaseAll;
+        const items = productsFor(tagId);
+        const hiddenForTag = hidden.get(tagId) || new Set(); hidden.set(tagId, hiddenForTag);
+        const allShown = items.length > 0 && items.every(product => !hiddenForTag.has(product.id));
+        hiddenForTag.clear();
+        if (allShown) for (const product of items) hiddenForTag.add(product.id);
+        refreshPanel(`[data-showcase-all="${tagId}"]`); return true;
       }
       if (data.showcaseReset !== undefined) {
         for (const tag of tagList) { selected.add(tag.id); hidden.get(tag.id)?.clear(); }
-        refreshPanel('[data-showcase-summary]'); return true;
+        activeTagId = tagList[0]?.id || '';
+        refreshPanel('[data-showcase-reset]'); return true;
       }
       if (data.showcaseSave !== undefined) { void save(dialogRef); return true; }
       return false;
@@ -535,9 +1331,24 @@ function openQuestionnairePanel() {
   draft.enabled = draft.enabled === true;
   draft.fields = draft.fields.map(field => ({ id: String(field.id || newQuestionnaireFieldId()), label: String(field.label || ''), required: field.required === true }));
   function bodyHtml() {
-    return `<div class="switch-row"><span>启用访客问卷</span><button type="button" class="switch" role="switch" aria-checked="${draft.enabled}" data-questionnaire-enabled aria-label="启用访客问卷"><span class="switch-track"></span></button></div>${draft.enabled ? '<p class="hint">访客填写问卷后解锁联系方式；可按需设置必填或选填。</p>' : '<p class="hint">访客无需填写，直接查看联系方式。</p>'}<div class="questionnaire-fields">${draft.fields.map((field, index) => `<div class="questionnaire-row" data-questionnaire-row="${index}"><label class="field"><span class="field-label">问题 ${index + 1}</span><input data-q-label="${index}" value="${esc(field.label)}" maxlength="40" autocomplete="off" placeholder="例如：您的称呼"></label><div class="questionnaire-row-actions"><button type="button" class="btn btn-small ${field.required ? 'btn-active' : ''}" data-q-required="${index}" aria-pressed="${field.required}">${field.required ? '必填' : '选填'}</button><button type="button" class="btn btn-icon btn-quiet" data-q-delete="${index}" aria-label="删除问题 ${index + 1}">${icon('trash-2')}</button></div></div>`).join('')}</div><button type="button" class="btn btn-block" data-q-add ${draft.fields.length >= 6 ? 'disabled' : ''}>${icon('plus')}新增问题</button>${draft.fields.length >= 6 ? '<p class="hint">最多 6 项问题，已达到上限。</p>' : ''}`;
+    const rows = draft.fields.map((field, index) => `<div class="q-row" data-questionnaire-row="${index}">
+      <input class="field-input q-label" data-q-label="${index}" value="${esc(field.label)}" maxlength="40" autocomplete="off" placeholder="问题 ${index + 1}" aria-label="问题 ${index + 1}">
+      <button type="button" class="q-required" data-q-required="${index}" aria-pressed="${field.required}"><span class="q-required-inner ${field.required ? 'is-required' : ''}">${field.required ? '必填' : '选填'}</span></button>
+      <button type="button" class="q-delete" data-q-delete="${index}" aria-label="删除问题 ${index + 1}">${icon('trash-2')}</button>
+    </div>`).join('');
+    return `<div class="panel-stack">
+      <section class="panel-card">
+        <div class="panel-switch-row"><span class="panel-switch-label">解锁联系方式前需填写问卷</span>${switchControl('解锁联系方式前需填写问卷', 'questionnaire-enabled', draft.enabled, { className: 'panel-switch' }).replace('data-switch="questionnaire-enabled"', 'data-questionnaire-enabled')}</div>
+        <p class="hint">${draft.enabled ? '开启后，访客需填写问卷才可查看联系方式。' : '访客无需填写，直接查看联系方式。'}</p>
+      </section>
+      <section class="panel-card">
+        <div class="panel-card-head"><span class="panel-title">自定义留资问题</span><span class="panel-hint">最多可添加 6 项</span></div>
+        <div class="q-list">${rows}</div>
+        <button type="button" class="panel-add-btn" data-q-add ${draft.fields.length >= 6 ? 'disabled' : ''}>${icon('plus')}<span>添加自定义问题</span></button>
+      </section>
+    </div>`;
   }
-  function footerHtml() { return `<button type="button" class="btn" data-dialog-close>取消</button><button type="button" class="btn btn-primary" data-questionnaire-save>保存问卷</button>`; }
+  function footerHtml() { return `<button type="button" class="sheet-save" data-questionnaire-save>保存修改</button>`; }
   async function save(dialogRef) {
     const labels = draft.fields.map(field => field.label.replace(/[\u0000-\u001f\u007f]/g, '').trim());
     let validation = '';
@@ -558,14 +1369,14 @@ function openQuestionnairePanel() {
     try {
       const value = await api.request('/card/questionnaire', { method: 'PUT', body: { enabled: draft.enabled, fields } });
       if (dialog !== dialogRef) return;
-      state.cardData = value; closeDialog(); toast('访客问卷已保存'); render();
+      state.cardData = value; render(); closeDialog(); toast('访客问卷已保存');
     } catch (error) {
       if (error.name === 'AbortError' || error.status === 401) return;
       panelFailed(dialogRef, error.code === 'visitor_questionnaire_invalid' ? '请检查问卷内容后重试。' : (error.message || '保存失败，请重试。'));
     }
   }
   openPanel({
-    title: '访客问卷设置', className: 'dialog-drawer', body: bodyHtml, footer: footerHtml,
+    title: '访客问卷设置', className: 'dialog-drawer', body: bodyHtml, footer: footerHtml, returnFocus: '[data-card-rule="questionnaire"]',
     onInput(event) {
       const target = event.target;
       if (target.dataset.qLabel !== undefined) {
@@ -618,12 +1429,30 @@ function openNotificationPanel() {
   }
   function bodyHtml() {
     if (view.loading) return loadingHtml();
-    if (view.error) return `<p class="field-error" role="alert">${esc(view.error)}</p><button type="button" class="btn" data-notification-retry>重试</button>`;
+    if (view.error) return `<div class="panel-stack"><p class="field-error" role="alert">${esc(view.error)}</p><button type="button" class="btn" data-notification-retry>重试</button></div>`;
     const settings = view.settings;
     const isBound = bound();
-    return `<p class="panel-desc">留言通知仅支持企业微信群机器人。访客提交问卷后，系统会把留言发送到绑定的企业微信群。</p><div class="notification-status-line"><span class="pill" data-notification-status-chip>${esc(statusLabel(settings))}</span><span class="hint">${isBound ? '已绑定：' + esc(settings.groupName) : '尚未绑定企业微信群'}</span><span class="hint">最近测试：${esc(testLabel(settings.lastTestResult))}</span></div><div class="switch-row"><span>开启留言通知</span><button type="button" class="switch" role="switch" aria-checked="${view.enabled}" data-notification-enabled aria-label="开启留言通知"><span class="switch-track"></span></button></div><label class="field"><span class="field-label">接收群名称备注</span><input data-notification-group value="${esc(view.groupName)}" maxlength="80" autocomplete="off" placeholder="例如：女装客服群"></label><label class="field"><span class="field-label">群机器人 Webhook 地址</span><input data-notification-webhook type="password" value="${esc(view.webhookUrl)}" maxlength="512" autocomplete="off" placeholder="${isBound ? '已绑定，如需更换请粘贴新的 Webhook 地址' : '粘贴企业微信群机器人 Webhook 地址'}"><span class="hint">${isBound ? '已绑定，如需更换请粘贴新的 Webhook 地址；原地址不会回显。' : '首次绑定需填写群名称与 Webhook 地址。'}</span></label><details class="notification-guide"><summary>如何获取企业微信群 Webhook？</summary><ol><li>在企业微信群中打开「群机器人」。</li><li>点击「添加机器人」，选择自定义机器人。</li><li>复制机器人 Webhook 地址并粘贴到上方。</li></ol><p class="hint">本项目仅支持企业微信群机器人。</p></details>${view.notice ? `<p class="status-text ${view.noticeTone === 'error' ? 'field-error' : ''}" data-notification-notice role="status">${esc(view.notice)}</p>` : ''}<section class="notification-example" data-notification-example><h3>通知示例</h3><pre>${esc(notificationExampleText(card.questionnaire))}</pre></section>`;
+    return `<div class="panel-stack">
+      <section class="panel-card">
+        <div class="panel-switch-row"><span class="panel-switch-label">开启企业微信群通知</span>${switchControl('开启企业微信群通知', 'notification-enabled', view.enabled, { className: 'panel-switch' }).replace('data-switch="notification-enabled"', 'data-notification-enabled')}</div>
+        <p class="hint">访客提交留言后，实时推送到已绑定的企微群</p>
+      </section>
+      <section class="panel-card">
+        <div class="panel-card-head">
+          <span class="panel-title">绑定企业微信群</span>
+          <details class="notify-guide"><summary>如何获取？</summary><div class="notify-guide-body"><ol><li>在企业微信群中打开「群机器人」。</li><li>点击「添加机器人」，选择自定义机器人。</li><li>复制机器人 Webhook 地址并粘贴到上方。</li></ol><p class="hint">本项目仅支持企业微信群机器人。</p></div></details>
+        </div>
+        <div class="notify-status-line"><span class="status-chip" data-notification-status-chip>${esc(statusLabel(settings))}</span>${isBound ? `<span class="hint">已绑定：${esc(settings.groupName)}</span>` : '<span class="hint">尚未绑定企业微信群</span>'}<span class="hint">最近测试：${esc(testLabel(settings.lastTestResult))}</span></div>
+        <label class="field notify-field"><span class="notify-label-row"><span class="field-label">接收群名称</span><span class="notify-optional">选填</span></span><input class="field-input" data-notification-group value="${esc(view.groupName)}" maxlength="80" autocomplete="off" placeholder="例如：女装客服群"></label>
+        <label class="field notify-field"><span class="notify-label-row"><span class="field-label">群机器人 Webhook 地址</span><span class="notify-optional">必填</span></span><input class="field-input" data-notification-webhook type="password" value="${esc(view.webhookUrl)}" maxlength="512" autocomplete="off" placeholder="${isBound ? '已绑定，如需更换请粘贴新的 Webhook 地址' : '粘贴企业微信群机器人 Webhook 地址'}"></label>
+        <p class="hint">${isBound ? '已绑定，如需更换请粘贴新的 Webhook 地址；原地址不会回显。' : '首次绑定需填写群名称与 Webhook 地址。'}</p>
+        <div class="notify-test-row"><span class="hint">绑定后可点击测试验证通道</span><button type="button" class="pill-hit" data-notification-test ${view.loading || view.error ? 'disabled' : ''}><span class="pill-visual">${icon('send')}<span>发送测试</span></span></button></div>
+        ${view.notice ? `<p class="status-text ${view.noticeTone === 'error' ? 'field-error' : ''}" data-notification-notice role="status">${esc(view.notice)}</p>` : ''}
+      </section>
+      <section class="notification-example" data-notification-example><h3>通知示例</h3><pre>${esc(notificationExampleText(card.questionnaire))}</pre></section>
+    </div>`;
   }
-  function footerHtml() { return `<button type="button" class="btn" data-dialog-close>关闭</button><button type="button" class="btn" data-notification-test ${view.loading || view.error ? 'disabled' : ''}>发送测试</button><button type="button" class="btn btn-primary" data-notification-save ${view.loading || view.error ? 'disabled' : ''}>${bound() ? '保存设置' : '保存绑定'}</button>`; }
+  function footerHtml() { return `<button type="button" class="sheet-save" data-notification-save ${view.loading || view.error ? 'disabled' : ''}>保存修改</button>`; }
   async function loadSettings(dialogRef) {
     view.loading = true; view.error = ''; refreshPanel();
     try {
@@ -663,13 +1492,14 @@ function openNotificationPanel() {
     try {
       const value = await api.request('/notifications', { method: 'PUT', body });
       if (dialog !== dialogRef) return;
-      view.settings = value;
+      view.settings = value; state.cardNotification = value;
       view.groupName = value.groupName || groupName;
       view.webhookUrl = '';
       view.enabled = value.mode === 'wecom' && value.enabled === true;
       view.notice = value.enabled ? '已开启留言通知。' : (value.mode === 'wecom' ? '企业微信群已绑定，请发送测试确认后再开启通知。' : '通知设置已保存。');
       view.noticeTone = '';
       setPanelBusy(false);
+      if (state.screen === 'card') render();
       refreshPanel();
     } catch (error) {
       if (error.name === 'AbortError' || error.status === 401) return;
@@ -689,13 +1519,14 @@ function openNotificationPanel() {
     try {
       const value = await api.request('/notifications/test', { method: 'POST', body: { revision: settings.revision } });
       if (dialog !== dialogRef) return;
-      view.settings = value;
+      view.settings = value; state.cardNotification = value;
       view.enabled = value.mode === 'wecom' && value.enabled === true;
       view.notice = value.lastTestResult === 'succeeded' || value.status === 'verified'
         ? '测试消息已发送，请确认企业微信群已收到。'
         : `测试未完成：${testLabel(value.lastTestResult)}`;
       view.noticeTone = value.lastTestResult === 'succeeded' || value.status === 'verified' ? '' : 'error';
       setPanelBusy(false);
+      if (state.screen === 'card') render();
       refreshPanel();
     } catch (error) {
       if (error.name === 'AbortError' || error.status === 401) return;
@@ -703,7 +1534,7 @@ function openNotificationPanel() {
     }
   }
   openPanel({
-    title: '留言通知', className: 'dialog-drawer', body: bodyHtml, footer: footerHtml,
+    title: '留言通知', className: 'dialog-drawer', body: bodyHtml, footer: footerHtml, returnFocus: '[data-card-rule="notifications"]',
     onInput(event) {
       const target = event.target;
       if (target.dataset.notificationGroup !== undefined) view.groupName = target.value;
@@ -726,213 +1557,369 @@ function openNotificationPanel() {
   const dialogRef = dialog;
   void loadSettings(dialogRef);
 }
-async function readAllCardProducts() {
-  const items = [], ids = new Set();
-  let page = 1, total = Infinity;
-  while (items.length < total) {
-    const value = await api.request('/products?' + new URLSearchParams({ archived: '0', page: String(page), limit: '100' }));
-    if (!Array.isArray(value?.items) || !Number.isSafeInteger(value?.total) || value.total < 0) throw new Error('款式读取异常，请重试。');
-    total = value.total;
-    if (!value.items.length && items.length < total) throw new Error('款式资料已变化，请重新打开名片页。');
-    let added = 0;
-    for (const item of value.items) if (!ids.has(item.id)) { ids.add(item.id); items.push(item); added++; }
-    if (!added && items.length < total) throw new Error('款式资料已变化，请重新打开名片页。');
-    page++;
-  }
-  return items.filter(item => !item.archived);
-}
-async function ensureCardPoster() {
-  if (!state.cardData || state.screen !== 'card') return '';
-  const sequence = ++state.cardPosterSeq;
-  state.cardPosterLoading = true; state.cardPosterError = '';
+
+/* ---------- Visitor preview ---------- */
+async function openVisitorPreview(screen) {
+  if (state.saving || state.sheet) return;
+  const target = screen === 'products' ? 'products' : screen === 'contact' ? 'contact' : 'home';
   try {
-    const dataUrl = await buildMobileCardPoster({
-      style: state.cardData.posterStyle || 'minimal', slug: state.cardData.slug, url: cardLink(),
-      home: state.cardHome?.home || {}, contact: state.cardContact || {},
-      merchantName: state.merchant?.name || '', products: state.cardProducts || [],
-    });
-    if (sequence !== state.cardPosterSeq) return '';
-    state.cardPoster = dataUrl; state.cardPosterLoading = false; state.cardPosterError = '';
-    return dataUrl;
+    if (!visitorPreview) visitorPreview = new VisitorPreview({ app, onUnauthorized: unauthorized, toast, getIdentity: () => state.merchant?.id || '' });
+    await visitorPreview.open(target);
   } catch (error) {
-    if (sequence !== state.cardPosterSeq) return '';
-    state.cardPosterLoading = false; state.cardPosterError = error.message || '海报预览生成失败。';
-    return '';
+    if (error?.name !== 'AbortError' && state.merchant) toast(error?.message || '预览打开失败，请重试。', 'error');
   }
 }
-async function loadCard() {
-  const sequence = ++state.cardSequence;
-  state.cardPosterSeq++;
-  state.cardLoading = true; state.cardError = ''; state.cardPoster = ''; state.cardPosterError = ''; state.cardPosterLoading = false;
-  state.cardData = null; state.cardHome = null; state.cardContact = null; state.cardProducts = [];
-  state.cardAccessBusy = false; state.cardStyleBusy = false;
+
+/* ---------- Form validation & navigation ---------- */
+function validateForm(selector) {
+  const form = app.querySelector(selector);
+  if (!form) return true;
+  const invalid = [...form.elements].find(element => element.willValidate && !element.checkValidity());
+  if (!invalid) return true;
+  const path = invalid.dataset.bind;
+  const label = invalid.closest('.field')?.querySelector('.field-label')?.textContent.replace(/\s*\*$/, '') || '内容';
+  state.error = invalid.validity.valueMissing ? '请填写' + label + '。' : '请检查' + label + '的格式。';
   render();
-  try {
-    const [card, home, contact, products] = await Promise.all([
-      api.request('/card'), api.request('/home'), api.request('/contact'), readAllCardProducts(),
-    ]);
-    if (sequence !== state.cardSequence || state.screen !== 'card') return;
-    state.cardData = card; state.cardHome = home; state.cardContact = contact; state.cardProducts = products;
-    state.cardLoading = false; state.cardPosterLoading = true; render();
-    await ensureCardPoster();
-    if (sequence === state.cardSequence && state.screen === 'card') render();
-  } catch (error) {
-    if (sequence !== state.cardSequence || error.name === 'AbortError' || !state.merchant) return;
-    state.cardLoading = false; state.cardError = error.message; render();
-  }
+  if (path) app.querySelector(`[data-bind="${path}"]`)?.focus();
+  return false;
 }
-async function setPosterStyle(style) {
-  if (state.cardStyleBusy || !state.cardData || state.cardData.posterStyle === style) return;
-  state.cardStyleBusy = true; render();
-  try {
-    const value = await api.request('/card', { method: 'PUT', body: { posterStyle: style } });
-    if (!state.merchant || state.screen !== 'card') return;
-    state.cardData = value; state.cardPoster = ''; state.cardStyleBusy = false; state.cardPosterLoading = true; render();
-    await ensureCardPoster();
-    if (state.screen !== 'card') return;
-    state.cardPosterLoading = false; render(); toast('海报样式已保存');
-  } catch (error) {
-    if (error.name === 'AbortError' || !state.merchant) return;
-    state.cardStyleBusy = false; render(); toast(error.message || '保存失败，请重试。', 'error');
-  }
+function render() {
+  if (state.screen === 'loading') { app.innerHTML = loadingHtml(); return; }
+  if (state.screen === 'login') return renderLogin();
+  if (state.screen === 'categories') return renderCategories();
+  if (state.screen === 'home') renderHome();
+  else if (state.screen === 'products') renderProducts();
+  else if (state.screen === 'contact') renderContact();
+  else if (state.screen === 'card') renderCard();
+  else { app.innerHTML = loadingHtml(); return; }
 }
-async function toggleCardAccess() {
-  if (state.cardAccessBusy || !state.cardData) return;
-  const previous = state.cardData.accessEnabled;
-  const next = !previous;
-  state.cardAccessBusy = true; state.cardData = { ...state.cardData, accessEnabled: next }; render();
-  try {
-    const value = await api.request('/card', { method: 'PUT', body: { accessEnabled: next } });
-    if (!state.merchant || state.screen !== 'card') return;
-    state.cardData = value; state.cardAccessBusy = false; render();
-    toast(next ? '已恢复访客访问' : '已暂停访客访问');
-  } catch (error) {
-    if (error.name === 'AbortError' || !state.merchant) return;
-    state.cardAccessBusy = false; state.cardData = { ...state.cardData, accessEnabled: previous }; render();
-    toast(error.message || '保存失败，请重试。', 'error');
-  }
+function setPath(object, path, value) { const parts = path.split('.'); let target = object; for (const part of parts.slice(0, -1)) target = target[part]; target[parts.at(-1)] = value; }
+function getPath(object, path) { return path.split('.').reduce((value, key) => value?.[key], object); }
+function navigate(action) {
+  if (state.saving) return;
+  if (state.dirty) {
+    confirmAction('放弃未保存修改？', '本次修改和未关联的上传结果将离开当前编辑。', () => { state.dirty = false; action(); }, { primary: '放弃修改' });
+  } else action();
 }
-async function openCardPosterModal() {
-  if (!state.cardData) return;
-  state.cardPosterLoading = true; render();
-  let dataUrl = state.cardPoster;
-  if (!dataUrl) dataUrl = await ensureCardPoster();
-  if (state.screen !== 'card') return;
-  state.cardPosterLoading = false; render();
-  if (!dataUrl) { toast(state.cardPosterError || '海报生成失败，请重试。', 'error'); return; }
-  const brand = state.cardHome?.home?.modules?.hero?.name || state.merchant?.name || '名片';
-  showDialog({
-    title: '名片海报', returnFocus: '[data-action="card-poster-open"]',
-    body: `<img class="card-poster-image" id="card-poster-image" src="${esc(dataUrl)}" alt="${esc(brand)} 名片海报"><p class="poster-hint">长按图片保存到相册</p><a class="btn btn-primary btn-block" id="card-poster-download" download="card-poster.png" href="${esc(dataUrl)}">下载图片</a>`,
-  });
+function enter(screen) {
+  state.navigationSequence++; state.cardSequence++; state.cardPosterSeq++;
+  disposeQueues();
+  state.error = ''; state.dirty = false; state.saving = false; state.listError = ''; state.tagsError = '';
+  state.sheet = ''; state.productMenuId = ''; state.sheetReturnFocus = ''; state.homeToggleBusy = '';
+  state.homeKey = ''; state.expectedVersion = undefined; state.conflict = false;
+  resetCategoryDraft();
+  state.screen = screen; state.active = screen; state.draft = null;
+  window.scrollTo(0, 0);
+  if (screen === 'products') loadProducts();
+  else if (screen === 'home') loadHome();
+  else if (screen === 'contact') loadContact();
+  else if (screen === 'card') loadCard();
 }
+async function loadHome() {
+  const sequence = ++state.listSequence; state.listLoading = true; state.listError = ''; render();
+  try { const value = await api.request('/home'); if (sequence === state.listSequence && state.screen === 'home') state.home = canonicalHome(value); }
+  catch (error) { if (sequence !== state.listSequence || error.name === 'AbortError' || !state.merchant) return; state.listError = error.message; }
+  finally { if (sequence === state.listSequence) { state.listLoading = false; if (state.screen === 'home') render(); } }
+}
+
+/* ---------- Auth ---------- */
 async function login(form) {
-  if(state.saving)return; const phone=form.elements.phone.value.trim(),password=form.elements.password.value;
-  if(!/^1[3-9][0-9]{9}$/.test(phone)){state.error='请输入有效的 11 位手机号。';render();return;}
-  if(password.length<12||password.length>128||!password.trim()||/[\u0000-\u001F\u007F]/.test(password)){state.error='密码需要 12–128 个字符。';render();return;}
-  state.saving=true;state.error='';const button=form.querySelector('[type=submit]');button.disabled=true;button.innerHTML='<span class="spinner"></span>登录中';form.elements.password.value='';
-  try{const value=await api.request('/auth/login',{method:'POST',body:{phone,password},allowUnauthorized:true});api.reset();state.merchant=value.merchant;state.phone=phone;storePhone(phone);state.saving=false;enter('products');}
-  catch(error){if(error.name!=='AbortError'){state.saving=false;state.error=error.message;render();const input=app.querySelector('[name=phone]');if(input)input.value=phone;}}
+  if (state.saving) return;
+  const phone = form.elements.phone.value.trim(), password = form.elements.password.value;
+  state.loginPhone = phone;
+  if (!/^1[3-9][0-9]{9}$/.test(phone)) { state.error = '请输入有效的 11 位手机号。'; render(); return; }
+  if (password.length < 6 || password.length > 128 || !password.trim() || /[\u0000-\u001F\u007F]/.test(password)) { state.error = '密码需要 6–128 个字符。'; render(); return; }
+  state.saving = true; state.error = ''; const button = form.querySelector('[type=submit]'); button.disabled = true; button.innerHTML = '<span class="spinner"></span>登录中'; form.elements.password.value = '';
+  try {
+    const value = await api.request('/auth/login', { method: 'POST', body: { phone, password }, allowUnauthorized: true });
+    api.reset(); state.merchant = value.merchant; state.phone = phone; storePhone(phone); state.saving = false; state.loginPhone = null; enter('products');
+  } catch (error) {
+    if (error.name !== 'AbortError') { state.saving = false; state.error = error.message; render(); const input = app.querySelector('[name=phone]'); if (input) input.value = phone; }
+  }
 }
 async function logout() {
   // Stop any in-flight write/upload before revoking the session, without allowing late UI updates.
-  api.reset();disposeQueues();
-  try{await api.request('/auth/logout',{method:'POST',allowUnauthorized:true});clearPrivate();render();}
-  catch(error){if(error.name!=='AbortError'){closeDialog();state.dirty=false;enter(state.active);toast('退出未完成，请联网后重试。','error');}}
+  api.reset(); disposeQueues();
+  try { await api.request('/auth/logout', { method: 'POST', allowUnauthorized: true }); clearPrivate(); render(); }
+  catch (error) { if (error.name !== 'AbortError') { closeDialog(); state.dirty = false; enter(state.active); toast('退出未完成，请联网后重试。', 'error'); } }
 }
 
-app.addEventListener('input',event=>{
-  if(state.saving)return;const target=event.target;if(target.dataset.bind&&state.draft){setPath(state.draft,target.dataset.bind,target.value);state.dirty=true;}
+/* ---------- Events ---------- */
+app.addEventListener('input', event => {
+  if (state.saving) return;
+  const target = event.target;
+  if (target.dataset.bind && state.draft) { setPath(state.draft, target.dataset.bind, target.value); state.dirty = true; }
 });
-app.addEventListener('submit',event=>{
-  event.preventDefault();if(event.target.id==='login-form')login(event.target);
-  else if(event.target.id==='search-form'){state.query=event.target.elements.query.value.trim();state.page=1;loadProducts();}
-  else if(event.target.id==='product-form')saveProduct();else if(event.target.id==='module-form')saveModule();else if(event.target.id==='contact-form')saveContact();
+app.addEventListener('submit', event => {
+  event.preventDefault();
+  if (event.target.id === 'login-form') login(event.target);
+  else if (event.target.id === 'search-form') { state.query = event.target.elements.query.value.trim(); state.page = 1; loadProducts(); }
+  else if (event.target.id === 'product-form') saveProduct();
+  else if (event.target.id === 'module-form') saveModule();
+  else if (event.target.id === 'contact-form') saveContact();
 });
-app.addEventListener('change',event=>{
-  const target=event.target,key=target.dataset.fileAlbum??target.dataset.fileCamera;if(key===undefined)return;
-  const queue=state.queues.get(key);if(queue){const excess=queue.add(target.files);if(excess)toast(`最多选择 ${queue.limit} 张，请移除后再添加。`,'error');}target.value='';
+app.addEventListener('change', event => {
+  const target = event.target;
+  if (!target || !target.dataset) return;
+  if (target.dataset.fileAdd !== undefined) {
+    const key = target.dataset.fileAdd;
+    const queue = state.queues.get(key);
+    if (queue) {
+      const excess = queue.add(target.files);
+      if (excess) toast(`最多选择 ${queue.limit} 张，请移除后再添加。`, 'error');
+    }
+    target.value = '';
+    return;
+  }
+  if (target.dataset.fileReplace !== undefined) {
+    const key = target.dataset.fileReplace;
+    const queue = state.queues.get(key);
+    const itemKey = target.dataset.item;
+    const file = target.files?.[0];
+    if (queue && itemKey && file) queue.replace(itemKey, file);
+    delete target.dataset.item;
+    target.value = '';
+  }
 });
 async function handleClick(event) {
-  const button=event.target.closest('button');if(!button||button.disabled||state.saving)return;
-  const data=button.dataset;
-  if(data.nav){navigate(()=>enter(data.nav));return;}
-  if(data.switch){if(state.saving)return;if(state.screen==='product'&&state.draft.archived&&data.switch==='featured'){toast('请先上架款式。');return;}const value=!getPath(state.draft,data.switch);setPath(state.draft,data.switch,value);button.setAttribute('aria-checked',String(value));state.dirty=true;return;}
-  if(data.posterStyle){await setPosterStyle(data.posterStyle);return;}
-  if(data.cardRule){if(data.cardRule==='showcase')openShowcasePanel();else if(data.cardRule==='questionnaire')openQuestionnairePanel();else if(data.cardRule==='notifications')openNotificationPanel();return;}
-  if(data.cardAccess!==undefined){await toggleCardAccess();return;}
-  if(data.productTag){if(!state.draft)return;const id=data.productTag;const selected=state.draft.tagIds||[];const exists=selected.includes(id);state.draft.tagIds=exists?selected.filter(tagId=>tagId!==id):[...selected,id];const active=!exists;button.setAttribute('aria-pressed',String(active));button.setAttribute('aria-checked',String(active));button.innerHTML=(active?icon('check'):'')+`<span>${esc(state.tags.find(tag=>tag.id===id)?.name||'')}</span>`;state.dirty=true;return;}
-  if(data.productEdit){await editProduct(data.productEdit);return;}
-  if(data.productStatus){const product=state.products.find(item=>item.id===data.productStatus);confirmAction(product.archived?'上架款式？':'下架款式？',product.archived?'上架后款式将重新显示。':'下架后将从主打款式中移除。',async()=>{await api.request('/products/'+encodeURIComponent(product.id)+'/status',{method:'PATCH',body:{archived:!product.archived}});closeDialog();await loadProducts();},{primary:product.archived?'上架':'下架'});return;}
-  if(data.productDelete){const product=state.products.find(item=>item.id===data.productDelete);confirmAction('删除款式？',`“${product.name}”将从当前款式中移除。`,async()=>{await api.request('/products/'+encodeURIComponent(product.id),{method:'DELETE'});closeDialog();await loadProducts();},{primary:'删除',danger:true});return;}
-  if(data.archived!==undefined){state.archived=data.archived==='1';state.page=1;loadProducts();return;}
-  if(data.page){state.page=Number(data.page);loadProducts();window.scrollTo(0,0);return;}
-  if(data.module){editModule(data.module);return;}
-  if(data.categoryEdit){const category=state.categories.find(item=>item.id===data.categoryEdit);textDialog('编辑分类',category.name,async name=>{const value=await api.request('/categories/'+encodeURIComponent(category.id),{method:'PUT',body:{name}});Object.assign(category,value);render();});return;}
-  if(data.categoryDelete){const category=state.categories.find(item=>item.id===data.categoryDelete);confirmAction('删除分类？',`“${category.name}”正在使用时无法删除。`,async()=>{await api.request('/categories/'+encodeURIComponent(category.id),{method:'DELETE'});state.categories=state.categories.filter(item=>item.id!==category.id);if(state.categoryId===category.id)state.categoryId='';render();},{primary:'删除',danger:true});return;}
-  if(data.removeHomeItem){confirmAction('移除此条目？','保存模块后生效。',()=>{const key='item-'+data.removeHomeItem;state.queues.get(key)?.dispose();state.queues.delete(key);state.draft.items=state.draft.items.filter(item=>item.id!==data.removeHomeItem);state.dirty=true;render();},{primary:'移除',danger:true});return;}
-  if(data.businessIcon!==undefined){const index=Number(data.businessIcon);showDialog({title:'选择业务图标',body:`<div class="icon-choices">${businessIcons.map(name=>`<button type="button" data-icon-choice="${name}" aria-label="${name}" aria-pressed="${state.draft.items[index].icon===name}">${icon(name)}</button>`).join('')}</div>`});dialog.iconIndex=index;return;}
-  for(const [attr,method]of [['queueRetry','retry'],['queueCancel','cancel'],['queueRemove','remove'],['queueFirst','first']])if(data[attr]!==undefined){state.queues.get(data[attr])?.[method](data.item);return;}
-  if(data.queuePreview!==undefined){const item=state.queues.get(data.queuePreview)?.items.find(item=>item.key===data.item);if(item)showDialog({title:'媒体预览',body:item.kind==='video'?`<video class="preview-image" src="${esc(item.url)}" controls playsinline></video>`:`<img class="preview-image" src="${esc(item.url)}" alt="图片预览">`});return;}
-  if(data.chooseAlbum!==undefined){app.querySelector(`[data-file-album="${data.chooseAlbum}"]`)?.click();return;}
-  if(data.chooseCamera!==undefined){app.querySelector(`[data-file-camera="${data.chooseCamera}"]`)?.click();return;}
-  const action=data.action;if(!action)return;
-  if(action==='password'){const input=app.querySelector('[name=password]');const showing=input.type==='password';input.type=showing?'text':'password';button.setAttribute('aria-label',showing?'隐藏密码':'显示密码');}
-  if(action==='menu')showDialog({title:'更多操作',body:'<div class="option-list"><button class="dialog-option" data-menu="categories">分类管理</button><button class="dialog-option" data-menu="logout">退出登录</button></div>'});
-  if(action==='logout'){confirmAction('退出登录？','退出后需要重新输入手机号和密码。',logout,{primary:'退出登录'});return;}
-  if(action==='new-product')editProduct();
-  if(action==='new-tag'){textDialog('新建标签','',async name=>{const value=await api.request('/tags',{method:'POST',body:{name}});let items=null;try{const result=await api.request('/tags');items=Array.isArray(result?.items)?result.items:null;}catch(error){if(error.status===401)throw error;}if(items){state.tags=items;state.tagsLoaded=true;}else{state.tags=[...state.tags.filter(tag=>tag.id!==value.id),{id:value.id,name:value.name,count:0}];state.tagsLoaded=true;}state.tagsError='';if(state.draft){state.draft.tagIds=[...new Set([...(state.draft.tagIds||[]),value.id])];state.dirty=true;}if(state.screen==='product')render();},{label:'标签名称',max:40});return;}
-  if(action==='reload-tags'){await reloadProductTags();return;}
-  if(action==='filter-category')chooseCategory({filter:true});
-  if(action==='product-category')chooseCategory();
-  if(action==='new-category')createCategory();
-  if(action==='close-editor')navigate(()=>{state.navigationSequence++;disposeQueues();state.error='';state.dirty=false;state.screen=state.active;state.draft=null;if(state.active==='products')loadProducts();else if(state.active==='home')loadHome();else if(state.active==='contact')loadContact();else if(state.active==='card')loadCard();window.scrollTo(0,0);});
-  if(action==='save-product')saveProduct();if(action==='save-module')saveModule();if(action==='resolve-conflict')resolveConflict();
-  if(action==='card-copy-link'){const url=cardLink();const copied=await copyText(url);toast(copied?'已复制名片链接':'复制失败，请手动复制链接',copied?'':'error');return;}
-  if(action==='card-poster-open'){await openCardPosterModal();return;}
-  if(action==='reload'){if(state.active==='products')loadProducts();else if(state.active==='home')loadHome();else if(state.active==='contact')loadContact();else if(state.active==='card')loadCard();}
-  if(action==='add-home-item')textDialog('新增条目','',title=>{const id=globalThis.crypto?.randomUUID?.()||'item-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);const key=state.homeKey;state.draft.items.push(key==='business'?{id,title,icon:'scissors'}:key==='cooperation'?{id,title,description:''}:{id,title,description:'',mediaIds:[]});if(key==='categories'||key==='featured')createQueue('item-'+id,[],[],1);state.dirty=true;render();},{max:100});
+  const target = event.target;
+  if (!target || typeof target.closest !== 'function') return;
+  if (target.closest('[data-sheet-dismiss]') || target.closest('[data-sheet-close]')) { requestCloseSheet(); return; }
+  if (state.saving) return;
+  const toggle = target.closest('[data-home-toggle]');
+  if (toggle) { if (!toggle.disabled) await toggleHomeModule(toggle.dataset.homeToggle); return; }
+  const moduleCard = target.closest('[data-module-card]');
+  if (moduleCard) { editModule(moduleCard.dataset.moduleCard); return; }
+  if (target.closest('a[href]')) return;
+  const button = target.closest('button');
+  if (!button || button.disabled) return;
+  const data = button.dataset;
+  if (data.nav) { navigate(() => enter(data.nav)); return; }
+  if (data.previewScreen !== undefined || data.action === 'visitor-preview') { await openVisitorPreview(data.previewScreen || 'home'); return; }
+  if (data.switch) {
+    if (!state.draft) return;
+    if (state.sheet === 'product' && state.draft.archived && data.switch === 'featured') { toast('请先上架款式。'); return; }
+    const value = !getPath(state.draft, data.switch);
+    setPath(state.draft, data.switch, value);
+    button.setAttribute('aria-checked', String(value));
+    state.dirty = true;
+    return;
+  }
+  if (data.posterStyle) { await setPosterStyle(data.posterStyle); return; }
+  if (data.cardRule) {
+    if (data.cardRule === 'showcase') openShowcasePanel();
+    else if (data.cardRule === 'questionnaire') openQuestionnairePanel();
+    else if (data.cardRule === 'notifications') openNotificationPanel();
+    return;
+  }
+  if (data.cardAccess !== undefined) { await toggleCardAccess(); return; }
+  if (data.productTag) {
+    if (!state.draft) return;
+    const id = data.productTag;
+    const selected = state.draft.tagIds || [];
+    const exists = selected.includes(id);
+    state.draft.tagIds = exists ? selected.filter(tagId => tagId !== id) : [...selected, id];
+    const active = !exists;
+    button.setAttribute('aria-pressed', String(active));
+    button.setAttribute('aria-checked', String(active));
+    button.innerHTML = `<span class="tag-chip-inner">${active ? icon('check') : ''}<span>${esc(state.tags.find(tag => tag.id === id)?.name || '')}</span></span>`;
+    state.dirty = true;
+    return;
+  }
+  if (data.productEdit) { await editProduct(data.productEdit); return; }
+  if (data.productMenu) { openProductMenu(data.productMenu); return; }
+  if (data.productMenuEdit) {
+    const id = data.productMenuEdit;
+    forceCloseSheet({ restoreFocus: false });
+    await editProduct(id);
+    return;
+  }
+  if (data.productMenuFeatured) { await productMenuFeatured(data.productMenuFeatured); return; }
+  if (data.productMenuStatus) { productMenuStatus(data.productMenuStatus); return; }
+  if (data.productMenuDelete) { productMenuDelete(data.productMenuDelete); return; }
+  if (data.archived !== undefined) { state.archived = data.archived === '1'; state.page = 1; loadProducts(); return; }
+  if (data.page) {
+    const nextPage = Number(data.page), pages = Math.max(1, Math.ceil(state.total / state.limit));
+    if (!Number.isFinite(nextPage) || nextPage < 1 || nextPage > pages) return;
+    state.page = nextPage; loadProducts(); window.scrollTo(0, 0); return;
+  }
+  if (data.categoryPill !== undefined) { state.categoryId = data.categoryPill || ''; state.page = 1; loadProducts(); return; }
+  if (data.productCategoryChoice !== undefined) {
+    if (!state.draft) return;
+    state.draft.categoryId = data.productCategoryChoice || null;
+    state.dirty = true;
+    render();
+    return;
+  }
+  if (data.categoryEdit) { editCategoryDraft(data.categoryEdit); return; }
+  if (data.categoryDelete) { deleteCategoryDraft(data.categoryDelete); return; }
+  if (data.removeHomeItem) {
+    if (!state.draft || !Array.isArray(state.draft.items)) return;
+    const id = data.removeHomeItem;
+    const queueKey = 'item-' + id;
+    if (state.queues.has(queueKey)) { state.queues.get(queueKey).dispose(); state.queues.delete(queueKey); }
+    state.draft.items = state.draft.items.filter(item => item.id !== id);
+    state.dirty = true;
+    render();
+    return;
+  }
+  if (data.businessIcon !== undefined) {
+    if (!state.draft) return;
+    const index = Number(data.businessIcon);
+    const item = state.draft.items?.[index];
+    if (!item) return;
+    showDialog({ title: '选择业务图标', body: `<div class="icon-choices">${businessIcons.map(name => `<button type="button" data-icon-choice="${name}" aria-label="${name}" aria-pressed="${item.icon === name}">${icon(name)}</button>`).join('')}</div>` });
+    dialog.iconIndex = index;
+    return;
+  }
+  for (const [attr, method] of [['queueRetry', 'retry'], ['queueCancel', 'cancel'], ['queueRemove', 'remove'], ['queueFirst', 'first']]) {
+    if (data[attr] !== undefined) { state.queues.get(data[attr])?.[method](data.item); return; }
+  }
+  if (data.queueReplace !== undefined) {
+    const input = app.querySelector(`[data-file-replace="${data.queueReplace}"]`);
+    if (input) { input.dataset.item = data.item; input.value = ''; input.click(); }
+    return;
+  }
+  if (data.queueAdd !== undefined) {
+    app.querySelector(`[data-file-add="${data.queueAdd}"]`)?.click();
+    return;
+  }
+  if (data.queuePreview !== undefined) {
+    const item = state.queues.get(data.queuePreview)?.items.find(entry => entry.key === data.item);
+    if (item) showDialog({ title: '媒体预览', body: item.kind === 'video' ? `<video class="preview-image" src="${esc(item.url)}" controls playsinline></video>` : `<img class="preview-image" src="${esc(item.url)}" alt="图片预览">` });
+    return;
+  }
+  const action = data.action;
+  if (!action) return;
+  if (action === 'password') {
+    const input = app.querySelector('[name=password]'); if (!input) return;
+    const showing = input.type === 'password';
+    input.type = showing ? 'text' : 'password';
+    button.setAttribute('aria-label', showing ? '隐藏密码' : '显示密码');
+    return;
+  }
+  if (action === 'logout') { confirmAction('退出登录？', '退出后需要重新输入手机号和密码。', logout, { primary: '退出登录' }); return; }
+  if (action === 'new-product') { await editProduct(); return; }
+  if (action === 'new-tag') {
+    textDialog('新建标签', '', async name => {
+      const value = await api.request('/tags', { method: 'POST', body: { name } });
+      let items = null;
+      try { const result = await api.request('/tags'); items = Array.isArray(result?.items) ? result.items : null; } catch (error) { if (error.status === 401) throw error; }
+      if (items) { state.tags = items; state.tagsLoaded = true; }
+      else { state.tags = [...state.tags.filter(tag => tag.id !== value.id), { id: value.id, name: value.name, count: 0 }]; state.tagsLoaded = true; }
+      state.tagsError = '';
+      if (state.draft) { state.draft.tagIds = [...new Set([...(state.draft.tagIds || []), value.id])]; state.dirty = true; }
+      if (state.sheet === 'product') render();
+    }, { label: '标签名称', max: 40 });
+    return;
+  }
+  if (action === 'reload-tags') { await reloadProductTags(); return; }
+  if (action === 'add-home-item') {
+    if (!state.draft) return;
+    const key = state.homeKey;
+    if (!Array.isArray(state.draft.items)) state.draft.items = [];
+    const max = key === 'business' ? 6 : key === 'cooperation' ? 30 : 0;
+    if (max && state.draft.items.length >= max) return;
+    const id = newId();
+    if (key === 'business') state.draft.items.push({ id, title: '', icon: 'scissors' });
+    else if (key === 'cooperation') state.draft.items.push({ id, title: '', description: '' });
+    else state.draft.items.push({ id, title: '', description: '', mediaIds: [] });
+    if (key === 'categories' || key === 'featured') createQueue('item-' + id, [], [], 1);
+    state.dirty = true;
+    render();
+    app.querySelector(`[data-bind="items.${state.draft.items.length - 1}.title"]`)?.focus();
+    return;
+  }
+  if (action === 'save-product') { await saveProduct(); return; }
+  if (action === 'save-module') { await saveModule(); return; }
+  if (action === 'resolve-conflict') { await resolveConflict(); return; }
+  if (action === 'save-contact') { await saveContact(); return; }
+  if (action === 'edit-contact') { openContactSheet(); return; }
+  if (action === 'contact-copy-wechat') {
+    const wechatId = state.contact?.wechatId || '';
+    if (!wechatId) return;
+    const copied = await copyText(wechatId);
+    toast(copied ? '微信号已复制' : '复制失败，请手动复制微信号', copied ? '' : 'error');
+    return;
+  }
+  if (action === 'card-copy-link') {
+    const copied = await copyText(cardLink());
+    toast(copied ? '已复制名片链接' : '复制失败，请手动复制链接', copied ? '' : 'error');
+    return;
+  }
+  if (action === 'card-poster-open') { await openCardPosterModal(); return; }
+  if (action === 'manage-categories') { openCategoriesPage(); return; }
+  if (action === 'categories-add') { addCategoryDraft(); return; }
+  if (action === 'categories-save') { await saveCategories(); return; }
+  if (action === 'categories-back') { leaveCategoriesPage(); return; }
+  if (action === 'clear-product-filter') { state.query = ''; state.categoryId = ''; state.page = 1; loadProducts(); return; }
+  if (action === 'reload') {
+    if (state.active === 'products') loadProducts();
+    else if (state.active === 'home') loadHome();
+    else if (state.active === 'contact') loadContact();
+    else if (state.active === 'card') loadCard();
+    else if (state.screen === 'categories') render();
+  }
 }
-app.addEventListener('click',event=>{handleClick(event).catch(error=>{if(error.name!=='AbortError'&&state.merchant)toast(error.message,'error');});});
-dialogRoot.addEventListener('input',event=>{if(dialog?.panel&&dialog.onInput)dialog.onInput(event);});
-dialogRoot.addEventListener('click',event=>{
-  const target=event.target.closest('button');
-  if(event.target.classList.contains('dialog-mask')&&!dialog?.busy){const onClose=dialog?.onClose;closeDialog();onClose?.();return;}
-  if(!target||target.disabled)return;
-  if(dialog?.panel&&typeof dialog.onClick==='function'&&dialog.onClick(target,dialog))return;
-  const data=target.dataset;
-  if(data.dialogClose!==undefined&&!dialog?.busy){const onClose=dialog?.onClose;closeDialog();onClose?.();}
-  else if(data.dialogSubmit!==undefined)dialogSubmit();
-  else if(data.dialogSecondary!==undefined){if(dialog?.onSecondary)dialog.onSecondary();else closeDialog();}
-  else if(data.categoryChoice!==undefined){const filter=dialog.filter,id=data.categoryChoice;closeDialog();if(filter){state.categoryId=id;state.page=1;loadProducts();}else{state.draft.categoryId=id||null;state.dirty=true;render();}}
-  else if(data.iconChoice){state.draft.items[dialog.iconIndex].icon=data.iconChoice;state.dirty=true;closeDialog();render();}
-  else if(data.menu==='categories'){closeDialog();navigate(()=>{state.navigationSequence++;state.screen='categories';render();});}
-  else if(data.menu==='logout'){closeDialog();confirmAction('退出登录？','退出后需要重新输入手机号和密码。',logout,{primary:'退出登录'});}
+app.addEventListener('click', event => { handleClick(event).catch(error => { if (error.name !== 'AbortError' && state.merchant) toast(error.message, 'error'); }); });
+dialogRoot.addEventListener('input', event => { if (dialog?.panel && dialog.onInput) dialog.onInput(event); });
+dialogRoot.addEventListener('click', event => {
+  const target = event.target.closest('button');
+  if (event.target.classList.contains('dialog-mask') && !dialog?.busy) { const onClose = dialog?.onClose; closeDialog(); onClose?.(); return; }
+  if (!target || target.disabled) return;
+  if (dialog?.panel && typeof dialog.onClick === 'function' && dialog.onClick(target, dialog)) return;
+  const data = target.dataset;
+  if (data.dialogClose !== undefined && !dialog?.busy) { const onClose = dialog?.onClose; closeDialog(); onClose?.(); }
+  else if (data.dialogSubmit !== undefined) dialogSubmit();
+  else if (data.dialogSecondary !== undefined) { if (dialog?.onSecondary) dialog.onSecondary(); else closeDialog(); }
+  else if (data.iconChoice) { if (state.draft?.items?.[dialog.iconIndex]) { state.draft.items[dialog.iconIndex].icon = data.iconChoice; state.dirty = true; } closeDialog(); render(); }
 });
-document.addEventListener('keydown',event=>{
-  if(!dialog)return;
-  if(event.key==='Escape'&&!dialog.busy){event.preventDefault();const onClose=dialog.onClose;closeDialog();onClose?.();return;}
-  if(event.key==='Enter'&&event.target.id==='dialog-text'){event.preventDefault();dialogSubmit();return;}
-  if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)&&event.target.closest('[role=listbox]')){
-    const options=[...event.target.closest('[role=listbox]').querySelectorAll('[role=option]:not(:disabled)')],index=options.indexOf(event.target.closest('[role=option]'));
-    if(options.length){event.preventDefault();options[event.key==='Home'?0:event.key==='End'?options.length-1:(index+(event.key==='ArrowDown'?1:-1)+options.length)%options.length].focus();}return;
+document.addEventListener('keydown', event => {
+  if (!dialog) {
+    if (state.screen === 'categories') {
+      if (event.key === 'Escape') { event.preventDefault(); leaveCategoriesPage(); return; }
+      return;
+    }
+    if (!state.sheet) return;
+    if (event.key === 'Escape') { event.preventDefault(); requestCloseSheet(); return; }
+    if (event.key === 'Tab') {
+      const sheet = app.querySelector('.sheet');
+      if (!sheet) return;
+      const focusables = [...sheet.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),a[href],[tabindex="0"]')];
+      if (!focusables.length) { event.preventDefault(); return; }
+      const first = focusables[0], last = focusables.at(-1);
+      if (!sheet.contains(document.activeElement)) { event.preventDefault(); first.focus(); }
+      else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+    return;
   }
-  if(event.key==='Tab'){
-    const focusables=[...dialogRoot.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),[tabindex="0"]')];if(!focusables.length){event.preventDefault();return;}
-    const first=focusables[0],last=focusables.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+  if (event.key === 'Escape' && !dialog.busy) { event.preventDefault(); const onClose = dialog.onClose; closeDialog(); onClose?.(); return; }
+  if (event.key === 'Enter' && event.target.id === 'dialog-text') { event.preventDefault(); dialogSubmit(); return; }
+  if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) && event.target.closest?.('[role=listbox]')) {
+    const options = [...event.target.closest('[role=listbox]').querySelectorAll('[role=option]:not(:disabled)')], index = options.indexOf(event.target.closest('[role=option]'));
+    if (options.length) { event.preventDefault(); options[event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length].focus(); }
+    return;
+  }
+  if (event.key === 'Tab') {
+    const focusables = [...dialogRoot.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),[tabindex="0"]')];
+    if (!focusables.length) { event.preventDefault(); return; }
+    const first = focusables[0], last = focusables.at(-1);
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }
 });
-let mediaSessionCheck=false;
-app.addEventListener('error',event=>{
-  const source=event.target?.currentSrc||event.target?.src||'';
-  if(mediaSessionCheck||!state.merchant||!source.startsWith(location.origin+'/api/mobile/media/'))return;
-  mediaSessionCheck=true;api.request('/auth/session').catch(()=>{}).finally(()=>{mediaSessionCheck=false;});
-},true);
-function updateOffline(){document.querySelector('#offline-bar').hidden=navigator.onLine!==false;}
-window.addEventListener('online',updateOffline);window.addEventListener('offline',updateOffline);updateOffline();
-async function start(){
-  try{const value=await api.request('/auth/session',{allowUnauthorized:true});state.merchant=value.merchant;state.phone=readStoredPhone();enter('products');}
-  catch(error){state.screen='login';state.error=error.status===401?'':error.message;render();}
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('/m/sw.js',{scope:'/m/'}).catch(()=>{});
+let mediaSessionCheck = false;
+app.addEventListener('error', event => {
+  const source = event.target?.currentSrc || event.target?.src || '';
+  if (mediaSessionCheck || !state.merchant || !source.startsWith(location.origin + '/api/mobile/media/')) return;
+  mediaSessionCheck = true; api.request('/auth/session').catch(() => {}).finally(() => { mediaSessionCheck = false; });
+}, true);
+function updateOffline() { document.querySelector('#offline-bar').hidden = navigator.onLine !== false; }
+window.addEventListener('online', updateOffline); window.addEventListener('offline', updateOffline); updateOffline();
+async function start() {
+  try { const value = await api.request('/auth/session', { allowUnauthorized: true }); state.merchant = value.merchant; state.phone = readStoredPhone(); enter('products'); }
+  catch (error) { state.screen = 'login'; state.error = error.status === 401 ? '' : error.message; render(); }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/m/sw.js', { scope: '/m/' }).catch(() => {});
 }
 start();

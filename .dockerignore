@@ -83,6 +83,14 @@
 !src/admin-web/assets/lucide/eye.svg
 !src/admin-web/assets/lucide/send.svg
 !src/admin-web/assets/lucide/pencil.svg
+!src/admin-web/assets/lucide/house.svg
+!src/admin-web/assets/lucide/id-card.svg
+!src/admin-web/assets/lucide/chevron-right.svg
+!src/admin-web/assets/lucide/chevron-down.svg
+!src/admin-web/assets/lucide/qr-code.svg
+!src/admin-web/assets/lucide/map-pin.svg
+!src/admin-web/assets/lucide/user.svg
+!src/admin-web/assets/lucide/lock.svg
 !src/mobile-web/
 !src/mobile-web/index.html
 !src/mobile-web/styles.css

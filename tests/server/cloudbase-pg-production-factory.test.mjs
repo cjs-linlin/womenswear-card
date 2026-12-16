@@ -630,6 +630,40 @@ test('32-migration production factory mobile content reaches admin fallback medi
   assert.deepEqual(previewAfter.bytes, bigPng);
 });
 
+test('production factory HTTP accepts custom 6–128 mobile passwords and rejects invalid lengths', async t => {
+  const f = await factoryHttp(t);
+  const merchant = await f.createMerchant('合成自定义密码商家');
+  const phone = '13800000171';
+  const path = `/api/admin/merchants/${merchant.id}/mobile-credentials`;
+  for (const password of ['12345', 'a'.repeat(129), '      ', 'abcde\x00f']) {
+    const res = await f.send(path, { method: 'PUT', cookie: f.adminCookie, origin: f.adminOrigin, body: { phone, password } });
+    assert.equal(res.status, 400, JSON.stringify(password));
+    assert.equal(res.data.error.code, 'invalid_mobile_input');
+  }
+  const six = 'Ab1!xy';
+  const set6 = await f.setCredentials(merchant.id, phone, six);
+  assert.equal(set6.configured, true);
+  assert.equal(set6.phone, phone);
+  const login6 = await f.mobileLogin(phone, six);
+  const verifier = (await f.dbQuery(
+    'SELECT password_verifier FROM card_app.merchant_mobile_credentials WHERE merchant_id=$1', [merchant.id],
+  ))[0].password_verifier;
+  assert.match(verifier, /^scrypt\$32768\$8\$3\$/);
+  assert.equal(verifier.includes(six), false);
+
+  const eleven = 'Eleven-pass';
+  await f.setCredentials(merchant.id, phone, eleven);
+  const oldSession = await f.send('/api/mobile/auth/session', { cookie: login6.cookie });
+  assert.equal(oldSession.status, 401);
+  assert.equal(oldSession.data.error.code, 'mobile_session_required');
+  const oldLogin = await f.send('/api/mobile/auth/login', {
+    method: 'POST', origin: f.origin, body: { phone, password: six },
+  });
+  assert.equal(oldLogin.status, 401);
+  assert.equal(oldLogin.data.error.code, 'mobile_login_failed');
+  await f.mobileLogin(phone, eleven);
+});
+
 test('32-migration production factory restart keeps readiness, old sessions and all business state consistent', async t => {
   const h = await createProductionHarness(t);
   const readinessCount = () => h.requests.filter(r => r.path.endsWith('/card_ui2_v1_read')

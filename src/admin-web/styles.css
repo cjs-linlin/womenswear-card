@@ -2,6 +2,9 @@
 .merchant-login-dialog{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
 .merchant-login-body{display:grid;gap:16px}.merchant-login-fields{display:grid;gap:16px;border:0;padding:0;margin:0;min-width:0}
 .merchant-login-fields input{width:100%;min-width:0}.merchant-login-password{background:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.5px}
+.merchant-login-password-row{display:flex;gap:8px;align-items:center}
+.merchant-login-password-row input{flex:1 1 auto;width:auto;min-width:0;min-height:44px}
+.merchant-login-password-row .button{flex:none;min-height:44px}
 .merchant-login-message{font-size:13px;color:var(--card-muted);min-height:20px;overflow-wrap:anywhere}
 .merchant-login-message[data-tone="error"]{color:var(--card-danger)}.merchant-login-message[data-tone="success"]{color:var(--card-ink)}
 .merchant-login-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.merchant-login-actions .button{flex:1 1 auto}

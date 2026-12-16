@@ -1,0 +1,5379 @@
+{
+  "passed": true,
+  "createdAt": "2026-12-16T03:34:44.362Z",
+  "method": "isolated temp SQLite + fresh hidden Chromium profile + CDP Fetch interception + fake WeCom transport; external origins blocked; no real notification or external network",
+  "environment": {
+    "node": "v24.15.0",
+    "baseUrl": "http://127.0.0.1:18102",
+    "port": "18102",
+    "tempDirPrefix": "mobile-redesign-e2e-",
+    "tempSqlite": "isolated.sqlite",
+    "viewport": "390x844 mobile for /m; 1440x900 for /admin",
+    "headless": true
+  },
+  "summary": {
+    "total": 15,
+    "passed": 15,
+    "failed": 0,
+    "notRun": 0,
+    "assertions": 352,
+    "failedAssertions": 0,
+    "screenshots": 26
+  },
+  "cases": [
+    {
+      "id": 1,
+      "name": "隔离环境、总控自定义密码与旧会话失效",
+      "status": "passed",
+      "assertions": [
+        {
+          "label": "临时 SQLite 位于系统临时目录并带固定前缀",
+          "kind": "condition",
+          "passed": true,
+          "detail": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\mobile-redesign-e2e-XIbJ0n prefix=mobile-redesign-e2e-"
+        },
+        {
+          "label": "本地服务绑定随机端口（非 8787）",
+          "kind": "condition",
+          "passed": true,
+          "detail": "http://127.0.0.1:18102"
+        },
+        {
+          "label": "本地存储工厂已挂载合成数据库句柄",
+          "kind": "condition",
+          "passed": true,
+          "detail": "raw store ready"
+        },
+        {
+          "label": "总控界面创建商家并落库",
+          "kind": "condition",
+          "passed": true,
+          "detail": "合成重构验收商家 92070997"
+        },
+        {
+          "label": "合成种子数据入库（4 款、3 分类、2 标签、六模块、视频与二维码）",
+          "kind": "condition",
+          "passed": true,
+          "detail": "seed counts verified"
+        },
+        {
+          "label": "总控手动保存 6 位密码仅发一次 PUT",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "PUT 请求体严格为 {phone,password} 且为新输入值",
+          "kind": "condition",
+          "passed": true,
+          "detail": "keys/phone/password verified"
+        },
+        {
+          "label": "首次 6 位密码可通过手机接口登录",
+          "kind": "equal",
+          "passed": true,
+          "actual": "200",
+          "expected": "200"
+        },
+        {
+          "label": "旧手机会话 Cookie 已签发",
+          "kind": "condition",
+          "passed": true,
+          "detail": "cookie issued"
+        },
+        {
+          "label": "改密前旧会话有效",
+          "kind": "equal",
+          "passed": true,
+          "actual": "200",
+          "expected": "200"
+        },
+        {
+          "label": "重新打开凭证弹窗回填已保存手机号",
+          "kind": "equal",
+          "passed": true,
+          "actual": "13892070997",
+          "expected": "13892070997"
+        },
+        {
+          "label": "第二次手动改密发 PUT",
+          "kind": "equal",
+          "passed": true,
+          "actual": "2",
+          "expected": "2"
+        },
+        {
+          "label": "第二次 PUT 保存新的 6 位密码",
+          "kind": "condition",
+          "passed": true,
+          "detail": "keys/phone/password verified"
+        },
+        {
+          "label": "改密后旧手机会话立即 401",
+          "kind": "equal",
+          "passed": true,
+          "actual": "401",
+          "expected": "401"
+        },
+        {
+          "label": "旧密码登录被拒绝 401",
+          "kind": "equal",
+          "passed": true,
+          "actual": "401",
+          "expected": "401"
+        },
+        {
+          "label": "新 6 位密码可登录 200",
+          "kind": "equal",
+          "passed": true,
+          "actual": "200",
+          "expected": "200"
+        },
+        {
+          "label": "新手机会话 Cookie 已签发",
+          "kind": "condition",
+          "passed": true,
+          "detail": "cookie issued"
+        },
+        {
+          "label": "合成数据：p1 设为主打成功",
+          "kind": "equal",
+          "passed": true,
+          "actual": "200",
+          "expected": "200"
+        },
+        {
+          "label": "合成数据：p1 featured 标记为 true",
+          "kind": "condition",
+          "passed": true,
+          "detail": "featured true"
+        },
+        {
+          "label": "合成数据：主打模块已同步 p1",
+          "kind": "condition",
+          "passed": true,
+          "detail": "featured item present"
+        }
+      ],
+      "screenshots": [
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/admin-credential-1440.png"
+      ],
+      "limitations": [],
+      "error": null
+    },
+    {
+      "id": 2,
+      "name": "登录页校验与 /m 手机号新密码登录",
+      "status": "passed",
+      "assertions": [
+        {
+          "label": "登录页密码框 minlength=6",
+          "kind": "equal",
+          "passed": true,
+          "actual": "6",
+          "expected": "6"
+        },
+        {
+          "label": "登录页密码框 maxlength=128",
+          "kind": "equal",
+          "passed": true,
+          "actual": "128",
+          "expected": "128"
+        },
+        {
+          "label": "登录页显示「商家工作台」标题",
+          "kind": "equal",
+          "passed": true,
+          "actual": "商家工作台",
+          "expected": "商家工作台"
+        },
+        {
+          "label": "密码眼睛按钮可切换为明文",
+          "kind": "equal",
+          "passed": true,
+          "actual": "text",
+          "expected": "text"
+        },
+        {
+          "label": "再次点击眼睛按钮恢复密文",
+          "kind": "equal",
+          "passed": true,
+          "actual": "password",
+          "expected": "password"
+        },
+        {
+          "label": "5 位密码客户端报错且不发登录请求",
+          "kind": "equal",
+          "passed": true,
+          "actual": "0",
+          "expected": "0"
+        },
+        {
+          "label": "手机号 + 新 6 位密码登录成功并进入 /m",
+          "kind": "equal",
+          "passed": true,
+          "actual": "products",
+          "expected": "products"
+        },
+        {
+          "label": "底部导航 4 个 Tab 文案",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[\"首页\",\"款式\",\"联系\",\"名片\"]",
+          "expected": "[\"首页\",\"款式\",\"联系\",\"名片\"]"
+        },
+        {
+          "label": "登录手机号写入 localStorage",
+          "kind": "equal",
+          "passed": true,
+          "actual": "13892070997",
+          "expected": "13892070997"
+        },
+        {
+          "label": "HttpOnly 会话 Cookie 不可由 JS 读取",
+          "kind": "excludes",
+          "passed": true,
+          "needle": "card_mobile_session",
+          "haystack": ""
+        },
+        {
+          "label": "登录用户可通过接口读取会话",
+          "kind": "condition",
+          "passed": true,
+          "detail": "session 200"
+        }
+      ],
+      "screenshots": [
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/login-390.png"
+      ],
+      "limitations": [],
+      "error": null
+    },
+    {
+      "id": 3,
+      "name": "款式列表搜索、分类胶囊与上下架切换",
+      "status": "passed",
+      "assertions": [
+        {
+          "label": "上架款式初始 4 张卡片",
+          "kind": "equal",
+          "passed": true,
+          "actual": "4",
+          "expected": "4"
+        },
+        {
+          "label": "款式列表为 2 列网格",
+          "kind": "equal",
+          "passed": true,
+          "actual": "2",
+          "expected": "2"
+        },
+        {
+          "label": "主打款式显示主打徽标",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "卡片显示分类名称",
+          "kind": "equal",
+          "passed": true,
+          "actual": "裙装",
+          "expected": "裙装"
+        },
+        {
+          "label": "每张卡片带更多操作按钮",
+          "kind": "equal",
+          "passed": true,
+          "actual": "4",
+          "expected": "4"
+        },
+        {
+          "label": "搜索「针织」过滤为 1 款",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "分类胶囊筛选「上衣」为 2 款",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[\"廓形外套\",\"挺括白衬衫\"]",
+          "expected": "[\"廓形外套\",\"挺括白衬衫\"]"
+        },
+        {
+          "label": "初始下架列表为空态",
+          "kind": "equal",
+          "passed": true,
+          "actual": "0",
+          "expected": "0"
+        },
+        {
+          "label": "切回上架列表恢复 4 款",
+          "kind": "equal",
+          "passed": true,
+          "actual": "4",
+          "expected": "4"
+        }
+      ],
+      "screenshots": [
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/products-list-390.png"
+      ],
+      "limitations": [],
+      "error": null
+    },
+    {
+      "id": 4,
+      "name": "新增款式上传组件全流程与保存",
+      "status": "passed",
+      "assertions": [
+        {
+          "label": "无旧上传控件选择器/旧已完成状态卡片",
+          "kind": "equal",
+          "passed": true,
+          "actual": "0",
+          "expected": "0"
+        },
+        {
+          "label": "无可见旧「已完成」文字",
+          "kind": "equal",
+          "passed": true,
+          "actual": "false",
+          "expected": "false"
+        },
+        {
+          "label": "新增图片 input 接受 image/* 多选且无 capture",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"accept\":\"image/*\",\"multiple\":true,\"capture\":false}",
+          "expected": "{\"accept\":\"image/*\",\"multiple\":true,\"capture\":false}"
+        },
+        {
+          "label": "换图 input 接受 image/* 且无 capture",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"accept\":\"image/*\",\"capture\":false}",
+          "expected": "{\"accept\":\"image/*\",\"capture\":false}"
+        },
+        {
+          "label": "添加方块显示「添加图片」",
+          "kind": "equal",
+          "passed": true,
+          "actual": "添加图片",
+          "expected": "添加图片"
+        },
+        {
+          "label": "打开款式抽屉时底层 app-shell 为 inert",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "首次上传 2 张共发 2 次请求，其中 1 次 503",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"uploadedRequests\":2,\"failedUploads\":1}",
+          "expected": "{\"uploadedRequests\":2,\"failedUploads\":1}"
+        },
+        {
+          "label": "失败瓦片显示上传失败叠层",
+          "kind": "equal",
+          "passed": true,
+          "actual": "上传失败",
+          "expected": "上传失败"
+        },
+        {
+          "label": "失败瓦片提供重试按钮",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "存在未完成上传时保存按钮禁用",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "失败瓦片保留 sr-only 状态文字",
+          "kind": "equal",
+          "passed": true,
+          "actual": "上传失败",
+          "expected": "上传失败"
+        },
+        {
+          "label": "重试仅重传失败项（总上传请求 3 次）",
+          "kind": "equal",
+          "passed": true,
+          "actual": "3",
+          "expected": "3"
+        },
+        {
+          "label": "第二张图提供设为首图按钮",
+          "kind": "condition",
+          "passed": true,
+          "detail": "file-2"
+        },
+        {
+          "label": "设为首图后首张瓦片带「首图」标记",
+          "kind": "equal",
+          "passed": true,
+          "actual": "首图",
+          "expected": "首图"
+        },
+        {
+          "label": "全网格仅一个首图标记",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "预览弹窗标题为「媒体预览」",
+          "kind": "equal",
+          "passed": true,
+          "actual": "媒体预览",
+          "expected": "媒体预览"
+        },
+        {
+          "label": "换图在途时保存按钮禁用",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "换图保持原有瓦片 key 与位置",
+          "kind": "equal",
+          "passed": true,
+          "actual": "file-1",
+          "expected": "file-1"
+        },
+        {
+          "label": "换图成功后瓦片预览切换为新文件",
+          "kind": "condition",
+          "passed": true,
+          "detail": "blob preview changed"
+        },
+        {
+          "label": "换图上传使总上传请求增至 4 次",
+          "kind": "equal",
+          "passed": true,
+          "actual": "4",
+          "expected": "4"
+        },
+        {
+          "label": "删除第二张瓦片后仅剩 1 张",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "超出 9 张上限时 toast 提示",
+          "kind": "includes",
+          "passed": true,
+          "needle": "最多选择 9 张，请移除后再添加。",
+          "haystack": "最多选择 9 张，请移除后再添加。"
+        },
+        {
+          "label": "达到 9 张上限隐藏添加入口",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "9 张图片全部上传完成（累计 12 次上传请求）",
+          "kind": "equal",
+          "passed": true,
+          "actual": "12",
+          "expected": "12"
+        },
+        {
+          "label": "缩减为 2 张后添加方块重新出现",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "删除图片不发上传请求",
+          "kind": "equal",
+          "passed": true,
+          "actual": "12",
+          "expected": "12"
+        },
+        {
+          "label": "新建标签自动选中",
+          "kind": "condition",
+          "passed": true,
+          "detail": "ae194d03-04f4-419f-91f4-add5ee71e261"
+        },
+        {
+          "label": "重名标签错误时保留弹窗",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "保存新增款式发一次 POST /products",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "新增款式 POST 请求体字段严格",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[\"categoryId\",\"description\",\"featured\",\"mediaIds\",\"name\",\"sku\",\"tagIds\"]",
+          "expected": "[\"categoryId\",\"description\",\"featured\",\"mediaIds\",\"name\",\"sku\",\"tagIds\"]"
+        },
+        {
+          "label": "新增款式名称/简介/分类/主打正确",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"name\":\"浏览器新增衬衫\",\"description\":\"端到端新增款式简介。\",\"categoryId\":\"1d4f0423-a00b-44a5-a1fc-39acc4001e0a\",\"featured\":true,\"sku\":\"\"}",
+          "expected": "{\"name\":\"浏览器新增衬衫\",\"description\":\"端到端新增款式简介。\",\"categoryId\":\"1d4f0423-a00b-44a5-a1fc-39acc4001e0a\",\"featured\":true,\"sku\":\"\"}"
+        },
+        {
+          "label": "新增款式保留 2 张图片与 3 个标签",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"mediaCount\":2,\"tags\":[\"99a7bd84-df23-436e-b845-788b267255d4\",\"ae194d03-04f4-419f-91f4-add5ee71e261\",\"da065ae6-5a25-46d4-a599-1839e74e13bd\"]}",
+          "expected": "{\"mediaCount\":2,\"tags\":[\"99a7bd84-df23-436e-b845-788b267255d4\",\"ae194d03-04f4-419f-91f4-add5ee71e261\",\"da065ae6-5a25-46d4-a599-1839e74e13bd\"]}"
+        },
+        {
+          "label": "保存后列表刷新为 5 款",
+          "kind": "equal",
+          "passed": true,
+          "actual": "5",
+          "expected": "5"
+        },
+        {
+          "label": "新增款式落库且列表可见",
+          "kind": "condition",
+          "passed": true,
+          "detail": "浏览器新增衬衫"
+        },
+        {
+          "label": "新增款式详情图片/标签/分类回读一致",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"media\":2,\"tags\":[\"99a7bd84-df23-436e-b845-788b267255d4\",\"ae194d03-04f4-419f-91f4-add5ee71e261\",\"da065ae6-5a25-46d4-a599-1839e74e13bd\"],\"categoryId\":\"1d4f0423-a00b-44a5-a1fc-39acc4001e0a\",\"featured\":true}",
+          "expected": "{\"media\":2,\"tags\":[\"99a7bd84-df23-436e-b845-788b267255d4\",\"ae194d03-04f4-419f-91f4-add5ee71e261\",\"da065ae6-5a25-46d4-a599-1839e74e13bd\"],\"categoryId\":\"1d4f0423-a00b-44a5-a1fc-39acc4001e0a\",\"featured\":true}"
+        }
+      ],
+      "screenshots": [
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/upload-failure-390.png",
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/upload-progress-390.png",
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/upload-replace-390.png",
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/upload-limit-9-390.png",
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/product-edit-drawer-390.png",
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/products-after-save-390.png"
+      ],
+      "limitations": [],
+      "error": null
+    },
+    {
+      "id": 5,
+      "name": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "status": "passed",
+      "assertions": [
+        {
+          "label": "操作菜单显示商品名",
+          "kind": "equal",
+          "passed": true,
+          "actual": "挺括白衬衫",
+          "expected": "挺括白衬衫"
+        },
+        {
+          "label": "操作菜单四行文案",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[\"编辑款式\",\"已为主打\",\"下架\",\"删除\"]",
+          "expected": "[\"编辑款式\",\"已为主打\",\"下架\",\"删除\"]"
+        },
+        {
+          "label": "已为主打时设为主打禁用",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "取消下架确认后 p1 仍在上架列表",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "下架后 archived 列表包含 p1",
+          "kind": "condition",
+          "passed": true,
+          "detail": "archived contains p1"
+        },
+        {
+          "label": "下架后主打模块移除 p1",
+          "kind": "condition",
+          "passed": true,
+          "detail": "featured excludes p1"
+        },
+        {
+          "label": "下架款式编辑抽屉提示上架后可设为主打",
+          "kind": "includes",
+          "passed": true,
+          "needle": "下架款式上架后可设为主打",
+          "haystack": "下架款式上架后可设为主打。"
+        },
+        {
+          "label": "下架款式 featured 开关为关",
+          "kind": "equal",
+          "passed": true,
+          "actual": "false",
+          "expected": "false"
+        },
+        {
+          "label": "下架款式点击设为主打保持关闭且不发切换",
+          "kind": "equal",
+          "passed": true,
+          "actual": "false",
+          "expected": "false"
+        },
+        {
+          "label": "下架款菜单文案变为「上架」",
+          "kind": "equal",
+          "passed": true,
+          "actual": "上架",
+          "expected": "上架"
+        },
+        {
+          "label": "下架款菜单「设为主打」带 aria-disabled",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "下架款点击设为主打仍保留操作菜单",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "上架后 p1 archived=false",
+          "kind": "equal",
+          "passed": true,
+          "actual": "false",
+          "expected": "false"
+        },
+        {
+          "label": "未主打款菜单文案为「设为主打」",
+          "kind": "equal",
+          "passed": true,
+          "actual": "设为主打",
+          "expected": "设为主打"
+        },
+        {
+          "label": "设为主打后首页主打模块包含 p2",
+          "kind": "condition",
+          "passed": true,
+          "detail": "featured contains p2"
+        },
+        {
+          "label": "p2 featured 标记为 true",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "主打已满错误时 p3 未被设为 featured",
+          "kind": "equal",
+          "passed": true,
+          "actual": "false",
+          "expected": "false"
+        },
+        {
+          "label": "主打已满错误后主打模块未加入 p3",
+          "kind": "condition",
+          "passed": true,
+          "detail": "featured excludes p3"
+        },
+        {
+          "label": "删除确认文案包含款式名",
+          "kind": "includes",
+          "passed": true,
+          "needle": "待删除测试款",
+          "haystack": "删除款式？\n\n“待删除测试款”将从当前款式中移除。\n\n取消\n删除"
+        },
+        {
+          "label": "取消删除后 p4 仍在列表",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "删除后列表总数 4 且不含 p4",
+          "kind": "condition",
+          "passed": true,
+          "detail": "total 4 without p4"
+        },
+        {
+          "label": "操作菜单编辑保留 products 屏幕的底部导航",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "编辑抽屉回显既有图片与名称",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"tiles\":1,\"tileState\":\"done\",\"cover\":\"首图\",\"name\":\"柔和针织衫\"}",
+          "expected": "{\"tiles\":1,\"tileState\":\"done\",\"cover\":\"首图\",\"name\":\"柔和针织衫\"}"
+        },
+        {
+          "label": "菜单编辑保存发一次 PUT",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "编辑 PUT 保留 sku/分类/标签/主打并更新简介",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"name\":\"柔和针织衫\",\"description\":\"经操作菜单编辑后的说明。\",\"sku\":\"SK-002\",\"categoryId\":\"fb233eb4-fef2-498a-8506-bb8b5a0585cb\",\"tagIds\":[\"99a7bd84-df23-436e-b845-788b267255d4\"],\"featured\":true}",
+          "expected": "{\"name\":\"柔和针织衫\",\"description\":\"经操作菜单编辑后的说明。\",\"sku\":\"SK-002\",\"categoryId\":\"fb233eb4-fef2-498a-8506-bb8b5a0585cb\",\"tagIds\":[\"99a7bd84-df23-436e-b845-788b267255d4\"],\"featured\":true}"
+        }
+      ],
+      "screenshots": [
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/product-menu-390.png"
+      ],
+      "limitations": [],
+      "error": null
+    },
+    {
+      "id": 6,
+      "name": "分类管理全屏页、批量保存与草稿保留",
+      "status": "passed",
+      "assertions": [
+        {
+          "label": "分类管理标题水平居中（偏差 ≤1px）",
+          "kind": "condition",
+          "passed": true,
+          "detail": "delta=0"
+        },
+        {
+          "label": "左上返回按钮与 chevron-left 图标",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"present\":true,\"icon\":true}",
+          "expected": "{\"present\":true,\"icon\":true}"
+        },
+        {
+          "label": "返回按钮位于左侧",
+          "kind": "condition",
+          "passed": true,
+          "detail": "left=20"
+        },
+        {
+          "label": "分类管理页无旧右上关闭 X",
+          "kind": "equal",
+          "passed": true,
+          "actual": "0",
+          "expected": "0"
+        },
+        {
+          "label": "初始分类草稿 3 项",
+          "kind": "equal",
+          "passed": true,
+          "actual": "3",
+          "expected": "3"
+        },
+        {
+          "label": "分类草稿增改不产生写请求",
+          "kind": "equal",
+          "passed": true,
+          "actual": "0",
+          "expected": "0"
+        },
+        {
+          "label": "取消放弃后仍停留在分类页并保留草稿",
+          "kind": "condition",
+          "passed": true,
+          "detail": "true"
+        },
+        {
+          "label": "放弃草稿后服务端分类未变化",
+          "kind": "condition",
+          "passed": true,
+          "detail": "categories unchanged"
+        },
+        {
+          "label": "从商品抽屉进入分类页，初始草稿 3 项",
+          "kind": "equal",
+          "passed": true,
+          "actual": "3",
+          "expected": "3"
+        },
+        {
+          "label": "部分失败时保持分类页并展示错误",
+          "kind": "condition",
+          "passed": true,
+          "detail": "true"
+        },
+        {
+          "label": "失败后分类草稿保留改名与新增项",
+          "kind": "condition",
+          "passed": true,
+          "detail": "true"
+        },
+        {
+          "label": "失败后已删除分类不回草稿",
+          "kind": "equal",
+          "passed": true,
+          "actual": "false",
+          "expected": "false"
+        },
+        {
+          "label": "首次保存写请求严格按 DELETE→PUT→POST 顺序",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[{\"method\":\"DELETE\",\"path\":\"/api/mobile/categories/e230469a-ab62-43c8-af79-354e656897da\",\"body\":null},{\"method\":\"PUT\",\"path\":\"/api/mobile/categories/fb233eb4-fef2-498a-8506-bb8b5a0585cb\",\"body\":{\"name\":\"裙装定制\"}},{\"method\"…",
+          "expected": "[{\"method\":\"DELETE\",\"path\":\"/api/mobile/categories/e230469a-ab62-43c8-af79-354e656897da\",\"body\":null},{\"method\":\"PUT\",\"path\":\"/api/mobile/categories/fb233eb4-fef2-498a-8506-bb8b5a0585cb\",\"body\":{\"name\":\"裙装定制\"}},{\"method\"…"
+        },
+        {
+          "label": "首次保存部分成功后：分类删除与改名已生效、新增未生效",
+          "kind": "condition",
+          "passed": true,
+          "detail": "baseline refreshed"
+        },
+        {
+          "label": "再次保存仅重试剩余 POST，不重复 DELETE/PUT",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[{\"method\":\"POST\",\"path\":\"/api/mobile/categories\",\"body\":{\"name\":\"礼服\"}}]",
+          "expected": "[{\"method\":\"POST\",\"path\":\"/api/mobile/categories\",\"body\":{\"name\":\"礼服\"}}]"
+        },
+        {
+          "label": "重试成功后分类列表含衣装定制与礼服、不含配饰",
+          "kind": "condition",
+          "passed": true,
+          "detail": "categories saved"
+        },
+        {
+          "label": "返回商品抽屉后商品草稿名称保留",
+          "kind": "equal",
+          "passed": true,
+          "actual": "柔和针织衫（草稿）",
+          "expected": "柔和针织衫（草稿）"
+        },
+        {
+          "label": "返回商品抽屉后商品图片队列保留",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1:done",
+          "expected": "1:done"
+        },
+        {
+          "label": "返回后分类胶囊同步新分类",
+          "kind": "condition",
+          "passed": true,
+          "detail": "true"
+        },
+        {
+          "label": "商品列表分类胶囊同步新分类",
+          "kind": "condition",
+          "passed": true,
+          "detail": "true"
+        }
+      ],
+      "screenshots": [
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/categories-page-390.png",
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/category-error-390.png"
+      ],
+      "limitations": [],
+      "error": null
+    },
+    {
+      "id": 7,
+      "name": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "status": "passed",
+      "assertions": [
+        {
+          "label": "首页按 moduleOrder 渲染 6 张模块卡",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[\"hero\",\"business\",\"categories\",\"featured\",\"factory\",\"cooperation\"]",
+          "expected": "[\"hero\",\"business\",\"categories\",\"featured\",\"factory\",\"cooperation\"]"
+        },
+        {
+          "label": "hero 常显锁且无 Toggle",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"toggle\":false,\"lock\":true,\"status\":\"常显\"}",
+          "expected": "{\"toggle\":false,\"lock\":true,\"status\":\"常显\"}"
+        },
+        {
+          "label": "其余 5 个模块默认显示并带开关",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[\"business:true:已显示\",\"categories:true:已显示\",\"featured:true:已显示\",\"factory:true:已显示\",\"cooperation:true:已显示\"]",
+          "expected": "[\"business:true:已显示\",\"categories:true:已显示\",\"featured:true:已显示\",\"factory:true:已显示\",\"cooperation:true:已显示\"]"
+        },
+        {
+          "label": "首页顶栏带预览胶囊",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "非 hero Toggle 直接发一次 PUT /home/layout",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "layout 请求体字段严格为 expectedDataVersion/moduleOrder/visibility",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[\"expectedDataVersion\",\"moduleOrder\",\"visibility\"]",
+          "expected": "[\"expectedDataVersion\",\"moduleOrder\",\"visibility\"]"
+        },
+        {
+          "label": "layout.visibility 含全部 6 键且 hero=true/business=false",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"order\":[\"hero\",\"business\",\"categories\",\"featured\",\"factory\",\"cooperation\"],\"keys\":[\"business\",\"categories\",\"cooperation\",\"factory\",\"featured\",\"hero\"],\"hero\":true,\"business\":false}",
+          "expected": "{\"order\":[\"hero\",\"business\",\"categories\",\"featured\",\"factory\",\"cooperation\"],\"keys\":[\"business\",\"categories\",\"cooperation\",\"factory\",\"featured\",\"hero\"],\"hero\":true,\"business\":false}"
+        },
+        {
+          "label": "layout expectedDataVersion 与当前 home 版本一致",
+          "kind": "equal",
+          "passed": true,
+          "actual": "47",
+          "expected": "47"
+        },
+        {
+          "label": "Toggle 成功已持久化到服务端",
+          "kind": "equal",
+          "passed": true,
+          "actual": "false",
+          "expected": "false"
+        },
+        {
+          "label": "刷新后 business 隐藏状态保持",
+          "kind": "equal",
+          "passed": true,
+          "actual": "false:已隐藏",
+          "expected": "false:已隐藏"
+        },
+        {
+          "label": "恢复 business 显示已持久化",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "保存失败时已尝试 PUT layout",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "500 失败后乐观回滚且不再请求 /home",
+          "kind": "equal",
+          "passed": true,
+          "actual": "0",
+          "expected": "0"
+        },
+        {
+          "label": "500 失败后服务端状态未变",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "外部更新 cooperation=false 成功",
+          "kind": "equal",
+          "passed": true,
+          "actual": "200",
+          "expected": "200"
+        },
+        {
+          "label": "409 后 featured 回滚为已显示、cooperation 刷新为最新隐藏",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true:false:已隐藏",
+          "expected": "true:false:已隐藏"
+        },
+        {
+          "label": "409 后先发 PUT 再重新 GET /home 刷新",
+          "kind": "condition",
+          "passed": true,
+          "detail": "put=0 get=1"
+        },
+        {
+          "label": "冲突刷新后再次 Toggle 成功持久化",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        }
+      ],
+      "screenshots": [
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/home-390.png",
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/home-toggle-conflict-390.png"
+      ],
+      "limitations": [],
+      "error": null
+    },
+    {
+      "id": 8,
+      "name": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "status": "passed",
+      "assertions": [
+        {
+          "label": "业务抽屉为底部 sheet 且无「显示此模块」开关",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"grip\":true,\"enabledSwitch\":0,\"mentions\":false}",
+          "expected": "{\"grip\":true,\"enabledSwitch\":0,\"mentions\":false}"
+        },
+        {
+          "label": "业务抽屉初始 2 项",
+          "kind": "equal",
+          "passed": true,
+          "actual": "2",
+          "expected": "2"
+        },
+        {
+          "label": "业务条目达 6 项上限后添加按钮禁用",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "业务抽屉保存 PUT /home/business",
+          "kind": "condition",
+          "passed": true,
+          "detail": "PUT sent"
+        },
+        {
+          "label": "业务模块保存 6 项且首项与新增项正确",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"count\":6,\"first\":\"原创女装设计（改）\",\"titles\":[\"服饰定制\",\"样衣打版\",\"质量检验\",\"批量交付\"]}",
+          "expected": "{\"count\":6,\"first\":\"原创女装设计（改）\",\"titles\":[\"服饰定制\",\"样衣打版\",\"质量检验\",\"批量交付\"]}"
+        },
+        {
+          "label": "业务模块服务端回读 6 项",
+          "kind": "equal",
+          "passed": true,
+          "actual": "6",
+          "expected": "6"
+        },
+        {
+          "label": "脏关闭确认按钮为取消/放弃修改",
+          "kind": "equal",
+          "passed": true,
+          "actual": "取消:放弃修改",
+          "expected": "取消:放弃修改"
+        },
+        {
+          "label": "取消后保留草稿输入",
+          "kind": "equal",
+          "passed": true,
+          "actual": "不应保存的改动",
+          "expected": "不应保存的改动"
+        },
+        {
+          "label": "Escape 脏关闭取消后仍在抽屉",
+          "kind": "condition",
+          "passed": true,
+          "detail": "true"
+        },
+        {
+          "label": "确认放弃后服务端业务未写入未保存改动",
+          "kind": "equal",
+          "passed": true,
+          "actual": "原创女装设计（改）",
+          "expected": "原创女装设计（改）"
+        },
+        {
+          "label": "hero 抽屉无商家简介输入/无显示开关/无 hero-lock-row",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"descriptionInput\":0,\"mentionsDescription\":false,\"enabledSwitch\":0,\"mentionsEnabled\":false,\"lockRow\":0}",
+          "expected": "{\"descriptionInput\":0,\"mentionsDescription\":false,\"enabledSwitch\":0,\"mentionsEnabled\":false,\"lockRow\":0}"
+        },
+        {
+          "label": "hero 门面图片队列新组件显示计数 1 / 3",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1 / 3",
+          "expected": "1 / 3"
+        },
+        {
+          "label": "hero 门面图片队列有添加方块",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "hero 保存保留后端原 description 并更新 slogan",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"description\":\"记录剪裁、面料与日常穿着的女装作品。\",\"slogan\":\"独立女装 · 新版定位\",\"name\":\"翎间工作室\",\"enabled\":true}",
+          "expected": "{\"description\":\"记录剪裁、面料与日常穿着的女装作品。\",\"slogan\":\"独立女装 · 新版定位\",\"name\":\"翎间工作室\",\"enabled\":true}"
+        },
+        {
+          "label": "hero 服务端 description 未丢失",
+          "kind": "equal",
+          "passed": true,
+          "actual": "记录剪裁、面料与日常穿着的女装作品。",
+          "expected": "记录剪裁、面料与日常穿着的女装作品。"
+        },
+        {
+          "label": "hero 服务端 slogan 已更新",
+          "kind": "equal",
+          "passed": true,
+          "actual": "独立女装 · 新版定位",
+          "expected": "独立女装 · 新版定位"
+        },
+        {
+          "label": "生产品类抽屉初始 1 项",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "品类单图队列达 1 张后隐藏添加方块",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "品类抽屉保存新条目与图片",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"count\":2,\"title\":\"新品类项\",\"desc\":\"测试说明\",\"mediaCount\":1}",
+          "expected": "{\"count\":2,\"title\":\"新品类项\",\"desc\":\"测试说明\",\"mediaCount\":1}"
+        },
+        {
+          "label": "主打款式抽屉含已同步条目",
+          "kind": "condition",
+          "passed": true,
+          "detail": "items=2"
+        },
+        {
+          "label": "主打款式抽屉保存 item 说明",
+          "kind": "equal",
+          "passed": true,
+          "actual": "主打说明",
+          "expected": "主打说明"
+        },
+        {
+          "label": "工厂实力保留视频瓦片（video 预览/可删/不可换图）",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"videoTiles\":1,\"hasVideo\":true,\"hasReplace\":false,\"hasRemove\":true,\"hasPreview\":true,\"oldSelectors\":0}",
+          "expected": "{\"videoTiles\":1,\"hasVideo\":true,\"hasReplace\":false,\"hasRemove\":true,\"hasPreview\":true,\"oldSelectors\":0}"
+        },
+        {
+          "label": "工厂保存保留视频 mediaId 并更新标题",
+          "kind": "condition",
+          "passed": true,
+          "detail": "video retained"
+        },
+        {
+          "label": "工厂服务端仍保留视频",
+          "kind": "condition",
+          "passed": true,
+          "detail": "server video retained"
+        },
+        {
+          "label": "删除旧条目后新条目内容保留",
+          "kind": "equal",
+          "passed": true,
+          "actual": "交期",
+          "expected": "交期"
+        },
+        {
+          "label": "合作须知保存条目列表",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[[\"交期\",\"常规 7–10 天交付。\"]]",
+          "expected": "[[\"交期\",\"常规 7–10 天交付。\"]]"
+        }
+      ],
+      "screenshots": [
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/home-business-drawer-390.png",
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/dirty-confirm-390.png",
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/home-hero-drawer-390.png",
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/home-factory-drawer-390.png"
+      ],
+      "limitations": [],
+      "error": null
+    },
+    {
+      "id": 9,
+      "name": "联系页黑卡与编辑联系方式抽屉",
+      "status": "passed",
+      "assertions": [
+        {
+          "label": "联系黑卡背景为 #161A1F",
+          "kind": "equal",
+          "passed": true,
+          "actual": "rgb(22, 26, 31)",
+          "expected": "rgb(22, 26, 31)"
+        },
+        {
+          "label": "联系黑卡包含 翎间工作室",
+          "kind": "includes",
+          "passed": true,
+          "needle": "翎间工作室",
+          "haystack": "翎间工作室\n\nLIN STUDIO\n\n联系人 · 林然\n\n138 0013 8000\n\n杭州市余杭区合成路 88 号\n\n拨打电话\n复制微信号"
+        },
+        {
+          "label": "联系黑卡包含 LIN STUDIO",
+          "kind": "includes",
+          "passed": true,
+          "needle": "LIN STUDIO",
+          "haystack": "翎间工作室\n\nLIN STUDIO\n\n联系人 · 林然\n\n138 0013 8000\n\n杭州市余杭区合成路 88 号\n\n拨打电话\n复制微信号"
+        },
+        {
+          "label": "联系黑卡包含 联系人 · 林然",
+          "kind": "includes",
+          "passed": true,
+          "needle": "联系人 · 林然",
+          "haystack": "翎间工作室\n\nLIN STUDIO\n\n联系人 · 林然\n\n138 0013 8000\n\n杭州市余杭区合成路 88 号\n\n拨打电话\n复制微信号"
+        },
+        {
+          "label": "联系黑卡包含 138 0013 8000",
+          "kind": "includes",
+          "passed": true,
+          "needle": "138 0013 8000",
+          "haystack": "翎间工作室\n\nLIN STUDIO\n\n联系人 · 林然\n\n138 0013 8000\n\n杭州市余杭区合成路 88 号\n\n拨打电话\n复制微信号"
+        },
+        {
+          "label": "联系黑卡包含 杭州市余杭区合成路 88 号",
+          "kind": "includes",
+          "passed": true,
+          "needle": "杭州市余杭区合成路 88 号",
+          "haystack": "翎间工作室\n\nLIN STUDIO\n\n联系人 · 林然\n\n138 0013 8000\n\n杭州市余杭区合成路 88 号\n\n拨打电话\n复制微信号"
+        },
+        {
+          "label": "联系黑卡二维码图片指向已上传媒体",
+          "kind": "includes",
+          "passed": true,
+          "needle": "/api/mobile/media/78ed12e4-bd95-45f4-9089-108c689e6b1d",
+          "haystack": "/api/mobile/media/78ed12e4-bd95-45f4-9089-108c689e6b1d"
+        },
+        {
+          "label": "联系黑卡拨打电话为 tel 链接",
+          "kind": "equal",
+          "passed": true,
+          "actual": "tel:13800138000",
+          "expected": "tel:13800138000"
+        },
+        {
+          "label": "联系黑卡含复制微信号与编辑入口",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"copy\":true,\"entry\":true}",
+          "expected": "{\"copy\":true,\"entry\":true}"
+        },
+        {
+          "label": "复制微信号写入剪贴板",
+          "kind": "condition",
+          "passed": true,
+          "detail": "clipboard contains lin_studio"
+        },
+        {
+          "label": "编辑抽屉回显保存的联系方式",
+          "kind": "condition",
+          "passed": true,
+          "detail": "true"
+        },
+        {
+          "label": "取消放弃后联系方式草稿保留",
+          "kind": "equal",
+          "passed": true,
+          "actual": "temp_should_not_save",
+          "expected": "temp_should_not_save"
+        },
+        {
+          "label": "重新打开编辑抽屉使用已保存数据而非被放弃草稿",
+          "kind": "equal",
+          "passed": true,
+          "actual": "lin_studio",
+          "expected": "lin_studio"
+        },
+        {
+          "label": "联系电话为空时不发 PUT",
+          "kind": "equal",
+          "passed": true,
+          "actual": "0",
+          "expected": "0"
+        },
+        {
+          "label": "二维码队列初始 1 张且隐藏添加",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1:false",
+          "expected": "1:false"
+        },
+        {
+          "label": "上传二维码后 limit1 隐藏添加方块",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "二维码换图在途时保存禁用",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "二维码换图保持单瓦片",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "联系保存失败时抽屉保留且草稿不丢",
+          "kind": "condition",
+          "passed": true,
+          "detail": "true"
+        },
+        {
+          "label": "联系保存失败请求一次 PUT",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "联系保存失败后服务端未变化",
+          "kind": "equal",
+          "passed": true,
+          "actual": "lin_studio",
+          "expected": "lin_studio"
+        },
+        {
+          "label": "联系保存 PUT 字段严格",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[\"address\",\"name\",\"phone\",\"qrMediaId\",\"schemaVersion\",\"wechatId\"]",
+          "expected": "[\"address\",\"name\",\"phone\",\"qrMediaId\",\"schemaVersion\",\"wechatId\"]"
+        },
+        {
+          "label": "联系保存字段值正确",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"schemaVersion\":2,\"name\":\"林然\",\"phone\":\"13900002222\",\"wechatId\":\"lin_studio_new\",\"address\":\"杭州市西湖区验收路 1 号\",\"newQr\":true}",
+          "expected": "{\"schemaVersion\":2,\"name\":\"林然\",\"phone\":\"13900002222\",\"wechatId\":\"lin_studio_new\",\"address\":\"杭州市西湖区验收路 1 号\",\"newQr\":true}"
+        },
+        {
+          "label": "联系保存服务端回读一致",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"name\":\"林然\",\"phone\":\"13900002222\",\"wechatId\":\"lin_studio_new\",\"address\":\"杭州市西湖区验收路 1 号\",\"qrMediaId\":\"3cff8726-3c2c-4643-9b28-84b0cd96dcf7\"}",
+          "expected": "{\"name\":\"林然\",\"phone\":\"13900002222\",\"wechatId\":\"lin_studio_new\",\"address\":\"杭州市西湖区验收路 1 号\",\"qrMediaId\":\"3cff8726-3c2c-4643-9b28-84b0cd96dcf7\"}"
+        },
+        {
+          "label": "保存后黑卡预览同步更新",
+          "kind": "condition",
+          "passed": true,
+          "detail": "preview updated"
+        },
+        {
+          "label": "保存后复制微信号使用新保存的微信号",
+          "kind": "condition",
+          "passed": true,
+          "detail": "clipboard contains updated wechatId"
+        }
+      ],
+      "screenshots": [
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/contact-390.png",
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/contact-edit-drawer-390.png"
+      ],
+      "limitations": [],
+      "error": null
+    },
+    {
+      "id": 10,
+      "name": "名片页海报、样式、链接与海报弹窗",
+      "status": "passed",
+      "assertions": [
+        {
+          "label": "读取名片数据成功",
+          "kind": "equal",
+          "passed": true,
+          "actual": "200",
+          "expected": "200"
+        },
+        {
+          "label": "名片 slug 格式正确",
+          "kind": "match",
+          "passed": true,
+          "value": "VMn2mdHgcocT",
+          "pattern": "/^[A-Za-z0-9_-]{8,32}$/"
+        },
+        {
+          "label": "名片页含三规则行与对外访问开关",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[true,true,true,true]",
+          "expected": "[true,true,true,true]"
+        },
+        {
+          "label": "规则卡留言通知显示 GET /notifications 绑定状态",
+          "kind": "includes",
+          "passed": true,
+          "needle": "未绑定",
+          "haystack": "留言通知\n企业微信群实时提醒\n未绑定"
+        },
+        {
+          "label": "隐藏名片链接文本正确",
+          "kind": "equal",
+          "passed": true,
+          "actual": "http://127.0.0.1:18102/c/VMn2mdHgcocT",
+          "expected": "http://127.0.0.1:18102/c/VMn2mdHgcocT"
+        },
+        {
+          "label": "名片链接文本视觉隐藏（sr-only）",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "海报样式初始为极简封面",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[[\"minimal\",\"true\"],[\"gallery\",\"false\"],[\"single\",\"false\"]]",
+          "expected": "[[\"minimal\",\"true\"],[\"gallery\",\"false\"],[\"single\",\"false\"]]"
+        },
+        {
+          "label": "底部账号显示登录手机号并带退出",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"account\":\"13892070997\",\"logout\":true}",
+          "expected": "{\"account\":\"13892070997\",\"logout\":true}"
+        },
+        {
+          "label": "切换样式 gallery 发一次 PUT /card",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "切换样式 gallery PUT 体为 posterStyle",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"posterStyle\":\"gallery\"}",
+          "expected": "{\"posterStyle\":\"gallery\"}"
+        },
+        {
+          "label": "切换样式 gallery 服务端持久化",
+          "kind": "equal",
+          "passed": true,
+          "actual": "gallery",
+          "expected": "gallery"
+        },
+        {
+          "label": "切换样式 single 发一次 PUT /card",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "切换样式 single PUT 体为 posterStyle",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"posterStyle\":\"single\"}",
+          "expected": "{\"posterStyle\":\"single\"}"
+        },
+        {
+          "label": "切换样式 single 服务端持久化",
+          "kind": "equal",
+          "passed": true,
+          "actual": "single",
+          "expected": "single"
+        },
+        {
+          "label": "切换样式 minimal 发一次 PUT /card",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "切换样式 minimal PUT 体为 posterStyle",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"posterStyle\":\"minimal\"}",
+          "expected": "{\"posterStyle\":\"minimal\"}"
+        },
+        {
+          "label": "切换样式 minimal 服务端持久化",
+          "kind": "equal",
+          "passed": true,
+          "actual": "minimal",
+          "expected": "minimal"
+        },
+        {
+          "label": "三种海报样式生成三张不同图片",
+          "kind": "equal",
+          "passed": true,
+          "actual": "3",
+          "expected": "3"
+        },
+        {
+          "label": "复制名片链接写入剪贴板",
+          "kind": "condition",
+          "passed": true,
+          "detail": "card link copied"
+        },
+        {
+          "label": "海报弹窗为 750×1200 PNG（5:8）",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"width\":750,\"height\":1200,\"isPng\":true}",
+          "expected": "{\"width\":750,\"height\":1200,\"isPng\":true}"
+        },
+        {
+          "label": "海报弹窗提示文案",
+          "kind": "equal",
+          "passed": true,
+          "actual": "长按保存图片发朋友圈",
+          "expected": "长按保存图片发朋友圈"
+        },
+        {
+          "label": "海报弹窗保留下载次按钮",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "海报弹窗含关闭按钮",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "海报二维码区域黑白像素统计有效",
+          "kind": "condition",
+          "passed": true,
+          "detail": "dark=14923 light=42677"
+        },
+        {
+          "label": "关闭海报弹窗后焦点回到生成按钮",
+          "kind": "equal",
+          "passed": true,
+          "actual": "card-poster-open",
+          "expected": "card-poster-open"
+        },
+        {
+          "label": "Escape 关闭海报弹窗并恢复焦点",
+          "kind": "equal",
+          "passed": true,
+          "actual": "card-poster-open",
+          "expected": "card-poster-open"
+        }
+      ],
+      "screenshots": [
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/card-390.png",
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/card-poster-modal-390.png"
+      ],
+      "limitations": [],
+      "error": null
+    },
+    {
+      "id": 11,
+      "name": "对外展示、访客问卷、留言通知与对外访问设置",
+      "status": "passed",
+      "assertions": [
+        {
+          "label": "对外展示统计文案格式",
+          "kind": "match",
+          "passed": true,
+          "value": "已选展示 6 款",
+          "pattern": "/^已选展示 \\d+ 款$/"
+        },
+        {
+          "label": "对外展示标签全部默认选中",
+          "kind": "condition",
+          "passed": true,
+          "detail": "true"
+        },
+        {
+          "label": "对外展示抽屉含可勾选款式行",
+          "kind": "condition",
+          "passed": true,
+          "detail": "99a7bd84-df23-436e-b845-788b267255d4:a55bd88d-98ed-4452-8c6b-6abbf9e40b56"
+        },
+        {
+          "label": "隐藏单款后行状态文字为「已隐藏」",
+          "kind": "equal",
+          "passed": true,
+          "actual": "已隐藏",
+          "expected": "已隐藏"
+        },
+        {
+          "label": "对外展示 PUT 保存 selected 展示与隐藏款",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"mode\":\"selected\",\"hidden\":[\"a55bd88d-98ed-4452-8c6b-6abbf9e40b56\"]}",
+          "expected": "{\"mode\":\"selected\",\"hidden\":[\"a55bd88d-98ed-4452-8c6b-6abbf9e40b56\"]}"
+        },
+        {
+          "label": "对外展示服务端已保存隐藏款",
+          "kind": "condition",
+          "passed": true,
+          "detail": "showcase persisted"
+        },
+        {
+          "label": "访客产品接口返回 200",
+          "kind": "equal",
+          "passed": true,
+          "actual": "200",
+          "expected": "200"
+        },
+        {
+          "label": "访客产品接口已隐藏所选单款",
+          "kind": "condition",
+          "passed": true,
+          "detail": "hidden product excluded"
+        },
+        {
+          "label": "访客 overview 接口可用",
+          "kind": "condition",
+          "passed": true,
+          "detail": "overview 200"
+        },
+        {
+          "label": "问卷总开关默认开启",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "问卷抽屉显示最多 6 项提示",
+          "kind": "includes",
+          "passed": true,
+          "needle": "最多可添加 6 项",
+          "haystack": "访客问卷设置\n解锁联系方式前需填写问卷\n\n开启后，访客需填写问卷才可查看联系方式。\n\n自定义留资问题\n最多可添加 6 项\n必填\n必填\n必填\n添加自定义问题\n保存修改"
+        },
+        {
+          "label": "问卷空问题阻止 PUT",
+          "kind": "equal",
+          "passed": true,
+          "actual": "0",
+          "expected": "0"
+        },
+        {
+          "label": "问卷保存 PUT 含 4 项且新增项必填",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"enabled\":true,\"labels\":[\"您的称呼\",\"微信号\",\"采购渠道/店铺名\",\"门店名称\"],\"required\":[true,true,true,true]}",
+          "expected": "{\"enabled\":true,\"labels\":[\"您的称呼\",\"微信号\",\"采购渠道/店铺名\",\"门店名称\"],\"required\":[true,true,true,true]}"
+        },
+        {
+          "label": "问卷服务端回读 4 项",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[\"您的称呼\",\"微信号\",\"采购渠道/店铺名\",\"门店名称\"]",
+          "expected": "[\"您的称呼\",\"微信号\",\"采购渠道/店铺名\",\"门店名称\"]"
+        },
+        {
+          "label": "问卷规则卡显示已开启",
+          "kind": "includes",
+          "passed": true,
+          "needle": "已开启",
+          "haystack": "访客问卷设置\n解锁联系方式前需填写\n已开启"
+        },
+        {
+          "label": "留言通知文案包含企业微信群机器人 Webhook",
+          "kind": "includes",
+          "passed": true,
+          "needle": "企业微信群",
+          "haystack": "留言通知\n开启企业微信群通知\n\n访客提交留言后，实时推送到已绑定的企微群\n\n绑定企业微信群\n如何获取？\n未绑定企业微信群\n尚未绑定企业微信群\n最近测试：尚未测试\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n\n首次绑定需填写群名称与 Webhook 地址。\n\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 VMn2mdHgcocT\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+        },
+        {
+          "label": "留言通知文案包含 Webhook",
+          "kind": "includes",
+          "passed": true,
+          "needle": "Webhook",
+          "haystack": "留言通知\n开启企业微信群通知\n\n访客提交留言后，实时推送到已绑定的企微群\n\n绑定企业微信群\n如何获取？\n未绑定企业微信群\n尚未绑定企业微信群\n最近测试：尚未测试\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n\n首次绑定需填写群名称与 Webhook 地址。\n\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 VMn2mdHgcocT\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+        },
+        {
+          "label": "留言通知不含普通微信群文案",
+          "kind": "excludes",
+          "passed": true,
+          "needle": "普通微信群",
+          "haystack": "留言通知\n开启企业微信群通知\n\n访客提交留言后，实时推送到已绑定的企微群\n\n绑定企业微信群\n如何获取？\n未绑定企业微信群\n尚未绑定企业微信群\n最近测试：尚未测试\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n\n首次绑定需填写群名称与 Webhook 地址。\n\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 VMn2mdHgcocT\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+        },
+        {
+          "label": "留言通知不含个人微信文案",
+          "kind": "excludes",
+          "passed": true,
+          "needle": "个人微信",
+          "haystack": "留言通知\n开启企业微信群通知\n\n访客提交留言后，实时推送到已绑定的企微群\n\n绑定企业微信群\n如何获取？\n未绑定企业微信群\n尚未绑定企业微信群\n最近测试：尚未测试\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n\n首次绑定需填写群名称与 Webhook 地址。\n\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 VMn2mdHgcocT\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+        },
+        {
+          "label": "通知示例包含标题与问卷字段",
+          "kind": "includes",
+          "passed": true,
+          "needle": "名片工具 · 新留言",
+          "haystack": "通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 VMn2mdHgcocT\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容"
+        },
+        {
+          "label": "通知示例包含新增问题字段",
+          "kind": "includes",
+          "passed": true,
+          "needle": "门店名称",
+          "haystack": "通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 VMn2mdHgcocT\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容"
+        },
+        {
+          "label": "通知初始状态为未绑定企业微信群",
+          "kind": "equal",
+          "passed": true,
+          "actual": "未绑定企业微信群",
+          "expected": "未绑定企业微信群"
+        },
+        {
+          "label": "未绑定时发送测试不调用企微",
+          "kind": "equal",
+          "passed": true,
+          "actual": "0",
+          "expected": "0"
+        },
+        {
+          "label": "非法 Webhook 地址保留群名输入",
+          "kind": "equal",
+          "passed": true,
+          "actual": "合成客服群",
+          "expected": "合成客服群"
+        },
+        {
+          "label": "非法 Webhook 地址保留输入且不调用企微",
+          "kind": "equal",
+          "passed": true,
+          "actual": "https://example.com/not-wecom",
+          "expected": "https://example.com/not-wecom"
+        },
+        {
+          "label": "非法 Webhook 未触发 fake WeCom",
+          "kind": "equal",
+          "passed": true,
+          "actual": "0",
+          "expected": "0"
+        },
+        {
+          "label": "通知绑定保存后服务端为 wecom 且未开启",
+          "kind": "condition",
+          "passed": true,
+          "detail": "bound"
+        },
+        {
+          "label": "绑定后提示已绑定不回显原地址",
+          "kind": "includes",
+          "passed": true,
+          "needle": "已绑定，如需更换请粘贴新的 Webhook 地址",
+          "haystack": "留言通知\n开启企业微信群通知\n\n访客提交留言后，实时推送到已绑定的企微群\n\n绑定企业微信群\n如何获取？\n待测试\n已绑定：合成客服群\n最近测试：尚未测试\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n\n已绑定，如需更换请粘贴新的 Webhook 地址；原地址不会回显。\n\n绑定后可点击测试验证通道\n发送测试\n\n企业微信群已绑定，请发送测试确认后再开启通知。\n\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 VMn2mdHgcocT\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+        },
+        {
+          "label": "未测试开启被阻止并复位开关",
+          "kind": "equal",
+          "passed": true,
+          "actual": "false",
+          "expected": "false"
+        },
+        {
+          "label": "未测试开启未调用 fake WeCom",
+          "kind": "equal",
+          "passed": true,
+          "actual": "0",
+          "expected": "0"
+        },
+        {
+          "label": "未测试开启服务端 enabled 仍为 false",
+          "kind": "equal",
+          "passed": true,
+          "actual": "false",
+          "expected": "false"
+        },
+        {
+          "label": "发送测试触发 fake WeCom 恰好 1 次",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "fake WeCom 调用方法与端点/消息正确",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"method\":\"POST\",\"endpoint\":true,\"msgtype\":\"text\",\"testText\":true,\"groupText\":true}",
+          "expected": "{\"method\":\"POST\",\"endpoint\":true,\"msgtype\":\"text\",\"testText\":true,\"groupText\":true}"
+        },
+        {
+          "label": "开启通知 PUT 体字段与值正确",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"keys\":[\"enabled\",\"groupName\",\"mode\",\"revision\"],\"mode\":\"wecom\",\"enabled\":true,\"groupName\":\"合成客服群\"}",
+          "expected": "{\"keys\":[\"enabled\",\"groupName\",\"mode\",\"revision\"],\"mode\":\"wecom\",\"enabled\":true,\"groupName\":\"合成客服群\"}"
+        },
+        {
+          "label": "通知服务端已开启且已验证",
+          "kind": "condition",
+          "passed": true,
+          "detail": "enabled+verified"
+        },
+        {
+          "label": "开启通知后 fake WeCom 总调用仍为 1 次",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "关闭通知抽屉后规则卡显示已绑定",
+          "kind": "includes",
+          "passed": true,
+          "needle": "已绑定",
+          "haystack": "留言通知\n企业微信群实时提醒\n已绑定"
+        },
+        {
+          "label": "暂停访问后访客 overview 404",
+          "kind": "equal",
+          "passed": true,
+          "actual": "404",
+          "expected": "404"
+        },
+        {
+          "label": "暂停访问错误码 visitor_card_not_found",
+          "kind": "equal",
+          "passed": true,
+          "actual": "visitor_card_not_found",
+          "expected": "visitor_card_not_found"
+        },
+        {
+          "label": "刷新后名片对外访问开关保持关闭",
+          "kind": "equal",
+          "passed": true,
+          "actual": "false",
+          "expected": "false"
+        },
+        {
+          "label": "刷新后规则卡仍显示留言通知已绑定",
+          "kind": "includes",
+          "passed": true,
+          "needle": "已绑定",
+          "haystack": "留言通知\n企业微信群实时提醒\n已绑定"
+        },
+        {
+          "label": "刷新后访客 overview 仍 404",
+          "kind": "equal",
+          "passed": true,
+          "actual": "404",
+          "expected": "404"
+        },
+        {
+          "label": "恢复访问后访客 overview 200",
+          "kind": "equal",
+          "passed": true,
+          "actual": "200",
+          "expected": "200"
+        }
+      ],
+      "screenshots": [
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/card-showcase-drawer-390.png",
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/card-questionnaire-drawer-390.png",
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/card-notification-drawer-390.png"
+      ],
+      "limitations": [],
+      "error": null
+    },
+    {
+      "id": 12,
+      "name": "访客预览四 Tab 打开与关闭",
+      "status": "passed",
+      "assertions": [
+        {
+          "label": "products 顶栏预览胶囊指向 products",
+          "kind": "equal",
+          "passed": true,
+          "actual": "products",
+          "expected": "products"
+        },
+        {
+          "label": "products 预览打开时 app 为 inert",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "products 预览渲染款式列表",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "products 预览期间无写请求",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "products 预览关闭后清理 inert/遮罩/滚动锁",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"inert\":false,\"bodyOverflow\":\"\",\"htmlOverflow\":\"\",\"masks\":0,\"focusAction\":\"visitor-preview\"}",
+          "expected": "{\"inert\":false,\"bodyOverflow\":\"\",\"htmlOverflow\":\"\",\"masks\":0,\"focusAction\":\"visitor-preview\"}"
+        },
+        {
+          "label": "home 顶栏预览胶囊指向 home",
+          "kind": "equal",
+          "passed": true,
+          "actual": "home",
+          "expected": "home"
+        },
+        {
+          "label": "home 预览打开时 app 为 inert",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "home 预览渲染访客首页并含品牌名",
+          "kind": "condition",
+          "passed": true,
+          "detail": "hero=true"
+        },
+        {
+          "label": "home 预览期间无写请求",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "home 预览关闭后清理 inert/遮罩/滚动锁",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"inert\":false,\"bodyOverflow\":\"\",\"htmlOverflow\":\"\",\"masks\":0,\"focusAction\":\"visitor-preview\"}",
+          "expected": "{\"inert\":false,\"bodyOverflow\":\"\",\"htmlOverflow\":\"\",\"masks\":0,\"focusAction\":\"visitor-preview\"}"
+        },
+        {
+          "label": "contact 顶栏预览胶囊指向 contact",
+          "kind": "equal",
+          "passed": true,
+          "actual": "contact",
+          "expected": "contact"
+        },
+        {
+          "label": "contact 预览打开时 app 为 inert",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "contact 预览渲染联系页并含最新电话",
+          "kind": "condition",
+          "passed": true,
+          "detail": "contact preview"
+        },
+        {
+          "label": "contact 预览期间无写请求",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "contact 预览关闭后清理 inert/遮罩/滚动锁",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"inert\":false,\"bodyOverflow\":\"\",\"htmlOverflow\":\"\",\"masks\":0,\"focusAction\":\"visitor-preview\"}",
+          "expected": "{\"inert\":false,\"bodyOverflow\":\"\",\"htmlOverflow\":\"\",\"masks\":0,\"focusAction\":\"visitor-preview\"}"
+        },
+        {
+          "label": "card 顶栏预览胶囊指向 home",
+          "kind": "equal",
+          "passed": true,
+          "actual": "home",
+          "expected": "home"
+        },
+        {
+          "label": "card 预览打开时 app 为 inert",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "card 预览渲染访客首页并含品牌名",
+          "kind": "condition",
+          "passed": true,
+          "detail": "hero=true"
+        },
+        {
+          "label": "名片 Tab 预览不渲染联系页",
+          "kind": "equal",
+          "passed": true,
+          "actual": "false",
+          "expected": "false"
+        },
+        {
+          "label": "card 预览期间无写请求",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "card 预览关闭后清理 inert/遮罩/滚动锁",
+          "kind": "equal",
+          "passed": true,
+          "actual": "{\"inert\":false,\"bodyOverflow\":\"\",\"htmlOverflow\":\"\",\"masks\":0,\"focusAction\":\"visitor-preview\"}",
+          "expected": "{\"inert\":false,\"bodyOverflow\":\"\",\"htmlOverflow\":\"\",\"masks\":0,\"focusAction\":\"visitor-preview\"}"
+        },
+        {
+          "label": "四 Tab 预览结束后底部导航可交互且无残留遮罩",
+          "kind": "condition",
+          "passed": true,
+          "detail": "true"
+        }
+      ],
+      "screenshots": [
+        "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/visitor-preview-390.png"
+      ],
+      "limitations": [],
+      "error": null
+    },
+    {
+      "id": 13,
+      "name": "SW 缓存 v6 与离线壳缓存",
+      "status": "passed",
+      "assertions": [
+        {
+          "label": "sw.js 返回 200",
+          "kind": "equal",
+          "passed": true,
+          "actual": "200",
+          "expected": "200"
+        },
+        {
+          "label": "sw.js 缓存名 card-mobile-public-shell-v6",
+          "kind": "includes",
+          "passed": true,
+          "needle": "const CACHE = 'card-mobile-public-shell-v6'",
+          "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+        },
+        {
+          "label": "sw.js SHELL 包含 /m/visitor-preview.js",
+          "kind": "includes",
+          "passed": true,
+          "needle": "/m/visitor-preview.js",
+          "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+        },
+        {
+          "label": "sw.js SHELL 包含 /m/visitor-preview.css",
+          "kind": "includes",
+          "passed": true,
+          "needle": "/m/visitor-preview.css",
+          "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+        },
+        {
+          "label": "sw.js SHELL 包含 /m/assets/lock.svg",
+          "kind": "includes",
+          "passed": true,
+          "needle": "/m/assets/lock.svg",
+          "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+        },
+        {
+          "label": "sw.js LUCIDE 列表包含 house",
+          "kind": "includes",
+          "passed": true,
+          "needle": "'house'",
+          "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+        },
+        {
+          "label": "sw.js LUCIDE 列表包含 id-card",
+          "kind": "includes",
+          "passed": true,
+          "needle": "'id-card'",
+          "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+        },
+        {
+          "label": "sw.js LUCIDE 列表包含 chevron-right",
+          "kind": "includes",
+          "passed": true,
+          "needle": "'chevron-right'",
+          "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+        },
+        {
+          "label": "sw.js LUCIDE 列表包含 chevron-down",
+          "kind": "includes",
+          "passed": true,
+          "needle": "'chevron-down'",
+          "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+        },
+        {
+          "label": "sw.js LUCIDE 列表包含 qr-code",
+          "kind": "includes",
+          "passed": true,
+          "needle": "'qr-code'",
+          "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+        },
+        {
+          "label": "sw.js LUCIDE 列表包含 map-pin",
+          "kind": "includes",
+          "passed": true,
+          "needle": "'map-pin'",
+          "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+        },
+        {
+          "label": "sw.js LUCIDE 列表包含 user",
+          "kind": "includes",
+          "passed": true,
+          "needle": "'user'",
+          "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+        },
+        {
+          "label": "sw.js LUCIDE 列表包含 lock",
+          "kind": "includes",
+          "passed": true,
+          "needle": "'lock'",
+          "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+        },
+        {
+          "label": "sw.js SHELL 未缓存 /api/",
+          "kind": "excludes",
+          "passed": true,
+          "needle": "'/api/",
+          "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+        },
+        {
+          "label": "/m/app.js 静态资源返回 200",
+          "kind": "equal",
+          "passed": true,
+          "actual": "200",
+          "expected": "200"
+        },
+        {
+          "label": "/m/styles.css 静态资源返回 200",
+          "kind": "equal",
+          "passed": true,
+          "actual": "200",
+          "expected": "200"
+        },
+        {
+          "label": "/m/upload-queue.js 静态资源返回 200",
+          "kind": "equal",
+          "passed": true,
+          "actual": "200",
+          "expected": "200"
+        },
+        {
+          "label": "/m/visitor-preview.js 静态资源返回 200",
+          "kind": "equal",
+          "passed": true,
+          "actual": "200",
+          "expected": "200"
+        },
+        {
+          "label": "/m/assets/lock.svg 静态资源返回 200",
+          "kind": "equal",
+          "passed": true,
+          "actual": "200",
+          "expected": "200"
+        },
+        {
+          "label": "/admin/assets/lucide/house.svg 静态资源返回 200",
+          "kind": "equal",
+          "passed": true,
+          "actual": "200",
+          "expected": "200"
+        },
+        {
+          "label": "/admin/assets/lucide/qr-code.svg 静态资源返回 200",
+          "kind": "equal",
+          "passed": true,
+          "actual": "200",
+          "expected": "200"
+        },
+        {
+          "label": "Service Worker 已注册并激活",
+          "kind": "condition",
+          "passed": true,
+          "detail": "http://127.0.0.1:18102/m/ activated"
+        },
+        {
+          "label": "Service Worker 可调用 update 更新",
+          "kind": "condition",
+          "passed": true,
+          "detail": "updated"
+        },
+        {
+          "label": "CacheStorage 缓存名为 card-mobile-public-shell-v6",
+          "kind": "equal",
+          "passed": true,
+          "actual": "card-mobile-public-shell-v6",
+          "expected": "card-mobile-public-shell-v6"
+        },
+        {
+          "label": "仅存在 card-mobile-public-shell-* 缓存前缀",
+          "kind": "condition",
+          "passed": true,
+          "detail": "card-mobile-public-shell-v6"
+        },
+        {
+          "label": "SHELL 缓存包含 /m/",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /m/index.html",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /m/styles.css",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /m/card-poster.js",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /m/app.js",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /m/mobile-api.js",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /m/upload-queue.js",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /m/visitor-preview.js",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /m/visitor-preview.css",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /m/assets/lock.svg",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /m/manifest.webmanifest",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /m/icons/icon-192.png",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /m/icons/icon-512.png",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /admin/ui-kit/ui-kit.css",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /admin/ui-kit/tokens.css",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /admin/ui-kit/components.css",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /admin/ui-kit/loaders.css",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /admin/media-policy.js",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /admin/qr-code.js",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /admin/ui-kit/assets/fonts/Inter-latin-1.woff2",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /admin/assets/lucide/house.svg",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /admin/assets/lucide/id-card.svg",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /admin/assets/lucide/chevron-right.svg",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /admin/assets/lucide/chevron-down.svg",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /admin/assets/lucide/qr-code.svg",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /admin/assets/lucide/map-pin.svg",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /admin/assets/lucide/user.svg",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存包含 /admin/assets/lucide/lock.svg",
+          "kind": "condition",
+          "passed": true,
+          "detail": "64 cached"
+        },
+        {
+          "label": "SHELL 缓存不包含任何 /api/ 路径",
+          "kind": "condition",
+          "passed": true,
+          "detail": "no api paths"
+        },
+        {
+          "label": "缓存路径数量不少于必需清单",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "Web App Manifest 无解析错误",
+          "kind": "equal",
+          "passed": true,
+          "actual": "0",
+          "expected": "0"
+        }
+      ],
+      "screenshots": [],
+      "limitations": [],
+      "error": null
+    },
+    {
+      "id": 14,
+      "name": "退出登录与受保护接口 401",
+      "status": "passed",
+      "assertions": [
+        {
+          "label": "取消退出后仍停留在名片页",
+          "kind": "condition",
+          "passed": true,
+          "detail": "true"
+        },
+        {
+          "label": "退出后清除本地手机号",
+          "kind": "equal",
+          "passed": true,
+          "actual": "null",
+          "expected": "null"
+        },
+        {
+          "label": "退出后受保护会话接口 401",
+          "kind": "equal",
+          "passed": true,
+          "actual": "401",
+          "expected": "401"
+        },
+        {
+          "label": "退出后受保护业务接口 401",
+          "kind": "equal",
+          "passed": true,
+          "actual": "401",
+          "expected": "401"
+        },
+        {
+          "label": "刷新后未登录仍回到登录页",
+          "kind": "equal",
+          "passed": true,
+          "actual": "true",
+          "expected": "true"
+        },
+        {
+          "label": "刷新后本地手机号仍为空",
+          "kind": "equal",
+          "passed": true,
+          "actual": "null",
+          "expected": "null"
+        }
+      ],
+      "screenshots": [],
+      "limitations": [],
+      "error": null
+    },
+    {
+      "id": 15,
+      "name": "最终不变量核对",
+      "status": "passed",
+      "assertions": [
+        {
+          "label": "无被拦截的非本地请求",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[]",
+          "expected": "[]"
+        },
+        {
+          "label": "无 consoleError",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[]",
+          "expected": "[]"
+        },
+        {
+          "label": "无未捕获异常（CDP 监听）",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[]",
+          "expected": "[]"
+        },
+        {
+          "label": "无未捕获异常（helper 记录）",
+          "kind": "equal",
+          "passed": true,
+          "actual": "[]",
+          "expected": "[]"
+        },
+        {
+          "label": "预期网络 4xx/5xx 日志均属于已核对状态码",
+          "kind": "condition",
+          "passed": true,
+          "detail": "count=15"
+        },
+        {
+          "label": "fake WeCom 调用次数为 1",
+          "kind": "equal",
+          "passed": true,
+          "actual": "1",
+          "expected": "1"
+        },
+        {
+          "label": "禁止的真实通知发送回调未被调用",
+          "kind": "equal",
+          "passed": true,
+          "actual": "0",
+          "expected": "0"
+        },
+        {
+          "label": "禁止的外部微信请求回调未被调用",
+          "kind": "equal",
+          "passed": true,
+          "actual": "0",
+          "expected": "0"
+        },
+        {
+          "label": "上传请求计数符合完整流程（款式 12 + 分类 1 + 联系二维码 3 = 16 次，其中 1 次 503）",
+          "kind": "condition",
+          "passed": true,
+          "detail": "uploads=16 failed=1"
+        }
+      ],
+      "screenshots": [],
+      "limitations": [],
+      "error": null
+    }
+  ],
+  "checks": [
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "临时 SQLite 位于系统临时目录并带固定前缀",
+      "kind": "condition",
+      "passed": true,
+      "detail": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\mobile-redesign-e2e-XIbJ0n prefix=mobile-redesign-e2e-"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "本地服务绑定随机端口（非 8787）",
+      "kind": "condition",
+      "passed": true,
+      "detail": "http://127.0.0.1:18102"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "本地存储工厂已挂载合成数据库句柄",
+      "kind": "condition",
+      "passed": true,
+      "detail": "raw store ready"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "总控界面创建商家并落库",
+      "kind": "condition",
+      "passed": true,
+      "detail": "合成重构验收商家 92070997"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "合成种子数据入库（4 款、3 分类、2 标签、六模块、视频与二维码）",
+      "kind": "condition",
+      "passed": true,
+      "detail": "seed counts verified"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "总控手动保存 6 位密码仅发一次 PUT",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "PUT 请求体严格为 {phone,password} 且为新输入值",
+      "kind": "condition",
+      "passed": true,
+      "detail": "keys/phone/password verified"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "首次 6 位密码可通过手机接口登录",
+      "kind": "equal",
+      "passed": true,
+      "actual": "200",
+      "expected": "200"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "旧手机会话 Cookie 已签发",
+      "kind": "condition",
+      "passed": true,
+      "detail": "cookie issued"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "改密前旧会话有效",
+      "kind": "equal",
+      "passed": true,
+      "actual": "200",
+      "expected": "200"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "重新打开凭证弹窗回填已保存手机号",
+      "kind": "equal",
+      "passed": true,
+      "actual": "13892070997",
+      "expected": "13892070997"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "第二次手动改密发 PUT",
+      "kind": "equal",
+      "passed": true,
+      "actual": "2",
+      "expected": "2"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "第二次 PUT 保存新的 6 位密码",
+      "kind": "condition",
+      "passed": true,
+      "detail": "keys/phone/password verified"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "改密后旧手机会话立即 401",
+      "kind": "equal",
+      "passed": true,
+      "actual": "401",
+      "expected": "401"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "旧密码登录被拒绝 401",
+      "kind": "equal",
+      "passed": true,
+      "actual": "401",
+      "expected": "401"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "新 6 位密码可登录 200",
+      "kind": "equal",
+      "passed": true,
+      "actual": "200",
+      "expected": "200"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "新手机会话 Cookie 已签发",
+      "kind": "condition",
+      "passed": true,
+      "detail": "cookie issued"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "合成数据：p1 设为主打成功",
+      "kind": "equal",
+      "passed": true,
+      "actual": "200",
+      "expected": "200"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "合成数据：p1 featured 标记为 true",
+      "kind": "condition",
+      "passed": true,
+      "detail": "featured true"
+    },
+    {
+      "case": "隔离环境、总控自定义密码与旧会话失效",
+      "label": "合成数据：主打模块已同步 p1",
+      "kind": "condition",
+      "passed": true,
+      "detail": "featured item present"
+    },
+    {
+      "case": "登录页校验与 /m 手机号新密码登录",
+      "label": "登录页密码框 minlength=6",
+      "kind": "equal",
+      "passed": true,
+      "actual": "6",
+      "expected": "6"
+    },
+    {
+      "case": "登录页校验与 /m 手机号新密码登录",
+      "label": "登录页密码框 maxlength=128",
+      "kind": "equal",
+      "passed": true,
+      "actual": "128",
+      "expected": "128"
+    },
+    {
+      "case": "登录页校验与 /m 手机号新密码登录",
+      "label": "登录页显示「商家工作台」标题",
+      "kind": "equal",
+      "passed": true,
+      "actual": "商家工作台",
+      "expected": "商家工作台"
+    },
+    {
+      "case": "登录页校验与 /m 手机号新密码登录",
+      "label": "密码眼睛按钮可切换为明文",
+      "kind": "equal",
+      "passed": true,
+      "actual": "text",
+      "expected": "text"
+    },
+    {
+      "case": "登录页校验与 /m 手机号新密码登录",
+      "label": "再次点击眼睛按钮恢复密文",
+      "kind": "equal",
+      "passed": true,
+      "actual": "password",
+      "expected": "password"
+    },
+    {
+      "case": "登录页校验与 /m 手机号新密码登录",
+      "label": "5 位密码客户端报错且不发登录请求",
+      "kind": "equal",
+      "passed": true,
+      "actual": "0",
+      "expected": "0"
+    },
+    {
+      "case": "登录页校验与 /m 手机号新密码登录",
+      "label": "手机号 + 新 6 位密码登录成功并进入 /m",
+      "kind": "equal",
+      "passed": true,
+      "actual": "products",
+      "expected": "products"
+    },
+    {
+      "case": "登录页校验与 /m 手机号新密码登录",
+      "label": "底部导航 4 个 Tab 文案",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[\"首页\",\"款式\",\"联系\",\"名片\"]",
+      "expected": "[\"首页\",\"款式\",\"联系\",\"名片\"]"
+    },
+    {
+      "case": "登录页校验与 /m 手机号新密码登录",
+      "label": "登录手机号写入 localStorage",
+      "kind": "equal",
+      "passed": true,
+      "actual": "13892070997",
+      "expected": "13892070997"
+    },
+    {
+      "case": "登录页校验与 /m 手机号新密码登录",
+      "label": "HttpOnly 会话 Cookie 不可由 JS 读取",
+      "kind": "excludes",
+      "passed": true,
+      "needle": "card_mobile_session",
+      "haystack": ""
+    },
+    {
+      "case": "登录页校验与 /m 手机号新密码登录",
+      "label": "登录用户可通过接口读取会话",
+      "kind": "condition",
+      "passed": true,
+      "detail": "session 200"
+    },
+    {
+      "case": "款式列表搜索、分类胶囊与上下架切换",
+      "label": "上架款式初始 4 张卡片",
+      "kind": "equal",
+      "passed": true,
+      "actual": "4",
+      "expected": "4"
+    },
+    {
+      "case": "款式列表搜索、分类胶囊与上下架切换",
+      "label": "款式列表为 2 列网格",
+      "kind": "equal",
+      "passed": true,
+      "actual": "2",
+      "expected": "2"
+    },
+    {
+      "case": "款式列表搜索、分类胶囊与上下架切换",
+      "label": "主打款式显示主打徽标",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "款式列表搜索、分类胶囊与上下架切换",
+      "label": "卡片显示分类名称",
+      "kind": "equal",
+      "passed": true,
+      "actual": "裙装",
+      "expected": "裙装"
+    },
+    {
+      "case": "款式列表搜索、分类胶囊与上下架切换",
+      "label": "每张卡片带更多操作按钮",
+      "kind": "equal",
+      "passed": true,
+      "actual": "4",
+      "expected": "4"
+    },
+    {
+      "case": "款式列表搜索、分类胶囊与上下架切换",
+      "label": "搜索「针织」过滤为 1 款",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "款式列表搜索、分类胶囊与上下架切换",
+      "label": "分类胶囊筛选「上衣」为 2 款",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[\"廓形外套\",\"挺括白衬衫\"]",
+      "expected": "[\"廓形外套\",\"挺括白衬衫\"]"
+    },
+    {
+      "case": "款式列表搜索、分类胶囊与上下架切换",
+      "label": "初始下架列表为空态",
+      "kind": "equal",
+      "passed": true,
+      "actual": "0",
+      "expected": "0"
+    },
+    {
+      "case": "款式列表搜索、分类胶囊与上下架切换",
+      "label": "切回上架列表恢复 4 款",
+      "kind": "equal",
+      "passed": true,
+      "actual": "4",
+      "expected": "4"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "无旧上传控件选择器/旧已完成状态卡片",
+      "kind": "equal",
+      "passed": true,
+      "actual": "0",
+      "expected": "0"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "无可见旧「已完成」文字",
+      "kind": "equal",
+      "passed": true,
+      "actual": "false",
+      "expected": "false"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "新增图片 input 接受 image/* 多选且无 capture",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"accept\":\"image/*\",\"multiple\":true,\"capture\":false}",
+      "expected": "{\"accept\":\"image/*\",\"multiple\":true,\"capture\":false}"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "换图 input 接受 image/* 且无 capture",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"accept\":\"image/*\",\"capture\":false}",
+      "expected": "{\"accept\":\"image/*\",\"capture\":false}"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "添加方块显示「添加图片」",
+      "kind": "equal",
+      "passed": true,
+      "actual": "添加图片",
+      "expected": "添加图片"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "打开款式抽屉时底层 app-shell 为 inert",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "首次上传 2 张共发 2 次请求，其中 1 次 503",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"uploadedRequests\":2,\"failedUploads\":1}",
+      "expected": "{\"uploadedRequests\":2,\"failedUploads\":1}"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "失败瓦片显示上传失败叠层",
+      "kind": "equal",
+      "passed": true,
+      "actual": "上传失败",
+      "expected": "上传失败"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "失败瓦片提供重试按钮",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "存在未完成上传时保存按钮禁用",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "失败瓦片保留 sr-only 状态文字",
+      "kind": "equal",
+      "passed": true,
+      "actual": "上传失败",
+      "expected": "上传失败"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "重试仅重传失败项（总上传请求 3 次）",
+      "kind": "equal",
+      "passed": true,
+      "actual": "3",
+      "expected": "3"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "第二张图提供设为首图按钮",
+      "kind": "condition",
+      "passed": true,
+      "detail": "file-2"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "设为首图后首张瓦片带「首图」标记",
+      "kind": "equal",
+      "passed": true,
+      "actual": "首图",
+      "expected": "首图"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "全网格仅一个首图标记",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "预览弹窗标题为「媒体预览」",
+      "kind": "equal",
+      "passed": true,
+      "actual": "媒体预览",
+      "expected": "媒体预览"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "换图在途时保存按钮禁用",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "换图保持原有瓦片 key 与位置",
+      "kind": "equal",
+      "passed": true,
+      "actual": "file-1",
+      "expected": "file-1"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "换图成功后瓦片预览切换为新文件",
+      "kind": "condition",
+      "passed": true,
+      "detail": "blob preview changed"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "换图上传使总上传请求增至 4 次",
+      "kind": "equal",
+      "passed": true,
+      "actual": "4",
+      "expected": "4"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "删除第二张瓦片后仅剩 1 张",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "超出 9 张上限时 toast 提示",
+      "kind": "includes",
+      "passed": true,
+      "needle": "最多选择 9 张，请移除后再添加。",
+      "haystack": "最多选择 9 张，请移除后再添加。"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "达到 9 张上限隐藏添加入口",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "9 张图片全部上传完成（累计 12 次上传请求）",
+      "kind": "equal",
+      "passed": true,
+      "actual": "12",
+      "expected": "12"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "缩减为 2 张后添加方块重新出现",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "删除图片不发上传请求",
+      "kind": "equal",
+      "passed": true,
+      "actual": "12",
+      "expected": "12"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "新建标签自动选中",
+      "kind": "condition",
+      "passed": true,
+      "detail": "ae194d03-04f4-419f-91f4-add5ee71e261"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "重名标签错误时保留弹窗",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "保存新增款式发一次 POST /products",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "新增款式 POST 请求体字段严格",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[\"categoryId\",\"description\",\"featured\",\"mediaIds\",\"name\",\"sku\",\"tagIds\"]",
+      "expected": "[\"categoryId\",\"description\",\"featured\",\"mediaIds\",\"name\",\"sku\",\"tagIds\"]"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "新增款式名称/简介/分类/主打正确",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"name\":\"浏览器新增衬衫\",\"description\":\"端到端新增款式简介。\",\"categoryId\":\"1d4f0423-a00b-44a5-a1fc-39acc4001e0a\",\"featured\":true,\"sku\":\"\"}",
+      "expected": "{\"name\":\"浏览器新增衬衫\",\"description\":\"端到端新增款式简介。\",\"categoryId\":\"1d4f0423-a00b-44a5-a1fc-39acc4001e0a\",\"featured\":true,\"sku\":\"\"}"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "新增款式保留 2 张图片与 3 个标签",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"mediaCount\":2,\"tags\":[\"99a7bd84-df23-436e-b845-788b267255d4\",\"ae194d03-04f4-419f-91f4-add5ee71e261\",\"da065ae6-5a25-46d4-a599-1839e74e13bd\"]}",
+      "expected": "{\"mediaCount\":2,\"tags\":[\"99a7bd84-df23-436e-b845-788b267255d4\",\"ae194d03-04f4-419f-91f4-add5ee71e261\",\"da065ae6-5a25-46d4-a599-1839e74e13bd\"]}"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "保存后列表刷新为 5 款",
+      "kind": "equal",
+      "passed": true,
+      "actual": "5",
+      "expected": "5"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "新增款式落库且列表可见",
+      "kind": "condition",
+      "passed": true,
+      "detail": "浏览器新增衬衫"
+    },
+    {
+      "case": "新增款式上传组件全流程与保存",
+      "label": "新增款式详情图片/标签/分类回读一致",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"media\":2,\"tags\":[\"99a7bd84-df23-436e-b845-788b267255d4\",\"ae194d03-04f4-419f-91f4-add5ee71e261\",\"da065ae6-5a25-46d4-a599-1839e74e13bd\"],\"categoryId\":\"1d4f0423-a00b-44a5-a1fc-39acc4001e0a\",\"featured\":true}",
+      "expected": "{\"media\":2,\"tags\":[\"99a7bd84-df23-436e-b845-788b267255d4\",\"ae194d03-04f4-419f-91f4-add5ee71e261\",\"da065ae6-5a25-46d4-a599-1839e74e13bd\"],\"categoryId\":\"1d4f0423-a00b-44a5-a1fc-39acc4001e0a\",\"featured\":true}"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "操作菜单显示商品名",
+      "kind": "equal",
+      "passed": true,
+      "actual": "挺括白衬衫",
+      "expected": "挺括白衬衫"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "操作菜单四行文案",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[\"编辑款式\",\"已为主打\",\"下架\",\"删除\"]",
+      "expected": "[\"编辑款式\",\"已为主打\",\"下架\",\"删除\"]"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "已为主打时设为主打禁用",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "取消下架确认后 p1 仍在上架列表",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "下架后 archived 列表包含 p1",
+      "kind": "condition",
+      "passed": true,
+      "detail": "archived contains p1"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "下架后主打模块移除 p1",
+      "kind": "condition",
+      "passed": true,
+      "detail": "featured excludes p1"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "下架款式编辑抽屉提示上架后可设为主打",
+      "kind": "includes",
+      "passed": true,
+      "needle": "下架款式上架后可设为主打",
+      "haystack": "下架款式上架后可设为主打。"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "下架款式 featured 开关为关",
+      "kind": "equal",
+      "passed": true,
+      "actual": "false",
+      "expected": "false"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "下架款式点击设为主打保持关闭且不发切换",
+      "kind": "equal",
+      "passed": true,
+      "actual": "false",
+      "expected": "false"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "下架款菜单文案变为「上架」",
+      "kind": "equal",
+      "passed": true,
+      "actual": "上架",
+      "expected": "上架"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "下架款菜单「设为主打」带 aria-disabled",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "下架款点击设为主打仍保留操作菜单",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "上架后 p1 archived=false",
+      "kind": "equal",
+      "passed": true,
+      "actual": "false",
+      "expected": "false"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "未主打款菜单文案为「设为主打」",
+      "kind": "equal",
+      "passed": true,
+      "actual": "设为主打",
+      "expected": "设为主打"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "设为主打后首页主打模块包含 p2",
+      "kind": "condition",
+      "passed": true,
+      "detail": "featured contains p2"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "p2 featured 标记为 true",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "主打已满错误时 p3 未被设为 featured",
+      "kind": "equal",
+      "passed": true,
+      "actual": "false",
+      "expected": "false"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "主打已满错误后主打模块未加入 p3",
+      "kind": "condition",
+      "passed": true,
+      "detail": "featured excludes p3"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "删除确认文案包含款式名",
+      "kind": "includes",
+      "passed": true,
+      "needle": "待删除测试款",
+      "haystack": "删除款式？\n\n“待删除测试款”将从当前款式中移除。\n\n取消\n删除"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "取消删除后 p4 仍在列表",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "删除后列表总数 4 且不含 p4",
+      "kind": "condition",
+      "passed": true,
+      "detail": "total 4 without p4"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "操作菜单编辑保留 products 屏幕的底部导航",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "编辑抽屉回显既有图片与名称",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"tiles\":1,\"tileState\":\"done\",\"cover\":\"首图\",\"name\":\"柔和针织衫\"}",
+      "expected": "{\"tiles\":1,\"tileState\":\"done\",\"cover\":\"首图\",\"name\":\"柔和针织衫\"}"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "菜单编辑保存发一次 PUT",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
+      "label": "编辑 PUT 保留 sku/分类/标签/主打并更新简介",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"name\":\"柔和针织衫\",\"description\":\"经操作菜单编辑后的说明。\",\"sku\":\"SK-002\",\"categoryId\":\"fb233eb4-fef2-498a-8506-bb8b5a0585cb\",\"tagIds\":[\"99a7bd84-df23-436e-b845-788b267255d4\"],\"featured\":true}",
+      "expected": "{\"name\":\"柔和针织衫\",\"description\":\"经操作菜单编辑后的说明。\",\"sku\":\"SK-002\",\"categoryId\":\"fb233eb4-fef2-498a-8506-bb8b5a0585cb\",\"tagIds\":[\"99a7bd84-df23-436e-b845-788b267255d4\"],\"featured\":true}"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "分类管理标题水平居中（偏差 ≤1px）",
+      "kind": "condition",
+      "passed": true,
+      "detail": "delta=0"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "左上返回按钮与 chevron-left 图标",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"present\":true,\"icon\":true}",
+      "expected": "{\"present\":true,\"icon\":true}"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "返回按钮位于左侧",
+      "kind": "condition",
+      "passed": true,
+      "detail": "left=20"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "分类管理页无旧右上关闭 X",
+      "kind": "equal",
+      "passed": true,
+      "actual": "0",
+      "expected": "0"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "初始分类草稿 3 项",
+      "kind": "equal",
+      "passed": true,
+      "actual": "3",
+      "expected": "3"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "分类草稿增改不产生写请求",
+      "kind": "equal",
+      "passed": true,
+      "actual": "0",
+      "expected": "0"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "取消放弃后仍停留在分类页并保留草稿",
+      "kind": "condition",
+      "passed": true,
+      "detail": "true"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "放弃草稿后服务端分类未变化",
+      "kind": "condition",
+      "passed": true,
+      "detail": "categories unchanged"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "从商品抽屉进入分类页，初始草稿 3 项",
+      "kind": "equal",
+      "passed": true,
+      "actual": "3",
+      "expected": "3"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "部分失败时保持分类页并展示错误",
+      "kind": "condition",
+      "passed": true,
+      "detail": "true"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "失败后分类草稿保留改名与新增项",
+      "kind": "condition",
+      "passed": true,
+      "detail": "true"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "失败后已删除分类不回草稿",
+      "kind": "equal",
+      "passed": true,
+      "actual": "false",
+      "expected": "false"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "首次保存写请求严格按 DELETE→PUT→POST 顺序",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[{\"method\":\"DELETE\",\"path\":\"/api/mobile/categories/e230469a-ab62-43c8-af79-354e656897da\",\"body\":null},{\"method\":\"PUT\",\"path\":\"/api/mobile/categories/fb233eb4-fef2-498a-8506-bb8b5a0585cb\",\"body\":{\"name\":\"裙装定制\"}},{\"method\"…",
+      "expected": "[{\"method\":\"DELETE\",\"path\":\"/api/mobile/categories/e230469a-ab62-43c8-af79-354e656897da\",\"body\":null},{\"method\":\"PUT\",\"path\":\"/api/mobile/categories/fb233eb4-fef2-498a-8506-bb8b5a0585cb\",\"body\":{\"name\":\"裙装定制\"}},{\"method\"…"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "首次保存部分成功后：分类删除与改名已生效、新增未生效",
+      "kind": "condition",
+      "passed": true,
+      "detail": "baseline refreshed"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "再次保存仅重试剩余 POST，不重复 DELETE/PUT",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[{\"method\":\"POST\",\"path\":\"/api/mobile/categories\",\"body\":{\"name\":\"礼服\"}}]",
+      "expected": "[{\"method\":\"POST\",\"path\":\"/api/mobile/categories\",\"body\":{\"name\":\"礼服\"}}]"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "重试成功后分类列表含衣装定制与礼服、不含配饰",
+      "kind": "condition",
+      "passed": true,
+      "detail": "categories saved"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "返回商品抽屉后商品草稿名称保留",
+      "kind": "equal",
+      "passed": true,
+      "actual": "柔和针织衫（草稿）",
+      "expected": "柔和针织衫（草稿）"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "返回商品抽屉后商品图片队列保留",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1:done",
+      "expected": "1:done"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "返回后分类胶囊同步新分类",
+      "kind": "condition",
+      "passed": true,
+      "detail": "true"
+    },
+    {
+      "case": "分类管理全屏页、批量保存与草稿保留",
+      "label": "商品列表分类胶囊同步新分类",
+      "kind": "condition",
+      "passed": true,
+      "detail": "true"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "首页按 moduleOrder 渲染 6 张模块卡",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[\"hero\",\"business\",\"categories\",\"featured\",\"factory\",\"cooperation\"]",
+      "expected": "[\"hero\",\"business\",\"categories\",\"featured\",\"factory\",\"cooperation\"]"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "hero 常显锁且无 Toggle",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"toggle\":false,\"lock\":true,\"status\":\"常显\"}",
+      "expected": "{\"toggle\":false,\"lock\":true,\"status\":\"常显\"}"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "其余 5 个模块默认显示并带开关",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[\"business:true:已显示\",\"categories:true:已显示\",\"featured:true:已显示\",\"factory:true:已显示\",\"cooperation:true:已显示\"]",
+      "expected": "[\"business:true:已显示\",\"categories:true:已显示\",\"featured:true:已显示\",\"factory:true:已显示\",\"cooperation:true:已显示\"]"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "首页顶栏带预览胶囊",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "非 hero Toggle 直接发一次 PUT /home/layout",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "layout 请求体字段严格为 expectedDataVersion/moduleOrder/visibility",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[\"expectedDataVersion\",\"moduleOrder\",\"visibility\"]",
+      "expected": "[\"expectedDataVersion\",\"moduleOrder\",\"visibility\"]"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "layout.visibility 含全部 6 键且 hero=true/business=false",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"order\":[\"hero\",\"business\",\"categories\",\"featured\",\"factory\",\"cooperation\"],\"keys\":[\"business\",\"categories\",\"cooperation\",\"factory\",\"featured\",\"hero\"],\"hero\":true,\"business\":false}",
+      "expected": "{\"order\":[\"hero\",\"business\",\"categories\",\"featured\",\"factory\",\"cooperation\"],\"keys\":[\"business\",\"categories\",\"cooperation\",\"factory\",\"featured\",\"hero\"],\"hero\":true,\"business\":false}"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "layout expectedDataVersion 与当前 home 版本一致",
+      "kind": "equal",
+      "passed": true,
+      "actual": "47",
+      "expected": "47"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "Toggle 成功已持久化到服务端",
+      "kind": "equal",
+      "passed": true,
+      "actual": "false",
+      "expected": "false"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "刷新后 business 隐藏状态保持",
+      "kind": "equal",
+      "passed": true,
+      "actual": "false:已隐藏",
+      "expected": "false:已隐藏"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "恢复 business 显示已持久化",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "保存失败时已尝试 PUT layout",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "500 失败后乐观回滚且不再请求 /home",
+      "kind": "equal",
+      "passed": true,
+      "actual": "0",
+      "expected": "0"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "500 失败后服务端状态未变",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "外部更新 cooperation=false 成功",
+      "kind": "equal",
+      "passed": true,
+      "actual": "200",
+      "expected": "200"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "409 后 featured 回滚为已显示、cooperation 刷新为最新隐藏",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true:false:已隐藏",
+      "expected": "true:false:已隐藏"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "409 后先发 PUT 再重新 GET /home 刷新",
+      "kind": "condition",
+      "passed": true,
+      "detail": "put=0 get=1"
+    },
+    {
+      "case": "首页模块 Toggle（直接保存/失败回滚/409 刷新）",
+      "label": "冲突刷新后再次 Toggle 成功持久化",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "业务抽屉为底部 sheet 且无「显示此模块」开关",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"grip\":true,\"enabledSwitch\":0,\"mentions\":false}",
+      "expected": "{\"grip\":true,\"enabledSwitch\":0,\"mentions\":false}"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "业务抽屉初始 2 项",
+      "kind": "equal",
+      "passed": true,
+      "actual": "2",
+      "expected": "2"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "业务条目达 6 项上限后添加按钮禁用",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "业务抽屉保存 PUT /home/business",
+      "kind": "condition",
+      "passed": true,
+      "detail": "PUT sent"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "业务模块保存 6 项且首项与新增项正确",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"count\":6,\"first\":\"原创女装设计（改）\",\"titles\":[\"服饰定制\",\"样衣打版\",\"质量检验\",\"批量交付\"]}",
+      "expected": "{\"count\":6,\"first\":\"原创女装设计（改）\",\"titles\":[\"服饰定制\",\"样衣打版\",\"质量检验\",\"批量交付\"]}"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "业务模块服务端回读 6 项",
+      "kind": "equal",
+      "passed": true,
+      "actual": "6",
+      "expected": "6"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "脏关闭确认按钮为取消/放弃修改",
+      "kind": "equal",
+      "passed": true,
+      "actual": "取消:放弃修改",
+      "expected": "取消:放弃修改"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "取消后保留草稿输入",
+      "kind": "equal",
+      "passed": true,
+      "actual": "不应保存的改动",
+      "expected": "不应保存的改动"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "Escape 脏关闭取消后仍在抽屉",
+      "kind": "condition",
+      "passed": true,
+      "detail": "true"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "确认放弃后服务端业务未写入未保存改动",
+      "kind": "equal",
+      "passed": true,
+      "actual": "原创女装设计（改）",
+      "expected": "原创女装设计（改）"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "hero 抽屉无商家简介输入/无显示开关/无 hero-lock-row",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"descriptionInput\":0,\"mentionsDescription\":false,\"enabledSwitch\":0,\"mentionsEnabled\":false,\"lockRow\":0}",
+      "expected": "{\"descriptionInput\":0,\"mentionsDescription\":false,\"enabledSwitch\":0,\"mentionsEnabled\":false,\"lockRow\":0}"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "hero 门面图片队列新组件显示计数 1 / 3",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1 / 3",
+      "expected": "1 / 3"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "hero 门面图片队列有添加方块",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "hero 保存保留后端原 description 并更新 slogan",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"description\":\"记录剪裁、面料与日常穿着的女装作品。\",\"slogan\":\"独立女装 · 新版定位\",\"name\":\"翎间工作室\",\"enabled\":true}",
+      "expected": "{\"description\":\"记录剪裁、面料与日常穿着的女装作品。\",\"slogan\":\"独立女装 · 新版定位\",\"name\":\"翎间工作室\",\"enabled\":true}"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "hero 服务端 description 未丢失",
+      "kind": "equal",
+      "passed": true,
+      "actual": "记录剪裁、面料与日常穿着的女装作品。",
+      "expected": "记录剪裁、面料与日常穿着的女装作品。"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "hero 服务端 slogan 已更新",
+      "kind": "equal",
+      "passed": true,
+      "actual": "独立女装 · 新版定位",
+      "expected": "独立女装 · 新版定位"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "生产品类抽屉初始 1 项",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "品类单图队列达 1 张后隐藏添加方块",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "品类抽屉保存新条目与图片",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"count\":2,\"title\":\"新品类项\",\"desc\":\"测试说明\",\"mediaCount\":1}",
+      "expected": "{\"count\":2,\"title\":\"新品类项\",\"desc\":\"测试说明\",\"mediaCount\":1}"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "主打款式抽屉含已同步条目",
+      "kind": "condition",
+      "passed": true,
+      "detail": "items=2"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "主打款式抽屉保存 item 说明",
+      "kind": "equal",
+      "passed": true,
+      "actual": "主打说明",
+      "expected": "主打说明"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "工厂实力保留视频瓦片（video 预览/可删/不可换图）",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"videoTiles\":1,\"hasVideo\":true,\"hasReplace\":false,\"hasRemove\":true,\"hasPreview\":true,\"oldSelectors\":0}",
+      "expected": "{\"videoTiles\":1,\"hasVideo\":true,\"hasReplace\":false,\"hasRemove\":true,\"hasPreview\":true,\"oldSelectors\":0}"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "工厂保存保留视频 mediaId 并更新标题",
+      "kind": "condition",
+      "passed": true,
+      "detail": "video retained"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "工厂服务端仍保留视频",
+      "kind": "condition",
+      "passed": true,
+      "detail": "server video retained"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "删除旧条目后新条目内容保留",
+      "kind": "equal",
+      "passed": true,
+      "actual": "交期",
+      "expected": "交期"
+    },
+    {
+      "case": "首页六个编辑抽屉（脏关闭/hero 简介保留/视频保留）",
+      "label": "合作须知保存条目列表",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[[\"交期\",\"常规 7–10 天交付。\"]]",
+      "expected": "[[\"交期\",\"常规 7–10 天交付。\"]]"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "联系黑卡背景为 #161A1F",
+      "kind": "equal",
+      "passed": true,
+      "actual": "rgb(22, 26, 31)",
+      "expected": "rgb(22, 26, 31)"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "联系黑卡包含 翎间工作室",
+      "kind": "includes",
+      "passed": true,
+      "needle": "翎间工作室",
+      "haystack": "翎间工作室\n\nLIN STUDIO\n\n联系人 · 林然\n\n138 0013 8000\n\n杭州市余杭区合成路 88 号\n\n拨打电话\n复制微信号"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "联系黑卡包含 LIN STUDIO",
+      "kind": "includes",
+      "passed": true,
+      "needle": "LIN STUDIO",
+      "haystack": "翎间工作室\n\nLIN STUDIO\n\n联系人 · 林然\n\n138 0013 8000\n\n杭州市余杭区合成路 88 号\n\n拨打电话\n复制微信号"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "联系黑卡包含 联系人 · 林然",
+      "kind": "includes",
+      "passed": true,
+      "needle": "联系人 · 林然",
+      "haystack": "翎间工作室\n\nLIN STUDIO\n\n联系人 · 林然\n\n138 0013 8000\n\n杭州市余杭区合成路 88 号\n\n拨打电话\n复制微信号"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "联系黑卡包含 138 0013 8000",
+      "kind": "includes",
+      "passed": true,
+      "needle": "138 0013 8000",
+      "haystack": "翎间工作室\n\nLIN STUDIO\n\n联系人 · 林然\n\n138 0013 8000\n\n杭州市余杭区合成路 88 号\n\n拨打电话\n复制微信号"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "联系黑卡包含 杭州市余杭区合成路 88 号",
+      "kind": "includes",
+      "passed": true,
+      "needle": "杭州市余杭区合成路 88 号",
+      "haystack": "翎间工作室\n\nLIN STUDIO\n\n联系人 · 林然\n\n138 0013 8000\n\n杭州市余杭区合成路 88 号\n\n拨打电话\n复制微信号"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "联系黑卡二维码图片指向已上传媒体",
+      "kind": "includes",
+      "passed": true,
+      "needle": "/api/mobile/media/78ed12e4-bd95-45f4-9089-108c689e6b1d",
+      "haystack": "/api/mobile/media/78ed12e4-bd95-45f4-9089-108c689e6b1d"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "联系黑卡拨打电话为 tel 链接",
+      "kind": "equal",
+      "passed": true,
+      "actual": "tel:13800138000",
+      "expected": "tel:13800138000"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "联系黑卡含复制微信号与编辑入口",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"copy\":true,\"entry\":true}",
+      "expected": "{\"copy\":true,\"entry\":true}"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "复制微信号写入剪贴板",
+      "kind": "condition",
+      "passed": true,
+      "detail": "clipboard contains lin_studio"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "编辑抽屉回显保存的联系方式",
+      "kind": "condition",
+      "passed": true,
+      "detail": "true"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "取消放弃后联系方式草稿保留",
+      "kind": "equal",
+      "passed": true,
+      "actual": "temp_should_not_save",
+      "expected": "temp_should_not_save"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "重新打开编辑抽屉使用已保存数据而非被放弃草稿",
+      "kind": "equal",
+      "passed": true,
+      "actual": "lin_studio",
+      "expected": "lin_studio"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "联系电话为空时不发 PUT",
+      "kind": "equal",
+      "passed": true,
+      "actual": "0",
+      "expected": "0"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "二维码队列初始 1 张且隐藏添加",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1:false",
+      "expected": "1:false"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "上传二维码后 limit1 隐藏添加方块",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "二维码换图在途时保存禁用",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "二维码换图保持单瓦片",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "联系保存失败时抽屉保留且草稿不丢",
+      "kind": "condition",
+      "passed": true,
+      "detail": "true"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "联系保存失败请求一次 PUT",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "联系保存失败后服务端未变化",
+      "kind": "equal",
+      "passed": true,
+      "actual": "lin_studio",
+      "expected": "lin_studio"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "联系保存 PUT 字段严格",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[\"address\",\"name\",\"phone\",\"qrMediaId\",\"schemaVersion\",\"wechatId\"]",
+      "expected": "[\"address\",\"name\",\"phone\",\"qrMediaId\",\"schemaVersion\",\"wechatId\"]"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "联系保存字段值正确",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"schemaVersion\":2,\"name\":\"林然\",\"phone\":\"13900002222\",\"wechatId\":\"lin_studio_new\",\"address\":\"杭州市西湖区验收路 1 号\",\"newQr\":true}",
+      "expected": "{\"schemaVersion\":2,\"name\":\"林然\",\"phone\":\"13900002222\",\"wechatId\":\"lin_studio_new\",\"address\":\"杭州市西湖区验收路 1 号\",\"newQr\":true}"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "联系保存服务端回读一致",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"name\":\"林然\",\"phone\":\"13900002222\",\"wechatId\":\"lin_studio_new\",\"address\":\"杭州市西湖区验收路 1 号\",\"qrMediaId\":\"3cff8726-3c2c-4643-9b28-84b0cd96dcf7\"}",
+      "expected": "{\"name\":\"林然\",\"phone\":\"13900002222\",\"wechatId\":\"lin_studio_new\",\"address\":\"杭州市西湖区验收路 1 号\",\"qrMediaId\":\"3cff8726-3c2c-4643-9b28-84b0cd96dcf7\"}"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "保存后黑卡预览同步更新",
+      "kind": "condition",
+      "passed": true,
+      "detail": "preview updated"
+    },
+    {
+      "case": "联系页黑卡与编辑联系方式抽屉",
+      "label": "保存后复制微信号使用新保存的微信号",
+      "kind": "condition",
+      "passed": true,
+      "detail": "clipboard contains updated wechatId"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "读取名片数据成功",
+      "kind": "equal",
+      "passed": true,
+      "actual": "200",
+      "expected": "200"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "名片 slug 格式正确",
+      "kind": "match",
+      "passed": true,
+      "value": "VMn2mdHgcocT",
+      "pattern": "/^[A-Za-z0-9_-]{8,32}$/"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "名片页含三规则行与对外访问开关",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[true,true,true,true]",
+      "expected": "[true,true,true,true]"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "规则卡留言通知显示 GET /notifications 绑定状态",
+      "kind": "includes",
+      "passed": true,
+      "needle": "未绑定",
+      "haystack": "留言通知\n企业微信群实时提醒\n未绑定"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "隐藏名片链接文本正确",
+      "kind": "equal",
+      "passed": true,
+      "actual": "http://127.0.0.1:18102/c/VMn2mdHgcocT",
+      "expected": "http://127.0.0.1:18102/c/VMn2mdHgcocT"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "名片链接文本视觉隐藏（sr-only）",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "海报样式初始为极简封面",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[[\"minimal\",\"true\"],[\"gallery\",\"false\"],[\"single\",\"false\"]]",
+      "expected": "[[\"minimal\",\"true\"],[\"gallery\",\"false\"],[\"single\",\"false\"]]"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "底部账号显示登录手机号并带退出",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"account\":\"13892070997\",\"logout\":true}",
+      "expected": "{\"account\":\"13892070997\",\"logout\":true}"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "切换样式 gallery 发一次 PUT /card",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "切换样式 gallery PUT 体为 posterStyle",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"posterStyle\":\"gallery\"}",
+      "expected": "{\"posterStyle\":\"gallery\"}"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "切换样式 gallery 服务端持久化",
+      "kind": "equal",
+      "passed": true,
+      "actual": "gallery",
+      "expected": "gallery"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "切换样式 single 发一次 PUT /card",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "切换样式 single PUT 体为 posterStyle",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"posterStyle\":\"single\"}",
+      "expected": "{\"posterStyle\":\"single\"}"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "切换样式 single 服务端持久化",
+      "kind": "equal",
+      "passed": true,
+      "actual": "single",
+      "expected": "single"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "切换样式 minimal 发一次 PUT /card",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "切换样式 minimal PUT 体为 posterStyle",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"posterStyle\":\"minimal\"}",
+      "expected": "{\"posterStyle\":\"minimal\"}"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "切换样式 minimal 服务端持久化",
+      "kind": "equal",
+      "passed": true,
+      "actual": "minimal",
+      "expected": "minimal"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "三种海报样式生成三张不同图片",
+      "kind": "equal",
+      "passed": true,
+      "actual": "3",
+      "expected": "3"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "复制名片链接写入剪贴板",
+      "kind": "condition",
+      "passed": true,
+      "detail": "card link copied"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "海报弹窗为 750×1200 PNG（5:8）",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"width\":750,\"height\":1200,\"isPng\":true}",
+      "expected": "{\"width\":750,\"height\":1200,\"isPng\":true}"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "海报弹窗提示文案",
+      "kind": "equal",
+      "passed": true,
+      "actual": "长按保存图片发朋友圈",
+      "expected": "长按保存图片发朋友圈"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "海报弹窗保留下载次按钮",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "海报弹窗含关闭按钮",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "海报二维码区域黑白像素统计有效",
+      "kind": "condition",
+      "passed": true,
+      "detail": "dark=14923 light=42677"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "关闭海报弹窗后焦点回到生成按钮",
+      "kind": "equal",
+      "passed": true,
+      "actual": "card-poster-open",
+      "expected": "card-poster-open"
+    },
+    {
+      "case": "名片页海报、样式、链接与海报弹窗",
+      "label": "Escape 关闭海报弹窗并恢复焦点",
+      "kind": "equal",
+      "passed": true,
+      "actual": "card-poster-open",
+      "expected": "card-poster-open"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "对外展示统计文案格式",
+      "kind": "match",
+      "passed": true,
+      "value": "已选展示 6 款",
+      "pattern": "/^已选展示 \\d+ 款$/"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "对外展示标签全部默认选中",
+      "kind": "condition",
+      "passed": true,
+      "detail": "true"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "对外展示抽屉含可勾选款式行",
+      "kind": "condition",
+      "passed": true,
+      "detail": "99a7bd84-df23-436e-b845-788b267255d4:a55bd88d-98ed-4452-8c6b-6abbf9e40b56"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "隐藏单款后行状态文字为「已隐藏」",
+      "kind": "equal",
+      "passed": true,
+      "actual": "已隐藏",
+      "expected": "已隐藏"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "对外展示 PUT 保存 selected 展示与隐藏款",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"mode\":\"selected\",\"hidden\":[\"a55bd88d-98ed-4452-8c6b-6abbf9e40b56\"]}",
+      "expected": "{\"mode\":\"selected\",\"hidden\":[\"a55bd88d-98ed-4452-8c6b-6abbf9e40b56\"]}"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "对外展示服务端已保存隐藏款",
+      "kind": "condition",
+      "passed": true,
+      "detail": "showcase persisted"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "访客产品接口返回 200",
+      "kind": "equal",
+      "passed": true,
+      "actual": "200",
+      "expected": "200"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "访客产品接口已隐藏所选单款",
+      "kind": "condition",
+      "passed": true,
+      "detail": "hidden product excluded"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "访客 overview 接口可用",
+      "kind": "condition",
+      "passed": true,
+      "detail": "overview 200"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "问卷总开关默认开启",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "问卷抽屉显示最多 6 项提示",
+      "kind": "includes",
+      "passed": true,
+      "needle": "最多可添加 6 项",
+      "haystack": "访客问卷设置\n解锁联系方式前需填写问卷\n\n开启后，访客需填写问卷才可查看联系方式。\n\n自定义留资问题\n最多可添加 6 项\n必填\n必填\n必填\n添加自定义问题\n保存修改"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "问卷空问题阻止 PUT",
+      "kind": "equal",
+      "passed": true,
+      "actual": "0",
+      "expected": "0"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "问卷保存 PUT 含 4 项且新增项必填",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"enabled\":true,\"labels\":[\"您的称呼\",\"微信号\",\"采购渠道/店铺名\",\"门店名称\"],\"required\":[true,true,true,true]}",
+      "expected": "{\"enabled\":true,\"labels\":[\"您的称呼\",\"微信号\",\"采购渠道/店铺名\",\"门店名称\"],\"required\":[true,true,true,true]}"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "问卷服务端回读 4 项",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[\"您的称呼\",\"微信号\",\"采购渠道/店铺名\",\"门店名称\"]",
+      "expected": "[\"您的称呼\",\"微信号\",\"采购渠道/店铺名\",\"门店名称\"]"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "问卷规则卡显示已开启",
+      "kind": "includes",
+      "passed": true,
+      "needle": "已开启",
+      "haystack": "访客问卷设置\n解锁联系方式前需填写\n已开启"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "留言通知文案包含企业微信群机器人 Webhook",
+      "kind": "includes",
+      "passed": true,
+      "needle": "企业微信群",
+      "haystack": "留言通知\n开启企业微信群通知\n\n访客提交留言后，实时推送到已绑定的企微群\n\n绑定企业微信群\n如何获取？\n未绑定企业微信群\n尚未绑定企业微信群\n最近测试：尚未测试\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n\n首次绑定需填写群名称与 Webhook 地址。\n\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 VMn2mdHgcocT\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "留言通知文案包含 Webhook",
+      "kind": "includes",
+      "passed": true,
+      "needle": "Webhook",
+      "haystack": "留言通知\n开启企业微信群通知\n\n访客提交留言后，实时推送到已绑定的企微群\n\n绑定企业微信群\n如何获取？\n未绑定企业微信群\n尚未绑定企业微信群\n最近测试：尚未测试\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n\n首次绑定需填写群名称与 Webhook 地址。\n\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 VMn2mdHgcocT\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "留言通知不含普通微信群文案",
+      "kind": "excludes",
+      "passed": true,
+      "needle": "普通微信群",
+      "haystack": "留言通知\n开启企业微信群通知\n\n访客提交留言后，实时推送到已绑定的企微群\n\n绑定企业微信群\n如何获取？\n未绑定企业微信群\n尚未绑定企业微信群\n最近测试：尚未测试\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n\n首次绑定需填写群名称与 Webhook 地址。\n\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 VMn2mdHgcocT\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "留言通知不含个人微信文案",
+      "kind": "excludes",
+      "passed": true,
+      "needle": "个人微信",
+      "haystack": "留言通知\n开启企业微信群通知\n\n访客提交留言后，实时推送到已绑定的企微群\n\n绑定企业微信群\n如何获取？\n未绑定企业微信群\n尚未绑定企业微信群\n最近测试：尚未测试\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n\n首次绑定需填写群名称与 Webhook 地址。\n\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 VMn2mdHgcocT\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "通知示例包含标题与问卷字段",
+      "kind": "includes",
+      "passed": true,
+      "needle": "名片工具 · 新留言",
+      "haystack": "通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 VMn2mdHgcocT\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "通知示例包含新增问题字段",
+      "kind": "includes",
+      "passed": true,
+      "needle": "门店名称",
+      "haystack": "通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 VMn2mdHgcocT\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "通知初始状态为未绑定企业微信群",
+      "kind": "equal",
+      "passed": true,
+      "actual": "未绑定企业微信群",
+      "expected": "未绑定企业微信群"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "未绑定时发送测试不调用企微",
+      "kind": "equal",
+      "passed": true,
+      "actual": "0",
+      "expected": "0"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "非法 Webhook 地址保留群名输入",
+      "kind": "equal",
+      "passed": true,
+      "actual": "合成客服群",
+      "expected": "合成客服群"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "非法 Webhook 地址保留输入且不调用企微",
+      "kind": "equal",
+      "passed": true,
+      "actual": "https://example.com/not-wecom",
+      "expected": "https://example.com/not-wecom"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "非法 Webhook 未触发 fake WeCom",
+      "kind": "equal",
+      "passed": true,
+      "actual": "0",
+      "expected": "0"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "通知绑定保存后服务端为 wecom 且未开启",
+      "kind": "condition",
+      "passed": true,
+      "detail": "bound"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "绑定后提示已绑定不回显原地址",
+      "kind": "includes",
+      "passed": true,
+      "needle": "已绑定，如需更换请粘贴新的 Webhook 地址",
+      "haystack": "留言通知\n开启企业微信群通知\n\n访客提交留言后，实时推送到已绑定的企微群\n\n绑定企业微信群\n如何获取？\n待测试\n已绑定：合成客服群\n最近测试：尚未测试\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n\n已绑定，如需更换请粘贴新的 Webhook 地址；原地址不会回显。\n\n绑定后可点击测试验证通道\n发送测试\n\n企业微信群已绑定，请发送测试确认后再开启通知。\n\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 VMn2mdHgcocT\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "未测试开启被阻止并复位开关",
+      "kind": "equal",
+      "passed": true,
+      "actual": "false",
+      "expected": "false"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "未测试开启未调用 fake WeCom",
+      "kind": "equal",
+      "passed": true,
+      "actual": "0",
+      "expected": "0"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "未测试开启服务端 enabled 仍为 false",
+      "kind": "equal",
+      "passed": true,
+      "actual": "false",
+      "expected": "false"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "发送测试触发 fake WeCom 恰好 1 次",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "fake WeCom 调用方法与端点/消息正确",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"method\":\"POST\",\"endpoint\":true,\"msgtype\":\"text\",\"testText\":true,\"groupText\":true}",
+      "expected": "{\"method\":\"POST\",\"endpoint\":true,\"msgtype\":\"text\",\"testText\":true,\"groupText\":true}"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "开启通知 PUT 体字段与值正确",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"keys\":[\"enabled\",\"groupName\",\"mode\",\"revision\"],\"mode\":\"wecom\",\"enabled\":true,\"groupName\":\"合成客服群\"}",
+      "expected": "{\"keys\":[\"enabled\",\"groupName\",\"mode\",\"revision\"],\"mode\":\"wecom\",\"enabled\":true,\"groupName\":\"合成客服群\"}"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "通知服务端已开启且已验证",
+      "kind": "condition",
+      "passed": true,
+      "detail": "enabled+verified"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "开启通知后 fake WeCom 总调用仍为 1 次",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "关闭通知抽屉后规则卡显示已绑定",
+      "kind": "includes",
+      "passed": true,
+      "needle": "已绑定",
+      "haystack": "留言通知\n企业微信群实时提醒\n已绑定"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "暂停访问后访客 overview 404",
+      "kind": "equal",
+      "passed": true,
+      "actual": "404",
+      "expected": "404"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "暂停访问错误码 visitor_card_not_found",
+      "kind": "equal",
+      "passed": true,
+      "actual": "visitor_card_not_found",
+      "expected": "visitor_card_not_found"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "刷新后名片对外访问开关保持关闭",
+      "kind": "equal",
+      "passed": true,
+      "actual": "false",
+      "expected": "false"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "刷新后规则卡仍显示留言通知已绑定",
+      "kind": "includes",
+      "passed": true,
+      "needle": "已绑定",
+      "haystack": "留言通知\n企业微信群实时提醒\n已绑定"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "刷新后访客 overview 仍 404",
+      "kind": "equal",
+      "passed": true,
+      "actual": "404",
+      "expected": "404"
+    },
+    {
+      "case": "对外展示、访客问卷、留言通知与对外访问设置",
+      "label": "恢复访问后访客 overview 200",
+      "kind": "equal",
+      "passed": true,
+      "actual": "200",
+      "expected": "200"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "products 顶栏预览胶囊指向 products",
+      "kind": "equal",
+      "passed": true,
+      "actual": "products",
+      "expected": "products"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "products 预览打开时 app 为 inert",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "products 预览渲染款式列表",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "products 预览期间无写请求",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "products 预览关闭后清理 inert/遮罩/滚动锁",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"inert\":false,\"bodyOverflow\":\"\",\"htmlOverflow\":\"\",\"masks\":0,\"focusAction\":\"visitor-preview\"}",
+      "expected": "{\"inert\":false,\"bodyOverflow\":\"\",\"htmlOverflow\":\"\",\"masks\":0,\"focusAction\":\"visitor-preview\"}"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "home 顶栏预览胶囊指向 home",
+      "kind": "equal",
+      "passed": true,
+      "actual": "home",
+      "expected": "home"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "home 预览打开时 app 为 inert",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "home 预览渲染访客首页并含品牌名",
+      "kind": "condition",
+      "passed": true,
+      "detail": "hero=true"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "home 预览期间无写请求",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "home 预览关闭后清理 inert/遮罩/滚动锁",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"inert\":false,\"bodyOverflow\":\"\",\"htmlOverflow\":\"\",\"masks\":0,\"focusAction\":\"visitor-preview\"}",
+      "expected": "{\"inert\":false,\"bodyOverflow\":\"\",\"htmlOverflow\":\"\",\"masks\":0,\"focusAction\":\"visitor-preview\"}"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "contact 顶栏预览胶囊指向 contact",
+      "kind": "equal",
+      "passed": true,
+      "actual": "contact",
+      "expected": "contact"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "contact 预览打开时 app 为 inert",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "contact 预览渲染联系页并含最新电话",
+      "kind": "condition",
+      "passed": true,
+      "detail": "contact preview"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "contact 预览期间无写请求",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "contact 预览关闭后清理 inert/遮罩/滚动锁",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"inert\":false,\"bodyOverflow\":\"\",\"htmlOverflow\":\"\",\"masks\":0,\"focusAction\":\"visitor-preview\"}",
+      "expected": "{\"inert\":false,\"bodyOverflow\":\"\",\"htmlOverflow\":\"\",\"masks\":0,\"focusAction\":\"visitor-preview\"}"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "card 顶栏预览胶囊指向 home",
+      "kind": "equal",
+      "passed": true,
+      "actual": "home",
+      "expected": "home"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "card 预览打开时 app 为 inert",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "card 预览渲染访客首页并含品牌名",
+      "kind": "condition",
+      "passed": true,
+      "detail": "hero=true"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "名片 Tab 预览不渲染联系页",
+      "kind": "equal",
+      "passed": true,
+      "actual": "false",
+      "expected": "false"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "card 预览期间无写请求",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "card 预览关闭后清理 inert/遮罩/滚动锁",
+      "kind": "equal",
+      "passed": true,
+      "actual": "{\"inert\":false,\"bodyOverflow\":\"\",\"htmlOverflow\":\"\",\"masks\":0,\"focusAction\":\"visitor-preview\"}",
+      "expected": "{\"inert\":false,\"bodyOverflow\":\"\",\"htmlOverflow\":\"\",\"masks\":0,\"focusAction\":\"visitor-preview\"}"
+    },
+    {
+      "case": "访客预览四 Tab 打开与关闭",
+      "label": "四 Tab 预览结束后底部导航可交互且无残留遮罩",
+      "kind": "condition",
+      "passed": true,
+      "detail": "true"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "sw.js 返回 200",
+      "kind": "equal",
+      "passed": true,
+      "actual": "200",
+      "expected": "200"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "sw.js 缓存名 card-mobile-public-shell-v6",
+      "kind": "includes",
+      "passed": true,
+      "needle": "const CACHE = 'card-mobile-public-shell-v6'",
+      "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "sw.js SHELL 包含 /m/visitor-preview.js",
+      "kind": "includes",
+      "passed": true,
+      "needle": "/m/visitor-preview.js",
+      "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "sw.js SHELL 包含 /m/visitor-preview.css",
+      "kind": "includes",
+      "passed": true,
+      "needle": "/m/visitor-preview.css",
+      "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "sw.js SHELL 包含 /m/assets/lock.svg",
+      "kind": "includes",
+      "passed": true,
+      "needle": "/m/assets/lock.svg",
+      "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "sw.js LUCIDE 列表包含 house",
+      "kind": "includes",
+      "passed": true,
+      "needle": "'house'",
+      "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "sw.js LUCIDE 列表包含 id-card",
+      "kind": "includes",
+      "passed": true,
+      "needle": "'id-card'",
+      "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "sw.js LUCIDE 列表包含 chevron-right",
+      "kind": "includes",
+      "passed": true,
+      "needle": "'chevron-right'",
+      "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "sw.js LUCIDE 列表包含 chevron-down",
+      "kind": "includes",
+      "passed": true,
+      "needle": "'chevron-down'",
+      "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "sw.js LUCIDE 列表包含 qr-code",
+      "kind": "includes",
+      "passed": true,
+      "needle": "'qr-code'",
+      "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "sw.js LUCIDE 列表包含 map-pin",
+      "kind": "includes",
+      "passed": true,
+      "needle": "'map-pin'",
+      "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "sw.js LUCIDE 列表包含 user",
+      "kind": "includes",
+      "passed": true,
+      "needle": "'user'",
+      "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "sw.js LUCIDE 列表包含 lock",
+      "kind": "includes",
+      "passed": true,
+      "needle": "'lock'",
+      "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "sw.js SHELL 未缓存 /api/",
+      "kind": "excludes",
+      "passed": true,
+      "needle": "'/api/",
+      "haystack": "const CACHE = 'card-mobile-public-shell-v6';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','wareh…"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "/m/app.js 静态资源返回 200",
+      "kind": "equal",
+      "passed": true,
+      "actual": "200",
+      "expected": "200"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "/m/styles.css 静态资源返回 200",
+      "kind": "equal",
+      "passed": true,
+      "actual": "200",
+      "expected": "200"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "/m/upload-queue.js 静态资源返回 200",
+      "kind": "equal",
+      "passed": true,
+      "actual": "200",
+      "expected": "200"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "/m/visitor-preview.js 静态资源返回 200",
+      "kind": "equal",
+      "passed": true,
+      "actual": "200",
+      "expected": "200"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "/m/assets/lock.svg 静态资源返回 200",
+      "kind": "equal",
+      "passed": true,
+      "actual": "200",
+      "expected": "200"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "/admin/assets/lucide/house.svg 静态资源返回 200",
+      "kind": "equal",
+      "passed": true,
+      "actual": "200",
+      "expected": "200"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "/admin/assets/lucide/qr-code.svg 静态资源返回 200",
+      "kind": "equal",
+      "passed": true,
+      "actual": "200",
+      "expected": "200"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "Service Worker 已注册并激活",
+      "kind": "condition",
+      "passed": true,
+      "detail": "http://127.0.0.1:18102/m/ activated"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "Service Worker 可调用 update 更新",
+      "kind": "condition",
+      "passed": true,
+      "detail": "updated"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "CacheStorage 缓存名为 card-mobile-public-shell-v6",
+      "kind": "equal",
+      "passed": true,
+      "actual": "card-mobile-public-shell-v6",
+      "expected": "card-mobile-public-shell-v6"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "仅存在 card-mobile-public-shell-* 缓存前缀",
+      "kind": "condition",
+      "passed": true,
+      "detail": "card-mobile-public-shell-v6"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /m/",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /m/index.html",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /m/styles.css",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /m/card-poster.js",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /m/app.js",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /m/mobile-api.js",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /m/upload-queue.js",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /m/visitor-preview.js",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /m/visitor-preview.css",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /m/assets/lock.svg",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /m/manifest.webmanifest",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /m/icons/icon-192.png",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /m/icons/icon-512.png",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /admin/ui-kit/ui-kit.css",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /admin/ui-kit/tokens.css",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /admin/ui-kit/components.css",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /admin/ui-kit/loaders.css",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /admin/media-policy.js",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /admin/qr-code.js",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /admin/ui-kit/assets/fonts/Inter-latin-1.woff2",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /admin/assets/lucide/house.svg",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /admin/assets/lucide/id-card.svg",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /admin/assets/lucide/chevron-right.svg",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /admin/assets/lucide/chevron-down.svg",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /admin/assets/lucide/qr-code.svg",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /admin/assets/lucide/map-pin.svg",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /admin/assets/lucide/user.svg",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存包含 /admin/assets/lucide/lock.svg",
+      "kind": "condition",
+      "passed": true,
+      "detail": "64 cached"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "SHELL 缓存不包含任何 /api/ 路径",
+      "kind": "condition",
+      "passed": true,
+      "detail": "no api paths"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "缓存路径数量不少于必需清单",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "SW 缓存 v6 与离线壳缓存",
+      "label": "Web App Manifest 无解析错误",
+      "kind": "equal",
+      "passed": true,
+      "actual": "0",
+      "expected": "0"
+    },
+    {
+      "case": "退出登录与受保护接口 401",
+      "label": "取消退出后仍停留在名片页",
+      "kind": "condition",
+      "passed": true,
+      "detail": "true"
+    },
+    {
+      "case": "退出登录与受保护接口 401",
+      "label": "退出后清除本地手机号",
+      "kind": "equal",
+      "passed": true,
+      "actual": "null",
+      "expected": "null"
+    },
+    {
+      "case": "退出登录与受保护接口 401",
+      "label": "退出后受保护会话接口 401",
+      "kind": "equal",
+      "passed": true,
+      "actual": "401",
+      "expected": "401"
+    },
+    {
+      "case": "退出登录与受保护接口 401",
+      "label": "退出后受保护业务接口 401",
+      "kind": "equal",
+      "passed": true,
+      "actual": "401",
+      "expected": "401"
+    },
+    {
+      "case": "退出登录与受保护接口 401",
+      "label": "刷新后未登录仍回到登录页",
+      "kind": "equal",
+      "passed": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "case": "退出登录与受保护接口 401",
+      "label": "刷新后本地手机号仍为空",
+      "kind": "equal",
+      "passed": true,
+      "actual": "null",
+      "expected": "null"
+    },
+    {
+      "case": "最终不变量核对",
+      "label": "无被拦截的非本地请求",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[]",
+      "expected": "[]"
+    },
+    {
+      "case": "最终不变量核对",
+      "label": "无 consoleError",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[]",
+      "expected": "[]"
+    },
+    {
+      "case": "最终不变量核对",
+      "label": "无未捕获异常（CDP 监听）",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[]",
+      "expected": "[]"
+    },
+    {
+      "case": "最终不变量核对",
+      "label": "无未捕获异常（helper 记录）",
+      "kind": "equal",
+      "passed": true,
+      "actual": "[]",
+      "expected": "[]"
+    },
+    {
+      "case": "最终不变量核对",
+      "label": "预期网络 4xx/5xx 日志均属于已核对状态码",
+      "kind": "condition",
+      "passed": true,
+      "detail": "count=15"
+    },
+    {
+      "case": "最终不变量核对",
+      "label": "fake WeCom 调用次数为 1",
+      "kind": "equal",
+      "passed": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "case": "最终不变量核对",
+      "label": "禁止的真实通知发送回调未被调用",
+      "kind": "equal",
+      "passed": true,
+      "actual": "0",
+      "expected": "0"
+    },
+    {
+      "case": "最终不变量核对",
+      "label": "禁止的外部微信请求回调未被调用",
+      "kind": "equal",
+      "passed": true,
+      "actual": "0",
+      "expected": "0"
+    },
+    {
+      "case": "最终不变量核对",
+      "label": "上传请求计数符合完整流程（款式 12 + 分类 1 + 联系二维码 3 = 16 次，其中 1 次 503）",
+      "kind": "condition",
+      "passed": true,
+      "detail": "uploads=16 failed=1"
+    }
+  ],
+  "screenshots": [
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/admin-credential-1440.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/login-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/products-list-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/upload-failure-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/upload-progress-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/upload-replace-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/upload-limit-9-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/product-edit-drawer-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/products-after-save-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/product-menu-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/categories-page-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/category-error-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/home-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/home-toggle-conflict-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/home-business-drawer-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/dirty-confirm-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/home-hero-drawer-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/home-factory-drawer-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/contact-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/contact-edit-drawer-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/card-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/card-poster-modal-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/card-showcase-drawer-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/card-questionnaire-drawer-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/card-notification-drawer-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/redesign-e2e/visitor-preview-390.png"
+  ],
+  "layoutChecks": [],
+  "blocked": [],
+  "consoleErrors": [],
+  "exceptions": [],
+  "expectedHttpStatusLogs": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18102/api/admin/auth/session)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found) (http://127.0.0.1:18102/favicon.ico)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18102/api/mobile/auth/session)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable) (http://127.0.0.1:18102/api/mobile/media/upload)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:18102/api/mobile/tags)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:18102/api/mobile/products/b41fd04a-71b7-4a52-b47c-4eb30578f8b6)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable) (http://127.0.0.1:18102/api/mobile/categories)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error) (http://127.0.0.1:18102/api/mobile/home/layout)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:18102/api/mobile/home/layout)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error) (http://127.0.0.1:18102/api/mobile/contact)",
+    "Failed to load resource: the server responded with a status of 400 (Bad Request) (http://127.0.0.1:18102/api/mobile/notifications)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:18102/api/mobile/notifications)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18102/api/mobile/auth/session)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18102/api/mobile/home)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18102/api/mobile/auth/session)"
+  ],
+  "expectedHttpStatusCount": 6,
+  "environmentLimitations": [],
+  "fakeWecom": {
+    "calls": 1,
+    "method": "POST",
+    "endpointValid": true,
+    "msgtype": "text",
+    "textIncludesTest": true,
+    "textIncludesGroup": true
+  },
+  "disallowedNotificationCalls": 0,
+  "disallowedWechatCalls": 0,
+  "uploadRequests": 16,
+  "failedUploads": 1,
+  "failure": null
+}

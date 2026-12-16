@@ -123,6 +123,27 @@ export class UploadQueue {
     const item = this.items.find(entry => entry.key === key); if (!item || item.state === 'done') return;
     item.controller?.abort(); item.state = 'cancelled'; item.error = '已取消'; this.notify();
   }
+  replace(key, file) {
+    if (this.disposed) return false;
+    const index = this.items.findIndex(entry => entry.key === key);
+    if (index < 0 || !file) return false;
+    const item = this.items[index];
+    if (item.kind === 'video') return false;
+    item.controller?.abort();
+    delete item.controller;
+    const previousUrl = item.url;
+    item.file = file;
+    item.url = URL.createObjectURL(file);
+    if (previousUrl?.startsWith('blob:')) URL.revokeObjectURL(previousUrl);
+    item.kind = 'image';
+    item.mediaId = undefined;
+    item.state = 'queued';
+    item.percent = 0;
+    item.error = '';
+    this.notify();
+    this.pump();
+    return true;
+  }
   retry(key) {
     const item = this.items.find(entry => entry.key === key); if (!item || !['error', 'cancelled'].includes(item.state)) return;
     item.state = 'queued'; item.error = ''; item.percent = 0; this.notify(); this.pump();

@@ -206,6 +206,57 @@ test('hero stays always-on: mobile rejects false writes and projects legacy stor
   assert.throws(() => createAsyncMerchantStore(partial), TypeError);
 });
 
+test('mobile password boundary is 6–128 with strict shape, control-character rejection and scrypt storage', async t => {
+  const f = await fixture(t);
+  const other = f.store.createMerchant('密码边界商家');
+  const phone = '13800000010';
+  const six = 'Ab1!xy';
+  assert.equal(six.length, 6);
+  await f.store.setMobileCredentials(other.id, { phone, password: six });
+  const row = f.db.prepare('SELECT password_verifier FROM merchant_mobile_credentials WHERE merchant_id=?').get(other.id);
+  assert.match(row.password_verifier, /^scrypt\$32768\$8\$3\$/);
+  assert.equal(JSON.stringify(row).includes(six), false);
+  const login6 = await f.store.mobileLogin({ phone, password: six });
+  assert.equal(login6.merchant.id, other.id);
+  assert.equal(f.store.mobileGetSession(login6.token).merchant.id, other.id);
+
+  const longest = 'P'.repeat(124) + 'q1!z';
+  assert.equal(longest.length, 128);
+  await f.store.setMobileCredentials(other.id, { phone, password: longest });
+  await assert.rejects(f.store.mobileLogin({ phone, password: six }), code('mobile_login_failed'));
+  assert.throws(() => f.store.mobileGetSession(login6.token), code('mobile_session_required'));
+  const maxLogin = await f.store.mobileLogin({ phone, password: longest });
+  assert.equal(maxLogin.merchant.id, other.id);
+
+  const rejected = [
+    { phone, password: '12345' },
+    { phone, password: 'a'.repeat(129) },
+    { phone, password: '      ' },
+    { phone, password: 'abcde\x00f' },
+    { phone, password: 'abcde\x1ff' },
+    { phone, password: 'abcde\x7ff' },
+    { phone, password: 123456 },
+    { phone, password: null },
+    { phone },
+    { phone, password: 'abcdef', extra: true },
+    { phone: '12345678901', password: 'abcdef' },
+    { phone: '1380000001', password: 'abcdef' },
+  ];
+  for (const input of rejected) {
+    await assert.rejects(f.store.setMobileCredentials(other.id, input),
+      error => error?.code === 'invalid_mobile_input' && error?.status === 400, JSON.stringify(input));
+  }
+  await assert.rejects(f.store.mobileLogin({ phone, password: '12345' }), code('invalid_mobile_input'));
+  await assert.rejects(f.store.mobileLogin({ phone, password: 'abcdef', extra: 1 }), code('invalid_mobile_input'));
+  assert.equal(f.store.mobileGetSession(maxLogin.token).merchant.id, other.id);
+
+  const spaced = ' abcd ';
+  assert.equal(spaced.length, 6);
+  await f.store.setMobileCredentials(other.id, { phone, password: spaced });
+  await assert.rejects(f.store.mobileLogin({ phone, password: 'abcd  ' }), code('mobile_login_failed'));
+  assert.equal((await f.store.mobileLogin({ phone, password: spaced })).merchant.id, other.id);
+});
+
 test('mobileSaveProduct keeps SQLite sku/tagIds omit/null/clear parity, increments dataVersion and persists across reopen', async t => {
   const f = await fixture(t);
   const tag = f.store.saveTerm(f.merchant.id, 'tags', null, '标签一');
