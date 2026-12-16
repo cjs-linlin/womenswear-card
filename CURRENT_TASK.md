@@ -4,9 +4,9 @@
 
 更新时间：2026-12-14（北京时间）；2026-12-15 续接更新进度并准备独立云端测试环境（未执行云端）。用户要求2026-12-14停止开发，保存现有成果与本说明后上传GitHub。**当前为进行中的开发存档，不是可上线版本。**
 
-## 2026-12-16 本轮：/m .pen 全量对齐 + 总控自定义密码（已完成开发与本地验证，待用户确认上线）
+## 2026-12-16 本轮：/m .pen 全量对齐 + 总控自定义密码（已上线 card-serve-018，待真机验收）
 
-- 分支与状态：`feat/visitor-h5`，基于 `a7e142c`，工作区改动未提交。**未部署 / 未 push / 未合并 main / 未 commit**；待用户确认后再上线。
+- 分支与状态：`feat/visitor-h5`，基于 `a7e142c`；代码提交 `f73d431` 已推送远端（未合并 main、未删分支），已部署 CloudRun `card-serve-018`（100% 流量）；`card.zisen.work` 域名路由与既有运行配置保持不变。
 - 范围一 `/m` 商家手机工作台按 `.pen`（UujIS）20 画板全量 UI/交互对齐：登录页全部居中 + 密码 6–128；首页顶栏去「首页」标题、商家名居中、右上常驻预览胶囊、去 `...` 菜单；6 模块卡右侧直接 Toggle（乐观 `PUT /home/layout`、失败回滚、409 刷新）；6 模块统一底部圆角抽屉（去编辑区顶部商家名/锁行/「显示此模块」，品牌门面抽屉去掉前端「商家简介」输入但保留后端字段）；款式列表 2 列 3:4 + 搜索/分类胶囊/上下架切换 + 操作菜单底部 sheet + 新增/编辑款式抽屉；分类管理全屏页（标题居中 + 左上 `<` 返回，批量 diff DELETE→PUT→POST，失败保留草稿）；联系页黑卡片 + 编辑联系方式抽屉；名片页海报卡/4 行规则/底部账号与退出 + 展示设置·问卷·通知 3 抽屉 + 5:8 海报弹窗；全局图片上传统一为 3 列正方形瓦片（右上小 `×`、右下小铅笔换图、并排 `+` 添加方块，原生 file picker；去旧「已完成」/大 X/「从相册选择」「+ 拍照」）；`UploadQueue.replace`；访客预览 4 Tab 重接入（名片 Tab 映射 `home`）；`sw.js` 缓存 v6 + SHELL 补 visitor-preview/lock/新图标；新增 8 个 lucide 图标及静态/Docker 白名单；新增 `tests/server/mobile-web-static.test.mjs`。
 - 范围二 总控 `/admin` 凭证弹窗：管理员可手动输入自定义手机登录密码（6–128 位，仍 scrypt 哈希），保留「随机生成」16 位按钮；后端抽出 `hashPasswordVerifier(password,{minLength})`，移动登录密码下限 12→6，管理员配置密码仍要求 ≥12；`PUT /api/admin/merchants/:id/mobile-credentials` 现有接口兼容，原 `POST /reset` 保持兼容（UI 不再调用 reset）。
 - 未实现：通用图片裁剪弹层（TA56j，按 plan 冲突点 #1 暂缓，本轮不做）。
@@ -21,8 +21,9 @@
   - `protected-boundary-check.mjs`：exit 2（既有环境已知 inconclusive：`src/miniprogram` 基线缺失、`.tmp/v2-phase4-release/mini-formal` 不存在），`failures:[]`，迁移 33 个未动、legacy 29/29、mobile 4/4、migrations git diff 0、protected schema contracts passed；运行后已恢复历史 JSON 文件未改动。
   - `container-context-check.mjs`：exit 0，`passed:true`，required 19，denied 8，`dockerAvailable:false`（仅静态审计，未构建 Docker）。
 - 有意变更：管理员可自定义 6–128 位手机登录密码（原仅服务端随机）；`/m` 全量 UI/交互按 `.pen` 重构；首页模块显示/隐藏改为卡片直接 Toggle；全局图片上传改为方形瓦片 + 单添加方块；名片预览复用 `VisitorPreview`（名片 Tab 映射 `home`）；SW 缓存版本 v5→v6；前端 `minlength`/校验下限 12→6 与对应错误文案。未删除任何旧业务能力/已发布版本，未改认证/会话/权限/接口参数（除授权密码下限）。
-- 遗留/未执行：未部署、未 push、未合并 main、未 commit；未执行真实设备/真机/原生相机相册/系统剪贴板/真实企微外发/真实云端 PG/真实多连接 PG/Docker 构建；旧 UI 历史证据脚本（`browser-card-acceptance.mjs`、`browser-e2e.mjs`、`frontend-check.mjs` 等）保留原样未改、未运行；既有基线 `tests/server/local-server.test.mjs` 1 项失败（期望对象缺少 `mediaUsage`，HEAD 既有，与本批无关）；测试期间曾一次性并发失败 `production-server.test.mjs`，单独及复跑 67/67 全过（偶发，不虚报为 0 风险）。
-- 下一步：**等待用户确认后再部署/上线**（本轮不执行任何部署、push、合并或提交）。
+- 遗留/未执行：未合并 main、未删分支；未执行真实设备/真机/原生相机相册/系统剪贴板/真实企微外发/真实云端 PG/真实多连接 PG/Docker 构建；旧 UI 历史证据脚本（`browser-card-acceptance.mjs`、`browser-e2e.mjs`、`frontend-check.mjs` 等）保留原样未改、未运行；既有基线 `tests/server/local-server.test.mjs` 1 项失败（期望对象缺少 `mediaUsage`，HEAD 既有，与本批无关）；测试期间曾一次性并发失败 `production-server.test.mjs`，单独及复跑 67/67 全过（偶发，不虚报为 0 风险）。
+- 上线结果（2026-12-16 授权后）：CloudRun `card-serve-018` 构建/发布任务 2956174 finished，状态 normal，100% 流量；配置核对 worker/send=1/1、企微加密密钥有效、`ADMIN_PUBLIC_ORIGIN=https://card.zisen.work`、PG/私有桶正常；通过 `card.zisen.work` 只读冒烟 `/healthz`、`/readyz`、`/admin/`、`/m/` 及 `/m/styles.css`、`/m/app.js`、`/m/sw.js`（v6）、`/m/visitor-preview.css/.js`、新 lucide 图标全部 200；未触发真实企微通知，未改动 PG 迁移（33 链保持）。
+- 下一步：等待用户手机真机验收，通过后统一收官（暂不合并 main、不删分支）。
 
 ## 代码位置与分支
 
