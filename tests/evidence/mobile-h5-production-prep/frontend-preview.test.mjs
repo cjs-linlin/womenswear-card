@@ -625,3 +625,70 @@ test('访客端顶栏精修：无悬浮海报按钮、无页面标题、栏目�
   assert.match(cssBlock(previewCss, '.vp-filters'), /justify-content\s*:\s*(?:safe )?center/);
   assert.match(cssBlock(previewCss, '.vp-contact-page'), /padding\s*:\s*16px/);
 });
+
+test('首页品牌门面多图轮播与生产品类自动轮播（/c 与预览同步）', async () => {
+  const view = createVisitorView({ mediaUrl: id => '/media/' + id });
+  const homeData = ids => ({ home: { moduleOrder: ['hero', 'categories'], modules: {
+    hero: { enabled: true, name: '品牌', englishName: 'BRAND', slogan: '定位', mediaIds: ids },
+    categories: { enabled: true, items: [
+      { title: '上衣', description: '', mediaIds: ['c1'] },
+      { title: '裙装', description: '', mediaIds: ['c2'] },
+    ] },
+  } } });
+  const home = view.home({ overview: homeData(['h1', 'h2', 'h3']) });
+  assert.match(home, /class="hero-media hero-carousel" data-autoplay="4000"/);
+  assert.match(home, /class="hero-strip" tabindex="0"/);
+  assert.equal((home.match(/class="media-img hero-img hero-slide" data-slide/g) || []).length, 3);
+  for (const id of ['h1', 'h2', 'h3']) assert.ok(home.includes('src="/media/' + id + '"'), 'hero renders ' + id);
+  assert.equal((home.match(/class="hero-dots"/g) || []).length, 1);
+  const dotsStart = home.indexOf('class="hero-dots"'), shadeStart = home.indexOf('class="hero-shade"');
+  assert.ok(dotsStart > 0 && shadeStart > dotsStart, 'hero copy/shade stays outside sliding strip');
+  assert.equal((home.slice(dotsStart, shadeStart).match(/data-action="scroll-slide"/g) || []).length, 3);
+  assert.match(home, /<div class="category-strip" data-autoplay="4000" tabindex="0"/);
+  assert.equal((home.match(/class="category-card" data-slide/g) || []).length, 2);
+
+  const single = view.home({ overview: homeData(['h1']) });
+  const singleHero = single.slice(single.indexOf('<section class="hero"'), single.indexOf('</section>', single.indexOf('<section class="hero"')) + 10);
+  assert.ok(!singleHero.includes('hero-carousel') && !singleHero.includes('hero-strip') && !singleHero.includes('hero-dots') && !singleHero.includes('data-autoplay'), 'single hero image stays static');
+  assert.equal((singleHero.match(/hero-img/g) || []).length, 1);
+
+  const { VisitorPreview } = await import('../../../src/mobile-web/visitor-preview.js');
+  const fake = Object.create(VisitorPreview.prototype);
+  fake.column = 'new';
+  fake.data = { home: { assets: [], home: homeData(['h1', 'h2', 'h3']).home } };
+  const preview = VisitorPreview.prototype.home.call(fake);
+  const previewHero = preview.slice(preview.indexOf('<section class="vp-hero"'), preview.indexOf('</section>', preview.indexOf('<section class="vp-hero"')) + 10);
+  assert.match(previewHero, /class="vp-gallery-wrap vp-hero-media" data-autoplay="4000"/);
+  assert.equal((previewHero.match(/class="vp-slide" data-slide/g) || []).length, 3);
+  assert.equal((previewHero.match(/data-vp-slide=/g) || []).length, 3);
+  assert.ok(previewHero.indexOf('vp-hero-copy') > previewHero.indexOf('vp-hero-shade'), 'preview copy stays outside hero media');
+  assert.match(preview, /<div class="vp-category-strip" data-autoplay="4000" tabindex="0"/);
+  assert.equal((preview.match(/class="vp-category-card" data-slide/g) || []).length, 2);
+
+  fake.data = { home: { assets: [], home: homeData(['h1']).home } };
+  const previewSingle = VisitorPreview.prototype.home.call(fake);
+  const previewSingleHero = previewSingle.slice(previewSingle.indexOf('<section class="vp-hero"'), previewSingle.indexOf('</section>', previewSingle.indexOf('<section class="vp-hero"')) + 10);
+  assert.ok(!previewSingleHero.includes('data-autoplay') && !previewSingleHero.includes('data-vp-slide='), 'single preview hero stays static');
+
+  const visitorJs = await readProject('src/visitor-web/visitor.js');
+  const previewJs = await readProject('src/mobile-web/visitor-preview.js');
+  const visitorCss = await readProject('src/visitor-web/visitor.css');
+  const previewCss = await readProject('src/mobile-web/visitor-preview.css');
+  assert.ok(visitorJs.includes("wrapper.matches?.('.hero-strip, .category-strip')"));
+  assert.ok(visitorJs.includes("track.matches?.('.category-strip') && track.scrollWidth <= track.clientWidth + 1"));
+  assert.ok(visitorJs.includes("closest?.('.hero-strip, .featured-strip, .factory-strip, .category-strip')"));
+  assert.ok(visitorJs.includes('.hero-dots button'));
+  assert.ok(previewJs.includes('.vp-gallery, .vp-featured-strip, .vp-category-strip'));
+  assert.ok(previewJs.includes("track.matches?.('.vp-category-strip') && track.scrollWidth <= track.clientWidth + 1"));
+  assert.ok(previewJs.includes('autoplay:heroIds.length > 1'));
+  for (const js of [visitorJs, previewJs]) {
+    assert.match(js, /prefers-reduced-motion: reduce/);
+    assert.match(js, /visibilityState === 'hidden'/);
+    assert.match(js, /Date\.now\(\) \+ 4500/);
+  }
+  assert.ok(cssBlock(visitorCss, '.hero-strip').includes('scroll-snap-type: x mandatory'));
+  assert.ok(cssBlock(visitorCss, '.hero-dots').includes('border-radius: 999px'));
+  assert.ok(cssBlock(visitorCss, '.hero-dots').includes('background: rgba(255, 255, 255'));
+  assert.ok(/\.vp-hero-media \.vp-dots\{[^}]*bottom:10px/.test(previewCss));
+  assert.ok(/\.vp-hero-media \.vp-dots\{[^}]*border-radius:999px/.test(previewCss));
+});

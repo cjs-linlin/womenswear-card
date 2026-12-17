@@ -525,8 +525,8 @@ try {
   const merchant = raw.createMerchant('合成女装工作室');
   await raw.setMobileCredentials(merchant.id, { phone, password });
   const upload = (variant, extra = {}) => raw.uploadMedia(merchant.id, { kind: 'image', bytes: garmentPng({ variant, ...extra }) });
-  const heroMedia = upload(0);
-  const categoryMedia = [upload(1), upload(2)];
+  const heroMedia = [upload(0), upload(1), upload(2)];
+  const categoryMedia = [upload(1), upload(2), upload(3)];
   const featuredMedia = [upload(3), upload(4)];
   const productMedia = [upload(0), upload(1), upload(2), upload(3), upload(4), upload(5), upload(0), upload(1)].map(item => item.id);
   const qrMedia = raw.uploadMedia(merchant.id, { kind: 'image', bytes: qrFixturePng(360) });
@@ -548,7 +548,7 @@ try {
     description: '记录剪裁、面料与日常穿着的女装作品。',
     englishName: 'LIN STUDIO',
     slogan: '独立女装 · 极简日常',
-    intro: { enabled: true, mediaIds: [heroMedia.id] },
+    intro: { enabled: true, mediaIds: [heroMedia[0].id] },
   });
   const saveModule = (moduleId, module) => raw.saveHomeModule(merchant.id, moduleId, {
     expectedDataVersion: raw.getHome(merchant.id).dataVersion,
@@ -556,7 +556,7 @@ try {
   });
   saveModule('hero', {
     enabled: true, name: brandName, englishName: 'LIN STUDIO', slogan: '独立女装 · 极简日常',
-    description: '记录剪裁、面料与日常穿着的女装作品。', mediaIds: [heroMedia.id],
+    description: '记录剪裁、面料与日常穿着的女装作品。', mediaIds: heroMedia.map(item => item.id),
   });
   saveModule('business', {
     enabled: true,
@@ -571,6 +571,7 @@ try {
     items: [
       { id: 'cat-1', title: '外套', description: '廓形与垂感', mediaIds: [categoryMedia[0].id] },
       { id: 'cat-2', title: '衬衫', description: '干净线条', mediaIds: [categoryMedia[1].id] },
+      { id: 'cat-3', title: '针织', description: '柔软日常', mediaIds: [categoryMedia[2].id] },
     ],
   });
   saveModule('featured', {
@@ -696,6 +697,40 @@ try {
   await shot(page, 'home-modules-390');
   await page.evaluate('window.scrollTo(0, 0)');
   checks.push('首页按实时数据渲染模块并使用与 /m 预览一致的默认标题（主营业务/生产品类/主打款式/合作须知），图片加载成功');
+
+  const heroMarkup = await page.evaluate(`(() => {
+    const hero = document.querySelector('.hero');
+    const carousel = hero?.querySelector('.hero-media.hero-carousel');
+    const strip = hero?.querySelector('.hero-strip');
+    const copy = hero?.querySelector('.hero-copy');
+    const shade = hero?.querySelector('.hero-shade');
+    const category = document.querySelector('.category-strip');
+    return {
+      slides: strip?.querySelectorAll('.hero-slide[data-slide]').length || 0,
+      dots: carousel?.querySelectorAll('.hero-dots .dot').length || 0,
+      autoplay: carousel?.getAttribute('data-autoplay') || '',
+      copyOutside: Boolean(strip && copy && !strip.contains(copy)),
+      shadeOutside: Boolean(strip && shade && !strip.contains(shade)),
+      categoryAutoplay: category?.getAttribute('data-autoplay') || '',
+      categorySlides: category?.querySelectorAll('.category-card[data-slide]').length || 0,
+      categoryOverflow: Boolean(category && category.scrollWidth > category.clientWidth + 1),
+    };
+  })()`);
+  assert.deepEqual(heroMarkup, {
+    slides: 3, dots: 3, autoplay: '4000', copyOutside: true, shadeOutside: true,
+    categoryAutoplay: '4000', categorySlides: 3, categoryOverflow: true,
+  }, 'hero multi-image carousel and category strip markup');
+  const heroIndexBefore = await page.evaluate('Number(document.querySelector(".hero-carousel")?.dataset.activeIndex || 0)');
+  await page.waitFor(`Number(document.querySelector(".hero-carousel")?.dataset.activeIndex || 0) !== ${heroIndexBefore}`, 8000);
+  const heroTouch = await swipeTrack(page, '.hero-strip', '.hero-img', -220);
+  assert.ok(heroTouch && heroTouch.max > 0 && heroTouch.after > heroTouch.before, 'hero touch swipe: ' + JSON.stringify(heroTouch));
+  assert.equal(heroTouch.detail, false, 'hero touch swipe must not open detail');
+  await page.evaluate('document.querySelector(".hero-strip").scrollLeft = 0');
+  await page.evaluate('document.querySelector(".category-strip").scrollIntoView({ block: "center" })');
+  const categoryIndexBefore = await page.evaluate('Number(document.querySelector(".category-strip")?.dataset.activeIndex || 0)');
+  await page.waitFor(`Number(document.querySelector(".category-strip")?.dataset.activeIndex || 0) !== ${categoryIndexBefore}`, 8000);
+  await page.evaluate('window.scrollTo(0, 0)');
+  checks.push('首页品牌门面 3 图渲染、胶囊圆点、文字叠层独立、4000ms 自动轮播与触摸滑动；生产品类溢出时 4000ms 自动轮播');
 
   const featuredTouch = await swipeTrack(page, '.featured-strip', '.featured-card .featured-media', -220);
   assert.ok(featuredTouch && featuredTouch.max > 0 && featuredTouch.after > featuredTouch.before, 'featured touch swipe: ' + JSON.stringify(featuredTouch));

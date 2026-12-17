@@ -55,12 +55,20 @@ export function createVisitorView({ mediaUrl, mediaPosterUrl = id => mediaUrl(id
     const name = safeTag(module.name);
     const englishName = safeTag(module.englishName);
     const slogan = safeTag(module.slogan);
-    const mediaId = mediaIdOf(list(module.mediaIds)[0]);
-    const cover = mediaId
-      ? `<img class="media-img hero-img" data-media-id="${esc(mediaId)}" src="${esc(media(mediaId))}" alt="${esc(name || '品牌封面')}" decoding="async" loading="eager" fetchpriority="high">`
-      : '<span class="hero-fallback" aria-hidden="true"></span>';
+    const mediaIds = list(module.mediaIds).map(mediaIdOf).filter(Boolean);
+    const cover = !mediaIds.length
+      ? '<span class="hero-fallback" aria-hidden="true"></span>'
+      : mediaIds.length === 1
+        ? `<img class="media-img hero-img" data-media-id="${esc(mediaIds[0])}" src="${esc(media(mediaIds[0]))}" alt="${esc(name || '品牌封面')}" decoding="async" loading="eager" fetchpriority="high">`
+        : `<div class="hero-media hero-carousel" data-autoplay="4000">
+        <div class="hero-strip" tabindex="0" aria-label="${esc(name || '品牌门面')}，可左右滑动">
+          ${mediaIds.map((mediaId, index) => `<img class="media-img hero-img hero-slide" data-slide data-media-id="${esc(mediaId)}" src="${esc(media(mediaId))}" alt="${esc(name || '品牌封面')} ${index + 1}" decoding="async" ${index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'}>`).join('')}
+        </div>
+        <div class="hero-dots" aria-label="切换品牌门面">${mediaIds.map((_, index) => `<button type="button" class="dot" data-action="scroll-slide" data-slide="${index}" aria-label="第${index + 1}张封面" aria-pressed="${index === 0}"></button>`).join('')}</div>
+      </div>`;
+    const mediaBlock = mediaIds.length > 1 ? cover : `<div class="hero-media">${cover}</div>`;
     return `<section class="hero" data-module="hero">
-      <div class="hero-media">${cover}</div>
+      ${mediaBlock}
       <div class="hero-shade" aria-hidden="true"></div>
       <div class="hero-copy">
         ${englishName ? `<p class="hero-english">${esc(englishName)}</p>` : ''}
@@ -88,8 +96,8 @@ export function createVisitorView({ mediaUrl, mediaPosterUrl = id => mediaUrl(id
     if (!items.length) return '';
     return `<section class="home-section home-categories" data-module="categories">
       ${heading('categories', module)}
-      <div class="category-strip" tabindex="0" aria-label="生产品类，可左右滑动">
-        ${items.map((item, index) => `<button type="button" class="category-card" data-action="open-category" data-title="${esc(item.title)}">
+      <div class="category-strip" data-autoplay="4000" tabindex="0" aria-label="生产品类，可左右滑动">
+        ${items.map((item, index) => `<button type="button" class="category-card" data-slide data-action="open-category" data-title="${esc(item.title)}">
           <span class="category-media">${mediaIdOf(list(item.mediaIds)[0]) ? mediaImage(list(item.mediaIds)[0], { alt: item.title, index, lazy: index >= 2 }) : `<span class="media-placeholder">${icon('image')}</span>`}</span>
           <span class="category-shade" aria-hidden="true"></span>
           <span class="category-copy"><strong>${esc(item.title)}</strong>${item.description ? `<small>${esc(item.description)}</small>` : ''}</span>

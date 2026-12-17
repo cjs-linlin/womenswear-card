@@ -251,7 +251,7 @@ async function fetchAllProducts(tagId) {
 }
 
 const carouselState = new WeakMap(), carouselPauseUntil = new WeakMap();
-function carouselTrack(wrapper) { return wrapper?.querySelector?.('.featured-strip, .factory-strip') || null; }
+function carouselTrack(wrapper) { if (!wrapper?.querySelector) return null; return wrapper.matches?.('.hero-strip, .category-strip') ? wrapper : wrapper.querySelector('.featured-strip, .factory-strip, .hero-strip, .category-strip') || null; }
 function syncHomeCarousel(wrapper, forcedIndex) {
   const track = carouselTrack(wrapper); if (!track) return;
   const slides = [...track.querySelectorAll('[data-slide]')]; if (!slides.length) return;
@@ -263,7 +263,7 @@ function syncHomeCarousel(wrapper, forcedIndex) {
     index = best;
   }
   wrapper.dataset.activeIndex = String(index);
-  wrapper.querySelectorAll('.featured-dots button, .factory-dots button').forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+  wrapper.querySelectorAll('.hero-dots button, .featured-dots button, .factory-dots button').forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
 }
 function scrollHomeCarousel(wrapper, index, { smooth = true } = {}) {
   const track = carouselTrack(wrapper); if (!track) return;
@@ -290,6 +290,7 @@ function tickCarousels() {
     if ([...wrapper.querySelectorAll('video')].some(video => !video.paused && !video.ended)) { stateEntry.nextAt = now + 800; continue; }
     const track = carouselTrack(wrapper), slides = track ? [...track.querySelectorAll('[data-slide]')] : [];
     if (slides.length < 2) { stateEntry.nextAt = now + 4000; continue; }
+    if (track.matches?.('.category-strip') && track.scrollWidth <= track.clientWidth + 1) { stateEntry.nextAt = now + 4000; continue; }
     const current = Number(wrapper.dataset.activeIndex || 0);
     scrollHomeCarousel(wrapper, (current + 1) % slides.length, { smooth: true });
     stateEntry.nextAt = now + 4000;
@@ -994,7 +995,7 @@ viewRoot?.addEventListener('scroll', event => {
   const gallery = event.target;
   if (!(gallery instanceof Element)) return;
   if (gallery.matches?.('[data-gallery]')) updateGalleryDots(gallery);
-  const track = gallery.closest?.('.featured-strip, .factory-strip');
+  const track = gallery.closest?.('.hero-strip, .featured-strip, .factory-strip, .category-strip');
   if (track) {
     const wrapper = track.closest('[data-autoplay]');
     if (wrapper) syncHomeCarousel(wrapper);
