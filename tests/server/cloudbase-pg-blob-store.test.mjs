@@ -20,8 +20,8 @@ function fixture(overrides = {}) {
     assert.equal(options.headers.Authorization, `Bearer ${environment.CLOUDBASE_APIKEY}`);
     if (fault) { const result = await fault(url, options); if (result !== undefined) return result; }
     const root = `${environment.CARD_CLOUDBASE_BASE_URL}/v1/storages/`;
-    if (url === `${root}bucket/${bucket}`) return Response.json({ id: bucket, public: false, file_size_limit: 16777216,
-      allowed_mime_types: ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'video/mp4'], ...overrides.bucket });
+    if (url === `${root}bucket/${bucket}`) return Response.json({ id: bucket, public: false, file_size_limit: 18874368,
+      allowed_mime_types: ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'video/mp4', 'video/quicktime'], ...overrides.bucket });
     if (url === `${root}object/list/${bucket}`) {
       const { prefix: selected, cursor } = JSON.parse(options.body);
       assert.equal(selected, prefix);

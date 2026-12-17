@@ -702,7 +702,7 @@ function businessRow(item, index) {
 }
 function businessRows(draft) { return (draft.items || []).map(businessRow).join(''); }
 function mediaItemRow(item, index, variant) {
-  const cardClass = variant === 'featured' ? 'item-card item-card-featured' : 'item-card';
+  const cardClass = variant === 'featured' ? 'item-card item-card-featured' : variant === 'categories' ? 'item-card item-card-categories' : 'item-card';
   const queueKey = 'item-' + item.id;
   return `<div class="${cardClass}" data-home-item="${esc(item.id)}">
       <div class="item-media" data-upload-target="${esc(queueKey)}">${queueHtml(state.queues.get(queueKey), queueKey)}</div>
@@ -2639,7 +2639,7 @@ function cropRatioForQueue(key) {
   if (key === 'contact-qr') return '1:1';
   if (key === 'module-root') return state.homeKey === 'factory' ? '16:9' : '3:4';
   if (typeof key === 'string' && key.startsWith('item-')) {
-    if (state.homeKey === 'categories') return '1:1';
+    if (state.homeKey === 'categories') return '3:4';
     if (state.homeKey === 'featured') return '3:4';
     return '3:4';
   }

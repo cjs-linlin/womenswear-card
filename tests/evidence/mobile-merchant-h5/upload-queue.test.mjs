@@ -206,17 +206,17 @@ test('UploadQueue uploads binary FormData with at most 3 concurrent requests and
   queue.dispose();
 });
 
-test('video validation enforces MP4/MOV, 15 MB and helper constants', () => {
+test('video validation enforces MP4/MOV, 18 MB and helper constants', () => {
   assert.equal(isVideoFile(new File([Buffer.alloc(4)], 'clip.mp4', { type: 'video/mp4' })), true);
   assert.equal(isVideoFile(new File([Buffer.alloc(4)], 'clip.mov', { type: '' })), true);
   assert.equal(isVideoFile(imageFile(4)), false);
-  assert.equal(UPLOAD_VIDEO_MAX_BYTES, 15 * 1024 * 1024);
+  assert.equal(UPLOAD_VIDEO_MAX_BYTES, 18 * 1024 * 1024);
   assert.equal(MAX_VIDEO_UPLOAD_CONCURRENCY, 1);
   assert.equal(UPLOAD_VIDEO_TIMEOUT_MS, 180000);
   assert.equal(UPLOAD_IMAGE_TIMEOUT_MS, 120000);
   assert.equal(videoFileError(new File([Buffer.alloc(4)], 'clip.webm', { type: 'video/webm' })), '请选择 MP4 或 MOV 视频。');
-  assert.equal(videoFileError(new File([Buffer.alloc(15 * 1024 * 1024 + 1)], 'big.mp4', { type: 'video/mp4' })), '视频不能超过 15 MB，请更换视频。');
-  assert.equal(videoFileError(new File([Buffer.alloc(15 * 1024 * 1024)], 'max.mp4', { type: 'video/mp4' })), '');
+  assert.equal(videoFileError(new File([Buffer.alloc(18 * 1024 * 1024 + 1)], 'big.mp4', { type: 'video/mp4' })), '视频不能超过 18 MB，请更换视频。');
+  assert.equal(videoFileError(new File([Buffer.alloc(18 * 1024 * 1024)], 'max.mp4', { type: 'video/mp4' })), '');
   assert.equal(videoFileError(new File([], 'empty.mp4', { type: 'video/mp4' })), '请选择有效的视频文件。');
 });
 

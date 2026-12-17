@@ -22,7 +22,7 @@ export const isEngagementContact = value => keys(value, ['revision', 'questions'
     && text(value.contact.phone, 40) && text(value.contact.address, 240) && text(value.contact.qrMediaId));
 const blobRef = value => keys(value, ['bucket', 'objectKey', 'contentType', 'bytes', 'sha256']) && text(value.bucket, 256) && value.bucket.length > 0
   && text(value.objectKey, 2048) && value.objectKey.length > 0 && text(value.contentType, 100) && value.contentType.length > 0
-  && count(value.bytes) && value.bytes > 0 && value.bytes <= 16 * 1024 * 1024 && /^[0-9a-f]{64}$/.test(value.sha256);
+  && count(value.bytes) && value.bytes > 0 && value.bytes <= 18 * 1024 * 1024 && /^[0-9a-f]{64}$/.test(value.sha256);
 const notification = value => keys(value, ['record', 'delivery']) && keys(value.delivery, ['pending', 'delivered', 'failed', 'unknown'])
   && Object.values(value.delivery).every(count) && (value.record === null || keys(value.record,
     ['bindingId', 'mode', 'enabled', 'groupName', 'lastTestAtMs', 'lastTestResult', 'secretHex', 'rateKey']) && id(value.record.bindingId)

@@ -435,6 +435,8 @@ textarea.field-input { height: auto; min-height: 72px; padding: 10px 12px; line-
 .item-card { display: flex; align-items: center; gap: 12px; background: var(--m-card); border-radius: var(--m-r-14); padding: 6px 12px; min-height: 96px; min-width: 0; }
 .item-media { flex: none; width: 72px; height: 72px; }
 .item-card-featured .item-media { width: 64px; height: 64px; }
+.item-card-categories .item-media { width: 60px; height: 80px; }
+.item-card-categories .item-media .upload-tile, .item-card-categories .item-media .upload-add { width: 60px; height: 80px; }
 .item-media .upload-tiles { display: flex; flex-wrap: wrap; gap: 8px; }
 .item-media .upload-tile, .item-media .upload-add { width: 72px; height: 72px; aspect-ratio: auto; flex: none; }
 .item-card-featured .item-media .upload-tile, .item-card-featured .item-media .upload-add { width: 64px; height: 64px; }
@@ -843,6 +845,27 @@ textarea.coop-textarea { height: 54px; min-height: 54px; padding: 7px 12px; bord
 .crop-confirm .crop-icon { width: 16px; height: 16px; }
 .crop-dialog button:focus-visible, .crop-dialog input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 80;
+  display: block;
+  max-width: min(calc(100% - 32px), 360px);
+  padding: 10px 16px;
+  border-radius: var(--m-r-pill);
+  background: var(--m-dark);
+  color: var(--m-card);
+  font-size: var(--m-fs-13);
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+  box-shadow: 0 8px 24px var(--m-mask);
+  pointer-events: none;
+}
+.toast[data-tone="error"] { background: var(--m-danger); }
+
 /* Wider viewports */
 @media (min-width: 600px) {
   body { background: var(--m-bg-outer); }
@@ -867,6 +890,7 @@ textarea.coop-textarea { height: 54px; min-height: 54px; padding: 7px 12px; bord
   .item-card { gap: 8px; padding: 4px 10px; }
   .item-media, .item-media .upload-tile, .item-media .upload-add { width: 64px; height: 64px; }
   .item-card-featured .item-media, .item-card-featured .item-media .upload-tile, .item-card-featured .item-media .upload-add { width: 60px; height: 60px; }
+  .item-card-categories .item-media, .item-card-categories .item-media .upload-tile, .item-card-categories .item-media .upload-add { width: 54px; height: 72px; }
   .product-grid { column-gap: 10px; row-gap: 14px; }
   .showcase-columns { gap: 8px; }
   .card-actions { gap: 8px; }

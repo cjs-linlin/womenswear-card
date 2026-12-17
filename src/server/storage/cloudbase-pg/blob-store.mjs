@@ -6,9 +6,9 @@ import { copyBusinessJson } from './business-bus.mjs';
 
 export const BUSINESS_MEDIA_BUCKET = 'card-business-private';
 export const BUSINESS_MEDIA_PREFIX = 'business/v1/';
-const MAX_BYTES = 16 * 1024 * 1024;
+const MAX_BYTES = 18 * 1024 * 1024;
 const TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'video/mp4', 'video/quicktime']);
-const REQUIRED_BUCKET_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'video/mp4'];
+const REQUIRED_BUCKET_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'video/mp4', 'video/quicktime'];
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const fail = () => createBackendUnavailableError('protocol');
 const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);

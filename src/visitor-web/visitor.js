@@ -509,10 +509,27 @@ function openProduct(productId, { from = state.tab } = {}) {
   viewRoot.querySelector('[data-action="close-detail"]')?.focus({ preventScroll: true });
 }
 
-function openFeatured(index) {
+async function openFeatured(index) {
   const items = state.overview?.home?.modules?.featured?.items;
   const item = Array.isArray(items) ? items[index] : null;
   if (!item) return;
+  const mappedId = state.overview?.featuredProductIds?.[item.id];
+  if (mappedId) {
+    let product = findProduct(mappedId);
+    if (!product) {
+      for (const tag of state.tags) {
+        const tagId = tag?.id;
+        if (!tagId || state.productsByTag.has(tagId)) continue;
+        try {
+          const result = await fetchAllProducts(tagId);
+          state.productsByTag.set(result.tagId ?? tagId, result);
+        } catch { /* keep trying other tags */ }
+        product = findProduct(mappedId);
+        if (product) break;
+      }
+    }
+    if (product) { openProduct(mappedId, { from: state.tab }); return; }
+  }
   closeDialog({ restoreFocus: false });
   if (!state.detail) state.scrollByTab[state.tab] = window.scrollY;
   state.detail = { kind: 'featured', item, returnTab: state.tab, returnScroll: window.scrollY };

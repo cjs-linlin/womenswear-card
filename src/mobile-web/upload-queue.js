@@ -7,7 +7,7 @@ export const MAX_UPLOAD_CONCURRENCY = 3;
 const UPLOAD_QUALITY_STEPS = [UPLOAD_IMAGE_QUALITY, 0.72, 0.60];
 const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const SUPPORTED_VIDEO_TYPES = ['video/mp4', 'video/quicktime'];
-export const UPLOAD_VIDEO_MAX_BYTES = 15 * 1024 * 1024;
+export const UPLOAD_VIDEO_MAX_BYTES = 18 * 1024 * 1024;
 export const UPLOAD_IMAGE_TIMEOUT_MS = 120000;
 export const UPLOAD_VIDEO_TIMEOUT_MS = 180000;
 export const MAX_VIDEO_UPLOAD_CONCURRENCY = 1;
@@ -20,7 +20,7 @@ export function videoFileError(file) {
   const type = String(file?.type || '').toLowerCase().trim();
   if (!file || !file.size) return '请选择有效的视频文件。';
   if (type ? !SUPPORTED_VIDEO_TYPES.includes(type) : !/\.(mp4|mov)$/i.test(String(file?.name || ''))) return '请选择 MP4 或 MOV 视频。';
-  if (file.size > UPLOAD_VIDEO_MAX_BYTES) return '视频不能超过 15 MB，请更换视频。';
+  if (file.size > UPLOAD_VIDEO_MAX_BYTES) return '视频不能超过 18 MB，请更换视频。';
   return '';
 }
 const abortError = () => new DOMException('已取消', 'AbortError');

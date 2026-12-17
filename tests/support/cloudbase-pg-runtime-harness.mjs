@@ -43,7 +43,7 @@ export async function createRuntimeDatabase({ includeMedia = true, storage = tru
       CREATE TABLE storage.objects(id text PRIMARY KEY,bucket_id text NOT NULL,name text NOT NULL,metadata jsonb NOT NULL DEFAULT '{}',version text,created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(bucket_id,name));
       ALTER TABLE storage.buckets ENABLE ROW LEVEL SECURITY; ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
       GRANT USAGE ON SCHEMA storage TO service_role; GRANT SELECT ON storage.buckets,storage.objects TO service_role;
-      INSERT INTO storage.buckets VALUES('card-business-private','card-business-private',false,16777216,ARRAY['image/png','image/jpeg','image/gif','image/webp','video/mp4']);`);
+      INSERT INTO storage.buckets VALUES('card-business-private','card-business-private',false,18874368,ARRAY['image/png','image/jpeg','image/gif','image/webp','video/mp4','video/quicktime']);`);
     await db.exec(await readFile(new URL('../../cloudbase/migrations/20261201090000_card_publication_runtime.sql', import.meta.url), 'utf8'));
     if (includeMedia || includeCapacity) await db.exec(await readFile(new URL('../../cloudbase/migrations/20261201091000_card_media_runtime.sql', import.meta.url), 'utf8'));
     if (includeCapacity) await db.exec(await readFile(new URL('../../cloudbase/migrations/20261201093000_card_runtime_capacity.sql', import.meta.url), 'utf8'));

@@ -176,7 +176,7 @@ export function createBusinessBus({ client, descriptors, now = Date.now, randomB
   async function readBlob(ref) {
     if (!blobStore || typeof blobStore.get !== 'function') throw businessError('blob_store_unavailable');
     if (!plain(ref) || typeof ref.bucket !== 'string' || !ref.bucket || typeof ref.objectKey !== 'string' || !ref.objectKey
-      || !Number.isSafeInteger(ref.bytes) || ref.bytes < 1 || ref.bytes > 16 * 1024 * 1024
+      || !Number.isSafeInteger(ref.bytes) || ref.bytes < 1 || ref.bytes > 18 * 1024 * 1024
       || typeof ref.contentType !== 'string' || typeof ref.sha256 !== 'string' || !digestPattern.test(ref.sha256)) throw createBackendUnavailableError('protocol');
     try {
       const signal = scopes.getStore()?.signal;
@@ -189,7 +189,7 @@ export function createBusinessBus({ client, descriptors, now = Date.now, randomB
   async function readBlobRange(ref, range) {
     if (!blobStore || typeof blobStore.getRange !== 'function') throw businessError('blob_store_unavailable');
     if (!plain(ref) || typeof ref.bucket !== 'string' || !ref.bucket || typeof ref.objectKey !== 'string' || !ref.objectKey
-      || !Number.isSafeInteger(ref.bytes) || ref.bytes < 1 || ref.bytes > 16 * 1024 * 1024
+      || !Number.isSafeInteger(ref.bytes) || ref.bytes < 1 || ref.bytes > 18 * 1024 * 1024
       || typeof ref.contentType !== 'string' || typeof ref.sha256 !== 'string' || !digestPattern.test(ref.sha256)
       || !plain(range) || Object.keys(range).sort().join(',') !== 'end,start'
       || !Number.isSafeInteger(range.start) || !Number.isSafeInteger(range.end)

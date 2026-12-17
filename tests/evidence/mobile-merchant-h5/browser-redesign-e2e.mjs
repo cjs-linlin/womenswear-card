@@ -50,7 +50,7 @@ const PLANNED_CASES = [
   '名片页海报、样式、链接与海报弹窗',
   '对外展示、访客问卷、留言通知与对外访问设置',
   '访客预览前三 Tab 打开与关闭',
-  'SW 缓存 v13 与离线壳缓存',
+  'SW 缓存 v14 与离线壳缓存',
   '会话失效 401 清空与受保护接口 401',
   '当前账号抽屉与真实退出登录',
   '裁剪弹层遇 401 会话失效后重登恢复',
@@ -1024,6 +1024,7 @@ try {
   let password2 = '';
   let brandName = '';
   let heroDescription = '记录剪裁、面料与日常穿着的女装作品。';
+  const p2LongDescription = '经操作菜单编辑后的说明。采用高支精梳棉与细腻针织工艺，肩线柔和、下摆收束利落；适合日常通勤与周末叠穿，反复洗涤后依然保持挺括不易变形，版型松弛有度。';
   let tagA = null, tagB = null;
   let catA = null, catB = null, catC = null;
   let p1 = null, p2 = null, p3 = null, p4 = null;
@@ -1628,6 +1629,24 @@ try {
     checkEqual('下架款菜单「设为主打」带 aria-disabled', archivedMenu.featuredAriaDisabled, 'true');
     await click('[data-product-menu-featured]');
     await waitFor('document.querySelector("#toast").textContent.includes("请先上架款式")');
+    await pendingWait(180);
+    const toastOverSheet = await page.evaluate(`(() => {
+      const toast = document.querySelector('#toast');
+      const style = getComputedStyle(toast);
+      const rect = toast.getBoundingClientRect();
+      const sheet = document.querySelector('.sheet-layer');
+      return {
+        position: style.position,
+        zIndex: Number(style.zIndex) || 0,
+        sheetZ: sheet ? Number(getComputedStyle(sheet).zIndex) || 0 : 0,
+        opacity: Number(style.opacity),
+        inViewport: rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth,
+        text: toast.textContent.trim(),
+      };
+    })()`);
+    check('抽屉打开时 toast 固定可见且层级高于抽屉',
+      toastOverSheet.position === 'fixed' && toastOverSheet.zIndex > toastOverSheet.sheetZ && toastOverSheet.opacity > 0 &&
+      toastOverSheet.inViewport && toastOverSheet.text.includes('请先上架款式'), toastOverSheet);
     checkEqual('下架款点击设为主打仍保留操作菜单', await page.evaluate('Boolean(document.querySelector(".sheet[data-sheet=product-menu]"))'), true);
     await click(`[data-product-menu-status="${p1.id}"]`);
     await waitFor('document.querySelector("#dialog-title")?.textContent === "上架款式？"');
@@ -1703,7 +1722,7 @@ try {
     checkEqual('操作菜单编辑抽屉无展示标签控件', editInfo.tagControls, 0);
     checkEqual('编辑抽屉回显既有图片与名称', { tiles: editInfo.tiles, tileState: editInfo.tileState, cover: editInfo.cover, name: editInfo.name },
       { tiles: 1, tileState: 'done', cover: '首图', name: p2.name });
-    await fill('#product-form [data-bind="description"]', '经操作菜单编辑后的说明。');
+    await fill('#product-form [data-bind="description"]', p2LongDescription);
     const editMark = await apiMark();
     await click('[data-action="save-product"]');
     await waitFor('!document.querySelector(".sheet[data-sheet=product]") && document.querySelector("#toast").textContent.includes("款式已保存") && document.querySelectorAll(".product-card").length === 4 && !document.querySelector(".loading-state")', 15000);
@@ -1717,7 +1736,7 @@ try {
         name: editBody.name, description: editBody.description, sku: editBody.sku,
         categoryId: editBody.categoryId, featured: editBody.featured,
       },
-      { name: p2.name, description: '经操作菜单编辑后的说明。', sku: 'SK-002', categoryId: catB.id, featured: true });
+      { name: p2.name, description: p2LongDescription, sku: 'SK-002', categoryId: catB.id, featured: true });
     const p2AfterEdit = await mobileNode('/products/' + encodeURIComponent(p2.id));
     checkEqual('编辑保存不带 tagIds 时旧标签关系保留', [...(p2AfterEdit.data?.product?.tagIds || [])].sort(), [tagA.id]);
   });
@@ -2034,8 +2053,10 @@ try {
     await fill('[data-bind="items.1.title"]', '新品类项');
     await fill('[data-bind="items.1.description"]', '测试说明');
     await setFiles(`[data-file-add="item-${newCategoryItemId}"]`, [categoryPhotoFile]);
-    await confirmCrops(1, { ratio: '1:1', label: '生产品类图片' });
+    await confirmCrops(1, { ratio: '3:4', label: '生产品类图片' });
     await waitFor(`Boolean(document.querySelector('[data-upload-target="item-${newCategoryItemId}"] .upload-tile[data-state="done"]'))`, 20000);
+    const categoryTileRatio = await page.evaluate(`(() => { const r = document.querySelector('[data-upload-target="item-${newCategoryItemId}"] .upload-tile').getBoundingClientRect(); return r.height ? r.width / r.height : 0; })()`);
+    check('生产品类抽屉缩略图为 3:4 竖图', Math.abs(categoryTileRatio - 0.75) < 0.05, categoryTileRatio);
     checkEqual('品类单图队列达 1 张后隐藏添加方块', await page.evaluate(`document.querySelector('[data-queue-add="item-${newCategoryItemId}"]') === null`), true);
     const categoryMark = await apiMark();
     await click('[data-action="save-module"]');
@@ -2145,7 +2166,7 @@ try {
     check('hero 服务端回读包含新媒体且 description 未丢失', heroAfter.home.modules.hero.mediaIds.includes(heroNewId) && heroAfter.home.modules.hero.description === heroDescription, heroAfter.home.modules.hero);
     check('hero 上传后保存成功无冲突面板且无 409 日志', await page.evaluate('!document.querySelector(".conflict-panel") && document.querySelector("#toast").textContent.includes("模块已保存")') && expectedHttpStatusLogs.slice(statusLogStart).every(line => !line.includes('409')), expectedHttpStatusLogs.slice(statusLogStart));
 
-    // Categories: add item with 1:1 image, confirm crop, wait done, save once.
+    // Categories: add item with 3:4 image matching visitor card ratio, confirm crop, wait done, save once.
     await click('[data-module="categories"]');
     await waitFor('Boolean(document.querySelector(".sheet[data-sheet=module]")) && document.querySelector("#sheet-title")?.textContent === "编辑生产品类"');
     const categoriesBeforeCount = await page.evaluate('document.querySelectorAll("[data-home-item]").length');
@@ -2154,7 +2175,7 @@ try {
     const regressionCategoryId = await page.evaluate('[...document.querySelectorAll("[data-home-item]")].at(-1).dataset.homeItem');
     await fill('[data-bind="items.' + categoriesBeforeCount + '.title"]', '上传回归品类');
     await setFiles(`[data-file-add="item-${regressionCategoryId}"]`, [cropThirdFile]);
-    await confirmCrops(1, { ratio: '1:1', label: 'categories 上传' });
+    await confirmCrops(1, { ratio: '3:4', label: 'categories 上传' });
     await waitFor(`Boolean(document.querySelector('[data-upload-target="item-${regressionCategoryId}"] .upload-tile[data-state="done"]'))`, 25000);
     const categoryTiles = await tileSnapshots('item-' + regressionCategoryId);
     check('categories 新增条目上传 1 张完成瓦片', categoryTiles.length === 1 && categoryTiles[0].state === 'done' && isUploadedMediaSrc(categoryTiles[0].src), categoryTiles);
@@ -3061,6 +3082,34 @@ try {
         checkNotIncludes(`${tab} 预览首页不输出商家简介`, previewInfo.text, heroDescription);
         checkEqual(`${tab} 预览无 hero 简介节点`, previewInfo.heroIntroNodes, 0);
         if (tab === 'home') await shot('visitor-preview-390');
+        await page.evaluate(`document.querySelector('#visitor-preview-root [data-vp-key="featured"][data-vp-item="1"]')?.click()`);
+        await waitFor('document.querySelector("#visitor-preview-root .visitor-preview .vp-detail[data-vp-detail-kind=product]") && document.querySelector("#visitor-preview-root .vp-detail-copy h2")?.textContent.trim() === ' + JSON.stringify(p2.name), 15000);
+        const previewProductDetail = await page.evaluate(`(() => {
+          const detail = document.querySelector('#visitor-preview-root .vp-detail');
+          const desc = detail?.querySelector('.vp-detail-copy p:not(.vp-detail-sku)');
+          const style = desc ? getComputedStyle(desc) : null;
+          const actions = [...(detail?.querySelectorAll('.vp-detail-actions .vp-action') || [])];
+          return {
+            kind: detail?.dataset.vpDetailKind || '',
+            name: detail?.querySelector('.vp-detail-copy h2')?.textContent.trim() || '',
+            desc: desc?.textContent.trim() || '',
+            truncated: desc ? desc.scrollHeight > desc.clientHeight + 1 : true,
+            clamp: style?.webkitLineClamp || style?.getPropertyValue('-webkit-line-clamp') || '',
+            maxHeight: style?.maxHeight || '',
+            actions: actions.map(button => button.textContent.trim()),
+          };
+        })()`);
+        check('预览主打查看详情打开对应商品完整详情且简介不截断',
+          previewProductDetail.kind === 'product' && previewProductDetail.name === p2.name &&
+          previewProductDetail.desc === p2LongDescription && !previewProductDetail.truncated &&
+          (previewProductDetail.clamp === 'none' || previewProductDetail.clamp === '') && previewProductDetail.maxHeight === 'none' &&
+          previewProductDetail.actions.join('|') === '收藏|转发好友|查看联系方式', previewProductDetail);
+        await page.evaluate(`document.querySelector('#visitor-preview-root [data-vp-favorite]')?.click()`);
+        await waitFor('document.querySelector("#visitor-preview-root [data-vp-favorite]")?.getAttribute("aria-pressed") === "true"');
+        const previewFavorite = await page.evaluate(`({ pressed: document.querySelector('#visitor-preview-root [data-vp-favorite]')?.getAttribute('aria-pressed'), label: document.querySelector('#visitor-preview-root [data-vp-favorite] span')?.textContent.trim() })`);
+        check('预览详情收藏按钮本地切换为已收藏', previewFavorite.pressed === 'true' && previewFavorite.label === '已收藏', previewFavorite);
+        await click('#visitor-preview-root [data-vp-back]');
+        await waitFor('Boolean(document.querySelector("#visitor-preview-root .visitor-preview .vp-hero")) && !document.querySelector("#visitor-preview-root .vp-detail")', 10000);
       } else if (expectedScreen === 'products') {
         checkEqual(`${tab} 预览渲染两个全局栏目（新款/热销）且默认新款、无旧分类筛选`,
           { columns: previewInfo.columns, legacyFilters: previewInfo.legacyFilters },
@@ -3125,11 +3174,11 @@ try {
       await page.evaluate('document.querySelectorAll(".sheet-layer, .dialog-mask, .vp-mask").length === 0 && document.querySelectorAll(".bottom-nav [data-nav]").length === 4'), true);
   });
 
-  await runCase('SW 缓存 v13 与离线壳缓存', async () => {
+  await runCase('SW 缓存 v14 与离线壳缓存', async () => {
     const swResponse = await fetch(base + '/m/sw.js');
     const swText = await swResponse.text();
     checkEqual('sw.js 返回 200', swResponse.status, 200);
-    checkIncludes('sw.js 缓存名 card-mobile-public-shell-v13', swText, "const CACHE = 'card-mobile-public-shell-v13'");
+    checkIncludes('sw.js 缓存名 card-mobile-public-shell-v14', swText, "const CACHE = 'card-mobile-public-shell-v14'");
     checkNotIncludes('sw.js 不再声明 v10 缓存名', swText, 'card-mobile-public-shell-v10');
     checkNotIncludes('sw.js 不再声明 v8 缓存名', swText, 'card-mobile-public-shell-v8');
     checkNotIncludes('sw.js 不再声明 v7 缓存名', swText, 'card-mobile-public-shell-v7');
@@ -3187,7 +3236,7 @@ try {
     } else if (!swInfo.ready || !cacheCheck.name) {
       limitation('离线壳缓存未在当前无头环境就绪', JSON.stringify({ swInfo, cacheCheck }));
     } else {
-      checkEqual('CacheStorage 缓存名为 card-mobile-public-shell-v13', cacheCheck.name, 'card-mobile-public-shell-v13');
+      checkEqual('CacheStorage 缓存名为 card-mobile-public-shell-v14', cacheCheck.name, 'card-mobile-public-shell-v14');
       checkEqual('CacheStorage 不再保留 v9/v8/v7/v6 缓存', cacheCheck.keys.some(key => ['card-mobile-public-shell-v9', 'card-mobile-public-shell-v8', 'card-mobile-public-shell-v7', 'card-mobile-public-shell-v6'].includes(key)), false);
       check('仅存在 card-mobile-public-shell-* 缓存前缀', cacheCheck.keys.every(key => key.startsWith('card-mobile-public-shell-')), cacheCheck.keys.join(','));
       check('SHELL 缓存不包含 /admin/ui-kit/ 资源', !cacheCheck.urls.some(path => path.startsWith('/admin/ui-kit/')), 'no ui-kit paths');
@@ -4409,7 +4458,32 @@ try {
     await clickAtPage(visitorPage, featuredButtonPoint.x, featuredButtonPoint.y);
     await visitorPage.waitFor('Boolean(document.querySelector("#visitor-view .detail-view")) && Boolean(document.querySelector("#visitor-view .detail-copy .detail-name"))', 10000);
     await pendingWait(180);
-    check('visitor-horizontal-featured: 非拖拽点击查看详情正常', await visitorPage.evaluate('Boolean(document.querySelector("#visitor-view .detail-view[data-detail-kind=featured]"))'), true);
+    check('visitor-horizontal-featured: 非拖拽点击查看详情正常', await visitorPage.evaluate('Boolean(document.querySelector("#visitor-view .detail-view[data-detail-kind=product]"))'), true);
+    await visitorPage.evaluate('document.querySelector("#visitor-view [data-action=close-detail]")?.click()');
+    await visitorPage.waitFor('Boolean(document.querySelector("#visitor-view .home-view .featured-strip")) && !document.querySelector("#visitor-view .detail-view")', 10000);
+    await pendingWait(180);
+    await visitorPage.evaluate(`document.querySelectorAll('#visitor-view .featured-strip .featured-more')[1]?.click()`);
+    await visitorPage.waitFor('Boolean(document.querySelector("#visitor-view .detail-view[data-detail-kind=product]")) && document.querySelector("#visitor-view .detail-name")?.textContent.trim() === ' + JSON.stringify(p2.name), 10000);
+    await pendingWait(180);
+    const visitorProductDetail = await visitorPage.evaluate(`(() => {
+      const detail = document.querySelector('#visitor-view .detail-view');
+      const desc = detail?.querySelector('.detail-desc');
+      const style = desc ? getComputedStyle(desc) : null;
+      return {
+        kind: detail?.dataset.detailKind || '',
+        name: detail?.querySelector('.detail-name')?.textContent.trim() || '',
+        desc: desc?.textContent.trim() || '',
+        truncated: desc ? desc.scrollHeight > desc.clientHeight + 1 : true,
+        clamp: style?.webkitLineClamp || style?.getPropertyValue('-webkit-line-clamp') || '',
+        maxHeight: style?.maxHeight || '',
+        actions: [...(detail?.querySelectorAll('.detail-actions .action-button') || [])].map(button => button.textContent.trim()),
+      };
+    })()`);
+    check('访客主打查看详情打开对应商品完整详情且简介不截断',
+      visitorProductDetail.kind === 'product' && visitorProductDetail.name === p2.name &&
+      visitorProductDetail.desc === p2LongDescription && !visitorProductDetail.truncated &&
+      (visitorProductDetail.clamp === 'none' || visitorProductDetail.clamp === '') && visitorProductDetail.maxHeight === 'none' &&
+      visitorProductDetail.actions.join('|') === '收藏|转发好友|查看联系方式', visitorProductDetail);
     await visitorPage.evaluate('document.querySelector("#visitor-view [data-action=close-detail]")?.click()');
     await visitorPage.waitFor('Boolean(document.querySelector("#visitor-view .home-view .featured-strip")) && !document.querySelector("#visitor-view .detail-view")', 10000);
     await pendingWait(180);

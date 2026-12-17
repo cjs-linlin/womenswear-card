@@ -5,7 +5,7 @@ import { businessError } from './business-errors.mjs';
 import { MEDIA_OPERATIONS } from './media-registry.mjs';
 import { businessDigest } from './business-bus.mjs';
 
-const VIDEO_BYTES = 16 * 1024 * 1024;
+const VIDEO_BYTES = 18 * 1024 * 1024;
 const invalid = message => { throw new MerchantStoreError('invalid_input', 400, message); };
 const platformInvalid = message => { throw new MerchantStoreError('invalid_platform_contact', 400, message); };
 const conflict = () => new MerchantStoreError('idempotency_conflict', 409, '当前操作标识已用于其他请求，请重新发起操作。');

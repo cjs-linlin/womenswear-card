@@ -10,7 +10,7 @@ import { MEDIA_RUNTIME_OPERATIONS, mediaRuntimeDigest } from './media-runtime-re
 import { BUSINESS_MEDIA_BUCKET, BUSINESS_MEDIA_PREFIX, validateBusinessMediaRef } from './blob-store.mjs';
 import { validateUi2MediaUpload } from './ui2-media-policy.mjs';
 
-const VIDEO_BYTES = 16 * 1024 * 1024;
+const VIDEO_BYTES = 18 * 1024 * 1024;
 const MOBILE_READ_RPC = 'card_mobile_v1_read';
 const MOBILE_AUTH_RPC = 'card_mobile_v1_auth';
 const unavailable = () => createBackendUnavailableError('protocol');

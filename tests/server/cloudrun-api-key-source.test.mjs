@@ -91,7 +91,7 @@ test('RPC and private bucket providers send the app credential through the exist
   const fetchImpl = async (url, init) => {
     headers.push(init.headers.Authorization);
     if (url.endsWith('/bucket/card-business-private')) return Response.json({ id: 'card-business-private', public: false,
-      file_size_limit: 16777216, allowed_mime_types: ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'video/mp4'] });
+      file_size_limit: 18874368, allowed_mime_types: ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'video/mp4', 'video/quicktime'] });
     return Response.json({ ok: true });
   };
   const client = createCloudbasePgClient({ environment: environment(), fetchImpl, rpcDescriptors: [{

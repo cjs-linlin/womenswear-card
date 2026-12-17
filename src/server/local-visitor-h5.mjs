@@ -81,6 +81,7 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
   const productExists = database.prepare('SELECT 1 FROM catalog_products WHERE merchant_id = ? AND id = ?');
   const unlockLookup = database.prepare(
     'SELECT 1 FROM visitor_h5_unlocks WHERE token_digest = ? AND merchant_id = ? AND slug = ? AND expires_at > ?');
+  const featuredLinks = database.prepare('SELECT item_id, product_id FROM mobile_featured_links WHERE merchant_id = ?');
 
   const parseJson = (value, fallback) => {
     try { const parsed = JSON.parse(value); return parsed ?? fallback; }
@@ -346,6 +347,7 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
         questionnaire: card.questionnaire,
         contactLocked: card.questionnaire.enabled === true,
         dataVersion: card.merchant.dataVersion,
+        featuredProductIds: Object.fromEntries(featuredLinks.all(card.merchant.id).map(row => [row.item_id, row.product_id])),
       };
     },
 

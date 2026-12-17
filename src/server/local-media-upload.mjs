@@ -1,6 +1,6 @@
 import { MerchantStoreError } from './local-merchant-store.mjs';
 
-const MAX_BODY = 21 * 1024 * 1024 + 64 * 1024;
+const MAX_BODY = 19 * 1024 * 1024 + 64 * 1024;
 
 export async function readMultipartMedia(request) {
   const contentType = request.headers['content-type'] || '';
@@ -20,8 +20,10 @@ export async function readMultipartMedia(request) {
   }
   let form;
   try {
+    const body = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, size);
+    chunks.length = 0;
     form = await new Request('http://localhost/media', {
-      method: 'POST', headers: { 'Content-Type': contentType }, body: Buffer.concat(chunks, size),
+      method: 'POST', headers: { 'Content-Type': contentType }, body,
     }).formData();
   } catch {
     throw new MerchantStoreError('invalid_upload', 400, '文件上传内容不完整，请重新上传。');
@@ -35,9 +37,9 @@ export async function readMultipartMedia(request) {
     || [...form.keys()].some(key => !['file', 'kind', 'poster', 'sourceMediaId'].includes(key))) {
     throw new MerchantStoreError('invalid_upload', 400, '请选择一张图片或一个视频。');
   }
-  const maximum = (kind === 'image' ? 5 : 16) * 1024 * 1024;
+  const maximum = (kind === 'image' ? 5 : 18) * 1024 * 1024;
   if (!file.size || file.size > maximum) {
-    throw new MerchantStoreError('media_too_large', 413, '图片限 5 MB，视频限 16 MB。');
+    throw new MerchantStoreError('media_too_large', 413, '图片限 5 MB，视频限 18 MB。');
   }
   // Detect the actual format in the store; native pickers may use a generic MIME type.
   const poster = form.get('poster');

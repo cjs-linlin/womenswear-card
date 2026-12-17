@@ -194,7 +194,7 @@ export const BUSINESS_ERROR_TUPLES = Object.freeze([
   ['notification_not_enabled', 'default', 409, '请先启用并保存模拟通知设置。'],
   ['notification_test_running', 'default', 409, '测试通知正在发送，请稍后查看结果。'],
   ['media_too_large', 'image_limit', 413, '文件大小不能超过 5 MB。'],
-  ['media_too_large', 'video_limit', 413, '文件大小不能超过 16 MB。'],
+  ['media_too_large', 'video_limit', 413, '文件大小不能超过 18 MB。'],
   ['media_too_large', 'platform_qr_limit', 413, '二维码图片不能超过 5 MB。'],
   ['unsupported_media', 'media_type', 415, '请上传 JPEG、PNG、WebP、GIF 图片或 MP4 视频。'],
   ['unsupported_media', 'platform_qr_type', 415, '请上传 JPEG、PNG、WebP 或 GIF 图片。'],

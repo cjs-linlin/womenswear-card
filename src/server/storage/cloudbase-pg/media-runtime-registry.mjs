@@ -12,7 +12,7 @@ const time = value => Number.isSafeInteger(value) && value >= 0 && value <= 8_64
 const id = value => typeof value === 'string' && /^[\w-]{1,128}$/.test(value);
 const ref = value => keys(value, ['bucket', 'objectKey', 'contentType', 'bytes', 'sha256']) && value.bucket === BUSINESS_MEDIA_BUCKET
   && isBusinessMediaKey(value.objectKey) && ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'video/mp4', 'video/quicktime'].includes(value.contentType)
-  && Number.isSafeInteger(value.bytes) && value.bytes > 0 && value.bytes <= 16 * 1024 * 1024 && hash(value.sha256);
+  && Number.isSafeInteger(value.bytes) && value.bytes > 0 && value.bytes <= 18 * 1024 * 1024 && hash(value.sha256);
 const objects = (value, empty = false) => keys(value, empty ? [] : ['main'], empty ? ['main', 'poster'] : ['poster'])
   && Object.values(value).every(ref) && (Object.keys(value).length !== 2 || value.main.objectKey !== value.poster.objectKey);
 const scan = value => keys(value, ['cursor','afterKey','version']) && Number.isSafeInteger(value.version) && value.version >= 0
@@ -20,7 +20,7 @@ const scan = value => keys(value, ['cursor','afterKey','version']) && Number.isS
   && (value.afterKey === null || isBusinessMediaKey(value.afterKey));
 const asset = value => keys(value, ['id', 'kind', 'contentType', 'bytes', 'hasPoster'], ['sourceMediaId']) && id(value.id)
   && ['image', 'video'].includes(value.kind) && typeof value.contentType === 'string' && Number.isSafeInteger(value.bytes)
-  && value.bytes > 0 && value.bytes <= 16 * 1024 * 1024 && typeof value.hasPoster === 'boolean'
+  && value.bytes > 0 && value.bytes <= 18 * 1024 * 1024 && typeof value.hasPoster === 'boolean'
   && (!Object.hasOwn(value, 'sourceMediaId') || id(value.sourceMediaId));
 const platform = value => keys(value, ['id', 'kind', 'contentType', 'bytes', 'previewUrl']) && id(value.id) && value.kind === 'image'
   && ['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(value.contentType) && Number.isSafeInteger(value.bytes)

@@ -126,7 +126,7 @@ export class VisitorPreview {
     this.root = document.createElement('div'); this.root.id = 'visitor-preview-root'; document.body.append(this.root);
     attachHorizontalDrag(this.root);
     bindMagVideos(this.root);
-    this.carouselState = new WeakMap(); this.carouselPauseUntil = new WeakMap(); this.carouselInterval = null;
+    this.carouselState = new WeakMap(); this.carouselPauseUntil = new WeakMap(); this.carouselInterval = null; this.favorites = new Set();
     this.root.addEventListener('click', event => this.click(event));
     this.root.addEventListener('scroll', event => {
       if (event.target?.classList?.contains('vp-scroll')) { this.scheduleHeroSnap(); return; }
@@ -246,7 +246,7 @@ export class VisitorPreview {
     const previous = this.opened ? this.previous : document.activeElement;
     if (this.opened) this.close({ restoreFocus:false });
     this.previous = previous; this.previousOverflow = document.body.style.overflow; this.previousHtmlOverflow = document.documentElement.style.overflow;
-    this.opened = true; this.screen = screen; this.column = 'new'; this.detail = null; this.data = null; this.error = '';
+    this.opened = true; this.screen = screen; this.column = 'new'; this.detail = null; this.detailKind = ''; this.data = null; this.error = '';
     const sequence = ++this.sequence, identity = this.getIdentity();
     this.app.inert = true; document.body.style.overflow = 'hidden'; document.documentElement.style.overflow = 'hidden'; this.render();
     this.root.querySelector('[data-vp-close]')?.focus();
@@ -321,8 +321,10 @@ export class VisitorPreview {
     return `<div class="vp-contact-page"><section class="vp-contact-card"><header><h2>${esc(hero.name)}</h2>${hero.englishName ? `<p>${esc(hero.englishName)}</p>` : ''}</header>${contact.qrMediaId ? `<img class="vp-qr" src="${mediaUrl(contact.qrMediaId)}" alt="联系二维码" decoding="async" loading="eager" fetchpriority="high">` : ''}<div class="vp-contact-info">${contact.name ? `<p>联系人 ${esc(contact.name)}</p>` : ''}${contact.phone ? `<p class="vp-contact-phone">${esc(contact.phone)}</p>` : ''}${contact.wechatId ? `<p>微信号 ${esc(contact.wechatId)}</p>` : ''}${contact.address ? `<p class="vp-contact-address">${esc(contact.address)}</p>` : ''}</div><div class="vp-contact-actions">${contact.phone ? `<button type="button" data-vp-passive="拨打电话">${icon('phone')}拨打电话</button>` : ''}${contact.wechatId ? `<button type="button" data-vp-passive="复制微信号">${icon('copy')}复制微信号</button>` : ''}</div></section></div>`;
   }
   detailHtml() {
-    const item = this.detail;
-    return `<article class="vp-detail"><button type="button" class="vp-detail-back" data-vp-back>${icon('chevron-left')}收起详情</button>${this.media(item.mediaIds,item.assets || this.data.home.assets,{gallery:true,name:item.name || item.title,kind:'vp-detail-media'})}<div class="vp-detail-copy"><h2>${esc(item.name || item.title)}</h2>${item.description ? `<p>${esc(item.description)}</p>` : ''}</div></article>`;
+    const item = this.detail, kind = this.detailKind || 'product';
+    const name = item.name || item.title || '款式';
+    const favorite = Boolean(item.id) && Boolean(this.favorites?.has(item.id));
+    return `<article class="vp-detail" data-vp-detail-kind="${esc(kind)}"><button type="button" class="vp-detail-back" data-vp-back>${icon('chevron-left')}收起详情</button>${this.media(item.mediaIds,item.assets || this.data.home.assets,{gallery:true,name,kind:'vp-detail-media'})}<div class="vp-detail-copy"><h2>${esc(name)}</h2>${item.sku ? `<p class="vp-detail-sku">款号 · ${esc(item.sku)}</p>` : ''}${item.description ? `<p>${esc(item.description)}</p>` : ''}</div><div class="vp-detail-actions"><button type="button" class="vp-action" data-vp-favorite="${esc(item.id || '')}" aria-pressed="${favorite ? 'true' : 'false'}">${icon('heart')}<span>${favorite ? '已收藏' : '收藏'}</span></button><button type="button" class="vp-action" data-vp-passive="转发好友">${icon('send')}<span>转发好友</span></button><button type="button" class="vp-action vp-primary" data-vp-contact>${icon('phone')}<span>查看联系方式</span></button></div></article>`;
   }
   render() {
     const scroll = this.root.querySelector('.vp-scroll')?.scrollTop || 0;
@@ -349,9 +351,34 @@ export class VisitorPreview {
     if (data.vpClose !== undefined) return this.close();
     if (data.vpRetry !== undefined) return this.open(this.screen);
     if (data.vpColumn !== undefined) { this.column = data.vpColumn; this.render(); this.root.querySelector(`[data-vp-column="${CSS.escape(this.column)}"]`)?.focus(); }
-    if (data.vpProduct) { this.listScroll = this.root.querySelector('.vp-scroll').scrollTop; this.detail = this.data.products.find(item => item.id === data.vpProduct); this.render(); this.root.querySelector('.vp-scroll').scrollTop = 0; this.root.querySelector('[data-vp-back]')?.focus(); }
-    if (data.vpItem !== undefined) { this.listScroll = this.root.querySelector('.vp-scroll').scrollTop; this.detail = this.data.home.home.modules[data.vpKey]?.items[Number(data.vpItem)]; this.render(); this.root.querySelector('.vp-scroll').scrollTop = 0; this.root.querySelector('[data-vp-back]')?.focus(); }
-    if (data.vpBack !== undefined) { this.detail = null; this.render(); this.root.querySelector('.vp-scroll').scrollTop = this.listScroll || 0; this.root.querySelector('.vp-scroll')?.focus(); }
+    if (data.vpProduct) { this.listScroll = this.root.querySelector('.vp-scroll').scrollTop; this.detail = this.data.products.find(item => item.id === data.vpProduct); this.detailKind = 'product'; this.render(); this.root.querySelector('.vp-scroll').scrollTop = 0; this.root.querySelector('[data-vp-back]')?.focus(); }
+    if (data.vpItem !== undefined) {
+      const item = this.data.home.home.modules[data.vpKey]?.items[Number(data.vpItem)];
+      if (!item) return;
+      this.listScroll = this.root.querySelector('.vp-scroll').scrollTop;
+      let product = null;
+      if (data.vpKey === 'featured') {
+        const productId = this.data.home.featuredProductIds?.[item.id];
+        if (productId) {
+          try { const result = await this.api.request('/products/' + encodeURIComponent(productId)); product = result?.product || null; }
+          catch (error) { if (error?.name === 'AbortError') return; }
+        }
+      }
+      this.detail = product || item; this.detailKind = product ? 'product' : 'featured';
+      this.render(); this.root.querySelector('.vp-scroll').scrollTop = 0; this.root.querySelector('[data-vp-back]')?.focus();
+    }
+    if (data.vpBack !== undefined) { this.detail = null; this.detailKind = ''; this.render(); this.root.querySelector('.vp-scroll').scrollTop = this.listScroll || 0; this.root.querySelector('.vp-scroll')?.focus(); }
+    if (data.vpFavorite !== undefined) {
+      const id = data.vpFavorite;
+      if (!id) return;
+      this.favorites ??= new Set();
+      const next = !this.favorites.has(id);
+      if (next) this.favorites.add(id); else this.favorites.delete(id);
+      button.setAttribute('aria-pressed', String(next));
+      const label = button.querySelector('span');
+      if (label) label.textContent = next ? '已收藏' : '收藏';
+      this.toast(next ? '已收藏' : '已取消收藏');
+    }
     if (data.vpSlide !== undefined) {
       const wrapper = button.closest('[data-autoplay], .vp-gallery-wrap');
       if (wrapper) { this.carouselPauseUntil.set(wrapper, Date.now() + 4500); this.scrollToSlide(wrapper, Number(data.vpSlide)); }

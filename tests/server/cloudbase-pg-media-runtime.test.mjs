@@ -416,7 +416,7 @@ test('native provider metadata pages resume a durable checkpoint and download on
   const h = await fixture(t), retainedKeys = new Set(), fullGets = [], listRequests = [];
   for (let i = 0; i < 105; i++) {
     const id = `native-keeper-${String(i).padStart(3,'0')}`;
-    const bytes = i === 0 ? Buffer.concat([VIDEO,Buffer.alloc(16777216-VIDEO.length)]) : PNG;
+    const bytes = i === 0 ? Buffer.concat([VIDEO,Buffer.alloc(18874368-VIDEO.length)]) : PNG;
     const ref = { bucket:'card-business-private',objectKey:`business/v1/merchant/${h.merchantId}/${id}/main`,
       contentType:i===0?'video/mp4':'image/png',bytes:bytes.length,sha256:businessDigest(bytes) };
     await h.add(ref,bytes,RUNTIME_NOW-3600000); retainedKeys.add(ref.objectKey);
@@ -429,8 +429,8 @@ test('native provider metadata pages resume a durable checkpoint and download on
   const prefix=`${RUNTIME_ENVIRONMENT.CARD_CLOUDBASE_BASE_URL}/v1/storages/`;
   const blob = createCloudbasePgBlobStore({ environment:RUNTIME_ENVIRONMENT,fetchImpl:async (url,options) => {
     assert.equal(options.redirect,'error'); assert.equal(options.headers.Authorization,`Bearer ${RUNTIME_ENVIRONMENT.CLOUDBASE_APIKEY}`);
-    if(url===`${prefix}bucket/card-business-private`) return Response.json({id:'card-business-private',public:false,file_size_limit:16777216,
-      allowed_mime_types:['image/png','image/jpeg','image/gif','image/webp','video/mp4']});
+    if(url===`${prefix}bucket/card-business-private`) return Response.json({id:'card-business-private',public:false,file_size_limit:18874368,
+      allowed_mime_types:['image/png','image/jpeg','image/gif','image/webp','video/mp4','video/quicktime']});
     if(url===`${prefix}object/list/card-business-private`) {
       const request=JSON.parse(options.body);listRequests.push(request);
       assert.equal(request.with_delimiter,false);assert.equal(request.prefix,'business/v1/');assert.equal(request.limit,100);
@@ -464,7 +464,7 @@ test('native provider metadata pages resume a durable checkpoint and download on
   const terminal=(await h.db.query("SELECT result FROM card_app.operation_requests WHERE scope='runtime:media:v2:gc-scan' AND operation='card_media_v2_scan_checkpoint' AND request_id='storage'")).rows[0].result;
   assert.equal(terminal.cursor,null);assert.equal(terminal.afterKey,null);assert.ok(terminal.version>45);
   assert.equal((await h.db.query("SELECT count(*) AS n FROM card_app.merchant_media WHERE id LIKE 'native-keeper-%'")).rows[0].n,105);
-  assert.deepEqual(fullGets,[orphan.objectKey],'normal objects including a real 16 MiB object remain undownloaded across all sweeps');
+  assert.deepEqual(fullGets,[orphan.objectKey],'normal objects including a real 18 MiB object remain undownloaded across all sweeps');
 });
 
 test('media inspection is service-only and scan checkpoints use strict fixed-scope CAS without granting deletion', async t => {

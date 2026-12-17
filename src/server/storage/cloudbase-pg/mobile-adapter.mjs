@@ -275,9 +275,9 @@ export function createMobileExtension(bus, { blobStore, runRequest, engagement, 
         validateUi2MediaUpload({ ...body, schemaVersion: 2 });
         const bytes = Buffer.isBuffer(body.bytes) ? Buffer.from(body.bytes) : Buffer.from(body.data, 'base64');
         const kind = body.kind;
-        const maximum = kind === 'video' ? 15 * 1024 * 1024 : UI2_IMAGE_BYTES;
+        const maximum = kind === 'video' ? 18 * 1024 * 1024 : UI2_IMAGE_BYTES;
         if (!bytes.length || bytes.length > maximum) {
-          throw new MerchantStoreError('media_too_large', 413, kind === 'video' ? '视频不能超过 15 MB。' : '图片不能超过 300 KiB。');
+          throw new MerchantStoreError('media_too_large', 413, kind === 'video' ? '视频不能超过 18 MB。' : '图片不能超过 300 KiB。');
         }
         const contentType = detectMedia(bytes);
         if (!contentType || (kind === 'image' ? !contentType.startsWith('image/') : !['video/mp4', 'video/quicktime'].includes(contentType))) {

@@ -59,6 +59,7 @@ export function localMobileMerchant(database, { store, transaction, now = Date.n
   const credential = merchantId => database.prepare('SELECT * FROM merchant_mobile_credentials WHERE merchant_id=?').get(merchantId);
   const currentVersion = merchantId => Number(database.prepare('SELECT data_version FROM merchants WHERE id=?').get(merchantId).data_version);
   const link = (merchantId, productId) => database.prepare('SELECT item_id FROM mobile_featured_links WHERE merchant_id=? AND product_id=?').get(merchantId, productId);
+  const featuredProductMap = merchantId => Object.fromEntries(database.prepare('SELECT item_id, product_id FROM mobile_featured_links WHERE merchant_id=?').all(merchantId).map(row => [row.item_id, row.product_id]));
   const summary = merchantId => {
     store.getMerchant(merchantId);
     const row = credential(merchantId);
@@ -226,7 +227,7 @@ export function localMobileMerchant(database, { store, transaction, now = Date.n
     mobileListCategories: token => withSession(token, id => store.listTerms(id, 'categories')),
     mobileSaveCategory: (token, categoryId, name) => withSession(token, id => store.saveTerm(id, 'categories', categoryId, name)),
     mobileDeleteCategory: (token, categoryId) => withSession(token, id => store.deleteTerm(id, 'categories', categoryId)),
-    mobileGetHome: token => withSession(token, id => store.getHome(id)),
+    mobileGetHome: token => withSession(token, id => ({ ...store.getHome(id), featuredProductIds: featuredProductMap(id) })),
     mobileSaveHomeModule: (token, moduleId, body) => withSession(token, id => store.saveHomeModule(id, moduleId, body)),
     mobileSaveHomeLayout: (token, body) => withSession(token, id => store.saveHomeLayout(id, body)),
     mobileGetContact: token => withSession(token, id => store.getContactV2(id)),

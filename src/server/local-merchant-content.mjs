@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { CONTENT_MODULES, DEFAULT_QUESTIONS, initialProfile, createContentRules } from './storage/domain/content.mjs';
 
 export const IMAGE_BYTES = 5 * 1024 * 1024;
-const VIDEO_BYTES = 16 * 1024 * 1024;
+const VIDEO_BYTES = 18 * 1024 * 1024;
 export const MEDIA_REQUEST_BYTES = Math.ceil(VIDEO_BYTES / 3) * 4 + 2 * 1024 * 1024 + 4096;
 
 const TERM_TABLES = { categories: 'catalog_categories', tags: 'catalog_tags' };

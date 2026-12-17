@@ -77,8 +77,11 @@ const productItem = value => keys(value, ['id', 'name', 'sku', 'description', 't
 const contact = value => keys(value, ['name', 'phone', 'address', 'wechatId', 'qrMediaId'])
   && Object.values(value).every(item => typeof item === 'string');
 
+const resourceMap = value => object(value)
+  && Object.entries(value).every(([key, id]) => RESOURCE_ID.test(key) && typeof id === 'string' && RESOURCE_ID.test(id));
+
 const overviewValue = value => keys(value, ['slug', 'posterStyle', 'merchantName', 'home', 'assets', 'tags',
-  'questionnaire', 'contactLocked', 'dataVersion'])
+  'questionnaire', 'contactLocked', 'dataVersion'], ['featuredProductIds'])
   && typeof value.slug === 'string' && SLUG.test(value.slug)
   && VISITOR_POSTER_STYLES.includes(value.posterStyle)
   && typeof value.merchantName === 'string' && value.merchantName.length <= 100
@@ -87,7 +90,8 @@ const overviewValue = value => keys(value, ['slug', 'posterStyle', 'merchantName
   && Array.isArray(value.tags) && value.tags.every(tag)
   && questionnaire(value.questionnaire)
   && typeof value.contactLocked === 'boolean'
-  && count(value.dataVersion);
+  && count(value.dataVersion)
+  && (!Object.hasOwn(value, 'featuredProductIds') || resourceMap(value.featuredProductIds));
 
 const productsValue = value => keys(value, ['slug', 'tags', 'tagId', 'items', 'total', 'page', 'limit', 'dataVersion'])
   && typeof value.slug === 'string' && SLUG.test(value.slug)

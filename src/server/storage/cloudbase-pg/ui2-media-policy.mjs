@@ -2,7 +2,7 @@ import { MerchantStoreError } from '../errors.mjs';
 import { detectMedia } from '../../local-merchant-content.mjs';
 
 export const UI2_IMAGE_BYTES = 300 * 1024;
-export const UI2_VIDEO_BYTES = 16 * 1024 * 1024;
+export const UI2_VIDEO_BYTES = 18 * 1024 * 1024;
 const fail = (code, status, message) => { throw new MerchantStoreError(code, status, message); };
 
 function material(input, bufferKey, dataKey) {
@@ -55,7 +55,7 @@ export function validateUi2MediaUpload(input) {
   if (input?.schemaVersion !== 2) return true;
   const bytes = material(input, 'bytes', 'data'), type = detectMedia(bytes);
   if (!type || input.kind && !type.startsWith(`${input.kind}/`) || input.contentType && input.contentType !== type) fail('unsupported_media', 415, '文件实际格式与声明不一致。');
-  if (!bytes.length || bytes.length > UI2_VIDEO_BYTES) fail('media_too_large', 413, '视频不能超过 16 MiB。');
+  if (!bytes.length || bytes.length > UI2_VIDEO_BYTES) fail('media_too_large', 413, '视频不能超过 18 MB。');
   if (type.startsWith('image/')) validateImage(bytes, type);
   if (input.posterBytes !== undefined || input.posterData !== undefined) {
     const poster = material(input, 'posterBytes', 'posterData'), posterType = detectMedia(poster);

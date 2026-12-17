@@ -9,6 +9,7 @@ const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const keys=(v,required,optional=[])=>object(v)&&required.every(k=>Object.hasOwn(v,k))&&Object.keys(v).every(k=>[...required,...optional].includes(k));
 const mediaIds=value=>{if(Array.isArray(value))return value.flatMap(mediaIds);if(!object(value))return [];return Object.entries(value).flatMap(([key,item])=>key==='mediaIds'?item:mediaIds(item));};
 const count=v=>Number.isSafeInteger(v)&&v>=0;
+const resourceMap=v=>object(v)&&Object.entries(v).every(([key,id])=>typeof key==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(key)&&typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id));
 const equal=(a,b)=>JSON.stringify(sort(a))===JSON.stringify(sort(b));
 const sort=v=>Array.isArray(v)?v.map(sort):object(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sort(v[k])])):v;
 const rules=createUi2ContentRules();
@@ -17,7 +18,7 @@ export function validateUi2ContentResult(operation,value) {
   if(!UI2_CONTENT_READ_OPERATIONS.includes(operation))return undefined;
   try {
     if(operation==='home.get') {
-      if(!keys(value,['schemaVersion','dataVersion','home','assets'])||value.schemaVersion!==2||!count(value.dataVersion)||!Array.isArray(value.assets)||!value.assets.every(isContentAsset))return false;
+      if(!keys(value,['schemaVersion','dataVersion','home','assets'],['featuredProductIds'])||value.schemaVersion!==2||!count(value.dataVersion)||!Array.isArray(value.assets)||!value.assets.every(isContentAsset)||Object.hasOwn(value,'featuredProductIds')&&!resourceMap(value.featuredProductIds))return false;
       const home=value.home;if(!keys(home,['schemaVersion','moduleOrder','modules'],['legacy'])||home.schemaVersion!==2||!keys(home.modules,['hero','business','categories','featured','factory','cooperation']))return false;
       rules.order(home.moduleOrder);
       // Legacy values may exceed new write limits; brand fields remain fully readable.

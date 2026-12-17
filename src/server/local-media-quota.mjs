@@ -16,7 +16,7 @@ export function installLocalMediaQuota(database, { StoreError = MerchantStoreErr
       const prior = action === 'UPDATE' ? `-COALESCE((SELECT length(content) FROM ${table} WHERE ${key}=OLD.${key} AND merchant_id=NEW.merchant_id),0)` : '';
       database.exec(`CREATE TRIGGER IF NOT EXISTS ui2_quota_${table}_${action.toLowerCase()} BEFORE ${action} ON ${table}
         BEGIN
-          SELECT CASE WHEN typeof(NEW.content)<>'blob' OR length(NEW.content)<1 OR length(NEW.content)>16777216 THEN RAISE(ABORT,'UI2_MEDIA_BYTES_INVALID') END;
+          SELECT CASE WHEN typeof(NEW.content)<>'blob' OR length(NEW.content)<1 OR length(NEW.content)>18874368 THEN RAISE(ABORT,'UI2_MEDIA_BYTES_INVALID') END;
           SELECT CASE WHEN (${total}${prior}+length(NEW.content)) > (SELECT media_limit_bytes FROM merchants WHERE id=NEW.merchant_id)
             THEN RAISE(ABORT,'UI2_MEDIA_QUOTA_EXCEEDED') END;
         END;`);

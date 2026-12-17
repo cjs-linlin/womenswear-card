@@ -29,6 +29,7 @@ const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261216010000_card_visitor_showcase.sql',
   '20261217010000_card_visitor_merchant_columns.sql',
   '20261217020000_card_mobile_video.sql',
+  '20261218010000_card_media_limit_and_featured_map.sql',
 ]);
 const ADMIN = Object.freeze({ username: 'synthetic-mobile-runtime-admin',
   password: 'Synthetic-mobile-runtime-password-2026!' });
@@ -774,7 +775,7 @@ test('mobile 22 methods keep SQLite DTO/error parity, hero, featured and 300 KiB
   assert.equal(usage.reservedBytes, 0);
   assert.equal(usage.reliable, true);
 
-  // Mobile video upload with poster: 15 MB cap, poster read, main video read and media control Range.
+  // Mobile video upload with poster: 18 MB cap, poster read, main video read and media control Range.
   const videoAsset = await store.mobileUploadMedia(activeTokenA, {
     kind: 'video', bytes: MP4, contentType: 'video/mp4', posterBytes: PNG,
   });
@@ -799,10 +800,10 @@ test('mobile 22 methods keep SQLite DTO/error parity, hero, featured and 300 KiB
     method: 'mobileGetMediaPoster', args: [activeTokenA, videoAsset.id], range: { start: 0, end: 1 },
   }));
   assert.deepEqual(videoPosterRange.content, PNG.subarray(0, 2));
-  const oversizedVideo = Buffer.concat([MP4, Buffer.alloc(15 * 1024 * 1024)]);
+  const oversizedVideo = Buffer.concat([MP4, Buffer.alloc(18 * 1024 * 1024)]);
   await expectError(() => store.mobileUploadMedia(activeTokenA, {
     kind: 'video', bytes: oversizedVideo, contentType: 'video/mp4',
-  }), 'media_too_large', 413, '视频不能超过 15 MB。');
+  }), 'media_too_large', 413, '视频不能超过 18 MB。');
   const silentVideo = await store.mobileUploadMedia(activeTokenA, {
     kind: 'video', bytes: MP4, contentType: 'video/mp4',
   });

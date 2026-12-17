@@ -14,6 +14,7 @@ const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261216010000_card_visitor_showcase.sql',
   '20261217010000_card_visitor_merchant_columns.sql',
   '20261217020000_card_mobile_video.sql',
+  '20261218010000_card_media_limit_and_featured_map.sql',
 ]);
 
 // Frozen hashes of the 29 legacy migrations as they existed before this batch.
@@ -49,6 +50,7 @@ const LEGACY_MIGRATION_HASHES = Object.freeze([
   ['20261212020000_card_ui4_brand_header.sql', '3785df879400c2fcee71bebed048ff60177a8818e430f166fde3f157caf2779d'],
   ['20261217010000_card_visitor_merchant_columns.sql', 'c9b10ab92476b7969023d54610534a5f2cdaa1bda1e93174e4d0aa4d9edf699a'],
   ['20261217020000_card_mobile_video.sql', '90fcc333504212d87b6c7ddb989f698a830574bcac169ef25b9e3426340bf346'],
+  ['20261218010000_card_media_limit_and_featured_map.sql', 'bc21e1333d0b10a7ead66f718258f60247cbc2b8addda410c14b8e76d823945f'],
 ]);
 
 const NOW = Date.now();
@@ -449,14 +451,15 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
   const ledger = (await db.query(
     'SELECT version,name,schema_contract_version,application_table_count FROM card_meta.schema_migrations ORDER BY version',
   )).rows;
-  assert.equal(ledger.length, 36);
-  assert.deepEqual(ledger.slice(-6), [
+  assert.equal(ledger.length, 37);
+  assert.deepEqual(ledger.slice(-7), [
     { version: '20261214011000', name: 'card_mobile_content_media', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261214012000', name: 'card_mobile_runtime', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261215010000', name: 'card_visitor_h5', schema_contract_version: 2, application_table_count: 30 },
     { version: '20261216010000', name: 'card_visitor_showcase', schema_contract_version: 2, application_table_count: 31 },
     { version: '20261217010000', name: 'card_visitor_merchant_columns', schema_contract_version: 2, application_table_count: 31 },
     { version: '20261217020000', name: 'card_mobile_video', schema_contract_version: 2, application_table_count: 31 },
+    { version: '20261218010000', name: 'card_media_limit_and_featured_map', schema_contract_version: 2, application_table_count: 31 },
   ]);
 
   const readiness = await serviceQuery(db,
@@ -748,6 +751,8 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
     [MOBILE_MIGRATION_FILES[3], 'CARD_VISITOR_H5_GUARD'],
     [MOBILE_MIGRATION_FILES[4], 'CARD_VISITOR_SHOWCASE_GUARD'],
     [MOBILE_MIGRATION_FILES[5], 'CARD_VISITOR_MERCHANT_COLUMNS_GUARD'],
+    [MOBILE_MIGRATION_FILES[6], 'CARD_MOBILE_VIDEO_GUARD'],
+    [MOBILE_MIGRATION_FILES[7], 'CARD_MEDIA_LIMIT_MAP_GUARD'],
   ]) {
     const empty = await openRawDatabase();
     try {
@@ -762,6 +767,8 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
     [MOBILE_MIGRATION_FILES[3], 'CARD_VISITOR_H5_GUARD'],
     [MOBILE_MIGRATION_FILES[4], 'CARD_VISITOR_SHOWCASE_GUARD'],
     [MOBILE_MIGRATION_FILES[5], 'CARD_VISITOR_MERCHANT_COLUMNS_GUARD'],
+    [MOBILE_MIGRATION_FILES[6], 'CARD_MOBILE_VIDEO_GUARD'],
+    [MOBILE_MIGRATION_FILES[7], 'CARD_MEDIA_LIMIT_MAP_GUARD'],
   ]) {
     const legacyOnly = await createUi3Database({ includeUi4: true });
     try {
@@ -1974,7 +1981,7 @@ test('mobile read RPC tenant isolation, inputs, media and projections', async (t
   const home = await readMobile(db, TA, 'home.get', {}, NOW);
   assert.equal(home.schemaVersion, 1);
   assert.equal(home.operation, 'home.get');
-  assert.deepEqual(Object.keys(home.value).sort(), ['assets', 'dataVersion', 'home', 'schemaVersion']);
+  assert.deepEqual(Object.keys(home.value).sort(), ['assets', 'dataVersion', 'featuredProductIds', 'home', 'schemaVersion']);
   assert.equal(home.value.schemaVersion, 2);
   assert.equal(home.value.dataVersion, 5);
   assert.deepEqual(home.value.assets, [assetImgA]);
@@ -4119,7 +4126,7 @@ test('readiness drift negatives and manifest_check tamper', async (t) => {
   assert.equal(ready.ready, true);
   assert.equal(ready.rpcCount, 88);
   assert.equal(ready.tableCount, 31);
-  assert.equal(ready.migrations.length, 36);
+  assert.equal(ready.migrations.length, 37);
   const cleanFingerprint = await tableFingerprints(db);
 
   async function expectReadinessDrift(mutateSql) {
@@ -4155,6 +4162,9 @@ test('readiness drift negatives and manifest_check tamper', async (t) => {
     "DELETE FROM card_meta.schema_migrations WHERE version='20261217020000'",
     "UPDATE card_meta.schema_migrations SET application_table_count=30 WHERE version='20261217020000'",
     "UPDATE card_meta.schema_migrations SET name='drift_name' WHERE version='20261217020000'",
+    "DELETE FROM card_meta.schema_migrations WHERE version='20261218010000'",
+    "UPDATE card_meta.schema_migrations SET application_table_count=30 WHERE version='20261218010000'",
+    "UPDATE card_meta.schema_migrations SET name='drift_name' WHERE version='20261218010000'",
     // RLS / policies.
     'ALTER TABLE card_app.merchant_mobile_credentials DISABLE ROW LEVEL SECURITY',
     'ALTER TABLE card_app.mobile_featured_links DISABLE ROW LEVEL SECURITY',
