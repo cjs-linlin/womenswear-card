@@ -150,6 +150,42 @@ async function fill(page, selector, value) {
   })()`);
 }
 
+async function swipeTrack(page, selector, targetSelector, dx) {
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const info = await page.evaluate(`(() => {
+    const track = document.querySelector(${JSON.stringify(selector)});
+    if (!track) return null;
+    track.scrollLeft = 0;
+    const target = track.querySelector(${JSON.stringify(targetSelector)}) || track;
+    target.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const rect = target.getBoundingClientRect();
+    return { x: (rect.left + rect.right) / 2, y: Math.min(Math.max((rect.top + rect.bottom) / 2, 80), innerHeight - 70), before: track.scrollLeft, max: Math.max(0, track.scrollWidth - track.clientWidth), targetRect: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom } };
+  })()`);
+  if (!info) return null;
+  await wait(120);
+  const fresh = await page.evaluate(`(() => {
+    const track = document.querySelector(${JSON.stringify(selector)});
+    const target = track.querySelector(${JSON.stringify(targetSelector)}) || track;
+    const rect = target.getBoundingClientRect();
+    return { x: (rect.left + rect.right) / 2, y: Math.min(Math.max((rect.top + rect.bottom) / 2, 80), innerHeight - 70), before: track.scrollLeft, max: Math.max(0, track.scrollWidth - track.clientWidth), width: innerWidth };
+  })()`);
+  const steps = 8;
+  const startX = Math.min(fresh.width - 28, Math.max(28, fresh.x - dx / 2));
+  const endX = Math.min(fresh.width - 28, Math.max(28, startX + dx));
+  await page.call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  const touch = (type, points) => page.call('Input.dispatchTouchEvent', { type, touchPoints: points });
+  await touch('touchStart', [{ x: startX, y: fresh.y, id: 1 }]);
+  for (let index = 1; index <= steps; index += 1) {
+    await touch('touchMove', [{ x: startX + ((endX - startX) * index) / steps, y: fresh.y, id: 1 }]);
+    await wait(18);
+  }
+  await touch('touchEnd', []);
+  await wait(900);
+  const after = await page.evaluate(`(() => { const track = document.querySelector(${JSON.stringify(selector)}); return { scrollLeft: track?.scrollLeft || 0, detail: Boolean(document.querySelector('.detail-view')), products: Boolean(document.querySelector('.products-view')) }; })()`);
+  await page.call('Emulation.setTouchEmulationEnabled', { enabled: false });
+  return { selector, before: fresh.before, max: fresh.max, after: after.scrollLeft, detail: after.detail, products: after.products, startX, endX, y: fresh.y };
+}
+
 async function pressEscape(page) {
   await page.call('Input.dispatchKeyEvent', {
     type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27,
@@ -673,6 +709,18 @@ try {
   await shot(page, 'home-modules-390');
   await page.evaluate('window.scrollTo(0, 0)');
   checks.push('首页按实时数据渲染四大模块（风格方向/作品分类/精选主打/作品说明），图片加载成功');
+
+  const featuredTouch = await swipeTrack(page, '.featured-strip', '.featured-card .featured-media', -220);
+  assert.ok(featuredTouch && featuredTouch.max > 0 && featuredTouch.after > featuredTouch.before, 'featured touch swipe: ' + JSON.stringify(featuredTouch));
+  assert.equal(featuredTouch.detail, false, 'featured touch swipe must not open detail');
+  assert.equal(await page.evaluate('document.querySelectorAll(".featured-strip .gallery").length'), 0, 'featured card must not nest a gallery');
+  await page.evaluate('document.querySelector(".featured-strip").scrollLeft = 0');
+  const categoryTouch = await swipeTrack(page, '.category-strip', '.category-card', -160);
+  assert.ok(categoryTouch && categoryTouch.max > 0 && categoryTouch.after > categoryTouch.before, 'category touch swipe: ' + JSON.stringify(categoryTouch));
+  assert.equal(categoryTouch.detail, false, 'category touch swipe must not open detail');
+  await page.evaluate('document.querySelector(".category-strip").scrollLeft = 0');
+  await page.evaluate('window.scrollTo(0, 0)');
+  checks.push('首页横向轨道：触摸左滑主打与分类卡片均产生真实 scrollLeft 位移且不误触进入详情');
 
   // Products tab
   await click(page, '.visitor-tab[data-tab="products"]');

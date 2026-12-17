@@ -175,6 +175,13 @@ export class VisitorPreview {
     }
     if (this.opened && sequence === this.sequence && identity === this.getIdentity()) this.render();
   }
+  featuredMedia(ids = [], assets = [], { name = '', index = 0 } = {}) {
+    const id = Array.isArray(ids) ? ids[0] : '';
+    if (!id) return `<div class="vp-media-empty">${icon('image')}</div>`;
+    const asset = assets.find(value => value.id === id), video = asset?.kind === 'video';
+    const loading = index === 0 ? 'loading="eager" fetchpriority="high"' : index === 1 ? 'loading="eager"' : 'loading="lazy"';
+    return video ? `<video class="vp-slide" src="${mediaUrl(id)}" controls playsinline preload="metadata" aria-label="${esc(name || '款式视频')}"></video>` : `<img class="vp-slide" src="${mediaUrl(id)}" alt="${esc(name)}" decoding="async" ${loading}>`;
+  }
   media(ids = [], assets = [], { gallery = false, name = '', kind = '' } = {}) {
     if (!ids.length) return `<div class="vp-media-empty">${icon('image')}</div>`;
     const images = ids.map((id, index) => {
@@ -214,7 +221,7 @@ export class VisitorPreview {
       let content = '';
       if (key === 'business') content = `<div class="vp-business-grid ${items.length > 4 ? 'vp-business-many' : ''}">${items.map(item => `<div>${icon(businessIcons.has(item.icon) ? item.icon : 'scissors')}<p>${esc(item.title)}</p></div>`).join('')}</div>`;
       if (key === 'categories') content = `<div class="vp-category-strip" tabindex="0" aria-label="生产品类，可左右滑动">${items.map((item,index) => `<button type="button" class="vp-category-card" data-vp-item="${index}" data-vp-key="categories">${item.mediaIds?.[0] ? `<img src="${mediaUrl(item.mediaIds[0])}" alt="${esc(item.title)}" decoding="async" loading="lazy">` : ''}<span class="vp-category-shade"></span><span class="vp-category-copy"><strong>${esc(item.title)}</strong><small>${esc(item.description)}</small></span></button>`).join('')}</div>`;
-      if (key === 'featured') content = `<div class="vp-featured-strip" tabindex="0" aria-label="主打款式，可左右滑动">${items.map((item,index) => `<div class="vp-featured-item">${this.media(item.mediaIds,assets,{name:item.title})}<h3>${esc(item.title)}</h3><p>${esc(item.description)}</p><button type="button" class="vp-outline" data-vp-key="featured" data-vp-item="${index}">查看详情</button></div>`).join('')}</div>`;
+      if (key === 'featured') content = `<div class="vp-featured-strip" tabindex="0" aria-label="主打款式，可左右滑动">${items.map((item,index) => `<div class="vp-featured-item">${this.featuredMedia(item.mediaIds,assets,{name:item.title,index})}<h3>${esc(item.title)}</h3><p>${esc(item.description)}</p><button type="button" class="vp-outline" data-vp-key="featured" data-vp-item="${index}">查看详情</button></div>`).join('')}</div>`;
       if (key === 'cooperation') content = `<div class="vp-cooperation-rows">${items.map(item => `<div><span>${esc(item.title)}</span><p>${esc(item.description)}</p></div>`).join('')}</div><button type="button" class="vp-outline" data-vp-contact>联系合作</button>`;
       return `<section class="vp-section vp-${key}" data-vp-module="${key}">${sectionHeading(key,module)}${content}</section>`;
     }).join('');

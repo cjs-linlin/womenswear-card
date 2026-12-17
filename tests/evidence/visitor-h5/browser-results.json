@@ -1,9 +1,9 @@
 {
   "passed": true,
-  "createdAt": "2026-12-17T02:31:01.334Z",
+  "createdAt": "2026-12-17T02:57:17.393Z",
   "method": "isolated temp SQLite + fake WeCom fetch + fresh headless Chromium profile; real DOM/CDP/HTTP; non-local requests blocked",
-  "baseUrl": "http://127.0.0.1:47825",
-  "slug": "RGmq2nr9leRu",
+  "baseUrl": "http://127.0.0.1:59584",
+  "slug": "ICGBDgQ4YuwZ",
   "widths": [
     320,
     390,
@@ -14,6 +14,7 @@
     "隔离本地服务与合成种子数据入库（商家/旧标签/5 款式/多图/联系二维码/首页模块/自定义问卷）",
     "首页：hero 通顶无白色顶栏；右上玻璃态半透明「名片海报」悬浮可达；底部 3 Tab=首页/款式/联系",
     "首页按实时数据渲染四大模块（风格方向/作品分类/精选主打/作品说明），图片加载成功",
+    "首页横向轨道：触摸左滑主打与分类卡片均产生真实 scrollLeft 位移且不误触进入详情",
     "款式：2 个展示栏目（新款/热销）含款数、默认新款、双列 3:4 画册网格、款名/款号、底部私域说明与联系我们入口",
     "款式栏目切换真实请求 tagId=hot/new 并按栏目刷新列表（旧 tagId 请求 400）",
     "详情：多图 scroll-snap 轮播与 dots 同步，3:4 图片真实加载",
@@ -258,8 +259,8 @@
           "width": 144,
           "height": 144
         },
-        "qrDarkPixels": 5735,
-        "qrLightPixels": 14933,
+        "qrDarkPixels": 5788,
+        "qrLightPixels": 14880,
         "qrMidPixels": 68,
         "background": [
           231,
@@ -281,8 +282,8 @@
         "englishInk": 0,
         "brandOccurrences": 1,
         "renderedText": "LIN STUDIO翎间工作室",
-        "dataUrlBytes": 100906,
-        "sha256": "995426d1ef458a88",
+        "dataUrlBytes": 100926,
+        "sha256": "f7ebcd4183a5c6ee",
         "tip": "长按上方海报保存图片或直接转发",
         "download": false
       },
@@ -297,8 +298,8 @@
           "width": 128,
           "height": 128
         },
-        "qrDarkPixels": 4282,
-        "qrLightPixels": 12102,
+        "qrDarkPixels": 4323,
+        "qrLightPixels": 12061,
         "qrMidPixels": 0,
         "background": [
           247,
@@ -324,8 +325,8 @@
         "englishInk": 863,
         "brandOccurrences": 1,
         "renderedText": "翎间工作室LIN STUDIO杭州市余杭区合成路 88 号",
-        "dataUrlBytes": 80554,
-        "sha256": "c2d848973c905d1c",
+        "dataUrlBytes": 80638,
+        "sha256": "d064af2a9c65801f",
         "tip": "长按上方海报保存图片或直接转发",
         "download": false
       },
@@ -340,8 +341,8 @@
           "width": 128,
           "height": 128
         },
-        "qrDarkPixels": 4282,
-        "qrLightPixels": 12102,
+        "qrDarkPixels": 4323,
+        "qrLightPixels": 12061,
         "qrMidPixels": 0,
         "background": [
           249,
@@ -367,8 +368,8 @@
         "englishInk": 942,
         "brandOccurrences": 1,
         "renderedText": "单品推荐LIN STUDIO挺括白衬衫翎间工作室",
-        "dataUrlBytes": 70358,
-        "sha256": "01b1c503550fe560",
+        "dataUrlBytes": 70434,
+        "sha256": "45a2abb2da63505b",
         "tip": "长按上方海报保存图片或直接转发",
         "download": false
       },
@@ -383,8 +384,8 @@
           "width": 128,
           "height": 128
         },
-        "qrDarkPixels": 4282,
-        "qrLightPixels": 12102,
+        "qrDarkPixels": 4323,
+        "qrLightPixels": 12061,
         "qrMidPixels": 0,
         "background": [
           249,
@@ -410,8 +411,8 @@
         "englishInk": 0,
         "brandOccurrences": 1,
         "renderedText": "单品推荐挺括白衬衫翎间工作室",
-        "dataUrlBytes": 67606,
-        "sha256": "893afc8021c265b6",
+        "dataUrlBytes": 67654,
+        "sha256": "6563da7cb4d5ee50",
         "tip": "长按上方海报保存图片或直接转发",
         "download": false
       },
@@ -426,8 +427,8 @@
           "width": 128,
           "height": 128
         },
-        "qrDarkPixels": 4282,
-        "qrLightPixels": 12102,
+        "qrDarkPixels": 4323,
+        "qrLightPixels": 12061,
         "qrMidPixels": 0,
         "background": [
           247,
@@ -453,8 +454,8 @@
         "englishInk": 863,
         "brandOccurrences": 1,
         "renderedText": "翎间工作室LIN STUDIO",
-        "dataUrlBytes": 75502,
-        "sha256": "f311afcb275f0389",
+        "dataUrlBytes": 75578,
+        "sha256": "9ef3c0cf2b4bdd8d",
         "tip": "长按上方海报保存图片或直接转发",
         "download": false
       }
@@ -473,7 +474,7 @@
   "merchant": {
     "name": "翎间工作室",
     "phone": "13800138000",
-    "slug": "RGmq2nr9leRu",
+    "slug": "ICGBDgQ4YuwZ",
     "legacyTags": [
       "当季新款",
       "经典常青"

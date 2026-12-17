@@ -75,6 +75,19 @@ function assertHorizontalTrackStyles(css, selector) {
   assert.ok(css.includes(selector + '::-webkit-scrollbar'), selector + ' must hide webkit scrollbar');
 }
 
+test('访客预览主打款式使用静态封面，不嵌套横向画廊遮挡外层触摸滑动',async()=>{
+  const {VisitorPreview}=await import('../../../src/mobile-web/visitor-preview.js');
+  const fake=Object.create(VisitorPreview.prototype);
+  fake.data={home:{assets:[],home:{moduleOrder:['featured'],modules:{featured:{enabled:true,items:[{title:'款一',description:'说明',mediaIds:['f1','f2']},{title:'款二',description:'',mediaIds:[]}]}}}}};
+  const html=VisitorPreview.prototype.home.call(fake);
+  const start=html.indexOf('vp-featured"');
+  const featured=start<0?'':html.slice(start,html.indexOf('</section>',start));
+  assert.ok(featured.includes('class="vp-featured-item"'));
+  assert.ok(featured.includes('class="vp-slide"'),'featured item renders direct cover slide');
+  assert.ok(!featured.includes('vp-gallery'),'featured item must not nest a horizontal gallery');
+  assert.equal((featured.match(/class="vp-media-empty"/g)||[]).length,1,'missing media renders empty placeholder');
+});
+
 test('访客预览与 /c 横向轨道具备触摸/隐藏滚动条/拖拽态样式', async () => {
   const previewCss = await readProject('src/mobile-web/visitor-preview.css');
   const visitorCss = await readProject('src/visitor-web/visitor.css');

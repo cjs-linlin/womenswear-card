@@ -2718,6 +2718,42 @@ async function dragPreviewTrack(page, selector, innerSelector, dx) {
   return { selector, before: fresh.before, max: fresh.max, duringMax, held, after };
 }
 
+async function swipePreviewTrack(page, selector, targetSelector, dx) {
+  const point = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const el = document.querySelector('#visitor-preview-root ' + ${JSON.stringify(selector)});
+    if (!el) return null;
+    el.scrollLeft = 0;
+    const target = el.querySelector(${JSON.stringify(targetSelector)}) || el;
+    target.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const r = rect(target);
+    return { x: (r.left + r.right) / 2, y: Math.min(Math.max((r.top + r.bottom) / 2, 80), innerHeight - 70), before: el.scrollLeft, max: Math.max(0, el.scrollWidth - el.clientWidth), targetRect: r };
+  })()`);
+  if (!point) return null;
+  await pending(120);
+  const fresh = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const el = document.querySelector('#visitor-preview-root ' + ${JSON.stringify(selector)});
+    const target = el.querySelector(${JSON.stringify(targetSelector)}) || el;
+    const r = rect(target);
+    return { x: (r.left + r.right) / 2, y: Math.min(Math.max((r.top + r.bottom) / 2, 80), innerHeight - 70), before: el.scrollLeft, max: Math.max(0, el.scrollWidth - el.clientWidth), width: innerWidth };
+  })()`);
+  const steps = 8;
+  const startX = Math.min(fresh.width - 28, Math.max(28, fresh.x - dx / 2));
+  const endX = Math.min(fresh.width - 28, Math.max(28, startX + dx));
+  const y = fresh.y;
+  await page.call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  const touch = (type, points) => page.call('Input.dispatchTouchEvent', { type, touchPoints: points });
+  await touch('touchStart', [{ x: startX, y, id: 1 }]);
+  for (let index = 1; index <= steps; index += 1) {
+    await touch('touchMove', [{ x: startX + ((endX - startX) * index) / steps, y, id: 1 }]);
+    await pending(18);
+  }
+  await touch('touchEnd', []);
+  await pending(900);
+  const after = await page.evaluate(`(() => { const el = document.querySelector('#visitor-preview-root ' + ${JSON.stringify(selector)}); return { scrollLeft: el?.scrollLeft || 0, detailVisible: Boolean(document.querySelector('#visitor-preview-root .vp-detail')) }; })()`);
+  await page.call('Emulation.setTouchEmulationEnabled', { enabled: false });
+  return { selector, before: fresh.before, max: fresh.max, after: after.scrollLeft, detailVisible: after.detailVisible, startX, endX, y };
+}
+
 async function previewPointAt(page, selector) {
   return page.evaluate(`(() => { ${DOM_HELPERS}
     const el = document.querySelector('#visitor-preview-root ' + ${JSON.stringify(selector)});
@@ -2756,6 +2792,11 @@ async function checkVisitorPreviewHorizontalScroll(page) {
   const featuredDrag = await dragPreviewTrack(page, '.vp-featured-strip', '.vp-outline', -260);
   horizontalMetrics.push({ track: '.vp-featured-strip', context: 'preview-mouse-drag', ...featuredDrag });
   check('preview-horizontal-featured: 鼠标按住左拖使 scrollLeft 增大且拖拽中加 is-dragging', featuredDrag && featuredDrag.duringMax > featuredDrag.before && featuredDrag.held.draggingClass === true, featuredDrag);
+  check('preview-featured: 主打卡片图片不嵌套横向画廊滚动容器', await page.evaluate("document.querySelector('#visitor-preview-root .vp-featured-strip .vp-gallery') === null && Boolean(document.querySelector('#visitor-preview-root .vp-featured-strip .vp-slide'))"), await page.evaluate("(() => ({ featuredItems: document.querySelectorAll('#visitor-preview-root .vp-featured-item').length, nestedGalleries: document.querySelectorAll('#visitor-preview-root .vp-featured-strip .vp-gallery').length }))()"));
+  const featuredTouch = await swipePreviewTrack(page, '.vp-featured-strip', '.vp-featured-item .vp-slide', -220);
+  horizontalMetrics.push({ track: '.vp-featured-strip', context: 'preview-touch-swipe', ...featuredTouch });
+  check('preview-horizontal-featured: 触摸左滑主打图片使 scrollLeft 增大且不误触详情', featuredTouch && featuredTouch.max > 0 && featuredTouch.after > featuredTouch.before && featuredTouch.detailVisible === false, featuredTouch);
+  await page.evaluate("document.querySelector('#visitor-preview-root .vp-featured-strip').scrollLeft = 0");
   check('preview-horizontal-featured: 拖拽不误触详情', await page.evaluate("!document.querySelector('#visitor-preview-root .vp-detail') && Boolean(document.querySelector('#visitor-preview-root .vp-featured-strip'))"), true);
   const featuredButton = await previewPointAt(page, '.vp-featured-strip .vp-outline');
   await clickAt(page, featuredButton.x, featuredButton.y);
@@ -2769,6 +2810,10 @@ async function checkVisitorPreviewHorizontalScroll(page) {
   const categoryDrag = await dragPreviewTrack(page, '.vp-category-strip', '.vp-category-card', -150);
   horizontalMetrics.push({ track: '.vp-category-strip', context: 'preview-mouse-drag', ...categoryDrag });
   check('preview-horizontal-category: 鼠标按住左拖使 scrollLeft 增大且拖拽中加 is-dragging', categoryDrag && categoryDrag.duringMax > categoryDrag.before && categoryDrag.held.draggingClass === true, categoryDrag);
+  const categoryTouch = await swipePreviewTrack(page, '.vp-category-strip', '.vp-category-card', -160);
+  horizontalMetrics.push({ track: '.vp-category-strip', context: 'preview-touch-swipe', ...categoryTouch });
+  check('preview-horizontal-category: 触摸左滑分类卡片使 scrollLeft 增大且不误触详情', categoryTouch && categoryTouch.max > 0 && categoryTouch.after > categoryTouch.before && categoryTouch.detailVisible === false, categoryTouch);
+  await page.evaluate("document.querySelector('#visitor-preview-root .vp-category-strip').scrollLeft = 0");
   check('preview-horizontal-category: 拖拽不误触详情/分类切换', await page.evaluate("!document.querySelector('#visitor-preview-root .vp-detail') && !document.querySelector('#visitor-preview-root .vp-products') && Boolean(document.querySelector('#visitor-preview-root .vp-category-strip'))"), true);
   const categoryCard = await previewPointAt(page, '.vp-category-strip .vp-category-card');
   await clickAt(page, categoryCard.x, categoryCard.y);
