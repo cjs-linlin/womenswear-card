@@ -201,7 +201,6 @@ export function createVisitorView({ mediaUrl, mediaPosterUrl = id => mediaUrl(id
       body = `<div class="empty-state"><p>${tagList.length ? '该系列暂无款式' : '暂无可展示款式'}</p><p class="empty-hint">联系获取完整图册与报价。</p></div>`;
     }
     return `<div class="products-view" data-view="products">
-      <header class="view-header"><h1 class="view-title">款式画册</h1></header>
       ${tabs}
       <div class="products-body">${body}</div>
       <div class="products-foot">
@@ -277,16 +276,13 @@ export function createVisitorView({ mediaUrl, mediaPosterUrl = id => mediaUrl(id
     const qrMediaId = mediaIdOf(contactValue.qrMediaId);
     const qrUrl = state.qrUrl || '';
     const qrReady = Boolean(qrMediaId && qrUrl);
-    const header = `<header class="view-header"><h1 class="view-title">联系</h1></header>`;
     if (state.loading) {
       return `<div class="contact-view" data-view="contact">
-        ${header}
         <div class="contact-loading" role="status"><span class="spinner" aria-hidden="true"></span><span>正在读取联系方式</span></div>
       </div>`;
     }
     if (state.error) {
       return `<div class="contact-view" data-view="contact">
-        ${header}
         <div class="state-inline" role="alert"><p>${esc(state.error)}</p><button type="button" class="ghost-button" data-action="retry-contact">重试</button></div>
       </div>`;
     }
@@ -322,7 +318,6 @@ export function createVisitorView({ mediaUrl, mediaPosterUrl = id => mediaUrl(id
           </div>
         </section>`;
     return `<div class="contact-view" data-view="contact">
-      ${header}
       ${cardHtml}
       ${favoritesSection(state.favoritesItems)}
     </div>`;

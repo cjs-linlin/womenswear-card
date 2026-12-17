@@ -598,3 +598,30 @@ test('/c 与 /m 预览联系卡：精简锁卡、电话复制按钮、无空二�
   assert.match(cssBlock(previewCss, '.vp-contact-info .vp-contact-phone'), /font-size\s*:\s*15px/);
   assert.match(cssBlock(previewCss, '.vp-copy-phone'), /width\s*:\s*44px/);
 });
+
+
+test('访客端顶栏精修：无悬浮海报按钮、无页面标题、栏目居中且预览同步', async () => {
+  const html = await readProject('src/visitor-web/index.html');
+  assert.ok(!html.includes('poster-trigger') && !html.includes('open-poster') && !html.includes('名片海报'), 'visitor index drops floating poster button');
+  const view = createVisitorView({ mediaUrl: id => '/media/' + id });
+  const productsHtml = view.products({ tags: [{ id: 'new', name: '当季新款', count: 2 }, { id: 'hot', name: '品牌热销', count: 2 }], tagId: 'new', loading: false, error: '', items: [] });
+  assert.ok(!productsHtml.includes('view-header') && !productsHtml.includes('款式画册'), 'products page drops title header');
+  const contactHtml = view.contact({ overview: { merchantName: '品牌', home: { modules: { hero: { name: '品牌' } } } }, state: { loading: false, error: '', locked: true, contact: null, questionnaire: null, qrUrl: '', favoritesItems: [] } });
+  assert.ok(!contactHtml.includes('view-header') && !contactHtml.includes('<h1 class="view-title">联系</h1>'), 'contact page drops title header');
+  const visitorCss = await readProject('src/visitor-web/visitor.css');
+  assert.match(cssBlock(visitorCss, '.tag-tabs'), /justify-content\s*:\s*(?:safe )?center/);
+  assert.match(cssBlock(visitorCss, '.products-view'), /padding-top\s*:/);
+  assert.match(cssBlock(visitorCss, '.contact-view'), /padding-top\s*:/);
+  const { VisitorPreview } = await import('../../../src/mobile-web/visitor-preview.js');
+  const fake = Object.create(VisitorPreview.prototype);
+  fake.column = 'new';
+  fake.data = { products: [], categories: [], card: { tags: [{ id: 'new', name: '当季新款' }, { id: 'hot', name: '品牌热销' }], showcase: { columns: { new: { mode: 'all' }, hot: { mode: 'all' } } } } };
+  const previewProducts = VisitorPreview.prototype.products.call(fake);
+  assert.ok(!previewProducts.includes('款式画册') && !previewProducts.includes('view-header'));
+  fake.data = { home: { assets: [], home: { modules: { hero: { name: '品牌', englishName: 'BRAND' } } } }, contact: { name: '联系人', phone: '13800138000' } };
+  const previewContact = VisitorPreview.prototype.contact.call(fake);
+  assert.ok(!previewContact.includes('view-header') && !previewContact.includes('<h1'));
+  const previewCss = await readProject('src/mobile-web/visitor-preview.css');
+  assert.match(cssBlock(previewCss, '.vp-filters'), /justify-content\s*:\s*(?:safe )?center/);
+  assert.match(cssBlock(previewCss, '.vp-contact-page'), /padding\s*:\s*16px/);
+});

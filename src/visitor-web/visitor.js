@@ -16,7 +16,6 @@ const FAVORITES_KEY = FAVORITES_PREFIX + slug;
 const app = document.getElementById('visitor-app');
 const viewRoot = document.getElementById('visitor-view');
 const tabsNav = document.getElementById('visitor-tabs');
-const posterTrigger = document.getElementById('poster-trigger');
 const dialogRoot = document.getElementById('dialog-root');
 const posterRoot = document.getElementById('poster-root');
 const toastElement = document.getElementById('toast');
@@ -321,7 +320,6 @@ function updateTabs() {
 }
 
 function showChrome(visible) {
-  if (posterTrigger) posterTrigger.hidden = !visible;
   if (tabsNav) tabsNav.hidden = !visible;
 }
 
@@ -868,7 +866,7 @@ async function openPoster() {
   if (!state.overview || state.posterBusy) return;
   const run = ++posterSequence;
   state.posterBusy = true;
-  state.posterReturnFocus = posterTrigger;
+  state.posterReturnFocus = null;
   posterRoot.innerHTML = view.posterLoading();
   syncModalState();
   try {
@@ -912,7 +910,6 @@ function closePoster({ restoreFocus = true } = {}) {
   if (restoreFocus) {
     const target = state.posterReturnFocus;
     if (target && target.isConnected) target.focus({ preventScroll: true });
-    else posterTrigger?.focus({ preventScroll: true });
   }
   state.posterReturnFocus = null;
 }
@@ -1019,8 +1016,6 @@ tabsNav?.addEventListener('click', event => {
   if (!button) return;
   switchTab(button.dataset.tab);
 });
-
-posterTrigger?.addEventListener('click', () => { openPoster(); });
 
 dialogRoot?.addEventListener('click', event => {
   const actionElement = event.target instanceof Element ? event.target.closest('[data-action]') : null;

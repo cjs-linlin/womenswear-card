@@ -50,7 +50,7 @@ const PLANNED_CASES = [
   '名片页海报、样式、链接与海报弹窗',
   '对外展示、访客问卷、留言通知与对外访问设置',
   '访客预览前三 Tab 打开与关闭',
-  'SW 缓存 v15 与离线壳缓存',
+  'SW 缓存 v16 与离线壳缓存',
   '会话失效 401 清空与受保护接口 401',
   '当前账号抽屉与真实退出登录',
   '裁剪弹层遇 401 会话失效后重登恢复',
@@ -1013,7 +1013,7 @@ try {
       if (!el) return null;
       el.scrollIntoView({ block: 'center', inline: 'nearest' });
       const r = el.getBoundingClientRect();
-      return { x: (r.left + r.right) / 2, y: Math.min(Math.max((r.top + r.bottom) / 2, 70), innerHeight - 60), rect: { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height } };
+      return { x: (r.left + r.right) / 2, y: Math.min(Math.max((r.top + r.bottom) / 2, 8), innerHeight - 60), rect: { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height } };
     })()`);
   }
 
@@ -3072,9 +3072,20 @@ try {
           legacyFilters: root.querySelectorAll('[data-vp-category]').length,
           emptyText: root.querySelector('.vp-empty')?.textContent.trim() || '',
           productNames: [...root.querySelectorAll('.vp-product h2')].map(node => node.textContent.trim()),
+          posterButtons: root.querySelectorAll('[data-action="open-poster"], #poster-trigger, .poster-trigger').length,
+          viewHeaders: root.querySelectorAll('.view-header, .view-title').length,
+          filtersCentered: (() => {
+            const filters = root.querySelector('.vp-filters');
+            const buttons = [...root.querySelectorAll('[data-vp-column]')];
+            const bar = filters?.getBoundingClientRect();
+            const first = buttons[0]?.getBoundingClientRect(), last = buttons[buttons.length - 1]?.getBoundingClientRect();
+            return Boolean(filters && bar && first && last) && getComputedStyle(filters).justifyContent.includes('center') && Math.abs(((first.left + last.right) / 2) - (bar.left + bar.width / 2)) <= 2;
+          })(),
+          contactTopPadding: parseFloat(getComputedStyle(root.querySelector('.vp-contact-page') || document.body).paddingTop) || 0,
           text: root.innerText,
         };
       })()`);
+      checkEqual(`${tab} 预览无悬浮海报按钮与页面标题`, { posterButtons: previewInfo.posterButtons, viewHeaders: previewInfo.viewHeaders }, { posterButtons: 0, viewHeaders: 0 });
       checkEqual(`${tab} 预览打开时 app 为 inert`, previewInfo.inert, true);
       if (expectedScreen === 'home') {
         check(`${tab} 预览渲染访客首页并含品牌名`, previewInfo.hero && previewInfo.text.includes(brandName), `hero=${previewInfo.hero}`);
@@ -3114,6 +3125,7 @@ try {
         checkEqual(`${tab} 预览渲染两个全局栏目（新款/热销）且默认新款、无旧分类筛选`,
           { columns: previewInfo.columns, legacyFilters: previewInfo.legacyFilters },
           { columns: [{ id: 'new', name: '新款', pressed: 'true' }, { id: 'hot', name: '热销', pressed: 'false' }], legacyFilters: 0 });
+        check(`${tab} 预览款式栏目水平居中且顶部留白`, previewInfo.filtersCentered, { filtersCentered: previewInfo.filtersCentered });
         checkEqual(`${tab} 预览按展示 v2 过滤默认新款 3 款且无旧标签/空态`,
           { products: previewInfo.products, empty: previewInfo.emptyText, hasCreated: previewInfo.productNames.includes(createdProductName), hasP3: previewInfo.productNames.includes(p3.name) },
           { products: 3, empty: '', hasCreated: true, hasP3: false });
@@ -3145,6 +3157,7 @@ try {
           newPreview, { pressed: ['true', 'false'], focused: true, products: 3, empty: '' });
       } else {
         check(`${tab} 预览渲染联系页并含最新电话`, previewInfo.contactPage && previewInfo.text.includes('13900002222'), 'contact preview');
+        check(`${tab} 预览联系页无页面标题且保留顶部留白`, previewInfo.viewHeaders === 0 && previewInfo.contactTopPadding >= 12, { headers: previewInfo.viewHeaders, padding: previewInfo.contactTopPadding });
         await waitFor('Boolean(document.querySelector("#visitor-preview-root .vp-qr")?.complete && document.querySelector("#visitor-preview-root .vp-qr")?.naturalWidth > 0)', 15000);
         const previewContactInfo = await page.evaluate(`(() => {
           const root = document.querySelector('#visitor-preview-root');
@@ -3198,11 +3211,11 @@ try {
       await page.evaluate('document.querySelectorAll(".sheet-layer, .dialog-mask, .vp-mask").length === 0 && document.querySelectorAll(".bottom-nav [data-nav]").length === 4'), true);
   });
 
-  await runCase('SW 缓存 v15 与离线壳缓存', async () => {
+  await runCase('SW 缓存 v16 与离线壳缓存', async () => {
     const swResponse = await fetch(base + '/m/sw.js');
     const swText = await swResponse.text();
     checkEqual('sw.js 返回 200', swResponse.status, 200);
-    checkIncludes('sw.js 缓存名 card-mobile-public-shell-v15', swText, "const CACHE = 'card-mobile-public-shell-v15'");
+    checkIncludes('sw.js 缓存名 card-mobile-public-shell-v16', swText, "const CACHE = 'card-mobile-public-shell-v16'");
     checkNotIncludes('sw.js 不再声明 v10 缓存名', swText, 'card-mobile-public-shell-v10');
     checkNotIncludes('sw.js 不再声明 v8 缓存名', swText, 'card-mobile-public-shell-v8');
     checkNotIncludes('sw.js 不再声明 v7 缓存名', swText, 'card-mobile-public-shell-v7');
@@ -3260,7 +3273,7 @@ try {
     } else if (!swInfo.ready || !cacheCheck.name) {
       limitation('离线壳缓存未在当前无头环境就绪', JSON.stringify({ swInfo, cacheCheck }));
     } else {
-      checkEqual('CacheStorage 缓存名为 card-mobile-public-shell-v15', cacheCheck.name, 'card-mobile-public-shell-v15');
+      checkEqual('CacheStorage 缓存名为 card-mobile-public-shell-v16', cacheCheck.name, 'card-mobile-public-shell-v16');
       checkEqual('CacheStorage 不再保留 v9/v8/v7/v6 缓存', cacheCheck.keys.some(key => ['card-mobile-public-shell-v9', 'card-mobile-public-shell-v8', 'card-mobile-public-shell-v7', 'card-mobile-public-shell-v6'].includes(key)), false);
       check('仅存在 card-mobile-public-shell-* 缓存前缀', cacheCheck.keys.every(key => key.startsWith('card-mobile-public-shell-')), cacheCheck.keys.join(','));
       check('SHELL 缓存不包含 /admin/ui-kit/ 资源', !cacheCheck.urls.some(path => path.startsWith('/admin/ui-kit/')), 'no ui-kit paths');
@@ -4452,6 +4465,8 @@ try {
     check('访客 /c 首页标题与 /m 预览一致且无旧 PoC 标题',
       ['主营业务', 'OUR BUSINESS', '生产品类', 'PRODUCT CATEGORIES', '主打款式', 'FEATURED STYLES', '自有工厂（改）', 'FACTORY', '合作须知', 'COOPERATION'].every(text => visitorHomeCopy.includes(text)) &&
       ['风格方向', '作品分类', '精选主打', '作品说明', 'COLLECTIONS'].every(text => !visitorHomeCopy.includes(text)), visitorHomeCopy);
+    const visitorPosterButton = await visitorPage.evaluate("Boolean(document.querySelector('#poster-trigger, .poster-trigger, [data-action=\"open-poster\"]')) || document.querySelector('#visitor-view')?.innerText.includes('名片海报')");
+    check('访客 /c 首页不显示右上角悬浮名片海报按钮', visitorPosterButton === false, visitorPosterButton);
 
     const visitorCss = await visitorPage.evaluate("fetch('/c/visitor.css', { cache: 'no-store' }).then(response => response.text())");
     const cssChecks = {
@@ -4556,6 +4571,19 @@ try {
     }))()`);
     checkEqual('visitor-h5: 款式页恰 2 个展示栏目（新款/热销）含计数、默认新款',
       visitorColumnInfo, { ariaLabel: '展示栏目', names: ['新款', '热销'], counts: ['3', '0'], ids: ['new', 'hot'], selected: ['true', 'false'] });
+    const visitorProductsTop = await visitorPage.evaluate(`(() => {
+      const tabs = [...document.querySelectorAll('#visitor-view .tag-tab')];
+      const bar = document.querySelector('#visitor-view .tag-tabs')?.getBoundingClientRect();
+      const first = tabs[0]?.getBoundingClientRect(), last = tabs[tabs.length - 1]?.getBoundingClientRect();
+      const view = document.querySelector('#visitor-view .products-view');
+      return {
+        hasPageTitle: Boolean(document.querySelector('#visitor-view .view-header, #visitor-view .view-title')),
+        textHasTitle: Boolean(view?.innerText.includes('款式画册')),
+        centered: Boolean(bar && first && last) && Math.abs(((first.left + last.right) / 2) - (bar.left + bar.width / 2)) <= 2,
+        topPadding: parseFloat(getComputedStyle(view).paddingTop) || 0,
+      };
+    })()`);
+    check('访客 /c 款式页无标题、栏目居中且顶部留白', !visitorProductsTop.hasPageTitle && !visitorProductsTop.textHasTitle && visitorProductsTop.centered && visitorProductsTop.topPadding > 0, visitorProductsTop);
     const legacyTagQuery = await visitorNode('/api/visitor/cards/' + slug + '/products?tagId=' + encodeURIComponent(tagA.id));
     checkEqual('visitor-h5: 旧 tagId 查询返回 400', { status: legacyTagQuery.status, code: legacyTagQuery.data?.error?.code }, { status: 400, code: 'invalid_input' });
 
@@ -4629,7 +4657,7 @@ try {
     await visitorPage.evaluate('document.querySelector("#visitor-view [data-action=close-detail]")?.click()');
     await visitorPage.waitFor('Boolean(document.querySelector("#visitor-view .products-view")) && !document.querySelector("#visitor-view .detail-view")', 10000);
     await pendingWait(180);
-    check('visitor-horizontal-gallery: 收起详情回到款式列表', await visitorPage.evaluate('Boolean(document.querySelector("#visitor-view .products-view .product-grid")) && (document.querySelector("#visitor-view .products-view")?.innerText || "").includes("款式画册")'), true);
+    check('visitor-horizontal-gallery: 收起详情回到款式列表', await visitorPage.evaluate('Boolean(document.querySelector("#visitor-view .products-view .product-grid")) && !(document.querySelector("#visitor-view .products-view")?.innerText || "").includes("款式画册") && !document.querySelector("#visitor-view .products-view .view-header")'), true);
   });
 
   await runCase('最终不变量核对', async () => {

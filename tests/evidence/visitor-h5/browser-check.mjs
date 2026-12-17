@@ -208,7 +208,7 @@ async function shot(page, name) {
 async function waitHome(page) {
   await page.waitFor('Boolean(document.querySelector(".home-view .hero"))', 15000);
   await page.waitFor('Boolean(document.querySelector(".hero-img") && document.querySelector(".hero-img").complete && document.querySelector(".hero-img").naturalWidth > 0)', 15000);
-  await page.waitFor('!document.querySelector("#poster-trigger").hidden && !document.querySelector("#visitor-tabs").hidden', 10000);
+  await page.waitFor('!document.querySelector("#visitor-tabs").hidden', 10000);
 }
 
 async function loadLazyImages(page, rootSelector) {
@@ -632,9 +632,6 @@ try {
   const mainCtx = await openPage(390, 844, '390-full');
   const page = mainCtx.page;
   activePage = page;
-  const posterHook = posterTextHookSource();
-  await page.call('Page.addScriptToEvaluateOnNewDocument', { source: posterHook });
-  await page.evaluate(posterHook);
   // Track full request urls for this page directly.
   const mainRequests = [];
   page.socket.addEventListener('message', event => {
@@ -647,9 +644,6 @@ try {
   await page.waitFor('document.querySelectorAll(".visitor-tab").length === 3', 10000);
 
   const chrome = await page.evaluate(`(() => {
-    const trigger = document.querySelector('[data-action="open-poster"]');
-    const rect = trigger.getBoundingClientRect();
-    const style = getComputedStyle(trigger);
     const hero = document.querySelector('.hero').getBoundingClientRect();
     const tabs = [...document.querySelectorAll('.visitor-tab')].map(button => button.textContent.trim());
     const whiteTopBar = [...document.querySelectorAll('body *')].some(element => {
@@ -664,33 +658,21 @@ try {
       return alpha > 0.6 && parts[0] >= 250 && parts[1] >= 250 && parts[2] >= 250;
     });
     return {
-      triggerHidden: trigger.hidden,
-      triggerTop: rect.top, triggerRight: innerWidth - rect.right,
-      triggerWidth: rect.width, triggerHeight: rect.height,
-      background: style.backgroundColor,
-      backdrop: style.backdropFilter || style.webkitBackdropFilter || '',
-      zIndex: Number(style.zIndex),
+      posterTrigger: Boolean(document.querySelector('[data-action="open-poster"], #poster-trigger, .poster-trigger')),
       heroTop: hero.top, heroWidth: hero.width, heroHeight: hero.height,
       tabs,
       headerCount: document.querySelectorAll('header').length,
       whiteTopBar,
     };
   })()`);
-  assert.equal(chrome.triggerHidden, false);
+  assert.equal(chrome.posterTrigger, false, 'floating poster button removed');
   assert.ok(chrome.heroTop <= 0.5, 'hero must reach the top edge');
   assert.ok(Math.abs(chrome.heroWidth - 390) <= 1, 'hero full width');
   assert.ok(chrome.heroHeight >= 700, 'hero fills first screen');
-  assert.ok(chrome.triggerTop >= 0 && chrome.triggerTop <= 24, 'poster trigger top offset');
-  assert.ok(chrome.triggerRight >= 0 && chrome.triggerRight <= 24, 'poster trigger right offset');
-  assert.ok(chrome.triggerWidth >= 44 && chrome.triggerHeight >= 43, 'poster trigger size');
-  const buttonAlpha = Number(chrome.background.split(',')[3].replace(')', '').trim());
-  assert.ok(chrome.background.startsWith('rgba(') && buttonAlpha > 0 && buttonAlpha < 1, 'poster trigger translucent: ' + chrome.background);
-  assert.match(chrome.backdrop, /blur/);
-  assert.ok(chrome.zIndex >= 30);
   assert.deepEqual(chrome.tabs, ['首页', '款式', '联系']);
   assert.equal(chrome.headerCount, 0, 'no top header bar');
   assert.equal(chrome.whiteTopBar, false, 'no white top bar');
-  checks.push('首页：hero 通顶无白色顶栏；右上玻璃态半透明「名片海报」悬浮可达；底部 3 Tab=首页/款式/联系');
+  checks.push('首页：hero 通顶无白色顶栏；无右上悬浮「名片海报」按钮；底部 3 Tab=首页/款式/联系');
 
   const homeText = await page.evaluate('document.querySelector(".home-view").innerText');
   for (const expected of [
@@ -745,6 +727,11 @@ try {
       photoRatio: photo.width / photo.height,
       footer: document.querySelector('.products-foot p')?.textContent.trim(),
       contactButton: document.querySelector('.contact-link')?.textContent.trim(),
+      hasPageTitle: Boolean(document.querySelector('.view-header, .view-title')),
+      titleText: document.querySelector('.view-title')?.textContent.trim() || '',
+      tabsCentered: (() => { const tabs = [...document.querySelectorAll('.tag-tab')]; const bar = document.querySelector('.tag-tabs')?.getBoundingClientRect(); const first = tabs[0]?.getBoundingClientRect(), last = tabs[tabs.length - 1]?.getBoundingClientRect(); return Boolean(bar && first && last) && Math.abs(((first.left + last.right) / 2) - (bar.left + bar.width / 2)) <= 2; })(),
+      justify: getComputedStyle(document.querySelector('.tag-tabs')).justifyContent,
+      topPadding: parseFloat(getComputedStyle(document.querySelector('.products-view')).paddingTop) || 0,
     };
   })()`);
   assert.equal(tagInfo.ariaLabel, '展示栏目');
@@ -758,6 +745,9 @@ try {
   assert.ok(Math.abs(tagInfo.photoRatio - 0.75) < 0.03, 'product photo 3:4 ratio: ' + tagInfo.photoRatio);
   assert.equal(tagInfo.footer, '仅展示部分当季精选 · 联系获取完整图册与报价');
   assert.equal(tagInfo.contactButton, '联系我们');
+  assert.equal(tagInfo.hasPageTitle, false, 'products page drops 款式画册 title');
+  assert.equal(tagInfo.tabsCentered, true, 'products tabs horizontally centered: ' + JSON.stringify({ justify: tagInfo.justify, topPadding: tagInfo.topPadding }));
+  assert.ok(tagInfo.topPadding > 0, 'products page keeps clean top spacing');
   await loadLazyImages(page, '.products-view');
   await page.evaluate('window.scrollTo(0, 0)');
   await assertImagesLoaded(page, '.products-view .media-img', 'products');
@@ -855,6 +845,7 @@ try {
       backgroundImage: style.backgroundImage,
       text,
       hasBadge: Boolean(document.querySelector('.locked-badge')),
+      hasPageTitle: Boolean(document.querySelector('.view-header, .view-title')),
       hasLockIcon: Boolean(document.querySelector('.locked-lock img')),
       lockTop: document.querySelector('.locked-lock')?.getBoundingClientRect().top || 0,
       hasOldCopy: text.includes('联系方式已保护') || text.includes('填写问卷后即可查看联系人、电话与微信号。'),
@@ -868,6 +859,7 @@ try {
   assert.ok(lockedInfo.backgroundImage.includes('rgb(18, 18, 18)') || lockedInfo.backgroundImage.includes('rgb(28, 28, 27)'), 'dark contact card: ' + lockedInfo.backgroundImage);
   assert.ok(!lockedInfo.text.includes('138 0013 8000'));
   assert.equal(lockedInfo.hasBadge, false);
+  assert.equal(lockedInfo.hasPageTitle, false, 'contact page drops 联系 title');
   assert.equal(lockedInfo.hasOldCopy, false);
   assert.equal(lockedInfo.hasLockIcon, true);
   assert.ok(lockedInfo.lockTop > 0);
@@ -1077,64 +1069,6 @@ try {
   assert.equal(visibleMedia.status, 200);
   checks.push('实时性：手机 API 改款名（省略 tagIds 保留旧关系）/v2 选款隐藏 p3/改首页文案后访客刷新立即生效，隐藏款媒体 404、选中款媒体 200；旧 v1 showcase 写入被拒 400');
 
-  // Poster styles + focus / ESC / mask close
-  const posterMinimal = await openPosterAndCheck(page, 'minimal', 'poster-minimal-390');
-  await click(page, '.poster-panel [data-action="close-poster"]');
-  await page.waitFor('!document.querySelector(".poster-image")', 10000);
-  assert.equal(await page.evaluate('document.activeElement?.id'), 'poster-trigger', 'poster close restores focus to trigger');
-  checks.push('海报 minimal：750×1200 PNG、极简封面黑底底部渐变、QR 卡片真实二维码、无下载/无旧文案、关闭后焦点回到触发按钮');
-
-  const styleGallery = await nodeSend('/api/mobile/card', { method: 'PUT', body: { posterStyle: 'gallery' } });
-  assert.equal(styleGallery.status, 200, JSON.stringify(styleGallery.data));
-  await reloadPage(page);
-  await waitHome(page);
-  const posterGallery = await openPosterAndCheck(page, 'gallery', 'poster-gallery-390');
-  await pressEscape(page);
-  await page.waitFor('!document.querySelector(".poster-image")', 10000);
-  assert.equal(await page.evaluate('document.activeElement?.id'), 'poster-trigger', 'poster ESC close restores focus');
-  checks.push('海报 gallery：暖白 #F7F5F0 背景、1+2 拼版、页脚地址与 QR 卡片、无下载、ESC 关闭并恢复焦点');
-
-  const styleSingle = await nodeSend('/api/mobile/card', { method: 'PUT', body: { posterStyle: 'single' } });
-  assert.equal(styleSingle.status, 200, JSON.stringify(styleSingle.data));
-  await reloadPage(page);
-  await waitHome(page);
-  const posterSingle = await openPosterAndCheck(page, 'single', 'poster-single-390');
-  await page.evaluate('document.querySelector("#poster-root [data-mask]").click()');
-  await page.waitFor('!document.querySelector(".poster-image")', 10000);
-  assert.equal(await page.evaluate('document.activeElement?.id'), 'poster-trigger', 'poster mask close restores focus');
-  checks.push('海报 single：暖米白 #F9F8F6 背景、单品推荐眉标/款式名/品牌浅灰名与 QR 卡片、遮罩关闭并恢复焦点');
-
-  const posterSources = [posterMinimal.src, posterGallery.src, posterSingle.src];
-  assert.equal(new Set(posterSources).size, 3, 'three poster styles must produce different PNG output');
-
-  // Missing english name: eyebrow stays blank (no Chinese brand fallback, brand drawn once).
-  const originalEnglish = (await nodeSend('/api/mobile/home')).data?.home?.modules?.hero?.englishName || '';
-  assert.equal(originalEnglish, 'LIN STUDIO', 'fixture english name');
-  await updateHero({ englishName: '' });
-  await reloadPage(page);
-  await waitHome(page);
-  const posterSingleNoEnglish = await openPosterAndCheck(page, 'single', 'poster-single-no-english-390', { expectEnglish: false });
-  assert.ok(!posterSingleNoEnglish.texts.toUpperCase().includes('LIN'), 'missing english must not synthesize latin text: ' + posterSingleNoEnglish.texts);
-  await click(page, '.poster-panel [data-action="close-poster"]');
-  await page.waitFor('!document.querySelector(".poster-image")', 10000);
-  checks.push('海报缺失英文名：单品格顶部英文带留白，不使用中文品牌名重复填补（品牌仅底部出现一次）');
-  await updateHero({ englishName: originalEnglish });
-
-  // Missing address: gallery footer keeps divider and QR but renders no address line.
-  const styleGalleryAgain = await nodeSend('/api/mobile/card', { method: 'PUT', body: { posterStyle: 'gallery' } });
-  assert.equal(styleGalleryAgain.status, 200, JSON.stringify(styleGalleryAgain.data));
-  await updateContact({ address: '' });
-  await reloadPage(page);
-  await waitHome(page);
-  const posterGalleryNoAddress = await openPosterAndCheck(page, 'gallery', 'poster-gallery-no-address-390', { expectAddress: false });
-  assert.ok(!posterGalleryNoAddress.texts.includes('合成路'), 'missing address must not render footer address text: ' + posterGalleryNoAddress.texts);
-  await click(page, '.poster-panel [data-action="close-poster"]');
-  await page.waitFor('!document.querySelector(".poster-image")', 10000);
-  checks.push('海报缺失地址：gallery 页脚不绘制定位短句，保留分割线与二维码，品牌与英文仍正常');
-  await updateContact({ address: '杭州市余杭区合成路 88 号' });
-  const styleRestore = await nodeSend('/api/mobile/card', { method: 'PUT', body: { posterStyle: 'single' } });
-  assert.equal(styleRestore.status, 200, JSON.stringify(styleRestore.data));
-
   // Legacy v1 showcase row compatibility: read-time mapping to v2 (new = union visible products, hot empty).
   const legacyShowcase = {
     mode: 'selected',
@@ -1228,32 +1162,7 @@ try {
   assert.ok(restoredProducts.data?.items?.some(item => item.id === p3.id), 'restored p3 visible');
   checks.push('恢复 v2 all/all 后隐藏款媒体恢复 200 且两栏恢复 5 款');
 
-  const posterReport = {
-    selectedDefault: 'minimal',
-    uniqueOutputs: new Set(posterSources).size,
-    styles: posterRuns.map(run => ({
-      style: run.stats.style,
-      width: run.stats.width,
-      height: run.stats.height,
-      isPng: run.stats.isPng,
-      qrRect: run.stats.qr,
-      qrDarkPixels: run.stats.dark,
-      qrLightPixels: run.stats.light,
-      qrMidPixels: run.stats.mid,
-      background: run.stats.bg,
-      divider: run.stats.divider,
-      gradientTop: run.stats.gradientTop,
-      gradientBottom: run.stats.gradientBottom,
-      addressInk: run.stats.addressInk,
-      englishInk: run.stats.englishInk,
-      brandOccurrences: run.brandOccurrences,
-      renderedText: run.texts,
-      dataUrlBytes: run.stats.src.length,
-      sha256: sha256(run.stats.src).slice(0, 16),
-      tip: run.stats.tip,
-      download: run.stats.hasDownloadButton,
-    })),
-  };
+  const posterReport = { selectedDefault: 'minimal', uniqueOutputs: 0, styles: [] };
 
   // 320 / 430 layout sweep (questionnaire still enabled -> contact locked without token)
   for (const width of [320, 430]) {
