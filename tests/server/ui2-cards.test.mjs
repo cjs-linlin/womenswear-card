@@ -122,9 +122,9 @@ test('UI2 SQLite freezes intended names/SKU into the transactional outbox and an
  const args={revision:published.revision,submissionKey:'submit_sim_123456789',answers:{contact:'微信'},intentProductIds:['prod2']};
  assert.equal(leads.submitCardContact(published.card,visitor.token,args).contact.locked,false);leads.submitCardContact(published.card,visitor.token,args);
  h.store.saveProduct(h.merchantId,'prod2',{name:'新名称',sku:'NEW',mediaIds:['photo']});
- assert.match(db.prepare('SELECT message FROM notification_outbox').get().message,/意向：原名称（ORIGINAL）/);assert.equal(db.prepare('SELECT COUNT(*) n FROM notification_outbox').get().n,1);
+ assert.match(db.prepare('SELECT message FROM notification_outbox').get().message,/意向款式：原名称（ORIGINAL）/);assert.equal(db.prepare('SELECT COUNT(*) n FROM notification_outbox').get().n,1);
  await notifications.drainNotifications();assert.equal(sent.length,1);assert.match(sent[0].message,/原名称（ORIGINAL）/);assert.equal(leads.getCardContact(published.card,visitor.token).contact.locked,false);
- const huge=leadMessage({cardName:'x'.repeat(100),merchantName:'合成名称',card:'a'.repeat(43),submittedAt:RUNTIME_NOW,questions:[question],answers:{contact:'😀'.repeat(1000)},intentProducts:Array.from({length:20},()=>({id:'id',name:'名字'.repeat(100),sku:'S'.repeat(80)}))});assert.ok(Buffer.byteLength(huge)<=MESSAGE_BYTES);assert.match(huge,/意向：/);
+ const huge=leadMessage({cardName:'x'.repeat(100),merchantName:'合成名称',card:'a'.repeat(43),submittedAt:RUNTIME_NOW,questions:[question],answers:{contact:'😀'.repeat(1000)},intentProducts:Array.from({length:20},()=>({id:'id',name:'名字'.repeat(100),sku:'S'.repeat(80)}))});assert.ok(Buffer.byteLength(huge)<=MESSAGE_BYTES);assert.match(huge,/意向款式：/);
  assert.deepEqual(createLeadRules().readAnswers([question,{id:'hidden',required:true,type:'text',title:'隐藏',options:[],visible:false}],{contact:'abc'},2),{contact:'abc'});
 });
 

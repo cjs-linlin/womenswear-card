@@ -8,6 +8,7 @@ import {
   VISITOR_RESOURCE_ID_PATTERN, isValidVisitorSlug, isValidVisitorToken, visitorDigest,
   visitorCardNotFound, visitorMediaNotFound, invalidVisitorInput, visitorQuestionnaireInvalid,
   normalizeVisitorProductQuery, normalizeVisitorAnswers, normalizeVisitorShowcaseColumns,
+  normalizeVisitorFavoriteProductIds,
 } from '../domain/visitor-h5.mjs';
 
 const BUS_METHODS = ['read', 'write', 'newEnvelope', 'id', 'digest', 'readBlob'];
@@ -78,7 +79,8 @@ export function createVisitorExtension(bus, { blobStore } = {}) {
     },
 
     async submitVisitorQuestionnaire(slug, input) {
-      if (!plain(input) || Object.keys(input).some(key => key !== 'answers')) throw invalidVisitorInput();
+      if (!plain(input) || Object.keys(input).some(key => key !== 'answers' && key !== 'favoriteProductIds')) throw invalidVisitorInput();
+      const favoriteProductIds = normalizeVisitorFavoriteProductIds(input.favoriteProductIds);
       requireSlug(slug);
       const contact = await readVisit('contact', { slug, unlockDigest: null });
       if (contact.locked === false) {
@@ -92,7 +94,7 @@ export function createVisitorExtension(bus, { blobStore } = {}) {
       const leadId = bus.id(envelope, 'visitor-lead');
       const value = unwrap('lead.submit', await bus.write(VISITOR_COMMAND_RPC, {
         operation: 'lead.submit',
-        input: { slug, leadId, unlockDigest, answers },
+        input: { slug, leadId, unlockDigest, answers, favoriteProductIds },
       }, { envelope }));
       return { unlocked: true, token, expiresAt: value.expiresAt, contact: value.contact };
     },

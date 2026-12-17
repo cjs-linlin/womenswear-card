@@ -320,6 +320,41 @@ export function normalizeVisitorAnswers(questionnaire, answers) {
   return normalized;
 }
 
+export function normalizeVisitorFavoriteProductIds(value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) throw invalidVisitorInput();
+  const ids = [];
+  const seen = new Set();
+  for (const raw of value) {
+    if (typeof raw !== 'string' || !VISITOR_RESOURCE_ID_PATTERN.test(raw) || seen.has(raw)) continue;
+    seen.add(raw);
+    ids.push(raw);
+    if (ids.length >= 200) break;
+  }
+  return ids;
+}
+
+export function resolveVisitorIntentProducts(products, ids) {
+  const byId = new Map();
+  for (const product of Array.isArray(products) ? products : []) {
+    if (plain(product) && typeof product.id === 'string' && !byId.has(product.id)) byId.set(product.id, product);
+  }
+  const result = [];
+  const seen = new Set();
+  for (const id of Array.isArray(ids) ? ids : []) {
+    if (seen.has(id)) continue;
+    const product = byId.get(id);
+    if (!product) continue;
+    seen.add(id);
+    result.push({
+      id: product.id,
+      name: utf16Prefix(typeof product.name === 'string' ? product.name : '', 100),
+      sku: utf16Prefix(typeof product.sku === 'string' ? product.sku : '', 80),
+    });
+  }
+  return result;
+}
+
 export function normalizeVisitorProductQuery(query) {
   if (query === undefined || query === null) query = {};
   if (!plain(query)) throw invalidVisitorInput();
@@ -451,13 +486,15 @@ function utf16Prefix(value, limit) {
   return result;
 }
 
-export function visitorNotificationPayload({ card, merchantName, submittedAt, questionnaire, answers }) {
+export function visitorNotificationPayload({ card, merchantName, submittedAt, questionnaire, answers, intentProducts = [] }) {
   const name = utf16Prefix(typeof merchantName === 'string' ? merchantName : '', 100);
-  return {
+  const payload = {
     card, revision: card, cardName: name, merchantName: name, submittedAt,
     questions: questionnaire.fields.map(field => ({
       id: field.id, title: field.label, type: 'text', required: field.required, placeholder: '', options: [],
     })),
     answers,
   };
+  if (Array.isArray(intentProducts) && intentProducts.length) payload.intentProducts = intentProducts;
+  return payload;
 }

@@ -7,6 +7,7 @@ import {
   invalidVisitorInput, cloneDefaultQuestionnaire, cloneDefaultShowcase, cloneDefaultVisitorColumns,
   normalizeVisitorCardInput, normalizeVisitorQuestionnaire, normalizeVisitorShowcaseColumns,
   resolveVisitorShowcase, normalizeVisitorAnswers, normalizeVisitorProductQuery,
+  normalizeVisitorFavoriteProductIds, resolveVisitorIntentProducts,
   visitorContactView, visitorVisibleTags, visitorProductsForColumn, visitorProductDto,
   enabledHomeMediaIds, visibleProductMediaIds, visitorNotificationPayload,
   isValidVisitorSlug, isValidVisitorToken, isValidVisitorDigest, tagWriteDisabled,
@@ -381,7 +382,8 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
 
     submitVisitorQuestionnaire(slug, input) {
       if (!input || typeof input !== 'object' || Array.isArray(input)
-        || Object.keys(input).some(key => key !== 'answers')) throw invalidVisitorInput();
+        || Object.keys(input).some(key => key !== 'answers' && key !== 'favoriteProductIds')) throw invalidVisitorInput();
+      const favoriteProductIds = normalizeVisitorFavoriteProductIds(input.favoriteProductIds);
       const time = now();
       const card = findCard(slug, time);
       const questionnaire = card.questionnaire;
@@ -389,6 +391,7 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
         return { unlocked: true, token: null, expiresAt: null, contact: card.contact };
       }
       const answers = normalizeVisitorAnswers(questionnaire, input.answers);
+      const intentProducts = resolveVisitorIntentProducts(visibleProducts(card.merchant.id), favoriteProductIds);
       const token = generateVisitorToken(randomBytes(32));
       const digest = visitorDigest(token);
       const leadId = randomUUID();
@@ -402,7 +405,7 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
           .run(digest, card.merchant.id, card.slug, leadId, time, expiresAt);
         notifications.enqueueLeadNotification(card.merchant.id, {
           id: leadId, ...visitorNotificationPayload({ card: card.slug, merchantName: card.merchant.companyName,
-            submittedAt: time, questionnaire, answers }),
+            submittedAt: time, questionnaire, answers, intentProducts }),
         });
         database.prepare('UPDATE notification_outbox SET visitor_lead_id = ? WHERE id = ?')
           .run(leadId, 'lead:' + leadId);

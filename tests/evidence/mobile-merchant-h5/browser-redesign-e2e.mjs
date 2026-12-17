@@ -50,7 +50,7 @@ const PLANNED_CASES = [
   '名片页海报、样式、链接与海报弹窗',
   '对外展示、访客问卷、留言通知与对外访问设置',
   '访客预览前三 Tab 打开与关闭',
-  'SW 缓存 v14 与离线壳缓存',
+  'SW 缓存 v15 与离线壳缓存',
   '会话失效 401 清空与受保护接口 401',
   '当前账号抽屉与真实退出登录',
   '裁剪弹层遇 401 会话失效后重登恢复',
@@ -3145,6 +3145,30 @@ try {
           newPreview, { pressed: ['true', 'false'], focused: true, products: 3, empty: '' });
       } else {
         check(`${tab} 预览渲染联系页并含最新电话`, previewInfo.contactPage && previewInfo.text.includes('13900002222'), 'contact preview');
+        await waitFor('Boolean(document.querySelector("#visitor-preview-root .vp-qr")?.complete && document.querySelector("#visitor-preview-root .vp-qr")?.naturalWidth > 0)', 15000);
+        const previewContactInfo = await page.evaluate(`(() => {
+          const root = document.querySelector('#visitor-preview-root');
+          const phone = root.querySelector('.vp-contact-phone');
+          const qr = root.querySelector('.vp-qr');
+          const style = phone ? getComputedStyle(phone) : null;
+          const copy = root.querySelector('[data-vp-copy-phone]');
+          const copyRect = copy?.getBoundingClientRect();
+          return {
+            phone: phone?.textContent.trim() || '',
+            fontSize: style?.fontSize || '', fontWeight: style?.fontWeight || '',
+            copyButton: Boolean(copy), copyWidth: copyRect?.width || 0, copyHeight: copyRect?.height || 0,
+            qrLoaded: Boolean(qr && qr.complete && qr.naturalWidth > 0), qrVisible: qr ? !qr.hidden : false,
+            hasOldCopy: root.innerText.includes('联系方式已保护') || root.innerText.includes('填写问卷后即可查看'),
+          };
+        })()`);
+        check('预览联系页电话收敛为 15px/500、复制按钮热区 44px、二维码正常加载且无旧锁卡文案',
+          previewContactInfo.phone === '13900002222' && previewContactInfo.fontSize === '15px' && previewContactInfo.fontWeight === '500' &&
+          previewContactInfo.copyButton && previewContactInfo.copyWidth >= 44 && previewContactInfo.copyHeight >= 44 &&
+          previewContactInfo.qrLoaded && previewContactInfo.qrVisible && !previewContactInfo.hasOldCopy, previewContactInfo);
+        const copyPhoneMark = (await copiedTexts()).length;
+        await page.evaluate(`document.querySelector('#visitor-preview-root [data-vp-copy-phone]')?.click()`);
+        await waitFor('(window.__copiedTexts || []).includes("13900002222")', 5000);
+        check('预览联系页点击复制电话写入纯号码并提示', (await copiedTexts()).slice(copyPhoneMark).includes('13900002222') && await page.evaluate('document.querySelector("#toast")?.textContent.includes("已复制电话号码") === true'), await copiedTexts());
       }
       const writesAfter = (await apiCalls()).filter(call => call.method !== 'GET').length;
       checkEqual(`${tab} 预览期间无写请求`, writesAfter, writesBefore);
@@ -3174,11 +3198,11 @@ try {
       await page.evaluate('document.querySelectorAll(".sheet-layer, .dialog-mask, .vp-mask").length === 0 && document.querySelectorAll(".bottom-nav [data-nav]").length === 4'), true);
   });
 
-  await runCase('SW 缓存 v14 与离线壳缓存', async () => {
+  await runCase('SW 缓存 v15 与离线壳缓存', async () => {
     const swResponse = await fetch(base + '/m/sw.js');
     const swText = await swResponse.text();
     checkEqual('sw.js 返回 200', swResponse.status, 200);
-    checkIncludes('sw.js 缓存名 card-mobile-public-shell-v14', swText, "const CACHE = 'card-mobile-public-shell-v14'");
+    checkIncludes('sw.js 缓存名 card-mobile-public-shell-v15', swText, "const CACHE = 'card-mobile-public-shell-v15'");
     checkNotIncludes('sw.js 不再声明 v10 缓存名', swText, 'card-mobile-public-shell-v10');
     checkNotIncludes('sw.js 不再声明 v8 缓存名', swText, 'card-mobile-public-shell-v8');
     checkNotIncludes('sw.js 不再声明 v7 缓存名', swText, 'card-mobile-public-shell-v7');
@@ -3236,7 +3260,7 @@ try {
     } else if (!swInfo.ready || !cacheCheck.name) {
       limitation('离线壳缓存未在当前无头环境就绪', JSON.stringify({ swInfo, cacheCheck }));
     } else {
-      checkEqual('CacheStorage 缓存名为 card-mobile-public-shell-v14', cacheCheck.name, 'card-mobile-public-shell-v14');
+      checkEqual('CacheStorage 缓存名为 card-mobile-public-shell-v15', cacheCheck.name, 'card-mobile-public-shell-v15');
       checkEqual('CacheStorage 不再保留 v9/v8/v7/v6 缓存', cacheCheck.keys.some(key => ['card-mobile-public-shell-v9', 'card-mobile-public-shell-v8', 'card-mobile-public-shell-v7', 'card-mobile-public-shell-v6'].includes(key)), false);
       check('仅存在 card-mobile-public-shell-* 缓存前缀', cacheCheck.keys.every(key => key.startsWith('card-mobile-public-shell-')), cacheCheck.keys.join(','));
       check('SHELL 缓存不包含 /admin/ui-kit/ 资源', !cacheCheck.urls.some(path => path.startsWith('/admin/ui-kit/')), 'no ui-kit paths');
@@ -4424,6 +4448,10 @@ try {
     await visitorPage.navigate(base + '/c/' + slug);
     await visitorPage.waitFor('Boolean(document.querySelector("#visitor-view .home-view .featured-strip")) && Boolean(document.querySelector("#visitor-view .home-view .category-strip")) && !document.querySelector("#visitor-tabs").hidden && !document.querySelector(".loading-screen")', 20000);
     await pendingWait(240);
+    const visitorHomeCopy = await visitorPage.evaluate('document.querySelector("#visitor-view .home-view").innerText');
+    check('访客 /c 首页标题与 /m 预览一致且无旧 PoC 标题',
+      ['主营业务', 'OUR BUSINESS', '生产品类', 'PRODUCT CATEGORIES', '主打款式', 'FEATURED STYLES', '自有工厂（改）', 'FACTORY', '合作须知', 'COOPERATION'].every(text => visitorHomeCopy.includes(text)) &&
+      ['风格方向', '作品分类', '精选主打', '作品说明', 'COLLECTIONS'].every(text => !visitorHomeCopy.includes(text)), visitorHomeCopy);
 
     const visitorCss = await visitorPage.evaluate("fetch('/c/visitor.css', { cache: 'no-store' }).then(response => response.text())");
     const cssChecks = {

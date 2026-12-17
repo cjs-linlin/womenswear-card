@@ -197,7 +197,11 @@ async function pressEscape(page) {
 
 async function shot(page, name) {
   const file = join(visual, name + '.png');
-  await page.screenshot(file);
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try { await page.screenshot(file); lastError = null; break; } catch (error) { lastError = error; await new Promise(resolve => setTimeout(resolve, 300)); }
+  }
+  if (lastError) throw new Error('shot ' + name + ': ' + lastError.message);
   screenshots.push(rel(file));
 }
 
@@ -233,7 +237,7 @@ async function checkLayout(page, label, width) {
     };
     const controls = [...document.querySelectorAll('button, a[href], textarea, input')].filter(element => {
       if (!visible(element)) return false;
-      if (element.matches('[data-dot], [data-inline-link], .clipboard-proxy')) return false;
+      if (element.matches('[data-dot], [data-inline-link], [data-action="scroll-slide"], .clipboard-proxy')) return false;
       return true;
     }).map(element => {
       const rect = element.getBoundingClientRect();
@@ -635,7 +639,7 @@ try {
   const mainRequests = [];
   page.socket.addEventListener('message', event => {
     const message = JSON.parse(String(event.data));
-    if (message.method === 'Network.requestWillBeSent') mainRequests.push({ url: message.params.request.url, method: message.params.request.method });
+    if (message.method === 'Network.requestWillBeSent') mainRequests.push({ url: message.params.request.url, method: message.params.request.method, postData: message.params.request.postData || '' });
   });
 
   await page.navigate(visitorUrl);
@@ -691,10 +695,11 @@ try {
   const homeText = await page.evaluate('document.querySelector(".home-view").innerText');
   for (const expected of [
     brandName, 'LIN STUDIO', '独立女装 · 极简日常',
-    '风格方向', '极简剪裁', '天然面料', '小批量生产',
-    '作品分类', '外套', '衬衫', '精选主打', '挺括白衬衫', '挺括廓形',
-    '作品说明', '合作方式', '支持来图定制与混批选款。', '起订说明',
+    '主营业务', '极简剪裁', '天然面料', '小批量生产',
+    '生产品类', '外套', '衬衫', '主打款式', '挺括白衬衫', '挺括廓形',
+    '合作须知', '合作方式', '支持来图定制与混批选款。', '起订说明',
   ]) assert.ok(homeText.includes(expected), 'home missing text: ' + expected);
+  for (const stale of ['风格方向', '作品分类', '精选主打', '作品说明', 'COLLECTIONS']) assert.ok(!homeText.includes(stale), 'stale home heading: ' + stale);
   assert.ok(!homeText.includes('记录剪裁、面料与日常穿着的女装作品。'), 'home must not render hero description (current spec)');
   assert.equal(await page.evaluate('document.querySelectorAll(".hero-description, .hero-desc, .hero-intro").length'), 0, 'home must not render a hero description node');
   const moduleOrder = await page.evaluate('[...document.querySelectorAll(".home-view [data-module]")].map(node => node.dataset.module)');
@@ -708,7 +713,7 @@ try {
   await page.evaluate('document.querySelector(".home-business").scrollIntoView()');
   await shot(page, 'home-modules-390');
   await page.evaluate('window.scrollTo(0, 0)');
-  checks.push('首页按实时数据渲染四大模块（风格方向/作品分类/精选主打/作品说明），图片加载成功');
+  checks.push('首页按实时数据渲染模块并使用与 /m 预览一致的默认标题（主营业务/生产品类/主打款式/合作须知），图片加载成功');
 
   const featuredTouch = await swipeTrack(page, '.featured-strip', '.featured-card .featured-media', -220);
   assert.ok(featuredTouch && featuredTouch.max > 0 && featuredTouch.after > featuredTouch.before, 'featured touch swipe: ' + JSON.stringify(featuredTouch));
@@ -850,6 +855,9 @@ try {
       backgroundImage: style.backgroundImage,
       text,
       hasBadge: Boolean(document.querySelector('.locked-badge')),
+      hasLockIcon: Boolean(document.querySelector('.locked-lock img')),
+      lockTop: document.querySelector('.locked-lock')?.getBoundingClientRect().top || 0,
+      hasOldCopy: text.includes('联系方式已保护') || text.includes('填写问卷后即可查看联系人、电话与微信号。'),
       buttonText: document.querySelector('[data-action="open-questionnaire"]')?.textContent.trim(),
       favoritesHeading: document.querySelector('#favorites-title')?.textContent.trim(),
       favoriteNames: [...document.querySelectorAll('.favorite-copy strong')].map(node => node.textContent.trim()),
@@ -858,9 +866,11 @@ try {
     };
   })()`);
   assert.ok(lockedInfo.backgroundImage.includes('rgb(18, 18, 18)') || lockedInfo.backgroundImage.includes('rgb(28, 28, 27)'), 'dark contact card: ' + lockedInfo.backgroundImage);
-  assert.ok(lockedInfo.text.includes('联系方式已保护'));
   assert.ok(!lockedInfo.text.includes('138 0013 8000'));
-  assert.equal(lockedInfo.hasBadge, true);
+  assert.equal(lockedInfo.hasBadge, false);
+  assert.equal(lockedInfo.hasOldCopy, false);
+  assert.equal(lockedInfo.hasLockIcon, true);
+  assert.ok(lockedInfo.lockTop > 0);
   assert.equal(lockedInfo.buttonText, '填写问卷查看联系方式');
   assert.equal(lockedInfo.favoritesHeading, '已收藏款式清单');
   assert.deepEqual(lockedInfo.favoriteNames, ['挺括白衬衫']);
@@ -869,7 +879,7 @@ try {
   await page.evaluate('window.scrollTo(0, 0)');
   await checkLayout(page, 'contact-locked-390', 390);
   await shot(page, 'contact-locked-390');
-  checks.push('联系：未解锁炭黑名片 + 锁定徽标/说明/主按钮，已收藏清单展示收藏款');
+  checks.push('联系：未解锁炭黑名片仅保留居中锁图标与主按钮，无保护徽标/说明，已收藏清单展示收藏款');
 
   await click(page, '[data-action="open-questionnaire"]');
   await page.waitFor('Boolean(document.querySelector("#dialog-root [role=\\"dialog\\"]"))', 10000);
@@ -936,6 +946,9 @@ try {
       qrWidth: qr?.naturalWidth || 0,
       callHref: document.querySelector('[data-action="call-phone"]')?.getAttribute('href') || '',
       copyWechat: Boolean(document.querySelector('[data-action="copy-wechat"]')),
+      copyPhone: Boolean(document.querySelector('[data-action="copy-phone"]')),
+      phoneFontSize: getComputedStyle(document.querySelector('.contact-phone')).fontSize,
+      phoneFontWeight: getComputedStyle(document.querySelector('.contact-phone')).fontWeight,
       shareCard: Boolean(document.querySelector('[data-action="share-card"]')),
       toast: document.querySelector('#toast').textContent,
       token: sessionStorage.getItem(${JSON.stringify('visitor-h5-unlock:' + slug)}) || '',
@@ -951,7 +964,12 @@ try {
   assert.ok(unlockedInfo.qrWidth > 0);
   assert.equal(unlockedInfo.callHref, 'tel:13800138000');
   assert.equal(unlockedInfo.copyWechat, true);
+  assert.equal(unlockedInfo.copyPhone, true);
+  assert.equal(unlockedInfo.phoneFontSize, '15px');
+  assert.equal(unlockedInfo.phoneFontWeight, '500');
   assert.equal(unlockedInfo.shareCard, true);
+  const unlockBody = (() => { try { return JSON.parse([...mainRequests].reverse().find(request => request.method === 'POST' && request.url.includes('/contact-unlock'))?.postData || '{}'); } catch { return {}; } })();
+  assert.ok(Array.isArray(unlockBody.favoriteProductIds) && unlockBody.favoriteProductIds.includes(p1.id), 'contact-unlock sends current favorite product ids');
   assert.equal(unlockedInfo.toast, '已解锁联系方式');
   assert.equal(await page.evaluate('Boolean(document.querySelector("[data-action=\\"open-questionnaire\\"]"))'), false);
   await checkLayout(page, 'contact-unlocked-390', 390);
@@ -961,10 +979,13 @@ try {
   await click(page, '[data-action="copy-wechat"]');
   await page.waitFor('Array.isArray(window.__copiedTexts) && window.__copiedTexts.includes("lin_studio")', 5000);
   assert.equal(await page.evaluate('document.querySelector("#toast").textContent'), '已复制微信号');
+  await click(page, '[data-action="copy-phone"]');
+  await page.waitFor('Array.isArray(window.__copiedTexts) && window.__copiedTexts.includes("13800138000")', 5000);
+  assert.equal(await page.evaluate('document.querySelector("#toast").textContent'), '已复制电话号码');
   await click(page, '[data-action="copy-favorites"]');
   await page.waitFor('Array.isArray(window.__copiedTexts) && window.__copiedTexts[window.__copiedTexts.length - 1] === "1. LIN-001"', 5000);
   assert.equal(await page.evaluate('document.querySelector("#toast").textContent'), '已复制全部款号');
-  checks.push('联系：复制微信号、复制全部款号按「1. SKU」写入剪贴板并 toast');
+  checks.push('联系：电话 15px/500 + 复制电话写入纯号码、复制微信号、复制全部款号按「1. SKU」写入剪贴板并 toast');
 
   await click(page, '.favorite-main');
   await page.waitFor('Boolean(document.querySelector(".detail-view"))', 10000);

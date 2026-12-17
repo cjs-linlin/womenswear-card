@@ -9,11 +9,11 @@ export const lockIcon = () => '<img class="v-icon" src="/m/assets/lock.svg" alt=
 
 const HOME_KEYS = ['hero', 'business', 'categories', 'featured', 'factory', 'cooperation'];
 const HEADINGS = {
-  business: ['风格方向', 'STYLE'],
-  categories: ['作品分类', 'COLLECTIONS'],
-  featured: ['精选主打', 'FEATURED'],
+  business: ['主营业务', 'OUR BUSINESS'],
+  categories: ['生产品类', 'PRODUCT CATEGORIES'],
+  featured: ['主打款式', 'FEATURED STYLES'],
   factory: ['工厂实力', 'FACTORY'],
-  cooperation: ['作品说明', 'NOTES'],
+  cooperation: ['合作须知', 'COOPERATION'],
 };
 const BUSINESS_ICONS = new Set([
   'pen-tool', 'scissors', 'factory', 'truck', 'badge-check', 'sliders-horizontal', 'boxes', 'shirt', 'ruler',
@@ -88,7 +88,7 @@ export function createVisitorView({ mediaUrl, mediaPosterUrl = id => mediaUrl(id
     if (!items.length) return '';
     return `<section class="home-section home-categories" data-module="categories">
       ${heading('categories', module)}
-      <div class="category-strip" tabindex="0" aria-label="作品分类，可左右滑动">
+      <div class="category-strip" tabindex="0" aria-label="生产品类，可左右滑动">
         ${items.map((item, index) => `<button type="button" class="category-card" data-action="open-category" data-title="${esc(item.title)}">
           <span class="category-media">${mediaIdOf(list(item.mediaIds)[0]) ? mediaImage(list(item.mediaIds)[0], { alt: item.title, index, lazy: index >= 2 }) : `<span class="media-placeholder">${icon('image')}</span>`}</span>
           <span class="category-shade" aria-hidden="true"></span>
@@ -104,7 +104,7 @@ export function createVisitorView({ mediaUrl, mediaPosterUrl = id => mediaUrl(id
     return `<section class="home-section home-featured" data-module="featured">
       ${heading('featured', module)}
       <div class="featured-carousel" data-autoplay="4000">
-        <div class="featured-strip" tabindex="0" aria-label="精选主打，可左右滑动">
+        <div class="featured-strip" tabindex="0" aria-label="主打款式，可左右滑动">
           ${items.map((item, index) => `<article class="featured-card" data-slide>
             <div class="featured-media">${mediaIdOf(list(item.mediaIds)[0]) ? mediaImage(list(item.mediaIds)[0], { alt: item.title, index, lazy: index >= 2 }) : `<span class="media-placeholder">${icon('image')}</span>`}</div>
             <h3 class="featured-title">${esc(item.title)}</h3>
@@ -145,7 +145,7 @@ export function createVisitorView({ mediaUrl, mediaPosterUrl = id => mediaUrl(id
       ? `<div class="factory-carousel" data-autoplay="4000"><div class="factory-strip" tabindex="0" aria-label="${esc(title || '工厂实力')}，可左右滑动">${slides}</div><div class="factory-dots" aria-label="切换工厂媒体">${mediaIds.map((_, index) => `<button type="button" class="dot" data-action="scroll-slide" data-slide="${index}" aria-label="第${index + 1}项" aria-pressed="${index === 0}"></button>`).join('')}</div></div>`
       : `<div class="factory-carousel">${slides}</div>`;
     return `<section class="home-section home-factory" data-module="factory">
-      <div class="section-head section-head-dark"><h2>${esc(title || '工厂实力')}</h2><p>FACTORY</p></div>
+      <div class="section-head section-head-dark"><h2>${esc(title || HEADINGS.factory[0])}</h2><p>${esc(safeTag(module.englishTitle) || HEADINGS.factory[1])}</p></div>
       ${mediaIds.length ? carousel : ''}
       ${description ? `<p class="factory-desc">${esc(description)}</p>` : ''}
     </section>`;
@@ -153,12 +153,10 @@ export function createVisitorView({ mediaUrl, mediaPosterUrl = id => mediaUrl(id
 
   function home({ overview }) {
     const homeData = overview?.home || {};
-    let heroHtml = '';
     const sections = [];
     for (const { key, module } of homeModules(homeData)) {
       if (key === 'hero') {
-        if (module.enabled === false) continue;
-        heroHtml = hero(module);
+        sections.push(hero(module));
         continue;
       }
       if (module.enabled !== true) continue;
@@ -169,7 +167,7 @@ export function createVisitorView({ mediaUrl, mediaPosterUrl = id => mediaUrl(id
               : key === 'factory' ? factory(module, overview?.assets || []) : '';
       if (html) sections.push(html);
     }
-    return `<div class="home-view" data-view="home">${heroHtml}${sections.join('')}</div>`;
+    return `<div class="home-view" data-view="home">${sections.join('')}</div>`;
   }
 
   function skeletonCards(count = 4) {
@@ -278,6 +276,7 @@ export function createVisitorView({ mediaUrl, mediaPosterUrl = id => mediaUrl(id
     const tel = String(contactValue.phone || '').replace(/[^\d+]/g, '');
     const qrMediaId = mediaIdOf(contactValue.qrMediaId);
     const qrUrl = state.qrUrl || '';
+    const qrReady = Boolean(qrMediaId && qrUrl);
     const header = `<header class="view-header"><h1 class="view-title">联系</h1></header>`;
     if (state.loading) {
       return `<div class="contact-view" data-view="contact">
@@ -299,21 +298,20 @@ export function createVisitorView({ mediaUrl, mediaPosterUrl = id => mediaUrl(id
             ${heroModule.slogan ? `<p class="contact-slogan">${esc(heroModule.slogan)}</p>` : ''}
           </header>
           <div class="locked-panel">
-            <span class="locked-badge">${lockIcon()}<span>联系方式已保护</span></span>
-            <p class="locked-copy">填写问卷后即可查看联系人、电话与微信号。</p>
+            <span class="locked-lock">${lockIcon()}</span>
             <button type="button" class="primary-button open-questionnaire" data-action="open-questionnaire">填写问卷查看联系方式</button>
           </div>
         </section>`
-      : `<section class="contact-card is-unlocked${qrMediaId ? ' has-qr' : ''}" aria-label="电子名片">
+      : `<section class="contact-card is-unlocked${qrReady ? ' has-qr' : ''}" aria-label="电子名片">
           <header class="contact-head">
             <p class="contact-english">${esc(heroModule.englishName || '')}</p>
             <h2 class="contact-brand">${esc(heroModule.name || overview?.merchantName || '名片')}</h2>
             ${heroModule.slogan ? `<p class="contact-slogan">${esc(heroModule.slogan)}</p>` : ''}
           </header>
-          ${qrMediaId ? `<img class="contact-qr" data-qr-media-id="${esc(qrMediaId)}" alt="联系二维码" decoding="async" loading="eager" fetchpriority="high"${qrUrl ? ` src="${esc(qrUrl)}"` : ''}>` : ''}
+          ${qrReady ? `<img class="contact-qr" data-qr-media-id="${esc(qrMediaId)}" alt="联系二维码" decoding="async" loading="eager" fetchpriority="high" src="${esc(qrUrl)}">` : ''}
           <dl class="contact-info">
             ${contactValue.name ? `<div class="contact-row"><dt>联系人</dt><dd class="contact-name">${esc(contactValue.name)}</dd></div>` : ''}
-            ${contactValue.phone ? `<div class="contact-row contact-row-phone"><dt>电话</dt><dd>${tel ? `<a class="contact-phone" data-inline-link href="tel:${esc(tel)}">${esc(contactValue.phone)}</a>` : `<span class="contact-phone">${esc(contactValue.phone)}</span>`}</dd></div>` : ''}
+            ${contactValue.phone ? `<div class="contact-row contact-row-phone"><dt>电话</dt><dd class="contact-phone-cell">${tel ? `<a class="contact-phone" data-inline-link href="tel:${esc(tel)}">${esc(contactValue.phone)}</a>` : `<span class="contact-phone">${esc(contactValue.phone)}</span>`}${tel ? `<button type="button" class="contact-copy-phone" data-action="copy-phone" aria-label="复制电话号码">${icon('copy')}</button>` : ''}</dd></div>` : ''}
             ${contactValue.wechatId ? `<div class="contact-row"><dt>微信</dt><dd class="contact-wechat">${esc(contactValue.wechatId)}</dd></div>` : ''}
             ${contactValue.address ? `<div class="contact-row"><dt>地址</dt><dd class="contact-address">${esc(contactValue.address)}</dd></div>` : ''}
           </dl>

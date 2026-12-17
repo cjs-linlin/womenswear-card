@@ -185,6 +185,7 @@ async function copyText(value) {
     area.className = 'clipboard-proxy';
     document.body.append(area);
     area.select();
+    try { area.setSelectionRange(0, area.value.length); } catch { /* ignore */ }
     const ok = typeof document.execCommand === 'function' ? document.execCommand('copy') : false;
     area.remove();
     return Boolean(ok);
@@ -662,7 +663,7 @@ async function submitQuestionnaire(form) {
   form.dataset.submitting = '1';
   if (button) { button.disabled = true; button.textContent = '正在提交…'; }
   try {
-    const result = await api('/contact-unlock', { method: 'POST', body: { answers } });
+    const result = await api('/contact-unlock', { method: 'POST', body: { answers, favoriteProductIds: state.favorites.slice(0, 100) } });
     const token = typeof result?.token === 'string' ? result.token : '';
     if (token) { saveToken(token); state.contact.token = token; }
     else { clearToken(); state.contact.token = ''; }
@@ -824,6 +825,13 @@ async function copyWechat() {
   toast(ok ? '已复制微信号' : '微信号：' + wechatId);
 }
 
+async function copyPhone() {
+  const phone = String(state.contact.contact?.phone || '').replace(/[^\d+]/g, '');
+  if (!phone) return;
+  const ok = await copyText(phone);
+  toast(ok ? '已复制电话号码' : phone);
+}
+
 function updateGalleryDots(gallery) {
   const width = gallery.clientWidth;
   if (!width) return;
@@ -932,6 +940,7 @@ async function handleViewAction(action, element) {
     case 'open-questionnaire': return openQuestionnaire(element);
     case 'retry-contact': return loadContact();
     case 'copy-wechat': return copyWechat();
+    case 'copy-phone': return copyPhone();
     case 'share-card': return shareContent(brandName(), location.href);
     case 'open-favorite': return openProduct(element.dataset.productId, { from: 'contact' });
     case 'remove-favorite': return removeFavorite(element.dataset.productId);
@@ -964,6 +973,17 @@ window.addEventListener('scroll', () => {
   clearTimeout(heroSnapTimer);
   heroSnapTimer = setTimeout(settleHeroBoundary, 140);
 }, { passive: true });
+
+viewRoot?.addEventListener('error', event => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.classList.contains('contact-qr')) return;
+  if (state.contact.qrUrl) {
+    try { URL.revokeObjectURL(state.contact.qrUrl); } catch { /* ignore */ }
+  }
+  state.contact.qrUrl = '';
+  image.closest?.('.contact-card')?.classList.remove('has-qr');
+  image.remove();
+}, true);
 
 viewRoot?.addEventListener('click', event => {
   const target = event.target instanceof Element ? event.target.closest('[data-action]') : null;

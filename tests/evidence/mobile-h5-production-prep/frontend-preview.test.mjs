@@ -544,3 +544,57 @@ test('/c 产品视图显示 API 的 2 个展示栏目，空栏复用空态，详
   assert.match(visitorJs, /HORIZONTAL_TRACKS = '\.featured-strip, \.category-strip, \.tag-tabs, \.gallery'/);
   for (const selector of ['.tag-tabs', '.tag-tab', '.empty-state']) assert.ok(cssBlock(visitorCss, selector).length > 0, 'keeps ' + selector);
 });
+
+test('/c 首页默认标题与 /m 预览一致、支持保存标题覆盖并遵守排序与隐藏开关', () => {
+  const view = createVisitorView({ mediaUrl: id => '/media/' + id });
+  const overview = { home: { moduleOrder: ['cooperation', 'hero', 'business', 'categories', 'featured', 'factory'], modules: {
+    hero: { enabled: false, name: '品牌', mediaIds: [] },
+    business: { enabled: true, items: [{ title: '来图定制', icon: 'scissors' }] },
+    categories: { enabled: true, items: [{ title: '上衣', description: '', mediaIds: [] }] },
+    featured: { enabled: false, items: [{ title: '白衬衫', description: '', mediaIds: [] }] },
+    factory: { enabled: true, title: '自有工厂', description: '说明', mediaIds: [] },
+    cooperation: { enabled: true, title: '定制合作', englishTitle: 'CUSTOM PARTNER', items: [{ title: '起订', description: '30 件' }] },
+  } } };
+  const html = view.home({ overview });
+  for (const text of ['主营业务', 'OUR BUSINESS', '生产品类', 'PRODUCT CATEGORIES', '自有工厂', 'FACTORY', '定制合作', 'CUSTOM PARTNER']) assert.ok(html.includes(text), 'missing heading: ' + text);
+  for (const text of ['风格方向', 'STYLE', '作品分类', 'COLLECTIONS', '精选主打', 'FEATURED', '作品说明', 'NOTES']) assert.ok(!html.includes(text), 'stale heading: ' + text);
+  assert.ok(!html.includes('白衬衫'), 'hidden featured module skipped');
+  assert.ok(html.includes('data-module="hero"'), 'hero stays visible like /m preview');
+  const order = [...html.matchAll(/data-module="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(order, ['cooperation', 'hero', 'business', 'categories', 'factory']);
+  assert.ok(html.indexOf('定制合作') < html.indexOf('主营业务'), 'saved module order preserved');
+});
+
+test('/c 与 /m 预览联系卡：精简锁卡、电话复制按钮、无空二维码裂图', async () => {
+  const { VisitorPreview } = await import('../../../src/mobile-web/visitor-preview.js');
+  const view = createVisitorView({ mediaUrl: id => '/media/' + id });
+  const overview = { merchantName: '品牌', home: { modules: { hero: { name: '品牌', englishName: 'BRAND' } } } };
+  const locked = view.contact({ overview, state: { loading: false, error: '', locked: true, contact: null, questionnaire: null, qrUrl: '', favoritesItems: [] } });
+  assert.ok(locked.includes('locked-lock') && locked.includes('填写问卷查看联系方式'));
+  for (const text of ['联系方式已保护', '填写问卷后即可查看联系人、电话与微信号。']) assert.ok(!locked.includes(text), 'locked stale copy removed: ' + text);
+  const unlocked = view.contact({ overview, state: { loading: false, error: '', locked: false, contact: { name: '联系人', phone: '138 0013 8000', qrMediaId: 'qr1' }, questionnaire: null, qrUrl: '', favoritesItems: [] } });
+  assert.ok(!unlocked.includes('<img class="contact-qr"'), 'QR image waits for authenticated blob URL');
+  assert.ok(!unlocked.includes('has-qr'), 'no QR padding before image is ready');
+  const withQr = view.contact({ overview, state: { loading: false, error: '', locked: false, contact: { name: '联系人', phone: '138 0013 8000', qrMediaId: 'qr1' }, questionnaire: null, qrUrl: 'blob:qr', favoritesItems: [] } });
+  assert.ok(withQr.includes('<img class="contact-qr"') && withQr.includes('src="blob:qr"'));
+  assert.ok(withQr.includes('data-action="copy-phone"') && withQr.includes('href="tel:13800138000"'));
+  const fake = Object.create(VisitorPreview.prototype);
+  fake.data = { home: { assets: [], home: { modules: { hero: { name: '品牌', englishName: 'BRAND' } } } }, contact: { name: '联系人', phone: '138 0013 8000', wechatId: 'wx', address: '地址', qrMediaId: 'qr1', assets: [{ id: 'qr1' }] } };
+  const previewHtml = VisitorPreview.prototype.contact.call(fake);
+  assert.ok(previewHtml.includes('vp-contact-phone-row') && previewHtml.includes('data-vp-copy-phone') && previewHtml.includes('class="vp-qr"'));
+  assert.ok(!previewHtml.includes('vp-locked-panel'));
+  fake.data.contact = { name: '联系人', phone: '138 0013 8000', qrMediaId: 'qr1', assets: [{ id: 'other' }] };
+  assert.ok(!VisitorPreview.prototype.contact.call(fake).includes('class="vp-qr"'), 'missing QR asset is hidden');
+  fake.data.contact = { locked: true };
+  const previewLocked = VisitorPreview.prototype.contact.call(fake);
+  assert.ok(previewLocked.includes('vp-locked-panel') && previewLocked.includes('填写问卷查看联系方式'));
+  assert.ok(!previewLocked.includes('联系方式已保护'));
+  const visitorCss = await readProject('src/visitor-web/visitor.css');
+  const previewCss = await readProject('src/mobile-web/visitor-preview.css');
+  assert.match(cssBlock(visitorCss, '.contact-phone'), /font-size\s*:\s*15px/);
+  assert.match(cssBlock(visitorCss, '.contact-phone'), /font-weight\s*:\s*500/);
+  assert.match(cssBlock(visitorCss, '.contact-copy-phone'), /width\s*:\s*44px/);
+  assert.match(cssBlock(visitorCss, '.contact-copy-phone'), /height\s*:\s*44px/);
+  assert.match(cssBlock(previewCss, '.vp-contact-info .vp-contact-phone'), /font-size\s*:\s*15px/);
+  assert.match(cssBlock(previewCss, '.vp-copy-phone'), /width\s*:\s*44px/);
+});

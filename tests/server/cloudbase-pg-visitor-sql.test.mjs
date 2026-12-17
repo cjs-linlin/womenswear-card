@@ -31,7 +31,7 @@ const FROZEN_MOBILE_HASHES = Object.freeze([
   ['20261216010000_card_visitor_showcase.sql', '381c1e52214bd34cc11f1cfde87d7a32641d5399d8b366f1192ea08437c3c940'],
   ['20261217010000_card_visitor_merchant_columns.sql', 'c9b10ab92476b7969023d54610534a5f2cdaa1bda1e93174e4d0aa4d9edf699a'],
   ['20261217020000_card_mobile_video.sql', '90fcc333504212d87b6c7ddb989f698a830574bcac169ef25b9e3426340bf346'],
-  ['20261218010000_card_media_limit_and_featured_map.sql', 'bc21e1333d0b10a7ead66f718258f60247cbc2b8addda410c14b8e76d823945f'],
+  ['20261218010000_card_media_limit_and_featured_map.sql', '61141090aedfc7fa7af21539f0d02c014e5d7278a23538820986988141f2d595'],
 ]);
 const ADMIN_VERIFIER = `scrypt$32768$8$3$${'z'.repeat(21)}A$${'z'.repeat(85)}A`;
 const publicActor = () => ({ kind: 'public' });

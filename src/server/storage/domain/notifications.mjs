@@ -30,50 +30,54 @@ export function truncateUtf8(text, limit) {
   return characters.join('') + suffix;
 }
 
-const DEFAULT_FIELD_LABELS = {
-  businessType: '来访目的',
-  requirement: '留言内容',
-  quantity: '补充信息',
-  contact: '联系方式',
-};
-
 export function answerText(answer) {
   return inline(Array.isArray(answer) ? answer.join('、') : answer) || '未填写';
 }
 
 export function leadMessage(lead) {
   const source = [truncateUtf8(inline(lead.cardName), 150), lead.card?.slice(-10)].filter(Boolean).join(' · ');
-  const heading = [
+  const lines = [
     '名片工具 · 新留言',
     '账号：' + (truncateUtf8(inline(lead.merchantName), 150) || '名片工具'),
     '来源：' + (source || '名片工具'),
     '提交时间：' + wecomDate.format(lead.submittedAt) + '（北京时间）',
   ];
-  if (Array.isArray(lead.intentProducts) && lead.intentProducts.length) {
-    const names=lead.intentProducts.slice(0,4).map(product=>inline(product.name)+(inline(product.sku)?'（'+inline(product.sku)+'）':''));
-    heading.push('意向：'+truncateUtf8(names.join('、')+(lead.intentProducts.length>4?'…':''),400));
+  const intentProducts = Array.isArray(lead.intentProducts) ? lead.intentProducts : [];
+  const intentLine = intentProducts.length
+    ? '意向款式：' + truncateUtf8(intentProducts.slice(0, 4).map(product => {
+      const name = inline(product?.name);
+      const sku = inline(product?.sku);
+      return name + (sku ? '（' + sku + '）' : '');
+    }).filter(Boolean).join('、') + (intentProducts.length > 4 ? '…' : ''), 400)
+    : '';
+  const questions = Array.isArray(lead.questions)
+    ? lead.questions.filter(question => question && typeof question.id === 'string'
+      && (lead.questionnaireSchemaVersion !== 2 || question.visible !== false))
+    : [];
+  const answers = lead.answers && typeof lead.answers === 'object' && !Array.isArray(lead.answers) ? lead.answers : {};
+  let budget = MESSAGE_BYTES - Buffer.byteLength(lines.join('\n'), 'utf8') - 1 - (intentLine ? Buffer.byteLength(intentLine, 'utf8') + 1 : 0);
+  for (const question of questions) {
+    if (budget <= 0) break;
+    const label = truncateUtf8(inline(question.title) || '问题', 72);
+    const prefix = label + '：';
+    const prefixBytes = Buffer.byteLength(prefix, 'utf8');
+    if (prefixBytes + 8 > budget) break;
+    const value = answerText(answers[question.id]);
+    const line = prefix + truncateUtf8(value, Math.min(400, Math.max(4, budget - prefixBytes - 1)));
+    const lineBytes = Buffer.byteLength(line, 'utf8');
+    if (lineBytes + 1 > budget) break;
+    lines.push(line);
+    budget -= lineBytes + 1;
   }
-  const questions = new Map(lead.questions.filter(question=>lead.questionnaireSchemaVersion!==2||question.visible!==false).map(question => [question.id, question.title]));
-  const remaining = MESSAGE_BYTES - Buffer.byteLength(heading.join('\n')) - 1;
-  const fields = Object.entries(DEFAULT_FIELD_LABELS).map(([id, fallback]) => [
-    truncateUtf8(inline(questions.get(id)) || fallback, 72),
-    answerText(lead.answers[id]),
-    id,
-  ]);
-  const otherFields = [...questions].filter(([id]) => !Object.hasOwn(DEFAULT_FIELD_LABELS, id));
-  const budgets = { businessType: 180, requirement: Math.max(300, remaining - 940), quantity: 150, contact: 200 };
-  const details = fields.map(([label, value, id]) => label + '：' + truncateUtf8(value, budgets[id]));
-  if (otherFields.length) details.push(...otherFields.map(([id, title]) => (
-    truncateUtf8(inline(title), 72) + '：' + answerText(lead.answers[id])
-  )));
-  return truncateUtf8([...heading, ...details].join('\n'), MESSAGE_BYTES);
+  if (intentLine) lines.push(intentLine);
+  return truncateUtf8(lines.join('\n'), MESSAGE_BYTES);
 }
 
 export function syntheticMessage(groupName, time, mode) {
   if (mode === 'wecom') {
     return [
       '名片工具 · 群通知测试',
-      '这是一条测试消息。收到后可在小程序开启留言通知。',
+      '这是一条测试消息，通道已连通，后续访客新留言将实时推送至此群。',
       '接收群：' + (groupName || '已绑定的 WeCom 群'),
       '测试时间：' + wecomDate.format(time) + '（北京时间）',
     ].join('\n');

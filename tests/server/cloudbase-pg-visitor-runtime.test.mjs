@@ -327,6 +327,8 @@ test('visitor runtime extension and mobile APIs work over real PG RPC with fake 
   assert.equal(deliveries[0].method, 'POST');
   assert.equal(deliveries[0].body.msgtype, 'text');
   assert.match(deliveries[0].body.text.content, /名片工具 · 群通知测试/);
+  assert.match(deliveries[0].body.text.content, /通道已连通/);
+  assert.ok(!deliveries[0].body.text.content.includes('小程序'));
   const enabled = await s.store.mobileSaveNotificationSettings(tokenA, {
     mode: 'wecom', enabled: true, groupName: '合成通知群', revision: tested.revision,
   });
@@ -345,9 +347,17 @@ test('visitor runtime extension and mobile APIs work over real PG RPC with fake 
   assert.match(unconfiguredSubmit.token, VISITOR_TOKEN_PATTERN);
   assert.equal((await h.db.query("SELECT count(*)::int AS n FROM card_app.notification_outbox WHERE kind='lead'")).rows[0].n, 0);
 
-  const submitted = await s.store.submitVisitorQuestionnaire(cardA0.slug, { answers: {
-    name: ' 王五 ', wechat: ' wx-syn ', channel: ' 展会 ', company: ' 合成公司 ',
-  } });
+  const otherMedia = await s.store.mobileUploadMedia(tokenB, { kind: 'image', bytes: PNG });
+  const otherProduct = await s.store.mobileSaveProduct(tokenB, null, {
+    name: '别家款', description: '别家描述', categoryId: '', mediaIds: [otherMedia.id], tagIds: [],
+  });
+  await expectError(() => s.store.submitVisitorQuestionnaire(cardA0.slug, {
+    answers: { name: '王五', channel: '展会' }, favoriteProductIds: 'not-an-array',
+  }), 'invalid_input', 400);
+  const submitted = await s.store.submitVisitorQuestionnaire(cardA0.slug, {
+    answers: { name: ' 王五 ', wechat: ' wx-syn ', channel: ' 展会 ', company: ' 合成公司 ' },
+    favoriteProductIds: [otherProduct.product.id, p1.product.id, 'missing-product', 'bad id', p1.product.id],
+  });
   assert.equal(submitted.unlocked, true);
   assert.match(submitted.token, VISITOR_TOKEN_PATTERN);
   assert.equal(Date.parse(submitted.expiresAt) >= clock + VISITOR_UNLOCK_LIFETIME_MS, true);
@@ -382,6 +392,13 @@ test('visitor runtime extension and mobile APIs work over real PG RPC with fake 
   assert.match(message, /公司名称：合成公司/);
   assert.match(message, /采购渠道：展会/);
   assert.match(message, /您的称呼：王五/);
+  assert.ok(!message.includes('来访目的'));
+  assert.ok(!message.includes('留言内容'));
+  assert.ok(!message.includes('补充信息'));
+  assert.ok(!message.includes('未填写'));
+  assert.match(message, /意向款式：款式一$/);
+  assert.ok(!message.includes('别家款'));
+  assert.ok(!message.includes('missing-product'));
   assert.equal((await h.db.query(
     `SELECT state,payload FROM card_app.notification_outbox WHERE visitor_lead_id IS NOT NULL`,
   )).rows[0].state, 'delivered');

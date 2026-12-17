@@ -1,11 +1,11 @@
 {
   "passed": true,
-  "createdAt": "2026-12-17T07:25:57.426Z",
+  "createdAt": "2026-12-17T07:49:52.871Z",
   "method": "isolated temp SQLite + fresh hidden Chromium profile + CDP Fetch interception + fake WeCom transport; external origins blocked; no real notification or external network",
   "environment": {
     "node": "v24.15.0",
-    "baseUrl": "http://127.0.0.1:32470",
-    "port": "32470",
+    "baseUrl": "http://127.0.0.1:47541",
+    "port": "47541",
     "tempDirPrefix": "mobile-redesign-e2e-",
     "tempSqlite": "isolated.sqlite",
     "viewport": "390x844 mobile for /m; 1440x900 for /admin",
@@ -16,7 +16,7 @@
     "passed": 23,
     "failed": 0,
     "notRun": 0,
-    "assertions": 886,
+    "assertions": 889,
     "failedAssertions": 0,
     "screenshots": 32
   },
@@ -30,13 +30,13 @@
           "label": "临时 SQLite 位于系统临时目录并带固定前缀",
           "kind": "condition",
           "passed": true,
-          "detail": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\mobile-redesign-e2e-AQGeiC prefix=mobile-redesign-e2e-"
+          "detail": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\mobile-redesign-e2e-hWrKyk prefix=mobile-redesign-e2e-"
         },
         {
           "label": "本地服务绑定随机端口（非 8787）",
           "kind": "condition",
           "passed": true,
-          "detail": "http://127.0.0.1:32470"
+          "detail": "http://127.0.0.1:47541"
         },
         {
           "label": "本地存储工厂已挂载合成数据库句柄",
@@ -48,7 +48,7 @@
           "label": "总控界面创建商家并落库",
           "kind": "condition",
           "passed": true,
-          "detail": "合成重构验收商家 92300515"
+          "detail": "合成重构验收商家 93734346"
         },
         {
           "label": "合成种子数据入库（4 款、3 分类、2 个旧标签、六模块、视频与二维码；旧标签仅作兼容数据）",
@@ -93,8 +93,8 @@
           "label": "重新打开凭证弹窗回填已保存手机号",
           "kind": "equal",
           "passed": true,
-          "actual": "13892300515",
-          "expected": "13892300515"
+          "actual": "13893734346",
+          "expected": "13893734346"
         },
         {
           "label": "第二次手动改密发 PUT",
@@ -227,8 +227,8 @@
           "label": "登录手机号写入 localStorage",
           "kind": "equal",
           "passed": true,
-          "actual": "13892300515",
-          "expected": "13892300515"
+          "actual": "13893734346",
+          "expected": "13893734346"
         },
         {
           "label": "HttpOnly 会话 Cookie 不可由 JS 读取",
@@ -701,8 +701,8 @@
           "label": "新增款式名称/简介/分类/主打正确",
           "kind": "equal",
           "passed": true,
-          "actual": "{\"name\":\"浏览器新增衬衫\",\"description\":\"端到端新增款式简介。\",\"categoryId\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"featured\":true,\"sku\":\"\"}",
-          "expected": "{\"name\":\"浏览器新增衬衫\",\"description\":\"端到端新增款式简介。\",\"categoryId\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"featured\":true,\"sku\":\"\"}"
+          "actual": "{\"name\":\"浏览器新增衬衫\",\"description\":\"端到端新增款式简介。\",\"categoryId\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"featured\":true,\"sku\":\"\"}",
+          "expected": "{\"name\":\"浏览器新增衬衫\",\"description\":\"端到端新增款式简介。\",\"categoryId\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"featured\":true,\"sku\":\"\"}"
         },
         {
           "label": "新增款式保留 2 张图片且不写标签",
@@ -728,8 +728,8 @@
           "label": "新增款式详情图片/分类/主打回读一致且无标签",
           "kind": "equal",
           "passed": true,
-          "actual": "{\"media\":2,\"tags\":[],\"categoryId\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"featured\":true}",
-          "expected": "{\"media\":2,\"tags\":[],\"categoryId\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"featured\":true}"
+          "actual": "{\"media\":2,\"tags\":[],\"categoryId\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"featured\":true}",
+          "expected": "{\"media\":2,\"tags\":[],\"categoryId\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"featured\":true}"
         }
       ],
       "screenshots": [
@@ -759,8 +759,8 @@
           "label": "裁剪弹层关闭 X取消后队列瓦片不变",
           "kind": "equal",
           "passed": true,
-          "actual": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},{\"key\":\"saved-37604b57-467a-4dab-86c…",
-          "expected": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},{\"key\":\"saved-37604b57-467a-4dab-86c…"
+          "actual": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},{\"key\":\"saved-1f048ce0-c4f7-4c5d-bc7…",
+          "expected": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},{\"key\":\"saved-1f048ce0-c4f7-4c5d-bc7…"
         },
         {
           "label": "裁剪弹层关闭 X取消后不发上传请求",
@@ -773,8 +773,8 @@
           "label": "裁剪弹层Escape取消后队列瓦片不变",
           "kind": "equal",
           "passed": true,
-          "actual": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},{\"key\":\"saved-37604b57-467a-4dab-86c…",
-          "expected": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},{\"key\":\"saved-37604b57-467a-4dab-86c…"
+          "actual": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},{\"key\":\"saved-1f048ce0-c4f7-4c5d-bc7…",
+          "expected": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},{\"key\":\"saved-1f048ce0-c4f7-4c5d-bc7…"
         },
         {
           "label": "裁剪弹层Escape取消后不发上传请求",
@@ -787,8 +787,8 @@
           "label": "裁剪弹层遮罩点击取消后队列瓦片不变",
           "kind": "equal",
           "passed": true,
-          "actual": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},{\"key\":\"saved-37604b57-467a-4dab-86c…",
-          "expected": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},{\"key\":\"saved-37604b57-467a-4dab-86c…"
+          "actual": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},{\"key\":\"saved-1f048ce0-c4f7-4c5d-bc7…",
+          "expected": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},{\"key\":\"saved-1f048ce0-c4f7-4c5d-bc7…"
         },
         {
           "label": "裁剪弹层遮罩点击取消后不发上传请求",
@@ -959,7 +959,7 @@
           "label": "3:4 裁剪新增瓦片完成且含媒体路径",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"key\":\"file-1\",\"item\":\"file-1\",\"state\":\"done\",\"src\":\"/api/mobile/media/fc40c0ac-c2e6-4eaa-b721-22ce9a1f0204\"}"
+          "detail": "{\"key\":\"file-1\",\"item\":\"file-1\",\"state\":\"done\",\"src\":\"/api/mobile/media/beea4ed7-aa18-4f56-bcaa-b5f138fbea57\"}"
         },
         {
           "label": "3:4 产品图片: 上传文件为真实 WebP 或 JPEG",
@@ -983,8 +983,8 @@
           "label": "换图取消裁剪保留原瓦片 key/url/state/mediaId",
           "kind": "equal",
           "passed": true,
-          "actual": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},{\"key\":\"saved-37604b57-467a-4dab-86c…",
-          "expected": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},{\"key\":\"saved-37604b57-467a-4dab-86c…"
+          "actual": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},{\"key\":\"saved-1f048ce0-c4f7-4c5d-bc7…",
+          "expected": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},{\"key\":\"saved-1f048ce0-c4f7-4c5d-bc7…"
         },
         {
           "label": "换图取消裁剪不发上传请求",
@@ -1053,7 +1053,7 @@
           "label": "多选新增瓦片均完成上传",
           "kind": "condition",
           "passed": true,
-          "detail": "[{\"key\":\"file-2\",\"item\":\"file-2\",\"state\":\"done\",\"src\":\"/api/mobile/media/517bf8bb-4822-4618-8abf-fe806157cc00\"},{\"key\":\"file-3\",\"item\":\"file-3\",\"state\":\"done\",\"src\":\"/api/mobile/media/3dfb70e0-8738-49f4-b6ce-7f20c630a622…"
+          "detail": "[{\"key\":\"file-2\",\"item\":\"file-2\",\"state\":\"done\",\"src\":\"/api/mobile/media/532257a6-2660-4929-af2e-889f2a341cc7\"},{\"key\":\"file-3\",\"item\":\"file-3\",\"state\":\"done\",\"src\":\"/api/mobile/media/b4d87936-4b38-444d-934b-8bb215f31f09…"
         },
         {
           "label": "多选 3:4 图片: 上传文件为真实 WebP 或 JPEG",
@@ -1169,14 +1169,14 @@
           "label": "1:1 二维码替换保持单瓦片原 key",
           "kind": "equal",
           "passed": true,
-          "actual": "{\"count\":1,\"key\":\"saved-3a5f44ba-d200-4c38-8879-3f25b7d52b08\"}",
-          "expected": "{\"count\":1,\"key\":\"saved-3a5f44ba-d200-4c38-8879-3f25b7d52b08\"}"
+          "actual": "{\"count\":1,\"key\":\"saved-76918fc6-590c-4eb1-ac3c-10478b4c1bc6\"}",
+          "expected": "{\"count\":1,\"key\":\"saved-76918fc6-590c-4eb1-ac3c-10478b4c1bc6\"}"
         },
         {
           "label": "1:1 二维码瓦片预览更新为新媒体",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"before\":{\"key\":\"saved-3a5f44ba-d200-4c38-8879-3f25b7d52b08\",\"item\":\"saved-3a5f44ba-d200-4c38-8879-3f25b7d52b08\",\"state\":\"done\",\"src\":\"/api/mobile/media/3a5f44ba-d200-4c38-8879-3f25b7d52b08\"},\"after\":{\"key\":\"saved-3a5f4…"
+          "detail": "{\"before\":{\"key\":\"saved-76918fc6-590c-4eb1-ac3c-10478b4c1bc6\",\"item\":\"saved-76918fc6-590c-4eb1-ac3c-10478b4c1bc6\",\"state\":\"done\",\"src\":\"/api/mobile/media/76918fc6-590c-4eb1-ac3c-10478b4c1bc6\"},\"after\":{\"key\":\"saved-76918…"
         },
         {
           "label": "1:1 联系二维码: 上传文件为真实 WebP 或 JPEG",
@@ -1200,8 +1200,8 @@
           "label": "1:1 二维码裁剪未保存时服务端联系资料保持不变",
           "kind": "equal",
           "passed": true,
-          "actual": "3a5f44ba-d200-4c38-8879-3f25b7d52b08",
-          "expected": "3a5f44ba-d200-4c38-8879-3f25b7d52b08"
+          "actual": "76918fc6-590c-4eb1-ac3c-10478b4c1bc6",
+          "expected": "76918fc6-590c-4eb1-ac3c-10478b4c1bc6"
         },
         {
           "label": "裁剪弹层 16:9: 初始焦点落在裁剪关闭按钮而非容器",
@@ -1281,7 +1281,7 @@
           "label": "工厂新增 16:9 图片瓦片完成",
           "kind": "condition",
           "passed": true,
-          "detail": "[{\"key\":\"saved-080b5801-8351-4c25-8466-e68b71c6e13f\",\"item\":\"saved-080b5801-8351-4c25-8466-e68b71c6e13f\",\"state\":\"done\",\"src\":\"/api/mobile/media/080b5801-8351-4c25-8466-e68b71c6e13f\"},{\"key\":\"file-1\",\"item\":\"file-1\",\"sta…"
+          "detail": "[{\"key\":\"saved-cf81fe81-371f-48a4-842c-04d9069da1a1\",\"item\":\"saved-cf81fe81-371f-48a4-842c-04d9069da1a1\",\"state\":\"done\",\"src\":\"/api/mobile/media/cf81fe81-371f-48a4-842c-04d9069da1a1\"},{\"key\":\"file-1\",\"item\":\"file-1\",\"sta…"
         },
         {
           "label": "16:9 工厂图片: 上传文件为真实 WebP 或 JPEG",
@@ -1305,8 +1305,8 @@
           "label": "工厂 16:9 裁剪未保存时服务端媒体保持原视频",
           "kind": "equal",
           "passed": true,
-          "actual": "[\"080b5801-8351-4c25-8466-e68b71c6e13f\"]",
-          "expected": "[\"080b5801-8351-4c25-8466-e68b71c6e13f\"]"
+          "actual": "[\"cf81fe81-371f-48a4-842c-04d9069da1a1\"]",
+          "expected": "[\"cf81fe81-371f-48a4-842c-04d9069da1a1\"]"
         }
       ],
       "screenshots": [
@@ -1440,8 +1440,8 @@
           "label": "设为主打 PUT 不含 tagIds 且旧标签关系保留",
           "kind": "equal",
           "passed": true,
-          "actual": "{\"keys\":[\"categoryId\",\"description\",\"featured\",\"mediaIds\",\"name\",\"sku\"],\"hasTagIds\":false,\"tagIds\":[\"2e8018aa-4c62-4d77-a533-bda9f36a8425\"]}",
-          "expected": "{\"keys\":[\"categoryId\",\"description\",\"featured\",\"mediaIds\",\"name\",\"sku\"],\"hasTagIds\":false,\"tagIds\":[\"2e8018aa-4c62-4d77-a533-bda9f36a8425\"]}"
+          "actual": "{\"keys\":[\"categoryId\",\"description\",\"featured\",\"mediaIds\",\"name\",\"sku\"],\"hasTagIds\":false,\"tagIds\":[\"b640c23d-9828-449c-9b77-1602da7ac981\"]}",
+          "expected": "{\"keys\":[\"categoryId\",\"description\",\"featured\",\"mediaIds\",\"name\",\"sku\"],\"hasTagIds\":false,\"tagIds\":[\"b640c23d-9828-449c-9b77-1602da7ac981\"]}"
         },
         {
           "label": "主打已满错误时 p3 未被设为 featured",
@@ -1515,15 +1515,15 @@
           "label": "编辑 PUT 更新简介并保留 sku/分类/主打",
           "kind": "equal",
           "passed": true,
-          "actual": "{\"name\":\"柔和针织衫\",\"description\":\"经操作菜单编辑后的说明。采用高支精梳棉与细腻针织工艺，肩线柔和、下摆收束利落；适合日常通勤与周末叠穿，反复洗涤后依然保持挺括不易变形，版型松弛有度。\",\"sku\":\"SK-002\",\"categoryId\":\"695548cb-7a60-4e70-8fed-7950cd5c3f4b\",\"featured\":true}",
-          "expected": "{\"name\":\"柔和针织衫\",\"description\":\"经操作菜单编辑后的说明。采用高支精梳棉与细腻针织工艺，肩线柔和、下摆收束利落；适合日常通勤与周末叠穿，反复洗涤后依然保持挺括不易变形，版型松弛有度。\",\"sku\":\"SK-002\",\"categoryId\":\"695548cb-7a60-4e70-8fed-7950cd5c3f4b\",\"featured\":true}"
+          "actual": "{\"name\":\"柔和针织衫\",\"description\":\"经操作菜单编辑后的说明。采用高支精梳棉与细腻针织工艺，肩线柔和、下摆收束利落；适合日常通勤与周末叠穿，反复洗涤后依然保持挺括不易变形，版型松弛有度。\",\"sku\":\"SK-002\",\"categoryId\":\"c73c39db-0e6d-4813-8f22-39e60c50f939\",\"featured\":true}",
+          "expected": "{\"name\":\"柔和针织衫\",\"description\":\"经操作菜单编辑后的说明。采用高支精梳棉与细腻针织工艺，肩线柔和、下摆收束利落；适合日常通勤与周末叠穿，反复洗涤后依然保持挺括不易变形，版型松弛有度。\",\"sku\":\"SK-002\",\"categoryId\":\"c73c39db-0e6d-4813-8f22-39e60c50f939\",\"featured\":true}"
         },
         {
           "label": "编辑保存不带 tagIds 时旧标签关系保留",
           "kind": "equal",
           "passed": true,
-          "actual": "[\"2e8018aa-4c62-4d77-a533-bda9f36a8425\"]",
-          "expected": "[\"2e8018aa-4c62-4d77-a533-bda9f36a8425\"]"
+          "actual": "[\"b640c23d-9828-449c-9b77-1602da7ac981\"]",
+          "expected": "[\"b640c23d-9828-449c-9b77-1602da7ac981\"]"
         }
       ],
       "screenshots": [
@@ -1619,8 +1619,8 @@
           "label": "首次保存写请求严格按 DELETE→PUT→POST 顺序",
           "kind": "equal",
           "passed": true,
-          "actual": "[{\"method\":\"DELETE\",\"path\":\"/api/mobile/categories/a0228279-70ba-499f-b480-e406836ed52d\",\"body\":null},{\"method\":\"PUT\",\"path\":\"/api/mobile/categories/695548cb-7a60-4e70-8fed-7950cd5c3f4b\",\"body\":{\"name\":\"裙装定制\"}},{\"method\"…",
-          "expected": "[{\"method\":\"DELETE\",\"path\":\"/api/mobile/categories/a0228279-70ba-499f-b480-e406836ed52d\",\"body\":null},{\"method\":\"PUT\",\"path\":\"/api/mobile/categories/695548cb-7a60-4e70-8fed-7950cd5c3f4b\",\"body\":{\"name\":\"裙装定制\"}},{\"method\"…"
+          "actual": "[{\"method\":\"DELETE\",\"path\":\"/api/mobile/categories/041893e1-2477-4686-89d5-3e6eb9a4686e\",\"body\":null},{\"method\":\"PUT\",\"path\":\"/api/mobile/categories/c73c39db-0e6d-4813-8f22-39e60c50f939\",\"body\":{\"name\":\"裙装定制\"}},{\"method\"…",
+          "expected": "[{\"method\":\"DELETE\",\"path\":\"/api/mobile/categories/041893e1-2477-4686-89d5-3e6eb9a4686e\",\"body\":null},{\"method\":\"PUT\",\"path\":\"/api/mobile/categories/c73c39db-0e6d-4813-8f22-39e60c50f939\",\"body\":{\"name\":\"裙装定制\"}},{\"method\"…"
         },
         {
           "label": "首次保存部分成功后：分类删除与改名已生效、新增未生效",
@@ -2048,7 +2048,7 @@
           "label": "hero 上传裁剪确认后新增完成瓦片",
           "kind": "condition",
           "passed": true,
-          "detail": "[{\"key\":\"saved-b0d05ba4-8769-4de7-a3e9-280372249169\",\"item\":\"saved-b0d05ba4-8769-4de7-a3e9-280372249169\",\"state\":\"done\",\"src\":\"/api/mobile/media/b0d05ba4-8769-4de7-a3e9-280372249169\"},{\"key\":\"file-1\",\"item\":\"file-1\",\"sta…"
+          "detail": "[{\"key\":\"saved-806a1a42-2293-4e1d-b660-4105893f9424\",\"item\":\"saved-806a1a42-2293-4e1d-b660-4105893f9424\",\"state\":\"done\",\"src\":\"/api/mobile/media/806a1a42-2293-4e1d-b660-4105893f9424\"},{\"key\":\"file-1\",\"item\":\"file-1\",\"sta…"
         },
         {
           "label": "hero 上传后保存请求序列为 GET /home → 一次 PUT /home/hero",
@@ -2075,7 +2075,7 @@
           "label": "hero 服务端回读包含新媒体且 description 未丢失",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"enabled\":true,\"mediaIds\":[\"b0d05ba4-8769-4de7-a3e9-280372249169\",\"e30fcf80-f917-4a96-af20-2a6c5f2ba79f\"],\"name\":\"翎间工作室\",\"englishName\":\"LIN STUDIO\",\"slogan\":\"独立女装 · 新版定位\",\"description\":\"记录剪裁、面料与日常穿着的女装作品。\"}"
+          "detail": "{\"enabled\":true,\"mediaIds\":[\"806a1a42-2293-4e1d-b660-4105893f9424\",\"ce6ef5aa-e3ee-45bb-b1de-2ead3b2fb9df\"],\"name\":\"翎间工作室\",\"englishName\":\"LIN STUDIO\",\"slogan\":\"独立女装 · 新版定位\",\"description\":\"记录剪裁、面料与日常穿着的女装作品。\"}"
         },
         {
           "label": "hero 上传后保存成功无冲突面板且无 409 日志",
@@ -2101,7 +2101,7 @@
           "label": "categories 新增条目上传 1 张完成瓦片",
           "kind": "condition",
           "passed": true,
-          "detail": "[{\"key\":\"file-1\",\"item\":\"file-1\",\"state\":\"done\",\"src\":\"/api/mobile/media/58650e63-05a2-444b-a6ac-efe5e5b0b6d1\"}]"
+          "detail": "[{\"key\":\"file-1\",\"item\":\"file-1\",\"state\":\"done\",\"src\":\"/api/mobile/media/e12bd512-d86d-4fc8-aafe-bea0222105a8\"}]"
         },
         {
           "label": "categories 上传后保存请求序列为 GET /home → 一次 PUT /home/categories",
@@ -2114,14 +2114,14 @@
           "label": "categories PUT 仅一次、带当前 dataVersion 且含新媒体",
           "kind": "equal",
           "passed": true,
-          "actual": "{\"expectedDataVersion\":56,\"currentVersion\":56,\"media\":[\"58650e63-05a2-444b-a6ac-efe5e5b0b6d1\"]}",
-          "expected": "{\"expectedDataVersion\":56,\"currentVersion\":56,\"media\":[\"58650e63-05a2-444b-a6ac-efe5e5b0b6d1\"]}"
+          "actual": "{\"expectedDataVersion\":56,\"currentVersion\":56,\"media\":[\"e12bd512-d86d-4fc8-aafe-bea0222105a8\"]}",
+          "expected": "{\"expectedDataVersion\":56,\"currentVersion\":56,\"media\":[\"e12bd512-d86d-4fc8-aafe-bea0222105a8\"]}"
         },
         {
           "label": "categories 服务端回读包含新条目图片",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"id\":\"2d5ad4cc-ec44-4475-a66f-ab4bb141cd89\",\"title\":\"上传回归品类\",\"description\":\"\",\"mediaIds\":[\"58650e63-05a2-444b-a6ac-efe5e5b0b6d1\"]}"
+          "detail": "{\"id\":\"d7c17942-8126-4d9a-a016-8c7fb3ae87f6\",\"title\":\"上传回归品类\",\"description\":\"\",\"mediaIds\":[\"e12bd512-d86d-4fc8-aafe-bea0222105a8\"]}"
         },
         {
           "label": "categories 上传后保存成功无冲突面板且无 409 日志",
@@ -2133,13 +2133,13 @@
           "label": "主打款式抽屉存在可裁剪图片队列",
           "kind": "condition",
           "passed": true,
-          "detail": "item-9070416d-0df2-4323-8f0f-e87177e156f3"
+          "detail": "item-a31c17fe-18ea-4fef-af7b-7ec922e53b13"
         },
         {
           "label": "主打款式队列初始含 1 张完成瓦片",
           "kind": "condition",
           "passed": true,
-          "detail": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"}]"
+          "detail": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"}]"
         },
         {
           "label": "featured 换图 第 1 次裁剪提示保持 3:4 展示比例",
@@ -2159,14 +2159,14 @@
           "label": "featured 换图保持原瓦片 key 且状态完成",
           "kind": "equal",
           "passed": true,
-          "actual": "{\"count\":1,\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\"}",
-          "expected": "{\"count\":1,\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\"}"
+          "actual": "{\"count\":1,\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\"}",
+          "expected": "{\"count\":1,\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\"}"
         },
         {
           "label": "featured 换图后瓦片预览指向新上传文件",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"before\":{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},\"after\":{\"key\":\"saved-74518…"
+          "detail": "{\"before\":{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},\"after\":{\"key\":\"saved-9e981…"
         },
         {
           "label": "featured 上传后保存请求序列为 GET /home → 一次 PUT /home/featured",
@@ -2193,7 +2193,7 @@
           "label": "featured 服务端回读包含新媒体",
           "kind": "condition",
           "passed": true,
-          "detail": "[{\"id\":\"9070416d-0df2-4323-8f0f-e87177e156f3\",\"title\":\"浏览器新增衬衫\",\"description\":\"主打说明\",\"mediaIds\":[\"2aeb1fe4-10c7-4c63-96d6-275dcc9de740\"]},{\"id\":\"20cf057d-5359-4b2a-bf8e-14c12cbf9d32\",\"title\":\"柔和针织衫\",\"description\":\"经操作菜单编…"
+          "detail": "[{\"id\":\"a31c17fe-18ea-4fef-af7b-7ec922e53b13\",\"title\":\"浏览器新增衬衫\",\"description\":\"主打说明\",\"mediaIds\":[\"a9d72919-bfd0-4e76-a44c-ef006963d468\"]},{\"id\":\"34c9c093-2923-49bd-ab34-37a1ab380789\",\"title\":\"柔和针织衫\",\"description\":\"经操作菜单编…"
         },
         {
           "label": "featured 上传后保存成功无冲突面板且无 409 日志",
@@ -2257,8 +2257,8 @@
           "label": "联系黑卡二维码图片指向已上传媒体",
           "kind": "includes",
           "passed": true,
-          "needle": "/api/mobile/media/3a5f44ba-d200-4c38-8879-3f25b7d52b08",
-          "haystack": "/api/mobile/media/3a5f44ba-d200-4c38-8879-3f25b7d52b08"
+          "needle": "/api/mobile/media/76918fc6-590c-4eb1-ac3c-10478b4c1bc6",
+          "haystack": "/api/mobile/media/76918fc6-590c-4eb1-ac3c-10478b4c1bc6"
         },
         {
           "label": "联系黑卡拨打电话为 tel 链接",
@@ -2291,7 +2291,7 @@
           "label": "联系页顶栏复用 home 品牌名居中样式且无页面大标题",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"isHomeHeader\":true,\"hasPageTitle\":false,\"headingTruncated\":true,\"headingText\":\"合成重构验收商家 92300515\",\"headingRect\":{\"left\":75,\"right\":315,\"top\":17,\"bottom\":43,\"width\":240,\"height\":26,\"centerX\":195},\"headingRange\":{\"left\":…"
+          "detail": "{\"isHomeHeader\":true,\"hasPageTitle\":false,\"headingTruncated\":true,\"headingText\":\"合成重构验收商家 93734346\",\"headingRect\":{\"left\":75,\"right\":315,\"top\":17,\"bottom\":43,\"width\":240,\"height\":26,\"centerX\":195},\"headingRange\":{\"left\":…"
         },
         {
           "label": "联系页预览胶囊仍指向 contact",
@@ -2453,8 +2453,8 @@
           "label": "联系保存服务端回读一致",
           "kind": "equal",
           "passed": true,
-          "actual": "{\"name\":\"林然\",\"phone\":\"13900002222\",\"wechatId\":\"lin_studio_new\",\"address\":\"杭州市西湖区验收路 1 号\",\"qrMediaId\":\"aa2b1c26-af9e-413b-b171-8e103ab6e3e3\"}",
-          "expected": "{\"name\":\"林然\",\"phone\":\"13900002222\",\"wechatId\":\"lin_studio_new\",\"address\":\"杭州市西湖区验收路 1 号\",\"qrMediaId\":\"aa2b1c26-af9e-413b-b171-8e103ab6e3e3\"}"
+          "actual": "{\"name\":\"林然\",\"phone\":\"13900002222\",\"wechatId\":\"lin_studio_new\",\"address\":\"杭州市西湖区验收路 1 号\",\"qrMediaId\":\"f8ac5ffa-cfb9-43c6-a8f0-7ece3e7a5b0e\"}",
+          "expected": "{\"name\":\"林然\",\"phone\":\"13900002222\",\"wechatId\":\"lin_studio_new\",\"address\":\"杭州市西湖区验收路 1 号\",\"qrMediaId\":\"f8ac5ffa-cfb9-43c6-a8f0-7ece3e7a5b0e\"}"
         },
         {
           "label": "保存后黑卡预览同步更新",
@@ -2492,7 +2492,7 @@
           "label": "名片 slug 格式正确",
           "kind": "match",
           "passed": true,
-          "value": "1U_3SBO_CLdI",
+          "value": "32UfyqNKFZsM",
           "pattern": "/^[A-Za-z0-9_-]{8,32}$/"
         },
         {
@@ -2518,8 +2518,8 @@
           "label": "隐藏名片链接文本正确",
           "kind": "equal",
           "passed": true,
-          "actual": "http://127.0.0.1:32470/c/1U_3SBO_CLdI",
-          "expected": "http://127.0.0.1:32470/c/1U_3SBO_CLdI"
+          "actual": "http://127.0.0.1:47541/c/32UfyqNKFZsM",
+          "expected": "http://127.0.0.1:47541/c/32UfyqNKFZsM"
         },
         {
           "label": "名片链接文本视觉隐藏（sr-only）",
@@ -2545,7 +2545,7 @@
           "label": "名片页顶栏复用 home 品牌名居中样式且无页面大标题",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"isHomeHeader\":true,\"hasPageTitle\":false,\"headingTruncated\":true,\"headingText\":\"合成重构验收商家 92300515\",\"headingRect\":{\"left\":75,\"right\":315,\"top\":17,\"bottom\":43,\"width\":240,\"height\":26,\"centerX\":195,\"centerY\":30},\"headingRa…"
+          "detail": "{\"isHomeHeader\":true,\"hasPageTitle\":false,\"headingTruncated\":true,\"headingText\":\"合成重构验收商家 93734346\",\"headingRect\":{\"left\":75,\"right\":315,\"top\":17,\"bottom\":43,\"width\":240,\"height\":26,\"centerX\":195,\"centerY\":30},\"headingRa…"
         },
         {
           "label": "名片页顶栏为账号入口且无预览胶囊",
@@ -2622,7 +2622,7 @@
           "label": "切换样式 gallery: gallery QR 卡片区域深浅像素合理",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"qr\":{\"x\":574,\"y\":1024,\"width\":128,\"height\":128},\"dark\":4311,\"light\":12073,\"total\":16384}"
+          "detail": "{\"qr\":{\"x\":574,\"y\":1024,\"width\":128,\"height\":128},\"dark\":4230,\"light\":12154,\"total\":16384}"
         },
         {
           "label": "切换样式 gallery: gallery 背景色 #F7F5F0",
@@ -2721,7 +2721,7 @@
           "label": "切换样式 single: single QR 卡片区域深浅像素合理",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"qr\":{\"x\":574,\"y\":1028,\"width\":128,\"height\":128},\"dark\":4311,\"light\":12073,\"total\":16384}"
+          "detail": "{\"qr\":{\"x\":574,\"y\":1028,\"width\":128,\"height\":128},\"dark\":4230,\"light\":12154,\"total\":16384}"
         },
         {
           "label": "切换样式 single: single 背景色 #F9F8F6",
@@ -2814,7 +2814,7 @@
           "label": "切换样式 minimal: minimal QR 卡片区域深浅像素合理",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"qr\":{\"x\":558,\"y\":1008,\"width\":144,\"height\":144},\"dark\":5779,\"light\":14889,\"total\":20736}"
+          "detail": "{\"qr\":{\"x\":558,\"y\":1008,\"width\":144,\"height\":144},\"dark\":5666,\"light\":15002,\"total\":20736}"
         },
         {
           "label": "切换样式 minimal: minimal 底部渐变暗于上方",
@@ -2918,7 +2918,7 @@
           "label": "海报二维码区域黑白像素统计有效（minimal 558,1008,144,144）",
           "kind": "condition",
           "passed": true,
-          "detail": "dark=5779 light=14889"
+          "detail": "dark=5666 light=15002"
         },
         {
           "label": "海报 minimal 底部渐变明显暗于上方",
@@ -2964,7 +2964,7 @@
           "label": "对外展示分类为 上衣/礼服/裙装定制（配饰已删除）",
           "kind": "condition",
           "passed": true,
-          "detail": "[{\"id\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"name\":\"上衣\"},{\"id\":\"ec25d7eb-0641-45f8-a1cd-edf8625d6214\",\"name\":\"礼服\"},{\"id\":\"695548cb-7a60-4e70-8fed-7950cd5c3f4b\",\"name\":\"裙装定制\"}]"
+          "detail": "[{\"id\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"name\":\"上衣\"},{\"id\":\"16d7e2c4-6480-4576-a9d8-d709d0d640b2\",\"name\":\"礼服\"},{\"id\":\"c73c39db-0e6d-4813-8f22-39e60c50f939\",\"name\":\"裙装定制\"}]"
         },
         {
           "label": "对外展示统计文案格式",
@@ -2991,8 +2991,8 @@
           "label": "对外展示分类胶囊为 全部+3 个商家分类且默认全部",
           "kind": "equal",
           "passed": true,
-          "actual": "[{\"id\":\"\",\"text\":\"全部\",\"pressed\":\"true\"},{\"id\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"text\":\"上衣\",\"pressed\":\"false\"},{\"id\":\"ec25d7eb-0641-45f8-a1cd-edf8625d6214\",\"text\":\"礼服\",\"pressed\":\"false\"},{\"id\":\"695548cb-7a60-4e70-8f…",
-          "expected": "[{\"id\":\"\",\"text\":\"全部\",\"pressed\":\"true\"},{\"id\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"text\":\"上衣\",\"pressed\":\"false\"},{\"id\":\"ec25d7eb-0641-45f8-a1cd-edf8625d6214\",\"text\":\"礼服\",\"pressed\":\"false\"},{\"id\":\"695548cb-7a60-4e70-8f…"
+          "actual": "[{\"id\":\"\",\"text\":\"全部\",\"pressed\":\"true\"},{\"id\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"text\":\"上衣\",\"pressed\":\"false\"},{\"id\":\"16d7e2c4-6480-4576-a9d8-d709d0d640b2\",\"text\":\"礼服\",\"pressed\":\"false\"},{\"id\":\"c73c39db-0e6d-4813-8f…",
+          "expected": "[{\"id\":\"\",\"text\":\"全部\",\"pressed\":\"true\"},{\"id\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"text\":\"上衣\",\"pressed\":\"false\"},{\"id\":\"16d7e2c4-6480-4576-a9d8-d709d0d640b2\",\"text\":\"礼服\",\"pressed\":\"false\"},{\"id\":\"c73c39db-0e6d-4813-8f…"
         },
         {
           "label": "对外展示抽屉无重置按钮与旧标签控件",
@@ -3012,8 +3012,8 @@
           "label": "分类筛选仅显示该分类上架款且不改底部并集统计",
           "kind": "equal",
           "passed": true,
-          "actual": "{\"rows\":[\"new:395acd19-610e-444e-87b3-203c6b3e7ba3\"],\"all\":\"true\",\"summary\":\"4\"}",
-          "expected": "{\"rows\":[\"new:395acd19-610e-444e-87b3-203c6b3e7ba3\"],\"all\":\"true\",\"summary\":\"4\"}"
+          "actual": "{\"rows\":[\"new:ca9ada7d-b343-4956-99ef-60eecfc3cbe4\"],\"all\":\"true\",\"summary\":\"4\"}",
+          "expected": "{\"rows\":[\"new:ca9ada7d-b343-4956-99ef-60eecfc3cbe4\"],\"all\":\"true\",\"summary\":\"4\"}"
         },
         {
           "label": "上衣分类含 3 款上架款且全选仍为 true",
@@ -3033,7 +3033,7 @@
           "label": "对外展示抽屉含可勾选款式行且列前缀为 new/hot",
           "kind": "condition",
           "passed": true,
-          "detail": "new:5bfc53c5-1739-48a1-92a4-7942f4a2e258"
+          "detail": "new:ee3c9cb4-181b-4184-9df8-0c1cb3005d92"
         },
         {
           "label": "单款取消展示：行状态 未展示、栏内计数-1、全选半选、并集仍 4（热销仍全选）",
@@ -3046,7 +3046,7 @@
           "label": "切换热销栏目显示独立全选状态（4 款全部勾选，不受新款取消影响）",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"rows\":[{\"key\":\"hot:b2eac3e7-78ae-4cf2-aef2-4782fef09e27\",\"checked\":\"true\"},{\"key\":\"hot:5bfc53c5-1739-48a1-92a4-7942f4a2e258\",\"checked\":\"true\"},{\"key\":\"hot:395acd19-610e-444e-87b3-203c6b3e7ba3\",\"checked\":\"true\"},{\"key\":…"
+          "detail": "{\"rows\":[{\"key\":\"hot:dc69e63e-8ebc-415d-b8f5-9e4404953641\",\"checked\":\"true\"},{\"key\":\"hot:ee3c9cb4-181b-4184-9df8-0c1cb3005d92\",\"checked\":\"true\"},{\"key\":\"hot:ca9ada7d-b343-4956-99ef-60eecfc3cbe4\",\"checked\":\"true\"},{\"key\":…"
         },
         {
           "label": "两栏同时取消同款后并集去重统计降为 3",
@@ -3080,8 +3080,8 @@
           "label": "对外展示 PUT 保存 v2 双栏目 selected（新款 3 款不含 p3，热销空栏）",
           "kind": "equal",
           "passed": true,
-          "actual": "{\"version\":2,\"newMode\":\"selected\",\"hotMode\":\"selected\",\"newIds\":[\"395acd19-610e-444e-87b3-203c6b3e7ba3\",\"b2eac3e7-78ae-4cf2-aef2-4782fef09e27\",\"e2541eb6-fc9f-41ed-a4d0-8955d50106ea\"],\"hotIds\":[]}",
-          "expected": "{\"version\":2,\"newMode\":\"selected\",\"hotMode\":\"selected\",\"newIds\":[\"395acd19-610e-444e-87b3-203c6b3e7ba3\",\"b2eac3e7-78ae-4cf2-aef2-4782fef09e27\",\"e2541eb6-fc9f-41ed-a4d0-8955d50106ea\"],\"hotIds\":[]}"
+          "actual": "{\"version\":2,\"newMode\":\"selected\",\"hotMode\":\"selected\",\"newIds\":[\"01e2aee8-7033-48c6-9ab1-a56477c77ea7\",\"ca9ada7d-b343-4956-99ef-60eecfc3cbe4\",\"dc69e63e-8ebc-415d-b8f5-9e4404953641\"],\"hotIds\":[]}",
+          "expected": "{\"version\":2,\"newMode\":\"selected\",\"hotMode\":\"selected\",\"newIds\":[\"01e2aee8-7033-48c6-9ab1-a56477c77ea7\",\"ca9ada7d-b343-4956-99ef-60eecfc3cbe4\",\"dc69e63e-8ebc-415d-b8f5-9e4404953641\"],\"hotIds\":[]}"
         },
         {
           "label": "对外展示保存后名片规则副标题更新为 2 个栏目 · 共展示 3 款",
@@ -3094,7 +3094,7 @@
           "label": "对外展示服务端已保存 v2 双栏目 selected（新款排除所选单款，热销空栏）",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"version\":2,\"columns\":{\"new\":{\"mode\":\"selected\",\"productIds\":[\"b2eac3e7-78ae-4cf2-aef2-4782fef09e27\",\"395acd19-610e-444e-87b3-203c6b3e7ba3\",\"e2541eb6-fc9f-41ed-a4d0-8955d50106ea\"]},\"hot\":{\"mode\":\"selected\",\"productIds\":…"
+          "detail": "{\"version\":2,\"columns\":{\"new\":{\"mode\":\"selected\",\"productIds\":[\"dc69e63e-8ebc-415d-b8f5-9e4404953641\",\"ca9ada7d-b343-4956-99ef-60eecfc3cbe4\",\"01e2aee8-7033-48c6-9ab1-a56477c77ea7\"]},\"hot\":{\"mode\":\"selected\",\"productIds\":…"
         },
         {
           "label": "访客新款/热销接口返回 200",
@@ -3233,34 +3233,34 @@
           "kind": "includes",
           "passed": true,
           "needle": "企业微信群",
-          "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 1U_3SBO_CLdI\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+          "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 32UfyqNKFZsM\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
         },
         {
           "label": "留言通知文案包含 Webhook",
           "kind": "includes",
           "passed": true,
           "needle": "Webhook",
-          "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 1U_3SBO_CLdI\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+          "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 32UfyqNKFZsM\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
         },
         {
           "label": "留言通知不含普通微信群文案",
           "kind": "excludes",
           "passed": true,
           "needle": "普通微信群",
-          "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 1U_3SBO_CLdI\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+          "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 32UfyqNKFZsM\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
         },
         {
           "label": "留言通知不含个人微信文案",
           "kind": "excludes",
           "passed": true,
           "needle": "个人微信",
-          "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 1U_3SBO_CLdI\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+          "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 32UfyqNKFZsM\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
         },
         {
           "label": "留言通知抽屉不含已删推送说明/尚未绑定/最近测试/如何获取 guide/首次绑定提示",
           "kind": "condition",
           "passed": true,
-          "detail": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 1U_3SBO_CLdI\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+          "detail": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 32UfyqNKFZsM\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
         },
         {
           "label": "通知未绑定 chip 与绑定标题在同一 panel-card-head",
@@ -3280,14 +3280,14 @@
           "kind": "includes",
           "passed": true,
           "needle": "名片工具 · 新留言",
-          "haystack": "通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 1U_3SBO_CLdI\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容"
+          "haystack": "通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 32UfyqNKFZsM\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容"
         },
         {
           "label": "通知示例包含新增问题字段",
           "kind": "includes",
           "passed": true,
           "needle": "门店名称",
-          "haystack": "通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 1U_3SBO_CLdI\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容"
+          "haystack": "通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 32UfyqNKFZsM\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容"
         },
         {
           "label": "通知初始状态为未绑定企业微信群",
@@ -3353,7 +3353,7 @@
           "kind": "includes",
           "passed": true,
           "needle": "已绑定，如需更换请粘贴新的 Webhook 地址",
-          "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n待测试\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n\n已绑定，如需更换请粘贴新的 Webhook 地址；原地址不会回显。\n\n绑定后可点击测试验证通道\n发送测试\n\n最近测试：尚未测试\n\n企业微信群已绑定，请发送测试确认后再开启通知。\n\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 1U_3SBO_CLdI\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+          "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n待测试\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n\n已绑定，如需更换请粘贴新的 Webhook 地址；原地址不会回显。\n\n绑定后可点击测试验证通道\n发送测试\n\n最近测试：尚未测试\n\n企业微信群已绑定，请发送测试确认后再开启通知。\n\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 32UfyqNKFZsM\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
         },
         {
           "label": "绑定保存成功后不重建 dialog/保持展开态/输入值/焦点/scrollTop，仅局部更新胶囊与提示",
@@ -3654,6 +3654,18 @@
           "detail": "contact preview"
         },
         {
+          "label": "预览联系页电话收敛为 15px/500、复制按钮热区 44px、二维码正常加载且无旧锁卡文案",
+          "kind": "condition",
+          "passed": true,
+          "detail": "{\"phone\":\"13900002222\",\"fontSize\":\"15px\",\"fontWeight\":\"500\",\"copyButton\":true,\"copyWidth\":44,\"copyHeight\":44,\"qrLoaded\":true,\"qrVisible\":true,\"hasOldCopy\":false}"
+        },
+        {
+          "label": "预览联系页点击复制电话写入纯号码并提示",
+          "kind": "condition",
+          "passed": true,
+          "detail": "[\"13900002222\"]"
+        },
+        {
           "label": "contact 预览期间无写请求",
           "kind": "equal",
           "passed": true,
@@ -3689,7 +3701,7 @@
     },
     {
       "id": 15,
-      "name": "SW 缓存 v14 与离线壳缓存",
+      "name": "SW 缓存 v15 与离线壳缓存",
       "status": "passed",
       "assertions": [
         {
@@ -3700,46 +3712,46 @@
           "expected": "200"
         },
         {
-          "label": "sw.js 缓存名 card-mobile-public-shell-v14",
+          "label": "sw.js 缓存名 card-mobile-public-shell-v15",
           "kind": "includes",
           "passed": true,
-          "needle": "const CACHE = 'card-mobile-public-shell-v14'",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "needle": "const CACHE = 'card-mobile-public-shell-v15'",
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js 不再声明 v10 缓存名",
           "kind": "excludes",
           "passed": true,
           "needle": "card-mobile-public-shell-v10",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js 不再声明 v8 缓存名",
           "kind": "excludes",
           "passed": true,
           "needle": "card-mobile-public-shell-v8",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js 不再声明 v7 缓存名",
           "kind": "excludes",
           "passed": true,
           "needle": "card-mobile-public-shell-v7",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js 不再声明 v6 缓存名",
           "kind": "excludes",
           "passed": true,
           "needle": "card-mobile-public-shell-v6",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js 仅按缓存前缀清理旧版本",
           "kind": "includes",
           "passed": true,
           "needle": "key.startsWith('card-mobile-public-shell-') && key !== CACHE",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js SHELL 由固定路径 + LUCIDE 图标组成 60 项",
@@ -3760,105 +3772,105 @@
           "kind": "includes",
           "passed": true,
           "needle": "/m/visitor-preview.js",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js SHELL 包含 /m/visitor-preview.css",
           "kind": "includes",
           "passed": true,
           "needle": "/m/visitor-preview.css",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js SHELL 包含 /m/mag-video.js",
           "kind": "includes",
           "passed": true,
           "needle": "/m/mag-video.js",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js SHELL 包含 /m/assets/lock.svg",
           "kind": "includes",
           "passed": true,
           "needle": "/m/assets/lock.svg",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js LUCIDE 列表包含 house",
           "kind": "includes",
           "passed": true,
           "needle": "'house'",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js LUCIDE 列表包含 id-card",
           "kind": "includes",
           "passed": true,
           "needle": "'id-card'",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js LUCIDE 列表包含 chevron-right",
           "kind": "includes",
           "passed": true,
           "needle": "'chevron-right'",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js LUCIDE 列表包含 chevron-down",
           "kind": "includes",
           "passed": true,
           "needle": "'chevron-down'",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js LUCIDE 列表包含 qr-code",
           "kind": "includes",
           "passed": true,
           "needle": "'qr-code'",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js LUCIDE 列表包含 map-pin",
           "kind": "includes",
           "passed": true,
           "needle": "'map-pin'",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js LUCIDE 列表包含 user",
           "kind": "includes",
           "passed": true,
           "needle": "'user'",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js LUCIDE 列表包含 lock",
           "kind": "includes",
           "passed": true,
           "needle": "'lock'",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js SHELL 未缓存 /api/",
           "kind": "excludes",
           "passed": true,
           "needle": "'/api/",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js SHELL 未缓存 /admin/ui-kit/ CSS",
           "kind": "excludes",
           "passed": true,
           "needle": "/admin/ui-kit/",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js SHELL 未缓存 Inter woff2 字体",
           "kind": "excludes",
           "passed": true,
           "needle": "Inter-latin-1.woff2",
-          "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+          "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
         },
         {
           "label": "sw.js SHELL 不含任何 .woff2 字体",
@@ -3926,7 +3938,7 @@
           "label": "Service Worker 已注册并激活",
           "kind": "condition",
           "passed": true,
-          "detail": "http://127.0.0.1:32470/m/ activated"
+          "detail": "http://127.0.0.1:47541/m/ activated"
         },
         {
           "label": "Service Worker 可调用 update 更新",
@@ -3935,11 +3947,11 @@
           "detail": "updated"
         },
         {
-          "label": "CacheStorage 缓存名为 card-mobile-public-shell-v14",
+          "label": "CacheStorage 缓存名为 card-mobile-public-shell-v15",
           "kind": "equal",
           "passed": true,
-          "actual": "card-mobile-public-shell-v14",
-          "expected": "card-mobile-public-shell-v14"
+          "actual": "card-mobile-public-shell-v15",
+          "expected": "card-mobile-public-shell-v15"
         },
         {
           "label": "CacheStorage 不再保留 v9/v8/v7/v6 缓存",
@@ -3952,7 +3964,7 @@
           "label": "仅存在 card-mobile-public-shell-* 缓存前缀",
           "kind": "condition",
           "passed": true,
-          "detail": "card-mobile-public-shell-v14"
+          "detail": "card-mobile-public-shell-v15"
         },
         {
           "label": "SHELL 缓存不包含 /admin/ui-kit/ 资源",
@@ -4165,19 +4177,19 @@
           "label": "全程未请求 admin ui-kit 资源",
           "kind": "condition",
           "passed": true,
-          "detail": "requests=288"
+          "detail": "requests=289"
         },
         {
           "label": "全程未请求 woff/woff2 字体",
           "kind": "condition",
           "passed": true,
-          "detail": "requests=288"
+          "detail": "requests=289"
         },
         {
           "label": "全程已请求 /m/styles.css",
           "kind": "condition",
           "passed": true,
-          "detail": "requests=288"
+          "detail": "requests=289"
         },
         {
           "label": "Web App Manifest 无解析错误",
@@ -4280,14 +4292,14 @@
           "label": "退出登录前已生成名片海报与链接",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"link\":\"http://127.0.0.1:32470/c/1U_3SBO_CLdI\"}"
+          "detail": "{\"link\":\"http://127.0.0.1:47541/c/32UfyqNKFZsM\"}"
         },
         {
           "label": "当前账号抽屉标题/手机号/品牌/标签",
           "kind": "equal",
           "passed": true,
-          "actual": "{\"title\":\"当前账号\",\"phone\":\"13892300515\",\"brand\":\"合成重构验收商家 92300515\",\"labels\":[\"登录手机号\",\"当前品牌\"]}",
-          "expected": "{\"title\":\"当前账号\",\"phone\":\"13892300515\",\"brand\":\"合成重构验收商家 92300515\",\"labels\":[\"登录手机号\",\"当前品牌\"]}"
+          "actual": "{\"title\":\"当前账号\",\"phone\":\"13893734346\",\"brand\":\"合成重构验收商家 93734346\",\"labels\":[\"登录手机号\",\"当前品牌\"]}",
+          "expected": "{\"title\":\"当前账号\",\"phone\":\"13893734346\",\"brand\":\"合成重构验收商家 93734346\",\"labels\":[\"登录手机号\",\"当前品牌\"]}"
         },
         {
           "label": "当前账号抽屉为紧凑底部抽屉贴底且高 <= 420",
@@ -4495,8 +4507,8 @@
           "label": "P1 回归：重登后取消裁剪不改队列瓦片",
           "kind": "equal",
           "passed": true,
-          "actual": "[{\"key\":\"saved-1779dfab-5a9f-488d-be16-c4f1d6266eb1\",\"item\":\"saved-1779dfab-5a9f-488d-be16-c4f1d6266eb1\",\"state\":\"done\",\"src\":\"/api/mobile/media/1779dfab-5a9f-488d-be16-c4f1d6266eb1\"}]",
-          "expected": "[{\"key\":\"saved-1779dfab-5a9f-488d-be16-c4f1d6266eb1\",\"item\":\"saved-1779dfab-5a9f-488d-be16-c4f1d6266eb1\",\"state\":\"done\",\"src\":\"/api/mobile/media/1779dfab-5a9f-488d-be16-c4f1d6266eb1\"}]"
+          "actual": "[{\"key\":\"saved-5b15d38b-be0e-41f8-962f-2ba0d4c2d95c\",\"item\":\"saved-5b15d38b-be0e-41f8-962f-2ba0d4c2d95c\",\"state\":\"done\",\"src\":\"/api/mobile/media/5b15d38b-be0e-41f8-962f-2ba0d4c2d95c\"}]",
+          "expected": "[{\"key\":\"saved-5b15d38b-be0e-41f8-962f-2ba0d4c2d95c\",\"item\":\"saved-5b15d38b-be0e-41f8-962f-2ba0d4c2d95c\",\"state\":\"done\",\"src\":\"/api/mobile/media/5b15d38b-be0e-41f8-962f-2ba0d4c2d95c\"}]"
         },
         {
           "label": "P1 回归：重登后取消裁剪不发上传请求",
@@ -4706,7 +4718,7 @@
           "label": "redesign-home-toggle-409-restore: 服务端所有模块恢复显示",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"enabled\":{\"hero\":{\"enabled\":true,\"mediaIds\":[\"b0d05ba4-8769-4de7-a3e9-280372249169\",\"e30fcf80-f917-4a96-af20-2a6c5f2ba79f\"],\"name\":\"翎间工作室\",\"englishName\":\"LIN STUDIO\",\"slogan\":\"独立女装 · 新版定位\",\"description\":\"记录剪裁、面料与日常穿着的女…"
+          "detail": "{\"enabled\":{\"hero\":{\"enabled\":true,\"mediaIds\":[\"806a1a42-2293-4e1d-b660-4105893f9424\",\"ce6ef5aa-e3ee-45bb-b1de-2ead3b2fb9df\"],\"name\":\"翎间工作室\",\"englishName\":\"LIN STUDIO\",\"slogan\":\"独立女装 · 新版定位\",\"description\":\"记录剪裁、面料与日常穿着的女…"
         },
         {
           "label": "redesign-home-toggle-320-off: 模块卡节点引用全部保持不变",
@@ -4882,7 +4894,7 @@
           "label": "redesign-module-drawer: 放弃修改后服务端合作须知保持 1 项原内容",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"enabled\":true,\"items\":[{\"id\":\"83a10cb4-c253-4e27-8c79-947929097b7e\",\"title\":\"交期\",\"description\":\"常规 7–10 天交付。\"}]}"
+          "detail": "{\"enabled\":true,\"items\":[{\"id\":\"1eeec52f-2a13-41ac-92ac-174832aca520\",\"title\":\"交期\",\"description\":\"常规 7–10 天交付。\"}]}"
         },
         {
           "label": "redesign-module-drawer: 关闭后重新打开新 sheet 且入场动画只播放一次",
@@ -4894,7 +4906,7 @@
           "label": "redesign-product-drawer: 打开编辑抽屉仅请求款式与分类，不请求 /tags 且无展示标签控件",
           "kind": "condition",
           "passed": true,
-          "detail": "[\"/api/mobile/products/e2541eb6-fc9f-41ed-a4d0-8955d50106ea\",\"/api/mobile/categories\"]"
+          "detail": "[\"/api/mobile/products/01e2aee8-7033-48c6-9ab1-a56477c77ea7\",\"/api/mobile/categories\"]"
         },
         {
           "label": "redesign-product-drawer: 内容区可滚动并设置 scrollTop、聚焦名称",
@@ -4906,19 +4918,19 @@
           "label": "redesign-product-drawer: 切换分类不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"sameSheet\":true,\"anims\":[],\"top\":60,\"nameValue\":\"挺括白衬衫\",\"activeIsName\":true,\"saveText\":\"保存修改\",\"saveDisabled\":false,\"errorHidden\":null,\"errorText\":\"\",\"catPressed\":{\"\":\"false\",\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\":\"fals…"
+          "detail": "{\"sameSheet\":true,\"anims\":[],\"top\":60,\"nameValue\":\"挺括白衬衫\",\"activeIsName\":true,\"saveText\":\"保存修改\",\"saveDisabled\":false,\"errorHidden\":null,\"errorText\":\"\",\"catPressed\":{\"\":\"false\",\"38a951b6-33eb-4890-b3ff-1955399e1ec6\":\"fals…"
         },
         {
           "label": "redesign-product-drawer: 抽屉内无展示标签/新建标签控件且全程未请求 /tags",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"tagControls\":0,\"top\":60,\"paths\":[\"/api/mobile/products/e2541eb6-fc9f-41ed-a4d0-8955d50106ea\",\"/api/mobile/categories\"]}"
+          "detail": "{\"tagControls\":0,\"top\":60,\"paths\":[\"/api/mobile/products/01e2aee8-7033-48c6-9ab1-a56477c77ea7\",\"/api/mobile/categories\"]}"
         },
         {
           "label": "redesign-product-drawer: 切换主打开关不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"sameSheet\":true,\"anims\":[],\"top\":60,\"nameValue\":\"挺括白衬衫\",\"activeIsName\":true,\"saveText\":\"保存修改\",\"saveDisabled\":false,\"errorHidden\":null,\"errorText\":\"\",\"catPressed\":{\"\":\"false\",\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\":\"fals…"
+          "detail": "{\"sameSheet\":true,\"anims\":[],\"top\":60,\"nameValue\":\"挺括白衬衫\",\"activeIsName\":true,\"saveText\":\"保存修改\",\"saveDisabled\":false,\"errorHidden\":null,\"errorText\":\"\",\"catPressed\":{\"\":\"false\",\"38a951b6-33eb-4890-b3ff-1955399e1ec6\":\"fals…"
         },
         {
           "label": "redesign-product-drawer: 保存 PUT 不含 tagIds 且字段规范",
@@ -4930,20 +4942,20 @@
           "label": "redesign-product-drawer: 保存开始仅局部忙碌态，不重建 sheet/不重播动画/保持 scrollTop 与输入焦点",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"sameSheet\":true,\"anims\":[],\"top\":60,\"nameValue\":\"挺括白衬衫\",\"activeIsName\":true,\"saveText\":\"保存中\",\"saveDisabled\":true,\"errorHidden\":null,\"errorText\":\"\",\"catPressed\":{\"\":\"false\",\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\":\"false\"…"
+          "detail": "{\"sameSheet\":true,\"anims\":[],\"top\":60,\"nameValue\":\"挺括白衬衫\",\"activeIsName\":true,\"saveText\":\"保存中\",\"saveDisabled\":true,\"errorHidden\":null,\"errorText\":\"\",\"catPressed\":{\"\":\"false\",\"38a951b6-33eb-4890-b3ff-1955399e1ec6\":\"false\"…"
         },
         {
           "label": "redesign-product-drawer: 保存失败仅局部错误提示，不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"sameSheet\":true,\"anims\":[],\"top\":60,\"nameValue\":\"挺括白衬衫\",\"activeIsName\":true,\"saveText\":\"保存修改\",\"saveDisabled\":false,\"errorHidden\":false,\"errorText\":\"保存失败，请重试。\",\"catPressed\":{\"\":\"false\",\"286f46f3-aad0-4594-8d55-f5eb2d87e…"
+          "detail": "{\"sameSheet\":true,\"anims\":[],\"top\":60,\"nameValue\":\"挺括白衬衫\",\"activeIsName\":true,\"saveText\":\"保存修改\",\"saveDisabled\":false,\"errorHidden\":false,\"errorText\":\"保存失败，请重试。\",\"catPressed\":{\"\":\"false\",\"38a951b6-33eb-4890-b3ff-1955399e1…"
         },
         {
           "label": "redesign-product-drawer: 放弃修改后服务端款式保持原分类/标签/主打/名称",
           "kind": "equal",
           "passed": true,
-          "actual": "{\"categoryId\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"tagIds\":[\"2e8018aa-4c62-4d77-a533-bda9f36a8425\"],\"featured\":false,\"name\":\"挺括白衬衫\"}",
-          "expected": "{\"categoryId\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"tagIds\":[\"2e8018aa-4c62-4d77-a533-bda9f36a8425\"],\"featured\":false,\"name\":\"挺括白衬衫\"}"
+          "actual": "{\"categoryId\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"tagIds\":[\"b640c23d-9828-449c-9b77-1602da7ac981\"],\"featured\":false,\"name\":\"挺括白衬衫\"}",
+          "expected": "{\"categoryId\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"tagIds\":[\"b640c23d-9828-449c-9b77-1602da7ac981\"],\"featured\":false,\"name\":\"挺括白衬衫\"}"
         },
         {
           "label": "redesign-product-drawer: 关闭后重新打开新 sheet 且入场动画只播放一次",
@@ -4986,8 +4998,8 @@
           "label": "redesign-showcase-panel: 热销分类筛选仅显示该分类款式且保持局部状态",
           "kind": "equal",
           "passed": true,
-          "actual": "{\"sameDialog\":true,\"sameColumnFocus\":true,\"rows\":[\"hot:395acd19-610e-444e-87b3-203c6b3e7ba3\"],\"all\":\"false\",\"top\":24}",
-          "expected": "{\"sameDialog\":true,\"sameColumnFocus\":true,\"rows\":[\"hot:395acd19-610e-444e-87b3-203c6b3e7ba3\"],\"all\":\"false\",\"top\":24}"
+          "actual": "{\"sameDialog\":true,\"sameColumnFocus\":true,\"rows\":[\"hot:ca9ada7d-b343-4956-99ef-60eecfc3cbe4\"],\"all\":\"false\",\"top\":24}",
+          "expected": "{\"sameDialog\":true,\"sameColumnFocus\":true,\"rows\":[\"hot:ca9ada7d-b343-4956-99ef-60eecfc3cbe4\"],\"all\":\"false\",\"top\":24}"
         },
         {
           "label": "redesign-showcase-panel: 上衣分类含 3 款且热销均未勾选",
@@ -5046,13 +5058,13 @@
           "label": "redesign-showcase-panel: 409 后可重试保存，重试请求 v2 双栏目 payload 正确且失败后状态保持",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"retryBody\":{\"showcase\":{\"version\":2,\"columns\":{\"new\":{\"mode\":\"selected\",\"productIds\":[\"b2eac3e7-78ae-4cf2-aef2-4782fef09e27\",\"395acd19-610e-444e-87b3-203c6b3e7ba3\",\"e2541eb6-fc9f-41ed-a4d0-8955d50106ea\"]},\"hot\":{\"mode\"…"
+          "detail": "{\"retryBody\":{\"showcase\":{\"version\":2,\"columns\":{\"new\":{\"mode\":\"selected\",\"productIds\":[\"dc69e63e-8ebc-415d-b8f5-9e4404953641\",\"ca9ada7d-b343-4956-99ef-60eecfc3cbe4\",\"01e2aee8-7033-48c6-9ab1-a56477c77ea7\"]},\"hot\":{\"mode\"…"
         },
         {
           "label": "redesign-showcase-panel: 保存 409 后服务端 v2 对外展示保持原选款（新款 3 款、热销空栏）",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"version\":2,\"columns\":{\"new\":{\"mode\":\"selected\",\"productIds\":[\"b2eac3e7-78ae-4cf2-aef2-4782fef09e27\",\"395acd19-610e-444e-87b3-203c6b3e7ba3\",\"e2541eb6-fc9f-41ed-a4d0-8955d50106ea\"]},\"hot\":{\"mode\":\"selected\",\"productIds\":…"
+          "detail": "{\"version\":2,\"columns\":{\"new\":{\"mode\":\"selected\",\"productIds\":[\"dc69e63e-8ebc-415d-b8f5-9e4404953641\",\"ca9ada7d-b343-4956-99ef-60eecfc3cbe4\",\"01e2aee8-7033-48c6-9ab1-a56477c77ea7\"]},\"hot\":{\"mode\":\"selected\",\"productIds\":…"
         },
         {
           "label": "redesign-questionnaire-panel: 初始 4 个问题文案",
@@ -5096,7 +5108,7 @@
           "label": "redesign-questionnaire-panel: 未保存关闭后服务端问卷保持 4 项",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"enabled\":true,\"fields\":[{\"id\":\"name\",\"label\":\"您的称呼\",\"required\":true},{\"id\":\"wechat\",\"label\":\"微信号\",\"required\":true},{\"id\":\"channel\",\"label\":\"采购渠道/店铺名\",\"required\":true},{\"id\":\"field-08fc307e82\",\"label\":\"门店名称\",\"required\":…"
+          "detail": "{\"enabled\":true,\"fields\":[{\"id\":\"name\",\"label\":\"您的称呼\",\"required\":true},{\"id\":\"wechat\",\"label\":\"微信号\",\"required\":true},{\"id\":\"channel\",\"label\":\"采购渠道/店铺名\",\"required\":true},{\"id\":\"field-b408784ca1\",\"label\":\"门店名称\",\"required\":…"
         },
         {
           "label": "redesign-notification: 手风琴默认折叠 bind",
@@ -5172,7 +5184,7 @@
           "label": "redesign-notification: 未保存关闭后服务端通知仍为已验证开启且群名不变",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"mode\":\"wecom\",\"enabled\":true,\"groupName\":\"合成客服群\",\"status\":\"verified\",\"canBindWeCom\":true,\"revision\":\"402b1a2d-9e0c-4a04-b7c2-ff396082e9f8\",\"lastTestAt\":\"2026-12-17T07:25:26.795Z\",\"lastTestResult\":\"succeeded\",\"delivery\"…"
+          "detail": "{\"mode\":\"wecom\",\"enabled\":true,\"groupName\":\"合成客服群\",\"status\":\"verified\",\"canBindWeCom\":true,\"revision\":\"ebd552fe-fea8-4066-8d96-a3d4b7611332\",\"lastTestAt\":\"2026-12-17T07:49:21.473Z\",\"lastTestResult\":\"succeeded\",\"delivery\"…"
         },
         {
           "label": "redesign-notification: 全程 fake WeCom 调用仍为 1 次",
@@ -5364,7 +5376,7 @@
           "label": "redesign-products-category-filter: 分类胶囊原节点 aria-pressed 局部更新",
           "kind": "condition",
           "passed": true,
-          "detail": "{\"activePill\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"categoryPillState\":true}"
+          "detail": "{\"activePill\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"categoryPillState\":true}"
         },
         {
           "label": "redesign-products-category-all: 顶栏/搜索表单/底栏/工具栏/列表/pills/状态按钮节点引用全部不变",
@@ -5708,7 +5720,13 @@
           "label": "访客 H5: 已知有效名片 slug",
           "kind": "condition",
           "passed": true,
-          "detail": "1U_3SBO_CLdI"
+          "detail": "32UfyqNKFZsM"
+        },
+        {
+          "label": "访客 /c 首页标题与 /m 预览一致且无旧 PoC 标题",
+          "kind": "condition",
+          "passed": true,
+          "detail": "LIN STUDIO\n\n翎间工作室\n\n独立女装 · 新版定位\n\n主营业务\n\nOUR BUSINESS\n\n原创女装设计（改）\n小批量柔性生产\n服饰定制\n样衣打版\n质量检验\n批量交付\n生产品类\n\nPRODUCT CATEGORIES\n\n连衣裙\n春夏系列\n新品类项\n测试说明\n上传回归品类\n主打款式\n\nFEATURED STYLES\n\n浏览器新增衬衫\n\n主打说明\n\n查看详情\n柔和针织衫\n\n经操作菜单编辑后的说明。采用高支精梳棉与\n\n查看详情\n自…"
         },
         {
           "label": "visitor-css: 横向轨道含 touch 滚动/隐藏滚动条/拖拽样式",
@@ -5915,7 +5933,7 @@
           "label": "visitor-h5: 切换热销栏目真实请求 tagId=hot",
           "kind": "condition",
           "passed": true,
-          "detail": "[\"http://127.0.0.1:32470/api/visitor/cards/1U_3SBO_CLdI/products?page=1&limit=100\",\"http://127.0.0.1:32470/api/visitor/cards/1U_3SBO_CLdI/products?page=1&limit=100&tagId=hot\"]"
+          "detail": "[\"http://127.0.0.1:47541/api/visitor/cards/32UfyqNKFZsM/products?page=1&limit=100\",\"http://127.0.0.1:47541/api/visitor/cards/32UfyqNKFZsM/products?page=1&limit=100&tagId=hot\"]"
         },
         {
           "label": "visitor-horizontal-tag-tabs: 非拖拽点击标签切换回新款并显示含双图款式",
@@ -6043,7 +6061,7 @@
           "label": "预期网络 4xx/5xx 日志均属于已核对状态码",
           "kind": "condition",
           "passed": true,
-          "detail": "count=30"
+          "detail": "count=29"
         },
         {
           "label": "fake WeCom 调用次数为 1",
@@ -6076,7 +6094,7 @@
           "label": "全程未请求旧 /api/mobile/tags 接口",
           "kind": "condition",
           "passed": true,
-          "detail": "requests=419"
+          "detail": "requests=420"
         },
         {
           "label": "旧商家展示标签数据保留（只读兼容）",
@@ -6089,7 +6107,7 @@
           "label": "最终 p1 旧标签关系保留",
           "kind": "condition",
           "passed": true,
-          "detail": "[\"2e8018aa-4c62-4d77-a533-bda9f36a8425\"]"
+          "detail": "[\"b640c23d-9828-449c-9b77-1602da7ac981\"]"
         }
       ],
       "screenshots": [],
@@ -6103,14 +6121,14 @@
       "label": "临时 SQLite 位于系统临时目录并带固定前缀",
       "kind": "condition",
       "passed": true,
-      "detail": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\mobile-redesign-e2e-AQGeiC prefix=mobile-redesign-e2e-"
+      "detail": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\mobile-redesign-e2e-hWrKyk prefix=mobile-redesign-e2e-"
     },
     {
       "case": "隔离环境、总控自定义密码与旧会话失效",
       "label": "本地服务绑定随机端口（非 8787）",
       "kind": "condition",
       "passed": true,
-      "detail": "http://127.0.0.1:32470"
+      "detail": "http://127.0.0.1:47541"
     },
     {
       "case": "隔离环境、总控自定义密码与旧会话失效",
@@ -6124,7 +6142,7 @@
       "label": "总控界面创建商家并落库",
       "kind": "condition",
       "passed": true,
-      "detail": "合成重构验收商家 92300515"
+      "detail": "合成重构验收商家 93734346"
     },
     {
       "case": "隔离环境、总控自定义密码与旧会话失效",
@@ -6176,8 +6194,8 @@
       "label": "重新打开凭证弹窗回填已保存手机号",
       "kind": "equal",
       "passed": true,
-      "actual": "13892300515",
-      "expected": "13892300515"
+      "actual": "13893734346",
+      "expected": "13893734346"
     },
     {
       "case": "隔离环境、总控自定义密码与旧会话失效",
@@ -6316,8 +6334,8 @@
       "label": "登录手机号写入 localStorage",
       "kind": "equal",
       "passed": true,
-      "actual": "13892300515",
-      "expected": "13892300515"
+      "actual": "13893734346",
+      "expected": "13893734346"
     },
     {
       "case": "登录页校验与 /m 手机号新密码登录",
@@ -6831,8 +6849,8 @@
       "label": "新增款式名称/简介/分类/主打正确",
       "kind": "equal",
       "passed": true,
-      "actual": "{\"name\":\"浏览器新增衬衫\",\"description\":\"端到端新增款式简介。\",\"categoryId\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"featured\":true,\"sku\":\"\"}",
-      "expected": "{\"name\":\"浏览器新增衬衫\",\"description\":\"端到端新增款式简介。\",\"categoryId\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"featured\":true,\"sku\":\"\"}"
+      "actual": "{\"name\":\"浏览器新增衬衫\",\"description\":\"端到端新增款式简介。\",\"categoryId\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"featured\":true,\"sku\":\"\"}",
+      "expected": "{\"name\":\"浏览器新增衬衫\",\"description\":\"端到端新增款式简介。\",\"categoryId\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"featured\":true,\"sku\":\"\"}"
     },
     {
       "case": "新增款式上传组件全流程与保存",
@@ -6862,8 +6880,8 @@
       "label": "新增款式详情图片/分类/主打回读一致且无标签",
       "kind": "equal",
       "passed": true,
-      "actual": "{\"media\":2,\"tags\":[],\"categoryId\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"featured\":true}",
-      "expected": "{\"media\":2,\"tags\":[],\"categoryId\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"featured\":true}"
+      "actual": "{\"media\":2,\"tags\":[],\"categoryId\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"featured\":true}",
+      "expected": "{\"media\":2,\"tags\":[],\"categoryId\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"featured\":true}"
     },
     {
       "case": "图片裁剪弹层全交互与上传点比例",
@@ -6878,8 +6896,8 @@
       "label": "裁剪弹层关闭 X取消后队列瓦片不变",
       "kind": "equal",
       "passed": true,
-      "actual": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},{\"key\":\"saved-37604b57-467a-4dab-86c…",
-      "expected": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},{\"key\":\"saved-37604b57-467a-4dab-86c…"
+      "actual": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},{\"key\":\"saved-1f048ce0-c4f7-4c5d-bc7…",
+      "expected": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},{\"key\":\"saved-1f048ce0-c4f7-4c5d-bc7…"
     },
     {
       "case": "图片裁剪弹层全交互与上传点比例",
@@ -6894,8 +6912,8 @@
       "label": "裁剪弹层Escape取消后队列瓦片不变",
       "kind": "equal",
       "passed": true,
-      "actual": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},{\"key\":\"saved-37604b57-467a-4dab-86c…",
-      "expected": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},{\"key\":\"saved-37604b57-467a-4dab-86c…"
+      "actual": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},{\"key\":\"saved-1f048ce0-c4f7-4c5d-bc7…",
+      "expected": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},{\"key\":\"saved-1f048ce0-c4f7-4c5d-bc7…"
     },
     {
       "case": "图片裁剪弹层全交互与上传点比例",
@@ -6910,8 +6928,8 @@
       "label": "裁剪弹层遮罩点击取消后队列瓦片不变",
       "kind": "equal",
       "passed": true,
-      "actual": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},{\"key\":\"saved-37604b57-467a-4dab-86c…",
-      "expected": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},{\"key\":\"saved-37604b57-467a-4dab-86c…"
+      "actual": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},{\"key\":\"saved-1f048ce0-c4f7-4c5d-bc7…",
+      "expected": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},{\"key\":\"saved-1f048ce0-c4f7-4c5d-bc7…"
     },
     {
       "case": "图片裁剪弹层全交互与上传点比例",
@@ -7108,7 +7126,7 @@
       "label": "3:4 裁剪新增瓦片完成且含媒体路径",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"key\":\"file-1\",\"item\":\"file-1\",\"state\":\"done\",\"src\":\"/api/mobile/media/fc40c0ac-c2e6-4eaa-b721-22ce9a1f0204\"}"
+      "detail": "{\"key\":\"file-1\",\"item\":\"file-1\",\"state\":\"done\",\"src\":\"/api/mobile/media/beea4ed7-aa18-4f56-bcaa-b5f138fbea57\"}"
     },
     {
       "case": "图片裁剪弹层全交互与上传点比例",
@@ -7136,8 +7154,8 @@
       "label": "换图取消裁剪保留原瓦片 key/url/state/mediaId",
       "kind": "equal",
       "passed": true,
-      "actual": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},{\"key\":\"saved-37604b57-467a-4dab-86c…",
-      "expected": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},{\"key\":\"saved-37604b57-467a-4dab-86c…"
+      "actual": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},{\"key\":\"saved-1f048ce0-c4f7-4c5d-bc7…",
+      "expected": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},{\"key\":\"saved-1f048ce0-c4f7-4c5d-bc7…"
     },
     {
       "case": "图片裁剪弹层全交互与上传点比例",
@@ -7216,7 +7234,7 @@
       "label": "多选新增瓦片均完成上传",
       "kind": "condition",
       "passed": true,
-      "detail": "[{\"key\":\"file-2\",\"item\":\"file-2\",\"state\":\"done\",\"src\":\"/api/mobile/media/517bf8bb-4822-4618-8abf-fe806157cc00\"},{\"key\":\"file-3\",\"item\":\"file-3\",\"state\":\"done\",\"src\":\"/api/mobile/media/3dfb70e0-8738-49f4-b6ce-7f20c630a622…"
+      "detail": "[{\"key\":\"file-2\",\"item\":\"file-2\",\"state\":\"done\",\"src\":\"/api/mobile/media/532257a6-2660-4929-af2e-889f2a341cc7\"},{\"key\":\"file-3\",\"item\":\"file-3\",\"state\":\"done\",\"src\":\"/api/mobile/media/b4d87936-4b38-444d-934b-8bb215f31f09…"
     },
     {
       "case": "图片裁剪弹层全交互与上传点比例",
@@ -7350,15 +7368,15 @@
       "label": "1:1 二维码替换保持单瓦片原 key",
       "kind": "equal",
       "passed": true,
-      "actual": "{\"count\":1,\"key\":\"saved-3a5f44ba-d200-4c38-8879-3f25b7d52b08\"}",
-      "expected": "{\"count\":1,\"key\":\"saved-3a5f44ba-d200-4c38-8879-3f25b7d52b08\"}"
+      "actual": "{\"count\":1,\"key\":\"saved-76918fc6-590c-4eb1-ac3c-10478b4c1bc6\"}",
+      "expected": "{\"count\":1,\"key\":\"saved-76918fc6-590c-4eb1-ac3c-10478b4c1bc6\"}"
     },
     {
       "case": "图片裁剪弹层全交互与上传点比例",
       "label": "1:1 二维码瓦片预览更新为新媒体",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"before\":{\"key\":\"saved-3a5f44ba-d200-4c38-8879-3f25b7d52b08\",\"item\":\"saved-3a5f44ba-d200-4c38-8879-3f25b7d52b08\",\"state\":\"done\",\"src\":\"/api/mobile/media/3a5f44ba-d200-4c38-8879-3f25b7d52b08\"},\"after\":{\"key\":\"saved-3a5f4…"
+      "detail": "{\"before\":{\"key\":\"saved-76918fc6-590c-4eb1-ac3c-10478b4c1bc6\",\"item\":\"saved-76918fc6-590c-4eb1-ac3c-10478b4c1bc6\",\"state\":\"done\",\"src\":\"/api/mobile/media/76918fc6-590c-4eb1-ac3c-10478b4c1bc6\"},\"after\":{\"key\":\"saved-76918…"
     },
     {
       "case": "图片裁剪弹层全交互与上传点比例",
@@ -7386,8 +7404,8 @@
       "label": "1:1 二维码裁剪未保存时服务端联系资料保持不变",
       "kind": "equal",
       "passed": true,
-      "actual": "3a5f44ba-d200-4c38-8879-3f25b7d52b08",
-      "expected": "3a5f44ba-d200-4c38-8879-3f25b7d52b08"
+      "actual": "76918fc6-590c-4eb1-ac3c-10478b4c1bc6",
+      "expected": "76918fc6-590c-4eb1-ac3c-10478b4c1bc6"
     },
     {
       "case": "图片裁剪弹层全交互与上传点比例",
@@ -7479,7 +7497,7 @@
       "label": "工厂新增 16:9 图片瓦片完成",
       "kind": "condition",
       "passed": true,
-      "detail": "[{\"key\":\"saved-080b5801-8351-4c25-8466-e68b71c6e13f\",\"item\":\"saved-080b5801-8351-4c25-8466-e68b71c6e13f\",\"state\":\"done\",\"src\":\"/api/mobile/media/080b5801-8351-4c25-8466-e68b71c6e13f\"},{\"key\":\"file-1\",\"item\":\"file-1\",\"sta…"
+      "detail": "[{\"key\":\"saved-cf81fe81-371f-48a4-842c-04d9069da1a1\",\"item\":\"saved-cf81fe81-371f-48a4-842c-04d9069da1a1\",\"state\":\"done\",\"src\":\"/api/mobile/media/cf81fe81-371f-48a4-842c-04d9069da1a1\"},{\"key\":\"file-1\",\"item\":\"file-1\",\"sta…"
     },
     {
       "case": "图片裁剪弹层全交互与上传点比例",
@@ -7507,8 +7525,8 @@
       "label": "工厂 16:9 裁剪未保存时服务端媒体保持原视频",
       "kind": "equal",
       "passed": true,
-      "actual": "[\"080b5801-8351-4c25-8466-e68b71c6e13f\"]",
-      "expected": "[\"080b5801-8351-4c25-8466-e68b71c6e13f\"]"
+      "actual": "[\"cf81fe81-371f-48a4-842c-04d9069da1a1\"]",
+      "expected": "[\"cf81fe81-371f-48a4-842c-04d9069da1a1\"]"
     },
     {
       "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
@@ -7647,8 +7665,8 @@
       "label": "设为主打 PUT 不含 tagIds 且旧标签关系保留",
       "kind": "equal",
       "passed": true,
-      "actual": "{\"keys\":[\"categoryId\",\"description\",\"featured\",\"mediaIds\",\"name\",\"sku\"],\"hasTagIds\":false,\"tagIds\":[\"2e8018aa-4c62-4d77-a533-bda9f36a8425\"]}",
-      "expected": "{\"keys\":[\"categoryId\",\"description\",\"featured\",\"mediaIds\",\"name\",\"sku\"],\"hasTagIds\":false,\"tagIds\":[\"2e8018aa-4c62-4d77-a533-bda9f36a8425\"]}"
+      "actual": "{\"keys\":[\"categoryId\",\"description\",\"featured\",\"mediaIds\",\"name\",\"sku\"],\"hasTagIds\":false,\"tagIds\":[\"b640c23d-9828-449c-9b77-1602da7ac981\"]}",
+      "expected": "{\"keys\":[\"categoryId\",\"description\",\"featured\",\"mediaIds\",\"name\",\"sku\"],\"hasTagIds\":false,\"tagIds\":[\"b640c23d-9828-449c-9b77-1602da7ac981\"]}"
     },
     {
       "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
@@ -7733,16 +7751,16 @@
       "label": "编辑 PUT 更新简介并保留 sku/分类/主打",
       "kind": "equal",
       "passed": true,
-      "actual": "{\"name\":\"柔和针织衫\",\"description\":\"经操作菜单编辑后的说明。采用高支精梳棉与细腻针织工艺，肩线柔和、下摆收束利落；适合日常通勤与周末叠穿，反复洗涤后依然保持挺括不易变形，版型松弛有度。\",\"sku\":\"SK-002\",\"categoryId\":\"695548cb-7a60-4e70-8fed-7950cd5c3f4b\",\"featured\":true}",
-      "expected": "{\"name\":\"柔和针织衫\",\"description\":\"经操作菜单编辑后的说明。采用高支精梳棉与细腻针织工艺，肩线柔和、下摆收束利落；适合日常通勤与周末叠穿，反复洗涤后依然保持挺括不易变形，版型松弛有度。\",\"sku\":\"SK-002\",\"categoryId\":\"695548cb-7a60-4e70-8fed-7950cd5c3f4b\",\"featured\":true}"
+      "actual": "{\"name\":\"柔和针织衫\",\"description\":\"经操作菜单编辑后的说明。采用高支精梳棉与细腻针织工艺，肩线柔和、下摆收束利落；适合日常通勤与周末叠穿，反复洗涤后依然保持挺括不易变形，版型松弛有度。\",\"sku\":\"SK-002\",\"categoryId\":\"c73c39db-0e6d-4813-8f22-39e60c50f939\",\"featured\":true}",
+      "expected": "{\"name\":\"柔和针织衫\",\"description\":\"经操作菜单编辑后的说明。采用高支精梳棉与细腻针织工艺，肩线柔和、下摆收束利落；适合日常通勤与周末叠穿，反复洗涤后依然保持挺括不易变形，版型松弛有度。\",\"sku\":\"SK-002\",\"categoryId\":\"c73c39db-0e6d-4813-8f22-39e60c50f939\",\"featured\":true}"
     },
     {
       "case": "款式操作菜单（编辑/设为主打/下架上架/删除/错误）",
       "label": "编辑保存不带 tagIds 时旧标签关系保留",
       "kind": "equal",
       "passed": true,
-      "actual": "[\"2e8018aa-4c62-4d77-a533-bda9f36a8425\"]",
-      "expected": "[\"2e8018aa-4c62-4d77-a533-bda9f36a8425\"]"
+      "actual": "[\"b640c23d-9828-449c-9b77-1602da7ac981\"]",
+      "expected": "[\"b640c23d-9828-449c-9b77-1602da7ac981\"]"
     },
     {
       "case": "分类管理全屏页、批量保存与草稿保留",
@@ -7839,8 +7857,8 @@
       "label": "首次保存写请求严格按 DELETE→PUT→POST 顺序",
       "kind": "equal",
       "passed": true,
-      "actual": "[{\"method\":\"DELETE\",\"path\":\"/api/mobile/categories/a0228279-70ba-499f-b480-e406836ed52d\",\"body\":null},{\"method\":\"PUT\",\"path\":\"/api/mobile/categories/695548cb-7a60-4e70-8fed-7950cd5c3f4b\",\"body\":{\"name\":\"裙装定制\"}},{\"method\"…",
-      "expected": "[{\"method\":\"DELETE\",\"path\":\"/api/mobile/categories/a0228279-70ba-499f-b480-e406836ed52d\",\"body\":null},{\"method\":\"PUT\",\"path\":\"/api/mobile/categories/695548cb-7a60-4e70-8fed-7950cd5c3f4b\",\"body\":{\"name\":\"裙装定制\"}},{\"method\"…"
+      "actual": "[{\"method\":\"DELETE\",\"path\":\"/api/mobile/categories/041893e1-2477-4686-89d5-3e6eb9a4686e\",\"body\":null},{\"method\":\"PUT\",\"path\":\"/api/mobile/categories/c73c39db-0e6d-4813-8f22-39e60c50f939\",\"body\":{\"name\":\"裙装定制\"}},{\"method\"…",
+      "expected": "[{\"method\":\"DELETE\",\"path\":\"/api/mobile/categories/041893e1-2477-4686-89d5-3e6eb9a4686e\",\"body\":null},{\"method\":\"PUT\",\"path\":\"/api/mobile/categories/c73c39db-0e6d-4813-8f22-39e60c50f939\",\"body\":{\"name\":\"裙装定制\"}},{\"method\"…"
     },
     {
       "case": "分类管理全屏页、批量保存与草稿保留",
@@ -8284,7 +8302,7 @@
       "label": "hero 上传裁剪确认后新增完成瓦片",
       "kind": "condition",
       "passed": true,
-      "detail": "[{\"key\":\"saved-b0d05ba4-8769-4de7-a3e9-280372249169\",\"item\":\"saved-b0d05ba4-8769-4de7-a3e9-280372249169\",\"state\":\"done\",\"src\":\"/api/mobile/media/b0d05ba4-8769-4de7-a3e9-280372249169\"},{\"key\":\"file-1\",\"item\":\"file-1\",\"sta…"
+      "detail": "[{\"key\":\"saved-806a1a42-2293-4e1d-b660-4105893f9424\",\"item\":\"saved-806a1a42-2293-4e1d-b660-4105893f9424\",\"state\":\"done\",\"src\":\"/api/mobile/media/806a1a42-2293-4e1d-b660-4105893f9424\"},{\"key\":\"file-1\",\"item\":\"file-1\",\"sta…"
     },
     {
       "case": "上传后一次保存回归（hero/categories/featured 无 409）",
@@ -8315,7 +8333,7 @@
       "label": "hero 服务端回读包含新媒体且 description 未丢失",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"enabled\":true,\"mediaIds\":[\"b0d05ba4-8769-4de7-a3e9-280372249169\",\"e30fcf80-f917-4a96-af20-2a6c5f2ba79f\"],\"name\":\"翎间工作室\",\"englishName\":\"LIN STUDIO\",\"slogan\":\"独立女装 · 新版定位\",\"description\":\"记录剪裁、面料与日常穿着的女装作品。\"}"
+      "detail": "{\"enabled\":true,\"mediaIds\":[\"806a1a42-2293-4e1d-b660-4105893f9424\",\"ce6ef5aa-e3ee-45bb-b1de-2ead3b2fb9df\"],\"name\":\"翎间工作室\",\"englishName\":\"LIN STUDIO\",\"slogan\":\"独立女装 · 新版定位\",\"description\":\"记录剪裁、面料与日常穿着的女装作品。\"}"
     },
     {
       "case": "上传后一次保存回归（hero/categories/featured 无 409）",
@@ -8345,7 +8363,7 @@
       "label": "categories 新增条目上传 1 张完成瓦片",
       "kind": "condition",
       "passed": true,
-      "detail": "[{\"key\":\"file-1\",\"item\":\"file-1\",\"state\":\"done\",\"src\":\"/api/mobile/media/58650e63-05a2-444b-a6ac-efe5e5b0b6d1\"}]"
+      "detail": "[{\"key\":\"file-1\",\"item\":\"file-1\",\"state\":\"done\",\"src\":\"/api/mobile/media/e12bd512-d86d-4fc8-aafe-bea0222105a8\"}]"
     },
     {
       "case": "上传后一次保存回归（hero/categories/featured 无 409）",
@@ -8360,15 +8378,15 @@
       "label": "categories PUT 仅一次、带当前 dataVersion 且含新媒体",
       "kind": "equal",
       "passed": true,
-      "actual": "{\"expectedDataVersion\":56,\"currentVersion\":56,\"media\":[\"58650e63-05a2-444b-a6ac-efe5e5b0b6d1\"]}",
-      "expected": "{\"expectedDataVersion\":56,\"currentVersion\":56,\"media\":[\"58650e63-05a2-444b-a6ac-efe5e5b0b6d1\"]}"
+      "actual": "{\"expectedDataVersion\":56,\"currentVersion\":56,\"media\":[\"e12bd512-d86d-4fc8-aafe-bea0222105a8\"]}",
+      "expected": "{\"expectedDataVersion\":56,\"currentVersion\":56,\"media\":[\"e12bd512-d86d-4fc8-aafe-bea0222105a8\"]}"
     },
     {
       "case": "上传后一次保存回归（hero/categories/featured 无 409）",
       "label": "categories 服务端回读包含新条目图片",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"id\":\"2d5ad4cc-ec44-4475-a66f-ab4bb141cd89\",\"title\":\"上传回归品类\",\"description\":\"\",\"mediaIds\":[\"58650e63-05a2-444b-a6ac-efe5e5b0b6d1\"]}"
+      "detail": "{\"id\":\"d7c17942-8126-4d9a-a016-8c7fb3ae87f6\",\"title\":\"上传回归品类\",\"description\":\"\",\"mediaIds\":[\"e12bd512-d86d-4fc8-aafe-bea0222105a8\"]}"
     },
     {
       "case": "上传后一次保存回归（hero/categories/featured 无 409）",
@@ -8382,14 +8400,14 @@
       "label": "主打款式抽屉存在可裁剪图片队列",
       "kind": "condition",
       "passed": true,
-      "detail": "item-9070416d-0df2-4323-8f0f-e87177e156f3"
+      "detail": "item-a31c17fe-18ea-4fef-af7b-7ec922e53b13"
     },
     {
       "case": "上传后一次保存回归（hero/categories/featured 无 409）",
       "label": "主打款式队列初始含 1 张完成瓦片",
       "kind": "condition",
       "passed": true,
-      "detail": "[{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"}]"
+      "detail": "[{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"}]"
     },
     {
       "case": "上传后一次保存回归（hero/categories/featured 无 409）",
@@ -8412,15 +8430,15 @@
       "label": "featured 换图保持原瓦片 key 且状态完成",
       "kind": "equal",
       "passed": true,
-      "actual": "{\"count\":1,\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\"}",
-      "expected": "{\"count\":1,\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\"}"
+      "actual": "{\"count\":1,\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\"}",
+      "expected": "{\"count\":1,\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\"}"
     },
     {
       "case": "上传后一次保存回归（hero/categories/featured 无 409）",
       "label": "featured 换图后瓦片预览指向新上传文件",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"before\":{\"key\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"item\":\"saved-74518480-23f5-4524-a62c-8547896fb499\",\"state\":\"done\",\"src\":\"/api/mobile/media/74518480-23f5-4524-a62c-8547896fb499\"},\"after\":{\"key\":\"saved-74518…"
+      "detail": "{\"before\":{\"key\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"item\":\"saved-9e981ef1-a490-46c7-9d7e-41cb67543388\",\"state\":\"done\",\"src\":\"/api/mobile/media/9e981ef1-a490-46c7-9d7e-41cb67543388\"},\"after\":{\"key\":\"saved-9e981…"
     },
     {
       "case": "上传后一次保存回归（hero/categories/featured 无 409）",
@@ -8451,7 +8469,7 @@
       "label": "featured 服务端回读包含新媒体",
       "kind": "condition",
       "passed": true,
-      "detail": "[{\"id\":\"9070416d-0df2-4323-8f0f-e87177e156f3\",\"title\":\"浏览器新增衬衫\",\"description\":\"主打说明\",\"mediaIds\":[\"2aeb1fe4-10c7-4c63-96d6-275dcc9de740\"]},{\"id\":\"20cf057d-5359-4b2a-bf8e-14c12cbf9d32\",\"title\":\"柔和针织衫\",\"description\":\"经操作菜单编…"
+      "detail": "[{\"id\":\"a31c17fe-18ea-4fef-af7b-7ec922e53b13\",\"title\":\"浏览器新增衬衫\",\"description\":\"主打说明\",\"mediaIds\":[\"a9d72919-bfd0-4e76-a44c-ef006963d468\"]},{\"id\":\"34c9c093-2923-49bd-ab34-37a1ab380789\",\"title\":\"柔和针织衫\",\"description\":\"经操作菜单编…"
     },
     {
       "case": "上传后一次保存回归（hero/categories/featured 无 409）",
@@ -8513,8 +8531,8 @@
       "label": "联系黑卡二维码图片指向已上传媒体",
       "kind": "includes",
       "passed": true,
-      "needle": "/api/mobile/media/3a5f44ba-d200-4c38-8879-3f25b7d52b08",
-      "haystack": "/api/mobile/media/3a5f44ba-d200-4c38-8879-3f25b7d52b08"
+      "needle": "/api/mobile/media/76918fc6-590c-4eb1-ac3c-10478b4c1bc6",
+      "haystack": "/api/mobile/media/76918fc6-590c-4eb1-ac3c-10478b4c1bc6"
     },
     {
       "case": "联系页黑卡与编辑联系方式抽屉",
@@ -8552,7 +8570,7 @@
       "label": "联系页顶栏复用 home 品牌名居中样式且无页面大标题",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"isHomeHeader\":true,\"hasPageTitle\":false,\"headingTruncated\":true,\"headingText\":\"合成重构验收商家 92300515\",\"headingRect\":{\"left\":75,\"right\":315,\"top\":17,\"bottom\":43,\"width\":240,\"height\":26,\"centerX\":195},\"headingRange\":{\"left\":…"
+      "detail": "{\"isHomeHeader\":true,\"hasPageTitle\":false,\"headingTruncated\":true,\"headingText\":\"合成重构验收商家 93734346\",\"headingRect\":{\"left\":75,\"right\":315,\"top\":17,\"bottom\":43,\"width\":240,\"height\":26,\"centerX\":195},\"headingRange\":{\"left\":…"
     },
     {
       "case": "联系页黑卡与编辑联系方式抽屉",
@@ -8738,8 +8756,8 @@
       "label": "联系保存服务端回读一致",
       "kind": "equal",
       "passed": true,
-      "actual": "{\"name\":\"林然\",\"phone\":\"13900002222\",\"wechatId\":\"lin_studio_new\",\"address\":\"杭州市西湖区验收路 1 号\",\"qrMediaId\":\"aa2b1c26-af9e-413b-b171-8e103ab6e3e3\"}",
-      "expected": "{\"name\":\"林然\",\"phone\":\"13900002222\",\"wechatId\":\"lin_studio_new\",\"address\":\"杭州市西湖区验收路 1 号\",\"qrMediaId\":\"aa2b1c26-af9e-413b-b171-8e103ab6e3e3\"}"
+      "actual": "{\"name\":\"林然\",\"phone\":\"13900002222\",\"wechatId\":\"lin_studio_new\",\"address\":\"杭州市西湖区验收路 1 号\",\"qrMediaId\":\"f8ac5ffa-cfb9-43c6-a8f0-7ece3e7a5b0e\"}",
+      "expected": "{\"name\":\"林然\",\"phone\":\"13900002222\",\"wechatId\":\"lin_studio_new\",\"address\":\"杭州市西湖区验收路 1 号\",\"qrMediaId\":\"f8ac5ffa-cfb9-43c6-a8f0-7ece3e7a5b0e\"}"
     },
     {
       "case": "联系页黑卡与编辑联系方式抽屉",
@@ -8768,7 +8786,7 @@
       "label": "名片 slug 格式正确",
       "kind": "match",
       "passed": true,
-      "value": "1U_3SBO_CLdI",
+      "value": "32UfyqNKFZsM",
       "pattern": "/^[A-Za-z0-9_-]{8,32}$/"
     },
     {
@@ -8798,8 +8816,8 @@
       "label": "隐藏名片链接文本正确",
       "kind": "equal",
       "passed": true,
-      "actual": "http://127.0.0.1:32470/c/1U_3SBO_CLdI",
-      "expected": "http://127.0.0.1:32470/c/1U_3SBO_CLdI"
+      "actual": "http://127.0.0.1:47541/c/32UfyqNKFZsM",
+      "expected": "http://127.0.0.1:47541/c/32UfyqNKFZsM"
     },
     {
       "case": "名片页海报、样式、链接与海报弹窗",
@@ -8829,7 +8847,7 @@
       "label": "名片页顶栏复用 home 品牌名居中样式且无页面大标题",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"isHomeHeader\":true,\"hasPageTitle\":false,\"headingTruncated\":true,\"headingText\":\"合成重构验收商家 92300515\",\"headingRect\":{\"left\":75,\"right\":315,\"top\":17,\"bottom\":43,\"width\":240,\"height\":26,\"centerX\":195,\"centerY\":30},\"headingRa…"
+      "detail": "{\"isHomeHeader\":true,\"hasPageTitle\":false,\"headingTruncated\":true,\"headingText\":\"合成重构验收商家 93734346\",\"headingRect\":{\"left\":75,\"right\":315,\"top\":17,\"bottom\":43,\"width\":240,\"height\":26,\"centerX\":195,\"centerY\":30},\"headingRa…"
     },
     {
       "case": "名片页海报、样式、链接与海报弹窗",
@@ -8918,7 +8936,7 @@
       "label": "切换样式 gallery: gallery QR 卡片区域深浅像素合理",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"qr\":{\"x\":574,\"y\":1024,\"width\":128,\"height\":128},\"dark\":4311,\"light\":12073,\"total\":16384}"
+      "detail": "{\"qr\":{\"x\":574,\"y\":1024,\"width\":128,\"height\":128},\"dark\":4230,\"light\":12154,\"total\":16384}"
     },
     {
       "case": "名片页海报、样式、链接与海报弹窗",
@@ -9033,7 +9051,7 @@
       "label": "切换样式 single: single QR 卡片区域深浅像素合理",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"qr\":{\"x\":574,\"y\":1028,\"width\":128,\"height\":128},\"dark\":4311,\"light\":12073,\"total\":16384}"
+      "detail": "{\"qr\":{\"x\":574,\"y\":1028,\"width\":128,\"height\":128},\"dark\":4230,\"light\":12154,\"total\":16384}"
     },
     {
       "case": "名片页海报、样式、链接与海报弹窗",
@@ -9141,7 +9159,7 @@
       "label": "切换样式 minimal: minimal QR 卡片区域深浅像素合理",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"qr\":{\"x\":558,\"y\":1008,\"width\":144,\"height\":144},\"dark\":5779,\"light\":14889,\"total\":20736}"
+      "detail": "{\"qr\":{\"x\":558,\"y\":1008,\"width\":144,\"height\":144},\"dark\":5666,\"light\":15002,\"total\":20736}"
     },
     {
       "case": "名片页海报、样式、链接与海报弹窗",
@@ -9261,7 +9279,7 @@
       "label": "海报二维码区域黑白像素统计有效（minimal 558,1008,144,144）",
       "kind": "condition",
       "passed": true,
-      "detail": "dark=5779 light=14889"
+      "detail": "dark=5666 light=15002"
     },
     {
       "case": "名片页海报、样式、链接与海报弹窗",
@@ -9299,7 +9317,7 @@
       "label": "对外展示分类为 上衣/礼服/裙装定制（配饰已删除）",
       "kind": "condition",
       "passed": true,
-      "detail": "[{\"id\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"name\":\"上衣\"},{\"id\":\"ec25d7eb-0641-45f8-a1cd-edf8625d6214\",\"name\":\"礼服\"},{\"id\":\"695548cb-7a60-4e70-8fed-7950cd5c3f4b\",\"name\":\"裙装定制\"}]"
+      "detail": "[{\"id\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"name\":\"上衣\"},{\"id\":\"16d7e2c4-6480-4576-a9d8-d709d0d640b2\",\"name\":\"礼服\"},{\"id\":\"c73c39db-0e6d-4813-8f22-39e60c50f939\",\"name\":\"裙装定制\"}]"
     },
     {
       "case": "对外展示、访客问卷、留言通知与对外访问设置",
@@ -9330,8 +9348,8 @@
       "label": "对外展示分类胶囊为 全部+3 个商家分类且默认全部",
       "kind": "equal",
       "passed": true,
-      "actual": "[{\"id\":\"\",\"text\":\"全部\",\"pressed\":\"true\"},{\"id\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"text\":\"上衣\",\"pressed\":\"false\"},{\"id\":\"ec25d7eb-0641-45f8-a1cd-edf8625d6214\",\"text\":\"礼服\",\"pressed\":\"false\"},{\"id\":\"695548cb-7a60-4e70-8f…",
-      "expected": "[{\"id\":\"\",\"text\":\"全部\",\"pressed\":\"true\"},{\"id\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"text\":\"上衣\",\"pressed\":\"false\"},{\"id\":\"ec25d7eb-0641-45f8-a1cd-edf8625d6214\",\"text\":\"礼服\",\"pressed\":\"false\"},{\"id\":\"695548cb-7a60-4e70-8f…"
+      "actual": "[{\"id\":\"\",\"text\":\"全部\",\"pressed\":\"true\"},{\"id\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"text\":\"上衣\",\"pressed\":\"false\"},{\"id\":\"16d7e2c4-6480-4576-a9d8-d709d0d640b2\",\"text\":\"礼服\",\"pressed\":\"false\"},{\"id\":\"c73c39db-0e6d-4813-8f…",
+      "expected": "[{\"id\":\"\",\"text\":\"全部\",\"pressed\":\"true\"},{\"id\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"text\":\"上衣\",\"pressed\":\"false\"},{\"id\":\"16d7e2c4-6480-4576-a9d8-d709d0d640b2\",\"text\":\"礼服\",\"pressed\":\"false\"},{\"id\":\"c73c39db-0e6d-4813-8f…"
     },
     {
       "case": "对外展示、访客问卷、留言通知与对外访问设置",
@@ -9354,8 +9372,8 @@
       "label": "分类筛选仅显示该分类上架款且不改底部并集统计",
       "kind": "equal",
       "passed": true,
-      "actual": "{\"rows\":[\"new:395acd19-610e-444e-87b3-203c6b3e7ba3\"],\"all\":\"true\",\"summary\":\"4\"}",
-      "expected": "{\"rows\":[\"new:395acd19-610e-444e-87b3-203c6b3e7ba3\"],\"all\":\"true\",\"summary\":\"4\"}"
+      "actual": "{\"rows\":[\"new:ca9ada7d-b343-4956-99ef-60eecfc3cbe4\"],\"all\":\"true\",\"summary\":\"4\"}",
+      "expected": "{\"rows\":[\"new:ca9ada7d-b343-4956-99ef-60eecfc3cbe4\"],\"all\":\"true\",\"summary\":\"4\"}"
     },
     {
       "case": "对外展示、访客问卷、留言通知与对外访问设置",
@@ -9378,7 +9396,7 @@
       "label": "对外展示抽屉含可勾选款式行且列前缀为 new/hot",
       "kind": "condition",
       "passed": true,
-      "detail": "new:5bfc53c5-1739-48a1-92a4-7942f4a2e258"
+      "detail": "new:ee3c9cb4-181b-4184-9df8-0c1cb3005d92"
     },
     {
       "case": "对外展示、访客问卷、留言通知与对外访问设置",
@@ -9393,7 +9411,7 @@
       "label": "切换热销栏目显示独立全选状态（4 款全部勾选，不受新款取消影响）",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"rows\":[{\"key\":\"hot:b2eac3e7-78ae-4cf2-aef2-4782fef09e27\",\"checked\":\"true\"},{\"key\":\"hot:5bfc53c5-1739-48a1-92a4-7942f4a2e258\",\"checked\":\"true\"},{\"key\":\"hot:395acd19-610e-444e-87b3-203c6b3e7ba3\",\"checked\":\"true\"},{\"key\":…"
+      "detail": "{\"rows\":[{\"key\":\"hot:dc69e63e-8ebc-415d-b8f5-9e4404953641\",\"checked\":\"true\"},{\"key\":\"hot:ee3c9cb4-181b-4184-9df8-0c1cb3005d92\",\"checked\":\"true\"},{\"key\":\"hot:ca9ada7d-b343-4956-99ef-60eecfc3cbe4\",\"checked\":\"true\"},{\"key\":…"
     },
     {
       "case": "对外展示、访客问卷、留言通知与对外访问设置",
@@ -9432,8 +9450,8 @@
       "label": "对外展示 PUT 保存 v2 双栏目 selected（新款 3 款不含 p3，热销空栏）",
       "kind": "equal",
       "passed": true,
-      "actual": "{\"version\":2,\"newMode\":\"selected\",\"hotMode\":\"selected\",\"newIds\":[\"395acd19-610e-444e-87b3-203c6b3e7ba3\",\"b2eac3e7-78ae-4cf2-aef2-4782fef09e27\",\"e2541eb6-fc9f-41ed-a4d0-8955d50106ea\"],\"hotIds\":[]}",
-      "expected": "{\"version\":2,\"newMode\":\"selected\",\"hotMode\":\"selected\",\"newIds\":[\"395acd19-610e-444e-87b3-203c6b3e7ba3\",\"b2eac3e7-78ae-4cf2-aef2-4782fef09e27\",\"e2541eb6-fc9f-41ed-a4d0-8955d50106ea\"],\"hotIds\":[]}"
+      "actual": "{\"version\":2,\"newMode\":\"selected\",\"hotMode\":\"selected\",\"newIds\":[\"01e2aee8-7033-48c6-9ab1-a56477c77ea7\",\"ca9ada7d-b343-4956-99ef-60eecfc3cbe4\",\"dc69e63e-8ebc-415d-b8f5-9e4404953641\"],\"hotIds\":[]}",
+      "expected": "{\"version\":2,\"newMode\":\"selected\",\"hotMode\":\"selected\",\"newIds\":[\"01e2aee8-7033-48c6-9ab1-a56477c77ea7\",\"ca9ada7d-b343-4956-99ef-60eecfc3cbe4\",\"dc69e63e-8ebc-415d-b8f5-9e4404953641\"],\"hotIds\":[]}"
     },
     {
       "case": "对外展示、访客问卷、留言通知与对外访问设置",
@@ -9448,7 +9466,7 @@
       "label": "对外展示服务端已保存 v2 双栏目 selected（新款排除所选单款，热销空栏）",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"version\":2,\"columns\":{\"new\":{\"mode\":\"selected\",\"productIds\":[\"b2eac3e7-78ae-4cf2-aef2-4782fef09e27\",\"395acd19-610e-444e-87b3-203c6b3e7ba3\",\"e2541eb6-fc9f-41ed-a4d0-8955d50106ea\"]},\"hot\":{\"mode\":\"selected\",\"productIds\":…"
+      "detail": "{\"version\":2,\"columns\":{\"new\":{\"mode\":\"selected\",\"productIds\":[\"dc69e63e-8ebc-415d-b8f5-9e4404953641\",\"ca9ada7d-b343-4956-99ef-60eecfc3cbe4\",\"01e2aee8-7033-48c6-9ab1-a56477c77ea7\"]},\"hot\":{\"mode\":\"selected\",\"productIds\":…"
     },
     {
       "case": "对外展示、访客问卷、留言通知与对外访问设置",
@@ -9608,7 +9626,7 @@
       "kind": "includes",
       "passed": true,
       "needle": "企业微信群",
-      "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 1U_3SBO_CLdI\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+      "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 32UfyqNKFZsM\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
     },
     {
       "case": "对外展示、访客问卷、留言通知与对外访问设置",
@@ -9616,7 +9634,7 @@
       "kind": "includes",
       "passed": true,
       "needle": "Webhook",
-      "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 1U_3SBO_CLdI\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+      "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 32UfyqNKFZsM\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
     },
     {
       "case": "对外展示、访客问卷、留言通知与对外访问设置",
@@ -9624,7 +9642,7 @@
       "kind": "excludes",
       "passed": true,
       "needle": "普通微信群",
-      "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 1U_3SBO_CLdI\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+      "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 32UfyqNKFZsM\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
     },
     {
       "case": "对外展示、访客问卷、留言通知与对外访问设置",
@@ -9632,14 +9650,14 @@
       "kind": "excludes",
       "passed": true,
       "needle": "个人微信",
-      "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 1U_3SBO_CLdI\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+      "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 32UfyqNKFZsM\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
     },
     {
       "case": "对外展示、访客问卷、留言通知与对外访问设置",
       "label": "留言通知抽屉不含已删推送说明/尚未绑定/最近测试/如何获取 guide/首次绑定提示",
       "kind": "condition",
       "passed": true,
-      "detail": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 1U_3SBO_CLdI\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+      "detail": "留言通知\n开启企业微信群通知\n绑定企业微信群\n未绑定企业微信群\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n绑定后可点击测试验证通道\n发送测试\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 32UfyqNKFZsM\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
     },
     {
       "case": "对外展示、访客问卷、留言通知与对外访问设置",
@@ -9662,7 +9680,7 @@
       "kind": "includes",
       "passed": true,
       "needle": "名片工具 · 新留言",
-      "haystack": "通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 1U_3SBO_CLdI\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容"
+      "haystack": "通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 32UfyqNKFZsM\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容"
     },
     {
       "case": "对外展示、访客问卷、留言通知与对外访问设置",
@@ -9670,7 +9688,7 @@
       "kind": "includes",
       "passed": true,
       "needle": "门店名称",
-      "haystack": "通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 1U_3SBO_CLdI\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容"
+      "haystack": "通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 32UfyqNKFZsM\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容"
     },
     {
       "case": "对外展示、访客问卷、留言通知与对外访问设置",
@@ -9746,7 +9764,7 @@
       "kind": "includes",
       "passed": true,
       "needle": "已绑定，如需更换请粘贴新的 Webhook 地址",
-      "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n待测试\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n\n已绑定，如需更换请粘贴新的 Webhook 地址；原地址不会回显。\n\n绑定后可点击测试验证通道\n发送测试\n\n最近测试：尚未测试\n\n企业微信群已绑定，请发送测试确认后再开启通知。\n\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 1U_3SBO_CLdI\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
+      "haystack": "留言通知\n开启企业微信群通知\n绑定企业微信群\n待测试\n接收群名称\n选填\n群机器人 Webhook 地址\n必填\n\n已绑定，如需更换请粘贴新的 Webhook 地址；原地址不会回显。\n\n绑定后可点击测试验证通道\n发送测试\n\n最近测试：尚未测试\n\n企业微信群已绑定，请发送测试确认后再开启通知。\n\n通知示例\n名片工具 · 新留言\n账号：翎间工作室\n来源：访客名片 32UfyqNKFZsM\n提交时间：2026-12-15 12:00\n您的称呼：示例内容\n微信号：示例内容\n采购渠道/店铺名：示例内容\n门店名称：示例内容\n保存修改"
     },
     {
       "case": "对外展示、访客问卷、留言通知与对外访问设置",
@@ -10076,6 +10094,20 @@
     },
     {
       "case": "访客预览前三 Tab 打开与关闭",
+      "label": "预览联系页电话收敛为 15px/500、复制按钮热区 44px、二维码正常加载且无旧锁卡文案",
+      "kind": "condition",
+      "passed": true,
+      "detail": "{\"phone\":\"13900002222\",\"fontSize\":\"15px\",\"fontWeight\":\"500\",\"copyButton\":true,\"copyWidth\":44,\"copyHeight\":44,\"qrLoaded\":true,\"qrVisible\":true,\"hasOldCopy\":false}"
+    },
+    {
+      "case": "访客预览前三 Tab 打开与关闭",
+      "label": "预览联系页点击复制电话写入纯号码并提示",
+      "kind": "condition",
+      "passed": true,
+      "detail": "[\"13900002222\"]"
+    },
+    {
+      "case": "访客预览前三 Tab 打开与关闭",
       "label": "contact 预览期间无写请求",
       "kind": "equal",
       "passed": true,
@@ -10106,7 +10138,7 @@
       "detail": "true"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js 返回 200",
       "kind": "equal",
       "passed": true,
@@ -10114,55 +10146,55 @@
       "expected": "200"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
-      "label": "sw.js 缓存名 card-mobile-public-shell-v14",
+      "case": "SW 缓存 v15 与离线壳缓存",
+      "label": "sw.js 缓存名 card-mobile-public-shell-v15",
       "kind": "includes",
       "passed": true,
-      "needle": "const CACHE = 'card-mobile-public-shell-v14'",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "needle": "const CACHE = 'card-mobile-public-shell-v15'",
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js 不再声明 v10 缓存名",
       "kind": "excludes",
       "passed": true,
       "needle": "card-mobile-public-shell-v10",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js 不再声明 v8 缓存名",
       "kind": "excludes",
       "passed": true,
       "needle": "card-mobile-public-shell-v8",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js 不再声明 v7 缓存名",
       "kind": "excludes",
       "passed": true,
       "needle": "card-mobile-public-shell-v7",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js 不再声明 v6 缓存名",
       "kind": "excludes",
       "passed": true,
       "needle": "card-mobile-public-shell-v6",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js 仅按缓存前缀清理旧版本",
       "kind": "includes",
       "passed": true,
       "needle": "key.startsWith('card-mobile-public-shell-') && key !== CACHE",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js SHELL 由固定路径 + LUCIDE 图标组成 60 项",
       "kind": "equal",
       "passed": true,
@@ -10170,7 +10202,7 @@
       "expected": "{\"fixed\":16,\"lucide\":44,\"total\":60}"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js SHELL 60 项互不重复",
       "kind": "equal",
       "passed": true,
@@ -10178,134 +10210,134 @@
       "expected": "60"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js SHELL 包含 /m/visitor-preview.js",
       "kind": "includes",
       "passed": true,
       "needle": "/m/visitor-preview.js",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js SHELL 包含 /m/visitor-preview.css",
       "kind": "includes",
       "passed": true,
       "needle": "/m/visitor-preview.css",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js SHELL 包含 /m/mag-video.js",
       "kind": "includes",
       "passed": true,
       "needle": "/m/mag-video.js",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js SHELL 包含 /m/assets/lock.svg",
       "kind": "includes",
       "passed": true,
       "needle": "/m/assets/lock.svg",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js LUCIDE 列表包含 house",
       "kind": "includes",
       "passed": true,
       "needle": "'house'",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js LUCIDE 列表包含 id-card",
       "kind": "includes",
       "passed": true,
       "needle": "'id-card'",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js LUCIDE 列表包含 chevron-right",
       "kind": "includes",
       "passed": true,
       "needle": "'chevron-right'",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js LUCIDE 列表包含 chevron-down",
       "kind": "includes",
       "passed": true,
       "needle": "'chevron-down'",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js LUCIDE 列表包含 qr-code",
       "kind": "includes",
       "passed": true,
       "needle": "'qr-code'",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js LUCIDE 列表包含 map-pin",
       "kind": "includes",
       "passed": true,
       "needle": "'map-pin'",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js LUCIDE 列表包含 user",
       "kind": "includes",
       "passed": true,
       "needle": "'user'",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js LUCIDE 列表包含 lock",
       "kind": "includes",
       "passed": true,
       "needle": "'lock'",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js SHELL 未缓存 /api/",
       "kind": "excludes",
       "passed": true,
       "needle": "'/api/",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js SHELL 未缓存 /admin/ui-kit/ CSS",
       "kind": "excludes",
       "passed": true,
       "needle": "/admin/ui-kit/",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js SHELL 未缓存 Inter woff2 字体",
       "kind": "excludes",
       "passed": true,
       "needle": "Inter-latin-1.woff2",
-      "haystack": "const CACHE = 'card-mobile-public-shell-v14';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
+      "haystack": "const CACHE = 'card-mobile-public-shell-v15';\nconst LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','ware…"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "sw.js SHELL 不含任何 .woff2 字体",
       "kind": "condition",
       "passed": true,
       "detail": "no woff2"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "/m/app.js 静态资源返回 200",
       "kind": "equal",
       "passed": true,
@@ -10313,7 +10345,7 @@
       "expected": "200"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "/m/styles.css 静态资源返回 200",
       "kind": "equal",
       "passed": true,
@@ -10321,7 +10353,7 @@
       "expected": "200"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "/m/upload-queue.js 静态资源返回 200",
       "kind": "equal",
       "passed": true,
@@ -10329,7 +10361,7 @@
       "expected": "200"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "/m/visitor-preview.js 静态资源返回 200",
       "kind": "equal",
       "passed": true,
@@ -10337,7 +10369,7 @@
       "expected": "200"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "/m/mag-video.js 静态资源返回 200",
       "kind": "equal",
       "passed": true,
@@ -10345,7 +10377,7 @@
       "expected": "200"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "/m/assets/lock.svg 静态资源返回 200",
       "kind": "equal",
       "passed": true,
@@ -10353,7 +10385,7 @@
       "expected": "200"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "/admin/assets/lucide/house.svg 静态资源返回 200",
       "kind": "equal",
       "passed": true,
@@ -10361,7 +10393,7 @@
       "expected": "200"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "/admin/assets/lucide/qr-code.svg 静态资源返回 200",
       "kind": "equal",
       "passed": true,
@@ -10369,29 +10401,29 @@
       "expected": "200"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "Service Worker 已注册并激活",
       "kind": "condition",
       "passed": true,
-      "detail": "http://127.0.0.1:32470/m/ activated"
+      "detail": "http://127.0.0.1:47541/m/ activated"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "Service Worker 可调用 update 更新",
       "kind": "condition",
       "passed": true,
       "detail": "updated"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
-      "label": "CacheStorage 缓存名为 card-mobile-public-shell-v14",
+      "case": "SW 缓存 v15 与离线壳缓存",
+      "label": "CacheStorage 缓存名为 card-mobile-public-shell-v15",
       "kind": "equal",
       "passed": true,
-      "actual": "card-mobile-public-shell-v14",
-      "expected": "card-mobile-public-shell-v14"
+      "actual": "card-mobile-public-shell-v15",
+      "expected": "card-mobile-public-shell-v15"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "CacheStorage 不再保留 v9/v8/v7/v6 缓存",
       "kind": "equal",
       "passed": true,
@@ -10399,203 +10431,203 @@
       "expected": "false"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "仅存在 card-mobile-public-shell-* 缓存前缀",
       "kind": "condition",
       "passed": true,
-      "detail": "card-mobile-public-shell-v14"
+      "detail": "card-mobile-public-shell-v15"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存不包含 /admin/ui-kit/ 资源",
       "kind": "condition",
       "passed": true,
       "detail": "no ui-kit paths"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存不包含字体文件",
       "kind": "condition",
       "passed": true,
       "detail": "no font paths"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /m/",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /m/index.html",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /m/styles.css",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /m/card-poster.js",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /m/app.js",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /m/mobile-api.js",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /m/upload-queue.js",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /m/visitor-preview.js",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /m/visitor-preview.css",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /m/mag-video.js",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /m/assets/lock.svg",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /m/manifest.webmanifest",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /m/icons/icon-192.png",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /m/icons/icon-512.png",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /admin/media-policy.js",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /admin/qr-code.js",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /admin/assets/lucide/house.svg",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /admin/assets/lucide/id-card.svg",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /admin/assets/lucide/chevron-right.svg",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /admin/assets/lucide/chevron-down.svg",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /admin/assets/lucide/qr-code.svg",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /admin/assets/lucide/map-pin.svg",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /admin/assets/lucide/user.svg",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存包含 /admin/assets/lucide/lock.svg",
       "kind": "condition",
       "passed": true,
       "detail": "60 cached"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存不包含任何 /api/ 路径",
       "kind": "condition",
       "passed": true,
       "detail": "no api paths"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "缓存路径数量不少于必需清单",
       "kind": "equal",
       "passed": true,
@@ -10603,7 +10635,7 @@
       "expected": "true"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存恰为 60 项且互不重复",
       "kind": "equal",
       "passed": true,
@@ -10611,7 +10643,7 @@
       "expected": "{\"count\":60,\"unique\":60}"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "SHELL 缓存完整覆盖 sw.js 声明的 60 项",
       "kind": "equal",
       "passed": true,
@@ -10619,56 +10651,56 @@
       "expected": "[]"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "当前 /m 页面 DOM 不引用 admin ui-kit",
       "kind": "condition",
       "passed": true,
       "detail": "/m/manifest.webmanifest,/m/icons/icon-192.png,/m/icons/icon-192.png,/m/styles.css,/m/visitor-preview.css,/m/app.js"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "当前 /m 页面性能资源不含 admin ui-kit",
       "kind": "condition",
       "passed": true,
       "detail": "no ui-kit resource"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "当前 /m 页面不加载 Inter/woff2 字体",
       "kind": "condition",
       "passed": true,
       "detail": "no woff font"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "当前 /m 页面已加载 /m/styles.css",
       "kind": "condition",
       "passed": true,
       "detail": "styles loaded"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "全程未请求 admin ui-kit 资源",
       "kind": "condition",
       "passed": true,
-      "detail": "requests=288"
+      "detail": "requests=289"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "全程未请求 woff/woff2 字体",
       "kind": "condition",
       "passed": true,
-      "detail": "requests=288"
+      "detail": "requests=289"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "全程已请求 /m/styles.css",
       "kind": "condition",
       "passed": true,
-      "detail": "requests=288"
+      "detail": "requests=289"
     },
     {
-      "case": "SW 缓存 v14 与离线壳缓存",
+      "case": "SW 缓存 v15 与离线壳缓存",
       "label": "Web App Manifest 无解析错误",
       "kind": "equal",
       "passed": true,
@@ -10760,15 +10792,15 @@
       "label": "退出登录前已生成名片海报与链接",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"link\":\"http://127.0.0.1:32470/c/1U_3SBO_CLdI\"}"
+      "detail": "{\"link\":\"http://127.0.0.1:47541/c/32UfyqNKFZsM\"}"
     },
     {
       "case": "当前账号抽屉与真实退出登录",
       "label": "当前账号抽屉标题/手机号/品牌/标签",
       "kind": "equal",
       "passed": true,
-      "actual": "{\"title\":\"当前账号\",\"phone\":\"13892300515\",\"brand\":\"合成重构验收商家 92300515\",\"labels\":[\"登录手机号\",\"当前品牌\"]}",
-      "expected": "{\"title\":\"当前账号\",\"phone\":\"13892300515\",\"brand\":\"合成重构验收商家 92300515\",\"labels\":[\"登录手机号\",\"当前品牌\"]}"
+      "actual": "{\"title\":\"当前账号\",\"phone\":\"13893734346\",\"brand\":\"合成重构验收商家 93734346\",\"labels\":[\"登录手机号\",\"当前品牌\"]}",
+      "expected": "{\"title\":\"当前账号\",\"phone\":\"13893734346\",\"brand\":\"合成重构验收商家 93734346\",\"labels\":[\"登录手机号\",\"当前品牌\"]}"
     },
     {
       "case": "当前账号抽屉与真实退出登录",
@@ -10993,8 +11025,8 @@
       "label": "P1 回归：重登后取消裁剪不改队列瓦片",
       "kind": "equal",
       "passed": true,
-      "actual": "[{\"key\":\"saved-1779dfab-5a9f-488d-be16-c4f1d6266eb1\",\"item\":\"saved-1779dfab-5a9f-488d-be16-c4f1d6266eb1\",\"state\":\"done\",\"src\":\"/api/mobile/media/1779dfab-5a9f-488d-be16-c4f1d6266eb1\"}]",
-      "expected": "[{\"key\":\"saved-1779dfab-5a9f-488d-be16-c4f1d6266eb1\",\"item\":\"saved-1779dfab-5a9f-488d-be16-c4f1d6266eb1\",\"state\":\"done\",\"src\":\"/api/mobile/media/1779dfab-5a9f-488d-be16-c4f1d6266eb1\"}]"
+      "actual": "[{\"key\":\"saved-5b15d38b-be0e-41f8-962f-2ba0d4c2d95c\",\"item\":\"saved-5b15d38b-be0e-41f8-962f-2ba0d4c2d95c\",\"state\":\"done\",\"src\":\"/api/mobile/media/5b15d38b-be0e-41f8-962f-2ba0d4c2d95c\"}]",
+      "expected": "[{\"key\":\"saved-5b15d38b-be0e-41f8-962f-2ba0d4c2d95c\",\"item\":\"saved-5b15d38b-be0e-41f8-962f-2ba0d4c2d95c\",\"state\":\"done\",\"src\":\"/api/mobile/media/5b15d38b-be0e-41f8-962f-2ba0d4c2d95c\"}]"
     },
     {
       "case": "裁剪弹层遇 401 会话失效后重登恢复",
@@ -11226,7 +11258,7 @@
       "label": "redesign-home-toggle-409-restore: 服务端所有模块恢复显示",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"enabled\":{\"hero\":{\"enabled\":true,\"mediaIds\":[\"b0d05ba4-8769-4de7-a3e9-280372249169\",\"e30fcf80-f917-4a96-af20-2a6c5f2ba79f\"],\"name\":\"翎间工作室\",\"englishName\":\"LIN STUDIO\",\"slogan\":\"独立女装 · 新版定位\",\"description\":\"记录剪裁、面料与日常穿着的女…"
+      "detail": "{\"enabled\":{\"hero\":{\"enabled\":true,\"mediaIds\":[\"806a1a42-2293-4e1d-b660-4105893f9424\",\"ce6ef5aa-e3ee-45bb-b1de-2ead3b2fb9df\"],\"name\":\"翎间工作室\",\"englishName\":\"LIN STUDIO\",\"slogan\":\"独立女装 · 新版定位\",\"description\":\"记录剪裁、面料与日常穿着的女…"
     },
     {
       "case": "性能防闪烁：首页 Toggle 节点不变量（成功/失败/409）",
@@ -11419,7 +11451,7 @@
       "label": "redesign-module-drawer: 放弃修改后服务端合作须知保持 1 项原内容",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"enabled\":true,\"items\":[{\"id\":\"83a10cb4-c253-4e27-8c79-947929097b7e\",\"title\":\"交期\",\"description\":\"常规 7–10 天交付。\"}]}"
+      "detail": "{\"enabled\":true,\"items\":[{\"id\":\"1eeec52f-2a13-41ac-92ac-174832aca520\",\"title\":\"交期\",\"description\":\"常规 7–10 天交付。\"}]}"
     },
     {
       "case": "性能防闪烁：抽屉与面板不重建/滚动保持/动画一次性",
@@ -11433,7 +11465,7 @@
       "label": "redesign-product-drawer: 打开编辑抽屉仅请求款式与分类，不请求 /tags 且无展示标签控件",
       "kind": "condition",
       "passed": true,
-      "detail": "[\"/api/mobile/products/e2541eb6-fc9f-41ed-a4d0-8955d50106ea\",\"/api/mobile/categories\"]"
+      "detail": "[\"/api/mobile/products/01e2aee8-7033-48c6-9ab1-a56477c77ea7\",\"/api/mobile/categories\"]"
     },
     {
       "case": "性能防闪烁：抽屉与面板不重建/滚动保持/动画一次性",
@@ -11447,21 +11479,21 @@
       "label": "redesign-product-drawer: 切换分类不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"sameSheet\":true,\"anims\":[],\"top\":60,\"nameValue\":\"挺括白衬衫\",\"activeIsName\":true,\"saveText\":\"保存修改\",\"saveDisabled\":false,\"errorHidden\":null,\"errorText\":\"\",\"catPressed\":{\"\":\"false\",\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\":\"fals…"
+      "detail": "{\"sameSheet\":true,\"anims\":[],\"top\":60,\"nameValue\":\"挺括白衬衫\",\"activeIsName\":true,\"saveText\":\"保存修改\",\"saveDisabled\":false,\"errorHidden\":null,\"errorText\":\"\",\"catPressed\":{\"\":\"false\",\"38a951b6-33eb-4890-b3ff-1955399e1ec6\":\"fals…"
     },
     {
       "case": "性能防闪烁：抽屉与面板不重建/滚动保持/动画一次性",
       "label": "redesign-product-drawer: 抽屉内无展示标签/新建标签控件且全程未请求 /tags",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"tagControls\":0,\"top\":60,\"paths\":[\"/api/mobile/products/e2541eb6-fc9f-41ed-a4d0-8955d50106ea\",\"/api/mobile/categories\"]}"
+      "detail": "{\"tagControls\":0,\"top\":60,\"paths\":[\"/api/mobile/products/01e2aee8-7033-48c6-9ab1-a56477c77ea7\",\"/api/mobile/categories\"]}"
     },
     {
       "case": "性能防闪烁：抽屉与面板不重建/滚动保持/动画一次性",
       "label": "redesign-product-drawer: 切换主打开关不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"sameSheet\":true,\"anims\":[],\"top\":60,\"nameValue\":\"挺括白衬衫\",\"activeIsName\":true,\"saveText\":\"保存修改\",\"saveDisabled\":false,\"errorHidden\":null,\"errorText\":\"\",\"catPressed\":{\"\":\"false\",\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\":\"fals…"
+      "detail": "{\"sameSheet\":true,\"anims\":[],\"top\":60,\"nameValue\":\"挺括白衬衫\",\"activeIsName\":true,\"saveText\":\"保存修改\",\"saveDisabled\":false,\"errorHidden\":null,\"errorText\":\"\",\"catPressed\":{\"\":\"false\",\"38a951b6-33eb-4890-b3ff-1955399e1ec6\":\"fals…"
     },
     {
       "case": "性能防闪烁：抽屉与面板不重建/滚动保持/动画一次性",
@@ -11475,22 +11507,22 @@
       "label": "redesign-product-drawer: 保存开始仅局部忙碌态，不重建 sheet/不重播动画/保持 scrollTop 与输入焦点",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"sameSheet\":true,\"anims\":[],\"top\":60,\"nameValue\":\"挺括白衬衫\",\"activeIsName\":true,\"saveText\":\"保存中\",\"saveDisabled\":true,\"errorHidden\":null,\"errorText\":\"\",\"catPressed\":{\"\":\"false\",\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\":\"false\"…"
+      "detail": "{\"sameSheet\":true,\"anims\":[],\"top\":60,\"nameValue\":\"挺括白衬衫\",\"activeIsName\":true,\"saveText\":\"保存中\",\"saveDisabled\":true,\"errorHidden\":null,\"errorText\":\"\",\"catPressed\":{\"\":\"false\",\"38a951b6-33eb-4890-b3ff-1955399e1ec6\":\"false\"…"
     },
     {
       "case": "性能防闪烁：抽屉与面板不重建/滚动保持/动画一次性",
       "label": "redesign-product-drawer: 保存失败仅局部错误提示，不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"sameSheet\":true,\"anims\":[],\"top\":60,\"nameValue\":\"挺括白衬衫\",\"activeIsName\":true,\"saveText\":\"保存修改\",\"saveDisabled\":false,\"errorHidden\":false,\"errorText\":\"保存失败，请重试。\",\"catPressed\":{\"\":\"false\",\"286f46f3-aad0-4594-8d55-f5eb2d87e…"
+      "detail": "{\"sameSheet\":true,\"anims\":[],\"top\":60,\"nameValue\":\"挺括白衬衫\",\"activeIsName\":true,\"saveText\":\"保存修改\",\"saveDisabled\":false,\"errorHidden\":false,\"errorText\":\"保存失败，请重试。\",\"catPressed\":{\"\":\"false\",\"38a951b6-33eb-4890-b3ff-1955399e1…"
     },
     {
       "case": "性能防闪烁：抽屉与面板不重建/滚动保持/动画一次性",
       "label": "redesign-product-drawer: 放弃修改后服务端款式保持原分类/标签/主打/名称",
       "kind": "equal",
       "passed": true,
-      "actual": "{\"categoryId\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"tagIds\":[\"2e8018aa-4c62-4d77-a533-bda9f36a8425\"],\"featured\":false,\"name\":\"挺括白衬衫\"}",
-      "expected": "{\"categoryId\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"tagIds\":[\"2e8018aa-4c62-4d77-a533-bda9f36a8425\"],\"featured\":false,\"name\":\"挺括白衬衫\"}"
+      "actual": "{\"categoryId\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"tagIds\":[\"b640c23d-9828-449c-9b77-1602da7ac981\"],\"featured\":false,\"name\":\"挺括白衬衫\"}",
+      "expected": "{\"categoryId\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"tagIds\":[\"b640c23d-9828-449c-9b77-1602da7ac981\"],\"featured\":false,\"name\":\"挺括白衬衫\"}"
     },
     {
       "case": "性能防闪烁：抽屉与面板不重建/滚动保持/动画一次性",
@@ -11540,8 +11572,8 @@
       "label": "redesign-showcase-panel: 热销分类筛选仅显示该分类款式且保持局部状态",
       "kind": "equal",
       "passed": true,
-      "actual": "{\"sameDialog\":true,\"sameColumnFocus\":true,\"rows\":[\"hot:395acd19-610e-444e-87b3-203c6b3e7ba3\"],\"all\":\"false\",\"top\":24}",
-      "expected": "{\"sameDialog\":true,\"sameColumnFocus\":true,\"rows\":[\"hot:395acd19-610e-444e-87b3-203c6b3e7ba3\"],\"all\":\"false\",\"top\":24}"
+      "actual": "{\"sameDialog\":true,\"sameColumnFocus\":true,\"rows\":[\"hot:ca9ada7d-b343-4956-99ef-60eecfc3cbe4\"],\"all\":\"false\",\"top\":24}",
+      "expected": "{\"sameDialog\":true,\"sameColumnFocus\":true,\"rows\":[\"hot:ca9ada7d-b343-4956-99ef-60eecfc3cbe4\"],\"all\":\"false\",\"top\":24}"
     },
     {
       "case": "性能防闪烁：抽屉与面板不重建/滚动保持/动画一次性",
@@ -11609,14 +11641,14 @@
       "label": "redesign-showcase-panel: 409 后可重试保存，重试请求 v2 双栏目 payload 正确且失败后状态保持",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"retryBody\":{\"showcase\":{\"version\":2,\"columns\":{\"new\":{\"mode\":\"selected\",\"productIds\":[\"b2eac3e7-78ae-4cf2-aef2-4782fef09e27\",\"395acd19-610e-444e-87b3-203c6b3e7ba3\",\"e2541eb6-fc9f-41ed-a4d0-8955d50106ea\"]},\"hot\":{\"mode\"…"
+      "detail": "{\"retryBody\":{\"showcase\":{\"version\":2,\"columns\":{\"new\":{\"mode\":\"selected\",\"productIds\":[\"dc69e63e-8ebc-415d-b8f5-9e4404953641\",\"ca9ada7d-b343-4956-99ef-60eecfc3cbe4\",\"01e2aee8-7033-48c6-9ab1-a56477c77ea7\"]},\"hot\":{\"mode\"…"
     },
     {
       "case": "性能防闪烁：抽屉与面板不重建/滚动保持/动画一次性",
       "label": "redesign-showcase-panel: 保存 409 后服务端 v2 对外展示保持原选款（新款 3 款、热销空栏）",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"version\":2,\"columns\":{\"new\":{\"mode\":\"selected\",\"productIds\":[\"b2eac3e7-78ae-4cf2-aef2-4782fef09e27\",\"395acd19-610e-444e-87b3-203c6b3e7ba3\",\"e2541eb6-fc9f-41ed-a4d0-8955d50106ea\"]},\"hot\":{\"mode\":\"selected\",\"productIds\":…"
+      "detail": "{\"version\":2,\"columns\":{\"new\":{\"mode\":\"selected\",\"productIds\":[\"dc69e63e-8ebc-415d-b8f5-9e4404953641\",\"ca9ada7d-b343-4956-99ef-60eecfc3cbe4\",\"01e2aee8-7033-48c6-9ab1-a56477c77ea7\"]},\"hot\":{\"mode\":\"selected\",\"productIds\":…"
     },
     {
       "case": "性能防闪烁：抽屉与面板不重建/滚动保持/动画一次性",
@@ -11667,7 +11699,7 @@
       "label": "redesign-questionnaire-panel: 未保存关闭后服务端问卷保持 4 项",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"enabled\":true,\"fields\":[{\"id\":\"name\",\"label\":\"您的称呼\",\"required\":true},{\"id\":\"wechat\",\"label\":\"微信号\",\"required\":true},{\"id\":\"channel\",\"label\":\"采购渠道/店铺名\",\"required\":true},{\"id\":\"field-08fc307e82\",\"label\":\"门店名称\",\"required\":…"
+      "detail": "{\"enabled\":true,\"fields\":[{\"id\":\"name\",\"label\":\"您的称呼\",\"required\":true},{\"id\":\"wechat\",\"label\":\"微信号\",\"required\":true},{\"id\":\"channel\",\"label\":\"采购渠道/店铺名\",\"required\":true},{\"id\":\"field-b408784ca1\",\"label\":\"门店名称\",\"required\":…"
     },
     {
       "case": "性能防闪烁：抽屉与面板不重建/滚动保持/动画一次性",
@@ -11755,7 +11787,7 @@
       "label": "redesign-notification: 未保存关闭后服务端通知仍为已验证开启且群名不变",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"mode\":\"wecom\",\"enabled\":true,\"groupName\":\"合成客服群\",\"status\":\"verified\",\"canBindWeCom\":true,\"revision\":\"402b1a2d-9e0c-4a04-b7c2-ff396082e9f8\",\"lastTestAt\":\"2026-12-17T07:25:26.795Z\",\"lastTestResult\":\"succeeded\",\"delivery\"…"
+      "detail": "{\"mode\":\"wecom\",\"enabled\":true,\"groupName\":\"合成客服群\",\"status\":\"verified\",\"canBindWeCom\":true,\"revision\":\"ebd552fe-fea8-4066-8d96-a3d4b7611332\",\"lastTestAt\":\"2026-12-17T07:49:21.473Z\",\"lastTestResult\":\"succeeded\",\"delivery\"…"
     },
     {
       "case": "性能防闪烁：抽屉与面板不重建/滚动保持/动画一次性",
@@ -11966,7 +11998,7 @@
       "label": "redesign-products-category-filter: 分类胶囊原节点 aria-pressed 局部更新",
       "kind": "condition",
       "passed": true,
-      "detail": "{\"activePill\":\"286f46f3-aad0-4594-8d55-f5eb2d87e1f3\",\"categoryPillState\":true}"
+      "detail": "{\"activePill\":\"38a951b6-33eb-4890-b3ff-1955399e1ec6\",\"categoryPillState\":true}"
     },
     {
       "case": "性能防闪烁：款式与名片局部更新、四 Tab 缓存",
@@ -12354,7 +12386,14 @@
       "label": "访客 H5: 已知有效名片 slug",
       "kind": "condition",
       "passed": true,
-      "detail": "1U_3SBO_CLdI"
+      "detail": "32UfyqNKFZsM"
+    },
+    {
+      "case": "访客 H5 /c/:slug 横向轨道与拖拽不误触",
+      "label": "访客 /c 首页标题与 /m 预览一致且无旧 PoC 标题",
+      "kind": "condition",
+      "passed": true,
+      "detail": "LIN STUDIO\n\n翎间工作室\n\n独立女装 · 新版定位\n\n主营业务\n\nOUR BUSINESS\n\n原创女装设计（改）\n小批量柔性生产\n服饰定制\n样衣打版\n质量检验\n批量交付\n生产品类\n\nPRODUCT CATEGORIES\n\n连衣裙\n春夏系列\n新品类项\n测试说明\n上传回归品类\n主打款式\n\nFEATURED STYLES\n\n浏览器新增衬衫\n\n主打说明\n\n查看详情\n柔和针织衫\n\n经操作菜单编辑后的说明。采用高支精梳棉与\n\n查看详情\n自…"
     },
     {
       "case": "访客 H5 /c/:slug 横向轨道与拖拽不误触",
@@ -12595,7 +12634,7 @@
       "label": "visitor-h5: 切换热销栏目真实请求 tagId=hot",
       "kind": "condition",
       "passed": true,
-      "detail": "[\"http://127.0.0.1:32470/api/visitor/cards/1U_3SBO_CLdI/products?page=1&limit=100\",\"http://127.0.0.1:32470/api/visitor/cards/1U_3SBO_CLdI/products?page=1&limit=100&tagId=hot\"]"
+      "detail": "[\"http://127.0.0.1:47541/api/visitor/cards/32UfyqNKFZsM/products?page=1&limit=100\",\"http://127.0.0.1:47541/api/visitor/cards/32UfyqNKFZsM/products?page=1&limit=100&tagId=hot\"]"
     },
     {
       "case": "访客 H5 /c/:slug 横向轨道与拖拽不误触",
@@ -12727,7 +12766,7 @@
       "label": "预期网络 4xx/5xx 日志均属于已核对状态码",
       "kind": "condition",
       "passed": true,
-      "detail": "count=30"
+      "detail": "count=29"
     },
     {
       "case": "最终不变量核对",
@@ -12765,7 +12804,7 @@
       "label": "全程未请求旧 /api/mobile/tags 接口",
       "kind": "condition",
       "passed": true,
-      "detail": "requests=419"
+      "detail": "requests=420"
     },
     {
       "case": "最终不变量核对",
@@ -12780,7 +12819,7 @@
       "label": "最终 p1 旧标签关系保留",
       "kind": "condition",
       "passed": true,
-      "detail": "[\"2e8018aa-4c62-4d77-a533-bda9f36a8425\"]"
+      "detail": "[\"b640c23d-9828-449c-9b77-1602da7ac981\"]"
     }
   ],
   "screenshots": [
@@ -12822,36 +12861,35 @@
   "consoleErrors": [],
   "exceptions": [],
   "expectedHttpStatusLogs": [
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:32470/api/admin/auth/session)",
-    "Failed to load resource: the server responded with a status of 404 (Not Found) (http://127.0.0.1:32470/favicon.ico)",
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:32470/api/mobile/auth/session)",
-    "Failed to load resource: the server responded with a status of 503 (Service Unavailable) (http://127.0.0.1:32470/api/mobile/media/upload)",
-    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:32470/api/mobile/products/5bfc53c5-1739-48a1-92a4-7942f4a2e258)",
-    "Failed to load resource: the server responded with a status of 503 (Service Unavailable) (http://127.0.0.1:32470/api/mobile/categories)",
-    "Failed to load resource: the server responded with a status of 500 (Internal Server Error) (http://127.0.0.1:32470/api/mobile/home/layout)",
-    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:32470/api/mobile/home/layout)",
-    "Failed to load resource: the server responded with a status of 500 (Internal Server Error) (http://127.0.0.1:32470/api/mobile/contact)",
-    "Failed to load resource: the server responded with a status of 400 (Bad Request) (http://127.0.0.1:32470/api/mobile/notifications)",
-    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:32470/api/mobile/notifications)",
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:32470/api/mobile/home)",
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:32470/api/mobile/auth/session)",
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:32470/api/mobile/home)",
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:32470/api/mobile/auth/session)",
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:32470/api/mobile/auth/session)",
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:32470/api/mobile/home)",
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:32470/api/mobile/auth/session)",
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:32470/api/mobile/media/upload)",
-    "Failed to load resource: the server responded with a status of 500 (Internal Server Error) (http://127.0.0.1:32470/api/mobile/home/layout)",
-    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:32470/api/mobile/home/layout)",
-    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:32470/api/mobile/home/cooperation)",
-    "Failed to load resource: the server responded with a status of 500 (Internal Server Error) (http://127.0.0.1:32470/api/mobile/products/e2541eb6-fc9f-41ed-a4d0-8955d50106ea)",
-    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:32470/api/mobile/card)",
-    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:32470/api/mobile/card)",
-    "Failed to load resource: the server responded with a status of 500 (Internal Server Error) (http://127.0.0.1:32470/api/mobile/card)",
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:32470/api/mobile/contact)",
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:32470/api/mobile/home)",
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:32470/api/mobile/auth/session)",
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:32470/api/mobile/home)"
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:47541/api/admin/auth/session)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found) (http://127.0.0.1:47541/favicon.ico)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:47541/api/mobile/auth/session)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable) (http://127.0.0.1:47541/api/mobile/media/upload)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:47541/api/mobile/products/ee3c9cb4-181b-4184-9df8-0c1cb3005d92)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable) (http://127.0.0.1:47541/api/mobile/categories)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error) (http://127.0.0.1:47541/api/mobile/home/layout)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:47541/api/mobile/home/layout)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error) (http://127.0.0.1:47541/api/mobile/contact)",
+    "Failed to load resource: the server responded with a status of 400 (Bad Request) (http://127.0.0.1:47541/api/mobile/notifications)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:47541/api/mobile/notifications)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:47541/api/mobile/home)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:47541/api/mobile/auth/session)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:47541/api/mobile/home)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:47541/api/mobile/auth/session)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:47541/api/mobile/auth/session)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:47541/api/mobile/home)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:47541/api/mobile/auth/session)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:47541/api/mobile/media/upload)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error) (http://127.0.0.1:47541/api/mobile/home/layout)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:47541/api/mobile/home/layout)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:47541/api/mobile/home/cooperation)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error) (http://127.0.0.1:47541/api/mobile/products/01e2aee8-7033-48c6-9ab1-a56477c77ea7)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:47541/api/mobile/card)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:47541/api/mobile/card)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error) (http://127.0.0.1:47541/api/mobile/card)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:47541/api/mobile/contact)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:47541/api/mobile/auth/session)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:47541/api/mobile/home)"
   ],
   "performanceMetrics": [
     {

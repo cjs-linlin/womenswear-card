@@ -714,6 +714,8 @@ test('SQLite visitor questionnaire unlock, tokens, WeCom notifications and worke
   const qrMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG });
   const productMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG });
   const product = f.raw.saveProduct(f.a.id, null, { name: '解锁款', sku: 'S1', description: '', tagIds: [tagA], mediaIds: [productMedia.id] });
+  const otherProductMedia = f.raw.uploadMedia(f.b.id, { kind: 'image', bytes: PNG });
+  const otherProduct = f.raw.saveProduct(f.b.id, null, { name: '别家款', sku: 'B1', description: '', tagIds: [], mediaIds: [otherProductMedia.id] });
   f.raw.saveProfile(f.a.id, { name: '合成品牌A', description: '', intro: { enabled: true, mediaIds: [] } });
   f.raw.saveContact(f.a.id, { schemaVersion: 2, name: '联系人甲', phone: '13800000000', address: '合成地址',
     wechatId: 'wx-synthetic-a', qrMediaId: qrMedia.id });
@@ -872,6 +874,8 @@ test('SQLite visitor questionnaire unlock, tokens, WeCom notifications and worke
   assert.equal(f.outbound[0].method, 'POST');
   assert.equal(f.outbound[0].body.msgtype, 'text');
   assert.match(f.outbound[0].body.text.content, /名片工具 · 群通知测试/);
+  assert.match(f.outbound[0].body.text.content, /通道已连通/);
+  assert.ok(!f.outbound[0].body.text.content.includes('小程序'));
   const enabled = await f.send('/api/mobile/notifications', { method: 'PUT', cookie: cookieA, body: {
     mode: 'wecom', enabled: true, groupName: '合成通知群', revision: testResult.data.revision,
   } });
@@ -881,9 +885,15 @@ test('SQLite visitor questionnaire unlock, tokens, WeCom notifications and worke
   assert.notEqual(enabled.data.revision, bound.data.revision);
 
   // Submitting after enabling enqueues one lead notification; the worker delivers it once.
-  const notified = await f.send(submitPath, { method: 'POST', body: { answers: {
-    name: '赵六', wechat: 'wx-six', channel: '门店', company: '合成公司六',
-  } } });
+  const badFavorites = await f.send(submitPath, { method: 'POST', body: {
+    answers: { name: '赵六', wechat: 'wx-six', channel: '门店', company: '合成公司六' }, favoriteProductIds: 'not-an-array',
+  } });
+  assert.equal(badFavorites.status, 400);
+  assert.equal(badFavorites.data.error.code, 'invalid_input');
+  const notified = await f.send(submitPath, { method: 'POST', body: {
+    answers: { name: '赵六', wechat: 'wx-six', channel: '门店', company: '合成公司六' },
+    favoriteProductIds: [otherProduct.id, product.id, 'missing-product', 'bad id', product.id],
+  } });
   assert.equal(notified.status, 200, JSON.stringify(notified.data));
   const outbox = rows(f.filename, 'SELECT * FROM notification_outbox WHERE kind = \'lead\'');
   assert.equal(outbox.length, 1);
@@ -901,6 +911,13 @@ test('SQLite visitor questionnaire unlock, tokens, WeCom notifications and worke
   assert.match(message, /公司名称：合成公司六/);
   assert.match(message, /采购渠道：门店/);
   assert.match(message, /您的称呼：赵六/);
+  assert.ok(!message.includes('来访目的'));
+  assert.ok(!message.includes('留言内容'));
+  assert.ok(!message.includes('补充信息'));
+  assert.ok(!message.includes('未填写'));
+  assert.match(message, /意向款式：解锁款（S1）$/);
+  assert.ok(!message.includes('别家款'));
+  assert.ok(!message.includes('missing-product'));
   assert.equal(rows(f.filename, 'SELECT state FROM notification_outbox WHERE kind = \'lead\'')[0].state, 'delivered');
   assert.equal(f.outbound.every(item => item.url.startsWith('https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=')), true);
 

@@ -447,6 +447,8 @@ test('production factory HTTP serves visitor page API and mobile settings with p
   assert.equal(f.deliveries.length, 1);
   assert.equal(f.deliveries[0].url, webhookUrl);
   assert.match(f.deliveries[0].body.text.content, /名片工具 · 群通知测试/);
+  assert.match(f.deliveries[0].body.text.content, /通道已连通/);
+  assert.ok(!f.deliveries[0].body.text.content.includes('小程序'));
   const enabled = await f.send('/api/mobile/notifications', { method: 'PUT', cookie, body: {
     mode: 'wecom', enabled: true, groupName: '合成工厂群', revision: tested.data.revision,
   } });

@@ -3,6 +3,23 @@ import { videoPlayerHtml, bindMagVideos } from './mag-video.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
 const icon = name => `<img class="icon" src="/admin/assets/lucide/${esc(name)}.svg" alt="" aria-hidden="true" decoding="async">`;
+async function copyText(value) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try { await navigator.clipboard.writeText(value); return true; } catch { /* fall back below */ }
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = value;
+    area.setAttribute('readonly', '');
+    area.className = 'clipboard-proxy';
+    document.body.append(area);
+    area.select();
+    try { area.setSelectionRange(0, area.value.length); } catch { /* ignore */ }
+    const ok = typeof document.execCommand === 'function' ? document.execCommand('copy') : false;
+    area.remove();
+    return Boolean(ok);
+  } catch { return false; }
+}
 const keys = ['hero','business','categories','featured','factory','cooperation'];
 const headings = { business:['主营业务','OUR BUSINESS'], categories:['生产品类','PRODUCT CATEGORIES'], featured:['主打款式','FEATURED STYLES'], cooperation:['合作须知','COOPERATION'] };
 const businessIcons = new Set(['scissors','shirt','factory','boxes','truck','package','ruler','gem','warehouse','shopping-bag','palette','pen-tool','swatch-book','tags','pencil-ruler','badge-check','handshake','heart','sparkles']);
@@ -128,6 +145,10 @@ export class VisitorPreview {
     bindMagVideos(this.root);
     this.carouselState = new WeakMap(); this.carouselPauseUntil = new WeakMap(); this.carouselInterval = null; this.favorites = new Set();
     this.root.addEventListener('click', event => this.click(event));
+    this.root.addEventListener('error', event => {
+      const image = event.target;
+      if (image?.classList?.contains('vp-qr')) { image.hidden = true; image.removeAttribute('src'); }
+    }, true);
     this.root.addEventListener('scroll', event => {
       if (event.target?.classList?.contains('vp-scroll')) { this.scheduleHeroSnap(); return; }
       const track = event.target?.closest?.('.vp-gallery, .vp-featured-strip');
@@ -317,8 +338,17 @@ export class VisitorPreview {
     }).join('');
   }
   contact() {
-    const contact = this.data.contact, hero = this.data.home.home.modules.hero;
-    return `<div class="vp-contact-page"><section class="vp-contact-card"><header><h2>${esc(hero.name)}</h2>${hero.englishName ? `<p>${esc(hero.englishName)}</p>` : ''}</header>${contact.qrMediaId ? `<img class="vp-qr" src="${mediaUrl(contact.qrMediaId)}" alt="联系二维码" decoding="async" loading="eager" fetchpriority="high">` : ''}<div class="vp-contact-info">${contact.name ? `<p>联系人 ${esc(contact.name)}</p>` : ''}${contact.phone ? `<p class="vp-contact-phone">${esc(contact.phone)}</p>` : ''}${contact.wechatId ? `<p>微信号 ${esc(contact.wechatId)}</p>` : ''}${contact.address ? `<p class="vp-contact-address">${esc(contact.address)}</p>` : ''}</div><div class="vp-contact-actions">${contact.phone ? `<button type="button" data-vp-passive="拨打电话">${icon('phone')}拨打电话</button>` : ''}${contact.wechatId ? `<button type="button" data-vp-passive="复制微信号">${icon('copy')}复制微信号</button>` : ''}</div></section></div>`;
+    const payload = this.data.contact || {}, hero = this.data.home.home.modules.hero || {};
+    const header = `<header><h2>${esc(hero.name)}</h2>${hero.englishName ? `<p>${esc(hero.englishName)}</p>` : ''}</header>`;
+    if (payload.locked === true) {
+      return `<div class="vp-contact-page"><section class="vp-contact-card is-locked">${header}<div class="vp-locked-panel"><span class="vp-locked-lock">${icon('lock')}</span><button type="button" class="vp-outline" data-vp-passive="填写问卷查看联系方式">填写问卷查看联系方式</button></div></section></div>`;
+    }
+    const contact = payload.contact && typeof payload.contact === 'object' ? payload.contact : payload;
+    const qrMediaId = typeof contact.qrMediaId === 'string' ? contact.qrMediaId : '';
+    const qrAssets = Array.isArray(contact.assets) ? contact.assets : null;
+    const qrReady = Boolean(qrMediaId && (!qrAssets || qrAssets.some(asset => asset?.id === qrMediaId)));
+    const phone = typeof contact.phone === 'string' ? contact.phone : '';
+    return `<div class="vp-contact-page"><section class="vp-contact-card${qrReady ? ' has-qr' : ''}">${header}${qrReady ? `<img class="vp-qr" src="${mediaUrl(qrMediaId)}" alt="联系二维码" decoding="async" loading="eager" fetchpriority="high">` : ''}<div class="vp-contact-info">${contact.name ? `<p>联系人 ${esc(contact.name)}</p>` : ''}${phone ? `<p class="vp-contact-phone-row"><span class="vp-contact-phone">${esc(phone)}</span><button type="button" class="vp-copy-phone" data-vp-copy-phone aria-label="复制电话号码">${icon('copy')}</button></p>` : ''}${contact.wechatId ? `<p>微信号 ${esc(contact.wechatId)}</p>` : ''}${contact.address ? `<p class="vp-contact-address">${esc(contact.address)}</p>` : ''}</div><div class="vp-contact-actions">${contact.phone ? `<button type="button" data-vp-passive="拨打电话">${icon('phone')}拨打电话</button>` : ''}${contact.wechatId ? `<button type="button" data-vp-passive="复制微信号">${icon('copy')}复制微信号</button>` : ''}</div></section></div>`;
   }
   detailHtml() {
     const item = this.detail, kind = this.detailKind || 'product';
@@ -384,6 +414,12 @@ export class VisitorPreview {
       if (wrapper) { this.carouselPauseUntil.set(wrapper, Date.now() + 4500); this.scrollToSlide(wrapper, Number(data.vpSlide)); }
     }
     if (data.vpPassive !== undefined) { this.feedbackActive = true; this.toast('预览模式，' + data.vpPassive + '仅展示样式'); }
+    if (data.vpCopyPhone !== undefined) {
+      const phone = String((this.data.contact?.contact || this.data.contact)?.phone || '').replace(/[^\d+]/g, '');
+      if (!phone) return;
+      const ok = await copyText(phone);
+      this.toast(ok ? '已复制电话号码' : phone);
+    }
     if (data.vpContact !== undefined) await this.open('contact');
   }
 }
