@@ -13,6 +13,7 @@ const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261215010000_card_visitor_h5.sql',
   '20261216010000_card_visitor_showcase.sql',
   '20261217010000_card_visitor_merchant_columns.sql',
+  '20261217020000_card_mobile_video.sql',
 ]);
 
 // Frozen hashes of the 29 legacy migrations as they existed before this batch.
@@ -46,6 +47,8 @@ const LEGACY_MIGRATION_HASHES = Object.freeze([
   ['20261211112000_card_ui3_media_formats.sql', '784f722aca020575a50119763133ce085c47e05bc4ad3ef29e56e9c545d1e734'],
   ['20261212010000_card_ui4_admin_catalog.sql', '45200e8384cb2947c8d3374f63ee75e407a0dae6fdb3eebe5b82102d633088fb'],
   ['20261212020000_card_ui4_brand_header.sql', '3785df879400c2fcee71bebed048ff60177a8818e430f166fde3f157caf2779d'],
+  ['20261217010000_card_visitor_merchant_columns.sql', 'c9b10ab92476b7969023d54610534a5f2cdaa1bda1e93174e4d0aa4d9edf699a'],
+  ['20261217020000_card_mobile_video.sql', '90fcc333504212d87b6c7ddb989f698a830574bcac169ef25b9e3426340bf346'],
 ]);
 
 const NOW = Date.now();
@@ -446,13 +449,14 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
   const ledger = (await db.query(
     'SELECT version,name,schema_contract_version,application_table_count FROM card_meta.schema_migrations ORDER BY version',
   )).rows;
-  assert.equal(ledger.length, 35);
-  assert.deepEqual(ledger.slice(-5), [
+  assert.equal(ledger.length, 36);
+  assert.deepEqual(ledger.slice(-6), [
     { version: '20261214011000', name: 'card_mobile_content_media', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261214012000', name: 'card_mobile_runtime', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261215010000', name: 'card_visitor_h5', schema_contract_version: 2, application_table_count: 30 },
     { version: '20261216010000', name: 'card_visitor_showcase', schema_contract_version: 2, application_table_count: 31 },
     { version: '20261217010000', name: 'card_visitor_merchant_columns', schema_contract_version: 2, application_table_count: 31 },
+    { version: '20261217020000', name: 'card_mobile_video', schema_contract_version: 2, application_table_count: 31 },
   ]);
 
   const readiness = await serviceQuery(db,
@@ -3805,13 +3809,13 @@ test('mobile media principal, stage/commit/reconcile, reset race, limits and old
   );
   await expectCardError(
     stage(mobileCtx(TA), makeStageArgs({
-      mediaId: 'm-video', mediaKind: 'video', contentType: 'video/mp4', bytes: 300,
+      mediaId: 'm-vtype', mediaKind: 'video', contentType: 'video/webm', bytes: 300,
     })),
     400, 'mobile_rpc_invalid',
   );
   await expectCardError(
     stage(mobileCtx(TA), makeStageArgs({
-      mediaId: 'm-vtype', mediaKind: 'image', contentType: 'video/mp4', bytes: 300,
+      mediaId: 'm-img-video-type', mediaKind: 'image', contentType: 'video/mp4', bytes: 300,
     })),
     400, 'mobile_rpc_invalid',
   );
@@ -4115,7 +4119,7 @@ test('readiness drift negatives and manifest_check tamper', async (t) => {
   assert.equal(ready.ready, true);
   assert.equal(ready.rpcCount, 88);
   assert.equal(ready.tableCount, 31);
-  assert.equal(ready.migrations.length, 35);
+  assert.equal(ready.migrations.length, 36);
   const cleanFingerprint = await tableFingerprints(db);
 
   async function expectReadinessDrift(mutateSql) {
@@ -4148,6 +4152,9 @@ test('readiness drift negatives and manifest_check tamper', async (t) => {
     "UPDATE card_meta.schema_migrations SET application_table_count=30 WHERE version='20261216010000'",
     "DELETE FROM card_meta.schema_migrations WHERE version='20261217010000'",
     "UPDATE card_meta.schema_migrations SET application_table_count=30 WHERE version='20261217010000'",
+    "DELETE FROM card_meta.schema_migrations WHERE version='20261217020000'",
+    "UPDATE card_meta.schema_migrations SET application_table_count=30 WHERE version='20261217020000'",
+    "UPDATE card_meta.schema_migrations SET name='drift_name' WHERE version='20261217020000'",
     // RLS / policies.
     'ALTER TABLE card_app.merchant_mobile_credentials DISABLE ROW LEVEL SECURITY',
     'ALTER TABLE card_app.mobile_featured_links DISABLE ROW LEVEL SECURITY',

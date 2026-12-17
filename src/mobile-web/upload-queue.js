@@ -6,6 +6,23 @@ export const UPLOAD_IMAGE_QUALITY = 0.84;
 export const MAX_UPLOAD_CONCURRENCY = 3;
 const UPLOAD_QUALITY_STEPS = [UPLOAD_IMAGE_QUALITY, 0.72, 0.60];
 const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const SUPPORTED_VIDEO_TYPES = ['video/mp4', 'video/quicktime'];
+export const UPLOAD_VIDEO_MAX_BYTES = 15 * 1024 * 1024;
+export const UPLOAD_IMAGE_TIMEOUT_MS = 120000;
+export const UPLOAD_VIDEO_TIMEOUT_MS = 180000;
+export const MAX_VIDEO_UPLOAD_CONCURRENCY = 1;
+export const isVideoFile = file => {
+  const type = String(file?.type || '').toLowerCase().trim();
+  if (type) return type.startsWith('video/');
+  return /\.(mp4|mov)$/i.test(String(file?.name || ''));
+};
+export function videoFileError(file) {
+  const type = String(file?.type || '').toLowerCase().trim();
+  if (!file || !file.size) return '请选择有效的视频文件。';
+  if (type ? !SUPPORTED_VIDEO_TYPES.includes(type) : !/\.(mp4|mov)$/i.test(String(file?.name || ''))) return '请选择 MP4 或 MOV 视频。';
+  if (file.size > UPLOAD_VIDEO_MAX_BYTES) return '视频不能超过 15 MB，请更换视频。';
+  return '';
+}
 const abortError = () => new DOMException('已取消', 'AbortError');
 function checkAbort(signal) { if (signal?.aborted) throw abortError(); }
 
@@ -84,6 +101,73 @@ export async function encodeCanvasBlob(canvas, { quality = UPLOAD_IMAGE_QUALITY,
   const jpeg = await encodeCanvasAttempt(canvas, 'image/jpeg', quality, signal);
   if (jpeg) return jpeg;
   throw new Error('压缩失败，请更换图片。');
+}
+
+// Capture a lightweight first-frame poster from a selected video. Any device/decoder
+// failure returns null so the upload still proceeds and playback falls back to #t=0.001.
+export async function captureVideoPoster(file, { signal, maxSide = 1280 } = {}) {
+  checkAbort(signal);
+  if (typeof document === 'undefined' || typeof URL?.createObjectURL !== 'function') return null;
+  const video = document.createElement('video');
+  const sourceUrl = URL.createObjectURL(file);
+  video.muted = true; video.playsInline = true; video.preload = 'auto';
+  video.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+  video.src = sourceUrl;
+  const wait = (event, timeout) => new Promise((resolve, reject) => {
+    let timer;
+    const cleanup = () => { clearTimeout(timer); video.removeEventListener(event, done); video.removeEventListener('error', fail); signal?.removeEventListener('abort', abort); };
+    const done = () => { cleanup(); resolve(); };
+    const fail = () => { cleanup(); reject(new Error('视频读取失败')); };
+    const abort = () => { cleanup(); reject(abortError()); };
+    timer = setTimeout(() => { cleanup(); reject(new Error('视频读取超时')); }, timeout);
+    video.addEventListener(event, done, { once: true });
+    video.addEventListener('error', fail, { once: true });
+    signal?.addEventListener('abort', abort, { once: true });
+  });
+  try {
+    document.body?.append?.(video);
+    await wait('loadeddata', 5000);
+    checkAbort(signal);
+    const duration = Number(video.duration);
+    if (Number.isFinite(duration) && duration > 0.05) {
+      try { video.currentTime = Math.min(0.1, duration / 3); await wait('seeked', 2000); } catch { /* draw the loaded frame */ }
+    }
+    checkAbort(signal);
+    const width = video.videoWidth || 0, height = video.videoHeight || 0;
+    if (!width || !height) return null;
+    const scale = Math.min(1, maxSide / Math.max(width, height));
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext?.('2d');
+    if (!context) return null;
+    let type = 'image/webp', best = null;
+    const render = async (ratio, quality) => {
+      const w = Math.max(1, Math.round(width * scale * ratio)), h = Math.max(1, Math.round(height * scale * ratio));
+      canvas.width = w; canvas.height = h;
+      context.fillStyle = '#fff'; context.fillRect(0, 0, w, h);
+      context.drawImage(video, 0, 0, w, h);
+      const blob = await encodeCanvasAttempt(canvas, type, quality, signal);
+      if (blob && (!best || blob.size < best.size)) best = blob;
+      return blob;
+    };
+    let first;
+    try { first = await render(1, UPLOAD_IMAGE_QUALITY); }
+    catch (error) { if (error?.name === 'AbortError') throw error; first = null; }
+    if (!first) { type = 'image/jpeg'; best = null; try { first = await render(1, UPLOAD_IMAGE_QUALITY); } catch (error) { if (error?.name === 'AbortError') throw error; first = null; } }
+    if (!first) return null;
+    for (const [ratio, quality] of [[1, 0.72], [1, 0.60], [0.75, 0.72], [0.55, 0.68]]) {
+      if (best.size <= UPLOAD_MAX_BYTES) break;
+      try { await render(ratio, quality); } catch (error) { if (error?.name === 'AbortError') throw error; break; }
+    }
+    if (!best || best.size > UPLOAD_MAX_BYTES) return null;
+    return new File([best], type === 'image/webp' ? 'poster.webp' : 'poster.jpg', { type, lastModified: file.lastModified });
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error;
+    return null;
+  } finally {
+    video.remove?.();
+    if (video.getAttribute) video.removeAttribute('src');
+    URL.revokeObjectURL(sourceUrl);
+  }
 }
 
 // Canvas resize + WebP/JPEG compression for /m uploads. Small compliant originals and
@@ -383,42 +467,83 @@ export async function openImageCrop(file, { ratio = '3:4', signal, showDialog, c
 }
 
 export class UploadQueue {
-  constructor({ mediaIds = [], assets = [], limit = 9, onChange = () => {}, onUnauthorized = () => {} } = {}) {
-    this.limit = limit; this.onChange = onChange; this.onUnauthorized = onUnauthorized; this.active = 0; this.disposed = false; this.sequence = 0;
-    this.items = mediaIds.map(id => ({ key: 'saved-' + id, mediaId: id, kind: assets.find(asset => asset.id === id)?.kind || 'image', state: 'done', percent: 100, url: mediaUrl(id) }));
+  constructor({ mediaIds = [], assets = [], limit = 9, allowVideo = false, onChange = () => {}, onUnauthorized = () => {} } = {}) {
+    this.limit = limit; this.allowVideo = allowVideo; this.onChange = onChange; this.onUnauthorized = onUnauthorized;
+    this.active = 0; this.activeVideos = 0; this.disposed = false; this.sequence = 0;
+    this.items = mediaIds.map(id => {
+      const asset = assets.find(entry => entry.id === id);
+      const kind = asset?.kind || 'image';
+      const hasPoster = Boolean(asset?.hasPoster);
+      return { key: 'saved-' + id, mediaId: id, kind, hasPoster, state: 'done', percent: 100, url: mediaUrl(id),
+        ...(kind === 'video' && hasPoster ? { posterUrl: mediaUrl(id, true) } : {}) };
+    });
   }
   get mediaIds() { return this.items.filter(item => item.state === 'done').map(item => item.mediaId); }
   get ready() { return this.items.every(item => item.state === 'done'); }
+  get videoCount() { return this.items.filter(item => item.kind === 'video').length; }
   notify() { if (!this.disposed) this.onChange(this); }
   add(files) {
-    if (this.disposed) return;
-    const available = this.limit - this.items.length;
-    for (const file of Array.from(files).slice(0, available)) {
-      this.items.push({ key: 'file-' + ++this.sequence, file, url: URL.createObjectURL(file), kind: 'image', state: 'queued', percent: 0, error: '' });
+    if (this.disposed) return { excess: 0, rejectedVideo: 0 };
+    const list = Array.from(files || []);
+    let excess = 0, rejectedVideo = 0;
+    for (const file of list) {
+      if (this.items.length >= this.limit) { excess++; continue; }
+      const video = isVideoFile(file);
+      if (video) {
+        if (!this.allowVideo || this.items.some(item => item.kind === 'video')) { rejectedVideo++; continue; }
+        this.items.push({ key: 'file-' + ++this.sequence, file, url: URL.createObjectURL(file), kind: 'video', state: 'queued', percent: 0, error: '' });
+      } else {
+        this.items.push({ key: 'file-' + ++this.sequence, file, url: URL.createObjectURL(file), kind: 'image', state: 'queued', percent: 0, error: '' });
+      }
     }
     this.notify(); this.pump();
-    return Math.max(0, files.length - available);
+    return { excess, rejectedVideo };
   }
   pump() {
     while (!this.disposed && this.active < MAX_UPLOAD_CONCURRENCY) {
-      const item = this.items.find(entry => entry.state === 'queued'); if (!item) break;
-      this.active++; item.state = 'compressing'; item.controller = new AbortController();
+      const item = this.items.find(entry => entry.state === 'queued'
+        && (entry.kind !== 'video' || this.activeVideos < MAX_VIDEO_UPLOAD_CONCURRENCY));
+      if (!item) break;
+      this.active++; if (item.kind === 'video') this.activeVideos++;
+      item.state = item.kind === 'video' ? 'preparing' : 'compressing';
+      item.controller = new AbortController();
       const controller = item.controller;
       this.notify();
-      this.run(item, controller).finally(() => { this.active--; this.pump(); });
+      this.run(item, controller).finally(() => {
+        this.active--; if (item.kind === 'video') this.activeVideos--;
+        this.pump();
+      });
     }
   }
   async run(item, controller) {
     const current = () => !this.disposed && this.items.includes(item) && item.controller === controller && !controller.signal.aborted;
     try {
-      const prepared = await compressImage(item.file, { signal: controller.signal });
-      if (!current()) return;
+      let prepared = item.file;
+      if (item.kind === 'video') {
+        const problem = videoFileError(item.file);
+        if (problem) throw new Error(problem);
+        const poster = await captureVideoPoster(item.file, { signal: controller.signal });
+        if (!current()) return;
+        item.poster = poster || null;
+        if (poster) {
+          if (item.posterUrl?.startsWith('blob:')) URL.revokeObjectURL(item.posterUrl);
+          item.posterUrl = URL.createObjectURL(poster);
+        }
+      } else {
+        prepared = await compressImage(item.file, { signal: controller.signal });
+        if (!current()) return;
+      }
       item.state = 'uploading'; item.percent = 0; this.notify();
       const value = await this.upload(prepared, item, controller.signal);
       if (!current()) return;
       const previousUrl = item.url;
-      item.mediaId = value.id; item.url = mediaUrl(value.id); item.state = 'done'; item.percent = 100; item.error = ''; item.file = null;
+      const previousPosterUrl = item.posterUrl;
+      item.mediaId = value.id; item.url = mediaUrl(value.id); item.state = 'done'; item.percent = 100; item.error = '';
+      item.hasPoster = Boolean(value.hasPoster);
+      if (item.kind === 'video' && item.hasPoster) item.posterUrl = mediaUrl(value.id, true);
+      item.file = null; item.poster = null;
       if (previousUrl?.startsWith('blob:')) URL.revokeObjectURL(previousUrl);
+      if (previousPosterUrl?.startsWith('blob:') && previousPosterUrl !== item.posterUrl) URL.revokeObjectURL(previousPosterUrl);
       this.notify();
     } catch (error) {
       if (!current()) return;
@@ -427,9 +552,11 @@ export class UploadQueue {
     }
   }
   upload(file, item, signal) {
+    const video = item.kind === 'video';
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest(); item.xhr = xhr;
-      xhr.open('POST', '/api/mobile/media/upload'); xhr.withCredentials = true; xhr.timeout = 120000;
+      xhr.open('POST', '/api/mobile/media/upload'); xhr.withCredentials = true;
+      xhr.timeout = video ? UPLOAD_VIDEO_TIMEOUT_MS : UPLOAD_IMAGE_TIMEOUT_MS;
       const abort = () => { xhr.abort(); reject(abortError()); };
       const finish = fn => value => { signal.removeEventListener('abort', abort); item.xhr = null; fn(value); };
       const succeed = finish(resolve), fail = finish(reject);
@@ -438,13 +565,15 @@ export class UploadQueue {
       xhr.onload = () => {
         let value; try { value = JSON.parse(xhr.responseText); } catch { fail(new Error('上传响应异常，请重试。')); return; }
         if (xhr.status < 200 || xhr.status >= 300) fail(new MobileApiError(value?.error?.message || '上传失败，请重试。', xhr.status, value?.error?.code));
-        else if (!value?.id) fail(new Error('上传响应缺少图片编号，请重试。'));
+        else if (!value?.id) fail(new Error(video ? '上传响应缺少视频编号，请重试。' : '上传响应缺少图片编号，请重试。'));
         else succeed(value);
       };
-      xhr.onerror = () => fail(new Error('网络中断，请重试这张图片。'));
-      xhr.ontimeout = () => fail(new Error('上传超时，请重试这张图片。'));
+      xhr.onerror = () => fail(new Error(video ? '网络中断，请重试这个视频。' : '网络中断，请重试这张图片。'));
+      xhr.ontimeout = () => fail(new Error(video ? '视频上传超时，请重试这个视频。' : '上传超时，请重试这张图片。'));
       xhr.onabort = () => fail(abortError());
-      const body = new FormData(); body.append('kind', 'image'); body.append('file', file);
+      const body = new FormData(); body.append('kind', video ? 'video' : 'image');
+      body.append('file', file, file.name || (video ? 'video.mp4' : 'image.jpg'));
+      if (video && item.poster) body.append('poster', item.poster, item.poster.name || 'poster.webp');
       if (signal.aborted) { abort(); return; }
       xhr.send(body);
     });
@@ -480,9 +609,19 @@ export class UploadQueue {
   }
   remove(key) {
     const index = this.items.findIndex(entry => entry.key === key); if (index < 0) return;
-    const [item] = this.items.splice(index, 1); item.controller?.abort(); if (item.file || item.url?.startsWith('blob:')) URL.revokeObjectURL(item.url);
+    const [item] = this.items.splice(index, 1); item.controller?.abort();
+    if (item.url?.startsWith('blob:')) URL.revokeObjectURL(item.url);
+    if (item.posterUrl?.startsWith('blob:')) URL.revokeObjectURL(item.posterUrl);
     this.notify(); this.pump();
   }
   first(key) { const index = this.items.findIndex(item => item.key === key); if (index > 0) { this.items.unshift(this.items.splice(index, 1)[0]); this.notify(); } }
-  dispose() { this.disposed = true; for (const item of this.items) { item.controller?.abort(); if (item.url?.startsWith('blob:')) URL.revokeObjectURL(item.url); } this.items = []; }
+  dispose() {
+    this.disposed = true;
+    for (const item of this.items) {
+      item.controller?.abort();
+      if (item.url?.startsWith('blob:')) URL.revokeObjectURL(item.url);
+      if (item.posterUrl?.startsWith('blob:')) URL.revokeObjectURL(item.posterUrl);
+    }
+    this.items = [];
+  }
 }

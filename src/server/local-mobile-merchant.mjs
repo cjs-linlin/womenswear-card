@@ -236,10 +236,12 @@ export function localMobileMerchant(database, { store, transaction, now = Date.n
       return withSession(token, id => store.saveContact(id, body));
     },
     mobileUploadMedia(token, body) {
-      if (body.kind !== 'image') throw invalid();
+      if (!['image', 'video'].includes(body?.kind)) throw invalid();
+      if (body.kind === 'video' && body.sourceMediaId !== undefined) throw invalid();
       return withSession(token, id => store.uploadMedia(id, { ...body, schemaVersion: 2 }));
     },
     mobileGetMedia: (token, mediaId) => withSession(token, id => store.getMedia(id, mediaId)),
+    mobileGetMediaPoster: (token, mediaId) => withSession(token, id => store.getMediaPoster(id, mediaId)),
     mobileGetMediaUsage: token => withSession(token, id => store.getMediaUsage(id)),
   };
 }

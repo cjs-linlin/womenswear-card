@@ -47,6 +47,17 @@ export function createVisitorExtension(bus, { blobStore } = {}) {
     return isValidVisitorToken(token) ? visitorDigest(token) : null;
   }
 
+  async function visitorMedia(slug, mediaId, unlockToken, poster) {
+    requireSlug(slug);
+    if (typeof mediaId !== 'string' || !VISITOR_RESOURCE_ID_PATTERN.test(mediaId)) throw visitorMediaNotFound();
+    const value = await readVisit('media.ref', {
+      slug, mediaId, unlockDigest: digestOf(unlockToken), ...(poster ? { poster: true } : {}),
+    });
+    const ref = validateBusinessMediaRef(value.ref);
+    const blob = await bus.readBlob(ref);
+    return { contentType: ref.contentType, bytes: blob.bytes.length, content: blob.bytes };
+  }
+
   const methods = {
     getVisitorOverview(slug) {
       requireSlug(slug);
@@ -87,12 +98,11 @@ export function createVisitorExtension(bus, { blobStore } = {}) {
     },
 
     async getVisitorMedia(slug, mediaId, unlockToken) {
-      requireSlug(slug);
-      if (typeof mediaId !== 'string' || !VISITOR_RESOURCE_ID_PATTERN.test(mediaId)) throw visitorMediaNotFound();
-      const value = await readVisit('media.ref', { slug, mediaId, unlockDigest: digestOf(unlockToken) });
-      const ref = validateBusinessMediaRef(value.ref);
-      const blob = await bus.readBlob(ref);
-      return { contentType: ref.contentType, bytes: blob.bytes.length, content: blob.bytes };
+      return visitorMedia(slug, mediaId, unlockToken, false);
+    },
+
+    async getVisitorMediaPoster(slug, mediaId, unlockToken) {
+      return visitorMedia(slug, mediaId, unlockToken, true);
     },
 
     async getVisitorShowcase(merchantId) {

@@ -101,6 +101,7 @@
 !src/mobile-web/upload-queue.js
 !src/mobile-web/visitor-preview.js
 !src/mobile-web/visitor-preview.css
+!src/mobile-web/mag-video.js
 !src/mobile-web/manifest.webmanifest
 !src/mobile-web/sw.js
 !src/mobile-web/icons/
@@ -114,6 +115,7 @@
 !src/visitor-web/visitor.js
 !src/visitor-web/visitor-view.js
 !src/visitor-web/visitor-poster.js
+!src/visitor-web/mag-video.js
 
 # Explicit denials also protect against future runtime-directory additions.
 **/.private

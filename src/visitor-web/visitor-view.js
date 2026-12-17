@@ -1,3 +1,4 @@
+import { videoPlayerHtml } from './mag-video.js';
 // Pure HTML renderers for the public visitor H5. No DOM access, no data fetching.
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -32,7 +33,7 @@ export function homeModules(home) {
   return order.map(key => ({ key, module: modules[key] && typeof modules[key] === 'object' ? modules[key] : {} }));
 }
 
-export function createVisitorView({ mediaUrl }) {
+export function createVisitorView({ mediaUrl, mediaPosterUrl = id => mediaUrl(id) + '/poster' }) {
   const media = id => mediaUrl(id);
 
   function heading(key, module) {
@@ -102,13 +103,16 @@ export function createVisitorView({ mediaUrl }) {
     if (!items.length) return '';
     return `<section class="home-section home-featured" data-module="featured">
       ${heading('featured', module)}
-      <div class="featured-strip" tabindex="0" aria-label="精选主打，可左右滑动">
-        ${items.map((item, index) => `<article class="featured-card">
-          <div class="featured-media">${mediaIdOf(list(item.mediaIds)[0]) ? mediaImage(list(item.mediaIds)[0], { alt: item.title, index, lazy: index >= 2 }) : `<span class="media-placeholder">${icon('image')}</span>`}</div>
-          <h3 class="featured-title">${esc(item.title)}</h3>
-          ${item.description ? `<p class="featured-desc">${esc(item.description)}</p>` : ''}
-          <button type="button" class="ghost-button featured-more" data-action="open-featured" data-index="${index}">查看详情</button>
-        </article>`).join('')}
+      <div class="featured-carousel" data-autoplay="4000">
+        <div class="featured-strip" tabindex="0" aria-label="精选主打，可左右滑动">
+          ${items.map((item, index) => `<article class="featured-card" data-slide>
+            <div class="featured-media">${mediaIdOf(list(item.mediaIds)[0]) ? mediaImage(list(item.mediaIds)[0], { alt: item.title, index, lazy: index >= 2 }) : `<span class="media-placeholder">${icon('image')}</span>`}</div>
+            <h3 class="featured-title">${esc(item.title)}</h3>
+            ${item.description ? `<p class="featured-desc">${esc(item.description)}</p>` : ''}
+            <button type="button" class="ghost-button featured-more" data-action="open-featured" data-index="${index}">查看详情</button>
+          </article>`).join('')}
+        </div>
+        ${items.length > 1 ? `<div class="featured-dots" aria-label="切换主打款式">${items.map((_, index) => `<button type="button" class="dot" data-action="scroll-slide" data-slide="${index}" aria-label="第${index + 1}款" aria-pressed="${index === 0}"></button>`).join('')}</div>` : ''}
       </div>
     </section>`;
   }
@@ -125,14 +129,24 @@ export function createVisitorView({ mediaUrl }) {
     </section>`;
   }
 
-  function factory(module) {
+  function factory(module, assets = []) {
     const mediaIds = list(module.mediaIds).map(mediaIdOf).filter(Boolean);
     const title = safeTag(module.title);
     const description = safeTag(module.description);
     if (!mediaIds.length && !title && !description) return '';
+    const slides = mediaIds.map((id, index) => {
+      const asset = assets.find(value => value.id === id);
+      if (asset?.kind === 'video') {
+        return `<div class="factory-slide" data-slide>${videoPlayerHtml({ src: media(id), poster: asset.hasPoster ? mediaPosterUrl(id) : '', label: title || '工厂视频' })}</div>`;
+      }
+      return `<img class="factory-slide media-img" data-slide data-media-id="${esc(id)}" src="${esc(media(id))}" alt="${esc(title || '工厂媒体')}" decoding="async" ${index === 0 ? 'loading="eager"' : 'loading="lazy"'}>`;
+    }).join('');
+    const carousel = mediaIds.length > 1
+      ? `<div class="factory-carousel" data-autoplay="4000"><div class="factory-strip" tabindex="0" aria-label="${esc(title || '工厂实力')}，可左右滑动">${slides}</div><div class="factory-dots" aria-label="切换工厂媒体">${mediaIds.map((_, index) => `<button type="button" class="dot" data-action="scroll-slide" data-slide="${index}" aria-label="第${index + 1}项" aria-pressed="${index === 0}"></button>`).join('')}</div></div>`
+      : `<div class="factory-carousel">${slides}</div>`;
     return `<section class="home-section home-factory" data-module="factory">
       <div class="section-head section-head-dark"><h2>${esc(title || '工厂实力')}</h2><p>FACTORY</p></div>
-      ${mediaIds.length ? `<div class="factory-media">${mediaIds.map((id, index) => mediaImage(id, { alt: title || '工厂媒体', index, lazy: index >= 1 })).join('')}</div>` : ''}
+      ${mediaIds.length ? carousel : ''}
       ${description ? `<p class="factory-desc">${esc(description)}</p>` : ''}
     </section>`;
   }
@@ -152,7 +166,7 @@ export function createVisitorView({ mediaUrl }) {
         : key === 'categories' ? categories(module)
           : key === 'featured' ? featured(module)
             : key === 'cooperation' ? cooperation(module)
-              : key === 'factory' ? factory(module) : '';
+              : key === 'factory' ? factory(module, overview?.assets || []) : '';
       if (html) sections.push(html);
     }
     return `<div class="home-view" data-view="home">${heroHtml}${sections.join('')}</div>`;

@@ -17,7 +17,7 @@ import { createBackendUnavailableError } from './error-protocol.mjs';
 const POLICY = Object.freeze(['listMerchants', 'redeemInvite', 'findMerchantForIdentity']);
 const BYTE_METHODS = Object.freeze(['uploadMedia', 'getMedia', 'getMediaPoster', 'uploadPlatformContactQr',
   'getPlatformContactQr', 'readPublishedMedia', 'readCardContactQr', 'adminCatalog',
-  'mobileUploadMedia', 'mobileGetMedia', 'getVisitorMedia']);
+  'mobileUploadMedia', 'mobileGetMedia', 'mobileGetMediaPoster', 'getVisitorMedia', 'getVisitorMediaPoster']);
 const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value)
   && [Object.prototype, null].includes(Object.getPrototypeOf(value));
 const closed = () => new MerchantStoreError('storage_closed', 503, '存储已关闭。');

@@ -93,9 +93,9 @@ export function createProductionMediaExtension(bus, { blobStore, client, runMain
     if (result.value === null) throw mobileSessionRequired();
     return result.value;
   };
-  const resolveMobileMedia = async mediaId => {
+  const resolveMobileMedia = async (mediaId, poster = false) => {
     if (typeof mediaId !== 'string' || !/^[\w-]{1,128}$/.test(mediaId)) throw mobileNotFound();
-    const result = await bus.read(MOBILE_READ_RPC, { operation: 'media.ref', input: { mediaId } });
+    const result = await bus.read(MOBILE_READ_RPC, { operation: 'media.ref', input: { mediaId, ...(poster ? { poster: true } : {}) } });
     if (result?.schemaVersion !== 1 || result.operation !== 'media.ref') throw unavailable();
     return validateBusinessMediaRef(result.value?.ref);
   };
@@ -178,19 +178,19 @@ export function createProductionMediaExtension(bus, { blobStore, client, runMain
   }
   async function resolveMedia({ method, args }) {
     if (!Array.isArray(args)) throw unavailable();
-    if (method === 'mobileGetMedia') {
+    if (method === 'mobileGetMedia' || method === 'mobileGetMediaPoster') {
       if (args.length !== 2) throw unavailable();
       const [token, mediaId] = args;
       requireMobileMediaToken(token);
-      const ref = await resolveMobileMedia(mediaId);
+      const ref = await resolveMobileMedia(mediaId, method === 'mobileGetMediaPoster');
       return { mediaId, contentType: ref.contentType, bytes: ref.bytes, sha256: ref.sha256, ref };
     }
-    if (method === 'getVisitorMedia') {
+    if (method === 'getVisitorMedia' || method === 'getVisitorMediaPoster') {
       if (args.length !== 3) throw unavailable();
       const [slug, mediaId, token] = args;
       const unlockDigest = typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token) ? bus.digest(token) : null;
       const result = await bus.read('card_visitor_v1_read', {
-        operation: 'media.ref', input: { slug, mediaId, unlockDigest },
+        operation: 'media.ref', input: { slug, mediaId, unlockDigest, ...(method === 'getVisitorMediaPoster' ? { poster: true } : {}) },
       });
       if (!result || result.schemaVersion !== 1 || result.operation !== 'media.ref') throw unavailable();
       const ref = validateBusinessMediaRef(result.value?.ref);
@@ -219,7 +219,7 @@ export function createProductionMediaExtension(bus, { blobStore, client, runMain
     return { mediaId, contentType: ref.contentType, bytes: ref.bytes, sha256: ref.sha256, ref };
   }
   async function readRange({ method, args, range = null }) {
-    if (method === 'mobileGetMedia') {
+    if (method === 'mobileGetMedia' || method === 'mobileGetMediaPoster') {
       const value = await resolveMedia({ method, args });
       if (!range || Object.keys(range).sort().join(',') !== 'end,start' || !Number.isSafeInteger(range.start)
         || !Number.isSafeInteger(range.end) || range.start < 0 || range.start > range.end || range.end >= value.bytes) throw unavailable();

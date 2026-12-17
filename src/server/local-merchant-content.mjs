@@ -488,7 +488,7 @@ export function localMerchantContent(database, { transaction, getCompany, getMer
       const media=mediaAssets(merchantId,homeMediaIds(home));
       if(['categories','featured'].includes(moduleId)&&media.some(row=>homeMediaIds({modules:{[moduleId]:module}}).includes(row.id)&&row.kind!=='image'))invalid('图文项只支持图片。');
       if(moduleId==='hero'&&media.some(row=>module.mediaIds.includes(row.id)&&row.kind!=='image'))invalid('品牌门面只支持图片。');
-      if(moduleId==='factory') {const selected=media.filter(row=>module.mediaIds.includes(row.id));if(selected.some(row=>row.kind==='video')&&selected.length!==1)invalid('工厂实力仅支持一个视频或至多三张图片。');}
+      if(moduleId==='factory') {const selected=media.filter(row=>module.mediaIds.includes(row.id));if(selected.filter(row=>row.kind==='video').length>1)invalid('工厂实力最多支持一个视频，且图片与视频合计不超过 3 项。');}
       if(moduleId==='hero') {database.prepare('UPDATE company_profiles SET name=?,description=? WHERE merchant_id=?').run(module.name,module.description,merchantId);raw.englishName=module.englishName;raw.slogan=module.slogan;}
       // Brand text is projected from the authoritative profile; never persist a second copy.
       for(const key of ['name','englishName','slogan','description'])delete home.modules.hero[key];

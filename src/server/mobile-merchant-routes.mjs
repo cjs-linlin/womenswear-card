@@ -237,18 +237,18 @@ export function createMobileMerchantDispatcher({ store, authorizeAdmin, readJson
       if (method !== 'POST') return methodRequired();
       const input = await readMultipartMedia(request);
       await store.mobileGetSession(token);
-      if (Object.keys(input).some(key => !['kind', 'bytes', 'contentType'].includes(key))) fail('invalid_mobile_input', 400, '上传内容不正确。');
+      if (Object.keys(input).some(key => !['kind', 'bytes', 'contentType', 'posterBytes'].includes(key))) fail('invalid_mobile_input', 400, '上传内容不正确。');
       return respond(201, await store.mobileUploadMedia(token, input));
     }
     if (path === '/api/mobile/media/usage') {
       if (method !== 'GET') return methodRequired();
       return respond(200, await store.mobileGetMediaUsage(token));
     }
-    const media = /^\/api\/mobile\/media\/([\w-]+)$/.exec(path);
+    const media = /^\/api\/mobile\/media\/([\w-]+)(\/poster)?$/.exec(path);
     if (media) {
       if (!['GET', 'HEAD'].includes(method)) return methodRequired();
-      return sendHttpMedia(request, response, { store, mediaControls, method: 'mobileGetMedia', args: [token, media[1]],
-        cache: { mode: 'negotiated', vary: 'Cookie' } });
+      return sendHttpMedia(request, response, { store, mediaControls, method: media[2] ? 'mobileGetMediaPoster' : 'mobileGetMedia',
+        args: [token, media[1]], cache: { mode: 'negotiated', vary: 'Cookie' } });
     }
     fail('route_not_found', 404, '找不到接口。');
   }

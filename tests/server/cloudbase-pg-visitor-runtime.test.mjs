@@ -6,6 +6,7 @@ import { VISITOR_STORE_METHODS } from '../../src/server/storage/contracts.mjs';
 import { VISITOR_TOKEN_PATTERN, VISITOR_UNLOCK_LIFETIME_MS } from '../../src/server/storage/domain/visitor-h5.mjs';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5QAAAABJRU5ErkJggg==', 'base64');
+const MP4 = Buffer.from('000000186674797069736f6d0000020069736f6d6d703432000000086d646174', 'hex');
 const PASSWORD = 'Synthetic-visitor-runtime-2026!';
 const COOKIE = 'card_admin_session';
 const CUSTOM_FIELDS = [
@@ -165,6 +166,11 @@ test('visitor runtime extension and mobile APIs work over real PG RPC with fake 
   const homeMedia = await s.store.mobileUploadMedia(tokenA, { kind: 'image', bytes: PNG });
   const qrMedia = await s.store.mobileUploadMedia(tokenA, { kind: 'image', bytes: PNG });
   const hiddenMedia = await s.store.mobileUploadMedia(tokenA, { kind: 'image', bytes: PNG });
+  const factoryVideo = await s.store.mobileUploadMedia(tokenA, {
+    kind: 'video', bytes: MP4, contentType: 'video/mp4', posterBytes: PNG,
+  });
+  const factoryImage = await s.store.mobileUploadMedia(tokenA, { kind: 'image', bytes: PNG });
+  const silentVideo = await s.store.mobileUploadMedia(tokenA, { kind: 'video', bytes: MP4, contentType: 'video/mp4' });
   const p1 = await s.store.mobileSaveProduct(tokenA, null, {
     name: ' 款式一 ', description: ' 描述一 ', categoryId: '', mediaIds: [productMedia.id], tagIds: [tagA.id],
   });
@@ -176,11 +182,24 @@ test('visitor runtime extension and mobile APIs work over real PG RPC with fake 
     qrMediaId: qrMedia.id, wechatId: 'wx-runtime-a',
   });
   const homeA = await s.store.mobileGetHome(tokenA);
-  await s.store.mobileSaveHomeModule(tokenA, 'hero', {
+  const afterHero = await s.store.mobileSaveHomeModule(tokenA, 'hero', {
     expectedDataVersion: homeA.dataVersion,
     module: { ...homeA.home.modules.hero, enabled: true, name: '品牌A',
       englishName: 'Brand A', slogan: '口号', description: '品牌简介', mediaIds: [homeMedia.id] },
   });
+  const factorySaved = await s.store.mobileSaveHomeModule(tokenA, 'factory', {
+    expectedDataVersion: afterHero.dataVersion,
+    module: { enabled: true, title: '工厂实力', description: '合成工厂', mediaIds: [factoryVideo.id, factoryImage.id] },
+  });
+  assert.deepEqual(factorySaved.home.modules.factory.mediaIds, [factoryVideo.id, factoryImage.id]);
+  await expectError(() => s.store.mobileSaveHomeModule(tokenA, 'factory', {
+    expectedDataVersion: factorySaved.dataVersion,
+    module: { enabled: true, title: '工厂实力', description: '', mediaIds: [factoryVideo.id, silentVideo.id] },
+  }), 'business_rpc_invalid', 400);
+  await expectError(() => s.store.mobileSaveHomeModule(tokenA, 'factory', {
+    expectedDataVersion: factorySaved.dataVersion,
+    module: { enabled: true, title: '工厂实力', description: '', mediaIds: [factoryVideo.id, factoryImage.id, homeMedia.id, qrMedia.id] },
+  }), 'invalid_input', 400);
   const savedShowcase = {
     version: 2,
     columns: {
@@ -227,6 +246,13 @@ test('visitor runtime extension and mobile APIs work over real PG RPC with fake 
     { id: 'new', name: '上新', count: 1 },
     { id: 'hot', name: '热卖', count: 0 },
   ]);
+  assert.deepEqual(overview.assets.find(asset => asset.id === factoryVideo.id), {
+    id: factoryVideo.id, kind: 'video', contentType: 'video/mp4', bytes: MP4.length, hasPoster: true,
+  });
+  assert.deepEqual(overview.assets.find(asset => asset.id === factoryImage.id), {
+    id: factoryImage.id, kind: 'image', contentType: 'image/png', bytes: PNG.length, hasPoster: false,
+  });
+  assert.equal(overview.assets.some(asset => asset.id === hiddenMedia.id), false);
   assert.equal(overview.contactLocked, true);
   assert.deepEqual(overview.questionnaire, { enabled: true, fields: CUSTOM_FIELDS });
   const overviewB = await publicCall(() => s.store.getVisitorOverview(cardB.slug));
@@ -254,6 +280,14 @@ test('visitor runtime extension and mobile APIs work over real PG RPC with fake 
   assert.equal(media.bytes, PNG.length);
   assert.equal(media.contentType, 'image/png');
   assert.deepEqual((await publicCall(() => s.store.getVisitorMedia(cardA0.slug, homeMedia.id, null))).content, PNG);
+  assert.deepEqual(await publicCall(() => s.store.getVisitorMedia(cardA0.slug, factoryVideo.id, null)),
+    { contentType: 'video/mp4', bytes: MP4.length, content: MP4 });
+  assert.deepEqual(await publicCall(() => s.store.getVisitorMediaPoster(cardA0.slug, factoryVideo.id, null)),
+    { contentType: 'image/png', bytes: PNG.length, content: PNG });
+  await expectError(() => s.store.getVisitorMediaPoster(cardA0.slug, factoryImage.id, null), 'visitor_media_not_found', 404);
+  await expectError(() => s.store.getVisitorMediaPoster(cardA0.slug, silentVideo.id, null), 'visitor_media_not_found', 404);
+  assert.deepEqual(await s.store.mobileGetMediaPoster(tokenA, factoryVideo.id),
+    { contentType: 'image/png', bytes: PNG.length, content: PNG });
   await expectError(() => s.store.getVisitorMedia(cardA0.slug, hiddenMedia.id, null), 'visitor_media_not_found', 404);
   await expectError(() => s.store.getVisitorMedia(cardA0.slug, qrMedia.id, null), 'visitor_media_not_found', 404);
   // Cross-tenant reads and bad tokens stay opaque.

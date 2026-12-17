@@ -32,7 +32,7 @@ export function createContentBuilder({ request: rawRequest, onClose, onUnauthori
       for (const file of files) {
         if (mediaIds.length >= maximum) throw new Error(`最多 ${maximum} 份素材。`);
         const video = allowVideo && file.type.startsWith('video/');
-        if (allowVideo && (video && mediaIds.length || !video && mediaIds.some(id => data.home.assets?.find(asset => asset.id === id)?.kind === 'video'))) throw new Error('工厂素材支持一个视频或至多三张图片。');
+        if (allowVideo && video && mediaIds.some(id => data.home.assets?.find(asset => asset.id === id)?.kind === 'video')) throw new Error('工厂素材最多支持 1 个视频，图片与视频合计不超过 3 项。');
         const prepared = video ? prepareVideo(file) : await openImageCrop(file, { ratio });
         if (!prepared || !active(token)) continue;
         const result = await session.upload(prepared, { kind: video ? 'video' : 'image' });

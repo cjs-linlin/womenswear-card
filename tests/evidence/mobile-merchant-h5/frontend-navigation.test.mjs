@@ -32,7 +32,7 @@ function fixture(request, options = {}) {
       constructor({mediaIds=[],limit=0,onChange=null}={}){this.items=[];this.mediaIds=[...mediaIds];this.limit=limit;this.ready=true;this.onChange=onChange;}
       add(){} replace(){} retry(){} remove(){} cancel(){} first(){return null;} dispose(){}
     },mediaUrl:id=>'/api/mobile/media/'+id,
-    openImageCrop:async()=>null,
+    openImageCrop:async()=>null,isVideoFile:()=>false,videoFileError:()=>'',videoPlayerHtml:()=>'',bindMagVideos:()=>{},
     VisitorPreview:class{close(){}},
     ...(options.context || {}),
   });

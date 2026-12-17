@@ -1,6 +1,7 @@
 // Entry point for the public visitor H5: state, API, routing and interactions.
 import { createVisitorView } from '/c/visitor-view.js';
 import { buildVisitorPoster } from '/c/visitor-poster.js';
+import { bindMagVideos } from '/c/mag-video.js';
 
 const TOKEN_PREFIX = 'visitor-h5-unlock:';
 const FAVORITES_PREFIX = 'visitor-h5-favorites:';
@@ -21,7 +22,8 @@ const posterRoot = document.getElementById('poster-root');
 const toastElement = document.getElementById('toast');
 
 const mediaUrl = id => '/api/visitor/cards/' + encodeURIComponent(slug) + '/media/' + encodeURIComponent(id);
-const view = createVisitorView({ mediaUrl });
+const view = createVisitorView({ mediaUrl, mediaPosterUrl: id => mediaUrl(id) + '/poster' });
+bindMagVideos(viewRoot);
 
 const HORIZONTAL_TRACKS = '.featured-strip, .category-strip, .tag-tabs, .gallery';
 const horizontalDragRoots = new WeakSet();
@@ -248,6 +250,52 @@ async function fetchAllProducts(tagId) {
   return { items, total, tags, tagId: responseTagId };
 }
 
+const carouselState = new WeakMap(), carouselPauseUntil = new WeakMap();
+function carouselTrack(wrapper) { return wrapper?.querySelector?.('.featured-strip, .factory-strip') || null; }
+function syncHomeCarousel(wrapper, forcedIndex) {
+  const track = carouselTrack(wrapper); if (!track) return;
+  const slides = [...track.querySelectorAll('[data-slide]')]; if (!slides.length) return;
+  let index = forcedIndex;
+  if (index === undefined) {
+    const bounds = track.getBoundingClientRect(), center = bounds.left + bounds.width / 2;
+    let best = 0, distance = Infinity;
+    slides.forEach((slide, i) => { const rect = slide.getBoundingClientRect(); const d = Math.abs(rect.left + rect.width / 2 - center); if (d < distance) { distance = d; best = i; } });
+    index = best;
+  }
+  wrapper.dataset.activeIndex = String(index);
+  wrapper.querySelectorAll('.featured-dots button, .factory-dots button').forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+}
+function scrollHomeCarousel(wrapper, index, { smooth = true } = {}) {
+  const track = carouselTrack(wrapper); if (!track) return;
+  const slides = [...track.querySelectorAll('[data-slide]')], slide = slides[index]; if (!slide) return;
+  const bounds = track.getBoundingClientRect(), rect = slide.getBoundingClientRect();
+  const left = Math.max(0, Math.min(track.scrollWidth - track.clientWidth, track.scrollLeft + rect.left + rect.width / 2 - (bounds.left + bounds.width / 2)));
+  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (typeof track.scrollTo === 'function') track.scrollTo({ left, behavior: smooth && !reduce ? 'smooth' : 'auto' });
+  else track.scrollLeft = left;
+  syncHomeCarousel(wrapper, index);
+}
+function tickCarousels() {
+  if (state.tab !== 'home' || state.detail || state.loading || state.error || document.visibilityState === 'hidden' || !viewRoot) return;
+  if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const now = Date.now();
+  for (const wrapper of viewRoot.querySelectorAll('[data-autoplay="4000"]')) {
+    let stateEntry = carouselState.get(wrapper);
+    if (!stateEntry) { stateEntry = { nextAt: now + 4000 }; carouselState.set(wrapper, stateEntry); }
+    const pauseUntil = carouselPauseUntil.get(wrapper) || 0;
+    if (now < pauseUntil) { if (Number.isFinite(pauseUntil)) stateEntry.nextAt = Math.max(stateEntry.nextAt, pauseUntil); continue; }
+    if (now < stateEntry.nextAt) continue;
+    const rect = wrapper.getBoundingClientRect();
+    if (rect.bottom <= 0 || rect.top >= window.innerHeight || rect.right <= 0 || rect.left >= window.innerWidth) { stateEntry.nextAt = now + 800; continue; }
+    if ([...wrapper.querySelectorAll('video')].some(video => !video.paused && !video.ended)) { stateEntry.nextAt = now + 800; continue; }
+    const track = carouselTrack(wrapper), slides = track ? [...track.querySelectorAll('[data-slide]')] : [];
+    if (slides.length < 2) { stateEntry.nextAt = now + 4000; continue; }
+    const current = Number(wrapper.dataset.activeIndex || 0);
+    scrollHomeCarousel(wrapper, (current + 1) % slides.length, { smooth: true });
+    stateEntry.nextAt = now + 4000;
+  }
+}
+
 function brandName() {
   return state.overview?.home?.modules?.hero?.name || state.overview?.merchantName || '名片';
 }
@@ -322,6 +370,8 @@ function paint({ scroll = null } = {}) {
   viewRoot.innerHTML = html;
   viewRoot.classList.toggle('is-detail', Boolean(state.detail));
   app.classList.toggle('is-detail', Boolean(state.detail));
+  document.documentElement.classList.toggle('home-snap', state.tab === 'home' && !state.detail && !state.loading && !state.error);
+  for (const wrapper of viewRoot.querySelectorAll('[data-autoplay="4000"]')) syncHomeCarousel(wrapper, 0);
   updateTabs();
   updateTitle();
   window.scrollTo(0, scroll === null ? previousScroll : scroll);
@@ -852,6 +902,11 @@ async function handleViewAction(action, element) {
     case 'open-featured': return openFeatured(Number(element.dataset.index));
     case 'close-detail': return closeDetail();
     case 'gallery-dot': return scrollGallery(Number(element.dataset.dot));
+    case 'scroll-slide': {
+      const wrapper = element.closest('[data-autoplay]');
+      if (wrapper) { carouselPauseUntil.set(wrapper, Date.now() + 4500); scrollHomeCarousel(wrapper, Number(element.dataset.slide)); }
+      return;
+    }
     case 'open-lightbox': return openLightbox(Number(element.dataset.index), element);
     case 'favorite': return toggleDetailFavorite();
     case 'share': return shareCurrent();
@@ -870,6 +925,29 @@ async function handleViewAction(action, element) {
 
 attachHorizontalDrag(viewRoot);
 
+// Soft settle only when scrolling stops within a narrow band of the hero/first-section boundary.
+let heroSnapTimer = null;
+let heroSnapBusyUntil = 0;
+function settleHeroBoundary() {
+  if (!viewRoot || state.tab !== 'home' || state.detail || state.loading || state.error) return;
+  const hero = viewRoot.querySelector('.home-view > .hero');
+  const next = hero?.nextElementSibling;
+  if (!hero || !next) return;
+  const scrollY = window.scrollY;
+  const boundary = next.getBoundingClientRect().top + scrollY;
+  const distance = Math.abs(scrollY - boundary);
+  if (distance <= 1 || distance > Math.min(56, window.innerHeight * 0.1)) return;
+  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  heroSnapBusyUntil = Date.now() + 700;
+  if (typeof window.scrollTo === 'function') window.scrollTo({ top: boundary, behavior: reduce ? 'auto' : 'smooth' });
+  else document.documentElement.scrollTop = boundary;
+}
+window.addEventListener('scroll', () => {
+  if (Date.now() < heroSnapBusyUntil) return;
+  clearTimeout(heroSnapTimer);
+  heroSnapTimer = setTimeout(settleHeroBoundary, 140);
+}, { passive: true });
+
 viewRoot?.addEventListener('click', event => {
   const target = event.target instanceof Element ? event.target.closest('[data-action]') : null;
   if (!target || !viewRoot.contains(target)) return;
@@ -880,9 +958,24 @@ viewRoot?.addEventListener('click', event => {
 
 viewRoot?.addEventListener('scroll', event => {
   const gallery = event.target;
-  if (!(gallery instanceof Element) || !gallery.matches?.('[data-gallery]')) return;
-  updateGalleryDots(gallery);
+  if (!(gallery instanceof Element)) return;
+  if (gallery.matches?.('[data-gallery]')) updateGalleryDots(gallery);
+  const track = gallery.closest?.('.featured-strip, .factory-strip');
+  if (track) {
+    const wrapper = track.closest('[data-autoplay]');
+    if (wrapper) syncHomeCarousel(wrapper);
+  }
 }, true);
+
+const pauseHomeCarousel = (event, start) => {
+  const wrapper = event.target instanceof Element ? event.target.closest('[data-autoplay="4000"]') : null;
+  if (!wrapper) return;
+  if (start) carouselPauseUntil.set(wrapper, Infinity);
+  else if (carouselPauseUntil.get(wrapper) === Infinity) carouselPauseUntil.set(wrapper, Date.now() + 4500);
+};
+for (const [name, start] of [['pointerdown', true], ['touchstart', true], ['pointerup', false], ['pointercancel', false], ['touchend', false], ['touchcancel', false]]) {
+  viewRoot?.addEventListener(name, event => pauseHomeCarousel(event, start), { capture: true, passive: true });
+}
 
 tabsNav?.addEventListener('click', event => {
   const button = event.target instanceof Element ? event.target.closest('[data-tab]') : null;
@@ -949,3 +1042,5 @@ document.addEventListener('keydown', event => {
 });
 
 loadInitial();
+
+setInterval(tickCarousels, 800);

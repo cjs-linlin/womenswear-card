@@ -879,3 +879,45 @@ button:focus-visible, a:focus-visible, .gallery:focus-visible, .category-strip:f
   :root { --motion: 0ms; }
   .spinner, .skeleton-hero, .skeleton-photo { animation: none; }
 }
+
+
+/* Home motion refinement: soft vertical hero snap, strong horizontal carousels, magazine video */
+/* Hero/first-section vertical snap is a lightweight JS boundary settle (never traps wheel/touch scrolling). */
+.category-strip { scroll-snap-type: x mandatory; }
+.category-card { scroll-snap-align: center; scroll-snap-stop: always; }
+.category-card:first-child { scroll-snap-align: start; }
+.featured-carousel { position: relative; }
+.featured-strip { gap: 12px; padding: 0 0 6px; scroll-padding: 0; scroll-snap-type: x mandatory; }
+.featured-card:first-child { margin-left: 11%; }
+.featured-card:last-child { margin-right: 11%; }
+.featured-card { flex: 0 0 78%; scroll-snap-align: center; scroll-snap-stop: always; }
+.featured-media { position: relative; }
+.featured-dots, .factory-dots { display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 12px; }
+.featured-dots .dot::after, .factory-dots .dot::after { background: rgba(21, 21, 21, .24); box-shadow: none; }
+.featured-dots .dot[aria-pressed="true"]::after { background: var(--ink); }
+.factory-dots { margin-top: 10px; }
+.factory-dots .dot::after { background: rgba(255, 255, 255, .38); }
+.factory-dots .dot[aria-pressed="true"]::after { background: #fff; }
+.factory-carousel { position: relative; margin-bottom: 16px; }
+.factory-strip { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; -ms-overflow-style: none; max-width: 100%; cursor: grab; }
+.factory-strip::-webkit-scrollbar { display: none; }
+.factory-strip.is-dragging { cursor: grabbing; user-select: none; scroll-snap-type: none; }
+.factory-slide { flex: 0 0 100%; width: 100%; min-width: 0; aspect-ratio: 16 / 9; display: block; overflow: hidden; border-radius: 12px; background: #111; scroll-snap-align: center; scroll-snap-stop: always; }
+.factory-slide.media-img { object-fit: cover; }
+.factory-slide .mag-video { width: 100%; height: 100%; }
+.gallery-slide { scroll-snap-stop: always; }
+
+/* Magazine-style video player (no native controls) */
+.mag-video{position:relative;width:100%;height:100%;overflow:hidden;border-radius:12px;background:#101010;color:#fff;line-height:0;isolation:isolate}
+.mag-video video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#101010}
+.mag-video-toggle{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0;border:0;background:transparent;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mag-video-play{display:flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.34);backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);box-shadow:0 10px 30px rgba(0,0,0,.24);transition:opacity .28s cubic-bezier(.2,.7,.2,1),transform .28s cubic-bezier(.2,.7,.2,1)}
+.mag-video-play svg{width:24px;height:24px;margin-left:3px;display:block}
+.mag-video.is-playing .mag-video-play{opacity:0;transform:scale(.86)}
+.mag-video-mute{position:absolute;right:10px;bottom:12px;z-index:4;display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:rgba(16,16,16,.38);color:#fff;backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%);cursor:pointer}
+.mag-video-mute svg{width:16px;height:16px;display:block}
+.mag-video .mag-icon-muted{display:none}
+.mag-video.is-muted .mag-icon-unmuted{display:none}
+.mag-video.is-muted .mag-icon-muted{display:block}
+.mag-video-progress{position:absolute;left:0;right:0;bottom:0;z-index:3;height:2px;background:rgba(255,255,255,.22);pointer-events:none}
+.mag-video-progress>span{display:block;height:100%;width:0;background:rgba(255,255,255,.92);transition:width .12s linear}

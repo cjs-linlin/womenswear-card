@@ -50,11 +50,11 @@ export const MOBILE_STORE_METHODS = Object.freeze([
   'mobileListProducts', 'mobileGetProduct', 'mobileSaveProduct', 'mobileSetProductArchived', 'mobileDeleteProduct',
   'mobileListCategories', 'mobileSaveCategory', 'mobileDeleteCategory',
   'mobileGetHome', 'mobileSaveHomeModule', 'mobileSaveHomeLayout', 'mobileGetContact', 'mobileSaveContact',
-  'mobileUploadMedia', 'mobileGetMedia', 'mobileGetMediaUsage',
+  'mobileUploadMedia', 'mobileGetMedia', 'mobileGetMediaPoster', 'mobileGetMediaUsage',
 ]);
 // Optional, complete visitor H5 capability (public read + mobile settings/notifications).
 export const VISITOR_STORE_METHODS = Object.freeze([
-  'getVisitorOverview', 'listVisitorProducts', 'getVisitorContact', 'submitVisitorQuestionnaire', 'getVisitorMedia',
+  'getVisitorOverview', 'listVisitorProducts', 'getVisitorContact', 'submitVisitorQuestionnaire', 'getVisitorMedia', 'getVisitorMediaPoster',
   'mobileGetVisitorCard', 'mobileSaveVisitorCard', 'mobileSaveVisitorQuestionnaire', 'mobileListTags', 'mobileSaveTag',
   'mobileGetNotificationSettings', 'mobileSaveNotificationSettings', 'mobileTestNotification',
   'getVisitorShowcase', 'saveVisitorShowcase',

@@ -28,12 +28,14 @@ const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261215010000_card_visitor_h5.sql',
   '20261216010000_card_visitor_showcase.sql',
   '20261217010000_card_visitor_merchant_columns.sql',
+  '20261217020000_card_mobile_video.sql',
 ]);
 const ADMIN = Object.freeze({ username: 'synthetic-mobile-runtime-admin',
   password: 'Synthetic-mobile-runtime-password-2026!' });
 const BASE_NOW = Date.parse('2026-12-15T04:00:00.000Z');
 const APP = 'wxabcdef1234567890';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5QAAAABJRU5ErkJggg==', 'base64');
+const MP4 = Buffer.from('000000186674797069736f6d0000020069736f6d6d703432000000086d646174', 'hex');
 const PW_A = 'Synthetic-mobile-A-2026!';
 const PW_B = 'Synthetic-mobile-B-2026!';
 const PW_C = 'Synthetic-mobile-C-2026!';
@@ -231,7 +233,7 @@ test('mobile runtime composition, dual contexts, fetch envelopes and legacy reje
     assert.equal(typeof store[name], 'function', name);
     assert.ok(runtime.capabilities.implemented.includes(name), name);
   }
-  assert.equal(MOBILE_STORE_METHODS.length, 21);
+  assert.equal(MOBILE_STORE_METHODS.length, 22);
 
   let merchant;
   await f.admin(async () => {
@@ -450,7 +452,7 @@ test('mobile runtime composition, dual contexts, fetch envelopes and legacy reje
   assert.equal(f.requests.length, constructionStart);
 });
 
-test('mobile 21 methods keep SQLite DTO/error parity, hero, featured and 300 KiB policy', async t => {
+test('mobile 22 methods keep SQLite DTO/error parity, hero, featured and 300 KiB policy', async t => {
   let dropCommit = false;
   const f = await createMobileRuntime(t, {
     afterSql: async ({ name }) => {
@@ -756,11 +758,12 @@ test('mobile 21 methods keep SQLite DTO/error parity, hero, featured and 300 KiB
   assert.equal(edgeUpload.contentType, 'image/webp');
   assert.equal(edgeUpload.bytes, edgeWebp.length);
   const kindStart = f.requests.length;
-  await expectError(() => store.mobileUploadMedia('bad', { kind: 'video', bytes: PNG }),
+  await expectError(() => store.mobileUploadMedia(activeTokenA, { kind: 'audio', bytes: PNG }),
     'invalid_mobile_input', 400);
-  await expectError(() => store.mobileUploadMedia(activeTokenA, { kind: 'video', bytes: PNG }),
-    'invalid_mobile_input', 400);
-  assert.equal(f.requests.length, kindStart);
+  await expectError(() => store.mobileUploadMedia(activeTokenA, {
+    kind: 'video', bytes: PNG, contentType: 'video/mp4',
+  }), 'unsupported_media', 415, '文件实际格式与声明不一致。');
+  assert.equal(f.requests.length, kindStart + 1, 'only the session check reaches RPC before local validation');
   await expectError(() => store.mobileGetMedia(activeTokenA, 'bad id'),
     'media_not_found', 404, '媒体文件不存在。');
   const expectedUsed = Number((await db.query(
@@ -770,6 +773,41 @@ test('mobile 21 methods keep SQLite DTO/error parity, hero, featured and 300 KiB
   assert.equal(usage.usedBytes, expectedUsed);
   assert.equal(usage.reservedBytes, 0);
   assert.equal(usage.reliable, true);
+
+  // Mobile video upload with poster: 15 MB cap, poster read, main video read and media control Range.
+  const videoAsset = await store.mobileUploadMedia(activeTokenA, {
+    kind: 'video', bytes: MP4, contentType: 'video/mp4', posterBytes: PNG,
+  });
+  assert.equal(videoAsset.kind, 'video');
+  assert.equal(videoAsset.contentType, 'video/mp4');
+  assert.equal(videoAsset.bytes, MP4.length);
+  assert.equal(videoAsset.hasPoster, true);
+  assert.match(videoAsset.id, UUID_RE);
+  assert.deepEqual(await store.mobileGetMedia(activeTokenA, videoAsset.id),
+    { contentType: 'video/mp4', bytes: MP4.length, content: MP4 });
+  assert.deepEqual(await store.mobileGetMediaPoster(activeTokenA, videoAsset.id),
+    { contentType: 'image/png', bytes: PNG.length, content: PNG });
+  await expectError(() => store.mobileGetMediaPoster(activeTokenA, uploadedA.id), 'media_not_found', 404);
+  await expectError(() => store.mobileGetMediaPoster(activeTokenA, 'bad id'), 'media_not_found', 404);
+  const videoActor = { kind: 'mobile', tokenDigest: createHash('sha256').update(activeTokenA).digest('hex') };
+  const videoResolved = await f.runtime.runRequest(videoActor, () => f.mediaControls.resolveMedia({
+    method: 'mobileGetMediaPoster', args: [activeTokenA, videoAsset.id],
+  }));
+  assert.equal(videoResolved.contentType, 'image/png');
+  assert.equal(videoResolved.bytes, PNG.length);
+  const videoPosterRange = await f.runtime.runRequest(videoActor, () => f.mediaControls.readRange({
+    method: 'mobileGetMediaPoster', args: [activeTokenA, videoAsset.id], range: { start: 0, end: 1 },
+  }));
+  assert.deepEqual(videoPosterRange.content, PNG.subarray(0, 2));
+  const oversizedVideo = Buffer.concat([MP4, Buffer.alloc(15 * 1024 * 1024)]);
+  await expectError(() => store.mobileUploadMedia(activeTokenA, {
+    kind: 'video', bytes: oversizedVideo, contentType: 'video/mp4',
+  }), 'media_too_large', 413, '视频不能超过 15 MB。');
+  const silentVideo = await store.mobileUploadMedia(activeTokenA, {
+    kind: 'video', bytes: MP4, contentType: 'video/mp4',
+  });
+  assert.equal(silentVideo.hasPoster, false);
+  await expectError(() => store.mobileGetMediaPoster(activeTokenA, silentVideo.id), 'media_not_found', 404);
 
   const cat1 = await store.mobileSaveCategory(activeTokenA, null, ' 女装 ');
   assert.match(cat1.id, UUID_RE);
@@ -1375,8 +1413,8 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
   assert.equal(extraField.data.error.code, 'invalid_mobile_input');
   assert.equal(await mediaCount(), afterUpload);
   const videoKind = await uploadForm(service, mobileCookie, PNG, { kind: 'video' });
-  assert.equal(videoKind.status, 400);
-  assert.equal(videoKind.data.error.code, 'invalid_mobile_input');
+  assert.equal(videoKind.status, 415);
+  assert.equal(videoKind.data.error.code, 'unsupported_media');
   assert.equal(await mediaCount(), afterUpload);
 
   await f.db.transaction(async tx => {

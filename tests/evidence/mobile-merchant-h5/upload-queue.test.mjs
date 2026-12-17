@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   compressImage, encodeCanvasBlob, fitUploadSize, shouldSkipUploadCompression, uploadFileName,
-  UploadQueue, UPLOAD_MAX_BYTES, MAX_UPLOAD_CONCURRENCY,
+  UploadQueue, UPLOAD_MAX_BYTES, MAX_UPLOAD_CONCURRENCY, UPLOAD_VIDEO_MAX_BYTES,
+  UPLOAD_VIDEO_TIMEOUT_MS, UPLOAD_IMAGE_TIMEOUT_MS, MAX_VIDEO_UPLOAD_CONCURRENCY,
+  isVideoFile, videoFileError, captureVideoPoster,
 } from '../../../src/mobile-web/upload-queue.js';
 
 const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -202,4 +204,144 @@ test('UploadQueue uploads binary FormData with at most 3 concurrent requests and
   assert.equal(queue.items[1].state, 'done');
   assert.equal(queue.items[1].url, '/api/mobile/media/media-2');
   queue.dispose();
+});
+
+test('video validation enforces MP4/MOV, 15 MB and helper constants', () => {
+  assert.equal(isVideoFile(new File([Buffer.alloc(4)], 'clip.mp4', { type: 'video/mp4' })), true);
+  assert.equal(isVideoFile(new File([Buffer.alloc(4)], 'clip.mov', { type: '' })), true);
+  assert.equal(isVideoFile(imageFile(4)), false);
+  assert.equal(UPLOAD_VIDEO_MAX_BYTES, 15 * 1024 * 1024);
+  assert.equal(MAX_VIDEO_UPLOAD_CONCURRENCY, 1);
+  assert.equal(UPLOAD_VIDEO_TIMEOUT_MS, 180000);
+  assert.equal(UPLOAD_IMAGE_TIMEOUT_MS, 120000);
+  assert.equal(videoFileError(new File([Buffer.alloc(4)], 'clip.webm', { type: 'video/webm' })), '请选择 MP4 或 MOV 视频。');
+  assert.equal(videoFileError(new File([Buffer.alloc(15 * 1024 * 1024 + 1)], 'big.mp4', { type: 'video/mp4' })), '视频不能超过 15 MB，请更换视频。');
+  assert.equal(videoFileError(new File([Buffer.alloc(15 * 1024 * 1024)], 'max.mp4', { type: 'video/mp4' })), '');
+  assert.equal(videoFileError(new File([], 'empty.mp4', { type: 'video/mp4' })), '请选择有效的视频文件。');
+});
+
+function installVideoEnv(t, { fail = false, posterBytes = 8 * 1024 } = {}) {
+  const created = [], revoked = [];
+  const previous = {
+    document: globalThis.document,
+    create: URL.createObjectURL,
+    revoke: URL.revokeObjectURL,
+  };
+  let lastVideo = null;
+  const canvas = {
+    width: 0, height: 0,
+    getContext() { return { fillStyle: '', fillRect() {}, drawImage() {} }; },
+    toBlob(callback, type) {
+      queueMicrotask(() => callback(type === 'image/webp' ? new Blob([Buffer.alloc(posterBytes)], { type }) : null));
+    },
+  };
+  documentStub: {
+    globalThis.document = {
+      createElement(tag) {
+        if (tag === 'canvas') return canvas;
+        assert.equal(tag, 'video');
+        const listeners = new Map();
+        lastVideo = {
+          style: {}, muted: false, playsInline: false, preload: '', duration: 2, videoWidth: 1280, videoHeight: 720,
+          _currentTime: 0,
+          set currentTime(value) { this._currentTime = value; queueMicrotask(() => this.emit('seeked')); },
+          get currentTime() { return this._currentTime; },
+          set src(value) { this._src = value; },
+          get src() { return this._src; },
+          addEventListener(event, listener) { listeners.set(event, listener); },
+          removeEventListener(event) { listeners.delete(event); },
+          emit(event) { const listener = listeners.get(event); if (listener) { listeners.delete(event); listener(); } },
+          remove() { this.removed = true; },
+          removeAttribute(name) { if (name === 'src') this._src = ''; },
+          getAttribute(name) { return name === 'src' ? this._src : null; },
+        };
+        return lastVideo;
+      },
+      body: {
+        append(video) { queueMicrotask(() => video.emit(fail ? 'error' : 'loadeddata')); },
+      },
+    };
+  }
+  URL.createObjectURL = blob => { const url = 'blob:' + (blob?.type || 'video') + '-' + (created.length + 1); created.push(url); return url; };
+  URL.revokeObjectURL = url => { revoked.push(url); };
+  t.after(() => {
+    if (previous.document === undefined) delete globalThis.document; else globalThis.document = previous.document;
+    URL.createObjectURL = previous.create; URL.revokeObjectURL = previous.revoke;
+  });
+  return { created, revoked, get video() { return lastVideo; }, canvas };
+}
+
+test('captureVideoPoster draws the first frame into a lightweight WebP poster and cleans up', async t => {
+  const env = installVideoEnv(t);
+  const file = new File([Buffer.alloc(2048)], 'clip.mp4', { type: 'video/mp4', lastModified: 77 });
+  const poster = await captureVideoPoster(file);
+  assert.ok(poster instanceof File);
+  assert.equal(poster.type, 'image/webp');
+  assert.equal(poster.name, 'poster.webp');
+  assert.ok(poster.size <= UPLOAD_MAX_BYTES);
+  assert.equal(env.video.removed, true);
+  assert.deepEqual(env.revoked, env.created);
+  assert.equal(env.canvas.width, 1280);
+  assert.equal(env.canvas.height, 720);
+});
+
+test('captureVideoPoster returns null on decoder failure so playback falls back to #t=0.001', async t => {
+  const env = installVideoEnv(t, { fail: true });
+  const file = new File([Buffer.alloc(2048)], 'clip.mp4', { type: 'video/mp4' });
+  assert.equal(await captureVideoPoster(file), null);
+  assert.equal(env.video.removed, true);
+  assert.deepEqual(env.revoked, env.created);
+});
+
+test('UploadQueue uploads video with poster metadata, 180s timeout, single-video rule and seeds saved posters', async t => {
+  const env = installVideoEnv(t);
+  const previousXhr = globalThis.XMLHttpRequest, previousBitmap = globalThis.createImageBitmap;
+  globalThis.createImageBitmap = async () => ({ width: 500, height: 400, close() {} });
+  const instances = [];
+  class FakeXHR {
+    constructor() { this.upload = {}; instances.push(this); }
+    open(method, url) { this.method = method; this.url = url; }
+    send(body) { this.body = body; }
+    respond(status, value) { this.done = true; this.status = status; this.responseText = JSON.stringify(value); this.onload?.(); }
+    abort() { this.done = true; this.onabort?.(); }
+  }
+  globalThis.XMLHttpRequest = FakeXHR;
+  t.after(() => {
+    if (previousXhr === undefined) delete globalThis.XMLHttpRequest; else globalThis.XMLHttpRequest = previousXhr;
+    if (previousBitmap === undefined) delete globalThis.createImageBitmap; else globalThis.createImageBitmap = previousBitmap;
+  });
+  const saved = new UploadQueue({ mediaIds: ['v-saved'], assets: [{ id: 'v-saved', kind: 'video', hasPoster: true }], allowVideo: true });
+  assert.equal(saved.items[0].kind, 'video');
+  assert.equal(saved.items[0].posterUrl, '/api/mobile/media/v-saved/poster');
+  assert.equal(saved.videoCount, 1);
+
+  const queue = new UploadQueue({ allowVideo: true, limit: 3 });
+  const video = new File([Buffer.alloc(2048)], 'clip.mp4', { type: 'video/mp4' });
+  const secondVideo = new File([Buffer.alloc(2048)], 'clip2.mov', { type: 'video/quicktime' });
+  const image = imageFile(90 * 1024, 'photo.jpg');
+  const result = queue.add([video, image, secondVideo]);
+  assert.deepEqual(result, { excess: 0, rejectedVideo: 1 });
+  assert.deepEqual(queue.items.map(item => item.kind), ['video', 'image']);
+  await flush(); await flush();
+  const videoXhr = instances.find(xhr => xhr.body?.get('kind') === 'video');
+  assert.ok(videoXhr);
+  assert.equal(videoXhr.timeout, UPLOAD_VIDEO_TIMEOUT_MS);
+  assert.ok(videoXhr.body.get('file') instanceof File);
+  assert.equal(videoXhr.body.get('file').name, 'clip.mp4');
+  assert.ok(videoXhr.body.get('poster') instanceof File);
+  assert.equal(videoXhr.body.get('poster').type, 'image/webp');
+  videoXhr.respond(201, { id: 'vid-1', kind: 'video', contentType: 'video/mp4', bytes: 2048, hasPoster: true });
+  await flush(); await flush();
+  const videoItem = queue.items.find(item => item.kind === 'video');
+  assert.equal(videoItem.state, 'done');
+  assert.equal(videoItem.url, '/api/mobile/media/vid-1');
+  assert.equal(videoItem.posterUrl, '/api/mobile/media/vid-1/poster');
+  assert.ok(env.revoked.some(url => url.startsWith('blob:image/webp')));
+  queue.dispose();
+
+  const imagesOnly = new UploadQueue({ allowVideo: false });
+  const rejected = imagesOnly.add([new File([Buffer.alloc(2048)], 'x.mp4', { type: 'video/mp4' })]);
+  assert.deepEqual(rejected, { excess: 0, rejectedVideo: 1 });
+  assert.equal(imagesOnly.items.length, 0);
+  imagesOnly.dispose();
 });

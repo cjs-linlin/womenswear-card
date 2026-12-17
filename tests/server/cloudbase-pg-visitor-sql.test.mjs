@@ -10,6 +10,7 @@ const MIGRATION_DIR = new URL('../../cloudbase/migrations/', import.meta.url);
 const VISITOR_MIGRATION = new URL('20261215010000_card_visitor_h5.sql', MIGRATION_DIR);
 const SHOWCASE_MIGRATION = new URL('20261216010000_card_visitor_showcase.sql', MIGRATION_DIR);
 const MERCHANT_COLUMNS_MIGRATION = new URL('20261217010000_card_visitor_merchant_columns.sql', MIGRATION_DIR);
+const MOBILE_VIDEO_MIGRATION = new URL('20261217020000_card_mobile_video.sql', MIGRATION_DIR);
 const NOW = Date.parse('2026-12-15T04:00:00.000Z');
 const DAY_MS = 86_400_000;
 const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -28,6 +29,8 @@ const FROZEN_MOBILE_HASHES = Object.freeze([
   ['20261214012000_card_mobile_runtime.sql', '5f4c95610054235362b15a7c021020d799fa193e03b6cb0c3e2db299820c21c7'],
   ['20261215010000_card_visitor_h5.sql', 'f50dfd8a064394aa46542de13b841060f9ed75e51492ba91b3a825ea302ba6ef'],
   ['20261216010000_card_visitor_showcase.sql', '381c1e52214bd34cc11f1cfde87d7a32641d5399d8b366f1192ea08437c3c940'],
+  ['20261217010000_card_visitor_merchant_columns.sql', 'c9b10ab92476b7969023d54610534a5f2cdaa1bda1e93174e4d0aa4d9edf699a'],
+  ['20261217020000_card_mobile_video.sql', '90fcc333504212d87b6c7ddb989f698a830574bcac169ef25b9e3426340bf346'],
 ]);
 const ADMIN_VERIFIER = `scrypt$32768$8$3$${'z'.repeat(21)}A$${'z'.repeat(85)}A`;
 const publicActor = () => ({ kind: 'public' });
@@ -167,6 +170,13 @@ async function openShowcaseChainDatabase() {
   }
   return db;
 }
+async function openMerchantColumnsChainDatabase() {
+  const db = await createUi3Database({ includeUi4: true });
+  for (const file of MOBILE_MIGRATION_FILES.slice(0, 6)) {
+    await db.exec(await readFile(new URL(file, MIGRATION_DIR), 'utf8'));
+  }
+  return db;
+}
 
 async function insertMerchant(db, {
   id, name = id, enabled = true, expireAt = null, profile = {}, contact = null, dataVersion = 0,
@@ -235,8 +245,8 @@ async function insertMobileSession(db, { merchantId, phone, tokenDigest }) {
   );
 }
 
-test('35-migration visitor catalog, RLS, ACL, indexes, constraints, guards and readiness are exact and idempotent', async t => {
-  // All pre-existing 34 migrations stay byte-for-byte unchanged.
+test('36-migration visitor catalog, RLS, ACL, indexes, constraints, guards and readiness are exact and idempotent', async t => {
+  // All pre-existing migrations stay byte-for-byte unchanged.
   for (const [file, expected] of FROZEN_MOBILE_HASHES) {
     assert.equal(sha256(await readFile(new URL(file, MIGRATION_DIR))), expected, `frozen migration changed: ${file}`);
   }
@@ -244,16 +254,17 @@ test('35-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
   const ledger = (await db.query(
     'SELECT version,name,schema_contract_version,application_table_count FROM card_meta.schema_migrations ORDER BY version',
   )).rows;
-  assert.equal(ledger.length, 35);
-  assert.deepEqual(ledger.slice(-5), [
+  assert.equal(ledger.length, 36);
+  assert.deepEqual(ledger.slice(-6), [
     { version: '20261214011000', name: 'card_mobile_content_media', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261214012000', name: 'card_mobile_runtime', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261215010000', name: 'card_visitor_h5', schema_contract_version: 2, application_table_count: 30 },
     { version: '20261216010000', name: 'card_visitor_showcase', schema_contract_version: 2, application_table_count: 31 },
     { version: '20261217010000', name: 'card_visitor_merchant_columns', schema_contract_version: 2, application_table_count: 31 },
+    { version: '20261217020000', name: 'card_mobile_video', schema_contract_version: 2, application_table_count: 31 },
   ]);
   assert.deepEqual(ledger.at(-1), {
-    version: '20261217010000', name: 'card_visitor_merchant_columns',
+    version: '20261217020000', name: 'card_mobile_video',
     schema_contract_version: 2, application_table_count: 31,
   });
   const readiness = (await serviceQuery(db,
@@ -263,12 +274,13 @@ test('35-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
     ready: true, migrations: ledger.map(row => row.version),
     rpcCount: MOBILE_READINESS_RPC_COUNT, tableCount: MOBILE_READINESS_TABLE_COUNT,
   });
-  assert.equal(readiness.migrations.length, 35);
+  assert.equal(readiness.migrations.length, 36);
   assert.equal(MOBILE_READINESS_RPC_COUNT, 88);
   assert.equal(MOBILE_READINESS_TABLE_COUNT, 31);
-  assert.equal(MOBILE_MIGRATION_FILES.length, 6);
+  assert.equal(MOBILE_MIGRATION_FILES.length, 7);
   assert.equal(MOBILE_MIGRATION_FILES[4], '20261216010000_card_visitor_showcase.sql');
   assert.equal(MOBILE_MIGRATION_FILES[5], '20261217010000_card_visitor_merchant_columns.sql');
+  assert.equal(MOBILE_MIGRATION_FILES[6], '20261217020000_card_mobile_video.sql');
 
   const fingerprint = async () => (await db.query(
     `SELECT (SELECT count(*)::int FROM card_app.visitor_card_settings) AS settings,
@@ -283,6 +295,7 @@ test('35-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
   await db.exec(await readFile(VISITOR_MIGRATION, 'utf8'));
   await db.exec(await readFile(SHOWCASE_MIGRATION, 'utf8'));
   await db.exec(await readFile(MERCHANT_COLUMNS_MIGRATION, 'utf8'));
+  await db.exec(await readFile(MOBILE_VIDEO_MIGRATION, 'utf8'));
   assert.deepEqual(await fingerprint(), beforeReplay);
 
   // Guard negatives: missing ledger, wrong chain, wrong latest row and pre-existing new objects.
@@ -367,6 +380,31 @@ test('35-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
     await missingOldColumns.exec('DROP FUNCTION card_app.visitor_v1_columns()');
     await expectMerchantColumnsGuard(missingOldColumns);
   } finally { await missingOldColumns.close(); }
+
+  // Guard negatives for migration 36: missing/wrong ledger, wrong latest row and pre-existing new objects.
+  async function expectMobileVideoGuard(dbInstance) {
+    await expectSqlError(dbInstance.exec(await readFile(MOBILE_VIDEO_MIGRATION, 'utf8')),
+      { message: 'CARD_MOBILE_VIDEO_GUARD' });
+  }
+  const empty36 = await createUi3Database({ includeUi3: false });
+  try { await expectMobileVideoGuard(empty36); } finally { await empty36.close(); }
+  const missingLast36 = await openMerchantColumnsChainDatabase();
+  try {
+    await missingLast36.query("DELETE FROM card_meta.schema_migrations WHERE version='20261217010000'");
+    await expectMobileVideoGuard(missingLast36);
+  } finally { await missingLast36.close(); }
+  const extraRow36 = await openMerchantColumnsChainDatabase();
+  try {
+    await extraRow36.query(
+      "INSERT INTO card_meta.schema_migrations(version,name,schema_contract_version,application_table_count) VALUES('20261217999999','drift_migration',2,31)");
+    await expectMobileVideoGuard(extraRow36);
+  } finally { await extraRow36.close(); }
+  const wrongLatest36 = await openMerchantColumnsChainDatabase();
+  try {
+    await wrongLatest36.query(
+      "UPDATE card_meta.schema_migrations SET application_table_count=30 WHERE version='20261217010000'");
+    await expectMobileVideoGuard(wrongLatest36);
+  } finally { await wrongLatest36.close(); }
 
   // Exact visitor table columns and outbox extension.
   async function columns(table) {
@@ -663,8 +701,9 @@ test('35-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
   } catch (error) { metadataDrift = error; }
   assert.equal(metadataDrift?.code, 'PT400');
   assert.deepEqual(decodeCardError(metadataDrift), { code: 'business_rpc_invalid', messageKey: 'default' });
-  assert.equal(MOBILE_MIGRATION_FILES.length, 6);
+  assert.equal(MOBILE_MIGRATION_FILES.length, 7);
   assert.equal(MOBILE_MIGRATION_FILES[5], '20261217010000_card_visitor_merchant_columns.sql');
+  assert.equal(MOBILE_MIGRATION_FILES[6], '20261217020000_card_mobile_video.sql');
 });
 
 test('visitor RPC permissions require service_role and a public actor', async t => {
@@ -750,7 +789,10 @@ test('public visitor overview, products and media enforce realtime visibility an
   assert.equal(overview.schemaVersion, 1);
   assert.equal(overview.operation, 'overview');
   assert.deepEqual(Object.keys(overview.value).sort(),
-    ['contactLocked', 'dataVersion', 'home', 'merchantName', 'posterStyle', 'questionnaire', 'slug', 'tags']);
+    ['assets', 'contactLocked', 'dataVersion', 'home', 'merchantName', 'posterStyle', 'questionnaire', 'slug', 'tags']);
+  assert.deepEqual(overview.value.assets, [{
+    id: 'home-img', kind: 'image', contentType: 'image/png', bytes: 64, hasPoster: false,
+  }]);
   assert.equal(overview.value.slug, 'visitor-slug-01');
   assert.equal(overview.value.posterStyle, 'minimal');
   assert.equal(overview.value.merchantName, '公司V1');

@@ -9,7 +9,7 @@ const VISITOR_WEB_ROOT = new URL('../visitor-web/', import.meta.url);
 const VISITOR_INDEX = new URL('index.html', VISITOR_WEB_ROOT);
 const VISITOR_STATIC_FILES = new Map([
   ['/c/visitor.css', { file: 'visitor.css', contentType: 'text/css; charset=utf-8' }],
-  ...['visitor.js', 'visitor-view.js', 'visitor-poster.js'].map(file =>
+  ...['visitor.js', 'visitor-view.js', 'visitor-poster.js', 'mag-video.js'].map(file =>
     ['/c/' + file, { file, contentType: 'text/javascript; charset=utf-8' }]),
 ]);
 const VISITOR_CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'";
@@ -34,7 +34,7 @@ export function createVisitorH5Dispatcher({ store, readJson, sendJson, now = Dat
   }
 
   function capable() {
-    for (const name of ['getVisitorOverview', 'listVisitorProducts', 'getVisitorContact', 'submitVisitorQuestionnaire', 'getVisitorMedia']) {
+    for (const name of ['getVisitorOverview', 'listVisitorProducts', 'getVisitorContact', 'submitVisitorQuestionnaire', 'getVisitorMedia', 'getVisitorMediaPoster']) {
       if (typeof store?.[name] !== 'function') {
         fail('storage_backend_unavailable', 503, '所选存储后端暂不可用。');
       }
@@ -114,7 +114,7 @@ export function createVisitorH5Dispatcher({ store, readJson, sendJson, now = Dat
       return true;
     }
 
-    const api = /^\/api\/visitor\/cards\/([^/]+)\/(overview|products|contact|contact-unlock|media\/[^/]+)$/.exec(path);
+    const api = /^\/api\/visitor\/cards\/([^/]+)\/(overview|products|contact|contact-unlock|media\/[^/]+(?:\/poster)?)$/.exec(path);
     if (!api) fail('route_not_found', 404, '找不到接口。');
     const slug = api[1];
     const action = api[2];
@@ -153,10 +153,11 @@ export function createVisitorH5Dispatcher({ store, readJson, sendJson, now = Dat
       if (method !== 'GET' && method !== 'HEAD') fail('method_not_allowed', 405, '请求方法不支持。');
       strictQuery(url, []);
       limit(`ip:${address}:media`, ROUTE_LIMIT);
-      const mediaId = action.slice('media/'.length);
+      const mediaRoute = /^media\/([^/]+)(\/poster)?$/.exec(action);
+      const mediaId = mediaRoute[1], poster = Boolean(mediaRoute[2]);
       const unlock = unlockToken(request);
       await sendHttpMedia(request, response, {
-        store, mediaControls, method: 'getVisitorMedia', args: [slug, mediaId, unlock],
+        store, mediaControls, method: poster ? 'getVisitorMediaPoster' : 'getVisitorMedia', args: [slug, mediaId, unlock],
         cache: unlock ? { mode: 'no-store' } : { mode: 'negotiated', vary: 'X-Visitor-Unlock' },
       });
       return true;

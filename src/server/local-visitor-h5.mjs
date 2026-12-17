@@ -218,6 +218,32 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
     return isValidVisitorToken(token) ? visitorDigest(token) : null;
   }
 
+  function visitorMedia(slug, mediaId, unlockToken, poster = false) {
+    const time = now();
+    const card = findCard(slug, time);
+    if (typeof mediaId !== 'string' || !VISITOR_RESOURCE_ID_PATTERN.test(mediaId)) throw visitorMediaNotFound();
+    const home = store.getHome(card.merchant.id).home;
+    const homeIds = enabledHomeMediaIds(home);
+    let allowed = homeIds.has(mediaId);
+    if (!allowed) {
+      const products = visibleProducts(card.merchant.id);
+      allowed = visibleProductMediaIds({ products, showcase: card.showcase }).has(mediaId);
+    }
+    if (!allowed) {
+      const digest = unlockDigestFor(unlockToken);
+      const qrMediaId = card.contact.qrMediaId;
+      allowed = qrMediaId === mediaId && (card.questionnaire.enabled !== true || unlocked(card, digest, time));
+    }
+    if (!allowed) throw visitorMediaNotFound();
+    let media;
+    try { media = poster ? store.getMediaPoster(card.merchant.id, mediaId) : store.getMedia(card.merchant.id, mediaId); }
+    catch (error) {
+      if (error?.code === 'media_not_found') throw visitorMediaNotFound();
+      throw error;
+    }
+    return { contentType: media.contentType, bytes: media.bytes, content: media.content };
+  }
+
   return {
     mobileGetVisitorCard(token) {
       const merchantId = sessionMerchant(token);
@@ -304,7 +330,10 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
     getVisitorOverview(slug) {
       const time = now();
       const card = findCard(slug, time);
-      const home = store.getHome(card.merchant.id).home;
+      const homeData = store.getHome(card.merchant.id);
+      const home = homeData.home;
+      const enabled = enabledHomeMediaIds(home);
+      const assets = (homeData.assets || []).filter(asset => enabled.has(asset.id));
       const products = visibleProducts(card.merchant.id);
       const tags = visitorVisibleTags({ columns: readColumns(card.merchant.id).columns, products, showcase: card.showcase });
       return {
@@ -312,6 +341,7 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
         posterStyle: card.posterStyle,
         merchantName: card.merchant.companyName,
         home,
+        assets,
         tags,
         questionnaire: card.questionnaire,
         contactLocked: card.questionnaire.enabled === true,
@@ -379,29 +409,11 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
     },
 
     getVisitorMedia(slug, mediaId, unlockToken) {
-      const time = now();
-      const card = findCard(slug, time);
-      if (typeof mediaId !== 'string' || !VISITOR_RESOURCE_ID_PATTERN.test(mediaId)) throw visitorMediaNotFound();
-      const home = store.getHome(card.merchant.id).home;
-      const homeIds = enabledHomeMediaIds(home);
-      let allowed = homeIds.has(mediaId);
-      if (!allowed) {
-        const products = visibleProducts(card.merchant.id);
-        allowed = visibleProductMediaIds({ products, showcase: card.showcase }).has(mediaId);
-      }
-      if (!allowed) {
-        const digest = unlockDigestFor(unlockToken);
-        const qrMediaId = card.contact.qrMediaId;
-        allowed = qrMediaId === mediaId && (card.questionnaire.enabled !== true || unlocked(card, digest, time));
-      }
-      if (!allowed) throw visitorMediaNotFound();
-      let media;
-      try { media = store.getMedia(card.merchant.id, mediaId); }
-      catch (error) {
-        if (error?.code === 'media_not_found') throw visitorMediaNotFound();
-        throw error;
-      }
-      return { contentType: media.contentType, bytes: media.bytes, content: media.content };
+      return visitorMedia(slug, mediaId, unlockToken, false);
+    },
+
+    getVisitorMediaPoster(slug, mediaId, unlockToken) {
+      return visitorMedia(slug, mediaId, unlockToken, true);
     },
   };
 }

@@ -37,4 +37,4 @@ export class MobileApi {
   }
 }
 
-export const mediaUrl = id => '/api/mobile/media/' + encodeURIComponent(id);
+export const mediaUrl = (id, poster = false) => '/api/mobile/media/' + encodeURIComponent(id) + (poster ? '/poster' : '');

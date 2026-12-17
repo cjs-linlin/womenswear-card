@@ -13,6 +13,7 @@ import { readMobileToken, mobileCookie, checkMobileOrigin } from '../../src/serv
 
 const password = 'Synthetic-http-mobile-2026!';
 const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII=', 'base64');
+const MP4 = Buffer.from('000000186674797069736f6d0000020069736f6d6d703432000000086d646174', 'hex');
 
 async function fixture(t, { publicOrigin } = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'mobile-merchant-http-'));
@@ -570,4 +571,92 @@ test('SQLite HTTP card uses v2 showcase, validates product IDs and lifts the PUT
   assert.equal(overLimit.status, 413);
   assert.equal(overLimit.data.error.code, 'body_too_large');
   assert.deepEqual((await f.send('/api/mobile/card', { cookie })).data.showcase.columns.new.productIds, [product.id]);
+});
+
+test('mobile HTTP uploads video with poster, serves poster HEAD/Range/ETag and allows one video with images in factory', async t => {
+  const f = await fixture(t), cookie = f.authA.cookie;
+  const authB = await f.send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13900000002', password } });
+  assert.equal(authB.status, 200, JSON.stringify(authB.data));
+  const upload = async (kind, bytes, fileName, declaredType, poster) => {
+    const form = new FormData();
+    form.set('kind', kind);
+    form.set('file', new Blob([bytes], { type: declaredType }), fileName);
+    if (poster) form.set('poster', new Blob([poster], { type: 'image/png' }), 'poster.png');
+    const response = await fetch(f.service.url + '/api/mobile/media/upload', {
+      method: 'POST', headers: { Cookie: cookie, Origin: f.service.url }, body: form,
+    });
+    return { status: response.status, data: await response.json() };
+  };
+  const videoRes = await upload('video', MP4, 'clip.mp4', 'video/mp4', image);
+  assert.equal(videoRes.status, 201, JSON.stringify(videoRes.data));
+  assert.equal(videoRes.data.kind, 'video');
+  assert.equal(videoRes.data.contentType, 'video/mp4');
+  assert.equal(videoRes.data.bytes, MP4.length);
+  assert.equal(videoRes.data.hasPoster, true);
+  assert.equal(JSON.stringify(videoRes.data).includes('objectKey'), false);
+  const posterEtag = `"${createHash('sha256').update(image).digest('hex')}"`;
+  const posterPath = `/api/mobile/media/${videoRes.data.id}/poster`;
+  const poster = await f.send(posterPath, { cookie, headers: { Range: 'bytes=0-2' } });
+  assert.equal(poster.status, 206);
+  assert.equal(poster.headers.get('content-type'), 'image/png');
+  assert.equal(poster.headers.get('etag'), posterEtag);
+  assert.equal(poster.headers.get('vary'), 'Cookie');
+  assert.deepEqual(Buffer.from(poster.bytes), image.subarray(0, 3));
+  const posterHead = await f.send(posterPath, { method: 'HEAD', cookie, headers: { 'If-None-Match': posterEtag } });
+  assert.equal(posterHead.status, 304);
+  assert.equal(posterHead.bytes.byteLength, 0);
+  const fullPoster = await f.send(posterPath, { cookie });
+  assert.equal(fullPoster.status, 200);
+  assert.deepEqual(Buffer.from(fullPoster.bytes), image);
+  assert.equal((await f.send(posterPath, { cookie })).headers.get('etag'), posterEtag);
+  assert.equal((await f.send(posterPath, { cookie: authB.cookie })).status, 404);
+  assert.equal((await f.send(posterPath)).status, 401);
+  const main = await f.send(`/api/mobile/media/${videoRes.data.id}`, { cookie, headers: { Range: 'bytes=0-3' } });
+  assert.equal(main.status, 206);
+  assert.equal(main.headers.get('content-type'), 'video/mp4');
+  assert.deepEqual(Buffer.from(main.bytes), MP4.subarray(0, 4));
+
+  const firstImage = await upload('image', image, 'a.png', 'image/png');
+  const secondImage = await upload('image', image, 'b.png', 'image/png');
+  assert.equal(firstImage.status, 201);
+  assert.equal(secondImage.status, 201);
+  const secondVideo = await upload('video', MP4, 'second.mp4', 'video/mp4');
+  assert.equal(secondVideo.status, 201);
+  const saveFactory = async mediaIds => {
+    const home = (await f.send('/api/mobile/home', { cookie })).data;
+    return f.send('/api/mobile/home/factory', {
+      method: 'PUT', cookie,
+      body: { expectedDataVersion: home.dataVersion, module: { enabled: true, title: '工厂实力', description: '', mediaIds } },
+    });
+  };
+  const mixed = await saveFactory([videoRes.data.id, firstImage.data.id, secondImage.data.id]);
+  assert.equal(mixed.status, 200, JSON.stringify(mixed.data));
+  const twoVideos = await saveFactory([videoRes.data.id, secondVideo.data.id]);
+  assert.equal(twoVideos.status, 400);
+  const fourItems = await saveFactory([videoRes.data.id, firstImage.data.id, secondImage.data.id, (await upload('image', image, 'c.png', 'image/png')).data.id]);
+  assert.equal(fourItems.status, 400);
+  const preserve = await f.send('/api/mobile/home', { cookie });
+  assert.deepEqual(preserve.data.home.modules.factory.mediaIds, [videoRes.data.id, firstImage.data.id, secondImage.data.id]);
+
+  // Visitor overview exposes asset kind/hasPoster and poster reads stay authenticated by visibility.
+  const card = await f.send('/api/mobile/card', { cookie });
+  const slug = card.data.slug;
+  const overview = await f.send(`/api/visitor/cards/${slug}/overview`);
+  assert.equal(overview.status, 200, JSON.stringify(overview.data));
+  const videoAsset = overview.data.assets.find(asset => asset.id === videoRes.data.id);
+  assert.deepEqual(videoAsset, {
+    id: videoRes.data.id, kind: 'video', contentType: 'video/mp4', bytes: MP4.length, hasPoster: true,
+  });
+  const imageAsset = overview.data.assets.find(asset => asset.id === firstImage.data.id);
+  assert.equal(imageAsset.kind, 'image');
+  assert.equal(imageAsset.hasPoster, false);
+  const visitorPoster = await f.send(`/api/visitor/cards/${slug}/media/${videoRes.data.id}/poster`);
+  assert.equal(visitorPoster.status, 200);
+  assert.equal(visitorPoster.headers.get('content-type'), 'image/png');
+  assert.equal(visitorPoster.headers.get('etag'), posterEtag);
+  assert.deepEqual(Buffer.from(visitorPoster.bytes), image);
+  const visitorMain = await f.send(`/api/visitor/cards/${slug}/media/${videoRes.data.id}`);
+  assert.equal(visitorMain.status, 200);
+  assert.equal(visitorMain.headers.get('content-type'), 'video/mp4');
+  assert.deepEqual(Buffer.from(visitorMain.bytes), MP4);
 });

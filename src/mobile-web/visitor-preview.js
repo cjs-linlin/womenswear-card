@@ -1,4 +1,5 @@
 import { MobileApi, mediaUrl } from './mobile-api.js';
+import { videoPlayerHtml, bindMagVideos } from './mag-video.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
 const icon = name => `<img class="icon" src="/admin/assets/lucide/${esc(name)}.svg" alt="" aria-hidden="true" decoding="async">`;
@@ -124,13 +125,25 @@ export class VisitorPreview {
     this.api = new MobileApi(onUnauthorized); this.sequence = 0;
     this.root = document.createElement('div'); this.root.id = 'visitor-preview-root'; document.body.append(this.root);
     attachHorizontalDrag(this.root);
+    bindMagVideos(this.root);
+    this.carouselState = new WeakMap(); this.carouselPauseUntil = new WeakMap(); this.carouselInterval = null;
     this.root.addEventListener('click', event => this.click(event));
     this.root.addEventListener('scroll', event => {
-      const gallery = event.target.closest?.('.vp-gallery');
-      if (!gallery || !gallery.clientWidth) return;
-      const index = Math.round(gallery.scrollLeft / gallery.clientWidth);
-      gallery.parentElement.querySelectorAll('.vp-dots button').forEach((button, n) => button.setAttribute('aria-pressed', String(n === index)));
+      if (event.target?.classList?.contains('vp-scroll')) { this.scheduleHeroSnap(); return; }
+      const track = event.target?.closest?.('.vp-gallery, .vp-featured-strip');
+      if (!track) return;
+      const wrapper = track.closest('[data-autoplay], .vp-gallery-wrap');
+      if (wrapper) this.syncCarousel(wrapper);
     }, true);
+    const pause = (event, start) => {
+      const wrapper = event.target?.closest?.('[data-autoplay="4000"]');
+      if (!wrapper) return;
+      if (start) this.carouselPauseUntil.set(wrapper, Infinity);
+      else if (this.carouselPauseUntil.get(wrapper) === Infinity) this.carouselPauseUntil.set(wrapper, Date.now() + 4500);
+    };
+    for (const [name, start] of [['pointerdown', true], ['touchstart', true], ['pointerup', false], ['pointercancel', false], ['touchend', false], ['touchcancel', false]]) {
+      this.root.addEventListener(name, event => pause(event, start), { capture: true, passive: true });
+    }
     this.root.addEventListener('error', event => {
       const source = event.target?.currentSrc || event.target?.src || '';
       if (!this.opened || this.mediaChecking || !source.startsWith(location.origin + '/api/mobile/media/')) return;
@@ -148,13 +161,86 @@ export class VisitorPreview {
       }
     });
   }
+  scheduleHeroSnap() {
+    if (!this.opened || this.screen !== 'home' || this.detail || this.error || !this.data) return;
+    if (Date.now() < (this.heroSnapBusyUntil || 0)) return;
+    clearTimeout(this.heroSnapTimer);
+    this.heroSnapTimer = setTimeout(() => this.settleHeroSnap(), 140);
+  }
+  settleHeroSnap() {
+    if (!this.opened || this.screen !== 'home' || this.detail || this.error || !this.data) return;
+    const scroll = this.root.querySelector('.vp-scroll');
+    const hero = scroll?.querySelector('.vp-hero');
+    const next = hero?.nextElementSibling;
+    if (!scroll || !hero || !next) return;
+    const boundary = next.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;
+    const distance = Math.abs(scroll.scrollTop - boundary);
+    if (distance <= 1 || distance > Math.min(56, scroll.clientHeight * 0.1)) return;
+    const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.heroSnapBusyUntil = Date.now() + 700;
+    if (typeof scroll.scrollTo === 'function') scroll.scrollTo({ top: boundary, behavior: reduce ? 'auto' : 'smooth' });
+    else scroll.scrollTop = boundary;
+  }
   close({ restoreFocus = true } = {}) {
     this.sequence++; this.api.reset(); this.opened = false; this.mediaChecking = false;
+    clearTimeout(this.heroSnapTimer); this.heroSnapTimer = null; this.heroSnapBusyUntil = 0;
+    if (this.carouselInterval) { clearInterval(this.carouselInterval); this.carouselInterval = null; }
     if (this.feedbackActive) { const toast = document.querySelector('#toast'); if (toast) toast.hidden = true; this.feedbackActive = false; }
     this.root.innerHTML = ''; this.app.inert = false;
     document.body.style.overflow = this.previousOverflow || ''; document.documentElement.style.overflow = this.previousHtmlOverflow || '';
     if (restoreFocus && this.previous?.isConnected) this.previous.focus();
     this.data = null; this.detail = null;
+  }
+  scrollTrackFor(wrapper) {
+    if (!wrapper) return null;
+    return wrapper.matches?.('.vp-gallery, .vp-featured-strip') ? wrapper : wrapper.querySelector?.('.vp-gallery, .vp-featured-strip');
+  }
+  syncCarousel(wrapper, forcedIndex) {
+    const track = this.scrollTrackFor(wrapper); if (!track) return;
+    const slides = [...track.querySelectorAll('[data-slide]')]; if (!slides.length) return;
+    let index = forcedIndex;
+    if (index === undefined) {
+      const bounds = track.getBoundingClientRect(), center = bounds.left + bounds.width / 2;
+      let best = 0, distance = Infinity;
+      slides.forEach((slide, i) => { const rect = slide.getBoundingClientRect(); const d = Math.abs(rect.left + rect.width / 2 - center); if (d < distance) { distance = d; best = i; } });
+      index = best;
+    }
+    wrapper.dataset.activeIndex = String(index);
+    wrapper.querySelectorAll('.vp-dots button').forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+  }
+  scrollToSlide(wrapper, index, { smooth = true } = {}) {
+    const track = this.scrollTrackFor(wrapper); if (!track) return;
+    const slides = [...track.querySelectorAll('[data-slide]')]; const slide = slides[index]; if (!slide) return;
+    const bounds = track.getBoundingClientRect(), rect = slide.getBoundingClientRect();
+    const left = Math.max(0, Math.min(track.scrollWidth - track.clientWidth, track.scrollLeft + rect.left + rect.width / 2 - (bounds.left + bounds.width / 2)));
+    const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (typeof track.scrollTo === 'function') track.scrollTo({ left, behavior: smooth && !reduce ? 'smooth' : 'auto' });
+    else track.scrollLeft = left;
+    this.syncCarousel(wrapper, index);
+  }
+  startCarousels() {
+    if (this.carouselInterval) return;
+    this.carouselInterval = setInterval(() => this.tickCarousels(), 800);
+  }
+  tickCarousels() {
+    if (!this.opened || !this.data || document.visibilityState === 'hidden') return;
+    const now = Date.now(), reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) return;
+    for (const wrapper of this.root.querySelectorAll('[data-autoplay="4000"]')) {
+      let state = this.carouselState.get(wrapper);
+      if (!state) { state = { nextAt: now + 4000 }; this.carouselState.set(wrapper, state); }
+      const pauseUntil = this.carouselPauseUntil.get(wrapper) || 0;
+      if (now < pauseUntil) { if (Number.isFinite(pauseUntil)) state.nextAt = Math.max(state.nextAt, pauseUntil); continue; }
+      if (now < state.nextAt) continue;
+      const rect = wrapper.getBoundingClientRect();
+      if (rect.bottom <= 0 || rect.top >= innerHeight || rect.right <= 0 || rect.left >= innerWidth) { state.nextAt = now + 800; continue; }
+      if ([...wrapper.querySelectorAll('video')].some(video => !video.paused && !video.ended)) { state.nextAt = now + 800; continue; }
+      const track = this.scrollTrackFor(wrapper), slides = track ? [...track.querySelectorAll('[data-slide]')] : [];
+      if (slides.length < 2) { state.nextAt = now + 4000; continue; }
+      const current = Number(wrapper.dataset.activeIndex || 0);
+      this.scrollToSlide(wrapper, (current + 1) % slides.length, { smooth: true });
+      state.nextAt = now + 4000;
+    }
   }
   async open(screen) {
     const previous = this.opened ? this.previous : document.activeElement;
@@ -175,21 +261,25 @@ export class VisitorPreview {
     }
     if (this.opened && sequence === this.sequence && identity === this.getIdentity()) this.render();
   }
+  videoSlide(asset, id, { name = '', label = '视频', className = '', slide = true } = {}) {
+    return `<div class="vp-slide vp-video-slide ${className}"${slide ? ' data-slide' : ''}>${videoPlayerHtml({ src: mediaUrl(id), poster: asset?.hasPoster ? mediaUrl(id, true) : '', label: name || label })}</div>`;
+  }
   featuredMedia(ids = [], assets = [], { name = '', index = 0 } = {}) {
     const id = Array.isArray(ids) ? ids[0] : '';
     if (!id) return `<div class="vp-media-empty">${icon('image')}</div>`;
     const asset = assets.find(value => value.id === id), video = asset?.kind === 'video';
     const loading = index === 0 ? 'loading="eager" fetchpriority="high"' : index === 1 ? 'loading="eager"' : 'loading="lazy"';
-    return video ? `<video class="vp-slide" src="${mediaUrl(id)}" controls playsinline preload="metadata" aria-label="${esc(name || '款式视频')}"></video>` : `<img class="vp-slide" src="${mediaUrl(id)}" alt="${esc(name)}" decoding="async" ${loading}>`;
+    return video ? this.videoSlide(asset, id, { name, label: '款式视频', slide: false }) : `<img class="vp-slide" src="${mediaUrl(id)}" alt="${esc(name)}" decoding="async" ${loading}>`;
   }
-  media(ids = [], assets = [], { gallery = false, name = '', kind = '' } = {}) {
+  media(ids = [], assets = [], { gallery = false, name = '', kind = '', autoplay = false } = {}) {
     if (!ids.length) return `<div class="vp-media-empty">${icon('image')}</div>`;
     const images = ids.map((id, index) => {
       const asset = assets.find(value => value.id === id), video = asset?.kind === 'video';
       const loading = index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
-      return video ? `<video class="vp-slide" src="${mediaUrl(id)}" controls playsinline preload="metadata" aria-label="${esc(name || '工厂视频')}"></video>` : `<img class="vp-slide" src="${mediaUrl(id)}" alt="${esc(name)}${gallery ? ` ${index + 1}` : ''}" decoding="async" ${loading}>`;
+      if (video) return this.videoSlide(asset, id, { name, label: '工厂视频' });
+      return `<img class="vp-slide" data-slide src="${mediaUrl(id)}" alt="${esc(name)}${gallery ? ` ${index + 1}` : ''}" decoding="async" ${loading}>`;
     }).join('');
-    return `<div class="vp-gallery-wrap ${kind}"><div class="vp-gallery" ${gallery ? 'tabindex="0"' : ''} aria-label="${esc(name || '展示图片')}，可左右滑动">${images}</div>${ids.length > 1 ? `<div class="vp-dots" aria-label="切换图片">${ids.map((_, index) => `<button type="button" data-vp-slide="${index}" aria-label="第${index + 1}张" aria-pressed="${index === 0}"></button>`).join('')}</div>` : ''}</div>`;
+    return `<div class="vp-gallery-wrap ${kind}"${autoplay ? ' data-autoplay="4000"' : ''}><div class="vp-gallery" ${gallery ? 'tabindex="0"' : ''} aria-label="${esc(name || '展示图片')}，可左右滑动">${images}</div>${ids.length > 1 ? `<div class="vp-dots" aria-label="切换${name || '展示'}">${ids.map((_, index) => `<button type="button" data-vp-slide="${index}" aria-label="第${index + 1}项" aria-pressed="${index === 0}"></button>`).join('')}</div>` : ''}</div>`;
   }
   columns() {
     const tags = Array.isArray(this.data?.card?.tags) ? this.data.card.tags : [];
@@ -216,12 +306,12 @@ export class VisitorPreview {
     return previewHomeModules(this.data.home).filter(module => module.enabled).map(module => {
       const { key } = module, items = module.items || [], assets = this.data.home.assets || [];
       if (key === 'hero') return `<section class="vp-hero" data-vp-module="hero">${this.media(module.mediaIds, assets,{kind:'vp-hero-media',name:module.name})}<div class="vp-hero-shade"></div><div class="vp-hero-copy">${module.englishName ? `<p>${esc(module.englishName)}</p>` : ''}<h2>${esc(module.name)}</h2><span></span>${module.slogan ? `<p>${esc(module.slogan)}</p>` : ''}</div></section>`;
-      if (key === 'factory') return module.mediaIds?.length || module.title || module.description ? `<section class="vp-factory" data-vp-module="factory">${this.media(module.mediaIds,assets,{gallery:true,kind:'vp-factory-media',name:module.title})}<div class="vp-factory-copy"><h2>${esc(module.title || '工厂实力')}</h2><p>${esc(module.description)}</p></div></section>` : '';
+      if (key === 'factory') return module.mediaIds?.length || module.title || module.description ? `<section class="vp-factory" data-vp-module="factory">${this.media(module.mediaIds,assets,{gallery:true,kind:'vp-factory-media',name:module.title,autoplay:true})}<div class="vp-factory-copy"><h2>${esc(module.title || '工厂实力')}</h2><p>${esc(module.description)}</p></div></section>` : '';
       if (!items.length) return '';
       let content = '';
       if (key === 'business') content = `<div class="vp-business-grid ${items.length > 4 ? 'vp-business-many' : ''}">${items.map(item => `<div>${icon(businessIcons.has(item.icon) ? item.icon : 'scissors')}<p>${esc(item.title)}</p></div>`).join('')}</div>`;
       if (key === 'categories') content = `<div class="vp-category-strip" tabindex="0" aria-label="生产品类，可左右滑动">${items.map((item,index) => `<button type="button" class="vp-category-card" data-vp-item="${index}" data-vp-key="categories">${item.mediaIds?.[0] ? `<img src="${mediaUrl(item.mediaIds[0])}" alt="${esc(item.title)}" decoding="async" loading="lazy">` : ''}<span class="vp-category-shade"></span><span class="vp-category-copy"><strong>${esc(item.title)}</strong><small>${esc(item.description)}</small></span></button>`).join('')}</div>`;
-      if (key === 'featured') content = `<div class="vp-featured-strip" tabindex="0" aria-label="主打款式，可左右滑动">${items.map((item,index) => `<div class="vp-featured-item">${this.featuredMedia(item.mediaIds,assets,{name:item.title,index})}<h3>${esc(item.title)}</h3><p>${esc(item.description)}</p><button type="button" class="vp-outline" data-vp-key="featured" data-vp-item="${index}">查看详情</button></div>`).join('')}</div>`;
+      if (key === 'featured') content = `<div class="vp-featured-carousel" data-autoplay="4000"><div class="vp-featured-strip" tabindex="0" aria-label="主打款式，可左右滑动">${items.map((item,index) => `<div class="vp-featured-item" data-slide>${this.featuredMedia(item.mediaIds,assets,{name:item.title,index})}<h3>${esc(item.title)}</h3><p>${esc(item.description)}</p><button type="button" class="vp-outline" data-vp-key="featured" data-vp-item="${index}">查看详情</button></div>`).join('')}</div>${items.length > 1 ? `<div class="vp-dots vp-featured-dots" aria-label="切换主打款式">${items.map((_, index) => `<button type="button" data-vp-slide="${index}" aria-label="第${index + 1}款" aria-pressed="${index === 0}"></button>`).join('')}</div>` : ''}</div>`;
       if (key === 'cooperation') content = `<div class="vp-cooperation-rows">${items.map(item => `<div><span>${esc(item.title)}</span><p>${esc(item.description)}</p></div>`).join('')}</div><button type="button" class="vp-outline" data-vp-contact>联系合作</button>`;
       return `<section class="vp-section vp-${key}" data-vp-module="${key}">${sectionHeading(key,module)}${content}</section>`;
     }).join('');
@@ -246,7 +336,11 @@ export class VisitorPreview {
       : active.classList.contains('vp-scroll') ? '.vp-scroll' : null
     ) : null;
     this.root.innerHTML = `<section class="visitor-preview" role="dialog" aria-modal="true" aria-labelledby="vp-title"><header class="vp-header"><span id="vp-title">访客视角预览</span><button type="button" class="btn btn-icon btn-quiet" data-vp-close aria-label="关闭预览">${icon('x')}</button></header><main class="vp-scroll" tabindex="0">${this.error ? `<div class="vp-status"><p role="alert">${esc(this.error)}</p><button type="button" class="vp-outline" data-vp-retry>重试</button></div>` : !this.data ? '<div class="vp-status" role="status"><span class="spinner"></span>正在加载</div>' : this.detail ? this.detailHtml() : this.screen === 'products' ? this.products() : this.screen === 'home' ? this.home() : this.contact()}</main></section>`;
-    this.root.querySelector('.vp-scroll').scrollTop = scroll;
+    const scrollNode = this.root.querySelector('.vp-scroll');
+    scrollNode.scrollTop = scroll;
+    scrollNode.toggleAttribute('data-hero-snap', this.screen === 'home' && !this.detail && !this.error && Boolean(this.data));
+    for (const wrapper of this.root.querySelectorAll('[data-autoplay="4000"]')) this.syncCarousel(wrapper, 0);
+    if (this.opened && this.data) this.startCarousels();
     if (this.opened && !this.root.contains(document.activeElement)) (this.root.querySelector(focusKey || '[data-vp-close]') || this.root.querySelector('[data-vp-close]'))?.focus({ preventScroll: true });
   }
   async click(event) {
@@ -258,7 +352,10 @@ export class VisitorPreview {
     if (data.vpProduct) { this.listScroll = this.root.querySelector('.vp-scroll').scrollTop; this.detail = this.data.products.find(item => item.id === data.vpProduct); this.render(); this.root.querySelector('.vp-scroll').scrollTop = 0; this.root.querySelector('[data-vp-back]')?.focus(); }
     if (data.vpItem !== undefined) { this.listScroll = this.root.querySelector('.vp-scroll').scrollTop; this.detail = this.data.home.home.modules[data.vpKey]?.items[Number(data.vpItem)]; this.render(); this.root.querySelector('.vp-scroll').scrollTop = 0; this.root.querySelector('[data-vp-back]')?.focus(); }
     if (data.vpBack !== undefined) { this.detail = null; this.render(); this.root.querySelector('.vp-scroll').scrollTop = this.listScroll || 0; this.root.querySelector('.vp-scroll')?.focus(); }
-    if (data.vpSlide !== undefined) { const gallery = button.closest('.vp-gallery-wrap').querySelector('.vp-gallery'); gallery.scrollTo({left:Number(data.vpSlide)*gallery.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}); }
+    if (data.vpSlide !== undefined) {
+      const wrapper = button.closest('[data-autoplay], .vp-gallery-wrap');
+      if (wrapper) { this.carouselPauseUntil.set(wrapper, Date.now() + 4500); this.scrollToSlide(wrapper, Number(data.vpSlide)); }
+    }
     if (data.vpPassive !== undefined) { this.feedbackActive = true; this.toast('预览模式，' + data.vpPassive + '仅展示样式'); }
     if (data.vpContact !== undefined) await this.open('contact');
   }

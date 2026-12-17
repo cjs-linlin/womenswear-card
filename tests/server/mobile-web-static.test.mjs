@@ -73,7 +73,7 @@ test('mobile-web static shell and new lucide assets are served with public heade
     ['/m/index.html', 'index.html', 'text/html; charset=utf-8'],
     ['/m/styles.css', 'styles.css', 'text/css; charset=utf-8'],
     ['/m/visitor-preview.css', 'visitor-preview.css', 'text/css; charset=utf-8'],
-    ...['app.js', 'card-poster.js', 'mobile-api.js', 'upload-queue.js', 'sw.js', 'visitor-preview.js'].map(file =>
+    ...['app.js', 'card-poster.js', 'mobile-api.js', 'upload-queue.js', 'sw.js', 'visitor-preview.js', 'mag-video.js'].map(file =>
       ['/m/' + file, file, 'text/javascript; charset=utf-8']),
     ['/m/manifest.webmanifest', 'manifest.webmanifest', 'application/manifest+json; charset=utf-8'],
     ['/m/assets/lock.svg', 'assets/lock.svg', 'image/svg+xml'],
@@ -191,13 +191,13 @@ test('wechat site verification file is served at the site root exactly and allow
   assert.match(dockerfile, /^COPY --chown=node:node src\/server\/ \.\/src\/server\/$/m);
 });
 
-test('mobile service worker v12 caches only public shell paths and every entry responds 200', async t => {
+test('mobile service worker v13 caches only public shell paths and every entry responds 200', async t => {
   const source = await readFile(join(mobileRoot, 'sw.js'), 'utf8');
   const { cache, shell } = readServiceWorker(source);
-  assert.equal(cache, 'card-mobile-public-shell-v12');
+  assert.equal(cache, 'card-mobile-public-shell-v13');
   assert.match(source, /key\.startsWith\('card-mobile-public-shell-'\) && key !== CACHE/);
   assert.equal(new Set(shell).size, shell.length, 'shell entries must be unique');
-  assert.equal(shell.length, 59, 'shell entry count');
+  assert.equal(shell.length, 60, 'shell entry count');
   const mobileFiles = (await walk(mobileRoot)).map(file => '/m/' + relative(mobileRoot, file).replaceAll('\\', '/')).filter(entry => entry !== '/m/sw.js').sort();
   const shellMobileFiles = shell.filter(entry => entry.startsWith('/m/') && !entry.endsWith('/')).sort();
   assert.deepEqual(shellMobileFiles, mobileFiles, 'shell covers exactly the existing mobile static files');
@@ -209,7 +209,7 @@ test('mobile service worker v12 caches only public shell paths and every entry r
   assert.ok(shell.every(entry => !/\.woff2?$/i.test(entry)), 'font assets must not be cached by /m shell');
   for (const required of [
     '/m/', '/m/index.html', '/m/styles.css', '/m/card-poster.js', '/m/app.js', '/m/mobile-api.js',
-    '/m/upload-queue.js', '/m/visitor-preview.js', '/m/visitor-preview.css', '/m/assets/lock.svg',
+    '/m/upload-queue.js', '/m/visitor-preview.js', '/m/visitor-preview.css', '/m/mag-video.js', '/m/assets/lock.svg',
     '/m/manifest.webmanifest', '/m/icons/icon-192.png', '/m/icons/icon-512.png',
     '/admin/media-policy.js', '/admin/qr-code.js',
     ...NEW_ICONS.map(name => '/admin/assets/lucide/' + name + '.svg'),

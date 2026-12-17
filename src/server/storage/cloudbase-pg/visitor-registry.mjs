@@ -1,5 +1,6 @@
 import { copyBusinessJson } from './business-bus.mjs';
 import { validateBusinessMediaRef } from './blob-store.mjs';
+import { isContentAsset } from './content-registry.mjs';
 import { VISITOR_POSTER_STYLES } from '../domain/visitor-h5.mjs';
 
 export const VISITOR_READ_RPC = 'card_visitor_v1_read';
@@ -76,12 +77,13 @@ const productItem = value => keys(value, ['id', 'name', 'sku', 'description', 't
 const contact = value => keys(value, ['name', 'phone', 'address', 'wechatId', 'qrMediaId'])
   && Object.values(value).every(item => typeof item === 'string');
 
-const overviewValue = value => keys(value, ['slug', 'posterStyle', 'merchantName', 'home', 'tags',
+const overviewValue = value => keys(value, ['slug', 'posterStyle', 'merchantName', 'home', 'assets', 'tags',
   'questionnaire', 'contactLocked', 'dataVersion'])
   && typeof value.slug === 'string' && SLUG.test(value.slug)
   && VISITOR_POSTER_STYLES.includes(value.posterStyle)
   && typeof value.merchantName === 'string' && value.merchantName.length <= 100
   && object(value.home)
+  && Array.isArray(value.assets) && value.assets.every(isContentAsset)
   && Array.isArray(value.tags) && value.tags.every(tag)
   && questionnaire(value.questionnaire)
   && typeof value.contactLocked === 'boolean'

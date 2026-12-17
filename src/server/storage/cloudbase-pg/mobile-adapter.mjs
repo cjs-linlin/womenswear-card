@@ -267,18 +267,28 @@ export function createMobileExtension(bus, { blobStore, runRequest, engagement, 
     },
 
     mobileUploadMedia(token, body) {
-      if (body?.kind !== 'image') throw invalidMobileInput();
+      if (!['image', 'video'].includes(body?.kind)) throw invalidMobileInput();
+      if (body.kind === 'video' && body.sourceMediaId !== undefined) throw invalidMobileInput();
       return runMobile(token, async () => {
         const session = await authInvoke('session.get', {});
         if (session === null) throw mobileSessionRequired();
         validateUi2MediaUpload({ ...body, schemaVersion: 2 });
         const bytes = Buffer.isBuffer(body.bytes) ? Buffer.from(body.bytes) : Buffer.from(body.data, 'base64');
-        if (!bytes.length || bytes.length > UI2_IMAGE_BYTES) {
-          throw new MerchantStoreError('media_too_large', 413, '图片不能超过 300 KiB。');
+        const kind = body.kind;
+        const maximum = kind === 'video' ? 15 * 1024 * 1024 : UI2_IMAGE_BYTES;
+        if (!bytes.length || bytes.length > maximum) {
+          throw new MerchantStoreError('media_too_large', 413, kind === 'video' ? '视频不能超过 15 MB。' : '图片不能超过 300 KiB。');
         }
         const contentType = detectMedia(bytes);
-        if (!contentType?.startsWith('image/')) {
+        if (!contentType || (kind === 'image' ? !contentType.startsWith('image/') : !['video/mp4', 'video/quicktime'].includes(contentType))) {
           throw new MerchantStoreError('unsupported_media', 415, '文件实际格式与声明不一致。');
+        }
+        const posterBytes = body.posterBytes instanceof Uint8Array
+          ? Buffer.from(body.posterBytes)
+          : body.posterData !== undefined ? Buffer.from(body.posterData, 'base64') : null;
+        const posterType = posterBytes ? detectMedia(posterBytes) : null;
+        if (posterBytes && !posterType?.startsWith('image/')) {
+          throw new MerchantStoreError('unsupported_media', 415, '视频封面无效，请重新选择。');
         }
         const sourceMediaId = body.sourceMediaId === undefined ? null : contentRules.id(body.sourceMediaId, '原始图片');
         const merchantId = session.merchant.id;
@@ -286,15 +296,16 @@ export function createMobileExtension(bus, { blobStore, runRequest, engagement, 
         if (actor.tokenDigest !== mobileDigest(token)) throw mobileSessionRequired();
         const envelope = bus.newEnvelope();
         const mediaId = bus.id(envelope, 'merchant-media');
-        const ref = {
+        const makeRef = (part, material, type) => ({
           bucket: BUSINESS_MEDIA_BUCKET,
-          objectKey: `${BUSINESS_MEDIA_PREFIX}merchant/${merchantId}/${mediaId}/main`,
-          contentType, bytes: bytes.length, sha256: bus.digest(bytes),
-        };
+          objectKey: `${BUSINESS_MEDIA_PREFIX}merchant/${merchantId}/${mediaId}/${part}`,
+          contentType: type, bytes: material.length, sha256: bus.digest(material),
+        });
+        const objects = { main: makeRef('main', bytes, contentType), ...(posterBytes ? { poster: makeRef('poster', posterBytes, posterType) } : {}) };
         const args = {
           operationId: envelope.requestId, issuedAtMs: envelope.issuedAtMs, kind: 'owner',
-          merchantId, mediaId, mediaKind: 'image', contentType, bytes: bytes.length,
-          sourceMediaId, objects: { main: ref },
+          merchantId, mediaId, mediaKind: kind, contentType, bytes: bytes.length,
+          sourceMediaId: kind === 'video' ? null : sourceMediaId, objects,
         };
         const fingerprint = mediaRuntimeDigest(args);
         if (bus.memo(envelope, 'mobile-media-runtime-input', () => fingerprint) !== fingerprint) throw conflict();
@@ -304,10 +315,11 @@ export function createMobileExtension(bus, { blobStore, runRequest, engagement, 
         if (staged.state === 'committed') return staged.result;
         if (staged.state !== 'uploading' || staged.leaseUntilMs < bus.now()) throw unavailable();
         try {
-          await blobStore.put(ref, bytes, blobOptions());
+          await blobStore.put(objects.main, bytes, blobOptions());
+          if (objects.poster) await blobStore.put(objects.poster, posterBytes, blobOptions());
           // The production provider already verifies the full object SHA after PUT;
           // injected providers still keep the complete-read contract here.
-          if (blobStore.putVerified !== true) await bus.readBlob(ref);
+          if (blobStore.putVerified !== true) for (const ref of Object.values(objects)) await bus.readBlob(ref);
         } catch (error) {
           try { await runtime('reconcile', handle(staged)); } catch {}
           throw error instanceof MerchantStoreError ? error : unavailable();
@@ -327,6 +339,18 @@ export function createMobileExtension(bus, { blobStore, runRequest, engagement, 
       return runMobile(token, async () => {
         if (!validId(mediaId)) throw mediaNotFound();
         const value = await readInvoke('media.ref', { mediaId });
+        const ref = validateBusinessMediaRef(value.ref);
+        const content = await bus.readBlob(ref);
+        const session = await authInvoke('session.get', {});
+        if (session === null) throw mobileSessionRequired();
+        return { contentType: ref.contentType, bytes: ref.bytes, content: content.bytes };
+      });
+    },
+
+    mobileGetMediaPoster(token, mediaId) {
+      return runMobile(token, async () => {
+        if (!validId(mediaId)) throw mediaNotFound();
+        const value = await readInvoke('media.ref', { mediaId, poster: true });
         const ref = validateBusinessMediaRef(value.ref);
         const content = await bus.readBlob(ref);
         const session = await authInvoke('session.get', {});

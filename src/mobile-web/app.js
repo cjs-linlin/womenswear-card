@@ -1,5 +1,6 @@
 import { MobileApi, mediaUrl } from './mobile-api.js';
-import { UploadQueue, openImageCrop } from './upload-queue.js';
+import { UploadQueue, openImageCrop, isVideoFile, videoFileError } from './upload-queue.js';
+import { videoPlayerHtml, bindMagVideos } from './mag-video.js';
 import { buildMobileCardPoster } from './card-poster.js';
 import { VisitorPreview } from './visitor-preview.js';
 
@@ -17,7 +18,7 @@ const MODULE_TITLES = { hero: '品牌门面', business: '编辑主营业务', ca
 const businessIcons = ['scissors','shirt','factory','boxes','truck','package','ruler','gem','warehouse','shopping-bag','palette','pen-tool','swatch-book','tags','pencil-ruler','badge-check','handshake','heart','sparkles'];
 const POSTER_STYLE_LABELS = [['minimal', '极简封面'], ['gallery', '画册多图'], ['single', '单品推荐']];
 const PHONE_STORAGE_KEY = 'card-mobile-phone';
-const UPLOAD_STATES = { queued: '等待上传', compressing: '压缩中', uploading: '上传中', done: '已完成', error: '上传失败', cancelled: '已取消' };
+const UPLOAD_STATES = { queued: '等待上传', preparing: '处理中', compressing: '压缩中', uploading: '上传中', done: '已完成', error: '上传失败', cancelled: '已取消' };
 const state = {
   merchant: null, phone: '', loginPhone: null, screen: 'loading', active: 'products', dirty: false, saving: false, error: '',
   products: [], categories: [], total: 0, page: 1, limit: 20, query: '', categoryId: '', archived: false,
@@ -306,29 +307,32 @@ function queueHtml(queue, key) {
   const tiles = items.map((item, index) => {
     const video = item.kind === 'video';
     const done = item.state === 'done';
-    const pending = ['queued', 'compressing', 'uploading'].includes(item.state);
+    const pending = ['queued', 'preparing', 'compressing', 'uploading'].includes(item.state);
     const failed = item.state === 'error' || item.state === 'cancelled';
     const percent = Math.max(0, Math.min(100, Number(item.percent) || 0));
+    const poster = video && item.posterUrl ? ` poster="${esc(item.posterUrl)}"` : '';
     const preview = video
-      ? `<video class="tile-media" src="${esc(item.url)}" muted playsinline preload="metadata"></video>`
+      ? `<video class="tile-media" src="${esc(item.url)}"${poster} muted playsinline webkit-playsinline x5-video-player-type="h5" preload="metadata"></video>`
       : `<img class="tile-media" src="${esc(item.url)}" alt="第${index + 1}张图片" loading="lazy" decoding="async">`;
     const statusText = item.state === 'uploading' ? percent + '%' : '处理中';
     return `<div class="upload-tile" data-upload-tile="${esc(item.key)}" data-item="${esc(item.key)}" data-kind="${esc(item.kind || 'image')}" data-state="${esc(item.state)}">
       <button type="button" class="upload-preview" data-queue-preview="${esc(key)}" data-item="${esc(item.key)}" aria-label="预览第${index + 1}${video ? '个视频' : '张图片'}">${preview}</button>
-      ${index === 0 ? '<span class="cover-tag">首图</span>' : ''}
+      ${index === 0 ? `<span class="cover-tag">${video ? '视频' : '首图'}</span>` : ''}
       ${done && index > 0 ? `<button type="button" class="tile-action tile-first" data-queue-first="${esc(key)}" data-item="${esc(item.key)}" aria-label="设为首图"><span>首图</span></button>` : ''}
       <button type="button" class="tile-action tile-remove" data-queue-remove="${esc(key)}" data-item="${esc(item.key)}" aria-label="${done ? '删除' : '移除'}第${index + 1}${video ? '个视频' : '张图片'}">${icon('x')}</button>
       ${done && !video ? `<button type="button" class="tile-action tile-replace" data-queue-replace="${esc(key)}" data-item="${esc(item.key)}" aria-label="更换第${index + 1}张图片">${icon('pencil')}</button>` : ''}
       ${failed ? `<span class="tile-failed" aria-hidden="true">${item.state === 'cancelled' ? '已取消' : '上传失败'}</span><button type="button" class="tile-retry" data-queue-retry="${esc(key)}" data-item="${esc(item.key)}">重试</button>` : ''}
       ${pending ? `<span class="tile-status" role="status"><span class="spinner"></span>${esc(statusText)}</span>` : ''}
-      ${item.state === 'uploading' ? `<div class="tile-progress" role="progressbar" aria-label="图片上传进度" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${percent}%"></span></div>` : ''}
+      ${item.state === 'uploading' ? `<div class="tile-progress" role="progressbar" aria-label="${video ? '视频' : '图片'}上传进度" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${percent}%"></span></div>` : ''}
       ${failed && item.error ? `<span class="sr-only" role="alert">${esc(item.error)}</span>` : ''}
       <span class="sr-only" data-upload-state="${esc(item.state)}">${esc(UPLOAD_STATES[item.state] || '')}</span>
     </div>`;
   }).join('');
   const canAdd = items.length < limit && !state.saving;
-  const add = canAdd ? `<button type="button" class="upload-add" data-queue-add="${esc(key)}" aria-label="添加图片">${icon('plus')}<span>添加图片</span></button>` : '';
-  return `<div class="upload-tiles" data-upload-grid="${esc(key)}">${tiles}${add}</div><input type="file" data-file-add="${esc(key)}" accept="image/*" multiple hidden><input type="file" data-file-replace="${esc(key)}" accept="image/*" hidden>`;
+  const addLabel = queue.allowVideo ? '添加图片或视频' : '添加图片';
+  const add = canAdd ? `<button type="button" class="upload-add" data-queue-add="${esc(key)}" aria-label="${addLabel}">${icon('plus')}<span>${addLabel}</span></button>` : '';
+  const accept = queue.allowVideo ? 'image/*,video/mp4,video/quicktime' : 'image/*';
+  return `<div class="upload-tiles" data-upload-grid="${esc(key)}">${tiles}${add}</div><input type="file" data-file-add="${esc(key)}" accept="${accept}" multiple hidden><input type="file" data-file-replace="${esc(key)}" accept="image/*" hidden>`;
 }
 function syncSheetSaveButtons() {
   const ready = !anyQueueNotReady();
@@ -389,7 +393,7 @@ function renderQueue(key) {
   syncSheetSaveButtons();
 }
 function createQueue(key, mediaIds, assets, limit) {
-  if (!state.queues.has(key)) state.queues.set(key, new UploadQueue({ mediaIds: mediaIds || [], assets: assets || [], limit, onChange: () => { if (!state.saving) state.dirty = true; if (state.sheet === 'module') state.moduleUploaded = true; renderQueue(key); }, onUnauthorized: unauthorized }));
+  if (!state.queues.has(key)) state.queues.set(key, new UploadQueue({ mediaIds: mediaIds || [], assets: assets || [], limit, allowVideo: key === 'module-root' && state.homeKey === 'factory', onChange: () => { if (!state.saving) state.dirty = true; if (state.sheet === 'module') state.moduleUploaded = true; renderQueue(key); }, onUnauthorized: unauthorized }));
   return state.queues.get(key);
 }
 function queueSection(key, { label = '图片', required = false } = {}) {
@@ -2676,18 +2680,35 @@ async function handleFileChange(event) {
     target.value = '';
     const queue = state.queues.get(key);
     if (!queue || !files.length || cropInFlight) return;
+    const limitText = queue.allowVideo ? `最多选择 ${queue.limit} 项媒体，请移除后再添加。` : `最多选择 ${queue.limit} 张，请移除后再添加。`;
     const available = Math.max(0, queue.limit - queue.items.length);
-    if (available <= 0) { toast(`最多选择 ${queue.limit} 张，请移除后再添加。`, 'error'); return; }
-    const selected = files.slice(0, available);
-    if (files.length > selected.length) toast(`最多选择 ${queue.limit} 张，请移除后再添加。`, 'error');
+    if (available <= 0) { toast(limitText, 'error'); return; }
+    let videoRejected = false, videoProblem = '';
+    const hasVideo = queue.items.some(item => item.kind === 'video');
+    let pickedVideo = false;
+    const usable = [];
+    for (const file of files) {
+      if (!isVideoFile(file)) { usable.push(file); continue; }
+      if (!queue.allowVideo) { videoRejected = true; continue; }
+      const problem = videoFileError(file);
+      if (problem) { videoProblem = problem; continue; }
+      if (hasVideo || pickedVideo) { videoRejected = true; continue; }
+      pickedVideo = true; usable.push(file);
+    }
+    if (videoProblem) toast(videoProblem, 'error');
+    if (videoRejected) toast(queue.allowVideo ? '最多添加 1 个视频，图片与视频合计不超过 3 项。' : '仅支持添加图片。', 'error');
+    if (!usable.length) return;
+    if (usable.length > available) toast(limitText, 'error');
+    const selected = usable.slice(0, available);
     cropInFlight = true;
     try {
       const confirmed = await confirmCropFiles(selected, cropRatioForQueue(key));
       const current = state.queues.get(key);
       if (current === queue && !queue.disposed && confirmed.length) {
         const remaining = Math.max(0, queue.limit - queue.items.length);
-        const excess = queue.add(confirmed.slice(0, remaining));
-        if (excess) toast(`最多选择 ${queue.limit} 张，请移除后再添加。`, 'error');
+        const result = queue.add(confirmed.slice(0, remaining));
+        if (result?.excess) toast(limitText, 'error');
+        if (result?.rejectedVideo) toast('最多添加 1 个视频，图片与视频合计不超过 3 项。', 'error');
       }
     } finally { cropInFlight = false; }
     return;
@@ -2812,7 +2833,9 @@ async function handleClick(event) {
   }
   if (data.queuePreview !== undefined) {
     const item = state.queues.get(data.queuePreview)?.items.find(entry => entry.key === data.item);
-    if (item) showDialog({ title: '媒体预览', body: item.kind === 'video' ? `<video class="preview-image" src="${esc(item.url)}" controls playsinline></video>` : `<img class="preview-image" src="${esc(item.url)}" alt="图片预览" loading="eager" decoding="async">` });
+    if (item) showDialog({ title: '媒体预览', body: item.kind === 'video'
+      ? `<div class="preview-video">${videoPlayerHtml({ src: item.url, poster: item.posterUrl || '', label: '媒体预览' })}</div>`
+      : `<img class="preview-image" src="${esc(item.url)}" alt="图片预览" loading="eager" decoding="async">` });
     return;
   }
   const action = data.action;
@@ -2957,4 +2980,5 @@ async function start() {
   catch (error) { state.screen = 'login'; state.error = error.status === 401 ? '' : error.message; render(); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/m/sw.js', { scope: '/m/' }).catch(() => {});
 }
+bindMagVideos(document);
 start();

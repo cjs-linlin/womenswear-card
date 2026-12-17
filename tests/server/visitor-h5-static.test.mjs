@@ -52,7 +52,7 @@ async function fixture(t) {
 test('visitor-web static closure matches route allowlist, Dockerfile, dockerignore and local asset references', async t => {
   const files = (await readdir(webRoot, { withFileTypes: true }))
     .filter(entry => entry.isFile()).map(entry => entry.name).sort();
-  assert.deepEqual(files, ['index.html', 'visitor-poster.js', 'visitor-view.js', 'visitor.css', 'visitor.js']);
+  assert.deepEqual(files, ['index.html', 'mag-video.js', 'visitor-poster.js', 'visitor-view.js', 'visitor.css', 'visitor.js']);
 
   const dockerignore = (await readFile(join(root, '.dockerignore'), 'utf8')).split(/\r?\n/).map(line => line.trim());
   const visitorAllow = dockerignore.filter(line => line.startsWith('!src/visitor-web')).sort();
@@ -63,7 +63,7 @@ test('visitor-web static closure matches route allowlist, Dockerfile, dockerigno
   const f = await fixture(t);
   const assetRoutes = new Map([
     ['/c/visitor.css', { file: 'visitor.css', type: 'text/css; charset=utf-8' }],
-    ...['visitor.js', 'visitor-view.js', 'visitor-poster.js'].map(file =>
+    ...['visitor.js', 'visitor-view.js', 'visitor-poster.js', 'mag-video.js'].map(file =>
       ['/c/' + file, { file, type: 'text/javascript; charset=utf-8' }]),
   ]);
   assert.deepEqual([...assetRoutes.values()].map(item => item.file).sort(), files.filter(name => name !== 'index.html'));

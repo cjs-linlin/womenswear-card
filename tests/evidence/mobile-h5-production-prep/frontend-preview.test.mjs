@@ -198,7 +198,7 @@ test('/c 访客页图片补齐 async/首屏 eager/high/首屏外 lazy', () => {
   assert.match(homeFeaturedImgs[0], /loading="eager"/);
   assert.match(homeFeaturedImgs[0], /fetchpriority="high"/);
   assert.match(homeFeaturedImgs[2], /loading="lazy"/);
-  const factoryImgs = homeHtml.slice(homeHtml.indexOf('factory-media')).match(/<img\b[^>]*>/g).filter(tag => tag.includes('data-media-id'));
+  const factoryImgs = homeHtml.slice(homeHtml.indexOf('factory-strip')).match(/<img\b[^>]*>/g).filter(tag => tag.includes('data-media-id'));
   assert.match(factoryImgs[0], /loading="eager"/);
   assert.match(factoryImgs[1], /loading="lazy"/);
 
