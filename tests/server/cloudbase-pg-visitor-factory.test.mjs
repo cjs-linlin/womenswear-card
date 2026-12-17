@@ -122,19 +122,48 @@ test('production factory HTTP serves visitor page API and mobile settings with p
   ]);
   const slug = card.data.slug;
 
-  // Admin global showcase columns: auth, cross-origin, validation and immediate effect.
-  const showcase0 = await f.send('/api/admin/visitor-showcase', { cookie: f.adminCookie, origin: f.adminOrigin });
+  // Admin per-account showcase columns: auth, cross-origin, validation and immediate effect.
+  const showcasePath = id => `/api/admin/merchants/${id}/visitor-showcase`;
+  const showcase0 = await f.send(showcasePath(a.id), { cookie: f.adminCookie, origin: f.adminOrigin });
   assert.equal(showcase0.status, 200, JSON.stringify(showcase0.data));
+  assert.equal(showcase0.headers.get('cache-control'), 'no-store');
   assert.deepEqual(showcase0.data, {
     columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
   });
-  assert.equal((await f.send('/api/admin/visitor-showcase', { origin: f.adminOrigin })).status, 401);
-  const crossOrigin = await f.send('/api/admin/visitor-showcase', {
+  assert.equal((await f.send(showcasePath(a.id), { origin: f.adminOrigin })).status, 401);
+  assert.equal((await f.send(showcasePath(a.id))).status, 401);
+  const crossOrigin = await f.send(showcasePath(a.id), {
     method: 'PUT', cookie: f.adminCookie, origin: 'http://127.0.0.1:1',
     body: { columns: [{ id: 'new', name: '跨域' }, { id: 'hot', name: '热销' }] },
   });
   assert.equal(crossOrigin.status, 403);
-  const showcaseSaved = await f.send('/api/admin/visitor-showcase', {
+  for (const path of ['/api/admin/visitor-showcase', `/api/admin/visitor-showcase?merchantId=${a.id}`]) {
+    assert.equal((await f.send(path, { cookie: f.adminCookie, origin: f.adminOrigin })).status, 404);
+    assert.equal((await f.send(path, {
+      method: 'PUT', cookie: f.adminCookie, origin: f.adminOrigin,
+      body: { columns: [{ id: 'new', name: '全局' }, { id: 'hot', name: '热销' }] },
+    })).status, 404);
+  }
+  const missingMerchant = await f.send(showcasePath('merchant-missing'), { cookie: f.adminCookie, origin: f.adminOrigin });
+  assert.equal(missingMerchant.status, 404, JSON.stringify(missingMerchant.data));
+  assert.equal(missingMerchant.data.error.code, 'merchant_not_found');
+  assert.equal((await f.send(showcasePath('bad%20id'), { cookie: f.adminCookie, origin: f.adminOrigin })).status, 404);
+  const noRowMerchant = await f.createMerchant('合成工厂商家D');
+  assert.deepEqual((await f.send(showcasePath(noRowMerchant.id), { cookie: f.adminCookie, origin: f.adminOrigin })).data, {
+    columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
+  });
+  const noRowSaved = await f.send(showcasePath(noRowMerchant.id), {
+    method: 'PUT', cookie: f.adminCookie, origin: f.adminOrigin,
+    body: { columns: [{ id: 'new', name: ' D上新 ' }, { id: 'hot', name: 'D热卖' }] },
+  });
+  assert.equal(noRowSaved.status, 200, JSON.stringify(noRowSaved.data));
+  assert.deepEqual(noRowSaved.data, { columns: [{ id: 'new', name: 'D上新' }, { id: 'hot', name: 'D热卖' }] });
+  assert.deepEqual((await f.send(showcasePath(noRowMerchant.id), { cookie: f.adminCookie, origin: f.adminOrigin })).data,
+    noRowSaved.data);
+  assert.deepEqual((await f.send(showcasePath(b.id), { cookie: f.adminCookie, origin: f.adminOrigin })).data, {
+    columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
+  });
+  const showcaseSaved = await f.send(showcasePath(a.id), {
     method: 'PUT', cookie: f.adminCookie, origin: f.adminOrigin,
     body: { columns: [{ id: 'new', name: ' 上新 ' }, { id: 'hot', name: '热卖' }] },
   });
@@ -142,25 +171,41 @@ test('production factory HTTP serves visitor page API and mobile settings with p
   assert.deepEqual(showcaseSaved.data, {
     columns: [{ id: 'new', name: '上新' }, { id: 'hot', name: '热卖' }],
   });
-  const badName = await f.send('/api/admin/visitor-showcase', {
+  const badName = await f.send(showcasePath(a.id), {
     method: 'PUT', cookie: f.adminCookie, origin: f.adminOrigin,
     body: { columns: [{ id: 'new', name: ' ' }, { id: 'hot', name: '热卖' }] },
   });
   assert.equal(badName.status, 400);
   assert.equal(badName.data.error.code, 'visitor_showcase_name_invalid');
-  const duplicateName = await f.send('/api/admin/visitor-showcase', {
+  const duplicateName = await f.send(showcasePath(a.id), {
     method: 'PUT', cookie: f.adminCookie, origin: f.adminOrigin,
     body: { columns: [{ id: 'new', name: 'Hot' }, { id: 'hot', name: 'hot' }] },
   });
   assert.equal(duplicateName.status, 400);
   assert.equal(duplicateName.data.error.code, 'visitor_showcase_name_duplicate');
-  const badShape = await f.send('/api/admin/visitor-showcase', {
+  const badShape = await f.send(showcasePath(a.id), {
     method: 'PUT', cookie: f.adminCookie, origin: f.adminOrigin,
     body: { columns: [] },
   });
   assert.equal(badShape.status, 400);
   assert.equal(badShape.data.error.code, 'invalid_visitor_showcase');
-  assert.deepEqual((await f.send('/api/admin/visitor-showcase', { cookie: f.adminCookie, origin: f.adminOrigin })).data, showcaseSaved.data);
+  assert.deepEqual((await f.send(showcasePath(a.id), { cookie: f.adminCookie, origin: f.adminOrigin })).data, showcaseSaved.data);
+  assert.deepEqual((await f.send(showcasePath(b.id), { cookie: f.adminCookie, origin: f.adminOrigin })).data, {
+    columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
+  });
+  assert.deepEqual((await f.send(showcasePath(noRowMerchant.id), { cookie: f.adminCookie, origin: f.adminOrigin })).data,
+    noRowSaved.data);
+  const loginB = await f.mobileLogin('13900000302', PASSWORD);
+  const cardB = await f.send('/api/mobile/card', { cookie: loginB.cookie });
+  assert.equal(cardB.status, 200, JSON.stringify(cardB.data));
+  assert.deepEqual(cardB.data.tags, [
+    { id: 'new', name: '新款', count: 0 },
+    { id: 'hot', name: '热销', count: 0 },
+  ]);
+  assert.deepEqual((await f.h.db.query(
+    'SELECT id,columns FROM card_app.visitor_showcase_settings ORDER BY id')).rows, [{
+    id: 1, columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
+  }]);
 
   // Legacy tags stay readable; all legacy tag write methods are frozen with 403.
   await f.h.db.query(`INSERT INTO card_app.catalog_terms(merchant_id,kind,id,name) VALUES($1,'tag','legacy-tag','Legacy')`, [a.id]);

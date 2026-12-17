@@ -9,6 +9,7 @@ import { VISITOR_UNLOCK_LIFETIME_MS } from '../../src/server/storage/domain/visi
 const MIGRATION_DIR = new URL('../../cloudbase/migrations/', import.meta.url);
 const VISITOR_MIGRATION = new URL('20261215010000_card_visitor_h5.sql', MIGRATION_DIR);
 const SHOWCASE_MIGRATION = new URL('20261216010000_card_visitor_showcase.sql', MIGRATION_DIR);
+const MERCHANT_COLUMNS_MIGRATION = new URL('20261217010000_card_visitor_merchant_columns.sql', MIGRATION_DIR);
 const NOW = Date.parse('2026-12-15T04:00:00.000Z');
 const DAY_MS = 86_400_000;
 const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -26,6 +27,7 @@ const FROZEN_MOBILE_HASHES = Object.freeze([
   ['20261214011000_card_mobile_content_media.sql', 'e4a396ecaea803390338db5b94ae0c0ff1e9bed17da0cb8a6166188d8e5991c8'],
   ['20261214012000_card_mobile_runtime.sql', '5f4c95610054235362b15a7c021020d799fa193e03b6cb0c3e2db299820c21c7'],
   ['20261215010000_card_visitor_h5.sql', 'f50dfd8a064394aa46542de13b841060f9ed75e51492ba91b3a825ea302ba6ef'],
+  ['20261216010000_card_visitor_showcase.sql', '381c1e52214bd34cc11f1cfde87d7a32641d5399d8b366f1192ea08437c3c940'],
 ]);
 const ADMIN_VERIFIER = `scrypt$32768$8$3$${'z'.repeat(21)}A$${'z'.repeat(85)}A`;
 const publicActor = () => ({ kind: 'public' });
@@ -158,6 +160,13 @@ async function openLegacyChainDatabase() {
   }
   return db;
 }
+async function openShowcaseChainDatabase() {
+  const db = await createUi3Database({ includeUi4: true });
+  for (const file of MOBILE_MIGRATION_FILES.slice(0, 5)) {
+    await db.exec(await readFile(new URL(file, MIGRATION_DIR), 'utf8'));
+  }
+  return db;
+}
 
 async function insertMerchant(db, {
   id, name = id, enabled = true, expireAt = null, profile = {}, contact = null, dataVersion = 0,
@@ -226,8 +235,8 @@ async function insertMobileSession(db, { merchantId, phone, tokenDigest }) {
   );
 }
 
-test('34-migration visitor catalog, RLS, ACL, indexes, constraints, guards and readiness are exact and idempotent', async t => {
-  // All pre-existing 33 migrations stay byte-for-byte unchanged.
+test('35-migration visitor catalog, RLS, ACL, indexes, constraints, guards and readiness are exact and idempotent', async t => {
+  // All pre-existing 34 migrations stay byte-for-byte unchanged.
   for (const [file, expected] of FROZEN_MOBILE_HASHES) {
     assert.equal(sha256(await readFile(new URL(file, MIGRATION_DIR))), expected, `frozen migration changed: ${file}`);
   }
@@ -235,14 +244,18 @@ test('34-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
   const ledger = (await db.query(
     'SELECT version,name,schema_contract_version,application_table_count FROM card_meta.schema_migrations ORDER BY version',
   )).rows;
-  assert.equal(ledger.length, 34);
+  assert.equal(ledger.length, 35);
   assert.deepEqual(ledger.slice(-5), [
-    { version: '20261214010000', name: 'card_mobile_identity', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261214011000', name: 'card_mobile_content_media', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261214012000', name: 'card_mobile_runtime', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261215010000', name: 'card_visitor_h5', schema_contract_version: 2, application_table_count: 30 },
     { version: '20261216010000', name: 'card_visitor_showcase', schema_contract_version: 2, application_table_count: 31 },
+    { version: '20261217010000', name: 'card_visitor_merchant_columns', schema_contract_version: 2, application_table_count: 31 },
   ]);
+  assert.deepEqual(ledger.at(-1), {
+    version: '20261217010000', name: 'card_visitor_merchant_columns',
+    schema_contract_version: 2, application_table_count: 31,
+  });
   const readiness = (await serviceQuery(db,
     'SELECT card_app.ui2_readiness($1::jsonb,$2::jsonb) AS value',
     [JSON.stringify(ctx(serviceActor())), '{}'])).rows[0].value;
@@ -250,20 +263,26 @@ test('34-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
     ready: true, migrations: ledger.map(row => row.version),
     rpcCount: MOBILE_READINESS_RPC_COUNT, tableCount: MOBILE_READINESS_TABLE_COUNT,
   });
+  assert.equal(readiness.migrations.length, 35);
   assert.equal(MOBILE_READINESS_RPC_COUNT, 88);
   assert.equal(MOBILE_READINESS_TABLE_COUNT, 31);
-  assert.equal(MOBILE_MIGRATION_FILES.length, 5);
+  assert.equal(MOBILE_MIGRATION_FILES.length, 6);
   assert.equal(MOBILE_MIGRATION_FILES[4], '20261216010000_card_visitor_showcase.sql');
+  assert.equal(MOBILE_MIGRATION_FILES[5], '20261217010000_card_visitor_merchant_columns.sql');
 
   const fingerprint = async () => (await db.query(
     `SELECT (SELECT count(*)::int FROM card_app.visitor_card_settings) AS settings,
             (SELECT count(*)::int FROM card_meta.schema_migrations) AS ledger,
             (SELECT count(*)::int FROM card_app.visitor_showcase_settings) AS showcase_settings,
-            (SELECT row_to_json(s)::text FROM card_app.visitor_showcase_settings s WHERE s.id=1) AS showcase_row`,
+            (SELECT row_to_json(s)::text FROM card_app.visitor_showcase_settings s WHERE s.id=1) AS showcase_row,
+            (SELECT count(*)::int FROM information_schema.columns
+              WHERE table_schema='card_app' AND table_name='visitor_card_settings' AND column_name='column_names') AS column_names`,
   )).rows[0];
   const beforeReplay = await fingerprint();
+  assert.equal(beforeReplay.column_names, 1);
   await db.exec(await readFile(VISITOR_MIGRATION, 'utf8'));
   await db.exec(await readFile(SHOWCASE_MIGRATION, 'utf8'));
+  await db.exec(await readFile(MERCHANT_COLUMNS_MIGRATION, 'utf8'));
   assert.deepEqual(await fingerprint(), beforeReplay);
 
   // Guard negatives: missing ledger, wrong chain, wrong latest row and pre-existing new objects.
@@ -308,6 +327,47 @@ test('34-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
     await expectShowcaseGuard(preAdmin);
   } finally { await preAdmin.close(); }
 
+  // Guard negatives for migration 35: missing/wrong ledger, wrong latest row and pre-existing new objects.
+  async function expectMerchantColumnsGuard(dbInstance) {
+    await expectSqlError(dbInstance.exec(await readFile(MERCHANT_COLUMNS_MIGRATION, 'utf8')),
+      { message: 'CARD_VISITOR_MERCHANT_COLUMNS_GUARD' });
+  }
+  const empty35 = await createUi3Database({ includeUi3: false });
+  try { await expectMerchantColumnsGuard(empty35); } finally { await empty35.close(); }
+  const missingLast35 = await openShowcaseChainDatabase();
+  try {
+    await missingLast35.query("DELETE FROM card_meta.schema_migrations WHERE version='20261216010000'");
+    await expectMerchantColumnsGuard(missingLast35);
+  } finally { await missingLast35.close(); }
+  const extraRow35 = await openShowcaseChainDatabase();
+  try {
+    await extraRow35.query(
+      "INSERT INTO card_meta.schema_migrations(version,name,schema_contract_version,application_table_count) VALUES('20261216999999','drift_migration',2,31)");
+    await expectMerchantColumnsGuard(extraRow35);
+  } finally { await extraRow35.close(); }
+  const wrongLatest35 = await openShowcaseChainDatabase();
+  try {
+    await wrongLatest35.query(
+      "UPDATE card_meta.schema_migrations SET application_table_count=30 WHERE version='20261216010000'");
+    await expectMerchantColumnsGuard(wrongLatest35);
+  } finally { await wrongLatest35.close(); }
+  const preColumn = await openShowcaseChainDatabase();
+  try {
+    await preColumn.exec('ALTER TABLE card_app.visitor_card_settings ADD COLUMN column_names jsonb');
+    await expectMerchantColumnsGuard(preColumn);
+  } finally { await preColumn.close(); }
+  const preColumnsFunction = await openShowcaseChainDatabase();
+  try {
+    await preColumnsFunction.exec(`CREATE FUNCTION card_app.visitor_v1_columns(p_mid text) RETURNS jsonb
+      LANGUAGE sql SECURITY INVOKER SET search_path=pg_catalog, pg_temp AS 'SELECT ''[]''::jsonb'`);
+    await expectMerchantColumnsGuard(preColumnsFunction);
+  } finally { await preColumnsFunction.close(); }
+  const missingOldColumns = await openShowcaseChainDatabase();
+  try {
+    await missingOldColumns.exec('DROP FUNCTION card_app.visitor_v1_columns()');
+    await expectMerchantColumnsGuard(missingOldColumns);
+  } finally { await missingOldColumns.close(); }
+
   // Exact visitor table columns and outbox extension.
   async function columns(table) {
     return (await db.query(
@@ -317,12 +377,24 @@ test('34-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
   }
   const settingsColumns = await columns('visitor_card_settings');
   assert.deepEqual(settingsColumns.map(row => row.column_name),
-    ['merchant_id', 'slug', 'access_enabled', 'poster_style', 'showcase', 'questionnaire', 'created_at', 'updated_at']);
+    ['merchant_id', 'slug', 'access_enabled', 'poster_style', 'showcase', 'questionnaire', 'created_at', 'updated_at', 'column_names']);
   assert.equal(settingsColumns.find(row => row.column_name === 'slug').data_type, 'text');
   assert.equal(settingsColumns.find(row => row.column_name === 'access_enabled').data_type, 'boolean');
   assert.equal(settingsColumns.find(row => row.column_name === 'poster_style').data_type, 'text');
   assert.equal(settingsColumns.find(row => row.column_name === 'showcase').data_type, 'jsonb');
   assert.equal(settingsColumns.find(row => row.column_name === 'questionnaire').data_type, 'jsonb');
+  assert.equal(settingsColumns.find(row => row.column_name === 'column_names').data_type, 'jsonb');
+  assert.equal(settingsColumns.find(row => row.column_name === 'column_names').is_nullable, 'NO');
+  assert.equal(settingsColumns.find(row => row.column_name === 'column_names').column_default,
+    `'[{"id": "new", "name": "新款"}, {"id": "hot", "name": "热销"}]'::jsonb`);
+  const settingsCheckNames = (await db.query(
+    `SELECT conname FROM pg_constraint
+     WHERE conrelid='card_app.visitor_card_settings'::regclass AND contype='c' ORDER BY conname`)).rows.map(row => row.conname);
+  assert.deepEqual(settingsCheckNames, [
+    'visitor_card_settings_column_names_check', 'visitor_card_settings_poster_style_check',
+    'visitor_card_settings_questionnaire_check', 'visitor_card_settings_showcase_check',
+    'visitor_card_settings_slug_check',
+  ]);
   const showcaseColumns = await columns('visitor_showcase_settings');
   assert.deepEqual(showcaseColumns.map(row => row.column_name), ['id', 'columns', 'updated_at']);
   assert.equal(showcaseColumns.find(row => row.column_name === 'id').data_type, 'integer');
@@ -420,8 +492,18 @@ test('34-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
        OR (n.nspname='public' AND p.proname IN ('card_visitor_v1_read','card_visitor_v1_admin_get','card_visitor_v1_admin_save','card_mobile_v1_command'))
      ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)`)).rows;
   const metaByName = Object.fromEntries(showcaseFunctionMeta.map(row => [row.proname, row]));
-  assert.deepEqual(metaByName.visitor_v1_columns.args, '');
+  assert.deepEqual(metaByName.visitor_v1_columns.args, 'p_mid text');
   assert.equal(metaByName.visitor_v1_columns.volatility, 's');
+  assert.deepEqual(metaByName.visitor_v1_visible_tags.args, 'p_mid text, p_showcase jsonb');
+  assert.equal(metaByName.visitor_v1_visible_tags.volatility, 's');
+  assert.deepEqual(metaByName.visitor_v1_visible_media.args, 'p_mid text, p_showcase jsonb');
+  assert.equal(metaByName.visitor_v1_visible_media.volatility, 's');
+  const columnsFunctionCounts = (await db.query(
+    `SELECT (SELECT count(*)::int FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+       WHERE n.nspname='card_app' AND p.proname='visitor_v1_columns') AS total,
+       (SELECT count(*)::int FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+       WHERE n.nspname='card_app' AND p.proname='visitor_v1_columns' AND p.pronargs=0) AS zero_arg`)).rows[0];
+  assert.deepEqual(columnsFunctionCounts, { total: 1, zero_arg: 0 });
   assert.deepEqual(metaByName.visitor_v1_admin_columns.args, 'p_value jsonb');
   assert.equal(metaByName.visitor_v1_admin_columns.volatility, 's');
   assert.deepEqual(metaByName.visitor_v1_showcase_products.args, 'p_mid text, p_showcase jsonb');
@@ -510,6 +592,35 @@ test('34-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
   await expectSqlError(db.query(
     `INSERT INTO card_app.notification_outbox(id,merchant_id,binding_id,kind,mode,state,available_at,payload,visitor_lead_id)
      VALUES('visitor-job-3','merchant-c','binding-x','lead','simulated','pending',to_timestamp($1::double precision/1000.0),'{}'::jsonb,'missing-lead')`, [NOW]), { code: '23503' });
+  // Per-merchant column_names defaults to 新款/热销 and rejects malformed shapes or duplicate names.
+  await insertSettings(db, { merchantId: 'merchant-c', slug: 'valid-slug-01' });
+  const readColumnNames = async () => (await db.query(
+    "SELECT column_names FROM card_app.visitor_card_settings WHERE merchant_id='merchant-c'")).rows[0].column_names;
+  assert.deepEqual(await readColumnNames(), DEFAULT_COLUMNS);
+  for (const badColumnNames of [
+    [{ id: 'new', name: '新款' }],
+    [{ id: 'hot', name: '热销' }, { id: 'new', name: '新款' }],
+    [{ id: 'new', name: '新款', extra: 1 }, { id: 'hot', name: '热销' }],
+    [{ id: 'new', name: '' }, { id: 'hot', name: '热销' }],
+    [{ id: 'new', name: '123456789012345678901' }, { id: 'hot', name: '热销' }],
+    [{ id: 'new', name: 1 }, { id: 'hot', name: '热销' }],
+    [{ id: 'new', name: 'New' }, { id: 'hot', name: 'new' }],
+    [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }, { id: 'x', name: '多余' }],
+  ]) {
+    await expectSqlError(db.query(
+      "UPDATE card_app.visitor_card_settings SET column_names=$1::jsonb WHERE merchant_id='merchant-c'",
+      [JSON.stringify(badColumnNames)]), { code: '23514' });
+  }
+  assert.deepEqual(await readColumnNames(), DEFAULT_COLUMNS);
+  await db.query(
+    "UPDATE card_app.visitor_card_settings SET column_names=$1::jsonb WHERE merchant_id='merchant-c'",
+    [JSON.stringify([{ id: 'new', name: '😀'.repeat(20) }, { id: 'hot', name: '热销' }])]);
+  assert.equal((await db.query(
+    "SELECT column_names->0->>'name' AS name FROM card_app.visitor_card_settings WHERE merchant_id='merchant-c'")).rows[0].name,
+    '😀'.repeat(20));
+  await db.query(
+    "UPDATE card_app.visitor_card_settings SET column_names=$1::jsonb WHERE merchant_id='merchant-c'",
+    [JSON.stringify(DEFAULT_COLUMNS)]);
 
   // Manifest exact signatures and tamper negatives.
   const publicSignatures = (await serviceQuery(db,
@@ -527,6 +638,8 @@ test('34-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
   assert.ok(publicSignatures.includes('card_visitor_v1_admin_get(p_context jsonb, p_args jsonb)'));
   assert.ok(publicSignatures.includes('card_visitor_v1_admin_save(p_context jsonb, p_args jsonb, p_request jsonb)'));
   assert.ok(privateSignatures.includes('visitor_v1_resolve_showcase(p_mid text, p_value jsonb)'));
+  assert.ok(privateSignatures.includes('visitor_v1_columns(p_mid text)'));
+  assert.equal(privateSignatures.includes('visitor_v1_columns()'), false);
   assert.equal(privateSignatures.some(item => item.startsWith('visitor_v1_showcase_tags(')), false);
   await serviceQuery(db, 'SELECT card_app.ui2_manifest_check($1::jsonb,$2::jsonb)',
     [JSON.stringify(publicSignatures), JSON.stringify(privateSignatures)]);
@@ -541,7 +654,7 @@ test('34-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
   let metadataDrift;
   try {
     await db.transaction(async tx => {
-      await tx.exec('ALTER FUNCTION card_app.visitor_v1_columns() VOLATILE');
+      await tx.exec('ALTER FUNCTION card_app.visitor_v1_columns(text) VOLATILE');
       await tx.exec('SET LOCAL ROLE service_role');
       await tx.query("SELECT set_config('request.jwt.claim.role',$1,true)", ['service_role']);
       await tx.query('SELECT card_app.ui2_readiness($1::jsonb,$2::jsonb)',
@@ -550,7 +663,8 @@ test('34-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
   } catch (error) { metadataDrift = error; }
   assert.equal(metadataDrift?.code, 'PT400');
   assert.deepEqual(decodeCardError(metadataDrift), { code: 'business_rpc_invalid', messageKey: 'default' });
-  assert.equal(MOBILE_MIGRATION_FILES.length, 5);
+  assert.equal(MOBILE_MIGRATION_FILES.length, 6);
+  assert.equal(MOBILE_MIGRATION_FILES[5], '20261217010000_card_visitor_merchant_columns.sql');
 });
 
 test('visitor RPC permissions require service_role and a public actor', async t => {
@@ -1281,12 +1395,14 @@ test('mobile visitor card save enforces strict v2 showcase, product existence an
   await expectCardError(saveCard({}), 400, 'invalid_input');
 });
 
-test('admin visitor showcase RPCs require an admin session, validate names and replay idempotently', async t => {
+test('admin visitor showcase RPCs are per-merchant, require admin, validate names and replay idempotently', async t => {
   const db = await openDatabase(t);
   const mid = 'merchant-a1';
   const other = 'merchant-b1';
+  const noRow = 'merchant-c1';
   await insertMerchant(db, { id: mid, name: '账号A1', profile: { name: '公司A1' } });
   await insertMerchant(db, { id: other, name: '账号B2', profile: { name: '公司B2' } });
+  await insertMerchant(db, { id: noRow, name: '账号C3', profile: { name: '公司C3' } });
   await insertTerm(db, { merchantId: mid, id: 'tag-1', name: 'Alpha' });
   await insertProduct(db, { id: 'ap1', merchantId: mid, name: '款一', tagIds: ['tag-1'] });
   await insertSettings(db, { merchantId: mid, slug: 'visitor-a-0001' });
@@ -1295,22 +1411,85 @@ test('admin visitor showcase RPCs require an admin session, validate names and r
   await seedAdmin(db, admin);
   const adminCtx = ctx(admin);
   const publicCtx = ctx(publicActor());
+  const globalRow = async () => (await db.query(
+    'SELECT row_to_json(s)::text AS row FROM card_app.visitor_showcase_settings s WHERE s.id=1')).rows[0].row;
+  const globalRowBefore = await globalRow();
 
-  const initial = await callVisitorAdminGet(db, adminCtx, {});
-  assert.deepEqual(initial, {
+  // Defaults: existing rows and accounts without any visitor_card_settings row.
+  assert.deepEqual(await callVisitorAdminGet(db, adminCtx, { merchantId: mid }), {
     schemaVersion: 1, operation: 'showcase.get', value: { columns: DEFAULT_COLUMNS },
   });
+  assert.deepEqual(await callVisitorAdminGet(db, adminCtx, { merchantId: other }), {
+    schemaVersion: 1, operation: 'showcase.get', value: { columns: DEFAULT_COLUMNS },
+  });
+  assert.deepEqual(await callVisitorAdminGet(db, adminCtx, { merchantId: noRow }), {
+    schemaVersion: 1, operation: 'showcase.get', value: { columns: DEFAULT_COLUMNS },
+  });
+  assert.equal((await db.query(
+    'SELECT count(*)::int AS n FROM card_app.visitor_card_settings WHERE merchant_id=$1', [noRow])).rows[0].n, 0);
+  async function readColumns(merchantId) {
+    return (await serviceQuery(db, 'SELECT card_app.visitor_v1_columns($1) AS value', [merchantId])).rows[0].value;
+  }
+  assert.deepEqual(await readColumns(mid), DEFAULT_COLUMNS);
+  assert.deepEqual(await readColumns(other), DEFAULT_COLUMNS);
+  assert.deepEqual(await readColumns(noRow), DEFAULT_COLUMNS);
+  assert.deepEqual(await readColumns(null), DEFAULT_COLUMNS);
+  assert.deepEqual(await readColumns('merchant-missing'), DEFAULT_COLUMNS);
+  assert.deepEqual(await readColumns(''), DEFAULT_COLUMNS);
+  // Malformed stored column_names falls back to the defaults instead of leaking through.
+  let fallbackSeen;
+  const ROLLBACK = new Error('rollback-malformed-columns');
+  try {
+    await db.transaction(async tx => {
+      await tx.exec('ALTER TABLE card_app.visitor_card_settings DROP CONSTRAINT visitor_card_settings_column_names_check');
+      await tx.query('UPDATE card_app.visitor_card_settings SET column_names=$1::jsonb WHERE merchant_id=$2',
+        [JSON.stringify([{ id: 'new', name: 'Same' }, { id: 'hot', name: 'same' }]), mid]);
+      await tx.exec('SET LOCAL ROLE service_role');
+      await tx.query("SELECT set_config('request.jwt.claim.role',$1,true)", ['service_role']);
+      fallbackSeen = (await tx.query('SELECT card_app.visitor_v1_columns($1) AS value', [mid])).rows[0].value;
+      throw ROLLBACK;
+    });
+  } catch (error) { assert.equal(error, ROLLBACK); }
+  assert.deepEqual(fallbackSeen, DEFAULT_COLUMNS);
+  assert.deepEqual(await readColumns(mid), DEFAULT_COLUMNS);
+
+  // Actor and argument boundaries.
   for (const actor of [publicActor(), serviceActor(), mobileActor(hex(72)), adminActor()]) {
-    await expectCardError(callVisitorAdminGet(db, ctx(actor), {}), 401, 'admin_session_required');
-    const args = { columns: DEFAULT_COLUMNS };
+    await expectCardError(callVisitorAdminGet(db, ctx(actor), { merchantId: mid }), 401, 'admin_session_required');
+    const args = { merchantId: mid, columns: DEFAULT_COLUMNS };
     await expectCardError(callVisitorAdminSave(db, ctx(actor), args,
       envelope('card_visitor_v1_admin_save', args, actor)), 401, 'admin_session_required');
   }
-  await expectCardError(callVisitorAdminGet(db, adminCtx, { merchantId: mid }), 400, 'identity_rpc_invalid');
-  await expectCardError(callVisitorAdminGet(db, adminCtx, { extra: true }), 400, 'identity_rpc_invalid');
+  for (const badArgs of [
+    {},
+    { extra: true },
+    { merchantId: mid, extra: true },
+    { merchantId: '' },
+    { merchantId: '   ' },
+  ]) {
+    if (Object.hasOwn(badArgs, 'merchantId') && Object.keys(badArgs).every(key => key === 'merchantId')) {
+      await expectCardError(callVisitorAdminGet(db, adminCtx, badArgs), 400, 'invalid_input', 'merchant_id_required');
+    } else {
+      await expectCardError(callVisitorAdminGet(db, adminCtx, badArgs), 400, 'identity_rpc_invalid');
+    }
+  }
+  await expectCardError(callVisitorAdminGet(db, adminCtx, { merchantId: 123 }), 400, 'invalid_input', 'merchant_id_required');
+  await expectCardError(callVisitorAdminGet(db, adminCtx, { merchantId: 'merchant-missing' }), 404, 'merchant_not_found');
+  const missingArgs = { merchantId: 'merchant-missing', columns: DEFAULT_COLUMNS };
+  await expectCardError(callVisitorAdminSave(db, adminCtx, missingArgs,
+    envelope('card_visitor_v1_admin_save', missingArgs, admin, NOW, randomUUID())), 404, 'merchant_not_found');
+  const missingInvalidArgs = { merchantId: 'merchant-missing', columns: [{ id: 'new', name: '' }, { id: 'hot', name: '热销' }] };
+  await expectCardError(callVisitorAdminSave(db, adminCtx, missingInvalidArgs,
+    envelope('card_visitor_v1_admin_save', missingInvalidArgs, admin, NOW, randomUUID())), 404, 'merchant_not_found');
+  assert.equal((await db.query(
+    "SELECT count(*)::int AS n FROM card_app.operation_requests WHERE scope='business:visitor:admin-showcase:merchant-missing'",
+  )).rows[0].n, 0);
+  assert.equal((await db.query(
+    "SELECT count(*)::int AS n FROM card_app.visitor_card_settings WHERE merchant_id='merchant-missing'",
+  )).rows[0].n, 0);
 
-  // Admin save is global (no tenant parameter), trims names, and is immediately visible to every card.
-  const args = { columns: [{ id: 'new', name: '  上新  ' }, { id: 'hot', name: '热卖' }] };
+  // Save for one account trims names, writes only that account and leaves the legacy global table untouched.
+  const args = { merchantId: mid, columns: [{ id: 'new', name: '  上新  ' }, { id: 'hot', name: '热卖' }] };
   const request = envelope('card_visitor_v1_admin_save', args, admin, NOW, randomUUID());
   const saved = await callVisitorAdminSave(db, adminCtx, args, request);
   assert.deepEqual(saved, {
@@ -1318,18 +1497,25 @@ test('admin visitor showcase RPCs require an admin session, validate names and r
     operation: 'showcase.save',
     value: { columns: [{ id: 'new', name: '上新' }, { id: 'hot', name: '热卖' }] },
   });
-  const rowAfterSave = (await db.query(
-    'SELECT id,columns,updated_at FROM card_app.visitor_showcase_settings ORDER BY id')).rows;
-  assert.equal(rowAfterSave.length, 1);
-  assert.equal(rowAfterSave[0].id, 1);
-  assert.deepEqual(rowAfterSave[0].columns, [{ id: 'new', name: '上新' }, { id: 'hot', name: '热卖' }]);
-  for (const slug of ['visitor-a-0001', 'visitor-b-0001']) {
-    const overview = await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug } });
-    assert.deepEqual(overview.value.tags, [
-      { id: 'new', name: '上新', count: slug === 'visitor-a-0001' ? 1 : 0 },
-      { id: 'hot', name: '热卖', count: slug === 'visitor-a-0001' ? 1 : 0 },
-    ]);
-  }
+  const rowsAfterSave = (await db.query(
+    'SELECT merchant_id,column_names,updated_at FROM card_app.visitor_card_settings WHERE merchant_id IN ($1,$2) ORDER BY merchant_id',
+    [mid, other])).rows;
+  assert.equal(rowsAfterSave.length, 2);
+  assert.equal(rowsAfterSave[0].merchant_id, mid);
+  assert.deepEqual(rowsAfterSave[0].column_names, [{ id: 'new', name: '上新' }, { id: 'hot', name: '热卖' }]);
+  assert.equal(rowsAfterSave[1].merchant_id, other);
+  assert.deepEqual(rowsAfterSave[1].column_names, DEFAULT_COLUMNS);
+  assert.equal(await globalRow(), globalRowBefore);
+  const overviewA = await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-a-0001' } });
+  assert.deepEqual(overviewA.value.tags, [
+    { id: 'new', name: '上新', count: 1 },
+    { id: 'hot', name: '热卖', count: 1 },
+  ]);
+  const overviewB = await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-b-0001' } });
+  assert.deepEqual(overviewB.value.tags, [
+    { id: 'new', name: '新款', count: 0 },
+    { id: 'hot', name: '热销', count: 0 },
+  ]);
   const products = await callVisitorRead(db, publicCtx, {
     operation: 'products', input: { slug: 'visitor-a-0001', tagId: 'new' },
   });
@@ -1338,67 +1524,115 @@ test('admin visitor showcase RPCs require an admin session, validate names and r
     { id: 'hot', name: '热卖', count: 1 },
   ]);
   assert.equal(products.value.tagId, 'new');
+  const productsB = await callVisitorRead(db, publicCtx, {
+    operation: 'products', input: { slug: 'visitor-b-0001', tagId: 'hot' },
+  });
+  assert.deepEqual(productsB.value.tags, [
+    { id: 'new', name: '新款', count: 0 },
+    { id: 'hot', name: '热销', count: 0 },
+  ]);
+  assert.equal(productsB.value.tagId, 'hot');
 
   // Idempotent replay returns the identical value and does not touch the row.
   const replayed = await callVisitorAdminSave(db, adminCtx, args, request);
   assert.deepEqual(replayed, saved);
-  const rowAfterReplay = (await db.query(
-    'SELECT id,columns,updated_at FROM card_app.visitor_showcase_settings ORDER BY id')).rows;
-  assert.deepEqual(rowAfterReplay, rowAfterSave);
+  const rowsAfterReplay = (await db.query(
+    'SELECT merchant_id,column_names,updated_at FROM card_app.visitor_card_settings WHERE merchant_id IN ($1,$2) ORDER BY merchant_id',
+    [mid, other])).rows;
+  assert.deepEqual(rowsAfterReplay, rowsAfterSave);
   assert.equal((await db.query(
     `SELECT count(*)::int AS n FROM card_app.operation_requests
-     WHERE scope='business:visitor:admin-showcase' AND operation='card_visitor_v1_admin_save'`)).rows[0].n, 1);
+     WHERE scope='business:visitor:admin-showcase:'||$1 AND operation='card_visitor_v1_admin_save'`, [mid],
+  )).rows[0].n, 1);
 
-  // Last write wins for a new request.
-  const args2 = { columns: [{ id: 'new', name: '秋季' }, { id: 'hot', name: '热卖' }] };
+  // Last write wins for a new request on the same account; another account renames independently.
+  const args2 = { merchantId: mid, columns: [{ id: 'new', name: '秋季' }, { id: 'hot', name: '热卖' }] };
   const request2 = envelope('card_visitor_v1_admin_save', args2, admin, NOW + 1, randomUUID());
   const saved2 = await callVisitorAdminSave(db, ctx(admin, NOW + 1), args2, request2);
   assert.deepEqual(saved2.value.columns, [{ id: 'new', name: '秋季' }, { id: 'hot', name: '热卖' }]);
   assert.equal((await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-a-0001' } })).value.tags[0].name, '秋季');
+  const otherArgs = { merchantId: other, columns: [{ id: 'new', name: 'B新款' }, { id: 'hot', name: 'B热销' }] };
+  const otherRequest = envelope('card_visitor_v1_admin_save', otherArgs, admin, NOW + 1, randomUUID());
+  const otherSaved = await callVisitorAdminSave(db, ctx(admin, NOW + 1), otherArgs, otherRequest);
+  assert.deepEqual(otherSaved.value.columns, [{ id: 'new', name: 'B新款' }, { id: 'hot', name: 'B热销' }]);
+  assert.deepEqual((await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-a-0001' } })).value.tags, [
+    { id: 'new', name: '秋季', count: 1 },
+    { id: 'hot', name: '热卖', count: 1 },
+  ]);
+  assert.deepEqual((await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-b-0001' } })).value.tags, [
+    { id: 'new', name: 'B新款', count: 0 },
+    { id: 'hot', name: 'B热销', count: 0 },
+  ]);
+  assert.equal(await globalRow(), globalRowBefore);
+
+  // Save for an account without a visitor_card_settings row ensures the row first, then writes column_names.
+  const noRowArgs = { merchantId: noRow, columns: [{ id: 'new', name: ' 新到 ' }, { id: 'hot', name: '热款' }] };
+  const noRowSaved = await callVisitorAdminSave(db, ctx(admin, NOW + 2), noRowArgs,
+    envelope('card_visitor_v1_admin_save', noRowArgs, admin, NOW + 2, randomUUID()));
+  assert.deepEqual(noRowSaved.value.columns, [{ id: 'new', name: '新到' }, { id: 'hot', name: '热款' }]);
+  const noRowRow = (await db.query(
+    'SELECT slug,column_names FROM card_app.visitor_card_settings WHERE merchant_id=$1', [noRow])).rows[0];
+  assert.match(noRowRow.slug, /^[A-Za-z0-9_-]{8,32}$/);
+  assert.deepEqual(noRowRow.column_names, [{ id: 'new', name: '新到' }, { id: 'hot', name: '热款' }]);
+  assert.deepEqual(await callVisitorAdminGet(db, ctx(admin, NOW + 2), { merchantId: noRow }), {
+    schemaVersion: 1, operation: 'showcase.get',
+    value: { columns: [{ id: 'new', name: '新到' }, { id: 'hot', name: '热款' }] },
+  });
+  assert.deepEqual((await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-a-0001' } })).value.tags[0].name, '秋季');
 
   // Validation errors: shape, names, duplicate (ASCII case-insensitive) and control characters.
   const unchanged = (await db.query(
-    'SELECT columns FROM card_app.visitor_showcase_settings WHERE id=1')).rows[0].columns;
+    'SELECT merchant_id,column_names FROM card_app.visitor_card_settings WHERE merchant_id IN ($1,$2) ORDER BY merchant_id',
+    [mid, other])).rows;
   for (const input of [
     {},
-    { columns: DEFAULT_COLUMNS, merchantId: mid },
+    { columns: DEFAULT_COLUMNS },
+    { merchantId: mid },
+    { merchantId: mid, columns: DEFAULT_COLUMNS, extra: true },
+    { merchantId: mid, columns: DEFAULT_COLUMNS, merchant: mid },
   ]) {
     const req = envelope('card_visitor_v1_admin_save', input, admin, NOW + 2, randomUUID());
     await expectCardError(callVisitorAdminSave(db, ctx(admin, NOW + 2), input, req), 400, 'identity_rpc_invalid');
   }
-  for (const input of [
-    { columns: [{ id: 'new', name: '新款' }] },
-    { columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }, { id: 'x', name: '多余' }] },
-    { columns: [{ id: 'hot', name: '热销' }, { id: 'new', name: '新款' }] },
-    { columns: [{ id: 'new', name: '新款' }, { id: 'new', name: '热销' }] },
-    { columns: [{ id: 'other', name: '新款' }, { id: 'hot', name: '热销' }] },
-    { columns: [{ id: 'new', name: '新款', extra: 1 }, { id: 'hot', name: '热销' }] },
-    { columns: [{ id: 'new', name: 1 }, { id: 'hot', name: '热销' }] },
-    { columns: [{ id: 'new', name: null }, { id: 'hot', name: '热销' }] },
-    { columns: [{ id: 'new', name: '新款' }, { id: 'hot' }] },
-    { columns: 'bad' },
-  ]) {
+  const badMerchantId = { merchantId: 123, columns: DEFAULT_COLUMNS };
+  await expectCardError(callVisitorAdminSave(db, ctx(admin, NOW + 2), badMerchantId,
+    envelope('card_visitor_v1_admin_save', badMerchantId, admin, NOW + 2, randomUUID())),
+  400, 'invalid_input', 'merchant_id_required');
+  for (const columns of [[{ id: 'new', name: '新款' }], [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }, { id: 'x', name: '多余' }],
+    [{ id: 'hot', name: '热销' }, { id: 'new', name: '新款' }], [{ id: 'new', name: '新款' }, { id: 'new', name: '热销' }],
+    [{ id: 'other', name: '新款' }, { id: 'hot', name: '热销' }], [{ id: 'new', name: '新款', extra: 1 }, { id: 'hot', name: '热销' }],
+    [{ id: 'new', name: 1 }, { id: 'hot', name: '热销' }], [{ id: 'new', name: null }, { id: 'hot', name: '热销' }],
+    [{ id: 'new', name: '新款' }, { id: 'hot' }], 'bad']) {
+    const input = { merchantId: mid, columns };
     const req = envelope('card_visitor_v1_admin_save', input, admin, NOW + 2, randomUUID());
     await expectCardError(callVisitorAdminSave(db, ctx(admin, NOW + 2), input, req), 400, 'invalid_visitor_showcase');
   }
   for (const name of ['', '   ', 'a'.repeat(21), 'a\nb', 'a\tb', 'a\x1fb', 'a\x7fb', '😀'.repeat(21)]) {
-    const bad = { columns: [{ id: 'new', name }, { id: 'hot', name: '热销' }] };
-    const req = envelope('card_visitor_v1_admin_save', bad, admin, NOW + 2, randomUUID());
-    await expectCardError(callVisitorAdminSave(db, ctx(admin, NOW + 2), bad, req), 400, 'visitor_showcase_name_invalid');
+    const input = { merchantId: mid, columns: [{ id: 'new', name }, { id: 'hot', name: '热销' }] };
+    const req = envelope('card_visitor_v1_admin_save', input, admin, NOW + 2, randomUUID());
+    await expectCardError(callVisitorAdminSave(db, ctx(admin, NOW + 2), input, req), 400, 'visitor_showcase_name_invalid');
   }
   for (const names of [['New', 'new'], ['same', 'SAME'], ['同名', '同名'], [' 新款 ', '新款']]) {
-    const bad = { columns: [{ id: 'new', name: names[0] }, { id: 'hot', name: names[1] }] };
-    const req = envelope('card_visitor_v1_admin_save', bad, admin, NOW + 2, randomUUID());
-    await expectCardError(callVisitorAdminSave(db, ctx(admin, NOW + 2), bad, req), 400, 'visitor_showcase_name_duplicate');
+    const input = { merchantId: mid, columns: [{ id: 'new', name: names[0] }, { id: 'hot', name: names[1] }] };
+    const req = envelope('card_visitor_v1_admin_save', input, admin, NOW + 2, randomUUID());
+    await expectCardError(callVisitorAdminSave(db, ctx(admin, NOW + 2), input, req), 400, 'visitor_showcase_name_duplicate');
   }
   assert.deepEqual((await db.query(
-    'SELECT columns FROM card_app.visitor_showcase_settings WHERE id=1')).rows[0].columns, unchanged);
+    'SELECT merchant_id,column_names FROM card_app.visitor_card_settings WHERE merchant_id IN ($1,$2) ORDER BY merchant_id',
+    [mid, other])).rows, unchanged);
 
-  // 20 Unicode code points (40 UTF-16 units) with surrounding whitespace is valid.
+  // 20 Unicode code points (40 UTF-16 units) with surrounding whitespace is valid and scoped to this account.
   const emojiName = `  ${'😀'.repeat(20)}  `;
-  const emojiArgs = { columns: [{ id: 'new', name: emojiName }, { id: 'hot', name: '热卖' }] };
+  const emojiArgs = { merchantId: mid, columns: [{ id: 'new', name: emojiName }, { id: 'hot', name: '热卖' }] };
   const emojiReq = envelope('card_visitor_v1_admin_save', emojiArgs, admin, NOW + 3, randomUUID());
   const emojiSaved = await callVisitorAdminSave(db, ctx(admin, NOW + 3), emojiArgs, emojiReq);
   assert.deepEqual(emojiSaved.value.columns, [{ id: 'new', name: '😀'.repeat(20) }, { id: 'hot', name: '热卖' }]);
-  assert.equal((await callVisitorAdminGet(db, ctx(admin, NOW + 3), {})).value.columns[0].name, '😀'.repeat(20));
+  assert.equal((await callVisitorAdminGet(db, ctx(admin, NOW + 3), { merchantId: mid })).value.columns[0].name, '😀'.repeat(20));
+  assert.deepEqual((await callVisitorAdminGet(db, ctx(admin, NOW + 3), { merchantId: other })).value.columns,
+    [{ id: 'new', name: 'B新款' }, { id: 'hot', name: 'B热销' }]);
+  assert.deepEqual((await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-b-0001' } })).value.tags, [
+    { id: 'new', name: 'B新款', count: 0 },
+    { id: 'hot', name: 'B热销', count: 0 },
+  ]);
+  assert.equal(await globalRow(), globalRowBefore);
 });

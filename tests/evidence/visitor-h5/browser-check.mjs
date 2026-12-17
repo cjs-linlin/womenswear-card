@@ -526,7 +526,7 @@ try {
   const featuredMedia = [upload(3), upload(4)];
   const productMedia = [upload(0), upload(1), upload(2), upload(3), upload(4), upload(5), upload(0), upload(1)].map(item => item.id);
   const qrMedia = raw.uploadMedia(merchant.id, { kind: 'image', bytes: qrFixturePng(360) });
-  // Legacy merchant tags stay only as old data (read-only compatibility); visitor columns are global 新款/热销.
+  // Legacy merchant tags stay only as old data (read-only compatibility); visitor columns default to 新款/热销.
   const tagA = raw.saveTerm(merchant.id, 'tags', null, '当季新款');
   const tagB = raw.saveTerm(merchant.id, 'tags', null, '经典常青');
   const makeProduct = body => {
@@ -1289,7 +1289,7 @@ try {
   await shot(page, 'contact-open-390');
   checks.push('关闭问卷：无 token 刷新联系页直接显示联系方式与二维码，不弹问卷');
 
-  // Admin global column rename applies immediately to /c and /m; invalid/duplicate names keep precise error copy.
+  // Admin per-account column rename applies immediately to /c and /m; invalid/duplicate names keep precise error copy.
   const showcaseAdminLogin = await nodeSend('/api/admin/auth/login', {
     method: 'POST',
     body: { username: 'synthetic-visitor-browser-admin', password: 'Synthetic-visitor-browser-admin-2026!' },
@@ -1298,10 +1298,10 @@ try {
   assert.equal(showcaseAdminLogin.status, 200, JSON.stringify(showcaseAdminLogin.data));
   const showcaseAdminCookie = showcaseAdminLogin.cookie;
   assert.ok(showcaseAdminCookie && showcaseAdminCookie.length > 0, 'admin session cookie issued');
-  const showcaseGet = await nodeSend('/api/admin/visitor-showcase', { useCookie: showcaseAdminCookie });
+  const showcaseGet = await nodeSend(`/api/admin/merchants/${merchant.id}/visitor-showcase`, { useCookie: showcaseAdminCookie });
   assert.equal(showcaseGet.status, 200, JSON.stringify(showcaseGet.data));
   assert.deepEqual(showcaseGet.data, { columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }] });
-  const duplicateNames = await nodeSend('/api/admin/visitor-showcase', {
+  const duplicateNames = await nodeSend(`/api/admin/merchants/${merchant.id}/visitor-showcase`, {
     method: 'PUT',
     useCookie: showcaseAdminCookie,
     body: { columns: [{ id: 'new', name: 'New' }, { id: 'hot', name: 'new' }] },
@@ -1309,7 +1309,7 @@ try {
   assert.equal(duplicateNames.status, 400);
   assert.equal(duplicateNames.data?.error?.code, 'visitor_showcase_name_duplicate');
   assert.equal(duplicateNames.data?.error?.message, '两个栏目名称不能相同。');
-  const emptyName = await nodeSend('/api/admin/visitor-showcase', {
+  const emptyName = await nodeSend(`/api/admin/merchants/${merchant.id}/visitor-showcase`, {
     method: 'PUT',
     useCookie: showcaseAdminCookie,
     body: { columns: [{ id: 'new', name: '  ' }, { id: 'hot', name: '热销' }] },
@@ -1317,7 +1317,7 @@ try {
   assert.equal(emptyName.status, 400);
   assert.equal(emptyName.data?.error?.code, 'visitor_showcase_name_invalid');
   assert.equal(emptyName.data?.error?.message, '栏目名称需为 1 到 20 个字符，且不能包含控制字符。');
-  const badShape = await nodeSend('/api/admin/visitor-showcase', {
+  const badShape = await nodeSend(`/api/admin/merchants/${merchant.id}/visitor-showcase`, {
     method: 'PUT',
     useCookie: showcaseAdminCookie,
     body: { columns: [{ id: 'new', name: '新款' }] },
@@ -1325,7 +1325,7 @@ try {
   assert.equal(badShape.status, 400);
   assert.equal(badShape.data?.error?.code, 'invalid_visitor_showcase');
   assert.equal(badShape.data?.error?.message, '展示栏目设置格式不正确。');
-  const renamedColumns = await nodeSend('/api/admin/visitor-showcase', {
+  const renamedColumns = await nodeSend(`/api/admin/merchants/${merchant.id}/visitor-showcase`, {
     method: 'PUT',
     useCookie: showcaseAdminCookie,
     body: { columns: [{ id: 'new', name: ' 上新 ' }, { id: 'hot', name: '热卖' }] },
@@ -1360,8 +1360,8 @@ try {
   assert.deepEqual(renamedUi.selected, ['true', 'false']);
   await checkLayout(page, 'products-renamed-390', 390);
   await shot(page, 'products-renamed-390');
-  checks.push('管理端全局栏目改名即时生效：/c 栏目显示上新/热卖，/m 名片同步；非法/重名返回明确错误文案');
-  const restoredColumns = await nodeSend('/api/admin/visitor-showcase', {
+  checks.push('管理端账号栏目改名即时生效：/c 栏目显示上新/热卖，/m 名片同步；非法/重名返回明确错误文案');
+  const restoredColumns = await nodeSend(`/api/admin/merchants/${merchant.id}/visitor-showcase`, {
     method: 'PUT',
     useCookie: showcaseAdminCookie,
     body: { columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }] },

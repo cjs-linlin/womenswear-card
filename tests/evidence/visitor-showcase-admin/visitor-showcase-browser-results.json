@@ -1,71 +1,264 @@
 {
   "checks": [
-    "showcase entry is hidden before admin login",
-    "logged-in admin sees the visitor showcase entry",
-    "drawer title, notice and two inputs are exact",
-    "notice is preserved verbatim",
-    "default columns returned from the real admin API",
-    "blank first name keeps dialog, values and database",
-    "overlong name remains in the input without saving",
-    "control character remains in the input without saving",
-    "ascii case-insensitive duplicate keeps both values",
-    "validation sent no PUT and kept dialog open",
-    "successful save closes drawer and announces result",
-    "save put response and stored columns",
-    "mobile workbench reads updated column names immediately",
-    "mobile showcase drawer renders updated column names immediately",
-    "visitor H5 page renders updated column names immediately",
-    "visitor overview API returns updated column names immediately",
-    "reopened drawer shows persisted trimmed names",
-    "expired save clears drawer and returns to administrator login",
-    "expired PUT returned 401 exactly once",
-    "re-login never replays the unauthorized write and keeps saved values",
-    "after re-login the drawer shows last saved values, not the expired draft",
+    "global visitor showcase entry and dialog are absent before admin login",
+    "logged-in admin top navigation has no global visitor showcase entry or dialog",
+    "account config third tab contains visitor columns block with exact copy and defaults",
+    "default columns are fetched from the per-account admin API",
+    "empty first name is blocked by client validation with a clear message",
+    "empty first name keeps the draft values in the form",
+    "whitespace-only first name is blocked by client validation with a clear message",
+    "whitespace-only first name keeps the draft values in the form",
+    "over-20-character first name is blocked by client validation with a clear message",
+    "over-20-character first name keeps the draft values in the form",
+    "control character in first name is blocked by client validation with a clear message",
+    "control character in first name keeps the draft values in the form",
+    "ASCII case-insensitive duplicate is blocked by client validation with a clear message",
+    "ASCII case-insensitive duplicate keeps the draft values in the form",
+    "client validation sent no config or visitor showcase write",
+    "editing clears custom validation messages in real time",
+    "successful account config save closes the drawer and announces result",
+    "save updates the UI with server-normalized trimmed column names",
+    "save sends one per-account showcase PUT and leaves account B untouched",
+    "reopened account A config loads persisted trimmed column names",
+    "switching to account B loads its own default column names",
+    "mobile A workbench has no horizontal overflow at 390",
+    "mobile A visitor preview shows account column names",
+    "mobile A visitor preview has no horizontal overflow at 390",
+    "mobile A showcase drawer shows account column names",
+    "mobile A card API returns account column names",
+    "mobile logout clears account A session for account B login",
+    "mobile B visitor preview keeps default column names",
+    "mobile B showcase drawer keeps default column names",
+    "mobile B card API keeps default column names",
+    "visitor A page renders account column names",
+    "visitor A overview API returns account column names",
+    "visitor A page has no horizontal overflow at 390",
+    "visitor B page keeps default column names",
+    "visitor B overview API keeps default column names",
+    "visitor B page has no horizontal overflow at 390",
+    "account A still loads saved custom columns before scene changes",
+    "switching scene resets visitor columns to defaults and clears validation state",
+    "cancelled scene switch did not persist column changes",
+    "reopening after cancelled scene switch loads persisted custom columns",
+    "expired save returns to administrator login and closes config dialog",
+    "expired save stops at unauthorized config PATCH without sending showcase PUT",
+    "re-login never replays the expired save and keeps saved account columns",
+    "after re-login account A config shows last saved columns, not the expired draft",
+    "restore-default button resets visitor columns and clears validation state",
+    "reset save persists default columns and notifies success",
+    "visitor A page shows default column names after reset save",
+    "visitor A overview API shows default column names after reset save",
     "no browser exceptions across isolated pages",
-    "no console errors or unexpected network errors"
+    "no console errors or unexpected network errors",
+    "authentication 401 responses covered only expected session checks and expired save"
   ],
   "screenshots": [
     {
-      "screenshot": "admin-showcase-default-1440.png",
+      "screenshot": "account-visitor-columns-default-1440.png",
       "width": 1440,
       "documentWidth": 1440,
       "dialog": {
-        "left": 920,
-        "right": 1440,
-        "top": 0,
-        "bottom": 900,
-        "clientWidth": 520,
-        "scrollWidth": 520
-      }
+        "left": 160,
+        "right": 1280,
+        "top": 70,
+        "bottom": 830,
+        "clientWidth": 1120,
+        "scrollWidth": 1120
+      },
+      "block": {
+        "left": 188,
+        "right": 1242,
+        "clientWidth": 1054,
+        "scrollWidth": 1054
+      },
+      "inputs": [
+        {
+          "left": 188,
+          "right": 708,
+          "width": 520
+        },
+        {
+          "left": 722,
+          "right": 1242,
+          "width": 520
+        }
+      ]
     },
     {
-      "screenshot": "admin-showcase-filled-1440.png",
-      "width": 1440,
-      "documentWidth": 1440,
-      "dialog": {
-        "left": 920,
-        "right": 1440,
-        "top": 0,
-        "bottom": 900,
-        "clientWidth": 520,
-        "scrollWidth": 520
-      }
-    },
-    {
-      "screenshot": "admin-showcase-filled-390.png",
+      "screenshot": "account-visitor-columns-default-390.png",
       "width": 390,
       "documentWidth": 390,
       "dialog": {
-        "left": 0,
-        "right": 390,
-        "top": 0,
-        "bottom": 900,
-        "clientWidth": 390,
-        "scrollWidth": 390
-      }
+        "left": 24,
+        "right": 366,
+        "top": 70,
+        "bottom": 830,
+        "clientWidth": 342,
+        "scrollWidth": 342
+      },
+      "block": {
+        "left": 44,
+        "right": 336,
+        "clientWidth": 292,
+        "scrollWidth": 292
+      },
+      "inputs": [
+        {
+          "left": 44,
+          "right": 336,
+          "width": 292
+        },
+        {
+          "left": 44,
+          "right": 336,
+          "width": 292
+        }
+      ]
     },
     {
-      "screenshot": "visitor-showcase-c-390.png"
+      "screenshot": "account-visitor-columns-filled-1440.png",
+      "width": 1440,
+      "documentWidth": 1440,
+      "dialog": {
+        "left": 160,
+        "right": 1280,
+        "top": 70,
+        "bottom": 830,
+        "clientWidth": 1120,
+        "scrollWidth": 1120
+      },
+      "block": {
+        "left": 188,
+        "right": 1242,
+        "clientWidth": 1054,
+        "scrollWidth": 1054
+      },
+      "inputs": [
+        {
+          "left": 188,
+          "right": 708,
+          "width": 520
+        },
+        {
+          "left": 722,
+          "right": 1242,
+          "width": 520
+        }
+      ]
+    },
+    {
+      "screenshot": "account-visitor-columns-filled-390.png",
+      "width": 390,
+      "documentWidth": 390,
+      "dialog": {
+        "left": 24,
+        "right": 366,
+        "top": 70,
+        "bottom": 830,
+        "clientWidth": 342,
+        "scrollWidth": 342
+      },
+      "block": {
+        "left": 44,
+        "right": 336,
+        "clientWidth": 292,
+        "scrollWidth": 292
+      },
+      "inputs": [
+        {
+          "left": 44,
+          "right": 336,
+          "width": 292
+        },
+        {
+          "left": 44,
+          "right": 336,
+          "width": 292
+        }
+      ]
+    },
+    {
+      "screenshot": "account-visitor-columns-invalid-1440.png",
+      "width": 1440,
+      "documentWidth": 1440,
+      "dialog": {
+        "left": 160,
+        "right": 1280,
+        "top": 70,
+        "bottom": 830,
+        "clientWidth": 1120,
+        "scrollWidth": 1120
+      },
+      "block": {
+        "left": 188,
+        "right": 1242,
+        "clientWidth": 1054,
+        "scrollWidth": 1054
+      },
+      "inputs": [
+        {
+          "left": 188,
+          "right": 708,
+          "width": 520
+        },
+        {
+          "left": 722,
+          "right": 1242,
+          "width": 520
+        }
+      ]
+    },
+    {
+      "screenshot": "account-visitor-columns-reopened-1440.png",
+      "width": 1440,
+      "documentWidth": 1440,
+      "dialog": {
+        "left": 160,
+        "right": 1280,
+        "top": 70,
+        "bottom": 830,
+        "clientWidth": 1120,
+        "scrollWidth": 1120
+      },
+      "block": {
+        "left": 188,
+        "right": 1242,
+        "clientWidth": 1054,
+        "scrollWidth": 1054
+      },
+      "inputs": [
+        {
+          "left": 188,
+          "right": 708,
+          "width": 520
+        },
+        {
+          "left": 722,
+          "right": 1242,
+          "width": 520
+        }
+      ]
+    },
+    {
+      "screenshot": "mobile-preview-a-390.png",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "screenshot": "mobile-showcase-a-390.png"
+    },
+    {
+      "screenshot": "mobile-showcase-b-390.png"
+    },
+    {
+      "screenshot": "visitor-showcase-a-c-390.png",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "screenshot": "visitor-showcase-b-c-390.png",
+      "width": 390,
+      "documentWidth": 390
     }
   ],
   "responses": [
@@ -85,27 +278,87 @@
       "status": 200
     },
     {
-      "path": "/api/admin/visitor-showcase",
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17",
       "method": "GET",
       "status": 200
     },
     {
-      "path": "/api/admin/visitor-showcase",
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/content/settings",
       "method": "GET",
       "status": 200
     },
     {
-      "path": "/api/admin/visitor-showcase",
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/visitor-showcase",
       "method": "GET",
       "status": 200
     },
     {
-      "path": "/api/admin/visitor-showcase",
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/visitor-showcase",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/visitor-showcase",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/config",
+      "method": "PATCH",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/content/settings",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/visitor-showcase",
       "method": "PUT",
       "status": 200
     },
     {
-      "path": "/api/admin/visitor-showcase",
+      "path": "/api/admin/merchants",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/visitor-showcase",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/db435e1e-16aa-4e7d-b8b8-6a490e9a281a/visitor-showcase",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/content/settings",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/visitor-showcase",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/db435e1e-16aa-4e7d-b8b8-6a490e9a281a",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/db435e1e-16aa-4e7d-b8b8-6a490e9a281a/content/settings",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/db435e1e-16aa-4e7d-b8b8-6a490e9a281a/visitor-showcase",
       "method": "GET",
       "status": 200
     },
@@ -120,13 +373,43 @@
       "status": 200
     },
     {
-      "path": "/api/admin/visitor-showcase",
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17",
       "method": "GET",
       "status": 200
     },
     {
-      "path": "/api/admin/visitor-showcase",
-      "method": "PUT",
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/content/settings",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/visitor-showcase",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/visitor-showcase",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/content/settings",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/visitor-showcase",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/config",
+      "method": "PATCH",
       "status": 401
     },
     {
@@ -140,27 +423,65 @@
       "status": 200
     },
     {
-      "path": "/api/admin/visitor-showcase",
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/visitor-showcase",
       "method": "GET",
       "status": 200
     },
     {
-      "path": "/api/admin/visitor-showcase",
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/content/settings",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/visitor-showcase",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/config",
+      "method": "PATCH",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/content/settings",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/visitor-showcase",
+      "method": "PUT",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/visitor-showcase",
       "method": "GET",
       "status": 200
     }
   ],
   "consoleErrors": [],
   "networkErrors": [
-    "admin: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://127.0.0.1:57742/api/admin/auth/session]",
-    "admin: Failed to load resource: the server responded with a status of 404 (Not Found) [http://127.0.0.1:57742/favicon.ico]",
-    "mobile: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://127.0.0.1:57742/api/mobile/auth/session]",
-    "admin: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://127.0.0.1:57742/api/admin/visitor-showcase]"
+    "admin: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://127.0.0.1:20314/api/admin/auth/session]",
+    "admin: Failed to load resource: the server responded with a status of 404 (Not Found) [http://127.0.0.1:20314/favicon.ico]",
+    "mobile-a: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://127.0.0.1:20314/api/mobile/auth/session]",
+    "mobile-b: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://127.0.0.1:20314/api/mobile/auth/session]",
+    "admin: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://127.0.0.1:20314/api/admin/merchants/9dfde7c4-346d-406a-a2df-46e3cd137a17/config]"
   ],
   "exceptions": {
     "admin": [],
-    "mobile": [],
-    "visitor": []
+    "mobileA": [],
+    "mobileB": [],
+    "visitorA": [],
+    "visitorB": []
   },
-  "method": "Real served admin/mobile/visitor pages, temporary SQLite, fake clock and fresh headless browser; no existing service, browser or external transport"
+  "method": "Real served admin/mobile/visitor pages, temporary SQLite with two accounts, fake clock and fresh headless browser; no existing service, browser or external transport"
 }

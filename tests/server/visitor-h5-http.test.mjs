@@ -496,15 +496,20 @@ test('SQLite visitor H5 serves realtime card settings, products, media and stric
   assert.equal(restoredMedia.headers.get('etag'), PNG_ETAG);
   assert.equal(restoredMedia.headers.get('cache-control'), 'private, no-cache');
 
-  // Administrator renames take effect immediately for mobile and visitor reads.
+  // Administrator renames take effect immediately only for the configured account.
   const adminLogin = await f.send('/api/admin/auth/login', { method: 'POST', body: { username: ADMIN.username, password: ADMIN.password } });
   assert.equal(adminLogin.status, 200, JSON.stringify(adminLogin.data));
   const adminCookie = adminLogin.cookie;
-  const renamedColumns = await f.send('/api/admin/visitor-showcase', { method: 'PUT', cookie: adminCookie, body: {
-    columns: [{ id: 'new', name: ' 新品 ' }, { id: 'hot', name: '热卖' }],
-  } });
+  const renamedColumns = await f.send(`/api/admin/merchants/${f.a.id}/visitor-showcase`, {
+    method: 'PUT', cookie: adminCookie, body: {
+      columns: [{ id: 'new', name: ' 新品 ' }, { id: 'hot', name: '热卖' }],
+    } });
   assert.equal(renamedColumns.status, 200, JSON.stringify(renamedColumns.data));
   assert.deepEqual(renamedColumns.data, { columns: [{ id: 'new', name: '新品' }, { id: 'hot', name: '热卖' }] });
+  const fetchedColumns = await f.send(`/api/admin/merchants/${f.a.id}/visitor-showcase`, { cookie: adminCookie });
+  assert.equal(fetchedColumns.status, 200);
+  assertNoStore(fetchedColumns);
+  assert.deepEqual(fetchedColumns.data, { columns: [{ id: 'new', name: '新品' }, { id: 'hot', name: '热卖' }] });
   const renamedCard = await f.send('/api/mobile/card', { cookie: cookieA });
   assert.deepEqual(renamedCard.data.tags, [
     { id: 'new', name: '新品', count: 3 }, { id: 'hot', name: '热卖', count: 1 },
@@ -513,6 +518,30 @@ test('SQLite visitor H5 serves realtime card settings, products, media and stric
   assert.deepEqual(renamedOverview.data.tags, [
     { id: 'new', name: '新品', count: 3 }, { id: 'hot', name: '热卖', count: 1 },
   ]);
+  const renamedProducts = await f.send(`/api/visitor/cards/${cardA.slug}/products`);
+  assert.equal(renamedProducts.status, 200);
+  assert.deepEqual(renamedProducts.data.tags.map(tag => [tag.id, tag.name]), [['new', '新品'], ['hot', '热卖']]);
+  const untouchedCardB = await f.send('/api/mobile/card', { cookie: cookieB });
+  assert.deepEqual(untouchedCardB.data.tags, [
+    { id: 'new', name: '新款', count: 1 }, { id: 'hot', name: '热销', count: 1 },
+  ]);
+  const untouchedOverviewB = await f.send(`/api/visitor/cards/${cardB.slug}/overview`);
+  assert.deepEqual(untouchedOverviewB.data.tags, [
+    { id: 'new', name: '新款', count: 1 }, { id: 'hot', name: '热销', count: 1 },
+  ]);
+  const untouchedProductsB = await f.send(`/api/visitor/cards/${cardB.slug}/products`);
+  assert.equal(untouchedProductsB.status, 200);
+  assert.deepEqual(untouchedProductsB.data.tags.map(tag => [tag.id, tag.name]), [['new', '新款'], ['hot', '热销']]);
+  const legacyShowcaseGet = await f.send('/api/admin/visitor-showcase', { cookie: adminCookie });
+  assert.equal(legacyShowcaseGet.status, 404);
+  assert.equal(legacyShowcaseGet.data.error.code, 'route_not_found');
+  assertNoStore(legacyShowcaseGet);
+  const legacyShowcasePut = await f.send('/api/admin/visitor-showcase', {
+    method: 'PUT', cookie: adminCookie, body: { columns: [{ id: 'new', name: '旧接口' }, { id: 'hot', name: '旧接口二' }] },
+  });
+  assert.equal(legacyShowcasePut.status, 404);
+  assert.equal(legacyShowcasePut.data.error.code, 'route_not_found');
+  assert.deepEqual((await f.send('/api/mobile/card', { cookie: cookieA })).data.tags, renamedCard.data.tags);
 
   // Disabled merchant and expired account share the same opaque 404.
   const disabledSlug = (await f.send('/api/mobile/card', { cookie: cookieB })).data.slug;

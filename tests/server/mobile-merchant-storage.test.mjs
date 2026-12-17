@@ -336,8 +336,9 @@ test('mobileSaveTag is frozen, legacy tags stay readable, and admin showcase set
   assert.equal(Number(f.db.prepare('SELECT COUNT(*) AS n FROM catalog_tags WHERE merchant_id=?').get(f.merchant.id).n), 1);
   assert.deepEqual(f.store.mobileListTags(f.token), { items: [{ id: tag.id, name: '旧标签', count: 0 }] });
 
-  assert.deepEqual(f.store.getVisitorShowcase(), { columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }] });
+  const legacyBefore = f.db.prepare('SELECT columns, updated_at FROM visitor_showcase_settings WHERE id=1').get();
   assert.equal(Number(f.db.prepare('SELECT COUNT(*) AS n FROM visitor_showcase_settings').get().n), 1);
+  assert.deepEqual(f.store.getVisitorShowcase(f.merchant.id), { columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }] });
   for (const input of [
     {}, { columns: [] },
     { columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '新款' }] },
@@ -350,27 +351,82 @@ test('mobileSaveTag is frozen, legacy tags stay readable, and admin showcase set
     { columns: [{ id: 'new', name: 1 }, { id: 'hot', name: '热销' }] },
     { columns: [{ id: 'new', name: '新款' }] },
   ]) {
-    assert.throws(() => f.store.saveVisitorShowcase(input),
+    assert.throws(() => f.store.saveVisitorShowcase(f.merchant.id, input),
       error => error?.status === 400 && ['invalid_visitor_showcase', 'visitor_showcase_name_invalid', 'visitor_showcase_name_duplicate'].includes(error.code));
   }
-  assert.throws(() => f.store.saveVisitorShowcase({ columns: [{ id: 'new', name: '' }, { id: 'hot', name: '热销' }] }),
+  assert.throws(() => f.store.saveVisitorShowcase(f.merchant.id, { columns: [{ id: 'new', name: '' }, { id: 'hot', name: '热销' }] }),
     code('visitor_showcase_name_invalid'));
-  assert.throws(() => f.store.saveVisitorShowcase({ columns: [{ id: 'new', name: 'A' }, { id: 'hot', name: 'a' }] }),
+  assert.throws(() => f.store.saveVisitorShowcase(f.merchant.id, { columns: [{ id: 'new', name: 'A' }, { id: 'hot', name: 'a' }] }),
     code('visitor_showcase_name_duplicate'));
-  assert.throws(() => f.store.saveVisitorShowcase({ columns: [{ id: 'new', name: '新款' }] }),
+  assert.throws(() => f.store.saveVisitorShowcase(f.merchant.id, { columns: [{ id: 'new', name: '新款' }] }),
     code('invalid_visitor_showcase'));
-  assert.deepEqual(f.store.getVisitorShowcase(), { columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }] });
+  assert.deepEqual(f.store.getVisitorShowcase(f.merchant.id), { columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }] });
 
   f.advance(5000);
-  const saved = f.store.saveVisitorShowcase({ columns: [
+  const saved = f.store.saveVisitorShowcase(f.merchant.id, { columns: [
     { id: 'new', name: ' 🌸' + '花'.repeat(19) + ' ' }, { id: 'hot', name: '热卖' },
   ] });
   assert.deepEqual(saved, { columns: [{ id: 'new', name: '🌸' + '花'.repeat(19) }, { id: 'hot', name: '热卖' }] });
-  const row = f.db.prepare('SELECT columns, updated_at FROM visitor_showcase_settings WHERE id=1').get();
+  const row = f.db.prepare('SELECT column_names, updated_at FROM visitor_card_settings WHERE merchant_id=?').get(f.merchant.id);
   assert.equal(Number(row.updated_at), f.clock());
-  assert.deepEqual(JSON.parse(row.columns), saved.columns);
+  assert.deepEqual(JSON.parse(row.column_names), saved.columns);
+  assert.deepEqual(f.db.prepare('SELECT columns, updated_at FROM visitor_showcase_settings WHERE id=1').get(), legacyBefore);
+
+  const other = f.store.createMerchant('另一合成商家');
+  assert.deepEqual(f.store.getVisitorShowcase(other.id), { columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }] });
+  assert.deepEqual(f.store.getVisitorShowcase(f.merchant.id), saved);
+  const otherSaved = f.store.saveVisitorShowcase(other.id, { columns: [
+    { id: 'new', name: '他店新' }, { id: 'hot', name: '他店热' },
+  ] });
+  assert.deepEqual(otherSaved, { columns: [{ id: 'new', name: '他店新' }, { id: 'hot', name: '他店热' }] });
+  assert.deepEqual(f.store.getVisitorShowcase(f.merchant.id), saved);
+  assert.deepEqual(f.store.getVisitorShowcase(other.id), otherSaved);
+  assert.throws(() => f.store.getVisitorShowcase('missing-merchant'), code('merchant_not_found'));
+  assert.throws(() => f.store.saveVisitorShowcase('missing-merchant', { columns: [
+    { id: 'new', name: '缺号' }, { id: 'hot', name: '缺号二' },
+  ] }), code('merchant_not_found'));
+  assert.throws(() => f.store.saveVisitorShowcase('missing-merchant', {}), code('merchant_not_found'));
   f.reopen();
-  assert.deepEqual(f.store.getVisitorShowcase(), saved);
+  assert.deepEqual(f.store.getVisitorShowcase(f.merchant.id), saved);
+  assert.deepEqual(f.store.getVisitorShowcase(other.id), otherSaved);
+});
+
+test('legacy SQLite visitor_card_settings without column_names gains the default column during initialization', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'mobile-merchant-legacy-columns-'));
+  const filename = join(directory, 'legacy.sqlite');
+  const options = { now: () => Date.parse('2026-12-16T04:00:00.000Z'), authMode: 'development' };
+  t.after(async () => {
+    for (const suffix of ['', '-journal', '-wal', '-shm']) await rm(filename + suffix, { force: true });
+    await rmdir(directory);
+  });
+  let store = openLocalMerchantStore(filename, options);
+  const merchant = store.createMerchant('旧库合成商家');
+  await store.setMobileCredentials(merchant.id, { phone: '13800000001', password });
+  const session = await store.mobileLogin({ phone: '13800000001', password });
+  const card = store.mobileGetVisitorCard(session.token);
+  store.close();
+  const legacy = new DatabaseSync(filename);
+  legacy.exec('ALTER TABLE visitor_card_settings DROP COLUMN column_names');
+  assert.equal(legacy.prepare('PRAGMA table_info(visitor_card_settings)').all().some(column => column.name === 'column_names'), false);
+  legacy.close();
+  store = openLocalMerchantStore(filename, options);
+  try {
+    const database = new DatabaseSync(filename);
+    try {
+      const column = database.prepare('PRAGMA table_info(visitor_card_settings)').all().find(item => item.name === 'column_names');
+      assert.ok(column);
+      assert.equal(column.notnull, 1);
+      assert.equal(column.dflt_value, `'[{"id":"new","name":"新款"},{"id":"hot","name":"热销"}]'`);
+      const row = database.prepare('SELECT slug, showcase, column_names FROM visitor_card_settings WHERE merchant_id=?').get(merchant.id);
+      assert.equal(row.slug, card.slug);
+      assert.equal(row.showcase, JSON.stringify(card.showcase));
+      assert.deepEqual(JSON.parse(row.column_names), [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }]);
+    } finally { database.close(); }
+    assert.deepEqual(store.getVisitorShowcase(merchant.id), { columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }] });
+    assert.deepEqual(store.saveVisitorShowcase(merchant.id, { columns: [
+      { id: 'new', name: '春新' }, { id: 'hot', name: '热卖' },
+    ] }), { columns: [{ id: 'new', name: '春新' }, { id: 'hot', name: '热卖' }] });
+  } finally { store.close(); }
 });
 
 test('visitor card store persists canonical v2 showcase, validates products and maps legacy v1 on read', async t => {

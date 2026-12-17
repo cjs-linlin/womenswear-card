@@ -12,6 +12,7 @@ const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261214012000_card_mobile_runtime.sql',
   '20261215010000_card_visitor_h5.sql',
   '20261216010000_card_visitor_showcase.sql',
+  '20261217010000_card_visitor_merchant_columns.sql',
 ]);
 
 // Frozen hashes of the 29 legacy migrations as they existed before this batch.
@@ -445,13 +446,13 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
   const ledger = (await db.query(
     'SELECT version,name,schema_contract_version,application_table_count FROM card_meta.schema_migrations ORDER BY version',
   )).rows;
-  assert.equal(ledger.length, 34);
+  assert.equal(ledger.length, 35);
   assert.deepEqual(ledger.slice(-5), [
-    { version: '20261214010000', name: 'card_mobile_identity', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261214011000', name: 'card_mobile_content_media', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261214012000', name: 'card_mobile_runtime', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261215010000', name: 'card_visitor_h5', schema_contract_version: 2, application_table_count: 30 },
     { version: '20261216010000', name: 'card_visitor_showcase', schema_contract_version: 2, application_table_count: 31 },
+    { version: '20261217010000', name: 'card_visitor_merchant_columns', schema_contract_version: 2, application_table_count: 31 },
   ]);
 
   const readiness = await serviceQuery(db,
@@ -742,6 +743,7 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
     [MOBILE_MIGRATION_FILES[2], 'CARD_MOBILE_RUNTIME_GUARD'],
     [MOBILE_MIGRATION_FILES[3], 'CARD_VISITOR_H5_GUARD'],
     [MOBILE_MIGRATION_FILES[4], 'CARD_VISITOR_SHOWCASE_GUARD'],
+    [MOBILE_MIGRATION_FILES[5], 'CARD_VISITOR_MERCHANT_COLUMNS_GUARD'],
   ]) {
     const empty = await openRawDatabase();
     try {
@@ -755,6 +757,7 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
     [MOBILE_MIGRATION_FILES[2], 'CARD_MOBILE_RUNTIME_GUARD'],
     [MOBILE_MIGRATION_FILES[3], 'CARD_VISITOR_H5_GUARD'],
     [MOBILE_MIGRATION_FILES[4], 'CARD_VISITOR_SHOWCASE_GUARD'],
+    [MOBILE_MIGRATION_FILES[5], 'CARD_VISITOR_MERCHANT_COLUMNS_GUARD'],
   ]) {
     const legacyOnly = await createUi3Database({ includeUi4: true });
     try {
@@ -4112,7 +4115,7 @@ test('readiness drift negatives and manifest_check tamper', async (t) => {
   assert.equal(ready.ready, true);
   assert.equal(ready.rpcCount, 88);
   assert.equal(ready.tableCount, 31);
-  assert.equal(ready.migrations.length, 34);
+  assert.equal(ready.migrations.length, 35);
   const cleanFingerprint = await tableFingerprints(db);
 
   async function expectReadinessDrift(mutateSql) {
@@ -4143,6 +4146,8 @@ test('readiness drift negatives and manifest_check tamper', async (t) => {
     "UPDATE card_meta.schema_migrations SET application_table_count=26 WHERE version='20261214012000'",
     "DELETE FROM card_meta.schema_migrations WHERE version='20261216010000'",
     "UPDATE card_meta.schema_migrations SET application_table_count=30 WHERE version='20261216010000'",
+    "DELETE FROM card_meta.schema_migrations WHERE version='20261217010000'",
+    "UPDATE card_meta.schema_migrations SET application_table_count=30 WHERE version='20261217010000'",
     // RLS / policies.
     'ALTER TABLE card_app.merchant_mobile_credentials DISABLE ROW LEVEL SECURITY',
     'ALTER TABLE card_app.mobile_featured_links DISABLE ROW LEVEL SECURITY',
@@ -4158,14 +4163,14 @@ test('readiness drift negatives and manifest_check tamper', async (t) => {
     'GRANT EXECUTE ON FUNCTION public.card_mobile_v1_read(jsonb,jsonb) TO anon',
     'GRANT EXECUTE ON FUNCTION public.card_mobile_v1_command(jsonb,jsonb,jsonb) TO PUBLIC',
     'GRANT EXECUTE ON FUNCTION public.card_visitor_v1_admin_get(jsonb,jsonb) TO anon',
-    'GRANT EXECUTE ON FUNCTION card_app.visitor_v1_columns() TO PUBLIC',
+    'GRANT EXECUTE ON FUNCTION card_app.visitor_v1_columns(text) TO PUBLIC',
     // Function metadata.
     'ALTER FUNCTION public.card_mobile_v1_read(jsonb,jsonb) SECURITY DEFINER',
     'ALTER FUNCTION public.card_visitor_v1_admin_save(jsonb,jsonb,jsonb) SECURITY DEFINER',
     'ALTER FUNCTION card_app.mobile_v1_utf16_prefix(text,integer) RESET search_path',
     'ALTER FUNCTION card_app.mobile_v1_utf16_prefix(text,integer) STABLE',
-    'ALTER FUNCTION card_app.visitor_v1_columns() VOLATILE',
-    'ALTER FUNCTION card_app.visitor_v1_columns() RESET search_path',
+    'ALTER FUNCTION card_app.visitor_v1_columns(text) VOLATILE',
+    'ALTER FUNCTION card_app.visitor_v1_columns(text) RESET search_path',
     "ALTER FUNCTION card_app.mobile_v1_home(text) SET statement_timeout='5s'",
     // Indexes.
     'DROP INDEX card_app.merchant_mobile_sessions_expiry_idx',

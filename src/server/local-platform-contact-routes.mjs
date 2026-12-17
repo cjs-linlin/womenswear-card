@@ -32,19 +32,20 @@ async function readShowcaseBody(request) {
 export async function dispatchPlatformContact({ request, response, pathname, store, readJson, sendJson, authorizeAdmin, mediaControls }) {
   const publicPath = '/api/public/platform-contact';
   const adminPath = '/api/admin/platform-contact';
-  const showcasePath = '/api/admin/visitor-showcase';
-  if (pathname === showcasePath && (request.method === 'GET' || request.method === 'PUT')) {
+  const showcaseRoute = /^\/api\/admin\/merchants\/([\w-]+)\/visitor-showcase$/.exec(pathname);
+  if (showcaseRoute && (request.method === 'GET' || request.method === 'PUT')) {
+    const merchantId = showcaseRoute[1];
     await authorizeAdmin(request);
     if (typeof store?.getVisitorShowcase !== 'function' || typeof store?.saveVisitorShowcase !== 'function') {
       throw new MerchantStoreError('storage_backend_unavailable', 503, '所选存储后端暂不可用。');
     }
     if (request.method === 'GET') {
-      sendJson(response, 200, await store.getVisitorShowcase());
+      sendJson(response, 200, await store.getVisitorShowcase(merchantId));
       return true;
     }
     const body = await readShowcaseBody(request);
     await authorizeAdmin(request);
-    sendJson(response, 200, await store.saveVisitorShowcase(body));
+    sendJson(response, 200, await store.saveVisitorShowcase(merchantId, body));
     return true;
   }
   if (pathname === publicPath && request.method === 'GET') {

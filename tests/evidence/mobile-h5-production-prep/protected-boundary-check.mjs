@@ -57,6 +57,7 @@ const MOBILE_MIGRATION_HASHES = Object.freeze([
   ['20261214012000_card_mobile_runtime.sql', '5f4c95610054235362b15a7c021020d799fa193e03b6cb0c3e2db299820c21c7'],
   ['20261215010000_card_visitor_h5.sql', 'f50dfd8a064394aa46542de13b841060f9ed75e51492ba91b3a825ea302ba6ef'],
   ['20261216010000_card_visitor_showcase.sql', '381c1e52214bd34cc11f1cfde87d7a32641d5399d8b366f1192ea08437c3c940'],
+  ['20261217010000_card_visitor_merchant_columns.sql', 'c9b10ab92476b7969023d54610534a5f2cdaa1bda1e93174e4d0aa4d9edf699a'],
 ]);
 const SCHEMA_CONTRACT_EXPECTATIONS = Object.freeze({
   'src/server/storage/cloudbase-pg/schema-contract.mjs': 'e46082f0ccf60d738d4b489b838606b97bc186da444a6bc6b49f7a612b7b35e3',
@@ -97,7 +98,7 @@ const migrationsGit = {
 };
 const migrationsDirectory = {
   totalSqlFiles: migrationFiles.length,
-  expectedTotalSqlFiles: 34,
+  expectedTotalSqlFiles: 35,
   files: migrationFiles,
   legacyMatched: legacyResults.filter(item => item.matched).length,
   legacyExpected: LEGACY_MIGRATION_HASHES.length,
@@ -105,7 +106,7 @@ const migrationsDirectory = {
   mobileExpected: MOBILE_MIGRATION_HASHES.length,
   gitDiffExitCode: migrationsGit.diffExitCode,
   gitStatusPorcelain: migrationsGit.statusPorcelain,
-  passed: migrationFiles.length === 34 && legacyResults.every(item => item.matched)
+  passed: migrationFiles.length === 35 && legacyResults.every(item => item.matched)
     && mobileResults.every(item => item.matched)
     && migrationsGit.diffExitCode === 0 && migrationsGit.statusPorcelain === '',
 };

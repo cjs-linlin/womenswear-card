@@ -89,31 +89,68 @@ test('visitor runtime extension and mobile APIs work over real PG RPC with fake 
   assert.notEqual(cardB.slug, cardA0.slug);
   assert.equal((await s.store.mobileGetVisitorCard(tokenA)).slug, cardA0.slug);
 
-  // Admin global columns: default read, strict validation, rename immediately visible to every card.
-  assert.deepEqual(await admin(() => s.store.getVisitorShowcase()), {
+  // Admin per-account columns: default read, strict validation, rename immediately visible only for that account.
+  assert.deepEqual(await admin(() => s.store.getVisitorShowcase(merchantA.id)), {
     columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
   });
-  await expectError(() => publicCall(() => s.store.getVisitorShowcase()), 'admin_session_required', 401);
-  await expectError(() => publicCall(() => s.store.saveVisitorShowcase({
+  assert.deepEqual(await admin(() => s.store.getVisitorShowcase(merchantB.id)), {
+    columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
+  });
+  await expectError(() => publicCall(() => s.store.getVisitorShowcase(merchantA.id)), 'admin_session_required', 401);
+  await expectError(() => publicCall(() => s.store.saveVisitorShowcase(merchantA.id, {
     columns: [{ id: 'new', name: '其它' }, { id: 'hot', name: '热销' }],
   })), 'admin_session_required', 401);
-  await expectError(() => admin(() => s.store.saveVisitorShowcase({
+  for (const badMerchantId of ['', 'bad id', 'x'.repeat(129), null, undefined, 123]) {
+    await expectError(() => admin(() => s.store.getVisitorShowcase(badMerchantId)), 'merchant_not_found', 404);
+    await expectError(() => admin(() => s.store.saveVisitorShowcase(badMerchantId, {
+      columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
+    })), 'merchant_not_found', 404);
+  }
+  await expectError(() => admin(() => s.store.getVisitorShowcase('merchant-missing')), 'merchant_not_found', 404);
+  await expectError(() => admin(() => s.store.saveVisitorShowcase('merchant-missing', {
+    columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
+  })), 'merchant_not_found', 404);
+  await expectError(() => admin(() => s.store.saveVisitorShowcase(merchantA.id, {
     columns: [{ id: 'hot', name: '热销' }, { id: 'new', name: '新款' }],
   })), 'invalid_visitor_showcase', 400);
-  await expectError(() => admin(() => s.store.saveVisitorShowcase({
+  await expectError(() => admin(() => s.store.saveVisitorShowcase(merchantA.id, {
     columns: [{ id: 'new', name: '   ' }, { id: 'hot', name: '热销' }],
   })), 'visitor_showcase_name_invalid', 400);
-  await expectError(() => admin(() => s.store.saveVisitorShowcase({
+  await expectError(() => admin(() => s.store.saveVisitorShowcase(merchantA.id, {
     columns: [{ id: 'new', name: 'New' }, { id: 'hot', name: 'new' }],
   })), 'visitor_showcase_name_duplicate', 400);
-  assert.deepEqual(await admin(() => s.store.saveVisitorShowcase({
+  assert.deepEqual(await admin(() => s.store.saveVisitorShowcase(merchantA.id, {
     columns: [{ id: 'new', name: ' 上新 ' }, { id: 'hot', name: '热卖' }],
   })), {
     columns: [{ id: 'new', name: '上新' }, { id: 'hot', name: '热卖' }],
   });
-  assert.deepEqual(await admin(() => s.store.getVisitorShowcase()), {
+  assert.deepEqual(await admin(() => s.store.getVisitorShowcase(merchantA.id)), {
     columns: [{ id: 'new', name: '上新' }, { id: 'hot', name: '热卖' }],
   });
+  assert.deepEqual(await admin(() => s.store.getVisitorShowcase(merchantB.id)), {
+    columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
+  });
+  assert.deepEqual((await s.store.mobileGetVisitorCard(tokenA)).tags, [
+    { id: 'new', name: '上新', count: 0 },
+    { id: 'hot', name: '热卖', count: 0 },
+  ]);
+  assert.deepEqual((await s.store.mobileGetVisitorCard(tokenB)).tags, [
+    { id: 'new', name: '新款', count: 0 },
+    { id: 'hot', name: '热销', count: 0 },
+  ]);
+  assert.deepEqual(await admin(() => s.store.saveVisitorShowcase(merchantB.id, {
+    columns: [{ id: 'new', name: 'B上新' }, { id: 'hot', name: 'B热卖' }],
+  })), {
+    columns: [{ id: 'new', name: 'B上新' }, { id: 'hot', name: 'B热卖' }],
+  });
+  assert.deepEqual(await admin(() => s.store.getVisitorShowcase(merchantA.id)), {
+    columns: [{ id: 'new', name: '上新' }, { id: 'hot', name: '热卖' }],
+  });
+  // Legacy global table stays untouched and is not read by showcase APIs.
+  assert.deepEqual((await h.db.query(
+    'SELECT id,columns FROM card_app.visitor_showcase_settings ORDER BY id')).rows, [{
+    id: 1, columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
+  }]);
 
   // Legacy tags stay read-only and writes are frozen with a clear 403.
   const tagA = { id: 'tag-runtime-1', name: 'Alpha' };
@@ -194,8 +231,8 @@ test('visitor runtime extension and mobile APIs work over real PG RPC with fake 
   assert.deepEqual(overview.questionnaire, { enabled: true, fields: CUSTOM_FIELDS });
   const overviewB = await publicCall(() => s.store.getVisitorOverview(cardB.slug));
   assert.deepEqual(overviewB.tags, [
-    { id: 'new', name: '上新', count: 0 },
-    { id: 'hot', name: '热卖', count: 0 },
+    { id: 'new', name: 'B上新', count: 0 },
+    { id: 'hot', name: 'B热卖', count: 0 },
   ]);
   const products = await publicCall(() => s.store.listVisitorProducts(cardA0.slug, { limit: 10 }));
   assert.equal(products.tagId, 'new');
@@ -346,6 +383,10 @@ test('visitor runtime extension and mobile APIs work over real PG RPC with fake 
   assert.equal(cardAfterRestart.slug, cardA0.slug);
   assert.equal(cardAfterRestart.posterStyle, 'gallery');
   assert.deepEqual(cardAfterRestart.showcase, savedShowcase);
+  assert.deepEqual(cardAfterRestart.tags, [
+    { id: 'new', name: '上新', count: 1 },
+    { id: 'hot', name: '热卖', count: 0 },
+  ]);
   assert.deepEqual(cardAfterRestart.questionnaire, { enabled: true, fields: CUSTOM_FIELDS });
   assert.equal(cardAfterRestart.accessEnabled, true);
   const overviewAfterRestart = await s2.runRequest({ kind: 'public' }, () => s2.store.getVisitorOverview(cardA0.slug));

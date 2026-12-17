@@ -28,6 +28,7 @@ export function initializeLocalVisitorH5(database) {
       poster_style TEXT NOT NULL DEFAULT 'minimal' CHECK (poster_style IN ('minimal', 'gallery', 'single')),
       showcase TEXT NOT NULL DEFAULT '{"mode":"all","tabs":[]}',
       questionnaire TEXT NOT NULL,
+      column_names TEXT NOT NULL DEFAULT '${DEFAULT_COLUMNS_JSON}',
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
     );
@@ -62,6 +63,10 @@ export function initializeLocalVisitorH5(database) {
   try {
     const columns = new Set(database.prepare('PRAGMA table_info(notification_outbox)').all().map(column => column.name));
     if (!columns.has('visitor_lead_id')) database.exec('ALTER TABLE notification_outbox ADD COLUMN visitor_lead_id TEXT');
+    const settingColumns = new Set(database.prepare('PRAGMA table_info(visitor_card_settings)').all().map(column => column.name));
+    if (!settingColumns.has('column_names')) {
+      database.exec(`ALTER TABLE visitor_card_settings ADD COLUMN column_names TEXT NOT NULL DEFAULT '${DEFAULT_COLUMNS_JSON.replace(/'/g, "''")}'`);
+    }
     database.exec('COMMIT');
   } catch (error) {
     database.exec('ROLLBACK');
@@ -73,9 +78,6 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
   const settingsByMerchant = database.prepare('SELECT * FROM visitor_card_settings WHERE merchant_id = ?');
   const settingsBySlug = database.prepare(`${SETTINGS_SELECT} WHERE s.slug = ?`);
   const merchantRow = database.prepare('SELECT * FROM merchants WHERE id = ?');
-  const showcaseSelect = database.prepare('SELECT columns FROM visitor_showcase_settings WHERE id = 1');
-  const showcaseUpsert = database.prepare(`INSERT INTO visitor_showcase_settings (id, columns, updated_at) VALUES (1, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET columns = excluded.columns, updated_at = excluded.updated_at`);
   const productExists = database.prepare('SELECT 1 FROM catalog_products WHERE merchant_id = ? AND id = ?');
   const unlockLookup = database.prepare(
     'SELECT 1 FROM visitor_h5_unlocks WHERE token_digest = ? AND merchant_id = ? AND slug = ? AND expires_at > ?');
@@ -85,10 +87,16 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
     catch { return fallback; }
   };
 
-  function readColumns() {
-    const row = showcaseSelect.get();
+  function requireMerchant(merchantId) {
+    if (!merchantRow.get(merchantId)) {
+      throw new MerchantStoreError('merchant_not_found', 404, '账号不存在。');
+    }
+  }
+
+  function readColumns(merchantId) {
+    const row = settingsByMerchant.get(merchantId);
     let parsed = null;
-    try { parsed = JSON.parse(row?.columns ?? ''); } catch { parsed = null; }
+    try { parsed = JSON.parse(row?.column_names ?? ''); } catch { parsed = null; }
     try { return normalizeVisitorShowcaseColumns({ columns: parsed }); }
     catch { return { columns: cloneDefaultVisitorColumns() }; }
   }
@@ -142,9 +150,9 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
       const slug = generateVisitorSlug(randomBytes(16));
       if (database.prepare('SELECT 1 FROM visitor_card_settings WHERE slug = ?').get(slug)) continue;
       database.prepare(`INSERT INTO visitor_card_settings
-        (merchant_id, slug, access_enabled, poster_style, showcase, questionnaire, created_at, updated_at)
-        VALUES (?, ?, 1, 'minimal', ?, ?, ?, ?)`)
-        .run(merchantId, slug, SETTINGS_DEFAULT_SHOWCASE, SETTINGS_DEFAULT_QUESTIONNAIRE, time, time);
+        (merchant_id, slug, access_enabled, poster_style, showcase, questionnaire, column_names, created_at, updated_at)
+        VALUES (?, ?, 1, 'minimal', ?, ?, ?, ?, ?)`)
+        .run(merchantId, slug, SETTINGS_DEFAULT_SHOWCASE, SETTINGS_DEFAULT_QUESTIONNAIRE, DEFAULT_COLUMNS_JSON, time, time);
       return settingsRow(merchantId);
     }
     throw new MerchantStoreError('storage_backend_unavailable', 503, '所选存储后端暂不可用。');
@@ -159,7 +167,7 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
       posterStyle: row.poster_style,
       showcase,
       questionnaire: parseJson(row.questionnaire, cloneDefaultQuestionnaire()),
-      tags: visitorVisibleTags({ columns: readColumns().columns, products, showcase }),
+      tags: visitorVisibleTags({ columns: readColumns(merchantId).columns, products, showcase }),
     };
   }
 
@@ -259,15 +267,19 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
       throw tagWriteDisabled();
     },
 
-    getVisitorShowcase() {
-      return readColumns();
+    getVisitorShowcase(merchantId) {
+      requireMerchant(merchantId);
+      return readColumns(merchantId);
     },
 
-    saveVisitorShowcase(input) {
+    saveVisitorShowcase(merchantId, input) {
+      requireMerchant(merchantId);
       const normalized = normalizeVisitorShowcaseColumns(input);
       return transaction(() => {
-        showcaseUpsert.run(JSON.stringify(normalized.columns), now());
-        return readColumns();
+        ensureSettings(merchantId, now());
+        database.prepare('UPDATE visitor_card_settings SET column_names = ?, updated_at = ? WHERE merchant_id = ?')
+          .run(JSON.stringify(normalized.columns), now(), merchantId);
+        return readColumns(merchantId);
       });
     },
 
@@ -294,7 +306,7 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
       const card = findCard(slug, time);
       const home = store.getHome(card.merchant.id).home;
       const products = visibleProducts(card.merchant.id);
-      const tags = visitorVisibleTags({ columns: readColumns().columns, products, showcase: card.showcase });
+      const tags = visitorVisibleTags({ columns: readColumns(card.merchant.id).columns, products, showcase: card.showcase });
       return {
         slug: card.slug,
         posterStyle: card.posterStyle,
@@ -312,7 +324,7 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
       const time = now();
       const card = findCard(slug, time);
       const products = visibleProducts(card.merchant.id);
-      const columns = readColumns().columns;
+      const columns = readColumns(card.merchant.id).columns;
       const tags = visitorVisibleTags({ columns, products, showcase: card.showcase });
       const tagId = normalized.tagId ?? VISITOR_COLUMN_IDS[0];
       if (!VISITOR_COLUMN_IDS.includes(tagId)) throw invalidVisitorInput();

@@ -27,6 +27,7 @@ const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261214012000_card_mobile_runtime.sql',
   '20261215010000_card_visitor_h5.sql',
   '20261216010000_card_visitor_showcase.sql',
+  '20261217010000_card_visitor_merchant_columns.sql',
 ]);
 const ADMIN = Object.freeze({ username: 'synthetic-mobile-runtime-admin',
   password: 'Synthetic-mobile-runtime-password-2026!' });
@@ -1822,31 +1823,60 @@ test('admin visitor showcase RPCs, frozen tag writes and v2 settings through the
     assert.equal(typeof store[name], 'function', name);
   }
   const merchant = await f.admin(() => store.createMerchant('合成展示商家'));
+  const otherMerchant = await f.admin(() => store.createMerchant('合成展示商家B'));
   await f.admin(() => store.setMobileCredentials(merchant.id, { phone: '13800000401', password: PW_A }));
   const login = await store.mobileLogin({ phone: '13800000401', password: PW_A });
   const token = login.token;
 
-  assert.deepEqual(await f.admin(() => store.getVisitorShowcase()), {
+  assert.deepEqual(await f.admin(() => store.getVisitorShowcase(merchant.id)), {
     columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
   });
-  await expectError(() => f.public(() => store.getVisitorShowcase()), 'admin_session_required', 401);
-  await expectError(() => f.public(() => store.saveVisitorShowcase({
+  assert.deepEqual(await f.admin(() => store.getVisitorShowcase(otherMerchant.id)), {
+    columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
+  });
+  await expectError(() => f.public(() => store.getVisitorShowcase(merchant.id)), 'admin_session_required', 401);
+  await expectError(() => f.public(() => store.saveVisitorShowcase(merchant.id, {
     columns: [{ id: 'new', name: '其它' }, { id: 'hot', name: '热销' }],
   })), 'admin_session_required', 401);
-  await expectError(() => f.admin(() => store.saveVisitorShowcase({
+  for (const badMerchantId of ['', 'bad id', 'x'.repeat(129), null, 123]) {
+    await expectError(() => f.admin(() => store.getVisitorShowcase(badMerchantId)), 'merchant_not_found', 404);
+    await expectError(() => f.admin(() => store.saveVisitorShowcase(badMerchantId, {
+      columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
+    })), 'merchant_not_found', 404);
+  }
+  await expectError(() => f.admin(() => store.getVisitorShowcase('merchant-missing')), 'merchant_not_found', 404);
+  await expectError(() => f.admin(() => store.saveVisitorShowcase('merchant-missing', {
+    columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
+  })), 'merchant_not_found', 404);
+  await expectError(() => f.admin(() => store.saveVisitorShowcase(merchant.id, {
     columns: [{ id: 'new', name: '新款' }],
   })), 'invalid_visitor_showcase', 400);
-  await expectError(() => f.admin(() => store.saveVisitorShowcase({
+  await expectError(() => f.admin(() => store.saveVisitorShowcase(merchant.id, {
     columns: [{ id: 'new', name: '  ' }, { id: 'hot', name: '热销' }],
   })), 'visitor_showcase_name_invalid', 400);
-  await expectError(() => f.admin(() => store.saveVisitorShowcase({
+  await expectError(() => f.admin(() => store.saveVisitorShowcase(merchant.id, {
     columns: [{ id: 'new', name: 'New' }, { id: 'hot', name: 'new' }],
   })), 'visitor_showcase_name_duplicate', 400);
-  assert.deepEqual(await f.admin(() => store.saveVisitorShowcase({
+  assert.deepEqual(await f.admin(() => store.saveVisitorShowcase(merchant.id, {
     columns: [{ id: 'new', name: ' 上新 ' }, { id: 'hot', name: '热卖' }],
   })), { columns: [{ id: 'new', name: '上新' }, { id: 'hot', name: '热卖' }] });
-  assert.ok(f.requests.some(request => request.name === 'card_visitor_v1_admin_get'));
-  assert.ok(f.requests.some(request => request.name === 'card_visitor_v1_admin_save'));
+  assert.deepEqual(await f.admin(() => store.getVisitorShowcase(otherMerchant.id)), {
+    columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
+  });
+  assert.ok(f.requests.some(request => request.name === 'card_visitor_v1_admin_get'
+    && request.parameters.p_args.merchantId === merchant.id && Object.keys(request.parameters.p_args).join(',') === 'merchantId'));
+  assert.ok(f.requests.some(request => request.name === 'card_visitor_v1_admin_save'
+    && request.parameters.p_args.merchantId === merchant.id && Object.keys(request.parameters.p_args).sort().join(',') === 'columns,merchantId'));
+  assert.deepEqual(await f.admin(() => store.saveVisitorShowcase(otherMerchant.id, {
+    columns: [{ id: 'new', name: 'B上新' }, { id: 'hot', name: 'B热卖' }],
+  })), { columns: [{ id: 'new', name: 'B上新' }, { id: 'hot', name: 'B热卖' }] });
+  assert.deepEqual(await f.admin(() => store.getVisitorShowcase(merchant.id)), {
+    columns: [{ id: 'new', name: '上新' }, { id: 'hot', name: '热卖' }],
+  });
+  assert.deepEqual((await f.db.query(
+    'SELECT id,columns FROM card_app.visitor_showcase_settings ORDER BY id')).rows, [{
+    id: 1, columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
+  }]);
 
   const card0 = await store.mobileGetVisitorCard(token);
   assert.deepEqual(card0.showcase, {

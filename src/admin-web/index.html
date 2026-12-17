@@ -18,7 +18,6 @@
       <button type="button" class="nav-item" id="toggle-merchants" data-workspace="merchants" aria-controls="merchants" aria-current="page">账号管理</button>
       <button type="button" class="nav-item" id="toggle-operations" data-workspace="operations" aria-controls="operations">运行状态</button>
       <button type="button" class="nav-item" id="open-platform-contact" aria-controls="platform-contact-dialog">开通联系方式</button>
-      <button type="button" class="nav-item" id="open-visitor-showcase" aria-controls="visitor-showcase-dialog">访客端展示栏目</button>
     </nav>
     <div class="header-actions account">
       <span id="admin-account-name" class="account-name" hidden></span>
@@ -274,27 +273,6 @@
         </fieldset>
       </div>
       <div class="config-footer platform-contact-footer"><button type="button" class="button" data-platform-close>取消</button><button type="submit" class="button primary" id="platform-contact-save" disabled>保存</button></div>
-    </form>
-  </dialog>
-  <dialog id="visitor-showcase-dialog" aria-labelledby="visitor-showcase-title">
-    <form id="visitor-showcase-form" novalidate>
-      <div class="config-heading">
-        <h2 id="visitor-showcase-title">访客端展示栏目设置</h2>
-        <button type="button" class="dialog-close" data-showcase-close aria-label="关闭访客端展示栏目设置">×</button>
-      </div>
-      <div class="config-scroll platform-contact-scroll">
-        <p id="visitor-showcase-status" class="status-message" role="status"></p>
-        <button type="button" class="button" id="visitor-showcase-retry" hidden>重新读取</button>
-        <fieldset id="visitor-showcase-fields" class="platform-contact-fields" disabled>
-          <p id="visitor-showcase-notice" class="muted small">平台全局栏目名称，修改后所有商家与访客端同步生效。</p>
-          <div class="config-field"><label for="visitor-showcase-new">栏目一名称</label><input id="visitor-showcase-new" maxlength="20" autocomplete="off" spellcheck="false"></div>
-          <div class="config-field"><label for="visitor-showcase-hot">栏目二名称</label><input id="visitor-showcase-hot" maxlength="20" autocomplete="off" spellcheck="false"></div>
-        </fieldset>
-      </div>
-      <div class="config-footer platform-contact-footer">
-        <button type="button" class="button" data-showcase-close>取消</button>
-        <button type="submit" class="button primary" id="visitor-showcase-save" disabled>保存</button>
-      </div>
     </form>
   </dialog>
 </div>

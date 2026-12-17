@@ -1,4 +1,5 @@
 import { createBackendUnavailableError } from './error-protocol.mjs';
+import { MerchantStoreError } from '../errors.mjs';
 import { BUSINESS_MEDIA_BUCKET, BUSINESS_MEDIA_PREFIX, validateBusinessMediaRef } from './blob-store.mjs';
 import {
   VISITOR_READ_RPC, VISITOR_COMMAND_RPC, VISITOR_ADMIN_GET_RPC, VISITOR_ADMIN_SAVE_RPC,
@@ -33,6 +34,13 @@ export function createVisitorExtension(bus, { blobStore } = {}) {
 
   function requireSlug(slug) {
     if (!isValidVisitorSlug(slug)) throw visitorCardNotFound();
+  }
+
+  function requireMerchant(merchantId) {
+    if (typeof merchantId !== 'string' || !VISITOR_RESOURCE_ID_PATTERN.test(merchantId)) {
+      throw new MerchantStoreError('merchant_not_found', 404, '账号不存在。');
+    }
+    return merchantId;
   }
 
   function digestOf(token) {
@@ -87,15 +95,17 @@ export function createVisitorExtension(bus, { blobStore } = {}) {
       return { contentType: ref.contentType, bytes: blob.bytes.length, content: blob.bytes };
     },
 
-    async getVisitorShowcase() {
-      return unwrap('showcase.get', await bus.read(VISITOR_ADMIN_GET_RPC, {}));
+    async getVisitorShowcase(merchantId) {
+      const id = requireMerchant(merchantId);
+      return unwrap('showcase.get', await bus.read(VISITOR_ADMIN_GET_RPC, { merchantId: id }));
     },
 
-    async saveVisitorShowcase(input) {
+    async saveVisitorShowcase(merchantId, input) {
+      const id = requireMerchant(merchantId);
       const normalized = normalizeVisitorShowcaseColumns(input);
       const envelope = bus.newEnvelope();
       return unwrap('showcase.save', await bus.write(VISITOR_ADMIN_SAVE_RPC, {
-        columns: normalized.columns,
+        merchantId: id, columns: normalized.columns,
       }, { envelope }));
     },
   };
