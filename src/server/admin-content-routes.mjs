@@ -25,7 +25,7 @@ export async function dispatchAdminContent({ request, response, pathname, url, s
   }
   const media = /^media\/([\w-]+)(\/poster)?$/.exec(subpath);
   // The existing streaming adapter accepts owner/public method names only.
-  // Administrator previews use the bounded (<=16 MiB) private-blob fallback.
+  // Administrator previews use the bounded (<=18 MiB) private-blob fallback.
   if (media && ['GET', 'HEAD'].includes(request.method)) return sendHttpMedia(request, response, { store, method: 'adminCatalog', args: [merchantId, { kind: 'media', mediaId: media[1], poster: !!media[2] }] });
   if ((!subpath || subpath === 'save') && request.method === 'PUT') return respond(200, await store.adminSaveContent(merchantId, await body(2 * 1024 * 1024)));
   if (subpath === 'batch' && request.method === 'POST') return respond(200, await store.adminBatchContent(merchantId, await body(8 * 1024 * 1024)));

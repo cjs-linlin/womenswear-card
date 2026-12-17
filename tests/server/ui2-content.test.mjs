@@ -103,3 +103,28 @@ test('UI2 PG administrator sparse config preserves subtitles and rejects retired
  await assert.rejects(h.adminWrite('config.save',{expectedDataVersion:result.dataVersion,config:{catalogPublicGroups:[{id:'retired',name:'不允许复用',enabled:true,order:0}]}}));
  assert.deepEqual(await h.read('config.get'),current);
 });
+
+
+test('内容与访客响应校验接受 17–18 MiB 视频资产覆盖 MP4 与 MOV 并拒绝超限', async t => {
+  const { isContentAsset } = await import('../../src/server/storage/cloudbase-pg/content-registry.mjs');
+  const { validateUi2ContentResult } = await import('../../src/server/storage/cloudbase-pg/ui2-content-adapter.mjs');
+  const { VISITOR_RPC_DESCRIPTORS } = await import('../../src/server/storage/cloudbase-pg/visitor-registry.mjs');
+  const h = createContentSqlite(t);
+  const home = JSON.parse(JSON.stringify(h.store.getHome(h.merchantId)));
+  const bytes = 17 * 1024 * 1024 + 12345;
+  const makeAsset = contentType => ({ id: 'v17', kind: 'video', contentType, bytes, hasPoster: true });
+  for (const contentType of ['video/mp4', 'video/quicktime']) {
+    const asset = makeAsset(contentType);
+    assert.equal(isContentAsset(asset), true, contentType + ' 17–18 MiB asset accepted');
+    assert.equal(isContentAsset({ ...asset, bytes: 18 * 1024 * 1024 }), true, contentType + ' exactly 18 MiB accepted');
+    assert.equal(isContentAsset({ ...asset, bytes: 18 * 1024 * 1024 + 1 }), false, contentType + ' over 18 MiB rejected');
+    const homeResult = { ...home, assets: [asset], home: { ...home.home, modules: { ...home.home.modules, hero: { ...home.home.modules.hero, mediaIds: ['v17'] } } } };
+    assert.equal(validateUi2ContentResult('home.get', homeResult), true, contentType + ' home.get accepted');
+    const overview = {
+      schemaVersion: 1, operation: 'overview',
+      value: { slug: 'abcdefgh', posterStyle: 'minimal', merchantName: '品牌', home: {}, assets: [asset], tags: [], questionnaire: { enabled: false, fields: [] }, contactLocked: false, dataVersion: 1, featuredProductIds: {} },
+    };
+    const descriptor = VISITOR_RPC_DESCRIPTORS.find(row => row.name === 'card_visitor_v1_read');
+    assert.equal(descriptor.validateResult(overview), true, contentType + ' visitor overview accepted');
+  }
+});

@@ -14,7 +14,7 @@ const sort = value => Array.isArray(value) ? value.map(sort) : object(value)
 const rules = createContentRules();
 export const isContentAsset = value => keys(value, ['id', 'kind', 'contentType', 'bytes', 'hasPoster'], ['sourceMediaId'])
   && id(value.id) && (value.kind === 'image' ? ['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(value.contentType) : value.kind === 'video' && ['video/mp4', 'video/quicktime'].includes(value.contentType))
-  && count(value.bytes) && value.bytes > 0 && value.bytes <= (value.kind === 'image' ? 5 : 16) * 1024 * 1024 && typeof value.hasPoster === 'boolean'
+  && count(value.bytes) && value.bytes > 0 && value.bytes <= (value.kind === 'image' ? 5 : 18) * 1024 * 1024 && typeof value.hasPoster === 'boolean'
   && (!Object.hasOwn(value, 'sourceMediaId') || id(value.sourceMediaId));
 const assets = value => Array.isArray(value) && value.every(isContentAsset) && new Set(value.map(row => row.id)).size === value.length;
 const company = value => keys(value, ['merchantId', 'name', 'description']) && id(value.merchantId)
