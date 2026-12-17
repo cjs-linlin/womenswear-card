@@ -356,13 +356,8 @@ export function createMobileExtension(bus, { blobStore, runRequest, engagement, 
     },
 
     mobileSaveTag(token, tagId, name) {
-      const normalizedName = contentRules.termName('tags', name);
-      return runMobile(token, async () => {
-        const existing = tagId !== null && tagId !== undefined;
-        if (existing && !validId(tagId)) throw new MerchantStoreError('term_not_found', 404, '标签不存在。');
-        const id = existing ? tagId : randomUUID();
-        if (!validId(id)) throw unavailable();
-        return await commandInvoke('tags.save', { tagId: existing ? tagId : null, id, name: normalizedName });
+      return runMobile(token, () => {
+        throw new MerchantStoreError('tag_write_disabled', 403, '展示标签已停用，不能再新建、修改或删除。');
       });
     },
 

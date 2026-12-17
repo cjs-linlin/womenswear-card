@@ -4,8 +4,12 @@ import { VISITOR_POSTER_STYLES } from '../domain/visitor-h5.mjs';
 
 export const VISITOR_READ_RPC = 'card_visitor_v1_read';
 export const VISITOR_COMMAND_RPC = 'card_visitor_v1_command';
+export const VISITOR_ADMIN_GET_RPC = 'card_visitor_v1_admin_get';
+export const VISITOR_ADMIN_SAVE_RPC = 'card_visitor_v1_admin_save';
 export const VISITOR_READ_OPERATIONS = Object.freeze(['overview', 'products', 'contact', 'media.ref']);
 export const VISITOR_COMMAND_OPERATIONS = Object.freeze(['lead.submit']);
+export const VISITOR_ADMIN_GET_OPERATIONS = Object.freeze(['showcase.get']);
+export const VISITOR_ADMIN_SAVE_OPERATIONS = Object.freeze(['showcase.save']);
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
   && [Object.prototype, null].includes(Object.getPrototypeOf(value));
@@ -42,12 +46,26 @@ const questionnaire = value => {
   return true;
 };
 
-const showcase = value => keys(value, ['mode', 'tabs']) && ['all', 'selected'].includes(value.mode)
-  && Array.isArray(value.tabs) && value.tabs.length <= 200
-  && value.tabs.every(tab => keys(tab, ['tagId', 'hiddenProductIds'])
-    && typeof tab.tagId === 'string' && RESOURCE_ID.test(tab.tagId)
-    && Array.isArray(tab.hiddenProductIds)
-    && tab.hiddenProductIds.every(id => typeof id === 'string' && RESOURCE_ID.test(id)));
+const showcaseColumn = column => keys(column, ['mode', 'productIds'])
+  && ['all', 'selected'].includes(column.mode)
+  && Array.isArray(column.productIds) && column.productIds.length <= 2000
+  && column.productIds.every(id => typeof id === 'string' && RESOURCE_ID.test(id))
+  && (column.mode === 'selected' || column.productIds.length === 0);
+
+const showcase = value => keys(value, ['version', 'columns']) && value.version === 2
+  && keys(value.columns, ['new', 'hot'])
+  && showcaseColumn(value.columns.new) && showcaseColumn(value.columns.hot);
+
+const visitorColumn = value => keys(value, ['id', 'name'])
+  && (value.id === 'new' || value.id === 'hot')
+  && typeof value.name === 'string' && Array.from(value.name).length >= 1 && Array.from(value.name).length <= 20
+  && !/[\x00-\x1f\x7f]/.test(value.name);
+
+const visitorColumns = value => keys(value, ['columns'])
+  && Array.isArray(value.columns) && value.columns.length === 2
+  && value.columns.every(visitorColumn)
+  && value.columns[0].id === 'new' && value.columns[1].id === 'hot'
+  && asciiLower(value.columns[0].name) !== asciiLower(value.columns[1].name);
 
 const productItem = value => keys(value, ['id', 'name', 'sku', 'description', 'tagIds', 'mediaIds'])
   && textId(value.id) && typeof value.name === 'string' && typeof value.sku === 'string'
@@ -104,6 +122,8 @@ const validators = Object.freeze({
   contact: contactValue,
   'media.ref': mediaRefValue,
   'lead.submit': leadSubmitValue,
+  'showcase.get': visitorColumns,
+  'showcase.save': visitorColumns,
 });
 
 function validator(operations) {
@@ -128,5 +148,15 @@ export const VISITOR_RPC_DESCRIPTORS = Object.freeze([
     name: VISITOR_COMMAND_RPC, effect: 'write', retry: 'none', maxResponseBytes: 2 * 1024 * 1024,
     allow204: false, allowNull: false, allowArray: false, allowScalar: false,
     validateResult: validator(VISITOR_COMMAND_OPERATIONS),
+  }),
+  Object.freeze({
+    name: VISITOR_ADMIN_GET_RPC, effect: 'read', retry: 'safe-read', maxResponseBytes: 2 * 1024 * 1024,
+    allow204: false, allowNull: false, allowArray: false, allowScalar: false,
+    validateResult: validator(VISITOR_ADMIN_GET_OPERATIONS),
+  }),
+  Object.freeze({
+    name: VISITOR_ADMIN_SAVE_RPC, effect: 'write', retry: 'none', maxResponseBytes: 2 * 1024 * 1024,
+    allow204: false, allowNull: false, allowArray: false, allowScalar: false,
+    validateResult: validator(VISITOR_ADMIN_SAVE_OPERATIONS),
   }),
 ]);

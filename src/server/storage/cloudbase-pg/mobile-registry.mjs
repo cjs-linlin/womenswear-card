@@ -97,12 +97,15 @@ const visitorQuestionnaire = value => {
   return true;
 };
 
-const visitorShowcase = value => keys(value, ['mode', 'tabs']) && ['all', 'selected'].includes(value.mode)
-  && Array.isArray(value.tabs) && value.tabs.length <= 200
-  && value.tabs.every(tab => keys(tab, ['tagId', 'hiddenProductIds'])
-    && typeof tab.tagId === 'string' && RESOURCE_ID.test(tab.tagId)
-    && Array.isArray(tab.hiddenProductIds)
-    && tab.hiddenProductIds.every(id => typeof id === 'string' && RESOURCE_ID.test(id)));
+const visitorShowcaseColumn = column => keys(column, ['mode', 'productIds'])
+  && ['all', 'selected'].includes(column.mode)
+  && Array.isArray(column.productIds) && column.productIds.length <= 2000
+  && column.productIds.every(id => typeof id === 'string' && RESOURCE_ID.test(id))
+  && (column.mode === 'selected' || column.productIds.length === 0);
+
+const visitorShowcase = value => keys(value, ['version', 'columns']) && value.version === 2
+  && keys(value.columns, ['new', 'hot'])
+  && visitorShowcaseColumn(value.columns.new) && visitorShowcaseColumn(value.columns.hot);
 
 const visitorSettings = value => keys(value, ['slug', 'accessEnabled', 'posterStyle', 'showcase', 'questionnaire', 'tags'])
   && typeof value.slug === 'string' && VISITOR_SLUG.test(value.slug)

@@ -57,6 +57,7 @@ export const VISITOR_STORE_METHODS = Object.freeze([
   'getVisitorOverview', 'listVisitorProducts', 'getVisitorContact', 'submitVisitorQuestionnaire', 'getVisitorMedia',
   'mobileGetVisitorCard', 'mobileSaveVisitorCard', 'mobileSaveVisitorQuestionnaire', 'mobileListTags', 'mobileSaveTag',
   'mobileGetNotificationSettings', 'mobileSaveNotificationSettings', 'mobileTestNotification',
+  'getVisitorShowcase', 'saveVisitorShowcase',
 ]);
 export const ADMIN_AUTH_ASYNC_METHODS = Object.freeze(['login', 'requireSession', 'revoke']);
 export const ADMIN_AUTH_SYNC_METHODS = Object.freeze([

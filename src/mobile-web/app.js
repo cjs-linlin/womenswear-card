@@ -25,8 +25,7 @@ const state = {
   expectedVersion: undefined, conflict: false, moduleBaseline: '', moduleUploaded: false,
   sheet: '', productMenuId: '', sheetReturnFocus: '', homeToggleBusy: '',
   categoryDraft: null, categoryDirty: false, categorySaving: false, categoryError: '',
-  tags: [], tagsLoaded: false, tagsLoading: false, tagsError: '',
-  cardSequence: 0, cardData: null, cardHome: null, cardContact: null, cardProducts: [], cardLoading: false, cardError: '',
+  cardSequence: 0, cardData: null, cardHome: null, cardContact: null, cardProducts: [], cardCategories: [], cardLoading: false, cardError: '',
   cardNotification: null,
   cardPoster: '', cardPosterLoading: false, cardPosterError: '', cardPosterSeq: 0, cardAccessBusy: false, cardStyleBusy: false,
   homeSignature: '', productsLoaded: false, productsKey: '', productsSignature: '', categoriesSignature: '',
@@ -179,8 +178,7 @@ function clearPrivate() {
     homeKey: '', expectedVersion: undefined, conflict: false, moduleBaseline: '', moduleUploaded: false,
     sheet: '', productMenuId: '', sheetReturnFocus: '', homeToggleBusy: '',
     categoryDraft: null, categoryDirty: false, categorySaving: false, categoryError: '',
-    tags: [], tagsLoaded: false, tagsLoading: false, tagsError: '',
-    cardData: null, cardHome: null, cardContact: null, cardProducts: [], cardLoading: false, cardError: '',
+    cardData: null, cardHome: null, cardContact: null, cardProducts: [], cardCategories: [], cardLoading: false, cardError: '',
     cardNotification: null,
     cardPoster: '', cardPosterLoading: false, cardPosterError: '', cardAccessBusy: false, cardStyleBusy: false,
     homeSignature: '', productsLoaded: false, productsKey: '', productsSignature: '', categoriesSignature: '',
@@ -1018,22 +1016,12 @@ async function editProduct(id) {
   const sequence = ++state.navigationSequence, merchant = state.merchant, sourceScreen = state.screen;
   const current = () => state.navigationSequence === sequence && state.merchant === merchant && state.screen === sourceScreen;
   try {
-    const tagsPromise = api.request('/tags').then(value => ({ items: Array.isArray(value?.items) ? value.items : null })).catch(error => ({ error }));
-    const [value, categories, tagsResult] = await Promise.all([
+    const [value, categories] = await Promise.all([
       id ? api.request('/products/' + encodeURIComponent(id)) : Promise.resolve({ product: { name: '', description: '', categoryId: null, mediaIds: [], featured: false, sku: '', tagIds: [] } }),
       api.request('/categories'),
-      tagsPromise,
     ]);
     if (!current()) return;
     setCategories(categories.items);
-    if (tagsResult.error) {
-      if (tagsResult.error.status === 401) return;
-      state.tags = []; state.tagsError = tagsResult.error.message || '标签读取失败。'; state.tagsLoaded = false; state.tagsLoading = false;
-    } else if (Array.isArray(tagsResult.items)) {
-      state.tags = tagsResult.items; state.tagsError = ''; state.tagsLoaded = true; state.tagsLoading = false;
-    } else {
-      state.tags = []; state.tagsError = '标签读取异常，请重试。'; state.tagsLoaded = false; state.tagsLoading = false;
-    }
     disposeQueues();
     state.draft = clone(value.product);
     state.draft.tagIds = [...new Set((state.draft.tagIds || []).filter(tagId => typeof tagId === 'string'))];
@@ -1044,39 +1032,6 @@ async function editProduct(id) {
     createQueue('product', state.draft.mediaIds || [], state.draft.assets || [], 9);
     syncSheet();
   } catch (error) { if (error.name !== 'AbortError' && current()) toast(error.message, 'error'); }
-}
-async function reloadProductTags() {
-  if (state.sheet !== 'product') return;
-  state.tagsLoading = true; state.tagsError = ''; patchProductTagsSection();
-  try {
-    const value = await api.request('/tags');
-    if (state.sheet !== 'product') return;
-    state.tags = Array.isArray(value?.items) ? value.items : [];
-    state.tagsLoaded = true; state.tagsLoading = false; state.tagsError = ''; patchProductTagsSection();
-  } catch (error) {
-    if (error.name === 'AbortError' || !state.merchant || state.sheet !== 'product') return;
-    state.tagsLoading = false; state.tagsLoaded = false; state.tagsError = error.message || '标签读取失败。'; patchProductTagsSection();
-  }
-}
-function tagsContentHtml(draft) {
-  const selected = new Set(draft.tagIds || []);
-  if (state.tagsLoading) return '<div class="loading-inline" role="status"><span class="spinner"></span>正在加载标签</div>';
-  if (state.tagsError) return `<p class="field-error" role="alert">${esc(state.tagsError)}</p><button type="button" class="btn" data-action="reload-tags">重试标签</button>`;
-  if (state.tagsLoaded && state.tags.length) return `<div class="tag-choices" role="group" aria-label="展示标签">${state.tags.map(tag => {
-    const active = selected.has(tag.id);
-    return `<button type="button" class="tag-chip" data-product-tag="${esc(tag.id)}" role="checkbox" aria-checked="${active}" aria-pressed="${active}"><span class="tag-chip-inner">${active ? icon('check') : ''}<span>${esc(tag.name)}</span></span></button>`;
-  }).join('')}</div>`;
-  return '';
-}
-function tagsEditorHtml(draft) {
-  return `<div class="field tags-section" data-tags-section>
-    <div class="section-heading"><span class="field-label">展示标签</span><button type="button" class="link-btn" data-action="new-tag">${icon('plus')}<span>新建标签</span></button></div>
-    <div class="tags-content" data-tags-content>${tagsContentHtml(draft)}</div>
-  </div>`;
-}
-function patchProductTagsSection() {
-  const slot = app.querySelector?.('[data-tags-content]');
-  if (slot) slot.innerHTML = tagsContentHtml(state.draft || {});
 }
 function productSheet() {
   const draft = state.draft, queue = state.queues.get('product');
@@ -1098,7 +1053,6 @@ function productSheet() {
     ${queueSection('product', { label: '款式图片', required: true })}
     ${field('款式名称', 'name', draft.name, { max: 100, required: true })}
     ${choices}
-    ${tagsEditorHtml(draft)}
     ${field('款式简介', 'description', draft.description, { multiline: true, max: 1000 })}
     ${featuredRow}
     ${errorHtml()}
@@ -1112,8 +1066,7 @@ async function saveProduct() {
   const queue = state.queues.get('product');
   if (!queue || !queue.ready || !queue.mediaIds.length) { state.error = '请选择 1–9 张图片，并等待全部上传完成。'; patchSheetError(); return; }
   const draft = state.draft;
-  const tagIds = state.tagsLoaded ? (draft.tagIds || []).filter(tagId => state.tags.some(tag => tag.id === tagId)) : (draft.tagIds || []);
-  const body = { name: draft.name, description: draft.description || '', categoryId: draft.categoryId || null, mediaIds: queue.mediaIds, featured: Boolean(draft.featured), sku: draft.sku || '', tagIds };
+  const body = { name: draft.name, description: draft.description || '', categoryId: draft.categoryId || null, mediaIds: queue.mediaIds, featured: Boolean(draft.featured), sku: draft.sku || '' };
   state.saving = true; state.error = '';
   patchSheetError(); patchSheetSavingState();
   try {
@@ -1175,7 +1128,7 @@ async function productMenuFeatured(id) {
     const body = {
       name: item.name ?? product.name ?? '', description: item.description ?? product.description ?? '',
       categoryId: item.categoryId || null, mediaIds: item.mediaIds || product.mediaIds || [],
-      featured: true, sku: item.sku || '', tagIds: item.tagIds || [],
+      featured: true, sku: item.sku || '',
     };
     await api.request('/products/' + encodeURIComponent(id), { method: 'PUT', body });
     if (!state.merchant) return;
@@ -1555,21 +1508,25 @@ async function saveContact() {
 
 /* ---------- Card ---------- */
 function cardLink() { return location.origin + '/c/' + encodeURIComponent(state.cardData?.slug || ''); }
+const SHOWCASE_COLUMNS = [['new', '新款'], ['hot', '热销']];
+function showcaseColumnMeta(card) {
+  const tags = Array.isArray(card?.tags) ? card.tags : [];
+  return SHOWCASE_COLUMNS.map(([id, fallback]) => ({ id, name: tags.find(tag => tag && tag.id === id)?.name || fallback }));
+}
 function showcaseSummary(card, products) {
-  const tags = card?.tags || [];
-  const showcase = card?.showcase || { mode: 'all', tabs: [] };
-  const hiddenMap = new Map((showcase.tabs || []).map(tab => [tab.tagId, new Set(tab.hiddenProductIds || [])]));
-  let selected = tags;
-  if (showcase.mode === 'selected') {
-    const byId = new Map(tags.map(tag => [tag.id, tag]));
-    selected = (showcase.tabs || []).map(tab => byId.get(tab.tagId)).filter(Boolean);
+  const columns = card?.showcase?.columns || {};
+  const active = (products || []).filter(product => product && !product.archived);
+  const visible = new Set();
+  for (const [id] of SHOWCASE_COLUMNS) {
+    const column = columns[id] || {};
+    if (column.mode === 'selected') {
+      const selected = new Set(Array.isArray(column.productIds) ? column.productIds : []);
+      for (const product of active) if (selected.has(product.id)) visible.add(product.id);
+    } else {
+      for (const product of active) visible.add(product.id);
+    }
   }
-  let productCount = 0;
-  for (const tag of selected) {
-    const hidden = hiddenMap.get(tag.id) || new Set();
-    productCount += products.filter(product => (product.tagIds || []).includes(tag.id) && !hidden.has(product.id)).length;
-  }
-  return { tags: selected.length, products: productCount };
+  return { columns: SHOWCASE_COLUMNS.length, products: visible.size };
 }
 function notificationRuleLabel() {
   const value = state.cardNotification;
@@ -1587,7 +1544,7 @@ function cardRulesHtml() {
   const card = state.cardData || {};
   const summary = showcaseSummary(card, state.cardProducts || []);
   return `<section class="card-rules" aria-label="名片规则">
-      <button type="button" class="card-rule" data-card-rule="showcase"><span class="rule-copy"><strong>对外展示设置</strong><small>${summary.tags} 个标签 · 共展示 ${summary.products} 款</small></span><span class="rule-right"><span data-rule-summary>${summary.products} 款</span>${icon('chevron-right')}</span></button>
+      <button type="button" class="card-rule" data-card-rule="showcase"><span class="rule-copy"><strong>对外展示设置</strong><small>${summary.columns} 个栏目 · 共展示 ${summary.products} 款</small></span><span class="rule-right"><span data-rule-summary>${summary.products} 款</span>${icon('chevron-right')}</span></button>
       <div class="card-rule card-rule-static"><span class="rule-copy"><strong>名片对外访问</strong><small>开启后访客可正常访问名片链接</small></span><button type="button" class="switch-btn card-access-switch" role="switch" aria-checked="${Boolean(card.accessEnabled)}" data-card-access aria-label="名片对外访问" ${state.cardAccessBusy ? 'disabled aria-busy="true"' : ''}><span class="switch-track"><span class="switch-knob"></span></span></button></div>
     </section>`;
 }
@@ -1646,7 +1603,7 @@ function patchCardAccessButton() {
 function patchCardShowcaseRule() {
   if (!state.cardData) return;
   const summary = showcaseSummary(state.cardData, state.cardProducts || []);
-  patchRuleRow('showcase', { smallText: `${summary.tags} 个标签 · 共展示 ${summary.products} 款`, rightText: `${summary.products} 款` });
+  patchRuleRow('showcase', { smallText: `${summary.columns} 个栏目 · 共展示 ${summary.products} 款`, rightText: `${summary.products} 款` });
 }
 function reconcileCardRules() {
   if (!state.cardData) return;
@@ -1706,7 +1663,7 @@ async function loadCard() {
   if (!cached) {
     state.cardPosterSeq++;
     state.cardLoading = true; state.cardError = ''; state.cardPoster = ''; state.cardPosterError = ''; state.cardPosterLoading = false;
-    state.cardData = null; state.cardHome = null; state.cardContact = null; state.cardProducts = []; state.cardNotification = null;
+    state.cardData = null; state.cardHome = null; state.cardContact = null; state.cardProducts = []; state.cardCategories = []; state.cardNotification = null;
     state.cardAccessBusy = false; state.cardStyleBusy = false;
     state.cardSignature = ''; state.cardPosterInputSignature = '';
     if (state.screen === 'card') {
@@ -1718,11 +1675,15 @@ async function loadCard() {
     if (state.screen === 'card' && !app.querySelector?.('.card-content')) render();
   }
   try {
-    const [card, home, contact, products] = await Promise.all([
-      api.request('/card'), api.request('/home'), api.request('/contact'), readAllCardProducts(),
+    const categoriesPromise = api.request('/categories')
+      .then(value => ({ items: Array.isArray(value?.items) ? value.items : null }))
+      .catch(error => { if (error.status === 401) throw error; return { items: null }; });
+    const [card, home, contact, products, categoriesResult] = await Promise.all([
+      api.request('/card'), api.request('/home'), api.request('/contact'), readAllCardProducts(), categoriesPromise,
     ]);
     if (sequence !== state.cardSequence || state.merchant !== merchant || state.screen !== 'card') return;
     state.cardLoading = false; state.cardError = '';
+    state.cardCategories = Array.isArray(categoriesResult?.items) ? categoriesResult.items : null;
     const nextSignature = cardContentSignature(card, home, contact, products);
     if (cached && nextSignature === state.cardSignature) {
       if (!state.cardPoster && state.screen === 'card') {
@@ -1906,147 +1867,202 @@ function notificationExampleText(questionnaire) {
 }
 function openShowcasePanel() {
   const card = state.cardData; if (!card) return;
-  const tagList = Array.isArray(card.tags) ? card.tags : [];
-  const products = state.cardProducts || [];
-  const saved = card.showcase || { mode: 'all', tabs: [] };
-  const savedHidden = new Map((saved.tabs || []).map(tab => [tab.tagId, new Set(tab.hiddenProductIds || [])]));
-  const selected = new Set(saved.mode === 'selected'
-    ? (saved.tabs || []).map(tab => tab.tagId).filter(id => tagList.some(tag => tag.id === id))
-    : tagList.map(tag => tag.id));
-  const hidden = new Map();
-  for (const tag of tagList) hidden.set(tag.id, new Set(savedHidden.get(tag.id) || []));
-  let activeTagId = tagList.find(tag => selected.has(tag.id))?.id || tagList[0]?.id || '';
-  const productsFor = tagId => products.filter(product => (product.tagIds || []).includes(tagId));
-  function counts() {
-    const selectedTags = tagList.filter(tag => selected.has(tag.id));
-    let productCount = 0;
-    for (const tag of selectedTags) {
-      const hiddenSet = hidden.get(tag.id) || new Set();
-      productCount += productsFor(tag.id).filter(product => !hiddenSet.has(product.id)).length;
+  if (!Array.isArray(state.cardCategories)) { toast('分类读取失败，请重试。', 'error'); return; }
+  const columnMeta = showcaseColumnMeta(card);
+  const activeProducts = (state.cardProducts || []).filter(product => product && !product.archived);
+  const activeIds = new Set(activeProducts.map(product => product.id));
+  const categories = state.cardCategories.filter(category => category && category.id);
+  const savedColumns = card.showcase?.columns || {};
+  const columns = {};
+  for (const { id } of columnMeta) {
+    const saved = savedColumns[id] || {};
+    const mode = saved.mode === 'selected' ? 'selected' : 'all';
+    const ids = mode === 'selected' && Array.isArray(saved.productIds) ? saved.productIds.filter(productId => typeof productId === 'string') : [];
+    columns[id] = {
+      mode,
+      selected: new Set(mode === 'selected' ? ids.filter(productId => activeIds.has(productId)) : []),
+      retained: mode === 'selected' ? ids.filter(productId => !activeIds.has(productId)) : [],
+    };
+  }
+  let activeColumn = columnMeta[0]?.id || 'new';
+  let activeCategory = '';
+
+  function isSelected(columnId, productId) {
+    const column = columns[columnId];
+    return column.mode === 'all' || column.selected.has(productId);
+  }
+  function ensureSelected(columnId) {
+    const column = columns[columnId];
+    if (column.mode !== 'all') return column;
+    column.mode = 'selected';
+    column.selected = new Set(activeProducts.map(product => product.id));
+    column.retained = [];
+    return column;
+  }
+  function filteredProducts() {
+    return activeProducts.filter(product => !activeCategory || product.categoryId === activeCategory);
+  }
+  function visibleCount(columnId) {
+    const column = columns[columnId];
+    if (column.mode === 'all') return activeProducts.length;
+    return activeProducts.filter(product => column.selected.has(product.id)).length;
+  }
+  function columnCounts() {
+    const ids = new Set();
+    for (const { id } of columnMeta) {
+      const column = columns[id];
+      if (column.mode === 'all') for (const product of activeProducts) ids.add(product.id);
+      else for (const product of activeProducts) if (column.selected.has(product.id)) ids.add(product.id);
     }
-    return { tags: selectedTags.length, products: productCount };
+    return { columns: columnMeta.length, products: ids.size };
   }
-  function visibleCount(tagId) {
-    const items = productsFor(tagId);
-    const hiddenSet = hidden.get(tagId) || new Set();
-    return items.filter(product => !hiddenSet.has(product.id)).length;
+  function allState() {
+    const items = filteredProducts();
+    const column = columns[activeColumn];
+    const checked = items.filter(product => column.mode === 'all' || column.selected.has(product.id)).length;
+    const all = items.length > 0 && checked === items.length;
+    const mixed = checked > 0 && checked < items.length;
+    return { items, checked, all, mixed };
   }
-  function tagButtonHtml(tag) {
-    return `<button type="button" class="showcase-tag-btn" data-showcase-tag="${esc(tag.id)}" role="checkbox" aria-checked="${selected.has(tag.id)}"><span class="showcase-tag-inner">${esc(tag.name)}（${visibleCount(tag.id)}/${productsFor(tag.id).length}）</span></button>`;
+  function columnButtonHtml(item) {
+    return `<button type="button" class="showcase-column-btn" data-showcase-column="${esc(item.id)}" role="tab" aria-selected="${item.id === activeColumn}"><span class="showcase-column-inner">${esc(item.name)}（${visibleCount(item.id)}）</span></button>`;
+  }
+  function categoryButtonHtml(id, label) {
+    return `<button type="button" class="showcase-category-pill" data-showcase-category="${esc(id)}" aria-pressed="${(activeCategory || '') === (id || '')}"><span class="showcase-category-inner">${esc(label)}</span></button>`;
   }
   function allRowHtml() {
-    const activeTag = tagList.find(tag => tag.id === activeTagId) || tagList[0] || null;
-    if (!activeTag) return '';
-    const activeItems = productsFor(activeTag.id);
-    const hiddenSet = hidden.get(activeTag.id) || new Set();
-    const allShown = activeItems.length > 0 && activeItems.every(product => !hiddenSet.has(product.id));
+    const { items, all, mixed } = allState();
+    const visual = `${all ? ' is-checked' : ''}${mixed ? ' is-mixed' : ''}`;
     return `<div class="showcase-all-row">
-        <button type="button" class="showcase-all-btn" data-showcase-all="${esc(activeTag.id)}" role="checkbox" aria-checked="${allShown}"><span class="checkbox-visual ${allShown ? 'is-checked' : ''}" aria-hidden="true">${allShown ? icon('check') : ''}</span><span>全选当前标签全部款式</span></button>
+        <button type="button" class="showcase-all-btn" data-showcase-all="" role="checkbox" aria-checked="${all ? 'true' : mixed ? 'mixed' : 'false'}"${items.length === 0 ? ' disabled' : ''}><span class="checkbox-visual${visual}" aria-hidden="true">${all ? icon('check') : ''}</span><span>全选当前分类款式</span></button>
         <span class="hint">取消勾选可隐藏单款</span>
       </div>`;
   }
-  function productsSectionInnerHtml() {
-    const activeTag = tagList.find(tag => tag.id === activeTagId) || tagList[0] || null;
-    if (!activeTag) return '';
-    const activeItems = productsFor(activeTag.id);
-    const hiddenSet = hidden.get(activeTag.id) || new Set();
-    return `<div class="panel-card-head"><span class="panel-title">${esc(activeTag.name)}</span><span class="panel-hint">共 ${activeItems.length} 款</span></div>
-      ${activeItems.length ? `<div class="showcase-list">${activeItems.map(product => {
-        const isHidden = hiddenSet.has(product.id);
-        const value = activeTag.id + ':' + product.id;
-        const imageId = product.mediaIds?.[0];
-        const thumb = imageId ? `<img class="showcase-thumb" src="${mediaUrl(imageId)}" alt="" loading="lazy" decoding="async">` : `<span class="showcase-thumb showcase-thumb-empty">${icon('image')}</span>`;
-        return `<button type="button" class="showcase-row" data-showcase-product="${esc(value)}" role="checkbox" aria-checked="${!isHidden}">
-          <span class="checkbox-visual ${isHidden ? '' : 'is-checked'}" aria-hidden="true">${isHidden ? '' : icon('check')}</span>
+  function rowHtml(product) {
+    const checked = isSelected(activeColumn, product.id);
+    const value = activeColumn + ':' + product.id;
+    const imageId = product.mediaIds?.[0];
+    const thumb = imageId ? `<img class="showcase-thumb" src="${mediaUrl(imageId)}" alt="" loading="lazy" decoding="async">` : `<span class="showcase-thumb showcase-thumb-empty">${icon('image')}</span>`;
+    return `<button type="button" class="showcase-row" data-showcase-product="${esc(value)}" role="checkbox" aria-checked="${checked}">
+          <span class="checkbox-visual${checked ? ' is-checked' : ''}" aria-hidden="true">${checked ? icon('check') : ''}</span>
           ${thumb}
-          <span class="showcase-row-name">${esc(product.name)}${product.sku ? ` · NO. ${esc(product.sku)}` : ''}</span>
-          <span class="showcase-row-state">${isHidden ? '已隐藏' : '展示中'}</span>
+          <span class="showcase-row-name">${esc(product.name || '')}${product.sku ? ` · NO. ${esc(product.sku)}` : ''}</span>
+          <span class="showcase-row-state${checked ? ' is-shown' : ''}">${checked ? '展示中' : '未展示'}</span>
         </button>`;
-      }).join('')}</div>` : '<p class="hint">该标签下暂无款式</p>'}`;
+  }
+  function listHtml() {
+    const items = filteredProducts();
+    if (!items.length) return activeCategory ? '<p class="hint">该分类暂无上架款式</p>' : '<p class="hint">暂无上架款式</p>';
+    return `<div class="showcase-list">${items.map(rowHtml).join('')}</div>`;
   }
   function bodyHtml() {
-    const activeTag = tagList.find(tag => tag.id === activeTagId) || tagList[0] || null;
-    const sectionOne = `<section class="panel-card showcase-card">
-      <div class="panel-card-head"><span class="panel-title">对外展示标签</span><span class="panel-hint">按访客端展示分类选款</span></div>
-      ${tagList.length ? `<div class="showcase-tags" role="group" aria-label="展示标签">${tagList.map(tagButtonHtml).join('')}</div>` : '<p class="hint">还没有展示标签，请先在款式编辑中新建标签。</p>'}
-      <p class="field-error" data-showcase-warning ${selected.size === 0 ? '' : 'hidden'}>未选择任何标签，访客前端将不显示款式。</p>
-      <div class="showcase-all-slot" data-showcase-all-slot>${allRowHtml()}</div>
-    </section>`;
-    const sectionTwo = `<section class="panel-card showcase-products-card" data-showcase-products ${activeTag ? '' : 'hidden'}>${productsSectionInnerHtml()}</section>`;
-    return `<div class="panel-stack">${sectionOne}${sectionTwo}</div>`;
+    const categoryPills = categoryButtonHtml('', '全部') + categories.map(category => categoryButtonHtml(category.id, category.name || '')).join('');
+    return `<div class="panel-stack">
+      <section class="panel-card showcase-columns-card">
+        <div class="panel-card-head"><span class="panel-title">展示栏目</span><span class="panel-hint">按栏目勾选对外展示款式</span></div>
+        <div class="showcase-columns" role="tablist" aria-label="展示栏目">${columnMeta.map(columnButtonHtml).join('')}</div>
+      </section>
+      <section class="panel-card showcase-picker-card">
+        <div class="showcase-categories" role="group" aria-label="按分类筛选">${categoryPills}</div>
+        <div class="showcase-all-slot" data-showcase-all-slot>${allRowHtml()}</div>
+        <div class="showcase-list-slot" data-showcase-list>${listHtml()}</div>
+      </section>
+    </div>`;
   }
   function footerHtml() {
-    const summary = counts();
-    return `<div class="showcase-foot-left"><span class="showcase-summary" data-showcase-summary data-tags="${summary.tags}" data-products="${summary.products}">已选展示 ${summary.products} 款</span><button type="button" class="showcase-reset" data-showcase-reset>重置</button></div><button type="button" class="sheet-save" data-showcase-save>保存修改</button>`;
+    const summary = columnCounts();
+    return `<div class="showcase-foot"><span class="showcase-summary" data-showcase-summary data-columns="${summary.columns}" data-products="${summary.products}">已选展示 ${summary.products} 款</span><button type="button" class="sheet-save" data-showcase-save="">保存修改</button></div>`;
   }
-  function updateTagButton(tagId) {
-    const tag = tagList.find(item => item.id === tagId); if (!tag) return;
-    const button = dialogRoot.querySelector?.(`[data-showcase-tag="${tagId}"]`);
-    if (!button) return;
-    button.setAttribute?.('aria-checked', String(selected.has(tagId)));
-    const inner = button.querySelector?.('.showcase-tag-inner');
-    if (inner) inner.textContent = `${tag.name}（${visibleCount(tagId)}/${productsFor(tagId).length}）`;
-  }
-  function updateSummary() {
-    const summary = counts();
-    const summaryNode = dialogRoot.querySelector?.('[data-showcase-summary]');
-    if (!summaryNode) return;
-    summaryNode.textContent = `已选展示 ${summary.products} 款`;
-    if (summaryNode.dataset) { summaryNode.dataset.tags = String(summary.tags); summaryNode.dataset.products = String(summary.products); }
-  }
-  function updateWarning() {
-    const warning = dialogRoot.querySelector?.('[data-showcase-warning]');
-    if (warning) warning.hidden = selected.size !== 0;
-  }
-  function updateAllRow() {
-    const slot = dialogRoot.querySelector?.('[data-showcase-all-slot]');
-    if (slot) slot.innerHTML = allRowHtml();
-  }
-  function updateAllRowState() {
-    const activeTag = tagList.find(tag => tag.id === activeTagId) || tagList[0] || null;
-    if (!activeTag) return;
-    const activeItems = productsFor(activeTag.id);
-    const hiddenSet = hidden.get(activeTag.id) || new Set();
-    const allShown = activeItems.length > 0 && activeItems.every(product => !hiddenSet.has(product.id));
-    const button = dialogRoot.querySelector?.(`[data-showcase-all="${activeTag.id}"]`);
-    if (!button) return;
-    button.setAttribute?.('aria-checked', String(allShown));
-    const visual = button.querySelector?.('.checkbox-visual');
-    if (visual) {
-      if (visual.classList) { if (allShown) visual.classList.add('is-checked'); else visual.classList.remove('is-checked'); }
-      visual.innerHTML = allShown ? icon('check') : '';
-    }
-  }
-  function updateProductRow(tagId, productId) {
-    const hiddenSet = hidden.get(tagId) || new Set();
-    const isHidden = hiddenSet.has(productId);
-    const row = dialogRoot.querySelector?.(`[data-showcase-product="${tagId}:${productId}"]`);
-    if (!row) return;
-    row.setAttribute?.('aria-checked', String(!isHidden));
-    const visual = row.querySelector?.('.checkbox-visual');
-    if (visual) {
-      if (visual.classList) { if (isHidden) visual.classList.remove('is-checked'); else visual.classList.add('is-checked'); }
-      visual.innerHTML = isHidden ? '' : icon('check');
-    }
-    const stateNode = row.querySelector?.('.showcase-row-state');
-    if (stateNode) stateNode.textContent = isHidden ? '已隐藏' : '展示中';
-  }
-  function updateProductsSection() {
-    const section = dialogRoot.querySelector?.('[data-showcase-products]');
-    if (!section) return;
+  function patchDialog(patch) {
     const body = dialogRoot.querySelector?.('.dialog-body');
     const scrollTop = body?.scrollTop || 0;
-    const activeTag = tagList.find(tag => tag.id === activeTagId) || tagList[0] || null;
-    section.hidden = !activeTag;
-    section.innerHTML = productsSectionInnerHtml();
+    patch();
     if (body) body.scrollTop = scrollTop;
   }
-  async function save(dialogRef) {
+  function patchColumns(clicked) {
+    for (const item of columnMeta) {
+      const nodes = [dialogRoot.querySelector?.(`[data-showcase-column="${item.id}"]`)];
+      if (clicked && clicked.dataset?.showcaseColumn === item.id && clicked !== nodes[0]) nodes.push(clicked);
+      for (const button of nodes) {
+        if (!button) continue;
+        button.setAttribute?.('aria-selected', String(item.id === activeColumn));
+        const text = `${item.name}（${visibleCount(item.id)}）`;
+        const label = button.querySelector?.('.showcase-column-inner');
+        if (label) label.textContent = text; else button.textContent = text;
+      }
+    }
+  }
+  function patchCategories(clicked) {
+    for (const id of ['', ...categories.map(category => category.id)]) {
+      const nodes = [dialogRoot.querySelector?.(`[data-showcase-category="${id}"]`)];
+      if (clicked && (clicked.dataset?.showcaseCategory || '') === id && clicked !== nodes[0]) nodes.push(clicked);
+      for (const button of nodes) if (button) button.setAttribute?.('aria-pressed', String(id === activeCategory));
+    }
+  }
+  function applyAllState(button) {
+    if (!button) return;
+    const { items, all, mixed } = allState();
+    button.setAttribute?.('aria-checked', all ? 'true' : mixed ? 'mixed' : 'false');
+    button.disabled = items.length === 0;
+    const visual = button.querySelector?.('.checkbox-visual');
+    if (visual) {
+      if (visual.classList) {
+        visual.classList.toggle?.('is-checked', all);
+        visual.classList.toggle?.('is-mixed', mixed);
+      }
+      visual.innerHTML = all ? icon('check') : '';
+    }
+  }
+  function patchAllRow(clicked) {
+    const node = dialogRoot.querySelector?.('[data-showcase-all]');
+    applyAllState(node);
+    if (clicked && clicked !== node) applyAllState(clicked);
+  }
+  function patchList() {
+    const slot = dialogRoot.querySelector?.('[data-showcase-list]');
+    if (slot) slot.innerHTML = listHtml();
+  }
+  function patchSummary() {
+    const summary = columnCounts();
+    const node = dialogRoot.querySelector?.('[data-showcase-summary]');
+    if (!node) return;
+    node.textContent = `已选展示 ${summary.products} 款`;
+    if (node.dataset) { node.dataset.columns = String(summary.columns); node.dataset.products = String(summary.products); }
+  }
+  function applyRowVisual(row, checked) {
+    if (!row) return;
+    row.setAttribute?.('aria-checked', String(checked));
+    const visual = row.querySelector?.('.checkbox-visual');
+    if (visual) {
+      if (visual.classList) {
+        visual.classList.toggle?.('is-checked', checked);
+        visual.classList.toggle?.('is-mixed', false);
+      }
+      visual.innerHTML = checked ? icon('check') : '';
+    }
+    const stateNode = row.querySelector?.('.showcase-row-state');
+    if (stateNode) {
+      stateNode.textContent = checked ? '展示中' : '未展示';
+      if (stateNode.classList) stateNode.classList.toggle?.('is-shown', checked);
+    }
+  }
+  async function save(dialogRef, saveButton) {
     if (!panelStarted(dialogRef)) return;
-    const showcase = {
-      mode: 'selected',
-      tabs: tagList.filter(tag => selected.has(tag.id)).map(tag => ({ tagId: tag.id, hiddenProductIds: [...(hidden.get(tag.id) || [])] })),
-    };
+    const previousLabel = saveButton?.innerHTML;
+    if (saveButton) { saveButton.disabled = true; saveButton.innerHTML = '<span class="spinner"></span>保存中'; }
+    const payloadColumns = {};
+    for (const { id } of columnMeta) {
+      const column = columns[id];
+      if (column.mode === 'all') {
+        payloadColumns[id] = { mode: 'all', productIds: [] };
+      } else {
+        const ids = activeProducts.filter(product => column.selected.has(product.id)).map(product => product.id);
+        const seen = new Set(ids);
+        for (const retainedId of column.retained) if (!seen.has(retainedId)) { seen.add(retainedId); ids.push(retainedId); }
+        payloadColumns[id] = { mode: 'selected', productIds: ids };
+      }
+    }
+    const showcase = { version: 2, columns: payloadColumns };
     try {
       const value = await api.request('/card', { method: 'PUT', body: { showcase } });
       if (dialog !== dialogRef) return;
@@ -2058,7 +2074,12 @@ function openShowcasePanel() {
       toast('对外展示设置已保存');
     } catch (error) {
       if (error.name === 'AbortError' || error.status === 401) return;
+      if (dialog !== dialogRef) return;
       panelFailed(dialogRef, error.message || '保存失败，请重试。');
+      if (saveButton) { saveButton.innerHTML = previousLabel || '保存修改'; saveButton.disabled = false; }
+      patchAllRow();
+      patchColumns();
+      patchSummary();
     }
   }
   openPanel({
@@ -2066,67 +2087,51 @@ function openShowcasePanel() {
     onClick(button, dialogRef) {
       if (dialogRef.busy) return true;
       const data = button.dataset;
-      if (data.showcaseTag !== undefined) {
-        const id = data.showcaseTag;
-        const previousActive = activeTagId;
-        if (selected.has(id)) {
-          selected.delete(id);
-          if (activeTagId === id) activeTagId = tagList.find(tag => selected.has(tag.id))?.id || tagList[0]?.id || '';
-        } else {
-          selected.add(id); activeTagId = id;
-        }
-        updateTagButton(id); updateSummary(); updateWarning();
-        if (activeTagId !== previousActive) {
-          updateProductsSection(); updateAllRow();
-        } else {
-          updateAllRowState();
-        }
+      if (data.showcaseColumn !== undefined) {
+        const id = data.showcaseColumn;
+        if (!columns[id]) return true;
+        if (id === activeColumn) { return true; }
+        activeColumn = id;
+        patchDialog(() => { patchColumns(button); patchList(); patchAllRow(); });
+        return true;
+      }
+      if (data.showcaseCategory !== undefined) {
+        const value = data.showcaseCategory || '';
+        if (value === activeCategory) { patchCategories(button); return true; }
+        activeCategory = value;
+        patchDialog(() => { patchCategories(button); patchList(); patchAllRow(); });
+        return true;
+      }
+      if (data.showcaseAll !== undefined) {
+        const { items, all, mixed } = allState();
+        if (!items.length) { patchAllRow(button); return true; }
+        const column = ensureSelected(activeColumn);
+        if (all || mixed) for (const product of items) column.selected.delete(product.id);
+        else for (const product of items) column.selected.add(product.id);
+        patchDialog(() => { patchList(); patchAllRow(button); patchColumns(); patchSummary(); });
         return true;
       }
       if (data.showcaseProduct !== undefined) {
         const separator = data.showcaseProduct.indexOf(':');
-        const tagId = data.showcaseProduct.slice(0, separator);
+        if (separator <= 0) return true;
+        const columnId = data.showcaseProduct.slice(0, separator);
         const productId = data.showcaseProduct.slice(separator + 1);
-        const hiddenSet = hidden.get(tagId) || new Set(); hidden.set(tagId, hiddenSet);
-        if (hiddenSet.has(productId)) hiddenSet.delete(productId); else hiddenSet.add(productId);
-        updateProductRow(tagId, productId);
-        if (tagId === activeTagId) { updateAllRowState(); updateTagButton(tagId); }
-        updateSummary();
+        if (!columns[columnId]) return true;
+        const column = ensureSelected(columnId);
+        if (column.selected.has(productId)) column.selected.delete(productId); else column.selected.add(productId);
+        const checked = column.selected.has(productId);
+        applyRowVisual(button, checked);
+        patchAllRow();
+        patchColumns();
+        patchSummary();
         return true;
       }
-      if (data.showcaseAll !== undefined) {
-        const tagId = data.showcaseAll;
-        const items = productsFor(tagId);
-        const hiddenForTag = hidden.get(tagId) || new Set(); hidden.set(tagId, hiddenForTag);
-        const allShown = items.length > 0 && items.every(product => !hiddenForTag.has(product.id));
-        hiddenForTag.clear();
-        if (allShown) for (const product of items) hiddenForTag.add(product.id);
-        for (const product of items) updateProductRow(tagId, product.id);
-        const button = dialogRoot.querySelector?.(`[data-showcase-all="${tagId}"]`);
-        if (button) {
-          const nowShown = !allShown && items.length > 0;
-          button.setAttribute?.('aria-checked', String(nowShown));
-          const visual = button.querySelector?.('.checkbox-visual');
-          if (visual) {
-            if (visual.classList) { if (nowShown) visual.classList.add('is-checked'); else visual.classList.remove('is-checked'); }
-            visual.innerHTML = nowShown ? icon('check') : '';
-          }
-        }
-        updateTagButton(tagId); updateSummary();
-        return true;
-      }
-      if (data.showcaseReset !== undefined) {
-        for (const tag of tagList) { selected.add(tag.id); hidden.get(tag.id)?.clear(); }
-        activeTagId = tagList[0]?.id || '';
-        for (const tag of tagList) updateTagButton(tag.id);
-        updateWarning(); updateSummary(); updateProductsSection(); updateAllRow();
-        return true;
-      }
-      if (data.showcaseSave !== undefined) { void save(dialogRef); return true; }
+      if (data.showcaseSave !== undefined) { void save(dialogRef, button); return true; }
       return false;
     },
   });
 }
+
 function newQuestionnaireFieldId() {
   const random = globalThis.crypto?.randomUUID?.()?.replaceAll('-', '').slice(0, 10) || Math.random().toString(36).slice(2, 12);
   return 'field-' + random;
@@ -2542,7 +2547,7 @@ function navigate(action) {
 function enter(screen) {
   state.navigationSequence++; state.cardSequence++; state.cardPosterSeq++;
   disposeQueues();
-  state.error = ''; state.dirty = false; state.saving = false; state.listError = ''; state.tagsError = '';
+  state.error = ''; state.dirty = false; state.saving = false; state.listError = '';
   state.sheet = ''; state.productMenuId = ''; state.sheetReturnFocus = ''; state.homeToggleBusy = '';
   state.homeKey = ''; state.expectedVersion = undefined; state.conflict = false;
   state.moduleBaseline = ''; state.moduleUploaded = false;
@@ -2742,19 +2747,6 @@ async function handleClick(event) {
     return;
   }
   if (data.cardAccess !== undefined) { await toggleCardAccess(); return; }
-  if (data.productTag) {
-    if (!state.draft) return;
-    const id = data.productTag;
-    const selected = state.draft.tagIds || [];
-    const exists = selected.includes(id);
-    state.draft.tagIds = exists ? selected.filter(tagId => tagId !== id) : [...selected, id];
-    const active = !exists;
-    button.setAttribute('aria-pressed', String(active));
-    button.setAttribute('aria-checked', String(active));
-    button.innerHTML = `<span class="tag-chip-inner">${active ? icon('check') : ''}<span>${esc(state.tags.find(tag => tag.id === id)?.name || '')}</span></span>`;
-    state.dirty = true;
-    return;
-  }
   if (data.productEdit) { await editProduct(data.productEdit); return; }
   if (data.productMenu) { openProductMenu(data.productMenu); return; }
   if (data.productMenuEdit) {
@@ -2834,20 +2826,6 @@ async function handleClick(event) {
     return;
   }
   if (action === 'new-product') { await editProduct(); return; }
-  if (action === 'new-tag') {
-    textDialog('新建标签', '', async name => {
-      const value = await api.request('/tags', { method: 'POST', body: { name } });
-      let items = null;
-      try { const result = await api.request('/tags'); items = Array.isArray(result?.items) ? result.items : null; } catch (error) { if (error.status === 401) throw error; }
-      if (items) { state.tags = items; state.tagsLoaded = true; }
-      else { state.tags = [...state.tags.filter(tag => tag.id !== value.id), { id: value.id, name: value.name, count: 0 }]; state.tagsLoaded = true; }
-      state.tagsError = '';
-      if (state.draft) { state.draft.tagIds = [...new Set([...(state.draft.tagIds || []), value.id])]; state.dirty = true; }
-      if (state.sheet === 'product') patchProductTagsSection();
-    }, { label: '标签名称', max: 40 });
-    return;
-  }
-  if (action === 'reload-tags') { await reloadProductTags(); return; }
   if (action === 'add-home-item') {
     if (!state.draft) return;
     const key = state.homeKey;

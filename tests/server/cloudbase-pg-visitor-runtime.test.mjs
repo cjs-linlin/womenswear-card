@@ -58,6 +58,8 @@ test('visitor runtime extension and mobile APIs work over real PG RPC with fake 
   assert.equal(s.ready, true);
   assert.ok(VISITOR_STORE_METHODS.every(name => typeof s.store[name] === 'function'));
   for (const name of VISITOR_STORE_METHODS) assert.ok(s.capabilities.implemented.includes(name), name);
+  assert.ok(VISITOR_STORE_METHODS.includes('getVisitorShowcase'));
+  assert.ok(VISITOR_STORE_METHODS.includes('saveVisitorShowcase'));
 
   const merchantA = await admin(() => s.store.createMerchant('合成访客商家A'));
   const merchantB = await admin(() => s.store.createMerchant('合成访客商家B'));
@@ -69,20 +71,58 @@ test('visitor runtime extension and mobile APIs work over real PG RPC with fake 
 
   const cardA0 = await s.store.mobileGetVisitorCard(tokenA);
   assert.match(cardA0.slug, /^[A-Za-z0-9_-]{8,32}$/);
-  assert.deepEqual(cardA0.tags, []);
+  assert.deepEqual(cardA0.tags, [
+    { id: 'new', name: '新款', count: 0 },
+    { id: 'hot', name: '热销', count: 0 },
+  ]);
   assert.equal(cardA0.posterStyle, 'minimal');
   assert.equal(cardA0.accessEnabled, true);
-  assert.deepEqual(cardA0.showcase, { mode: 'all', tabs: [] });
+  assert.deepEqual(cardA0.showcase, {
+    version: 2,
+    columns: {
+      new: { mode: 'all', productIds: [] },
+      hot: { mode: 'all', productIds: [] },
+    },
+  });
   assert.equal(cardA0.questionnaire.fields.length, 3);
   const cardB = await s.store.mobileGetVisitorCard(tokenB);
   assert.notEqual(cardB.slug, cardA0.slug);
   assert.equal((await s.store.mobileGetVisitorCard(tokenA)).slug, cardA0.slug);
 
-  const tagA = await s.store.mobileSaveTag(tokenA, null, ' Alpha ');
-  assert.deepEqual(tagA, { id: tagA.id, name: 'Alpha' });
-  await expectError(() => s.store.mobileSaveTag(tokenA, null, 'alpha'), 'duplicate_term', 409);
-  await expectError(() => s.store.mobileSaveTag(tokenA, 'missing-tag', 'Beta'), 'term_not_found', 404);
-  await expectError(() => s.store.mobileSaveTag(tokenA, null, '   '), 'invalid_input', 400);
+  // Admin global columns: default read, strict validation, rename immediately visible to every card.
+  assert.deepEqual(await admin(() => s.store.getVisitorShowcase()), {
+    columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }],
+  });
+  await expectError(() => publicCall(() => s.store.getVisitorShowcase()), 'admin_session_required', 401);
+  await expectError(() => publicCall(() => s.store.saveVisitorShowcase({
+    columns: [{ id: 'new', name: '其它' }, { id: 'hot', name: '热销' }],
+  })), 'admin_session_required', 401);
+  await expectError(() => admin(() => s.store.saveVisitorShowcase({
+    columns: [{ id: 'hot', name: '热销' }, { id: 'new', name: '新款' }],
+  })), 'invalid_visitor_showcase', 400);
+  await expectError(() => admin(() => s.store.saveVisitorShowcase({
+    columns: [{ id: 'new', name: '   ' }, { id: 'hot', name: '热销' }],
+  })), 'visitor_showcase_name_invalid', 400);
+  await expectError(() => admin(() => s.store.saveVisitorShowcase({
+    columns: [{ id: 'new', name: 'New' }, { id: 'hot', name: 'new' }],
+  })), 'visitor_showcase_name_duplicate', 400);
+  assert.deepEqual(await admin(() => s.store.saveVisitorShowcase({
+    columns: [{ id: 'new', name: ' 上新 ' }, { id: 'hot', name: '热卖' }],
+  })), {
+    columns: [{ id: 'new', name: '上新' }, { id: 'hot', name: '热卖' }],
+  });
+  assert.deepEqual(await admin(() => s.store.getVisitorShowcase()), {
+    columns: [{ id: 'new', name: '上新' }, { id: 'hot', name: '热卖' }],
+  });
+
+  // Legacy tags stay read-only and writes are frozen with a clear 403.
+  const tagA = { id: 'tag-runtime-1', name: 'Alpha' };
+  await h.db.query(`INSERT INTO card_app.catalog_terms(merchant_id,kind,id,name) VALUES($1,'tag',$2,$3)`,
+    [merchantA.id, tagA.id, tagA.name]);
+  await expectError(() => s.store.mobileSaveTag(tokenA, null, ' Alpha '), 'tag_write_disabled', 403);
+  await expectError(() => s.store.mobileSaveTag(tokenA, null, '   '), 'tag_write_disabled', 403);
+  await expectError(() => s.store.mobileSaveTag(tokenA, tagA.id, 'Beta'), 'tag_write_disabled', 403);
+  await expectError(() => s.store.mobileSaveTag('bad-token', null, 'Alpha'), 'mobile_session_required', 401);
 
   const productMedia = await s.store.mobileUploadMedia(tokenA, { kind: 'image', bytes: PNG });
   const homeMedia = await s.store.mobileUploadMedia(tokenA, { kind: 'image', bytes: PNG });
@@ -104,16 +144,33 @@ test('visitor runtime extension and mobile APIs work over real PG RPC with fake 
     module: { ...homeA.home.modules.hero, enabled: true, name: '品牌A',
       englishName: 'Brand A', slogan: '口号', description: '品牌简介', mediaIds: [homeMedia.id] },
   });
+  const savedShowcase = {
+    version: 2,
+    columns: {
+      new: { mode: 'selected', productIds: [p1.product.id] },
+      hot: { mode: 'selected', productIds: [] },
+    },
+  };
   const savedCard = await s.store.mobileSaveVisitorCard(tokenA, {
-    posterStyle: 'gallery',
-    showcase: { mode: 'selected', tabs: [{ tagId: tagA.id, hiddenProductIds: [hidden.product.id] }] },
+    posterStyle: 'gallery', showcase: savedShowcase,
   });
   assert.equal(savedCard.posterStyle, 'gallery');
-  assert.deepEqual(savedCard.showcase, { mode: 'selected', tabs: [{ tagId: tagA.id, hiddenProductIds: [hidden.product.id] }] });
-  assert.deepEqual(savedCard.tags, [{ id: tagA.id, name: 'Alpha', count: 2 }]);
+  assert.deepEqual(savedCard.showcase, savedShowcase);
+  assert.deepEqual(savedCard.tags, [
+    { id: 'new', name: '上新', count: 1 },
+    { id: 'hot', name: '热卖', count: 0 },
+  ]);
   await expectError(() => s.store.mobileSaveVisitorCard(tokenA, {}), 'invalid_input', 400);
   await expectError(() => s.store.mobileSaveVisitorCard(tokenA, { posterStyle: 'huge' }), 'invalid_input', 400);
-  await expectError(() => s.store.mobileSaveVisitorCard(tokenA, { showcase: { mode: 'selected', tabs: [{ tagId: 'missing', hiddenProductIds: [] }] } }), 'invalid_input', 400);
+  await expectError(() => s.store.mobileSaveVisitorCard(tokenA, {
+    showcase: { mode: 'selected', tabs: [{ tagId: tagA.id, hiddenProductIds: [] }] },
+  }), 'invalid_input', 400);
+  await expectError(() => s.store.mobileSaveVisitorCard(tokenA, {
+    showcase: { version: 2, columns: { new: { mode: 'selected', productIds: ['missing'] }, hot: { mode: 'selected', productIds: [] } } },
+  }), 'invalid_input', 400);
+  await expectError(() => s.store.mobileSaveVisitorCard(tokenA, {
+    showcase: { version: 2, columns: { new: { mode: 'all', productIds: ['mp'] }, hot: { mode: 'selected', productIds: [] } } },
+  }), 'invalid_input', 400);
   const savedQuestionnaire = await s.store.mobileSaveVisitorQuestionnaire(tokenA, { enabled: true, fields: CUSTOM_FIELDS });
   assert.deepEqual(savedQuestionnaire.questionnaire, { enabled: true, fields: CUSTOM_FIELDS });
   await expectError(() => s.store.mobileSaveVisitorQuestionnaire(tokenA, {
@@ -129,17 +186,30 @@ test('visitor runtime extension and mobile APIs work over real PG RPC with fake 
   assert.equal(overview.slug, cardA0.slug);
   assert.equal(overview.posterStyle, 'gallery');
   assert.equal(overview.merchantName, '品牌A');
-  assert.deepEqual(overview.tags, [{ id: tagA.id, name: 'Alpha', count: 1 }]);
+  assert.deepEqual(overview.tags, [
+    { id: 'new', name: '上新', count: 1 },
+    { id: 'hot', name: '热卖', count: 0 },
+  ]);
   assert.equal(overview.contactLocked, true);
   assert.deepEqual(overview.questionnaire, { enabled: true, fields: CUSTOM_FIELDS });
+  const overviewB = await publicCall(() => s.store.getVisitorOverview(cardB.slug));
+  assert.deepEqual(overviewB.tags, [
+    { id: 'new', name: '上新', count: 0 },
+    { id: 'hot', name: '热卖', count: 0 },
+  ]);
   const products = await publicCall(() => s.store.listVisitorProducts(cardA0.slug, { limit: 10 }));
-  assert.equal(products.tagId, tagA.id);
+  assert.equal(products.tagId, 'new');
   assert.equal(products.total, 1);
   assert.deepEqual(products.items.map(item => item.id), [p1.product.id]);
   assert.equal(products.items[0].name, '款式一');
   assert.deepEqual(products.items[0].tagIds, [tagA.id]);
+  const emptyProducts = await publicCall(() => s.store.listVisitorProducts(cardA0.slug, { tagId: 'hot' }));
+  assert.equal(emptyProducts.tagId, 'hot');
+  assert.equal(emptyProducts.total, 0);
+  assert.deepEqual(emptyProducts.items, []);
   await expectError(() => s.store.listVisitorProducts(cardA0.slug, { unknown: '1' }), 'invalid_input', 400);
   await expectError(() => s.store.listVisitorProducts(cardA0.slug, { tagId: 'missing-tag' }), 'invalid_input', 400);
+  await expectError(() => s.store.listVisitorProducts(cardA0.slug, { tagId: tagA.id }), 'invalid_input', 400);
   const locked = await publicCall(() => s.store.getVisitorContact(cardA0.slug, null));
   assert.deepEqual(locked, { locked: true, questionnaire: { enabled: true, fields: CUSTOM_FIELDS } });
   const media = await publicCall(() => s.store.getVisitorMedia(cardA0.slug, productMedia.id, null));
@@ -259,6 +329,7 @@ test('visitor runtime extension and mobile APIs work over real PG RPC with fake 
   await expectError(() => s.store.getVisitorMedia(cardA0.slug, productMedia.id, unlockToken), 'visitor_card_not_found', 404);
   await s.store.mobileSaveVisitorCard(tokenA, { accessEnabled: true });
   assert.equal((await publicCall(() => s.store.getVisitorOverview(cardA0.slug))).slug, cardA0.slug);
+  assert.deepEqual((await s.store.mobileGetVisitorCard(tokenA)).showcase, savedShowcase);
   // Token expires after seven days.
   clock += VISITOR_UNLOCK_LIFETIME_MS + 60_000;
   assert.equal((await publicCall(() => s.store.getVisitorContact(cardA0.slug, unlockToken))).locked, true);
@@ -274,6 +345,7 @@ test('visitor runtime extension and mobile APIs work over real PG RPC with fake 
   const cardAfterRestart = await s2.store.mobileGetVisitorCard(tokenA);
   assert.equal(cardAfterRestart.slug, cardA0.slug);
   assert.equal(cardAfterRestart.posterStyle, 'gallery');
+  assert.deepEqual(cardAfterRestart.showcase, savedShowcase);
   assert.deepEqual(cardAfterRestart.questionnaire, { enabled: true, fields: CUSTOM_FIELDS });
   assert.equal(cardAfterRestart.accessEnabled, true);
   const overviewAfterRestart = await s2.runRequest({ kind: 'public' }, () => s2.store.getVisitorOverview(cardA0.slug));

@@ -11,7 +11,20 @@ export const DEFAULT_VISITOR_QUESTIONNAIRE = Object.freeze({
     Object.freeze({ id: 'channel', label: '采购渠道/店铺名', required: true }),
   ]),
 });
-export const DEFAULT_VISITOR_SHOWCASE = Object.freeze({ mode: 'all', tabs: Object.freeze([]) });
+export const VISITOR_COLUMN_IDS = Object.freeze(['new', 'hot']);
+export const DEFAULT_VISITOR_COLUMNS = Object.freeze([
+  Object.freeze({ id: 'new', name: '新款' }),
+  Object.freeze({ id: 'hot', name: '热销' }),
+]);
+export const VISITOR_SHOWCASE_MAX_PRODUCTS = 2000;
+export const VISITOR_COLUMN_NAME_MAX = 20;
+export const DEFAULT_VISITOR_SHOWCASE = Object.freeze({
+  version: 2,
+  columns: Object.freeze({
+    new: Object.freeze({ mode: 'all', productIds: Object.freeze([]) }),
+    hot: Object.freeze({ mode: 'all', productIds: Object.freeze([]) }),
+  }),
+});
 
 export const VISITOR_SLUG_PATTERN = /^[A-Za-z0-9_-]{8,32}$/;
 export const VISITOR_RESOURCE_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
@@ -34,6 +47,14 @@ export const VISITOR_ERROR_TUPLES = Object.freeze([
     message: '已有同名标签。' }),
   Object.freeze({ code: 'term_not_found', messageKey: 'default', status: 404,
     message: '标签不存在。' }),
+  Object.freeze({ code: 'invalid_visitor_showcase', messageKey: 'default', status: 400,
+    message: '展示栏目设置格式不正确。' }),
+  Object.freeze({ code: 'visitor_showcase_name_invalid', messageKey: 'default', status: 400,
+    message: '栏目名称需为 1 到 20 个字符，且不能包含控制字符。' }),
+  Object.freeze({ code: 'visitor_showcase_name_duplicate', messageKey: 'default', status: 400,
+    message: '两个栏目名称不能相同。' }),
+  Object.freeze({ code: 'tag_write_disabled', messageKey: 'default', status: 403,
+    message: '展示标签已停用，不能再新建、修改或删除。' }),
 ]);
 
 const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -47,6 +68,10 @@ export const visitorQuestionnaireInvalid = () => new MerchantStoreError('visitor
 export const visitorMediaNotFound = () => new MerchantStoreError('visitor_media_not_found', 404, '媒体文件不存在。');
 export const visitorRateLimited = () => new MerchantStoreError('visitor_rate_limited', 429, '访问过于频繁，请稍后重试。');
 export const invalidVisitorInput = () => new MerchantStoreError('invalid_input', 400, '请检查填写内容。');
+export const invalidVisitorShowcase = () => new MerchantStoreError('invalid_visitor_showcase', 400, '展示栏目设置格式不正确。');
+export const visitorShowcaseNameInvalid = () => new MerchantStoreError('visitor_showcase_name_invalid', 400, '栏目名称需为 1 到 20 个字符，且不能包含控制字符。');
+export const visitorShowcaseNameDuplicate = () => new MerchantStoreError('visitor_showcase_name_duplicate', 400, '两个栏目名称不能相同。');
+export const tagWriteDisabled = () => new MerchantStoreError('tag_write_disabled', 403, '展示标签已停用，不能再新建、修改或删除。');
 
 export const isValidVisitorSlug = value => typeof value === 'string' && VISITOR_SLUG_PATTERN.test(value);
 export const isValidVisitorToken = value => typeof value === 'string' && VISITOR_TOKEN_PATTERN.test(value);
@@ -72,7 +97,17 @@ export function cloneDefaultQuestionnaire() {
 }
 
 export function cloneDefaultShowcase() {
-  return { mode: DEFAULT_VISITOR_SHOWCASE.mode, tabs: [] };
+  return {
+    version: 2,
+    columns: {
+      new: { mode: 'all', productIds: [] },
+      hot: { mode: 'all', productIds: [] },
+    },
+  };
+}
+
+export function cloneDefaultVisitorColumns() {
+  return DEFAULT_VISITOR_COLUMNS.map(column => ({ id: column.id, name: column.name }));
 }
 
 function normalizeLabel(value) {
@@ -107,35 +142,141 @@ export function normalizeVisitorQuestionnaire(input) {
   return { enabled: input.enabled, fields };
 }
 
-export function normalizeVisitorShowcase(input, { checkTag } = {}) {
-  if (!plain(input) || Object.keys(input).some(key => !['mode', 'tabs'].includes(key))
-    || !Object.hasOwn(input, 'mode') || !Object.hasOwn(input, 'tabs')
-    || !['all', 'selected'].includes(input.mode) || !Array.isArray(input.tabs) || input.tabs.length > 200) {
-    throw invalidVisitorInput();
-  }
+function storedShowcaseV2(value) {
+  if (!plain(value) || Object.keys(value).length !== 2
+    || !Object.hasOwn(value, 'version') || !Object.hasOwn(value, 'columns')
+    || Object.keys(value).some(key => key !== 'version' && key !== 'columns')) return null;
+  try { return normalizeVisitorShowcase(value); }
+  catch { return null; }
+}
+
+function legacyShowcaseShape(value) {
+  if (!plain(value) || Object.keys(value).length !== 2
+    || !Object.hasOwn(value, 'mode') || !Object.hasOwn(value, 'tabs')
+    || Object.keys(value).some(key => key !== 'mode' && key !== 'tabs')
+    || !['all', 'selected'].includes(value.mode)
+    || !Array.isArray(value.tabs) || value.tabs.length > 200) return null;
   const seenTags = new Set();
   const tabs = [];
-  for (const tab of input.tabs) {
-    if (!plain(tab) || Object.keys(tab).some(key => !['tagId', 'hiddenProductIds'].includes(key))
+  for (const tab of value.tabs) {
+    if (!plain(tab) || Object.keys(tab).length !== 2
       || !Object.hasOwn(tab, 'tagId') || !Object.hasOwn(tab, 'hiddenProductIds')
+      || Object.keys(tab).some(key => key !== 'tagId' && key !== 'hiddenProductIds')
       || typeof tab.tagId !== 'string' || !VISITOR_RESOURCE_ID_PATTERN.test(tab.tagId)
-      || !Array.isArray(tab.hiddenProductIds)) {
-      throw invalidVisitorInput();
-    }
-    if (typeof checkTag === 'function') checkTag(tab.tagId);
-    if (seenTags.has(tab.tagId)) continue;
-    seenTags.add(tab.tagId);
+      || !Array.isArray(tab.hiddenProductIds)) return null;
     const seenProducts = new Set();
     const hiddenProductIds = [];
     for (const productId of tab.hiddenProductIds) {
-      if (typeof productId !== 'string' || !VISITOR_RESOURCE_ID_PATTERN.test(productId)) throw invalidVisitorInput();
+      if (typeof productId !== 'string' || !VISITOR_RESOURCE_ID_PATTERN.test(productId)) return null;
       if (seenProducts.has(productId)) continue;
       seenProducts.add(productId);
       hiddenProductIds.push(productId);
     }
+    if (seenTags.has(tab.tagId)) continue;
+    seenTags.add(tab.tagId);
     tabs.push({ tagId: tab.tagId, hiddenProductIds });
   }
-  return { mode: input.mode, tabs };
+  return { mode: value.mode, tabs };
+}
+
+export function normalizeVisitorShowcase(input) {
+  if (!plain(input) || Object.keys(input).length !== 2
+    || !Object.hasOwn(input, 'version') || !Object.hasOwn(input, 'columns')
+    || Object.keys(input).some(key => key !== 'version' && key !== 'columns')
+    || typeof input.version !== 'number' || input.version !== 2) {
+    throw invalidVisitorInput();
+  }
+  const columns = input.columns;
+  const columnKeys = plain(columns) ? Object.keys(columns) : [];
+  if (!plain(columns) || columnKeys.length !== 2
+    || columnKeys[0] !== 'new' || columnKeys[1] !== 'hot'
+    || !Object.hasOwn(columns, 'new') || !Object.hasOwn(columns, 'hot')) {
+    throw invalidVisitorInput();
+  }
+  const normalized = {};
+  for (const columnId of VISITOR_COLUMN_IDS) {
+    const column = columns[columnId];
+    if (!plain(column) || Object.keys(column).length !== 2
+      || !Object.hasOwn(column, 'mode') || !Object.hasOwn(column, 'productIds')
+      || Object.keys(column).some(key => key !== 'mode' && key !== 'productIds')
+      || !['all', 'selected'].includes(column.mode)
+      || !Array.isArray(column.productIds)) {
+      throw invalidVisitorInput();
+    }
+    const productIds = [];
+    if (column.mode === 'all') {
+      if (column.productIds.length !== 0) throw invalidVisitorInput();
+    } else {
+      if (column.productIds.length > VISITOR_SHOWCASE_MAX_PRODUCTS) throw invalidVisitorInput();
+      const seen = new Set();
+      for (const productId of column.productIds) {
+        if (typeof productId !== 'string' || !VISITOR_RESOURCE_ID_PATTERN.test(productId)) throw invalidVisitorInput();
+        if (seen.has(productId)) continue;
+        seen.add(productId);
+        productIds.push(productId);
+      }
+    }
+    normalized[columnId] = { mode: column.mode, productIds };
+  }
+  return { version: 2, columns: normalized };
+}
+
+export function normalizeVisitorShowcaseColumns(input) {
+  if (!plain(input) || Object.keys(input).length !== 1 || !Object.hasOwn(input, 'columns')
+    || Object.keys(input).some(key => key !== 'columns')) throw invalidVisitorShowcase();
+  const columns = input.columns;
+  if (!Array.isArray(columns) || columns.length !== VISITOR_COLUMN_IDS.length) throw invalidVisitorShowcase();
+  const names = [];
+  const result = [];
+  for (let index = 0; index < VISITOR_COLUMN_IDS.length; index += 1) {
+    const column = columns[index];
+    const id = VISITOR_COLUMN_IDS[index];
+    if (!plain(column) || Object.keys(column).length !== 2
+      || !Object.hasOwn(column, 'id') || !Object.hasOwn(column, 'name')
+      || Object.keys(column).some(key => key !== 'id' && key !== 'name')
+      || column.id !== id || typeof column.name !== 'string') {
+      throw invalidVisitorShowcase();
+    }
+    const trimmed = column.name.trim();
+    const length = Array.from(trimmed).length;
+    if (length < 1 || length > VISITOR_COLUMN_NAME_MAX || /[\x00-\x1f\x7f]/.test(trimmed)) {
+      throw visitorShowcaseNameInvalid();
+    }
+    names.push(trimmed);
+    result.push({ id, name: trimmed });
+  }
+  if (asciiLower(names[0]) === asciiLower(names[1])) throw visitorShowcaseNameDuplicate();
+  return { columns: result };
+}
+
+export function resolveVisitorShowcase(value, { products = [], knownTagIds = [] } = {}) {
+  const stored = storedShowcaseV2(value);
+  if (stored) return stored;
+  const legacy = legacyShowcaseShape(value);
+  if (!legacy) return cloneDefaultShowcase();
+  if (legacy.mode === 'all') return cloneDefaultShowcase();
+  const known = knownTagIds instanceof Set ? knownTagIds : new Set(Array.isArray(knownTagIds) ? knownTagIds : []);
+  const validTabs = legacy.tabs.filter(tab => known.has(tab.tagId));
+  const hiddenByTag = new Map(validTabs.map(tab => [tab.tagId, new Set(tab.hiddenProductIds)]));
+  const visibleProducts = Array.isArray(products) ? products : [];
+  const productIds = [];
+  const seenProducts = new Set();
+  for (const product of visibleProducts) {
+    if (!plain(product) || typeof product.id !== 'string' || !VISITOR_RESOURCE_ID_PATTERN.test(product.id)) continue;
+    if (seenProducts.has(product.id)) continue;
+    const tagIds = Array.isArray(product.tagIds) ? product.tagIds : [];
+    const visible = validTabs.some(tab => tagIds.includes(tab.tagId) && !hiddenByTag.get(tab.tagId).has(product.id));
+    if (!visible) continue;
+    seenProducts.add(product.id);
+    productIds.push(product.id);
+  }
+  return {
+    version: 2,
+    columns: {
+      new: { mode: 'selected', productIds },
+      hot: { mode: 'selected', productIds: [] },
+    },
+  };
 }
 
 export function normalizeVisitorCardInput(input) {
@@ -185,7 +326,7 @@ export function normalizeVisitorProductQuery(query) {
   if (Object.keys(query).some(key => !['tagId', 'page', 'limit'].includes(key))) throw invalidVisitorInput();
   let tagId = null;
   if (Object.hasOwn(query, 'tagId') && query.tagId !== undefined && query.tagId !== null) {
-    if (typeof query.tagId !== 'string' || !VISITOR_RESOURCE_ID_PATTERN.test(query.tagId)) throw invalidVisitorInput();
+    if (typeof query.tagId !== 'string' || !VISITOR_COLUMN_IDS.includes(query.tagId)) throw invalidVisitorInput();
     tagId = query.tagId;
   }
   const numberField = (value, fallback, maximum) => {
@@ -213,38 +354,47 @@ export function visitorContactView(raw) {
     wechatId: text('wechatId'), qrMediaId: text('qrMediaId') };
 }
 
-function readShowcase(value) {
-  try { return normalizeVisitorShowcase(value); }
-  catch { return cloneDefaultShowcase(); }
-}
-
-function showcaseHiddenMap(showcase) {
-  const map = new Map();
-  for (const tab of showcase.tabs) map.set(tab.tagId, tab.hiddenProductIds);
-  return map;
-}
-
-export function visitorVisibleTags({ tags, products, showcase }) {
-  const normalized = readShowcase(showcase);
-  const hiddenMap = showcaseHiddenMap(normalized);
-  let ordered;
-  if (normalized.mode === 'selected') {
-    const byId = new Map(tags.map(tag => [tag.id, tag]));
-    ordered = [];
-    for (const tab of normalized.tabs) {
-      const tag = byId.get(tab.tagId);
-      if (tag) ordered.push(tag);
+function normalizedColumnList(columns) {
+  if (!Array.isArray(columns) || columns.length !== VISITOR_COLUMN_IDS.length) return cloneDefaultVisitorColumns();
+  const result = [];
+  for (let index = 0; index < VISITOR_COLUMN_IDS.length; index += 1) {
+    const column = columns[index];
+    if (!plain(column) || column.id !== VISITOR_COLUMN_IDS[index] || typeof column.name !== 'string') {
+      return cloneDefaultVisitorColumns();
     }
-  } else {
-    ordered = [...tags].sort((left, right) =>
-      compareText(asciiLower(left.name), asciiLower(right.name)) || compareText(left.id, right.id));
+    result.push({ id: column.id, name: column.name });
   }
-  return ordered.map(tag => {
-    const hiddenProductIds = hiddenMap.get(tag.id) ?? [];
-    const hidden = new Set(hiddenProductIds);
-    const count = products.filter(product => product.tagIds.includes(tag.id) && !hidden.has(product.id)).length;
-    return { id: tag.id, name: tag.name, count, hiddenProductIds };
-  });
+  return result;
+}
+
+export function visitorVisibleTags({ columns, products, showcase }) {
+  const list = normalizedColumnList(columns);
+  const resolved = storedShowcaseV2(showcase) ?? cloneDefaultShowcase();
+  const visibleProducts = Array.isArray(products) ? products : [];
+  return list.map(column => ({
+    id: column.id,
+    name: column.name,
+    count: visitorProductsForColumn(visibleProducts, resolved, column.id).length,
+  }));
+}
+
+export function visitorProductsForColumn(products, showcase, columnId) {
+  if (!VISITOR_COLUMN_IDS.includes(columnId)) return [];
+  const list = Array.isArray(products) ? products : [];
+  const resolved = storedShowcaseV2(showcase) ?? cloneDefaultShowcase();
+  const column = resolved.columns[columnId];
+  if (column.mode === 'all') return [...list];
+  const selected = new Set(column.productIds);
+  return list.filter(product => product && typeof product.id === 'string' && selected.has(product.id));
+}
+
+export function showcaseSummaryForProducts({ columns, showcase, products } = {}) {
+  const list = normalizedColumnList(columns);
+  const visible = new Set();
+  for (const column of list) {
+    for (const product of visitorProductsForColumn(products, showcase, column.id)) visible.add(product.id);
+  }
+  return { columns: VISITOR_COLUMN_IDS.length, products: visible.size };
 }
 
 export function visitorProductsForTag(products, tagId, hiddenProductIds) {
@@ -275,10 +425,14 @@ export function enabledHomeMediaIds(home) {
   return ids;
 }
 
-export function visibleProductMediaIds({ products, visibleTags }) {
+export function visibleProductMediaIds({ products, showcase }) {
   const ids = new Set();
-  for (const tag of visibleTags) {
-    for (const product of visitorProductsForTag(products, tag.id, tag.hiddenProductIds)) {
+  const seen = new Set();
+  for (const columnId of VISITOR_COLUMN_IDS) {
+    for (const product of visitorProductsForColumn(products, showcase, columnId)) {
+      if (seen.has(product.id)) continue;
+      seen.add(product.id);
+      if (!Array.isArray(product.mediaIds)) continue;
       for (const mediaId of product.mediaIds) if (typeof mediaId === 'string') ids.add(mediaId);
     }
   }

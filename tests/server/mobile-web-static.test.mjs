@@ -191,13 +191,20 @@ test('wechat site verification file is served at the site root exactly and allow
   assert.match(dockerfile, /^COPY --chown=node:node src\/server\/ \.\/src\/server\/$/m);
 });
 
-test('mobile service worker v9 caches only public shell paths and every entry responds 200', async t => {
+test('mobile service worker v10 caches only public shell paths and every entry responds 200', async t => {
   const source = await readFile(join(mobileRoot, 'sw.js'), 'utf8');
   const { cache, shell } = readServiceWorker(source);
-  assert.equal(cache, 'card-mobile-public-shell-v9');
+  assert.equal(cache, 'card-mobile-public-shell-v10');
   assert.match(source, /key\.startsWith\('card-mobile-public-shell-'\) && key !== CACHE/);
   assert.equal(new Set(shell).size, shell.length, 'shell entries must be unique');
   assert.equal(shell.length, 59, 'shell entry count');
+  const mobileFiles = (await walk(mobileRoot)).map(file => '/m/' + relative(mobileRoot, file).replaceAll('\\', '/')).filter(entry => entry !== '/m/sw.js').sort();
+  const shellMobileFiles = shell.filter(entry => entry.startsWith('/m/') && !entry.endsWith('/')).sort();
+  assert.deepEqual(shellMobileFiles, mobileFiles, 'shell covers exactly the existing mobile static files');
+  const lucideFiles = (await readdir(lucideRoot)).filter(name => name.endsWith('.svg')).sort();
+  const shellLucide = shell.filter(entry => entry.startsWith('/admin/assets/lucide/')).map(entry => entry.split('/').pop());
+  assert.equal(shellLucide.length, 44, 'shell caches no additional lucide icons');
+  assert.ok(shellLucide.every(name => lucideFiles.includes(name)), 'shell lucide icons must exist in assets');
   assert.ok(shell.every(entry => !entry.startsWith('/admin/ui-kit/')), 'admin ui-kit assets must not be cached by /m shell');
   assert.ok(shell.every(entry => !/\.woff2?$/i.test(entry)), 'font assets must not be cached by /m shell');
   for (const required of [

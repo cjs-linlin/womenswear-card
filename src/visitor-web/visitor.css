@@ -547,8 +547,6 @@ ul, ol { padding: 0; list-style: none; }
 .detail-copy { padding: 26px clamp(18px, 5vw, 28px) 36px; }
 .detail-name { font-size: 22px; font-weight: 500; line-height: 1.5; letter-spacing: .04em; overflow-wrap: anywhere; }
 .detail-sku { margin-top: 8px; font-size: 12px; letter-spacing: .08em; color: var(--muted); }
-.detail-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.detail-tag { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid var(--hair); border-radius: 999px; font-size: 11px; letter-spacing: .04em; color: var(--ink-2); }
 .detail-desc { margin-top: 18px; font-size: 14px; line-height: 1.9; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .detail-actions {
   position: fixed;

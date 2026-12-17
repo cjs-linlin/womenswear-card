@@ -43,7 +43,8 @@ function fixture(request, options = {}) {
     'openShowcasePanel','openQuestionnairePanel','patchHomeModuleCard','reconcileHomeCards',
     'homeContentSignature','contentSignature','productsQueryKey','productsListSignatureOf',
     'contactContentSignature','cardContentSignature','cardPosterInputSignatureOf',
-    'brandHeader','openAccountPanel',
+    'brandHeader','openAccountPanel','productSheet','saveProduct','productMenuFeatured',
+    'showcaseSummary','patchCardShowcaseRule',
   ];
   const injected = '\nrender=()=>{};globalThis.__renderCalls=0;render=()=>{globalThis.__renderCalls=(globalThis.__renderCalls||0)+1;};'
     + `\nglobalThis.hooks={${hookNames.join(',')},getRenderCalls:()=>globalThis.__renderCalls||0};`;
@@ -648,11 +649,12 @@ test('cached card refresh keeps poster and skips DOM writes when unchanged', asy
     if (path === '/card') return cardDeferred.promise;
     if (path === '/home') return Promise.resolve(moduleHome(5));
     if (path === '/contact') return Promise.resolve({ name: '林然', phone: '13800000000', wechatId: 'wx', address: '地址', qrMediaId: 'qr' });
+    if (path === '/categories') return Promise.resolve({ items: [] });
     if (path.startsWith('/products?')) return Promise.resolve({ items: [], total: 0 });
     throw new Error('unexpected ' + path);
   }, { app });
   state.screen = 'card'; state.active = 'card';
-  const card = { slug: 's1', posterStyle: 'minimal', accessEnabled: true, tags: [], showcase: { mode: 'all', tabs: [] }, questionnaire: { enabled: false, fields: [] } };
+  const card = { slug: 's1', posterStyle: 'minimal', accessEnabled: true, tags: [{ id: 'new', name: '新款', count: 0 }, { id: 'hot', name: '热销', count: 0 }], showcase: { version: 2, columns: { new: { mode: 'all', productIds: [] }, hot: { mode: 'all', productIds: [] } } }, questionnaire: { enabled: false, fields: [] } };
   const home = moduleHome(5);
   const contact = { name: '林然', phone: '13800000000', wechatId: 'wx', address: '地址', qrMediaId: 'qr' };
   state.cardData = card; state.cardHome = home; state.cardContact = contact; state.cardProducts = [];
@@ -751,7 +753,7 @@ test('notification drawer accordion defaults collapsed and toggles without rebui
   }, { dialogRoot });
   state.screen = 'contact'; state.active = 'contact';
   state.merchant = { id: 'scope-one', name: '测试品牌' };
-  state.cardData = { slug: 's1', posterStyle: 'minimal', accessEnabled: true, tags: [], showcase: { mode: 'all', tabs: [] }, questionnaire: { enabled: false, fields: [{ label: '您的称呼' }] } };
+  state.cardData = { slug: 's1', posterStyle: 'minimal', accessEnabled: true, tags: [{ id: 'new', name: '新款', count: 0 }, { id: 'hot', name: '热销', count: 0 }], showcase: { version: 2, columns: { new: { mode: 'all', productIds: [] }, hot: { mode: 'all', productIds: [] } } }, questionnaire: { enabled: false, fields: [{ label: '您的称呼' }] } };
   state.cardHome = null; state.cardProducts = [];
   openNotificationPanel();
   await new Promise(setImmediate);
@@ -845,8 +847,8 @@ test('contact and card screens use centered brand header and cleaned entry/accou
   assert.match(contactHtml, /class="contact-qr-img"[^>]*loading="eager"[^>]*fetchpriority="high"[^>]*decoding="async"/);
   state.screen = 'card'; state.active = 'card';
   state.listLoading = false;
-  state.cardData = { slug: 'demo', posterStyle: 'minimal', accessEnabled: true, tags: [{ id: 't1', name: '上衣' }], showcase: { mode: 'all', tabs: [] }, questionnaire: { enabled: false, fields: [] } };
-  state.cardProducts = [{ id: 'p1', name: '款式一', tagIds: ['t1'], mediaIds: [], categoryId: null }];
+  state.cardData = { slug: 'demo', posterStyle: 'minimal', accessEnabled: true, tags: [{ id: 'new', name: '新款', count: 1 }, { id: 'hot', name: '热销', count: 1 }], showcase: { version: 2, columns: { new: { mode: 'selected', productIds: ['p1'] }, hot: { mode: 'selected', productIds: ['p1'] } } }, questionnaire: { enabled: false, fields: [] } };
+  state.cardProducts = [{ id: 'p1', name: '款式一', tagIds: ['t1'], mediaIds: [], categoryId: null, archived: false }];
   state.cardPoster = 'data:image/png;base64,AAA';
   state.cardPosterLoading = false; state.cardPosterError = ''; state.cardStyleBusy = false; state.cardAccessBusy = false;
   renderCard();
@@ -864,7 +866,8 @@ test('contact and card screens use centered brand header and cleaned entry/accou
   assert.ok(!cardHtml.includes('data-action="logout"'));
   assert.ok(!cardHtml.includes('退出登录'));
   assert.ok(cardHtml.includes('对外展示设置'));
-  assert.ok(cardHtml.includes('1 个标签 · 共展示 1 款'));
+  assert.ok(cardHtml.includes('2 个栏目 · 共展示 1 款'));
+  assert.match(cardHtml, /data-rule-summary>1 款</);
   assert.match(cardHtml, /data-card-poster-preview[^>]*width="750" height="1200" loading="eager" fetchpriority="high" decoding="async"/);
   assert.ok(!source.includes('accountLabel'));
   assert.ok(!source.includes('simpleHeader'));
@@ -1157,4 +1160,365 @@ test('account drawer returns silently on AbortError without clearing the session
   assert.equal(state.merchant.id, 'scope-one');
   assert.equal(state.phone, '13800000000');
   assert.equal(dialogRoot.querySelector('[data-panel-error]').textContent, '');
+});
+
+function showcaseRowButton(dataset) {
+  const button = dialogButton(dataset);
+  const visual = fakeNode('span');
+  const stateNode = fakeNode('span');
+  button.querySelector = selector => selector === '.checkbox-visual' ? visual : selector === '.showcase-row-state' ? stateNode : null;
+  button.visual = visual; button.stateNode = stateNode;
+  return button;
+}
+function showcaseAllButton(dataset = {}) {
+  const button = dialogButton(dataset);
+  const visual = fakeNode('span');
+  button.querySelector = selector => selector === '.checkbox-visual' ? visual : null;
+  button.visual = visual;
+  return button;
+}
+
+test('showcase drawer renders v2 columns, filters by category, selects all with mixed state and keeps columns independent', () => {
+  const app = registryApp();
+  const dialogRoot = autoDialogRoot();
+  const toastNode = fakeNode('div');
+  const { state, openShowcasePanel, getRenderCalls } = fixture(() => Promise.resolve({}), {
+    app, dialogRoot,
+    document: accountDocument({ app, dialogRoot, toastNode }),
+  });
+  state.screen = 'card'; state.active = 'card';
+  state.merchant = { id: 'scope-one', name: '林然工作室' };
+  state.cardData = {
+    slug: 'demo', posterStyle: 'minimal', accessEnabled: true,
+    tags: [{ id: 'new', name: '新款', count: 3 }, { id: 'hot', name: '热销', count: 1 }],
+    showcase: { version: 2, columns: { new: { mode: 'all', productIds: [] }, hot: { mode: 'selected', productIds: ['p2', 'archived-9'] } } },
+    questionnaire: { enabled: false, fields: [] },
+  };
+  state.cardCategories = [{ id: 'c1', name: '上衣' }, { id: 'c2', name: '裤装' }, { id: 'c3', name: '裙装' }];
+  state.cardProducts = [
+    { id: 'p1', name: '款式一', sku: 'A01', mediaIds: ['m1'], categoryId: 'c1', archived: false },
+    { id: 'p2', name: '款式二', sku: '', mediaIds: [], categoryId: 'c2', archived: false },
+    { id: 'p3', name: '款式三', sku: 'C03', mediaIds: [], categoryId: 'c1', archived: false },
+    { id: 'p4', name: '下架款', sku: '', mediaIds: [], categoryId: 'c1', archived: true },
+  ];
+  openShowcasePanel();
+  const html = dialogRoot.htmlWrites.at(-1);
+  assert.ok(html.includes('展示栏目'));
+  assert.ok(html.includes('按栏目勾选对外展示款式'));
+  assert.ok(html.indexOf('data-showcase-column="new"') < html.indexOf('data-showcase-column="hot"'));
+  assert.match(html, /data-showcase-column="new"[^>]*aria-selected="true"[^>]*><span class="showcase-column-inner">新款（3）<\/span>/);
+  assert.match(html, /data-showcase-column="hot"[^>]*aria-selected="false"[^>]*><span class="showcase-column-inner">热销（1）<\/span>/);
+  assert.ok(html.includes('data-showcase-category=""'));
+  assert.ok(html.includes('data-showcase-category="c1"'));
+  assert.ok(html.includes('data-showcase-category="c2"'));
+  assert.ok(html.includes('data-showcase-category="c3"'));
+  assert.ok(html.includes('全选当前分类款式'));
+  assert.ok(html.includes('取消勾选可隐藏单款'));
+  assert.match(html, /data-showcase-all=""[^>]*aria-checked="true"/);
+  assert.ok(html.includes('data-showcase-product="new:p1"'));
+  assert.ok(html.includes('data-showcase-product="new:p2"'));
+  assert.ok(html.includes('data-showcase-product="new:p3"'));
+  assert.ok(!html.includes('new:p4'));
+  assert.ok(html.includes('NO. A01'));
+  assert.match(html, /showcase-thumb[^>]*loading="lazy" decoding="async"/);
+  assert.ok(html.includes('展示中'));
+  assert.ok(!html.includes('data-showcase-reset'));
+  assert.ok(!html.includes('重置'));
+  assert.ok(!html.includes('data-tags='));
+  assert.ok(!html.includes('showcase-tag-btn'));
+  assert.match(html, /data-showcase-summary data-columns="2" data-products="3">已选展示 3 款</);
+  assert.match(html, /data-showcase-save=""/);
+  assert.equal(getRenderCalls(), 0);
+
+  const body = dialogRoot.querySelector('.dialog-body');
+  body.scrollTop = 120;
+  const htmlWriteCount = dialogRoot.htmlWrites.length;
+  const bodyWriteCount = dialogRoot.bodyWrites.length;
+  const allNode = dialogRoot.querySelector('[data-showcase-all]');
+  const allVisual = fakeNode('span');
+  allNode.querySelector = selector => selector === '.checkbox-visual' ? allVisual : null;
+
+  const catC1 = dialogButton({ showcaseCategory: 'c1' });
+  clickDialog(dialogRoot, catC1);
+  assert.equal(catC1.getAttribute('aria-pressed'), 'true');
+  assert.equal(dialogRoot.querySelector('[data-showcase-category=""]').getAttribute('aria-pressed'), 'false');
+  let listHtml = dialogRoot.querySelector('[data-showcase-list]').innerHTML;
+  assert.ok(listHtml.includes('new:p1') && listHtml.includes('new:p3'));
+  assert.ok(!listHtml.includes('new:p2'));
+  assert.equal(body.scrollTop, 120);
+  assert.equal(dialogRoot.htmlWrites.length, htmlWriteCount);
+  assert.equal(dialogRoot.bodyWrites.length, bodyWriteCount);
+  assert.equal(allNode.getAttribute('aria-checked'), 'true');
+
+  const p1Row = showcaseRowButton({ showcaseProduct: 'new:p1' });
+  clickDialog(dialogRoot, p1Row);
+  assert.equal(p1Row.getAttribute('aria-checked'), 'false');
+  assert.equal(p1Row.visual.classList.contains('is-checked'), false);
+  assert.equal(p1Row.stateNode.textContent, '未展示');
+  assert.equal(allNode.getAttribute('aria-checked'), 'mixed');
+  assert.equal(allVisual.classList.contains('is-mixed'), true);
+  assert.equal(allVisual.classList.contains('is-checked'), false);
+  assert.equal(dialogRoot.querySelector('[data-showcase-column="new"]').textContent, '新款（2）');
+  assert.equal(dialogRoot.querySelector('[data-showcase-summary]').textContent, '已选展示 2 款');
+  assert.equal(dialogRoot.querySelector('[data-showcase-summary]').dataset.products, '2');
+  assert.equal(body.scrollTop, 120);
+  assert.equal(dialogRoot.htmlWrites.length, htmlWriteCount);
+
+  const hotColumn = dialogButton({ showcaseColumn: 'hot' });
+  clickDialog(dialogRoot, hotColumn);
+  assert.equal(hotColumn.getAttribute('aria-selected'), 'true');
+  assert.equal(dialogRoot.querySelector('[data-showcase-column="new"]').getAttribute('aria-selected'), 'false');
+  listHtml = dialogRoot.querySelector('[data-showcase-list]').innerHTML;
+  assert.ok(listHtml.includes('data-showcase-product="hot:p1"'));
+  assert.ok(listHtml.includes('data-showcase-product="hot:p3"'));
+  assert.ok(!listHtml.includes('hot:p2'));
+  assert.match(listHtml, /data-showcase-product="hot:p1"[^>]*aria-checked="false"/);
+  assert.equal(allNode.getAttribute('aria-checked'), 'false');
+  assert.equal(body.scrollTop, 120);
+
+  const allButton = showcaseAllButton({ showcaseAll: '' });
+  clickDialog(dialogRoot, allButton);
+  assert.equal(allButton.getAttribute('aria-checked'), 'true');
+  assert.equal(allButton.visual.classList.contains('is-checked'), true);
+  assert.equal(allButton.visual.classList.contains('is-mixed'), false);
+  assert.equal(dialogRoot.querySelector('[data-showcase-column="hot"]').textContent, '热销（3）');
+  assert.equal(dialogRoot.querySelector('[data-showcase-summary]').dataset.products, '3');
+
+  const allButton2 = showcaseAllButton({ showcaseAll: '' });
+  clickDialog(dialogRoot, allButton2);
+  assert.equal(allButton2.getAttribute('aria-checked'), 'false');
+  assert.equal(allButton2.visual.classList.contains('is-checked'), false);
+  assert.equal(dialogRoot.querySelector('[data-showcase-column="hot"]').textContent, '热销（1）');
+  assert.equal(dialogRoot.querySelector('[data-showcase-summary]').dataset.products, '2');
+
+  const catAll = dialogButton({ showcaseCategory: '' });
+  clickDialog(dialogRoot, catAll);
+  assert.equal(catAll.getAttribute('aria-pressed'), 'true');
+  assert.equal(allNode.getAttribute('aria-checked'), 'mixed');
+  assert.equal(allVisual.classList.contains('is-mixed'), true);
+
+  const mixedAll = showcaseAllButton({ showcaseAll: '' });
+  clickDialog(dialogRoot, mixedAll);
+  assert.equal(mixedAll.getAttribute('aria-checked'), 'false');
+  assert.equal(dialogRoot.querySelector('[data-showcase-column="hot"]').textContent, '热销（0）');
+  assert.equal(dialogRoot.querySelector('[data-showcase-summary]').dataset.products, '2');
+
+  const newColumn = dialogButton({ showcaseColumn: 'new' });
+  clickDialog(dialogRoot, newColumn);
+  listHtml = dialogRoot.querySelector('[data-showcase-list]').innerHTML;
+  assert.match(listHtml, /data-showcase-product="new:p1"[^>]*aria-checked="false"/);
+  assert.match(listHtml, /data-showcase-product="new:p2"[^>]*aria-checked="true"/);
+  assert.match(listHtml, /data-showcase-product="new:p3"[^>]*aria-checked="true"/);
+  assert.equal(body.scrollTop, 120);
+
+  const catEmpty = dialogButton({ showcaseCategory: 'c3' });
+  clickDialog(dialogRoot, catEmpty);
+  assert.equal(dialogRoot.querySelector('[data-showcase-list]').innerHTML.includes('该分类暂无上架款式'), true);
+  assert.equal(allNode.getAttribute('aria-checked'), 'false');
+  assert.equal(allNode.disabled, true);
+  const emptyAll = showcaseAllButton({ showcaseAll: '' });
+  clickDialog(dialogRoot, emptyAll);
+  assert.equal(allNode.disabled, true);
+  assert.equal(dialogRoot.htmlWrites.length, htmlWriteCount);
+  assert.equal(dialogRoot.bodyWrites.length, bodyWriteCount);
+  assert.equal(getRenderCalls(), 0);
+});
+
+test('showcase save sends v2 payload, keeps dialog on 409 and updates the card rule on success', async () => {
+  const app = registryApp();
+  const dialogRoot = autoDialogRoot();
+  const toastNode = fakeNode('div');
+  const focusNode = fakeNode('button');
+  focusNode.isConnected = true;
+  const puts = [];
+  let responder = null;
+  const { state, openShowcasePanel, getRenderCalls } = fixture((path, options = {}) => {
+    if (path === '/card' && options.method === 'PUT') return responder(options.body);
+    throw new Error('unexpected ' + path);
+  }, {
+    app, dialogRoot,
+    document: { ...accountDocument({ app, dialogRoot, toastNode }), activeElement: focusNode },
+  });
+  state.screen = 'card'; state.active = 'card';
+  state.merchant = { id: 'scope-one', name: '林然工作室' };
+  const cardValue = {
+    slug: 'demo', posterStyle: 'minimal', accessEnabled: true,
+    tags: [{ id: 'new', name: '新品', count: 2 }, { id: 'hot', name: '畅销', count: 3 }],
+    showcase: { version: 2, columns: { new: { mode: 'selected', productIds: ['p2', 'gone-1'] }, hot: { mode: 'all', productIds: [] } } },
+    questionnaire: { enabled: false, fields: [] },
+  };
+  state.cardData = cardValue;
+  state.cardSignature = 'old-signature';
+  state.cardCategories = [{ id: 'c1', name: '上衣' }];
+  const products = [
+    { id: 'p1', name: '款式一', sku: '', mediaIds: [], categoryId: 'c1', archived: false },
+    { id: 'p2', name: '款式二', sku: '', mediaIds: [], categoryId: 'c1', archived: false },
+    { id: 'p3', name: '款式三', sku: '', mediaIds: [], categoryId: 'c1', archived: false },
+  ];
+  state.cardProducts = products;
+  const small = fakeNode('small');
+  const summaryRight = fakeNode('span');
+  const ruleRow = fakeNode('button');
+  ruleRow.querySelector = selector => selector === '.rule-copy small' ? small
+    : selector === '.rule-right' ? { querySelector: name => name === '[data-rule-summary]' ? summaryRight : null } : null;
+  app.register('[data-card-rule="showcase"]', ruleRow);
+
+  openShowcasePanel();
+  const html = dialogRoot.htmlWrites.at(-1);
+  assert.match(html, /showcase-column-inner">新品（1）</);
+  assert.match(html, /showcase-column-inner">畅销（3）</);
+  assert.match(html, /data-products="3">已选展示 3 款</);
+
+  clickDialog(dialogRoot, showcaseRowButton({ showcaseProduct: 'new:p1' }));
+  clickDialog(dialogRoot, dialogButton({ showcaseColumn: 'hot' }));
+  clickDialog(dialogRoot, showcaseRowButton({ showcaseProduct: 'hot:p2' }));
+
+  const body = dialogRoot.querySelector('.dialog-body');
+  body.scrollTop = 96;
+  focusNode.focused = false;
+  const htmlWriteCount = dialogRoot.htmlWrites.length;
+  const bodyWriteCount = dialogRoot.bodyWrites.length;
+
+  const firstSave = deferred();
+  responder = payload => { puts.push(payload); return firstSave.promise; };
+  const saveButton = dialogButton({ showcaseSave: '' });
+  clickDialog(dialogRoot, saveButton);
+  assert.equal(puts.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(puts[0])), {
+    showcase: {
+      version: 2,
+      columns: {
+        new: { mode: 'selected', productIds: ['p1', 'p2', 'gone-1'] },
+        hot: { mode: 'selected', productIds: ['p1', 'p3'] },
+      },
+    },
+  });
+  assert.equal(saveButton.disabled, true);
+  assert.match(saveButton.innerHTML, /spinner/);
+  assert.match(saveButton.innerHTML, /保存中/);
+  clickDialog(dialogRoot, dialogButton({ showcaseColumn: 'new' }));
+  assert.equal(puts.length, 1, 'duplicate clicks are ignored while saving');
+
+  firstSave.reject(mobileError(409, 'business_source_changed', '资料已更新，请重试当前操作。'));
+  await new Promise(setImmediate);
+  assert.equal(dialogRoot.htmlWrites.length, htmlWriteCount, 'dialog is not rebuilt or closed on 409');
+  assert.equal(dialogRoot.bodyWrites.length, bodyWriteCount, 'dialog body is not rebuilt on 409');
+  const errorNode = dialogRoot.querySelector('[data-panel-error]');
+  assert.equal(errorNode.hidden, false);
+  assert.match(errorNode.textContent, /资料已更新/);
+  assert.equal(body.scrollTop, 96);
+  assert.equal(saveButton.disabled, false);
+  assert.equal(saveButton.innerHTML, '保存修改');
+  assert.equal(focusNode.focused, true);
+  assert.equal(dialogRoot.querySelector('[data-showcase-summary]').dataset.products, '3');
+  assert.equal(state.cardData, cardValue);
+
+  const secondSave = deferred();
+  responder = payload => { puts.push(payload); return secondSave.promise; };
+  clickDialog(dialogRoot, saveButton);
+  assert.equal(puts.length, 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(puts[1])), JSON.parse(JSON.stringify(puts[0])));
+  assert.equal(saveButton.disabled, true);
+  const returnedCard = { ...cardValue, showcase: puts[1].showcase };
+  secondSave.resolve(returnedCard);
+  await new Promise(setImmediate);
+  await new Promise(setImmediate);
+  assert.equal(dialogRoot.htmlWrites.at(-1), '');
+  assert.equal(state.cardData, returnedCard);
+  assert.notEqual(state.cardSignature, 'old-signature');
+  assert.equal(state.cardProducts, products);
+  assert.equal(toastNode.textContent, '对外展示设置已保存');
+  assert.equal(small.textContent, '2 个栏目 · 共展示 3 款');
+  assert.equal(summaryRight.textContent, '3 款');
+  assert.equal(getRenderCalls(), 0);
+});
+
+test('showcase save keeps untouched all columns canonical with empty productIds', async () => {
+  const app = registryApp();
+  const dialogRoot = autoDialogRoot();
+  const toastNode = fakeNode('div');
+  const puts = [];
+  const { state, openShowcasePanel } = fixture((path, options = {}) => {
+    if (path === '/card' && options.method === 'PUT') {
+      puts.push(options.body);
+      return Promise.resolve({ slug: 'demo', posterStyle: 'minimal', accessEnabled: true, tags: [], showcase: options.body.showcase, questionnaire: { enabled: false, fields: [] } });
+    }
+    if (path === '/categories') return Promise.resolve({ items: [] });
+    throw new Error('unexpected ' + path);
+  }, { app, dialogRoot, document: accountDocument({ app, dialogRoot, toastNode }) });
+  state.screen = 'card'; state.active = 'card';
+  state.merchant = { id: 'scope-one' };
+  state.cardData = {
+    slug: 'demo', posterStyle: 'minimal', accessEnabled: true,
+    tags: [{ id: 'new', name: '新款', count: 1 }, { id: 'hot', name: '热销', count: 1 }],
+    showcase: { version: 2, columns: { new: { mode: 'all', productIds: [] }, hot: { mode: 'all', productIds: [] } } },
+    questionnaire: { enabled: false, fields: [] },
+  };
+  state.cardCategories = [];
+  state.cardProducts = [{ id: 'p1', name: '款式一', sku: '', mediaIds: [], categoryId: 'c1', archived: false }];
+  openShowcasePanel();
+  clickDialog(dialogRoot, dialogButton({ showcaseColumn: 'hot' }));
+  clickDialog(dialogRoot, dialogButton({ showcaseSave: '' }));
+  await new Promise(setImmediate);
+  assert.equal(puts.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(puts[0])), { showcase: { version: 2, columns: { new: { mode: 'all', productIds: [] }, hot: { mode: 'all', productIds: [] } } } });
+  assert.equal(toastNode.textContent, '对外展示设置已保存');
+  assert.equal(dialogRoot.htmlWrites.at(-1), '');
+});
+
+test('product drawer removes tag UI, never requests /tags and omits tagIds on save and featured actions', async () => {
+  const app = sheetApp();
+  const requests = [];
+  let savedBody = null;
+  let featuredBody = null;
+  const { state, editProduct, productSheet, saveProduct, productMenuFeatured } = fixture((path, options = {}) => {
+    requests.push({ path, method: options.method || 'GET', body: options.body });
+    if (path === '/products/P1' && (!options.method || options.method === 'GET')) {
+      return Promise.resolve({ product: { id: 'P1', name: '款式一', description: '简介', categoryId: 'c1', mediaIds: ['m1'], assets: [], sku: 'A01', tagIds: ['t1'], featured: false } });
+    }
+    if (path === '/products/P1' && options.method === 'PUT') { savedBody = options.body; return Promise.resolve({ product: { ...options.body, id: 'P1' } }); }
+    if (path === '/products/P2' && (!options.method || options.method === 'GET')) {
+      return Promise.resolve({ product: { id: 'P2', name: '款式二', description: '', categoryId: null, mediaIds: ['m2'], assets: [], sku: 'B02', tagIds: ['t1'], featured: false } });
+    }
+    if (path === '/products/P2' && options.method === 'PUT') { featuredBody = options.body; return Promise.resolve({ product: { ...options.body, id: 'P2' } }); }
+    if (path === '/categories') return Promise.resolve({ items: [{ id: 'c1', name: '上衣' }] });
+    if (path.startsWith('/products?')) return Promise.resolve({ items: [], total: 0 });
+    throw new Error('unexpected ' + path);
+  }, { app });
+  state.screen = 'products'; state.active = 'products';
+  state.merchant = { id: 'scope-one' };
+  await editProduct('P1');
+  assert.ok(requests.every(item => item.path !== '/tags'));
+  assert.deepEqual(requests.map(item => item.path).sort(), ['/categories', '/products/P1']);
+  const sheetHtml = productSheet();
+  assert.ok(!sheetHtml.includes('展示标签'));
+  assert.ok(!sheetHtml.includes('data-tags-section'));
+  assert.ok(!sheetHtml.includes('data-product-tag'));
+  assert.ok(!sheetHtml.includes('data-action="new-tag"'));
+  assert.ok(!sheetHtml.includes('新建标签'));
+  assert.ok(sheetHtml.includes('款式名称'));
+  assert.ok(sheetHtml.includes('款式简介'));
+  assert.ok(sheetHtml.includes('设为主打'));
+  assert.ok(sheetHtml.includes('data-product-category-choice="c1"'));
+  assert.deepEqual(Array.from(state.draft.tagIds), ['t1'], 'legacy tagIds remain readable from server DTO');
+  state.draft.name = '款式一改';
+  await saveProduct();
+  assert.ok(requests.every(item => item.path !== '/tags'));
+  assert.ok(savedBody, 'product save request');
+  assert.equal('tagIds' in savedBody, false, 'product save omits tagIds');
+  assert.equal(savedBody.name, '款式一改');
+  assert.equal(savedBody.description, '简介');
+  assert.equal(savedBody.categoryId, 'c1');
+  assert.deepEqual(Array.from(savedBody.mediaIds), ['m1']);
+  assert.equal(savedBody.featured, false);
+  assert.equal(savedBody.sku, 'A01');
+
+  state.products = [{ id: 'P2', name: '款式二', description: '', categoryId: null, mediaIds: ['m2'], sku: 'B02', archived: false, featured: false, tagIds: ['t1'] }];
+  state.sheet = 'product-menu'; state.productMenuId = 'P2';
+  await productMenuFeatured('P2');
+  assert.ok(featuredBody, 'featured request');
+  assert.equal('tagIds' in featuredBody, false, 'featured save omits tagIds');
+  assert.equal(featuredBody.featured, true);
+  assert.equal(featuredBody.name, '款式二');
+  assert.ok(requests.every(item => item.path !== '/tags'));
 });

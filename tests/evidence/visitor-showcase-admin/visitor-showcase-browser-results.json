@@ -1,0 +1,166 @@
+{
+  "checks": [
+    "showcase entry is hidden before admin login",
+    "logged-in admin sees the visitor showcase entry",
+    "drawer title, notice and two inputs are exact",
+    "notice is preserved verbatim",
+    "default columns returned from the real admin API",
+    "blank first name keeps dialog, values and database",
+    "overlong name remains in the input without saving",
+    "control character remains in the input without saving",
+    "ascii case-insensitive duplicate keeps both values",
+    "validation sent no PUT and kept dialog open",
+    "successful save closes drawer and announces result",
+    "save put response and stored columns",
+    "mobile workbench reads updated column names immediately",
+    "mobile showcase drawer renders updated column names immediately",
+    "visitor H5 page renders updated column names immediately",
+    "visitor overview API returns updated column names immediately",
+    "reopened drawer shows persisted trimmed names",
+    "expired save clears drawer and returns to administrator login",
+    "expired PUT returned 401 exactly once",
+    "re-login never replays the unauthorized write and keeps saved values",
+    "after re-login the drawer shows last saved values, not the expired draft",
+    "no browser exceptions across isolated pages",
+    "no console errors or unexpected network errors"
+  ],
+  "screenshots": [
+    {
+      "screenshot": "admin-showcase-default-1440.png",
+      "width": 1440,
+      "documentWidth": 1440,
+      "dialog": {
+        "left": 920,
+        "right": 1440,
+        "top": 0,
+        "bottom": 900,
+        "clientWidth": 520,
+        "scrollWidth": 520
+      }
+    },
+    {
+      "screenshot": "admin-showcase-filled-1440.png",
+      "width": 1440,
+      "documentWidth": 1440,
+      "dialog": {
+        "left": 920,
+        "right": 1440,
+        "top": 0,
+        "bottom": 900,
+        "clientWidth": 520,
+        "scrollWidth": 520
+      }
+    },
+    {
+      "screenshot": "admin-showcase-filled-390.png",
+      "width": 390,
+      "documentWidth": 390,
+      "dialog": {
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "bottom": 900,
+        "clientWidth": 390,
+        "scrollWidth": 390
+      }
+    },
+    {
+      "screenshot": "visitor-showcase-c-390.png"
+    }
+  ],
+  "responses": [
+    {
+      "path": "/api/admin/auth/session",
+      "method": "GET",
+      "status": 401
+    },
+    {
+      "path": "/api/admin/auth/login",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/visitor-showcase",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/visitor-showcase",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/visitor-showcase",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/visitor-showcase",
+      "method": "PUT",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/visitor-showcase",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/visitor-showcase",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/visitor-showcase",
+      "method": "PUT",
+      "status": 401
+    },
+    {
+      "path": "/api/admin/auth/login",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/merchants",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/visitor-showcase",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/admin/visitor-showcase",
+      "method": "GET",
+      "status": 200
+    }
+  ],
+  "consoleErrors": [],
+  "networkErrors": [
+    "admin: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://127.0.0.1:57742/api/admin/auth/session]",
+    "admin: Failed to load resource: the server responded with a status of 404 (Not Found) [http://127.0.0.1:57742/favicon.ico]",
+    "mobile: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://127.0.0.1:57742/api/mobile/auth/session]",
+    "admin: Failed to load resource: the server responded with a status of 401 (Unauthorized) [http://127.0.0.1:57742/api/admin/visitor-showcase]"
+  ],
+  "exceptions": {
+    "admin": [],
+    "mobile": [],
+    "visitor": []
+  },
+  "method": "Real served admin/mobile/visitor pages, temporary SQLite, fake clock and fresh headless browser; no existing service, browser or external transport"
+}

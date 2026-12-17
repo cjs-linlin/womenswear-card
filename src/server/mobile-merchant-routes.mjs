@@ -151,7 +151,7 @@ export function createMobileMerchantDispatcher({ store, authorizeAdmin, readJson
       visitorCapable();
       if (path === '/api/mobile/card') {
         if (method === 'GET') return respond(200, await store.mobileGetVisitorCard(token));
-        if (method === 'PUT') return respond(200, await store.mobileSaveVisitorCard(token, await body()));
+        if (method === 'PUT') return respond(200, await store.mobileSaveVisitorCard(token, await body(256 * 1024)));
         return methodRequired();
       }
       if (path === '/api/mobile/card/questionnaire') {
@@ -160,9 +160,10 @@ export function createMobileMerchantDispatcher({ store, authorizeAdmin, readJson
       }
       if (tagRoute) {
         if (!tagRoute[1] && method === 'GET') return respond(200, await store.mobileListTags(token));
-        if (!tagRoute[1] && method === 'POST' || tagRoute[1] && method === 'PUT') {
-          const input = mobileShape(await body(), ['name']);
-          return respond(tagRoute[1] ? 200 : 201, await store.mobileSaveTag(token, tagRoute[1] ?? null, input.name));
+        if (['POST', 'PUT', 'DELETE'].includes(method)) {
+          // Tag writes are frozen: authenticate (origin + session) without reading or mutating business data.
+          await store.mobileSaveTag(token, tagRoute[1] ?? null, undefined);
+          fail('tag_write_disabled', 403, '展示标签已停用，不能再新建、修改或删除。');
         }
         return methodRequired();
       }

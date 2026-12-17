@@ -118,7 +118,7 @@ const state = {
   error: '',
   overview: null,
   tags: [],
-  tagId: null,
+  tagId: 'new',
   productsByTag: new Map(),
   productsLoading: false,
   productsError: '',
@@ -307,8 +307,7 @@ function paint({ scroll = null } = {}) {
   if (state.loading) html = view.loading();
   else if (state.error) html = view.error(state.error);
   else if (state.detail) {
-    const tagNames = new Map(state.tags.map(tag => [tag.id, tag.name]));
-    html = view.detail({ detail: state.detail, favorites: state.favorites, tagNames });
+    html = view.detail({ detail: state.detail, favorites: state.favorites });
   } else if (state.tab === 'home') html = view.home({ overview: state.overview });
   else if (state.tab === 'products') {
     const entry = state.productsByTag.get(state.tagId);
@@ -348,7 +347,7 @@ async function loadInitial() {
   state.productsLoading = false;
   state.productsError = '';
   state.tags = [];
-  state.tagId = null;
+  state.tagId = 'new';
   showChrome(false);
   if (!slug) {
     state.loading = false;
@@ -362,7 +361,7 @@ async function loadInitial() {
     state.overview = overview;
     state.tags = Array.isArray(overview.tags) ? overview.tags : [];
     if (Array.isArray(firstProducts.tags) && firstProducts.tags.length) state.tags = firstProducts.tags;
-    state.tagId = firstProducts.tagId ?? null;
+    state.tagId = firstProducts.tagId ?? state.tags[0]?.id ?? 'new';
     state.productsByTag.set(state.tagId, firstProducts);
     state.favorites = readFavorites();
     state.loading = false;
@@ -397,7 +396,7 @@ async function loadTagProducts(tagId) {
 }
 
 async function selectTag(tagId) {
-  if (!tagId || state.tab !== 'products') return;
+  if (!['new', 'hot'].includes(tagId) || state.tab !== 'products') return;
   state.tagId = tagId;
   state.productsError = '';
   const cached = state.productsByTag.get(tagId);
@@ -437,11 +436,10 @@ async function switchTab(tab) {
   if (tab === 'contact') await loadContact();
 }
 
-async function openCategory(title) {
+async function openCategory() {
   if (!state.overview) return;
   state.scrollByTab.home = window.scrollY;
-  const matched = state.tags.find(tag => tag.name === title);
-  if (matched) state.tagId = matched.id;
+  state.tagId = state.tags[0]?.id || 'new';
   state.tab = 'products';
   state.detail = null;
   state.productsError = '';
@@ -849,7 +847,7 @@ async function handleViewAction(action, element) {
     case 'retry-load': return loadInitial();
     case 'select-tag': return selectTag(element.dataset.tagId);
     case 'retry-products': return retryProducts();
-    case 'open-category': return openCategory(element.dataset.title);
+    case 'open-category': return openCategory();
     case 'open-product': return openProduct(element.dataset.productId);
     case 'open-featured': return openFeatured(Number(element.dataset.index));
     case 'close-detail': return closeDetail();

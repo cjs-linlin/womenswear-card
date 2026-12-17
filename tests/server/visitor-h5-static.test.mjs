@@ -222,3 +222,38 @@ test('visitor H5 and mobile preview drop hero intro, poster download and long-pr
   assert.match(visitorCss, /\.visitor-icp\s*\{[^}]*font-size:\s*11px[^}]*color:\s*var\(--muted\)/, 'visitor ICP footer stays minimal muted small text');
   assert.match(visitorCss, /\.visitor-icp\s+a\s*\{[^}]*text-decoration:\s*none/, 'visitor ICP link stays minimal without underline');
 });
+
+test('/c renders two global showcase columns, drops old tag chips from detail and keeps horizontal tracks', async () => {
+  const webRoot = join(root, 'src/visitor-web');
+  const view = await readFile(join(webRoot, 'visitor-view.js'), 'utf8');
+  const visitorCss = await readFile(join(webRoot, 'visitor.css'), 'utf8');
+  const visitorJs = await readFile(join(webRoot, 'visitor.js'), 'utf8');
+
+  // Products view: two-column tablist labelled 展示栏目, keeping .tag-tab styling and empty hint.
+  assert.ok(view.includes('aria-label="展示栏目"'), 'products tablist must be labelled 展示栏目');
+  assert.ok(view.includes('class="tag-tabs"'), 'products keeps the tagged horizontal track container');
+  assert.ok(view.includes('class="tag-tab"'), 'products keeps .tag-tab buttons for the two API columns');
+  assert.ok(view.includes('该系列暂无款式'), 'empty column reuses 该系列暂无款式');
+  assert.ok(view.includes('class="empty-hint"'), 'empty column keeps the existing empty-hint');
+  assert.ok(view.includes('products-loading') && view.includes('retry-products'), 'loading/error branches stay');
+
+  // Detail view: old tag chips and tagNames plumbing are removed.
+  assert.ok(!/detail-tags|detail-tag/.test(view), 'visitor-view.js must not render old detail tags');
+  assert.ok(!/\btagNames\b/.test(view), 'visitor-view.js must not accept tagNames');
+  assert.ok(!/item\.tagIds/.test(view), 'visitor detail must not read legacy tagIds for rendering');
+  assert.ok(!/detail-tags|detail-tag/.test(visitorCss), 'visitor.css must not define .detail-tags/.detail-tag');
+  assert.ok(!/\btagNames\b/.test(visitorJs), 'visitor.js must not build tagNames for detail');
+  assert.match(visitorJs, /view\.detail\(\{ detail: state\.detail, favorites: state\.favorites \}\)/, 'paint passes detail without tagNames');
+
+  // Navigation: selectTag only accepts new/hot, openCategory falls back to the first column.
+  assert.match(visitorJs, /async function selectTag\(tagId\) \{\s*if \(!\[['"]new['"], ['"]hot['"]\]\.includes\(tagId\) \|\| state\.tab !== 'products'\) return;/);
+  assert.match(visitorJs, /async function openCategory\(\)[\s\S]*?state\.tagId = state\.tags\[0\]\?\.id \|\| 'new'/);
+  assert.ok(!/tag\.name === title/.test(visitorJs), 'openCategory must not match legacy tag names');
+  assert.match(visitorJs, /params\.set\('tagId', tagId\)/, 'fetchAllProducts passes tagId');
+  assert.match(visitorJs, /state\.productsByTag\.set\(state\.tagId, firstProducts\)/, 'products cache keyed by column id');
+
+  // Horizontal tracks preserved.
+  assert.match(visitorJs, /HORIZONTAL_TRACKS = '\.featured-strip, \.category-strip, \.tag-tabs, \.gallery'/);
+  assert.match(visitorCss, /\.tag-tabs\s*\{[^}]*overflow-x:\s*auto/, '.tag-tabs keeps horizontal scrolling');
+  assert.match(visitorCss, /\.empty-state\s*\{/, '.empty-state rule stays');
+});

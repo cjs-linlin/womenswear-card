@@ -93,12 +93,33 @@ async function createCard(f, merchant, cookie) {
   assert.equal(card.status, 200, JSON.stringify(card.data));
   assert.match(card.data.slug, SLUG);
   const tags = {};
-  for (const name of ['Alpha', 'Beta']) {
-    const tag = await f.send('/api/mobile/tags', { method: 'POST', cookie, body: { name } });
-    assert.equal(tag.status, 201, JSON.stringify(tag.data));
-    tags[name] = tag.data;
-  }
+  for (const name of ['Alpha', 'Beta']) tags[name] = f.raw.saveTerm(merchant.id, 'tags', null, name);
   return { slug: card.data.slug, settings: card.data, tags };
+}
+
+function setStoredShowcase(filename, merchantId, value) {
+  const database = new DatabaseSync(filename);
+  try {
+    database.prepare('UPDATE visitor_card_settings SET showcase = ? WHERE merchant_id = ?')
+      .run(typeof value === 'string' ? value : JSON.stringify(value), merchantId);
+  } finally { database.close(); }
+}
+
+function showcaseBodyOfSize(targetBytes) {
+  const prefix = '{"showcase":{"version":2,"columns":{"new":{"mode":"selected","productIds":[';
+  const suffix = ']},"hot":{"mode":"all","productIds":[]}}}}';
+  const fixed = Buffer.byteLength(prefix) + Buffer.byteLength(suffix);
+  const budget = targetBytes - fixed;
+  let count = Math.max(1, Math.ceil((budget + 1) / 131));
+  while (4 * count - 1 > budget) count += 1;
+  const remaining = budget - (3 * count - 1);
+  const base = Math.floor(remaining / count);
+  const extra = remaining - base * count;
+  assert.ok(base >= 1 && base <= 128);
+  const ids = Array.from({ length: count }, (_, index) => 'a'.repeat(base + (index < extra ? 1 : 0)));
+  const body = prefix + JSON.stringify(ids).slice(1, -1) + suffix;
+  assert.equal(Buffer.byteLength(body), targetBytes);
+  return body;
 }
 
 test('SQLite visitor H5 serves realtime card settings, products, media and strict tenant boundaries', async t => {
@@ -110,46 +131,70 @@ test('SQLite visitor H5 serves realtime card settings, products, media and stric
   const tagA = cardA.tags.Alpha.id;
   const tagB = cardA.tags.Beta.id;
 
+  const allShowcase = { version: 2, columns: {
+    new: { mode: 'all', productIds: [] }, hot: { mode: 'all', productIds: [] } } };
   assert.deepEqual(cardA.settings, {
     slug: cardA.slug, accessEnabled: true, posterStyle: 'minimal',
-    showcase: { mode: 'all', tabs: [] },
+    showcase: allShowcase,
     questionnaire: { enabled: true, fields: [
       { id: 'name', label: '您的称呼', required: true },
       { id: 'wechat', label: '微信号', required: true },
       { id: 'channel', label: '采购渠道/店铺名', required: true },
     ] },
-    tags: [],
+    tags: [{ id: 'new', name: '新款', count: 0 }, { id: 'hot', name: '热销', count: 0 }],
   });
-  const cardAfterTags = await f.send('/api/mobile/card', { cookie: cookieA });
-  assert.equal(cardAfterTags.status, 200);
-  assert.deepEqual(cardAfterTags.data.tags, [
-    { id: tagA, name: 'Alpha', count: 0 },
-    { id: tagB, name: 'Beta', count: 0 },
-  ]);
   assert.match(cookieA, /^card_mobile_session=/);
   assert.equal((await f.send('/api/mobile/card', { cookie: cookieA })).data.slug, cardA.slug);
 
-  const duplicate = await f.send('/api/mobile/tags', { method: 'POST', cookie: cookieA, body: { name: 'alpha' } });
-  assert.equal(duplicate.status, 409);
-  assert.equal(duplicate.data.error.code, 'duplicate_term');
-  const renamed = await f.send(`/api/mobile/tags/${tagB}`, { method: 'PUT', cookie: cookieA, body: { name: 'Beta2' } });
-  assert.equal(renamed.status, 200);
-  assert.deepEqual(renamed.data, { id: tagB, name: 'Beta2' });
-  const missingRename = await f.send('/api/mobile/tags/no-such-tag', { method: 'PUT', cookie: cookieA, body: { name: 'X' } });
-  assert.equal(missingRename.status, 404);
-  assert.equal(missingRename.data.error.code, 'term_not_found');
-  assert.equal((await f.send('/api/mobile/tags', { cookie: cookieB })).data.items.length, 2);
+  // Legacy catalog tags remain read-only; every write method is frozen before reading or writing business data.
+  const legacyTags = await f.send('/api/mobile/tags', { cookie: cookieA });
+  assert.equal(legacyTags.status, 200);
+  assert.deepEqual(legacyTags.data.items, [{ id: tagA, name: 'Alpha', count: 0 }, { id: tagB, name: 'Beta', count: 0 }]);
+  const tagCountBefore = count(f.filename, 'catalog_tags');
+  for (const attempt of [
+    { method: 'POST', body: { name: 'Gamma' } },
+    { method: 'POST' },
+    { method: 'POST', rawBody: '{bad json' },
+    { method: 'PUT', path: `/api/mobile/tags/${tagB}`, body: { name: 'Beta2' } },
+    { method: 'PUT', path: `/api/mobile/tags/${tagB}`, body: { name: '' } },
+    { method: 'DELETE', path: `/api/mobile/tags/${tagB}` },
+    { method: 'DELETE', path: '/api/mobile/tags' },
+  ]) {
+    const response = await f.send(attempt.path ?? '/api/mobile/tags', {
+      method: attempt.method, cookie: cookieA, body: attempt.body, rawBody: attempt.rawBody });
+    assert.equal(response.status, 403, JSON.stringify(attempt));
+    assert.equal(response.data.error.code, 'tag_write_disabled');
+    assert.equal(response.data.error.message, '展示标签已停用，不能再新建、修改或删除。');
+    assertNoStore(response);
+  }
+  assert.equal(count(f.filename, 'catalog_tags'), tagCountBefore);
+  assert.equal((await f.send('/api/mobile/tags', { method: 'POST', body: { name: 'Gamma' } })).status, 401);
+  const crossOriginTag = await f.send('/api/mobile/tags', { method: 'POST', cookie: cookieA,
+    origin: 'http://evil.invalid', body: { name: 'Gamma' } });
+  assert.equal(crossOriginTag.status, 403);
+  assert.equal(crossOriginTag.data.error.code, 'mobile_origin_denied');
+  assert.equal((await f.send(`/api/mobile/tags/${tagB}`, { method: 'PATCH', cookie: cookieA, body: { name: 'Beta2' } })).status, 405);
+  assert.equal((await f.send('/api/mobile/tags', { cookie: cookieA })).data.items.length, 2);
+  const otherTenantTags = await f.send('/api/mobile/tags', { cookie: cookieB });
+  assert.equal(otherTenantTags.status, 200);
+  assert.deepEqual(otherTenantTags.data.items.map(item => item.name), ['Alpha', 'Beta']);
+  assert.ok(otherTenantTags.data.items.every(item => item.id !== tagA && item.id !== tagB));
 
   const homeMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG });
   const productMedia = [];
   for (let i = 0; i < 4; i++) productMedia.push(f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG }));
   const hiddenMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG });
+  const unselectedMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG });
   const qrMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG });
   const otherMedia = f.raw.uploadMedia(f.b.id, { kind: 'image', bytes: PNG });
   const p1 = f.raw.saveProduct(f.a.id, null, { name: '款式一', sku: 'S1', description: '说明一', tagIds: [tagA], mediaIds: [productMedia[0].id] });
   const p2 = f.raw.saveProduct(f.a.id, null, { name: '款式二', sku: 'S2', description: '说明二', tagIds: [tagA], mediaIds: [productMedia[1].id] });
-  const hidden = f.raw.saveProduct(f.a.id, null, { name: '隐藏款', sku: 'S3', description: '说明三', tagIds: [tagA], mediaIds: [hiddenMedia.id] });
+  const hidden = f.raw.saveProduct(f.a.id, null, { name: '旧隐藏款', sku: 'S3', description: '说明三', tagIds: [tagA], mediaIds: [hiddenMedia.id] });
   const p4 = f.raw.saveProduct(f.a.id, null, { name: '待归档', sku: 'S4', description: '说明四', tagIds: [tagA], mediaIds: [productMedia[3].id] });
+  const pUnselected = f.raw.saveProduct(f.a.id, null, { name: '未选中款', sku: 'S5', description: '说明五', tagIds: [], mediaIds: [unselectedMedia.id] });
+  const deletedMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG });
+  const pDeleted = f.raw.saveProduct(f.a.id, null, { name: '待删除', sku: 'S6', description: '说明六', tagIds: [], mediaIds: [deletedMedia.id] });
+  const crossProduct = f.raw.saveProduct(f.b.id, null, { name: '他店款', sku: 'B1', description: '', tagIds: [], mediaIds: [otherMedia.id] });
   f.raw.saveProfile(f.a.id, {
     name: '合成品牌A', description: '品牌简介',
     intro: { enabled: true, mediaIds: [homeMedia.id] },
@@ -164,30 +209,47 @@ test('SQLite visitor H5 serves realtime card settings, products, media and stric
   const mobileTags = await f.send('/api/mobile/tags', { cookie: cookieA });
   assert.equal(mobileTags.status, 200);
   assert.deepEqual(mobileTags.data.items.map(item => [item.id, item.name, item.count]), [
-    [tagA, 'Alpha', 4], [tagB, 'Beta2', 0],
+    [tagA, 'Alpha', 4], [tagB, 'Beta', 0],
   ]);
-  const invalidEmpty = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: {} });
-  assert.equal(invalidEmpty.status, 400);
-  const invalidExtra = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: { slug: 'x' } });
-  assert.equal(invalidExtra.status, 400);
-  const invalidStyle = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: { posterStyle: 'huge' } });
-  assert.equal(invalidStyle.status, 400);
+  for (const body of [
+    {},
+    { slug: 'x' },
+    { posterStyle: 'huge' },
+    { showcase: { mode: 'all', tabs: [] } },
+    { showcase: { version: '2', columns: allShowcase.columns } },
+    { showcase: { version: 2, columns: allShowcase.columns, extra: true } },
+    { showcase: { version: 2, columns: { hot: allShowcase.columns.hot, new: allShowcase.columns.new } } },
+    { showcase: { version: 2, columns: { new: { mode: 'all', productIds: [p1.id] }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'all', productIds: [], extra: 1 }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'none', productIds: [] }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'selected', productIds: ['bad/id'] }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'selected', productIds: [null] }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'selected', productIds: ['missing-product'] }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'selected', productIds: [crossProduct.id] }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'selected', productIds: Array.from({ length: 2001 }, (_, index) => `p${index}`) }, hot: { mode: 'all', productIds: [] } } } },
+  ]) {
+    const response = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body });
+    assert.equal(response.status, 400, JSON.stringify(body).slice(0, 160));
+    assert.equal(response.data.error.code, 'invalid_input');
+  }
   const saved = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: {
     posterStyle: 'gallery',
-    showcase: { mode: 'selected', tabs: [
-      { tagId: tagA, hiddenProductIds: [hidden.id, hidden.id] },
-      { tagId: tagA, hiddenProductIds: [] },
-    ] },
+    showcase: { version: 2, columns: {
+      new: { mode: 'selected', productIds: [p1.id, p2.id, p1.id] },
+      hot: { mode: 'selected', productIds: [p4.id] },
+    } },
   } });
   assert.equal(saved.status, 200, JSON.stringify(saved.data));
   assert.equal(saved.data.posterStyle, 'gallery');
-  assert.deepEqual(saved.data.showcase, { mode: 'selected', tabs: [{ tagId: tagA, hiddenProductIds: [hidden.id] }] });
-  assert.equal(saved.data.accessEnabled, true);
-  assert.equal(saved.data.tags.find(tag => tag.id === tagA).count, 4);
-  const invalidShowcase = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: {
-    showcase: { mode: 'selected', tabs: [{ tagId: 'missing-tag', hiddenProductIds: [] }] },
+  assert.deepEqual(saved.data.showcase, { version: 2, columns: {
+    new: { mode: 'selected', productIds: [p1.id, p2.id] },
+    hot: { mode: 'selected', productIds: [p4.id] },
   } });
-  assert.equal(invalidShowcase.status, 400);
+  assert.equal(saved.data.accessEnabled, true);
+  assert.deepEqual(saved.data.tags, [
+    { id: 'new', name: '新款', count: 2 },
+    { id: 'hot', name: '热销', count: 1 },
+  ]);
 
   const page = await f.send(`/c/${cardA.slug}`);
   assert.equal(page.status, 200);
@@ -210,45 +272,111 @@ test('SQLite visitor H5 serves realtime card settings, products, media and stric
   assert.equal(overview.data.slug, cardA.slug);
   assert.equal(overview.data.posterStyle, 'gallery');
   assert.equal(overview.data.merchantName, '合成品牌A');
-  assert.deepEqual(overview.data.tags, [{ id: tagA, name: 'Alpha', count: 3 }]);
+  assert.deepEqual(overview.data.tags, [
+    { id: 'new', name: '新款', count: 2 },
+    { id: 'hot', name: '热销', count: 1 },
+  ]);
   assert.equal(overview.data.contactLocked, true);
   assert.ok(overview.data.home && typeof overview.data.home === 'object');
   assert.equal(typeof overview.data.dataVersion, 'number');
 
-  const products = await f.send(`/api/visitor/cards/${cardA.slug}/products?limit=2&page=1`);
+  const products = await f.send(`/api/visitor/cards/${cardA.slug}/products?limit=1&page=1`);
   assert.equal(products.status, 200, JSON.stringify(products.data));
   assertNoStore(products);
-  assert.equal(products.data.tagId, tagA);
-  assert.equal(products.data.total, 3);
-  assert.equal(products.data.limit, 2);
-  assert.equal(products.data.items.length, 2);
+  assert.equal(products.data.tagId, 'new');
+  assert.deepEqual(products.data.tags, [
+    { id: 'new', name: '新款', count: 2 },
+    { id: 'hot', name: '热销', count: 1 },
+  ]);
+  assert.equal(products.data.total, 2);
+  assert.equal(products.data.limit, 1);
+  assert.equal(products.data.items.length, 1);
   assert.ok(!products.data.items.some(item => item.id === hidden.id));
-  const secondPage = await f.send(`/api/visitor/cards/${cardA.slug}/products?limit=2&page=2`);
+  const secondPage = await f.send(`/api/visitor/cards/${cardA.slug}/products?limit=1&page=2`);
   assert.equal(secondPage.data.items.length, 1);
   assert.ok(!secondPage.data.items.some(item => item.id === hidden.id));
   const fullList = await f.send(`/api/visitor/cards/${cardA.slug}/products?limit=100`);
   assert.deepEqual(fullList.data.items.map(item => item.id), [...products.data.items, ...secondPage.data.items].map(item => item.id));
-  assert.deepEqual(fullList.data.items.map(item => item.id).sort(), [p1.id, p2.id, p4.id].sort());
+  assert.deepEqual(fullList.data.items.map(item => item.id).sort(), [p1.id, p2.id].sort());
   assert.ok(fullList.data.items.every(item => !Object.hasOwn(item, 'merchantId') && Object.keys(item).sort().join(',') === 'description,id,mediaIds,name,sku,tagIds'));
-  const filtered = await f.send(`/api/visitor/cards/${cardA.slug}/products?tagId=${tagB}`);
-  assert.equal(filtered.status, 400);
-  assert.equal(filtered.data.error.code, 'invalid_input');
-  const badQuery = await f.send(`/api/visitor/cards/${cardA.slug}/products?unknown=1`);
-  assert.equal(badQuery.status, 400);
-  assertNoStore(badQuery);
+  const hotList = await f.send(`/api/visitor/cards/${cardA.slug}/products?tagId=hot`);
+  assert.equal(hotList.status, 200, JSON.stringify(hotList.data));
+  assertNoStore(hotList);
+  assert.equal(hotList.data.tagId, 'hot');
+  assert.equal(hotList.data.total, 1);
+  assert.deepEqual(hotList.data.items.map(item => item.id), [p4.id]);
+  for (const query of [`tagId=${tagA}`, `tagId=${tagB}`, 'tagId=unknown', 'tagId=', 'tagId=bad/id', 'unknown=1',
+    'page=0', 'page=1000001', 'limit=201', 'limit=abc']) {
+    const badQueryResponse = await f.send(`/api/visitor/cards/${cardA.slug}/products?${query}`);
+    assert.equal(badQueryResponse.status, 400, query);
+    assert.equal(badQueryResponse.data.error.code, 'invalid_input', query);
+  }
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/products?unknown=1`)).headers.get('cache-control'), 'no-store');
   const duplicateQuery = await f.send(`/api/visitor/cards/${cardA.slug}/products?page=1&page=2`);
   assert.equal(duplicateQuery.status, 400);
-  for (const query of ['page=0', 'page=1000001', 'limit=201', 'limit=abc', 'tagId=bad/id']) {
-    assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/products?${query}`)).status, 400, query);
-  }
   assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/products`, { method: 'POST' })).status, 405);
   assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/overview?x=1`)).status, 400);
 
-  // Realtime changes: new visible product and profile rename appear immediately.
-  const p5 = f.raw.saveProduct(f.a.id, null, { name: '新增款', sku: 'S5', description: '实时', tagIds: [tagA], mediaIds: [productMedia[2].id] });
-  const refreshed = await f.send(`/api/visitor/cards/${cardA.slug}/overview`);
-  assert.equal(refreshed.data.tags[0].count, 4);
-  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/products`)).data.total, 4);
+  // Archived selected products hide immediately while their stored IDs are retained and can be re-saved.
+  f.raw.setProductArchived(f.a.id, p4.id, true);
+  assert.deepEqual((await f.send(`/api/visitor/cards/${cardA.slug}/overview`)).data.tags, [
+    { id: 'new', name: '新款', count: 2 }, { id: 'hot', name: '热销', count: 0 },
+  ]);
+  const hotArchived = await f.send(`/api/visitor/cards/${cardA.slug}/products?tagId=hot`);
+  assert.equal(hotArchived.status, 200);
+  assert.equal(hotArchived.data.tagId, 'hot');
+  assert.deepEqual(hotArchived.data.items, []);
+  assert.equal(hotArchived.data.total, 0);
+  const archivedMedia = await f.send(`/api/visitor/cards/${cardA.slug}/media/${productMedia[3].id}`,
+    { headers: { 'If-None-Match': PNG_ETAG } });
+  assert.equal(archivedMedia.status, 404);
+  assert.equal(archivedMedia.data.error.code, 'visitor_media_not_found');
+  assertNoStore(archivedMedia);
+  assert.equal(archivedMedia.headers.get('etag'), null);
+  assert.equal(archivedMedia.headers.get('vary'), null);
+  const archivedCard = await f.send('/api/mobile/card', { cookie: cookieA });
+  assert.deepEqual(archivedCard.data.showcase.columns.hot, { mode: 'selected', productIds: [p4.id] });
+  const resavedArchived = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: {
+    showcase: { version: 2, columns: {
+      new: { mode: 'selected', productIds: [p1.id, p2.id] },
+      hot: { mode: 'selected', productIds: [p4.id] },
+    } },
+  } });
+  assert.equal(resavedArchived.status, 200, JSON.stringify(resavedArchived.data));
+  f.raw.setProductArchived(f.a.id, p4.id, false);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/overview`)).data.tags[1].count, 1);
+  const restoredProductMedia = await f.send(`/api/visitor/cards/${cardA.slug}/media/${productMedia[3].id}`);
+  assert.equal(restoredProductMedia.status, 200);
+  assertNegotiatedMedia(restoredProductMedia);
+
+  // Deleted rows keep their selected IDs for compatibility and are still accepted by existence proof.
+  const withPendingDelete = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: {
+    showcase: { version: 2, columns: {
+      new: { mode: 'selected', productIds: [p1.id, p2.id, pDeleted.id] },
+      hot: { mode: 'selected', productIds: [p4.id] },
+    } },
+  } });
+  assert.equal(withPendingDelete.status, 200, JSON.stringify(withPendingDelete.data));
+  assert.equal(withPendingDelete.data.tags[0].count, 3);
+  f.raw.deleteProduct(f.a.id, pDeleted.id);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/overview`)).data.tags[0].count, 2);
+  const afterDeleteSave = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: {
+    showcase: { version: 2, columns: {
+      new: { mode: 'selected', productIds: [p1.id, p2.id, pDeleted.id] },
+      hot: { mode: 'selected', productIds: [p4.id] },
+    } },
+  } });
+  assert.equal(afterDeleteSave.status, 200, JSON.stringify(afterDeleteSave.data));
+  assert.deepEqual(afterDeleteSave.data.showcase.columns.new.productIds, [p1.id, p2.id, pDeleted.id]);
+
+  // Realtime profile rename and mode all: every on-shelf, non-deleted product is visible in both columns.
+  const p5 = f.raw.saveProduct(f.a.id, null, { name: '新增款', sku: 'S7', description: '实时', tagIds: [tagA], mediaIds: [productMedia[2].id] });
+  const allSave = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: { showcase: allShowcase } });
+  assert.equal(allSave.status, 200, JSON.stringify(allSave.data));
+  assert.deepEqual(allSave.data.showcase, allShowcase);
+  assert.deepEqual(allSave.data.tags, [
+    { id: 'new', name: '新款', count: 6 }, { id: 'hot', name: '热销', count: 6 },
+  ]);
   f.raw.saveProfile(f.a.id, {
     name: '合成品牌A-改', description: '品牌简介',
     intro: { enabled: true, mediaIds: [homeMedia.id] },
@@ -256,21 +384,27 @@ test('SQLite visitor H5 serves realtime card settings, products, media and stric
   const renamedBrand = await f.send(`/api/visitor/cards/${cardA.slug}/overview`);
   assert.equal(renamedBrand.data.merchantName, '合成品牌A-改');
   assert.ok(renamedBrand.data.dataVersion > overview.data.dataVersion);
-  const p5MediaPath = `/api/visitor/cards/${cardA.slug}/media/${productMedia[2].id}`;
-  const p5Media = await f.send(p5MediaPath);
-  assert.equal(p5Media.status, 200);
-  assertNegotiatedMedia(p5Media);
-  // Archiving removes the product and its media from public visibility.
-  f.raw.setProductArchived(f.a.id, p5.id, true);
-  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/products`)).data.total, 3);
-  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/overview`)).data.tags[0].count, 3);
-  const archivedMedia = await f.send(p5MediaPath, { headers: { 'If-None-Match': p5Media.headers.get('etag') } });
-  assert.equal(archivedMedia.status, 404);
-  assert.equal(archivedMedia.data.error.code, 'visitor_media_not_found');
-  assertNoStore(archivedMedia);
-  assert.equal(archivedMedia.headers.get('etag'), null);
+  const unselectedUnderAll = await f.send(`/api/visitor/cards/${cardA.slug}/media/${unselectedMedia.id}`);
+  assert.equal(unselectedUnderAll.status, 200);
+  assertNegotiatedMedia(unselectedUnderAll);
+  assert.deepEqual((await f.send(`/api/visitor/cards/${cardA.slug}/products?tagId=hot&limit=100`)).data.items.map(item => item.id).sort(),
+    [p1.id, p2.id, hidden.id, p4.id, pUnselected.id, p5.id].sort());
 
-  // Media: public media uses private negotiated caching; unlock QR stays no-store.
+  const selectedShowcase = { version: 2, columns: {
+    new: { mode: 'selected', productIds: [p1.id, hidden.id, p2.id] },
+    hot: { mode: 'selected', productIds: [p4.id] },
+  } };
+  const reselected = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: { showcase: selectedShowcase } });
+  assert.equal(reselected.status, 200, JSON.stringify(reselected.data));
+  assert.deepEqual(reselected.data.tags, [
+    { id: 'new', name: '新款', count: 3 }, { id: 'hot', name: '热销', count: 1 },
+  ]);
+
+  // Media: selected products (including one hidden by an old v1 tab) are public; unselected media stays opaque 404.
+  const hiddenMediaResponse = await f.send(`/api/visitor/cards/${cardA.slug}/media/${hiddenMedia.id}`);
+  assert.equal(hiddenMediaResponse.status, 200);
+  assertNegotiatedMedia(hiddenMediaResponse);
+  assert.deepEqual(hiddenMediaResponse.bytes, PNG);
   const mediaPath = `/api/visitor/cards/${cardA.slug}/media/${productMedia[0].id}`;
   const media = await f.send(mediaPath);
   assert.equal(media.status, 200);
@@ -319,7 +453,7 @@ test('SQLite visitor H5 serves realtime card settings, products, media and stric
   assert.equal(homeResponse.status, 200);
   assertNegotiatedMedia(homeResponse);
   assert.deepEqual(homeResponse.bytes, PNG);
-  for (const id of [hiddenMedia.id, otherMedia.id, 'missing-media']) {
+  for (const id of [unselectedMedia.id, otherMedia.id, 'missing-media']) {
     const missing = await f.send(`/api/visitor/cards/${cardA.slug}/media/${id}`, { headers: { 'If-None-Match': PNG_ETAG } });
     assert.equal(missing.status, 404, id);
     assert.equal(missing.data.error.code, 'visitor_media_not_found');
@@ -343,6 +477,7 @@ test('SQLite visitor H5 serves realtime card settings, products, media and stric
   const paused = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: { accessEnabled: false } });
   assert.equal(paused.status, 200);
   assert.equal(paused.data.accessEnabled, false);
+  assert.deepEqual(paused.data.showcase, selectedShowcase);
   for (const path of [`/c/${cardA.slug}`, `/api/visitor/cards/${cardA.slug}/overview`,
     `/api/visitor/cards/${cardA.slug}/products`, `/api/visitor/cards/${cardA.slug}/contact`,
     `/api/visitor/cards/${cardA.slug}/media/${productMedia[0].id}`]) {
@@ -360,6 +495,24 @@ test('SQLite visitor H5 serves realtime card settings, products, media and stric
   assert.equal(restoredMedia.status, 304);
   assert.equal(restoredMedia.headers.get('etag'), PNG_ETAG);
   assert.equal(restoredMedia.headers.get('cache-control'), 'private, no-cache');
+
+  // Administrator renames take effect immediately for mobile and visitor reads.
+  const adminLogin = await f.send('/api/admin/auth/login', { method: 'POST', body: { username: ADMIN.username, password: ADMIN.password } });
+  assert.equal(adminLogin.status, 200, JSON.stringify(adminLogin.data));
+  const adminCookie = adminLogin.cookie;
+  const renamedColumns = await f.send('/api/admin/visitor-showcase', { method: 'PUT', cookie: adminCookie, body: {
+    columns: [{ id: 'new', name: ' 新品 ' }, { id: 'hot', name: '热卖' }],
+  } });
+  assert.equal(renamedColumns.status, 200, JSON.stringify(renamedColumns.data));
+  assert.deepEqual(renamedColumns.data, { columns: [{ id: 'new', name: '新品' }, { id: 'hot', name: '热卖' }] });
+  const renamedCard = await f.send('/api/mobile/card', { cookie: cookieA });
+  assert.deepEqual(renamedCard.data.tags, [
+    { id: 'new', name: '新品', count: 3 }, { id: 'hot', name: '热卖', count: 1 },
+  ]);
+  const renamedOverview = await f.send(`/api/visitor/cards/${cardA.slug}/overview`);
+  assert.deepEqual(renamedOverview.data.tags, [
+    { id: 'new', name: '新品', count: 3 }, { id: 'hot', name: '热卖', count: 1 },
+  ]);
 
   // Disabled merchant and expired account share the same opaque 404.
   const disabledSlug = (await f.send('/api/mobile/card', { cookie: cookieB })).data.slug;
@@ -381,6 +534,145 @@ test('SQLite visitor H5 serves realtime card settings, products, media and stric
   assert.equal(unknown.status, 404);
   assertNoStore(unknown);
   assert.equal(f.outbound.length, 0);
+});
+
+test('legacy v1 showcase values map on read without rewriting storage and save back canonical v2', async t => {
+  const f = await fixture(t);
+  const cookieA = await f.login('13800000001');
+  const cardA = await createCard(f, f.a, cookieA);
+  const tagA = cardA.tags.Alpha.id;
+  const media = Array.from({ length: 5 }, () => f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG }));
+  const p1 = f.raw.saveProduct(f.a.id, null, { name: '旧款一', sku: 'S1', description: '', tagIds: [tagA], mediaIds: [media[0].id] });
+  const p2 = f.raw.saveProduct(f.a.id, null, { name: '旧款二', sku: 'S2', description: '', tagIds: [tagA], mediaIds: [media[1].id] });
+  const p3 = f.raw.saveProduct(f.a.id, null, { name: '无旧标签', sku: 'S3', description: '', tagIds: [], mediaIds: [media[2].id] });
+  const p4 = f.raw.saveProduct(f.a.id, null, { name: '旧款四', sku: 'S4', description: '', tagIds: [tagA], mediaIds: [media[3].id] });
+  const archived = f.raw.saveProduct(f.a.id, null, { name: '旧归档', sku: 'S5', description: '', tagIds: [tagA], mediaIds: [media[4].id] });
+  f.raw.setProductArchived(f.a.id, archived.id, true);
+  const storedShowcase = () => rows(f.filename, 'SELECT showcase FROM visitor_card_settings WHERE merchant_id = ?', f.a.id)[0].showcase;
+  const allShowcase = { version: 2, columns: {
+    new: { mode: 'all', productIds: [] }, hot: { mode: 'all', productIds: [] } } };
+
+  // Malformed legacy input falls back to defaults without throwing or rewriting the row.
+  setStoredShowcase(f.filename, f.a.id, { unexpected: true });
+  let card = await f.send('/api/mobile/card', { cookie: cookieA });
+  assert.equal(card.status, 200, JSON.stringify(card.data));
+  assert.deepEqual(card.data.showcase, allShowcase);
+  assert.deepEqual(card.data.tags, [
+    { id: 'new', name: '新款', count: 4 }, { id: 'hot', name: '热销', count: 4 },
+  ]);
+  assert.equal(storedShowcase(), '{"unexpected":true}');
+
+  // Legacy mode=all ignores old hidden overrides and maps to two all columns.
+  const legacyAll = { mode: 'all', tabs: [{ tagId: tagA, hiddenProductIds: [p1.id] }] };
+  setStoredShowcase(f.filename, f.a.id, legacyAll);
+  card = await f.send('/api/mobile/card', { cookie: cookieA });
+  assert.deepEqual(card.data.showcase, allShowcase);
+  assert.deepEqual(card.data.tags, [
+    { id: 'new', name: '新款', count: 4 }, { id: 'hot', name: '热销', count: 4 },
+  ]);
+  assert.equal(storedShowcase(), JSON.stringify(legacyAll));
+
+  // Legacy mode=selected maps the visible union into column new in display order, leaves hot empty.
+  const legacySelected = { mode: 'selected', tabs: [
+    { tagId: tagA, hiddenProductIds: [p1.id, p1.id] },
+    { tagId: tagA, hiddenProductIds: [] },
+    { tagId: 'missing-tag', hiddenProductIds: [] },
+  ] };
+  setStoredShowcase(f.filename, f.a.id, legacySelected);
+  const visibleItems = await f.send(`/api/visitor/cards/${cardA.slug}/products?tagId=new&limit=100`);
+  assert.equal(visibleItems.status, 200, JSON.stringify(visibleItems.data));
+  const visibleOrder = visibleItems.data.items.map(item => item.id);
+  assert.equal(visibleOrder.length, 2);
+  assert.ok(visibleOrder.includes(p2.id) && visibleOrder.includes(p4.id));
+  assert.equal(visibleOrder.includes(p3.id), false);
+  const expectedSelected = { version: 2, columns: {
+    new: { mode: 'selected', productIds: visibleOrder },
+    hot: { mode: 'selected', productIds: [] },
+  } };
+  card = await f.send('/api/mobile/card', { cookie: cookieA });
+  assert.deepEqual(card.data.showcase, expectedSelected);
+  assert.deepEqual(card.data.tags, [
+    { id: 'new', name: '新款', count: 2 }, { id: 'hot', name: '热销', count: 0 },
+  ]);
+  assert.equal(storedShowcase(), JSON.stringify(legacySelected));
+  const overview = await f.send(`/api/visitor/cards/${cardA.slug}/overview`);
+  assert.deepEqual(overview.data.tags, [
+    { id: 'new', name: '新款', count: 2 }, { id: 'hot', name: '热销', count: 0 },
+  ]);
+  const hotEmpty = await f.send(`/api/visitor/cards/${cardA.slug}/products?tagId=hot`);
+  assert.equal(hotEmpty.status, 200);
+  assert.equal(hotEmpty.data.tagId, 'hot');
+  assert.deepEqual(hotEmpty.data.items, []);
+  assert.equal(hotEmpty.data.total, 0);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/products?tagId=${tagA}`)).status, 400);
+  const hiddenByTab = await f.send(`/api/visitor/cards/${cardA.slug}/media/${media[0].id}`, { headers: { 'If-None-Match': PNG_ETAG } });
+  assert.equal(hiddenByTab.status, 404);
+  assert.equal(hiddenByTab.headers.get('etag'), null);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/media/${media[2].id}`)).status, 404);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/media/${media[4].id}`)).status, 404);
+  const visibleLegacyMedia = await f.send(`/api/visitor/cards/${cardA.slug}/media/${media[1].id}`);
+  assert.equal(visibleLegacyMedia.status, 200);
+  assertNegotiatedMedia(visibleLegacyMedia);
+
+  // Saving an unrelated field writes back the mapped canonical v2 showcase.
+  const savedBack = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: { posterStyle: 'gallery' } });
+  assert.equal(savedBack.status, 200, JSON.stringify(savedBack.data));
+  assert.deepEqual(savedBack.data.showcase, expectedSelected);
+  assert.equal(savedBack.data.posterStyle, 'gallery');
+  assert.deepEqual(JSON.parse(storedShowcase()), expectedSelected);
+
+  // Legacy selected with no known tags maps to empty selected columns without fabricating hot products.
+  setStoredShowcase(f.filename, f.a.id, { mode: 'selected', tabs: [{ tagId: 'missing-tag', hiddenProductIds: [] }] });
+  const emptySelected = { version: 2, columns: {
+    new: { mode: 'selected', productIds: [] }, hot: { mode: 'selected', productIds: [] },
+  } };
+  card = await f.send('/api/mobile/card', { cookie: cookieA });
+  assert.deepEqual(card.data.showcase, emptySelected);
+  assert.deepEqual(card.data.tags, [
+    { id: 'new', name: '新款', count: 0 }, { id: 'hot', name: '热销', count: 0 },
+  ]);
+  const emptyProducts = await f.send(`/api/visitor/cards/${cardA.slug}/products`);
+  assert.equal(emptyProducts.status, 200);
+  assert.equal(emptyProducts.data.tagId, 'new');
+  assert.deepEqual(emptyProducts.data.items, []);
+  assert.equal(emptyProducts.data.total, 0);
+  assert.equal((await f.send(`/api/visitor/cards/${cardA.slug}/media/${media[1].id}`)).status, 404);
+
+  // Stored v2 with duplicate IDs is canonicalized on read; legacy bad shapes fall back to defaults.
+  setStoredShowcase(f.filename, f.a.id, { version: 2, columns: {
+    new: { mode: 'selected', productIds: [p2.id, p2.id] }, hot: { mode: 'selected', productIds: [] } } });
+  card = await f.send('/api/mobile/card', { cookie: cookieA });
+  assert.deepEqual(card.data.showcase.columns.new.productIds, [p2.id]);
+  setStoredShowcase(f.filename, f.a.id, { mode: 'selected', tabs: 'bad' });
+  assert.deepEqual((await f.send('/api/mobile/card', { cookie: cookieA })).data.showcase, allShowcase);
+});
+
+test('visitor card PUT accepts v2 payloads up to 256 KiB and rejects larger bodies', async t => {
+  const f = await fixture(t);
+  const cookieA = await f.login('13800000001');
+  await createCard(f, f.a, cookieA);
+  const limitMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG });
+  const product = f.raw.saveProduct(f.a.id, null, { name: '大批量款', sku: 'S1', description: '', tagIds: [], mediaIds: [limitMedia.id] });
+  // More than the old 16 KiB limit is accepted for a valid 2000-entry column.
+  const many = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, body: {
+    showcase: { version: 2, columns: {
+      new: { mode: 'selected', productIds: Array.from({ length: 2000 }, () => product.id) },
+      hot: { mode: 'all', productIds: [] },
+    } },
+  } });
+  assert.equal(many.status, 200, JSON.stringify(many.data).slice(0, 200));
+  assert.deepEqual(many.data.showcase.columns.new.productIds, [product.id]);
+  assert.deepEqual(many.data.tags, [
+    { id: 'new', name: '新款', count: 1 }, { id: 'hot', name: '热销', count: 1 },
+  ]);
+  // Exact 256 KiB body is read and rejected as invalid input; one byte more is rejected as too large.
+  const atLimit = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, rawBody: showcaseBodyOfSize(256 * 1024) });
+  assert.equal(atLimit.status, 400);
+  assert.equal(atLimit.data.error.code, 'invalid_input');
+  const overLimit = await f.send('/api/mobile/card', { method: 'PUT', cookie: cookieA, rawBody: showcaseBodyOfSize(256 * 1024 + 1) });
+  assert.equal(overLimit.status, 413);
+  assert.equal(overLimit.data.error.code, 'body_too_large');
+  assert.equal((await f.send('/api/mobile/card', { cookie: cookieA })).data.showcase.columns.new.productIds.length, 1);
 });
 
 test('SQLite visitor questionnaire unlock, tokens, WeCom notifications and worker delivery use fake fetch only', async t => {

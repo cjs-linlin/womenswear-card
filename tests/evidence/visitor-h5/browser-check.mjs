@@ -5,6 +5,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import { launchHeadlessBrowser } from '../plain-card-20261128/visual-headless-helper.mjs';
@@ -489,6 +490,7 @@ try {
   const featuredMedia = [upload(3), upload(4)];
   const productMedia = [upload(0), upload(1), upload(2), upload(3), upload(4), upload(5), upload(0), upload(1)].map(item => item.id);
   const qrMedia = raw.uploadMedia(merchant.id, { kind: 'image', bytes: qrFixturePng(360) });
+  // Legacy merchant tags stay only as old data (read-only compatibility); visitor columns are global 新款/热销.
   const tagA = raw.saveTerm(merchant.id, 'tags', null, '当季新款');
   const tagB = raw.saveTerm(merchant.id, 'tags', null, '经典常青');
   const makeProduct = body => {
@@ -557,6 +559,22 @@ try {
   assert.equal(cardResponse.status, 200, JSON.stringify(cardResponse.data));
   slug = cardResponse.data.slug;
   assert.match(slug, /^[A-Za-z0-9_-]{8,32}$/);
+  assert.equal(cardResponse.data?.showcase?.version, 2, 'new merchant default showcase is v2');
+  assert.deepEqual(cardResponse.data?.showcase?.columns, {
+    new: { mode: 'all', productIds: [] },
+    hot: { mode: 'all', productIds: [] },
+  });
+  assert.deepEqual(cardResponse.data?.tags, [
+    { id: 'new', name: '新款', count: 5 },
+    { id: 'hot', name: '热销', count: 5 },
+  ]);
+  const legacyTagsRead = await nodeSend('/api/mobile/tags');
+  assert.equal(legacyTagsRead.status, 200, JSON.stringify(legacyTagsRead.data));
+  assert.deepEqual(legacyTagsRead.data?.items?.map(tag => tag.name).sort(), ['当季新款', '经典常青'].sort());
+  const tagWriteDenied = await nodeSend('/api/mobile/tags', { method: 'POST', body: { name: '冻结新标签' } });
+  assert.equal(tagWriteDenied.status, 403);
+  assert.equal(tagWriteDenied.data?.error?.code, 'tag_write_disabled');
+  checks.push('新商家名片默认展示 v2 两栏目 all（新款/热销各 5 款）；旧标签只读保留、写接口 403 tag_write_disabled');
   const customFields = [
     { id: 'name', label: '您的称呼', required: true },
     { id: 'wechat', label: '微信号', required: false },
@@ -566,7 +584,7 @@ try {
   const savedQuestionnaire = await nodeSend('/api/mobile/card/questionnaire', { method: 'PUT', body: { enabled: true, fields: customFields } });
   assert.equal(savedQuestionnaire.status, 200, JSON.stringify(savedQuestionnaire.data));
   const visitorUrl = base + '/c/' + slug;
-  checks.push('隔离本地服务与合成种子数据入库（商家/标签/5 款式/多图/联系二维码/首页模块/自定义问卷）');
+  checks.push('隔离本地服务与合成种子数据入库（商家/旧标签/5 款式/多图/联系二维码/首页模块/自定义问卷）');
 
   browser = await launchHeadlessBrowser({ width: 390, height: 844 });
 
@@ -658,11 +676,13 @@ try {
 
   // Products tab
   await click(page, '.visitor-tab[data-tab="products"]');
-  await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 3', 15000);
+  await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 5', 15000);
   const tagInfo = await page.evaluate(`(() => {
     const grid = getComputedStyle(document.querySelector('.product-grid'));
     const photo = document.querySelector('.product-photo').getBoundingClientRect();
     return {
+      ariaLabel: document.querySelector('.tag-tabs')?.getAttribute('aria-label') || '',
+      ids: [...document.querySelectorAll('.tag-tab')].map(node => node.dataset.tagId),
       names: [...document.querySelectorAll('.tag-tab .tag-name')].map(node => node.textContent.trim()),
       counts: [...document.querySelectorAll('.tag-tab .tag-count')].map(node => node.textContent.trim()),
       selected: [...document.querySelectorAll('.tag-tab')].map(node => node.getAttribute('aria-selected')),
@@ -674,11 +694,13 @@ try {
       contactButton: document.querySelector('.contact-link')?.textContent.trim(),
     };
   })()`);
-  assert.deepEqual(tagInfo.names, ['当季新款', '经典常青']);
-  assert.deepEqual(tagInfo.counts, ['3', '2']);
+  assert.equal(tagInfo.ariaLabel, '展示栏目');
+  assert.deepEqual(tagInfo.ids, ['new', 'hot']);
+  assert.deepEqual(tagInfo.names, ['新款', '热销']);
+  assert.deepEqual(tagInfo.counts, ['5', '5']);
   assert.deepEqual(tagInfo.selected, ['true', 'false']);
-  assert.deepEqual(tagInfo.products, ['挺括白衬衫', '柔和针织衫', '轻量百褶半裙']);
-  assert.deepEqual(tagInfo.skus, ['LIN-001', 'LIN-002', 'LIN-003']);
+  assert.deepEqual(tagInfo.products, ['挺括白衬衫', '柔和针织衫', '轻量百褶半裙', '廓形长风衣', '垂感针织开衫']);
+  assert.deepEqual(tagInfo.skus, ['LIN-001', 'LIN-002', 'LIN-003', 'LIN-004', 'LIN-005']);
   assert.equal(tagInfo.columns, 2);
   assert.ok(Math.abs(tagInfo.photoRatio - 0.75) < 0.03, 'product photo 3:4 ratio: ' + tagInfo.photoRatio);
   assert.equal(tagInfo.footer, '仅展示部分当季精选 · 联系获取完整图册与报价');
@@ -688,19 +710,21 @@ try {
   await assertImagesLoaded(page, '.products-view .media-img', 'products');
   await checkLayout(page, 'products-390', 390);
   await shot(page, 'products-390');
-  checks.push('款式：展示标签 Tabs 含款数、双列 3:4 画册网格、款名/款号、底部私域说明与联系我们入口');
+  checks.push('款式：2 个展示栏目（新款/热销）含款数、默认新款、双列 3:4 画册网格、款名/款号、底部私域说明与联系我们入口');
 
-  await click(page, `.tag-tab[data-tag-id="${tagB.id}"]`);
-  await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 2', 15000);
-  await page.waitFor('document.querySelector(".product-name")?.textContent.includes("廓形长风衣")', 10000);
-  assert.ok(mainRequests.some(request => request.url.includes('/api/visitor/cards/' + slug + '/products?') && request.url.includes('tagId=' + encodeURIComponent(tagB.id))), 'tag switch requests tagId');
+  await click(page, '.tag-tab[data-tag-id="hot"]');
+  await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 5 && document.querySelector(".tag-tab[data-tag-id=hot]")?.getAttribute("aria-selected") === "true"', 15000);
+  assert.ok(mainRequests.some(request => request.url.includes('/api/visitor/cards/' + slug + '/products?') && request.url.includes('tagId=hot')), 'column switch requests tagId=hot');
   await loadLazyImages(page, '.products-view');
   await page.evaluate('window.scrollTo(0, 0)');
   await checkLayout(page, 'products-tag2-390', 390);
   await shot(page, 'products-tag2-390');
-  await click(page, `.tag-tab[data-tag-id="${tagA.id}"]`);
-  await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 3', 15000);
-  checks.push('款式标签切换真实请求 tagId 并按标签刷新列表');
+  const legacyTagQuery = await nodeSend('/api/visitor/cards/' + slug + '/products?tagId=' + encodeURIComponent(tagA.id));
+  assert.equal(legacyTagQuery.status, 400);
+  assert.equal(legacyTagQuery.data?.error?.code, 'invalid_input');
+  await click(page, '.tag-tab[data-tag-id="new"]');
+  await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 5 && document.querySelector(".tag-tab[data-tag-id=new]")?.getAttribute("aria-selected") === "true"', 15000);
+  checks.push('款式栏目切换真实请求 tagId=hot/new 并按栏目刷新列表（旧 tagId 请求 400）');
 
   // Detail
   await click(page, `[data-action="open-product"][data-product-id="${p1.id}"]`);
@@ -710,6 +734,7 @@ try {
     name: document.querySelector('.detail-name')?.textContent.trim(),
     sku: document.querySelector('.detail-sku')?.textContent.trim(),
     desc: document.querySelector('.detail-desc')?.textContent.trim(),
+    tagNodes: document.querySelectorAll('.detail-tag, .detail-tags').length,
     tags: [...document.querySelectorAll('.detail-tag')].map(node => node.textContent.trim()),
     slides: document.querySelectorAll('.gallery-slide').length,
     dots: document.querySelectorAll('[data-dot]').length,
@@ -721,7 +746,8 @@ try {
   assert.equal(detailInfo.name, '挺括白衬衫');
   assert.ok(detailInfo.sku.includes('LIN-001'));
   assert.ok(detailInfo.desc.includes('高支棉质面料'));
-  assert.deepEqual(detailInfo.tags, ['当季新款']);
+  assert.equal(detailInfo.tagNodes, 0, 'detail must not render legacy tag chips');
+  assert.deepEqual(detailInfo.tags, []);
   assert.equal(detailInfo.slides, 3);
   assert.equal(detailInfo.dots, 3);
   assert.deepEqual(detailInfo.dotsPressed, ['true', 'false', 'false']);
@@ -921,13 +947,33 @@ try {
 
   // Realtime changes through mobile API
   const renamed = await nodeSend(`/api/mobile/products/${p2.id}`, {
-    method: 'PUT', body: { name: '实时改名款', description: p2.description, categoryId: '', mediaIds: p2.mediaIds, sku: p2.sku, tagIds: [tagA.id] },
+    method: 'PUT', body: { name: '实时改名款', description: p2.description, categoryId: '', mediaIds: p2.mediaIds, sku: p2.sku },
   });
   assert.equal(renamed.status, 200, JSON.stringify(renamed.data));
-  const hiddenCard = await nodeSend('/api/mobile/card', {
+  assert.deepEqual(renamed.data?.product?.tagIds, [tagA.id], 'omitting tagIds keeps legacy tag relation');
+  const legacyShowcasePut = await nodeSend('/api/mobile/card', {
     method: 'PUT', body: { showcase: { mode: 'all', tabs: [{ tagId: tagA.id, hiddenProductIds: [p3.id] }] } },
   });
+  assert.equal(legacyShowcasePut.status, 400);
+  assert.equal(legacyShowcasePut.data?.error?.code, 'invalid_input');
+  const visibleBeforeHide = await nodeSend('/api/visitor/cards/' + slug + '/products?tagId=new');
+  assert.equal(visibleBeforeHide.status, 200, JSON.stringify(visibleBeforeHide.data));
+  assert.equal(visibleBeforeHide.data?.tagId, 'new');
+  assert.equal(visibleBeforeHide.data?.total, 5);
+  const idsWithoutP3 = visibleBeforeHide.data.items.map(item => item.id).filter(id => id !== p3.id);
+  assert.equal(idsWithoutP3.length, 4);
+  const hiddenCard = await nodeSend('/api/mobile/card', {
+    method: 'PUT',
+    body: { showcase: { version: 2, columns: { new: { mode: 'selected', productIds: idsWithoutP3 }, hot: { mode: 'selected', productIds: idsWithoutP3 } } } },
+  });
   assert.equal(hiddenCard.status, 200, JSON.stringify(hiddenCard.data));
+  assert.equal(hiddenCard.data?.showcase?.version, 2);
+  assert.deepEqual(hiddenCard.data?.showcase?.columns?.new, { mode: 'selected', productIds: idsWithoutP3 });
+  assert.deepEqual(hiddenCard.data?.showcase?.columns?.hot, { mode: 'selected', productIds: idsWithoutP3 });
+  assert.deepEqual(hiddenCard.data?.tags, [
+    { id: 'new', name: '新款', count: 4 },
+    { id: 'hot', name: '热销', count: 4 },
+  ]);
   const homeBefore = await nodeSend('/api/mobile/home');
   assert.equal(homeBefore.status, 200, JSON.stringify(homeBefore.data));
   const heroUpdate = await nodeSend('/api/mobile/home/hero', {
@@ -948,16 +994,19 @@ try {
   assert.equal(homeAfterHeroUpdate.status, 200, JSON.stringify(homeAfterHeroUpdate.data));
   assert.equal(homeAfterHeroUpdate.data?.home?.modules?.hero?.description, '实时更新的品牌简介。', 'hero description is still persisted but intentionally not rendered on the home view');
   await click(page, '.visitor-tab[data-tab="products"]');
-  await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 2', 15000);
+  await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 4', 15000);
   const realtimeProducts = await page.evaluate(`(() => ({
     names: [...document.querySelectorAll('.product-name')].map(node => node.textContent.trim()),
     counts: [...document.querySelectorAll('.tag-tab .tag-count')].map(node => node.textContent.trim()),
   }))()`);
-  assert.deepEqual(realtimeProducts.names, ['挺括白衬衫', '实时改名款']);
-  assert.deepEqual(realtimeProducts.counts, ['2', '2']);
+  assert.deepEqual(realtimeProducts.names, ['挺括白衬衫', '实时改名款', '廓形长风衣', '垂感针织开衫']);
+  assert.deepEqual(realtimeProducts.counts, ['4', '4']);
   const hiddenMedia = await fetch(base + '/api/visitor/cards/' + encodeURIComponent(slug) + '/media/' + encodeURIComponent(p3.mediaIds[0]), { cache: 'no-store' });
   assert.equal(hiddenMedia.status, 404);
-  checks.push('实时性：手机 API 改款名/隐藏款/改首页文案后访客刷新立即生效，隐藏款媒体 404');
+  const visibleMedia = await fetch(base + '/api/visitor/cards/' + encodeURIComponent(slug) + '/media/' + encodeURIComponent(p1.mediaIds[0]), { cache: 'no-store' });
+  await visibleMedia.arrayBuffer();
+  assert.equal(visibleMedia.status, 200);
+  checks.push('实时性：手机 API 改款名（省略 tagIds 保留旧关系）/v2 选款隐藏 p3/改首页文案后访客刷新立即生效，隐藏款媒体 404、选中款媒体 200；旧 v1 showcase 写入被拒 400');
 
   // Poster styles + focus / ESC / mask close
   const posterMinimal = await openPosterAndCheck(page, 'minimal', 'poster-minimal-390');
@@ -1017,6 +1066,99 @@ try {
   const styleRestore = await nodeSend('/api/mobile/card', { method: 'PUT', body: { posterStyle: 'single' } });
   assert.equal(styleRestore.status, 200, JSON.stringify(styleRestore.data));
 
+  // Legacy v1 showcase row compatibility: read-time mapping to v2 (new = union visible products, hot empty).
+  const legacyShowcase = {
+    mode: 'selected',
+    tabs: [{ tagId: tagA.id, hiddenProductIds: [p3.id] }, { tagId: tagB.id, hiddenProductIds: [] }],
+  };
+  {
+    const handle = new DatabaseSync(filename);
+    try {
+      handle.exec('PRAGMA busy_timeout = 5000');
+      handle.prepare('UPDATE visitor_card_settings SET showcase = ? WHERE merchant_id = ?').run(JSON.stringify(legacyShowcase), merchant.id);
+      const stored = handle.prepare('SELECT showcase FROM visitor_card_settings WHERE merchant_id = ?').get(merchant.id);
+      assert.equal(stored?.showcase, JSON.stringify(legacyShowcase), 'legacy v1 showcase fixture written');
+    } finally {
+      handle.close();
+    }
+  }
+  const legacyCard = await nodeSend('/api/mobile/card');
+  assert.equal(legacyCard.status, 200, JSON.stringify(legacyCard.data));
+  assert.deepEqual(legacyCard.data?.showcase, {
+    version: 2,
+    columns: {
+      new: { mode: 'selected', productIds: [p1.id, p2.id, p4.id, p5.id] },
+      hot: { mode: 'selected', productIds: [] },
+    },
+  }, 'legacy v1 selected maps to new union and empty hot');
+  assert.deepEqual(legacyCard.data?.tags, [
+    { id: 'new', name: '新款', count: 4 },
+    { id: 'hot', name: '热销', count: 0 },
+  ]);
+
+  await reloadPage(page);
+  await waitHome(page);
+  await click(page, '.visitor-tab[data-tab="products"]');
+  await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 4', 15000);
+  const legacyColumnInfo = await page.evaluate(`(() => ({
+    names: [...document.querySelectorAll('.tag-tab .tag-name')].map(node => node.textContent.trim()),
+    counts: [...document.querySelectorAll('.tag-tab .tag-count')].map(node => node.textContent.trim()),
+    selected: [...document.querySelectorAll('.tag-tab')].map(node => node.getAttribute('aria-selected')),
+    products: [...document.querySelectorAll('.product-name')].map(node => node.textContent.trim()),
+  }))()`);
+  assert.deepEqual(legacyColumnInfo.names, ['新款', '热销']);
+  assert.deepEqual(legacyColumnInfo.counts, ['4', '0']);
+  assert.deepEqual(legacyColumnInfo.selected, ['true', 'false']);
+  assert.deepEqual(legacyColumnInfo.products, ['挺括白衬衫', '实时改名款', '廓形长风衣', '垂感针织开衫']);
+  const hiddenLegacyMedia = await fetch(base + '/api/visitor/cards/' + encodeURIComponent(slug) + '/media/' + encodeURIComponent(p3.mediaIds[0]), { cache: 'no-store' });
+  assert.equal(hiddenLegacyMedia.status, 404);
+  const shownLegacyMedia = await fetch(base + '/api/visitor/cards/' + encodeURIComponent(slug) + '/media/' + encodeURIComponent(p1.mediaIds[0]), { cache: 'no-store' });
+  await shownLegacyMedia.arrayBuffer();
+  assert.equal(shownLegacyMedia.status, 200);
+  checks.push('旧 v1 展示数据兼容：读时映射为新款 4 款并集/热销空栏，隐藏款媒体 404、选款媒体 200');
+
+  await click(page, '.tag-tab[data-tag-id="hot"]');
+  await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && Boolean(document.querySelector(".empty-state"))', 15000);
+  const emptyColumnInfo = await page.evaluate(`(() => ({
+    cards: document.querySelectorAll('.product-card').length,
+    text: document.querySelector('.empty-state')?.innerText || '',
+    selected: [...document.querySelectorAll('.tag-tab')].map(node => node.getAttribute('aria-selected')),
+    counts: [...document.querySelectorAll('.tag-tab .tag-count')].map(node => node.textContent.trim()),
+  }))()`);
+  assert.equal(emptyColumnInfo.cards, 0);
+  assert.ok(emptyColumnInfo.text.includes('该系列暂无款式'), 'empty column copy: ' + emptyColumnInfo.text);
+  assert.ok(emptyColumnInfo.text.includes('联系获取完整图册与报价'), 'empty column hint copy: ' + emptyColumnInfo.text);
+  assert.deepEqual(emptyColumnInfo.selected, ['false', 'true']);
+  assert.deepEqual(emptyColumnInfo.counts, ['4', '0']);
+  assert.ok(mainRequests.some(request => request.url.includes('/api/visitor/cards/' + slug + '/products?') && request.url.includes('tagId=hot')), 'empty column requests tagId=hot');
+  await checkLayout(page, 'products-empty-390', 390);
+  await shot(page, 'products-empty-390');
+  checks.push('空栏目：显示「该系列暂无款式」空态与联系提示，无款式卡片');
+  assert.equal(raw.listTerms(merchant.id, 'tags').items.length, 2, 'legacy tags remain stored');
+
+  // Restore canonical v2 all/all so later layout sweep and admin rename checks see 5 products.
+  const restoredCard = await nodeSend('/api/mobile/card', {
+    method: 'PUT',
+    body: { showcase: { version: 2, columns: { new: { mode: 'all', productIds: [] }, hot: { mode: 'all', productIds: [] } } } },
+  });
+  assert.equal(restoredCard.status, 200, JSON.stringify(restoredCard.data));
+  assert.deepEqual(restoredCard.data?.showcase, {
+    version: 2,
+    columns: {
+      new: { mode: 'all', productIds: [] },
+      hot: { mode: 'all', productIds: [] },
+    },
+  });
+  const restoredMedia = await fetch(base + '/api/visitor/cards/' + encodeURIComponent(slug) + '/media/' + encodeURIComponent(p3.mediaIds[0]), { cache: 'no-store' });
+  await restoredMedia.arrayBuffer();
+  assert.equal(restoredMedia.status, 200);
+  const restoredProducts = await nodeSend('/api/visitor/cards/' + slug + '/products?tagId=hot');
+  assert.equal(restoredProducts.status, 200, JSON.stringify(restoredProducts.data));
+  assert.equal(restoredProducts.data?.tagId, 'hot');
+  assert.equal(restoredProducts.data?.total, 5);
+  assert.ok(restoredProducts.data?.items?.some(item => item.id === p3.id), 'restored p3 visible');
+  checks.push('恢复 v2 all/all 后隐藏款媒体恢复 200 且两栏恢复 5 款');
+
   const posterReport = {
     selectedDefault: 'minimal',
     uniqueOutputs: new Set(posterSources).size,
@@ -1054,7 +1196,7 @@ try {
     await checkLayout(sweep, 'home-' + width, width);
     await shot(sweep, 'home-' + width);
     await click(sweep, '.visitor-tab[data-tab="products"]');
-    await sweep.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 2', 15000);
+    await sweep.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 5', 15000);
     await loadLazyImages(sweep, '.products-view');
     await sweep.evaluate('window.scrollTo(0, 0)');
     await assertImagesLoaded(sweep, '.products-view .media-img', 'products-' + width);
@@ -1099,6 +1241,91 @@ try {
   await shot(page, 'contact-open-390');
   checks.push('关闭问卷：无 token 刷新联系页直接显示联系方式与二维码，不弹问卷');
 
+  // Admin global column rename applies immediately to /c and /m; invalid/duplicate names keep precise error copy.
+  const showcaseAdminLogin = await nodeSend('/api/admin/auth/login', {
+    method: 'POST',
+    body: { username: 'synthetic-visitor-browser-admin', password: 'Synthetic-visitor-browser-admin-2026!' },
+    useCookie: '',
+  });
+  assert.equal(showcaseAdminLogin.status, 200, JSON.stringify(showcaseAdminLogin.data));
+  const showcaseAdminCookie = showcaseAdminLogin.cookie;
+  assert.ok(showcaseAdminCookie && showcaseAdminCookie.length > 0, 'admin session cookie issued');
+  const showcaseGet = await nodeSend('/api/admin/visitor-showcase', { useCookie: showcaseAdminCookie });
+  assert.equal(showcaseGet.status, 200, JSON.stringify(showcaseGet.data));
+  assert.deepEqual(showcaseGet.data, { columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }] });
+  const duplicateNames = await nodeSend('/api/admin/visitor-showcase', {
+    method: 'PUT',
+    useCookie: showcaseAdminCookie,
+    body: { columns: [{ id: 'new', name: 'New' }, { id: 'hot', name: 'new' }] },
+  });
+  assert.equal(duplicateNames.status, 400);
+  assert.equal(duplicateNames.data?.error?.code, 'visitor_showcase_name_duplicate');
+  assert.equal(duplicateNames.data?.error?.message, '两个栏目名称不能相同。');
+  const emptyName = await nodeSend('/api/admin/visitor-showcase', {
+    method: 'PUT',
+    useCookie: showcaseAdminCookie,
+    body: { columns: [{ id: 'new', name: '  ' }, { id: 'hot', name: '热销' }] },
+  });
+  assert.equal(emptyName.status, 400);
+  assert.equal(emptyName.data?.error?.code, 'visitor_showcase_name_invalid');
+  assert.equal(emptyName.data?.error?.message, '栏目名称需为 1 到 20 个字符，且不能包含控制字符。');
+  const badShape = await nodeSend('/api/admin/visitor-showcase', {
+    method: 'PUT',
+    useCookie: showcaseAdminCookie,
+    body: { columns: [{ id: 'new', name: '新款' }] },
+  });
+  assert.equal(badShape.status, 400);
+  assert.equal(badShape.data?.error?.code, 'invalid_visitor_showcase');
+  assert.equal(badShape.data?.error?.message, '展示栏目设置格式不正确。');
+  const renamedColumns = await nodeSend('/api/admin/visitor-showcase', {
+    method: 'PUT',
+    useCookie: showcaseAdminCookie,
+    body: { columns: [{ id: 'new', name: ' 上新 ' }, { id: 'hot', name: '热卖' }] },
+  });
+  assert.equal(renamedColumns.status, 200, JSON.stringify(renamedColumns.data));
+  assert.deepEqual(renamedColumns.data, { columns: [{ id: 'new', name: '上新' }, { id: 'hot', name: '热卖' }] });
+  const overviewRenamed = await nodeSend('/api/visitor/cards/' + slug + '/overview');
+  assert.equal(overviewRenamed.status, 200, JSON.stringify(overviewRenamed.data));
+  assert.deepEqual(overviewRenamed.data?.tags?.map(tag => ({ id: tag.id, name: tag.name, count: tag.count })), [
+    { id: 'new', name: '上新', count: 5 },
+    { id: 'hot', name: '热卖', count: 5 },
+  ]);
+  const mobileCardRenamed = await nodeSend('/api/mobile/card');
+  assert.equal(mobileCardRenamed.status, 200, JSON.stringify(mobileCardRenamed.data));
+  assert.deepEqual(mobileCardRenamed.data?.tags?.map(tag => ({ id: tag.id, name: tag.name })), [
+    { id: 'new', name: '上新' },
+    { id: 'hot', name: '热卖' },
+  ]);
+  await reloadPage(page);
+  await waitHome(page);
+  await click(page, '.visitor-tab[data-tab="products"]');
+  await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 5', 15000);
+  const renamedUi = await page.evaluate(`(() => ({
+    ariaLabel: document.querySelector('.tag-tabs')?.getAttribute('aria-label') || '',
+    names: [...document.querySelectorAll('.tag-tab .tag-name')].map(node => node.textContent.trim()),
+    counts: [...document.querySelectorAll('.tag-tab .tag-count')].map(node => node.textContent.trim()),
+    selected: [...document.querySelectorAll('.tag-tab')].map(node => node.getAttribute('aria-selected')),
+  }))()`);
+  assert.equal(renamedUi.ariaLabel, '展示栏目');
+  assert.deepEqual(renamedUi.names, ['上新', '热卖']);
+  assert.deepEqual(renamedUi.counts, ['5', '5']);
+  assert.deepEqual(renamedUi.selected, ['true', 'false']);
+  await checkLayout(page, 'products-renamed-390', 390);
+  await shot(page, 'products-renamed-390');
+  checks.push('管理端全局栏目改名即时生效：/c 栏目显示上新/热卖，/m 名片同步；非法/重名返回明确错误文案');
+  const restoredColumns = await nodeSend('/api/admin/visitor-showcase', {
+    method: 'PUT',
+    useCookie: showcaseAdminCookie,
+    body: { columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }] },
+  });
+  assert.equal(restoredColumns.status, 200, JSON.stringify(restoredColumns.data));
+  const restoredOverview = await nodeSend('/api/visitor/cards/' + slug + '/overview');
+  assert.equal(restoredOverview.status, 200, JSON.stringify(restoredOverview.data));
+  assert.deepEqual(restoredOverview.data?.tags?.map(tag => ({ id: tag.id, name: tag.name, count: tag.count })), [
+    { id: 'new', name: '新款', count: 5 },
+    { id: 'hot', name: '热销', count: 5 },
+  ]);
+
   // --- Global assertions ---
   assert.equal(consoleErrors.length, 0, 'console errors: ' + JSON.stringify(consoleErrors));
   for (const instance of pageInstances) {
@@ -1138,7 +1365,8 @@ try {
       name: brandName,
       phone,
       slug,
-      tags: [tagA.name, tagB.name],
+      legacyTags: [tagA.name, tagB.name],
+      showcaseColumns: ['新款', '热销'],
       products: [p1.name, p2.name, p3.name, p4.name, p5.name],
     },
     cleanup: true,

@@ -165,7 +165,7 @@ export function createVisitorView({ mediaUrl }) {
   function products({ tags, tagId, items, loading, error }) {
     const tagList = list(tags);
     const productList = list(items);
-    const tabs = tagList.length ? `<div class="tag-tabs" role="tablist" aria-label="展示标签">${tagList.map(tag =>
+    const tabs = tagList.length ? `<div class="tag-tabs" role="tablist" aria-label="展示栏目">${tagList.map(tag =>
       `<button type="button" class="tag-tab" role="tab" data-action="select-tag" data-tag-id="${esc(tag.id)}" aria-selected="${tag.id === tagId ? 'true' : 'false'}">
         <span class="tag-name">${esc(tag.name)}</span><span class="tag-count">${esc(tag.count)}</span>
       </button>`).join('')}</div>` : '';
@@ -199,14 +199,13 @@ export function createVisitorView({ mediaUrl }) {
     </div>`;
   }
 
-  function detail({ detail: detailState, favorites, tagNames }) {
+  function detail({ detail: detailState, favorites }) {
     const item = detailState.item || {};
     const kind = detailState.kind === 'featured' ? 'featured' : 'product';
     const name = safeTag(item.name) || safeTag(item.title) || '款式';
     const sku = safeTag(item.sku);
     const description = safeTag(item.description);
     const mediaIds = list(item.mediaIds).map(mediaIdOf).filter(Boolean);
-    const tags = kind === 'product' ? list(item.tagIds).map(id => tagNames?.get(id)).filter(Boolean) : [];
     const favorited = kind === 'product' && Array.isArray(favorites) && favorites.includes(item.id);
     const gallery = mediaIds.length
       ? `<div class="gallery-wrap">
@@ -227,7 +226,6 @@ export function createVisitorView({ mediaUrl }) {
       <div class="detail-copy">
         <h1 class="detail-name">${esc(name)}</h1>
         ${sku ? `<p class="detail-sku">款号 · ${esc(sku)}</p>` : ''}
-        ${tags.length ? `<div class="detail-tags">${tags.map(tag => `<span class="detail-tag">${esc(tag)}</span>`).join('')}</div>` : ''}
         ${description ? `<p class="detail-desc">${esc(description)}</p>` : ''}
       </div>
       <div class="detail-actions">

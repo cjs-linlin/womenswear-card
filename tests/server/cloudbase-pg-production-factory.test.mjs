@@ -247,12 +247,14 @@ test('official PG opening refuses the 31-migration schema missing mobile runtime
   assert.equal(h.requests.some(r => r.path.endsWith('/card_identity_v1_admin_credentials_configure')), false);
 });
 
-test('33-migration production factory serves mobile media over real HTTP with controls and an independent mobile principal domain', async t => {
-  assert.equal(MOBILE_MIGRATION_VERSIONS.length, 33);
+test('34-migration production factory serves mobile media over real HTTP with controls and an independent mobile principal domain', async t => {
+  assert.equal(MOBILE_MIGRATION_VERSIONS.length, 34);
   assert.deepEqual(MOBILE_MIGRATION_VERSIONS.slice(0, 29), [...UI4_MIGRATION_VERSIONS]);
-  assert.deepEqual(MOBILE_MIGRATION_VERSIONS.slice(-4), ['20261214010000', '20261214011000', '20261214012000', '20261215010000']);
-  assert.equal(MOBILE_READINESS_RPC_COUNT, 86);
-  assert.equal(MOBILE_READINESS_TABLE_COUNT, 30);
+  assert.deepEqual(MOBILE_MIGRATION_VERSIONS.slice(-5), [
+    '20261214010000', '20261214011000', '20261214012000', '20261215010000', '20261216010000',
+  ]);
+  assert.equal(MOBILE_READINESS_RPC_COUNT, 88);
+  assert.equal(MOBILE_READINESS_TABLE_COUNT, 31);
   const readDescriptor = MOBILE_BRIDGE_RPC_DESCRIPTORS.find(d => d.name === 'card_ui2_v1_read');
   const commandDescriptor = MOBILE_BRIDGE_RPC_DESCRIPTORS.find(d => d.name === 'card_ui2_v1_command');
   const ui4Read = UI4_RPC_DESCRIPTORS.find(d => d.name === 'card_ui2_v1_read');
@@ -264,12 +266,13 @@ test('33-migration production factory serves mobile media over real HTTP with co
   assert.equal(readDescriptor.validateResult(readiness()), true);
   for (const invalid of [
     readiness(UI4_MIGRATION_VERSIONS, 81, 24),
-    readiness(MOBILE_MIGRATION_VERSIONS.slice(0, 32)),
-    readiness([...MOBILE_MIGRATION_VERSIONS.slice(0, 32), MOBILE_MIGRATION_VERSIONS[31]]),
+    readiness(MOBILE_MIGRATION_VERSIONS.slice(0, 33)),
+    readiness([...MOBILE_MIGRATION_VERSIONS.slice(0, 33), MOBILE_MIGRATION_VERSIONS[32]]),
     readiness([...MOBILE_MIGRATION_VERSIONS].reverse()),
-    readiness([...MOBILE_MIGRATION_VERSIONS, '20261215011000']),
-    readiness(MOBILE_MIGRATION_VERSIONS, 85, 30),
-    readiness(MOBILE_MIGRATION_VERSIONS, 86, 29),
+    readiness([...MOBILE_MIGRATION_VERSIONS, '20261216011000']),
+    readiness(MOBILE_MIGRATION_VERSIONS, 87, 31),
+    readiness(MOBILE_MIGRATION_VERSIONS, 88, 30),
+    readiness(MOBILE_MIGRATION_VERSIONS, 86, 30),
     { ...readiness(), schemaVersion: 1 },
     { ...readiness(), extra: true },
     { schemaVersion: 2, operation: 'readiness', value: { ...readiness().value, ready: false } },

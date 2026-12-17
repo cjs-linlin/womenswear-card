@@ -65,7 +65,7 @@ const SCREEN_META = {
   '12-contact-390': { pen: 'OVvuv', title: '联系合作主界面' },
   '13-contact-edit-drawer-390': { pen: 'EUbUb', title: '编辑联系方式抽屉' },
   '14-card-390': { pen: 'dO5Kg', title: '名片主界面' },
-  '15-card-showcase-drawer-390': { pen: 'YTvnP', title: '对外展示设置抽屉' },
+  '15-card-showcase-drawer-390': { pen: 'c47ix', title: '对外展示设置抽屉' },
   '16-card-poster-modal-390': { pen: 'i4xmcn', title: '海报预览与保存弹窗' },
   '17-card-questionnaire-drawer-390': { pen: 'SSnOF', title: '访客问卷设置抽屉' },
   '18-card-notification-drawer-390': { pen: 'A5krA', title: '留言通知抽屉' },
@@ -86,7 +86,7 @@ const SCREEN_META = {
   'product-edit-drawer-320': { pen: 'r9mXf', title: '编辑款式抽屉（320 宽度）' },
   'product-edit-drawer-430': { pen: 'r9mXf', title: '编辑款式抽屉（430 宽度）' },
   'hero-drawer-320': { pen: 'KfDE2', title: '品牌门面抽屉（320 宽度）' },
-  'showcase-drawer-320': { pen: 'YTvnP', title: '对外展示设置抽屉（320 宽度）' },
+  'showcase-drawer-320': { pen: 'c47ix', title: '对外展示设置抽屉（320 宽度）' },
   'notification-drawer-430': { pen: 'A5krA', title: '留言通知抽屉（430 宽度）' },
   'categories-page-320': { pen: 'MR6Pa', title: '分类管理（320 宽度）' },
   'categories-page-430': { pen: 'MR6Pa', title: '分类管理（430 宽度）' },
@@ -131,6 +131,7 @@ const heroDescription = '记录剪裁、面料与日常穿着的女装作品。'
 const heroSlogan = '独立女装 · 极简日常';
 const contactFixture = { name: '林然', phone: '138 0013 8000', wechatId: 'lin_studio', address: '杭州市余杭区合成路 88 号' };
 const HOME_ENABLED = { hero: true, business: true, categories: true, featured: false, factory: true, cooperation: false };
+// Legacy catalog tag names: seeded only as old merchant tag data (relations must be preserved); /m no longer displays or writes tags.
 const EXPECTED_TAG_NAMES = ['当季新款', '经典常青', '通勤系列'];
 const EXPECTED_CATEGORY_NAMES = ['上衣', '外套', '连衣裙'];
 const EXPECTED_PRODUCTS = [
@@ -1695,28 +1696,35 @@ async function checkEmptyProductsState(page, label = 'products-empty-390') {
   await inspectLayout(page, 'products-empty-390');
 }
 
-async function checkEmptyTagsState(page, label = 'product-empty-tags-390') {
-  setScreen('product-empty-tags-390');
+async function checkNewProductDrawerNoTags(page, label = 'product-new-no-tags-390') {
+  setScreen('product-new-no-tags-390');
+  const tagsRequestCount = "window.__apiRequests.filter(r => { try { const p = new URL(r.url, location.origin).pathname; return p === '/api/mobile/tags' || p.startsWith('/api/mobile/tags/'); } catch { return false; } }).length";
+  const tagsReqBefore = await page.evaluate(tagsRequestCount);
   await click(page, '[data-action="new-product"]');
-  await page.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product\"] [data-tags-section]')) && !document.querySelector('[data-tags-section] .loading-inline')", 15000);
+  await page.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product\"]')) && Boolean(document.querySelector('#product-form [data-bind=\"name\"]')) && !document.querySelector('.sheet .loading-state')", 15000);
   await settle(page);
   const info = await page.evaluate(`(() => { ${DOM_HELPERS}
     const sheet = document.querySelector('.sheet[data-sheet="product"]');
-    const section = sheet?.querySelector('[data-tags-section]');
-    if (!sheet || !section) return null;
+    if (!sheet) return null;
+    const panel = sheet.querySelector('.form-panel');
+    const children = [...(panel?.children || [])].map(el => ({ tag: el.tagName, cls: el.className, bind: el.querySelector('[data-bind]')?.dataset.bind || '', hasUpload: Boolean(el.querySelector('.upload-tiles')), hasCategory: el.matches('.category-field'), hasFeatured: el.matches('.featured-section') }));
     return {
       sheetTitle: sheet.querySelector('#sheet-title')?.textContent,
-      heading: section.querySelector('.field-label')?.textContent.trim() || '',
-      newTag: Boolean(section.querySelector('[data-action="new-tag"]')),
-      chips: section.querySelectorAll('.tag-chip').length,
-      hints: [...section.querySelectorAll('.hint')].map(el => el.textContent.trim()),
-      text: section.innerText.trim(),
-      tagsSectionTag: section.dataset.tagsSection !== undefined
+      children,
+      hasTagsSection: Boolean(sheet.querySelector('[data-tags-section]')),
+      productTags: sheet.querySelectorAll('[data-product-tag]').length,
+      newTag: sheet.querySelectorAll('[data-action="new-tag"]').length,
+      reloadTags: sheet.querySelectorAll('[data-action="reload-tags"]').length,
+      tagChips: sheet.querySelectorAll('.tag-chip').length,
+      labels: [...sheet.querySelectorAll('.field-label')].map(el => el.textContent.trim()),
+      text: panel?.innerText || ''
     };
   })()`);
-  check(`${label}: 新增款式抽屉打开`, info?.sheetTitle === '新增款式' && info?.tagsSectionTag === true, info);
-  check(`${label}: 空标签态标签区保留标题与新建标签`, info?.heading === '展示标签' && info?.newTag === true && info?.chips === 0, info);
-  check(`${label}: 空标签态无旧两行提示`, info && info.hints.length === 0 && !info.text.includes('还没有标签，可新建后用于访客展示分类。') && !info.text.includes('保存后，访客名片可按这些标签展示款式；不设款数上限。'), info);
+  check(`${label}: 新增款式抽屉打开且表单字段仅 5 项`, info?.sheetTitle === '新增款式' && info?.children?.length === 5 && info.children[0].hasUpload && info.children[1].bind === 'name' && info.children[2].hasCategory && info.children[3].bind === 'description' && info.children[4].hasFeatured, info);
+  check(`${label}: 新增款式空态无展示标签/新建标签/重载标签/标签 chip`, info && info.hasTagsSection === false && info.productTags === 0 && info.newTag === 0 && info.reloadTags === 0 && info.tagChips === 0, info);
+  check(`${label}: 新增款式无展示标签标题与旧提示文案`, info && !info.labels.includes('展示标签') && !info.text.includes('新建标签') && !info.text.includes('展示标签') && !info.text.includes('还没有标签') && !info.text.includes('保存后，访客名片可按这些标签展示款式'), { labels: info?.labels, text: info?.text?.slice(0, 200) });
+  const tagsReqAfter = await page.evaluate(tagsRequestCount);
+  check(`${label}: 打开新增款式抽屉不请求 /tags`, tagsReqAfter - tagsReqBefore === 0, { before: tagsReqBefore, after: tagsReqAfter });
   await closeSheet(page);
 }
 
@@ -1792,8 +1800,6 @@ async function checkProductEditSheet(page, label = 'product-edit', viewportWidth
       const inner = b.querySelector('.choice-pill-inner');
       return { id: b.dataset.productCategoryChoice, text: b.textContent.trim(), pressed: b.getAttribute('aria-pressed'), innerStyle: style(inner), innerRect: rect(inner), rect: rect(b) };
     });
-    const tags = [...sheet.querySelectorAll('[data-product-tag]')].map(b => ({ id: b.dataset.productTag, text: b.textContent.trim(), pressed: b.getAttribute('aria-pressed'), checked: b.getAttribute('aria-checked'), rect: rect(b) }));
-    const tagsSection = sheet.querySelector('[data-tags-section]');
     const manage = sheet.querySelector('.category-field [data-action="manage-categories"]');
     const sw = sheet.querySelector('[data-switch="featured"]');
     const divider = sheet.querySelector('.featured-divider');
@@ -1807,8 +1813,13 @@ async function checkProductEditSheet(page, label = 'product-edit', viewportWidth
       name: nameInput ? { value: nameInput.value, maxLength: nameInput.getAttribute('maxlength'), required: nameInput.required, rect: rect(nameInput), style: style(nameInput), label: nameInput.closest('.field')?.querySelector('.field-label')?.textContent.trim() || '' } : null,
       desc: desc ? { value: desc.value, maxLength: desc.getAttribute('maxlength'), rect: rect(desc), style: style(desc), label: desc.closest('.field')?.querySelector('.field-label')?.textContent.trim() || '' } : null,
       cats,
-      tags,
-      tagsSection: tagsSection ? { exists: true, heading: tagsSection.querySelector('.field-label')?.textContent.trim() || '', newTag: Boolean(tagsSection.querySelector('[data-action="new-tag"]')), newTagIcon: tagsSection.querySelector('[data-action="new-tag"] img')?.getAttribute('src') || '', hints: [...tagsSection.querySelectorAll('.hint')].map(el => el.textContent.trim()), text: tagsSection.innerText } : { exists: false },
+      hasTagsSection: Boolean(sheet.querySelector('[data-tags-section]')),
+      productTags: sheet.querySelectorAll('[data-product-tag]').length,
+      newTag: sheet.querySelectorAll('[data-action="new-tag"]').length,
+      reloadTags: sheet.querySelectorAll('[data-action="reload-tags"]').length,
+      tagChips: sheet.querySelectorAll('.tag-chip').length,
+      fieldLabels: [...sheet.querySelectorAll('.field-label')].map(el => el.textContent.trim()),
+      panelText: panel?.innerText || '',
       manage: manage ? { rect: rect(manage), icon: manage.querySelector('img')?.getAttribute('src') || '', visualRect: rect(manage.querySelector('.icon-box-visual')) } : null,
       featured: sw ? { exists: true, checked: sw.getAttribute('aria-checked'), role: sw.getAttribute('role'), rect: rect(sw), trackRect: rect(sw.querySelector('.switch-track')), knobRect: rect(sw.querySelector('.switch-knob')), rowText: sheet.querySelector('.featured-row')?.innerText.trim() || '' } : { exists: false },
       divider: divider ? { rect: rect(divider), bg: style(divider).backgroundColor } : null,
@@ -1818,7 +1829,8 @@ async function checkProductEditSheet(page, label = 'product-edit', viewportWidth
   check(`${label}: 表单 #product-form 存在`, detail?.formExists === true);
   eq(`${label}: 白色表单面板样式`, [detail?.panelStyle?.backgroundColor, detail?.panelStyle?.borderTopLeftRadius, detail?.panelStyle?.padding, detail?.panelStyle?.gap], ['rgb(255, 255, 255)', '14px', viewportWidth <= 350 ? '16px' : '20px', '22px']);
   const children = detail?.children || [];
-  check(`${label}: 表单字段顺序（图片→名称→分类→标签→简介→主打）`, children.length === 6 && children[0].hasUpload && children[1].bind === 'name' && children[2].hasCategory && children[3].hasTags && children[4].bind === 'description' && children[5].hasFeatured, children);
+  check(`${label}: 表单字段顺序（图片→名称→分类→简介→主打）`, children.length === 5 && children[0].hasUpload && children[1].bind === 'name' && children[2].hasCategory && children[3].bind === 'description' && children[4].hasFeatured, children);
+  check(`${label}: 表单无展示标签区块`, children.every(item => item.hasTags === false), children);
   eq(`${label}: 图片计数 2 / 9`, detail?.countText, '2 / 9');
   verifyUploadTiles(label, detail?.upload, { expectAdd: true, expectedTileCount: 2 });
   eq(`${label}: 第 1 张为首图标签`, detail?.upload?.tiles?.[0]?.coverTag, '首图');
@@ -1838,16 +1850,8 @@ async function checkProductEditSheet(page, label = 'product-edit', viewportWidth
   eq(`${label}: 选中分类胶囊深色底白字`, [pressedCategory?.innerStyle?.backgroundColor, pressedCategory?.innerStyle?.color, pressedCategory?.innerStyle?.fontWeight], ['rgb(22, 26, 31)', 'rgb(255, 255, 255)', '600']);
   check(`${label}: 分类胶囊视觉高 28px 热区高 >= 43px`, (detail?.cats || []).every(item => Math.abs(item.innerRect.height - 28) <= 0.5 && item.rect.height >= 43), detail?.cats?.map(item => ({ inner: item.innerRect?.height, hit: item.rect?.height })));
   check(`${label}: 管理分类按钮位于分类区`, detail?.manage && detail.manage.rect.height >= 43 && detail.manage.rect.width >= 43 && detail.manage.icon.endsWith('/lucide/tags.svg'), detail?.manage);
-  check(`${label}: 展示标签区保留`, detail?.tagsSection?.exists === true && detail.tagsSection.heading === '展示标签' && detail.tagsSection.newTag === true && detail.tagsSection.newTagIcon.endsWith('/lucide/plus.svg'), detail?.tagsSection);
-  check(`${label}: 有标签态标签区无旧两行提示`, detail?.tagsSection?.exists === true && detail.tagsSection.hints.length === 0 && !detail.tagsSection.text.includes('还没有标签，可新建后用于访客展示分类。') && !detail.tagsSection.text.includes('保存后，访客名片可按这些标签展示款式；不设款数上限。'), detail?.tagsSection);
-  eq(`${label}: 展示标签数量为 3`, detail?.tags?.length, 3);
-  eq(`${label}: 展示标签名称集合`, (detail?.tags || []).map(item => item.text).slice().sort(), EXPECTED_TAG_NAMES.slice().sort());
-  for (const tag of detail?.tags || []) {
-    check(`${label}: 标签 ${tag.text} 热区高度 >= 43px`, tag.rect?.height >= 43, tag.rect);
-  }
-  const selectedTagIds = (detail?.tags || []).filter(item => item.pressed === 'true').map(item => item.id).sort();
-  eq(`${label}: 标签选中态与已保存一致`, selectedTagIds, [seeded.tagA.id, seeded.tagC.id].sort());
-  check(`${label}: 标签 aria-checked 与 aria-pressed 一致`, (detail?.tags || []).every(item => item.pressed === item.checked), detail?.tags);
+  check(`${label}: 编辑抽屉无展示标签区/新建标签/重载标签/旧标签胶囊`, detail?.hasTagsSection === false && detail.productTags === 0 && detail.newTag === 0 && detail.reloadTags === 0 && detail.tagChips === 0, { hasTagsSection: detail?.hasTagsSection, productTags: detail?.productTags, newTag: detail?.newTag, reloadTags: detail?.reloadTags, tagChips: detail?.tagChips });
+  check(`${label}: 编辑抽屉字段标签与文案不含展示标签`, !(detail?.fieldLabels || []).includes('展示标签') && !(detail?.panelText || '').includes('展示标签') && !(detail?.panelText || '').includes('新建标签') && !(detail?.panelText || '').includes('按访客端展示分类选款') && !(detail?.panelText || '').includes('还没有标签') && !(detail?.panelText || '').includes('访客名片可按这些标签展示款式'), { fieldLabels: detail?.fieldLabels, text: detail?.panelText?.slice(0, 200) });
   check(`${label}: 设为主打开关`, detail?.featured?.exists === true && detail.featured.role === 'switch' && detail.featured.checked === 'true' && detail.featured.rowText === '设为主打' && detail.featured.rect.height >= 43, detail?.featured);
   check(`${label}: 设为主打开关轨道 38×22`, detail?.featured && Math.abs(detail.featured.trackRect.width - 38) <= 0.5 && Math.abs(detail.featured.trackRect.height - 22) <= 0.5 && Math.abs(detail.featured.knobRect.width - 18) <= 0.5, detail?.featured);
   check(`${label}: 设为主打分割线 1px #F0F1F3`, detail?.divider && Math.abs(detail.divider.rect.height - 1) <= 0.5 && detail.divider.bg === 'rgb(240, 241, 243)', detail?.divider);
@@ -1857,37 +1861,23 @@ async function checkProductEditSheet(page, label = 'product-edit', viewportWidth
 
 async function checkProductTagInteractions(page) {
   setScreen('09-product-edit-drawer-390');
-  const tagA = `[data-product-tag="${seeded.tagA.id}"]`;
-  const before = await page.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(tagA)}); return el ? { pressed: el.getAttribute('aria-pressed'), checked: el.getAttribute('aria-checked') } : null; })()`);
-  check('product-edit: 已保存标签当季新款默认选中', before?.pressed === 'true' && before?.checked === 'true', before);
-  await click(page, tagA);
-  await page.waitFor(`document.querySelector(${JSON.stringify(tagA)})?.getAttribute('aria-pressed') === 'false'`, 5000);
-  check('product-edit: 点击标签取消选中态', await page.evaluate(`document.querySelector(${JSON.stringify(tagA)}).getAttribute('aria-checked') === 'false'`), true);
-  await click(page, tagA);
-  await page.waitFor(`document.querySelector(${JSON.stringify(tagA)})?.getAttribute('aria-pressed') === 'true'`, 5000);
-  check('product-edit: 再次点击恢复标签选中态', await page.evaluate(`document.querySelector(${JSON.stringify(tagA)}).getAttribute('aria-checked') === 'true'`), true);
-  await click(page, '[data-action="new-tag"]');
-  await page.waitFor("Boolean(document.querySelector('#dialog-root #dialog-text')) && document.querySelector('#dialog-title')?.textContent === '新建标签'", 10000);
-  await settle(page);
-  const dialog = await page.evaluate(`(() => { ${DOM_HELPERS}
-    const root = document.querySelector('#dialog-root [role="dialog"]');
-    const input = root?.querySelector('#dialog-text');
+  const tagsRequestCount = "window.__apiRequests.filter(r => { try { const p = new URL(r.url, location.origin).pathname; return p === '/api/mobile/tags' || p.startsWith('/api/mobile/tags/'); } catch { return false; } }).length";
+  const tagsReqBefore = await page.evaluate(tagsRequestCount);
+  const noTags = await page.evaluate(`(() => { ${DOM_HELPERS}
+    const sheet = document.querySelector('.sheet[data-sheet="product"]');
+    if (!sheet) return null;
     return {
-      title: root?.querySelector('#dialog-title')?.textContent,
-      label: root?.querySelector('.field-label')?.textContent.trim() || '',
-      maxLength: input?.getAttribute('maxlength'),
-      inputId: input?.id || '',
-      submit: root?.querySelector('[data-dialog-submit]')?.textContent.trim() || '',
-      cancel: root?.querySelector('[data-dialog-secondary]')?.textContent.trim() || '',
-      focused: document.activeElement?.id || ''
+      sheetTitle: sheet.querySelector('#sheet-title')?.textContent || '',
+      hasTagsSection: Boolean(sheet.querySelector('[data-tags-section]')),
+      productTags: sheet.querySelectorAll('[data-product-tag]').length,
+      newTag: sheet.querySelectorAll('[data-action="new-tag"]').length,
+      reloadTags: sheet.querySelectorAll('[data-action="reload-tags"]').length,
+      tagChips: sheet.querySelectorAll('.tag-chip').length,
+      text: sheet.querySelector('#product-form')?.innerText || ''
     };
   })()`);
-  eq('product-edit: 新建标签弹窗标题/标签/按钮', [dialog.title, dialog.label, dialog.submit, dialog.cancel], ['新建标签', '标签名称', '保存', '取消']);
-  eq('product-edit: 新建标签输入 maxlength=40', dialog.maxLength, '40');
-  await click(page, '#dialog-root [data-dialog-secondary]');
-  await page.waitFor("!document.querySelector('#dialog-root [role=dialog]')", 10000);
-  await settle(page);
-  check('product-edit: 取消新建标签不新增标签 chip', await page.evaluate("document.querySelectorAll('.sheet[data-sheet=\"product\"] .tag-chip').length === 3"), true);
+  check('product-edit: 编辑抽屉打开且无展示标签区/新建标签/重载标签/标签胶囊', noTags?.sheetTitle === '编辑款式' && noTags.hasTagsSection === false && noTags.productTags === 0 && noTags.newTag === 0 && noTags.reloadTags === 0 && noTags.tagChips === 0, noTags);
+  check('product-edit: 编辑抽屉文案不含展示标签/新建标签/旧选款提示', noTags && !noTags.text.includes('展示标签') && !noTags.text.includes('新建标签') && !noTags.text.includes('按访客端展示分类选款') && !noTags.text.includes('还没有标签'), noTags?.text?.slice(0, 200));
   const putBefore = await page.evaluate("window.__apiRequests.filter(r => r.method === 'PUT' && r.url.includes('/api/mobile/products/')).length");
   await click(page, '[data-action="save-product"]');
   await page.waitFor("!document.querySelector('.sheet') && document.querySelector('#toast')?.textContent.includes('款式已保存') && document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.loading-state')", 15000);
@@ -1897,8 +1887,16 @@ async function checkProductTagInteractions(page) {
     return { count: requests.length, last: requests[requests.length - 1] || null };
   })()`);
   eq('product-edit: 保存修改发送一次 PUT /products/:id', saved.count - putBefore, 1);
-  check('product-edit: 保存请求不含旧提示/保留原标签与图片', saved.last?.body?.name === '挺括白衬衫' && JSON.stringify(saved.last.body.tagIds.slice().sort()) === JSON.stringify([seeded.tagA.id, seeded.tagC.id].sort()) && JSON.stringify(saved.last.body.mediaIds) === JSON.stringify(seeded.p1.mediaIds), saved.last?.body);
+  const savedBody = saved.last?.body || {};
+  eq('product-edit: 保存请求体键集合不含 tagIds', Object.keys(savedBody).sort(), ['categoryId', 'description', 'featured', 'mediaIds', 'name', 'sku']);
+  check('product-edit: 保存请求体保留款式资料且不含 tagIds', Object.hasOwn(savedBody, 'tagIds') === false && savedBody.name === seeded.p1.name && savedBody.categoryId === seeded.catTop.id && savedBody.featured === true && savedBody.sku === 'AC-001' && JSON.stringify(savedBody.mediaIds) === JSON.stringify(seeded.p1.mediaIds), savedBody);
+  const tagsReqAfter = await page.evaluate(tagsRequestCount);
+  check('product-edit: 编辑与保存全程不请求 /tags 且无标签写请求', tagsReqAfter === tagsReqBefore && tagsReqAfter === 0, { before: tagsReqBefore, after: tagsReqAfter });
+  const serverProduct = await pageJson(page, `/api/mobile/products/${seeded.p1.id}`);
+  const product = serverProduct.data?.product || {};
+  check('product-edit: 保存后旧标签关系保留（服务端未清空 tagIds）', serverProduct.status === 200 && JSON.stringify((product.tagIds || []).slice().sort()) === JSON.stringify([seeded.tagA.id, seeded.tagC.id].sort()) && product.categoryId === seeded.catTop.id && product.featured === true, { status: serverProduct.status, tagIds: product.tagIds, categoryId: product.categoryId, featured: product.featured });
   check('product-edit: 保存成功关闭抽屉并提示款式已保存', await page.evaluate("!document.querySelector('.sheet') && document.querySelector('#toast')?.textContent.includes('款式已保存')"), true);
+  await settle(page);
 }
 async function checkProductMenuSheet(page, label = 'product-menu') {
   const info = await sheetInfo(page);
@@ -2326,7 +2324,7 @@ async function checkProductDrawerNoFlicker(page) {
   await page.waitFor("document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.loading-state')", 15000);
   await settle(page);
   await click(page, `[data-product-edit="${seeded.p1.id}"]`);
-  await page.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product\"]')) && document.querySelectorAll('.tag-chip').length === 3", 15000);
+  await page.waitFor(`Boolean(document.querySelector('.sheet[data-sheet="product"]')) && document.querySelector('#product-form [data-bind="name"]')?.value === ${JSON.stringify(seeded.p1.name)}`, 15000);
   await settle(page);
   await page.evaluate(`(() => {
     window.__productDrawerRef = document.querySelector('.sheet');
@@ -2334,23 +2332,33 @@ async function checkProductDrawerNoFlicker(page) {
     window.__productDrawerHandler = event => { if (event.animationName !== 'spin') window.__productDrawerAnims.push(event.animationName); };
     document.addEventListener('animationstart', window.__productDrawerHandler, true);
   })()`);
-  const geometry = await page.evaluate(`(() => { const body = document.querySelector('.sheet-body'); const max = Math.max(0, body.scrollHeight - body.clientHeight); body.scrollTop = Math.min(60, max); const name = document.querySelector('#product-form [data-bind="name"]'); name?.focus(); return { max, scrollHeight: body.scrollHeight, clientHeight: body.clientHeight, top: body.scrollTop, name: name?.value || '', focused: document.activeElement === name }; })()`);
-  check('product-drawer: 款式抽屉内容区可滚动并设置 scrollTop、聚焦名称', geometry.max > 0 && geometry.top > 0 && geometry.focused === true && geometry.name === seeded.p1.name, geometry);
+  const viewport = await page.evaluate('({ width: innerWidth, height: innerHeight })');
+  const measureGeometry = () => page.evaluate(`(() => { const body = document.querySelector('.sheet-body'); const max = Math.max(0, body.scrollHeight - body.clientHeight); body.scrollTop = Math.min(60, max); const name = document.querySelector('#product-form [data-bind="name"]'); name?.focus(); return { max, scrollHeight: body.scrollHeight, clientHeight: body.clientHeight, top: body.scrollTop, name: name?.value || '', focused: document.activeElement === name }; })()`);
+  let geometry = await measureGeometry();
+  let adjusted = false;
+  let viewportUsed = viewport.width + 'x' + viewport.height;
+  if (geometry.max === 0) {
+    await setViewport(page, viewport.width, 560, true);
+    await settle(page);
+    adjusted = true;
+    viewportUsed = viewport.width + 'x560';
+    geometry = await measureGeometry();
+  }
+  check(`product-drawer: 款式抽屉内容区可滚动并设置 scrollTop、聚焦名称（视口 ${viewportUsed}）`, geometry.max > 0 && geometry.top > 0 && geometry.focused === true && geometry.name === seeded.p1.name, geometry);
   const readProductDrawer = () => page.evaluate(`(() => {
     const sheet = document.querySelector('.sheet'); const body = sheet?.querySelector('.sheet-body'); const name = sheet?.querySelector('#product-form [data-bind="name"]'); const save = sheet?.querySelector('[data-action="save-product"]');
-    return { sameSheet: Boolean(sheet) && sheet === window.__productDrawerRef, anims: [...window.__productDrawerAnims], top: body?.scrollTop ?? -1, nameValue: name?.value ?? null, activeIsName: document.activeElement === name, saveText: save?.textContent.trim() || '', saveDisabled: save ? save.disabled : null, errorHidden: sheet?.querySelector('.form-error')?.hidden ?? null, errorText: sheet?.querySelector('.form-error')?.textContent.trim() || '', catPressed: Object.fromEntries([...sheet.querySelectorAll('[data-product-category-choice]')].map(button => [button.dataset.productCategoryChoice, button.getAttribute('aria-pressed')])), tagPressed: Object.fromEntries([...sheet.querySelectorAll('[data-product-tag]')].map(button => [button.dataset.productTag, button.getAttribute('aria-pressed')])), featuredChecked: sheet?.querySelector('[data-switch="featured"]')?.getAttribute('aria-checked') ?? null };
+    return { sameSheet: Boolean(sheet) && sheet === window.__productDrawerRef, anims: [...window.__productDrawerAnims], top: body?.scrollTop ?? -1, nameValue: name?.value ?? null, activeIsName: document.activeElement === name, saveText: save?.textContent.trim() || '', saveDisabled: save ? save.disabled : null, errorHidden: sheet?.querySelector('.form-error')?.hidden ?? null, errorText: sheet?.querySelector('.form-error')?.textContent.trim() || '', catPressed: Object.fromEntries([...sheet.querySelectorAll('[data-product-category-choice]')].map(button => [button.dataset.productCategoryChoice, button.getAttribute('aria-pressed')])), hasTagsUi: sheet ? Boolean(sheet.querySelector('[data-tags-section], [data-product-tag], [data-action="new-tag"], [data-action="reload-tags"], .tag-chip')) : null, featuredChecked: sheet?.querySelector('[data-switch="featured"]')?.getAttribute('aria-checked') ?? null };
   })()`);
   let state = await readProductDrawer();
+  check('product-drawer: 抽屉 DOM 无展示标签/新建标签/重载标签/旧标签胶囊', state.hasTagsUi === false, state);
+  const tagsRequestCount = "window.__apiRequests.filter(r => { try { const p = new URL(r.url, location.origin).pathname; return p === '/api/mobile/tags' || p.startsWith('/api/mobile/tags/'); } catch { return false; } }).length";
+  const tagsReqCount = await page.evaluate(tagsRequestCount);
+  check('product-drawer: 运行期不请求 /tags', tagsReqCount === 0, tagsReqCount);
 
   await click(page, `[data-product-category-choice="${seeded.catDress.id}"]`);
   await page.waitFor(`document.querySelector('[data-product-category-choice="${seeded.catDress.id}"]')?.getAttribute('aria-pressed') === 'true'`, 5000);
   state = await readProductDrawer();
-  check('product-drawer: 切换分类胶囊不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点', state.sameSheet === true && state.anims.length === 0 && state.top === geometry.top && state.nameValue === seeded.p1.name && state.activeIsName === true && state.catPressed[seeded.catDress.id] === 'true' && state.catPressed[seeded.catTop.id] === 'false', state);
-
-  await click(page, `[data-product-tag="${seeded.tagB.id}"]`);
-  await page.waitFor(`document.querySelector('[data-product-tag="${seeded.tagB.id}"]')?.getAttribute('aria-pressed') === 'true'`, 5000);
-  state = await readProductDrawer();
-  check('product-drawer: 切换标签不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点', state.sameSheet === true && state.anims.length === 0 && state.top === geometry.top && state.nameValue === seeded.p1.name && state.activeIsName === true && state.tagPressed[seeded.tagB.id] === 'true', state);
+  check('product-drawer: 切换分类胶囊不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点', state.sameSheet === true && state.anims.length === 0 && state.top === geometry.top && state.nameValue === seeded.p1.name && state.activeIsName === true && state.catPressed[seeded.catDress.id] === 'true' && state.catPressed[seeded.catTop.id] === 'false' && state.hasTagsUi === false, state);
 
   const featuredBefore = state.featuredChecked;
   await click(page, '[data-switch="featured"]');
@@ -2369,7 +2377,7 @@ async function checkProductDrawerNoFlicker(page) {
   await settle(page);
   state = await readProductDrawer();
   check('product-drawer: 保存失败仅局部错误提示，不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点', state.sameSheet === true && state.anims.length === 0 && state.top === geometry.top && state.nameValue === seeded.p1.name && state.activeIsName === true && state.errorHidden === false && state.errorText.includes('保存失败，请重试。') && state.saveDisabled === false && state.saveText === '保存修改', state);
-  performanceMetrics.push({ label: 'product-drawer', kind: 'drawer-no-replay', sheetSame: state.sameSheet, animationStarts: state.anims.length, scrollTop: state.top, scrollTopExpected: geometry.top });
+  performanceMetrics.push({ label: 'product-drawer', kind: 'drawer-no-replay', sheetSame: state.sameSheet, animationStarts: state.anims.length, scrollTop: state.top, scrollTopExpected: geometry.top, viewportUsed });
 
   await click(page, '[data-sheet-close]');
   await page.waitFor("Boolean(document.querySelector('#dialog-root [role=dialog]')) && document.querySelector('#dialog-title')?.textContent === '放弃未保存修改？'", 10000);
@@ -2389,73 +2397,199 @@ async function checkProductDrawerNoFlicker(page) {
   check('product-drawer: 关闭后重新打开新 sheet 且入场动画只播放一次', reopened.newSheet === true && reopened.counts['sheet-up'] === 1 && reopened.counts['mask-in'] === 1, reopened);
   await closeSheet(page);
   await page.evaluate(`document.removeEventListener('animationstart', window.__productDrawerHandler, true)`);
+  if (adjusted) {
+    await setViewport(page, viewport.width, viewport.height, true);
+    await settle(page);
+  }
   performanceMetrics.push({ label: 'product-drawer-reopen', kind: 'drawer-reopen-animation', animationCounts: reopened.counts, newSheet: reopened.newSheet });
 }
 
 async function checkShowcasePanelStability(page) {
   setScreen('15-card-showcase-drawer-390');
+  const viewport = await page.evaluate('({ width: innerWidth, height: innerHeight })');
   const setup = await page.evaluate(`(() => { ${DOM_HELPERS}
     const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]');
-    const tagA = dialog?.querySelector('[data-showcase-tag]');
-    if (!dialog || !tagA) return { ok: false };
+    const tab = dialog?.querySelector('[data-showcase-column="new"]');
+    if (!dialog || !tab) return { ok: false };
     window.__showcaseDialog = dialog;
-    window.__showcaseTagA = tagA;
-    tagA.focus();
+    window.__showcaseTab = tab;
+    tab.focus();
     const body = dialog.querySelector('.dialog-body');
     const max = Math.max(0, body.scrollHeight - body.clientHeight);
     body.scrollTop = Math.min(24, max);
     const summary = dialog.querySelector('[data-showcase-summary]');
-    return { ok: true, max, top: body.scrollTop, tagId: tagA.dataset.showcaseTag, summaryProducts: summary?.dataset.products || '', summaryText: summary?.textContent || '', rows: [...dialog.querySelectorAll('[data-showcase-product]')].map(row => ({ key: row.dataset.showcaseProduct, checked: row.getAttribute('aria-checked'), state: row.querySelector('.showcase-row-state')?.textContent || '' })) };
+    return { ok: true, max, top: body.scrollTop, summaryProducts: summary?.dataset.products || '', summaryText: summary?.textContent.trim() || '', rows: [...dialog.querySelectorAll('[data-showcase-product]')].map(row => row.dataset.showcaseProduct) };
   })()`);
-  check('showcase-panel: 面板与标签/款式行存在', setup.ok === true && setup.rows.length >= 2 && Boolean(setup.summaryProducts), setup);
-  const before = setup;
-  await click(page, `[data-showcase-product="${before.rows[0].key}"]`);
-  await page.waitFor(`document.querySelector('[data-showcase-product="${before.rows[0].key}"]')?.getAttribute('aria-checked') === 'false'`, 5000);
-  let state = await page.evaluate(`(() => { ${DOM_HELPERS}
-    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]'); const body = dialog.querySelector('.dialog-body'); const row = [...dialog.querySelectorAll('[data-showcase-product]')].find(el => el.dataset.showcaseProduct === ${JSON.stringify(before.rows[0].key)});
+  check('showcase-panel: 面板与 2 栏目/4 款行存在且初始摘要 4 款', setup.ok === true && setup.rows.length === 4 && setup.summaryProducts === '4' && setup.summaryText === '已选展示 4 款', setup);
+  if (!setup.ok) return;
+  let adjusted = false;
+  if (setup.max === 0) {
+    await setViewport(page, viewport.width, 560, true);
+    await settle(page);
+    adjusted = true;
+    const remeasure = await page.evaluate(`(() => {
+      const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]');
+      const body = dialog?.querySelector('.dialog-body');
+      const tab = dialog?.querySelector('[data-showcase-column="new"]');
+      if (!body || !tab) return null;
+      const max = Math.max(0, body.scrollHeight - body.clientHeight);
+      body.scrollTop = Math.min(24, max);
+      tab.focus();
+      window.__showcaseDialog = dialog;
+      window.__showcaseTab = tab;
+      const summary = dialog.querySelector('[data-showcase-summary]');
+      return { max, top: body.scrollTop, summaryProducts: summary?.dataset.products || '', summaryText: summary?.textContent.trim() || '' };
+    })()`);
+    setup.max = remeasure?.max || 0;
+    setup.top = remeasure?.top ?? 0;
+    setup.summaryProducts = remeasure?.summaryProducts || '';
+    setup.summaryText = remeasure?.summaryText || '';
+  }
+  const viewportUsed = adjusted ? viewport.width + 'x560' : viewport.width + 'x' + viewport.height;
+  check(`showcase-panel: 内容区可滚动并设置 scrollTop（视口 ${viewportUsed}）`, setup.max > 0 && setup.top > 0, setup);
+  const before = { max: setup.max, top: setup.top, summaryProducts: setup.summaryProducts, summaryText: setup.summaryText };
+
+  const readPanel = () => page.evaluate(`(() => { ${DOM_HELPERS}
+    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]');
+    if (!dialog) return null;
+    const body = dialog.querySelector('.dialog-body');
     const summary = dialog.querySelector('[data-showcase-summary]');
-    return { sameDialog: dialog === window.__showcaseDialog, sameTagFocus: document.activeElement === window.__showcaseTagA, rowChecked: row?.getAttribute('aria-checked'), rowState: row?.querySelector('.showcase-row-state')?.textContent || '', summary: summary?.textContent || '', top: body.scrollTop, max: Math.max(0, body.scrollHeight - body.clientHeight) };
+    const allBtn = dialog.querySelector('[data-showcase-all]');
+    const visual = allBtn?.querySelector('.checkbox-visual');
+    const parseRow = row => {
+      const value = row.dataset.showcaseProduct || '';
+      const index = value.indexOf(':');
+      return { key: value, column: value.slice(0, index), id: value.slice(index + 1), checked: row.getAttribute('aria-checked'), state: row.querySelector('.showcase-row-state')?.textContent.trim() || '' };
+    };
+    const save = dialog.querySelector('[data-showcase-save]');
+    const error = dialog.querySelector('[data-panel-error]');
+    return {
+      sameDialog: dialog === window.__showcaseDialog,
+      focusOnTab: document.activeElement === window.__showcaseTab,
+      activeColumn: [...dialog.querySelectorAll('[data-showcase-column]')].find(button => button.getAttribute('aria-selected') === 'true')?.dataset.showcaseColumn || '',
+      columnTexts: Object.fromEntries([...dialog.querySelectorAll('[data-showcase-column]')].map(button => [button.dataset.showcaseColumn, button.textContent.trim()])),
+      columnSelected: Object.fromEntries([...dialog.querySelectorAll('[data-showcase-column]')].map(button => [button.dataset.showcaseColumn, button.getAttribute('aria-selected')])),
+      categoryPressed: [...dialog.querySelectorAll('[data-showcase-category]')].filter(button => button.getAttribute('aria-pressed') === 'true').map(button => button.dataset.showcaseCategory),
+      allChecked: allBtn?.getAttribute('aria-checked') ?? null,
+      allClasses: visual ? [...visual.classList] : [],
+      allMixedLine: visual ? getComputedStyle(visual, '::after').content : '',
+      rows: [...dialog.querySelectorAll('[data-showcase-product]')].map(parseRow),
+      summaryProducts: summary?.dataset.products || '',
+      summaryText: summary?.textContent.trim() || '',
+      top: body?.scrollTop ?? -1,
+      max: body ? Math.max(0, body.scrollHeight - body.clientHeight) : 0,
+      errorHidden: error?.hidden ?? null,
+      errorText: error?.textContent.trim() || '',
+      saveDisabled: save?.disabled ?? null,
+      saveText: save?.textContent.trim() || ''
+    };
   })()`);
-  check('showcase-panel: 单款隐藏局部更新行/摘要，不重建 dialog/不丢标签焦点/保持 scrollTop', state.sameDialog === true && state.sameTagFocus === true && state.rowChecked === 'false' && state.rowState === '已隐藏' && state.summary.includes('已选展示') && Number.isFinite(Number(state.summary.match(/\d+/)?.[0])) && state.top === before.top, state);
-  await click(page, `[data-showcase-product="${before.rows[0].key}"]`);
-  await page.waitFor(`document.querySelector('[data-showcase-product="${before.rows[0].key}"]')?.getAttribute('aria-checked') === 'true'`, 5000);
-  state = await page.evaluate(`(() => {
-    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]'); const body = dialog.querySelector('.dialog-body'); const row = [...dialog.querySelectorAll('[data-showcase-product]')].find(el => el.dataset.showcaseProduct === ${JSON.stringify(before.rows[0].key)}); const summary = dialog.querySelector('[data-showcase-summary]');
-    return { sameDialog: dialog === window.__showcaseDialog, sameTagFocus: document.activeElement === window.__showcaseTagA, rowChecked: row?.getAttribute('aria-checked'), rowState: row?.querySelector('.showcase-row-state')?.textContent || '', summaryProducts: summary?.dataset.products || '', summaryText: summary?.textContent || '', top: body.scrollTop };
-  })()`);
-  check('showcase-panel: 恢复展示后摘要与款式行还原，dialog/焦点保持', state.sameDialog === true && state.sameTagFocus === true && state.rowChecked === 'true' && state.rowState === '展示中' && state.summaryProducts === before.summaryProducts && state.summaryText === before.summaryText && state.top === before.top, state);
 
-  const tags = await page.evaluate(`[...document.querySelectorAll('#dialog-root [data-showcase-tag]')].map(button => button.dataset.showcaseTag)`);
-  const otherTag = tags.find(id => id !== before.tagId);
-  await click(page, `[data-showcase-tag="${otherTag}"]`);
-  await page.waitFor(`document.querySelector('[data-showcase-tag="${otherTag}"]')?.getAttribute('aria-checked') === 'false'`, 5000);
-  await click(page, `[data-showcase-tag="${otherTag}"]`);
-  await page.waitFor(`document.querySelector('[data-showcase-tag="${otherTag}"]')?.getAttribute('aria-checked') === 'true' && Boolean(document.querySelector('[data-showcase-products] .showcase-row'))`, 5000);
-  state = await page.evaluate(`(() => { const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]'); return { sameDialog: dialog === window.__showcaseDialog, sameTagFocus: document.activeElement === window.__showcaseTagA, otherTag: Boolean(dialog.querySelector('[data-showcase-tag="${otherTag}"]')), summary: dialog.querySelector('[data-showcase-summary]')?.dataset.products || '' }; })()`);
-  check('showcase-panel: 切换标签局部更新款式区，不重建 dialog/不丢标签焦点', state.sameDialog === true && state.sameTagFocus === true && state.otherTag === true && state.summary !== '', state);
-  await click(page, '[data-showcase-reset]');
-  await page.waitFor(`document.querySelector('[data-showcase-summary]')?.dataset.products === ${JSON.stringify(before.summaryProducts)} && document.querySelector('[data-showcase-products] [data-showcase-tag], [data-showcase-products] .showcase-row')`, 5000).catch(() => {});
-  await pending(80);
-  state = await page.evaluate(`(() => { ${DOM_HELPERS}
-    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]'); const body = dialog.querySelector('.dialog-body'); const summary = dialog.querySelector('[data-showcase-summary]'); const rows = [...dialog.querySelectorAll('[data-showcase-product]')];
-    return { sameDialog: dialog === window.__showcaseDialog, sameTagFocus: document.activeElement === window.__showcaseTagA, summaryProducts: summary?.dataset.products || '', summaryText: summary?.textContent || '', top: body.scrollTop, rowsAllShown: rows.length > 0 && rows.every(row => row.getAttribute('aria-checked') === 'true') };
-  })()`);
-  check('showcase-panel: 重置恢复全部展示与摘要且不重建 dialog', state.sameDialog === true && state.sameTagFocus === true && state.summaryProducts === before.summaryProducts && state.summaryText === before.summaryText && state.rowsAllShown === true && state.top === before.top, state);
-
+  // Save attempt 0 at initial all/all: 409 verifies all→[] payload and keeps dialog/focus/scroll intact.
   addHold({ method: 'PUT', path: '/api/mobile/card' });
   await click(page, '[data-showcase-save]');
-  const held = await waitForHeld(entry => entry.label === 'mobile' && entry.method === 'PUT' && entry.path === '/api/mobile/card');
-  const busy = await page.evaluate(`(() => { const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]'); const save = dialog?.querySelector('[data-showcase-save]'); return { sameDialog: dialog === window.__showcaseDialog, saveDisabled: save?.disabled, saveText: save?.textContent.trim() || '' }; })()`);
-  check('showcase-panel: 保存开始仅局部忙碌态，不重建 dialog', busy.sameDialog === true && busy.saveDisabled === true, busy);
-  await fulfillHeld(held, 409, { error: { code: 'business_source_changed', message: '对外展示保存失败，请重试。' } });
+  const heldAll = await waitForHeld(entry => entry.label === 'mobile' && entry.method === 'PUT' && entry.path === '/api/mobile/card');
+  const busyAll = await readPanel();
+  check('showcase-panel: 初始保存开始仅局部忙碌态（保存中/禁用），不重建 dialog', busyAll.sameDialog === true && busyAll.saveDisabled === true && busyAll.saveText === '保存中', busyAll);
+  const allReq = await page.evaluate("(() => { const requests = window.__apiRequests.filter(r => r.method === 'PUT' && r.url.includes('/api/mobile/card')); return requests[requests.length - 1]?.body || null; })()");
+  const expectedAllShowcase = { version: 2, columns: { new: { mode: 'all', productIds: [] }, hot: { mode: 'all', productIds: [] } } };
+  check('showcase-panel: 初始保存请求体为 v2 且 all 栏目 productIds 规范化为空数组', JSON.stringify(allReq?.showcase) === JSON.stringify(expectedAllShowcase) && JSON.stringify(Object.keys(allReq || {})) === JSON.stringify(['showcase']), allReq);
+  await fulfillHeld(heldAll, 409, { error: { code: 'business_source_changed', message: '对外展示保存失败，请重试。' } });
   await page.waitFor("Boolean(document.querySelector('#dialog-root [data-panel-error]:not([hidden])')) && (document.querySelector('#dialog-root [data-panel-error]')?.textContent || '').includes('对外展示保存失败，请重试。')", 10000);
   await settle(page);
-  state = await page.evaluate(`(() => { ${DOM_HELPERS}
-    const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]'); const body = dialog.querySelector('.dialog-body'); const summary = dialog.querySelector('[data-showcase-summary]'); const save = dialog.querySelector('[data-showcase-save]'); const error = dialog.querySelector('[data-panel-error]'); const rows = [...dialog.querySelectorAll('[data-showcase-product]')];
-    return { sameDialog: dialog === window.__showcaseDialog, sameTagFocus: document.activeElement === window.__showcaseTagA, summaryProducts: summary?.dataset.products || '', top: body.scrollTop, saveDisabled: save?.disabled, saveText: save?.textContent.trim() || '', errorHidden: error?.hidden, errorText: error?.textContent.trim() || '', rowsAllShown: rows.length > 0 && rows.every(row => row.getAttribute('aria-checked') === 'true') };
-  })()`);
-  check('showcase-panel: 保存 409 仅局部错误提示，不重建 dialog/保留状态/scrollTop 与标签焦点', state.sameDialog === true && state.sameTagFocus === true && state.summaryProducts === before.summaryProducts && state.top === before.top && state.saveDisabled === false && state.saveText === '保存修改' && state.errorHidden === false && state.errorText.includes('对外展示保存失败，请重试。') && state.rowsAllShown === true, state);
-  performanceMetrics.push({ label: 'showcase-panel', kind: 'panel-no-rebuild', dialogSame: state.sameDialog, scrollTop: state.top, scrollTopMax: before.max, animationStarts: 0 });
+  let state = await readPanel();
+  check('showcase-panel: 保存 409 仅局部错误提示，不重建 dialog/保留摘要/焦点/scrollTop，可继续重试', state.sameDialog === true && state.focusOnTab === true && state.errorHidden === false && state.errorText.includes('对外展示保存失败，请重试。') && state.summaryProducts === '4' && state.summaryText === '已选展示 4 款' && state.columnTexts.new === '新款（4）' && state.columnTexts.hot === '热销（4）' && state.allChecked === 'true' && state.rows.length === 4 && state.rows.every(row => row.checked === 'true') && state.top === before.top && state.saveDisabled === false && state.saveText === '保存修改', state);
+
+  // 1. Single toggle in new column converts all→selected and affects only new column.
+  await click(page, `[data-showcase-product="new:${seeded.p1.id}"]`);
+  await page.waitFor(`document.querySelector('[data-showcase-product="new:${seeded.p1.id}"]')?.getAttribute('aria-checked') === 'false'`, 5000);
+  state = await readPanel();
+  let row = state.rows.find(item => item.key === `new:${seeded.p1.id}`);
+  check('showcase-panel: 取消单款局部更新行/全选半选/栏计数/摘要，不重建 dialog/保持焦点与 scrollTop', state.sameDialog === true && state.focusOnTab === true && state.activeColumn === 'new' && row?.checked === 'false' && row?.state === '未展示' && state.allChecked === 'mixed' && state.allClasses.includes('is-mixed') && !state.allClasses.includes('is-checked') && state.allMixedLine !== 'none' && state.allMixedLine !== 'normal' && state.columnTexts.new === '新款（3）' && state.columnTexts.hot === '热销（4）' && state.summaryProducts === '4' && state.summaryText === '已选展示 4 款' && state.top === before.top, state);
+  // 2. Restore single row.
+  await click(page, `[data-showcase-product="new:${seeded.p1.id}"]`);
+  await page.waitFor(`document.querySelector('[data-showcase-product="new:${seeded.p1.id}"]')?.getAttribute('aria-checked') === 'true'`, 5000);
+  state = await readPanel();
+  row = state.rows.find(item => item.key === `new:${seeded.p1.id}`);
+  check('showcase-panel: 恢复单款后行/全选/计数/摘要还原，dialog/焦点/scrollTop 保持', state.sameDialog === true && state.focusOnTab === true && row?.checked === 'true' && row?.state === '展示中' && state.allChecked === 'true' && state.allClasses.includes('is-checked') && !state.allClasses.includes('is-mixed') && state.columnTexts.new === '新款（4）' && state.columnTexts.hot === '热销（4）' && state.summaryProducts === '4' && state.summaryText === '已选展示 4 款' && state.top === before.top, state);
+  // 3. All-checked → click all clears current filtered category (new becomes empty selected).
+  await click(page, '[data-showcase-all]');
+  await page.waitFor("document.querySelector('[data-showcase-all]')?.getAttribute('aria-checked') === 'false'", 5000);
+  state = await readPanel();
+  check('showcase-panel: 全选态点击清空当前分类全部款式（false），摘要按两栏并集仍 4 款', state.sameDialog === true && state.focusOnTab === true && state.allChecked === 'false' && !state.allClasses.includes('is-checked') && !state.allClasses.includes('is-mixed') && state.rows.length === 4 && state.rows.every(item => item.checked === 'false' && item.state === '未展示') && state.columnTexts.new === '新款（0）' && state.columnTexts.hot === '热销（4）' && state.summaryProducts === '4' && state.summaryText === '已选展示 4 款' && state.top === before.top, state);
+  // 4. Unchecked → click all selects all current filtered category.
+  await click(page, '[data-showcase-all]');
+  await page.waitFor("document.querySelector('[data-showcase-all]')?.getAttribute('aria-checked') === 'true'", 5000);
+  state = await readPanel();
+  check('showcase-panel: 未选态点击重新全选当前分类全部款式（true），不重建 dialog', state.sameDialog === true && state.focusOnTab === true && state.allChecked === 'true' && state.allClasses.includes('is-checked') && state.rows.length === 4 && state.rows.every(item => item.checked === 'true' && item.state === '展示中') && state.columnTexts.new === '新款（4）' && state.summaryProducts === '4' && state.top === before.top, state);
+  // 5. Category pill filters rows only, selection untouched.
+  await click(page, `[data-showcase-category="${seeded.catTop.id}"]`);
+  await page.waitFor(`document.querySelector('[data-showcase-category="${seeded.catTop.id}"]')?.getAttribute('aria-pressed') === 'true' && document.querySelectorAll('[data-showcase-product]').length === 2`, 5000);
+  state = await readPanel();
+  check('showcase-panel: 分类胶囊筛选仅显示当前分类 2 款且不改变选择/计数/摘要', state.sameDialog === true && state.focusOnTab === true && state.activeColumn === 'new' && JSON.stringify(state.categoryPressed) === JSON.stringify([seeded.catTop.id]) && JSON.stringify(state.rows.map(item => item.key).sort()) === JSON.stringify([`new:${seeded.p1.id}`, `new:${seeded.p2.id}`].sort()) && state.rows.every(item => item.checked === 'true' && item.state === '展示中') && state.allChecked === 'true' && state.columnTexts.new === '新款（4）' && state.summaryProducts === '4' && state.top === before.top, state);
+  // 6. Single toggle within category → mixed.
+  await click(page, `[data-showcase-product="new:${seeded.p1.id}"]`);
+  await page.waitFor(`document.querySelector('[data-showcase-product="new:${seeded.p1.id}"]')?.getAttribute('aria-checked') === 'false'`, 5000);
+  state = await readPanel();
+  row = state.rows.find(item => item.key === `new:${seeded.p1.id}`);
+  check('showcase-panel: 分类内取消单款后全选变半选（mixed），新款计数 3、两栏并集仍 4 款', state.sameDialog === true && state.focusOnTab === true && row?.checked === 'false' && row?.state === '未展示' && state.allChecked === 'mixed' && state.allClasses.includes('is-mixed') && !state.allClasses.includes('is-checked') && state.rows.filter(item => item.checked === 'true').length === 1 && state.columnTexts.new === '新款（3）' && state.columnTexts.hot === '热销（4）' && state.summaryProducts === '4' && state.top === before.top, state);
+  // 7. Switch to hot column: independent selection/state.
+  await click(page, '[data-showcase-column="hot"]');
+  await page.waitFor("document.querySelector('[data-showcase-column=\"hot\"]')?.getAttribute('aria-selected') === 'true' && document.querySelectorAll('[data-showcase-product]').length === 2", 5000);
+  state = await readPanel();
+  check('showcase-panel: 切到热销栏目局部更新列表/分段样式，新款选择独立保留，不重建 dialog/保持焦点与 scrollTop', state.sameDialog === true && state.focusOnTab === true && state.activeColumn === 'hot' && state.columnSelected.new === 'false' && state.columnSelected.hot === 'true' && JSON.stringify(state.rows.map(item => item.key).sort()) === JSON.stringify([`hot:${seeded.p1.id}`, `hot:${seeded.p2.id}`].sort()) && state.rows.every(item => item.checked === 'true' && item.state === '展示中') && state.allChecked === 'true' && state.columnTexts.new === '新款（3）' && state.columnTexts.hot === '热销（4）' && state.summaryProducts === '4' && state.top === before.top, state);
+  await click(page, `[data-showcase-product="hot:${seeded.p2.id}"]`);
+  await page.waitFor(`document.querySelector('[data-showcase-product="hot:${seeded.p2.id}"]')?.getAttribute('aria-checked') === 'false'`, 5000);
+  state = await readPanel();
+  check('showcase-panel: 热销栏取消单款仅影响热销栏（新款保持 3 款），分类内全选变半选', state.sameDialog === true && state.focusOnTab === true && state.activeColumn === 'hot' && state.rows.find(item => item.key === `hot:${seeded.p2.id}`)?.checked === 'false' && state.rows.find(item => item.key === `hot:${seeded.p1.id}`)?.checked === 'true' && state.allChecked === 'mixed' && state.allClasses.includes('is-mixed') && state.columnTexts.new === '新款（3）' && state.columnTexts.hot === '热销（3）' && state.summaryProducts === '4' && state.top === before.top, state);
+  await click(page, `[data-showcase-product="hot:${seeded.p1.id}"]`);
+  await page.waitFor(`document.querySelector('[data-showcase-product="hot:${seeded.p1.id}"]')?.getAttribute('aria-checked') === 'false'`, 5000);
+  state = await readPanel();
+  check('showcase-panel: 热销栏取消至 2 款后两栏并集去重统计为 3 款且热销全选为 false', state.sameDialog === true && state.focusOnTab === true && state.activeColumn === 'hot' && state.rows.every(item => item.checked === 'false' && item.state === '未展示') && state.allChecked === 'false' && !state.allClasses.includes('is-checked') && !state.allClasses.includes('is-mixed') && state.columnTexts.new === '新款（3）' && state.columnTexts.hot === '热销（2）' && state.summaryProducts === '3' && state.summaryText === '已选展示 3 款' && state.top === before.top, state);
+  // 8. Switch back to new: its own selection persists.
+  await click(page, '[data-showcase-column="new"]');
+  await page.waitFor("document.querySelector('[data-showcase-column=\"new\"]')?.getAttribute('aria-selected') === 'true' && document.querySelectorAll('[data-showcase-product]').length === 2", 5000);
+  state = await readPanel();
+  check('showcase-panel: 切回新款栏保持独立选择（p2 展示/p1 未展示，半选，计数 3）', state.sameDialog === true && state.focusOnTab === true && state.activeColumn === 'new' && state.rows.find(item => item.key === `new:${seeded.p2.id}`)?.checked === 'true' && state.rows.find(item => item.key === `new:${seeded.p1.id}`)?.checked === 'false' && state.allChecked === 'mixed' && state.columnTexts.new === '新款（3）' && state.columnTexts.hot === '热销（2）' && state.summaryProducts === '3' && state.top === before.top, state);
+  // 9. Back to all categories: 4 rows, 3 checked in new, mixed.
+  await click(page, '[data-showcase-category=""]');
+  await page.waitFor("document.querySelector('[data-showcase-category=\"\"]')?.getAttribute('aria-pressed') === 'true' && document.querySelectorAll('[data-showcase-product]').length === 4", 5000);
+  state = await readPanel();
+  const allOrder = state.rows.map(item => item.id);
+  check('showcase-panel: 切回全部分类显示 4 款，新款仅 p1 未展示其余 3 款展示且全选半选、并集 3 款', state.sameDialog === true && state.focusOnTab === true && state.activeColumn === 'new' && JSON.stringify(state.categoryPressed) === JSON.stringify(['']) && state.rows.length === 4 && state.rows.filter(item => item.checked === 'true').length === 3 && state.rows.find(item => item.id === seeded.p1.id)?.checked === 'false' && state.rows.find(item => item.id === seeded.p1.id)?.state === '未展示' && state.allChecked === 'mixed' && state.columnTexts.new === '新款（3）' && state.columnTexts.hot === '热销（2）' && state.summaryProducts === '3' && state.top === before.top, state);
+
+  const expectedNewIds = allOrder.filter(id => id !== seeded.p1.id);
+  const expectedHotIds = allOrder.filter(id => id === seeded.p3.id || id === seeded.p4.id);
+  const expectedShowcase = { version: 2, columns: { new: { mode: 'selected', productIds: expectedNewIds }, hot: { mode: 'selected', productIds: expectedHotIds } } };
+
+  // Save attempt 1 with modified selection: 409 keeps dialog/focus/scroll/selection, payload is v2 selected.
+  addHold({ method: 'PUT', path: '/api/mobile/card' });
+  await click(page, '[data-showcase-save]');
+  const heldSelected = await waitForHeld(entry => entry.label === 'mobile' && entry.method === 'PUT' && entry.path === '/api/mobile/card');
+  const busy = await readPanel();
+  check('showcase-panel: 修改后保存开始仅局部忙碌态（保存中/禁用），不重建 dialog', busy.sameDialog === true && busy.saveDisabled === true && busy.saveText === '保存中', busy);
+  const selectedReq = await page.evaluate("(() => { const requests = window.__apiRequests.filter(r => r.method === 'PUT' && r.url.includes('/api/mobile/card')); return requests[requests.length - 1]?.body || null; })()");
+  check('showcase-panel: 保存请求体为 v2 两栏 selected（按展示顺序、去重、无多余键）', JSON.stringify(selectedReq?.showcase) === JSON.stringify(expectedShowcase) && JSON.stringify(Object.keys(selectedReq || {})) === JSON.stringify(['showcase']) && new Set(expectedShowcase.columns.new.productIds).size === expectedShowcase.columns.new.productIds.length && new Set(expectedShowcase.columns.hot.productIds).size === expectedShowcase.columns.hot.productIds.length, { actual: selectedReq, expected: expectedShowcase });
+  await fulfillHeld(heldSelected, 409, { error: { code: 'business_source_changed', message: '对外展示保存失败，请重试。' } });
+  await page.waitFor("Boolean(document.querySelector('#dialog-root [data-panel-error]:not([hidden])')) && (document.querySelector('#dialog-root [data-panel-error]')?.textContent || '').includes('对外展示保存失败，请重试。')", 10000);
+  await settle(page);
+  state = await readPanel();
+  check('showcase-panel: 保存 409 保留 dialog/焦点/scrollTop/两栏选择与摘要并可重试', state.sameDialog === true && state.focusOnTab === true && state.errorHidden === false && state.errorText.includes('对外展示保存失败，请重试。') && state.summaryProducts === '3' && state.summaryText === '已选展示 3 款' && state.columnTexts.new === '新款（3）' && state.columnTexts.hot === '热销（2）' && state.allChecked === 'mixed' && state.rows.length === 4 && state.rows.find(item => item.id === seeded.p1.id)?.checked === 'false' && state.rows.filter(item => item.checked === 'true').length === 3 && state.top === before.top && state.saveDisabled === false && state.saveText === '保存修改', state);
+  performanceMetrics.push({ label: 'showcase-panel', kind: 'panel-no-rebuild', dialogSame: state.sameDialog, scrollTop: state.top, scrollTopMax: before.max, animationStarts: 0, viewportUsed });
+
+  // Retry save → success: closes dialog and updates card rule subtitle immediately.
+  await click(page, '[data-showcase-save]');
+  await page.waitFor("!document.querySelector('#dialog-root [role=dialog]') && document.querySelector('#toast')?.textContent.includes('对外展示设置已保存')", 15000);
+  await settle(page);
+  const rule = await page.evaluate("(() => { const row = document.querySelector('.card-rules [data-card-rule=\"showcase\"]'); return { dialogGone: !document.querySelector('#dialog-root [role=dialog]'), small: row?.querySelector('.rule-copy small')?.textContent.trim() || '', right: row?.querySelector('[data-rule-summary]')?.textContent.trim() || '' }; })()");
+  eq('showcase-panel: 重试保存成功关闭抽屉并更新名片规则副标题为 2 个栏目 · 共展示 3 款', [rule.dialogGone, rule.small, rule.right], [true, '2 个栏目 · 共展示 3 款', '3 款']);
+  const persisted = await pageJson(page, '/api/mobile/card');
+  const savedShowcase = persisted.data?.showcase;
+  check('showcase-panel: 服务端卡片保存 showcase v2 与请求一致', persisted.status === 200 && savedShowcase?.version === 2 && JSON.stringify(savedShowcase?.columns?.new) === JSON.stringify(expectedShowcase.columns.new) && JSON.stringify(savedShowcase?.columns?.hot) === JSON.stringify(expectedShowcase.columns.hot), { status: persisted.status, showcase: savedShowcase, expected: expectedShowcase });
+  if (adjusted) {
+    await setViewport(page, viewport.width, viewport.height, true);
+    await settle(page);
+  }
 }
 
 async function checkQuestionnairePanelStability(page) {
@@ -2670,15 +2804,32 @@ async function checkVisitorPreviewHorizontalScroll(page) {
   await click(page, '[data-nav="products"]');
   await page.waitFor("document.querySelectorAll('.product-card').length === 4 && !document.querySelector('.loading-state')", 15000);
   await settle(page);
+  const previewCardRequestCount = "window.__apiResponses.filter(r => r.method === 'GET' && (() => { try { return new URL(r.url, location.origin).pathname === '/api/mobile/card'; } catch { return false; } })()).length";
+  const previewCardBefore = await page.evaluate(previewCardRequestCount);
   await click(page, '[data-preview-screen="products"]');
   await page.waitFor("Boolean(document.querySelector('#visitor-preview-root .vp-products')) && Boolean(document.querySelector('#visitor-preview-root .vp-filters')) && !document.querySelector('#visitor-preview-root .vp-status')", 15000);
   await settle(page);
+  const filtersInfo = await page.evaluate(`(() => {
+    const root = document.querySelector('#visitor-preview-root');
+    const columns = [...root.querySelectorAll('[data-vp-column]')].map(button => ({ id: button.dataset.vpColumn, text: button.textContent.trim(), pressed: button.getAttribute('aria-pressed') }));
+    const products = [...root.querySelectorAll('[data-vp-product]')].map(button => button.dataset.vpProduct);
+    return { columns, products, hasOldCategory: Boolean(root.querySelector('[data-vp-category]')), hasOldTag: Boolean(root.querySelector('[data-vp-tag]')) };
+  })()`);
+  const previewCardAfter = await page.evaluate(previewCardRequestCount);
+  eq('preview-products: 2 个展示栏目 tab（新款/热销）替代旧分类筛选', filtersInfo.columns, [{ id: 'new', text: '新款', pressed: 'true' }, { id: 'hot', text: '热销', pressed: 'false' }]);
+  check('preview-products: 默认展示 new 栏目全部 4 款且无旧分类/标签筛选', filtersInfo.hasOldCategory === false && filtersInfo.hasOldTag === false && filtersInfo.products.length === 4, filtersInfo);
+  eq('preview-products: 打开访客预览 products 并行读取 /card', previewCardAfter - previewCardBefore, 1);
   const filters = await measurePreviewTrack(page, '.vp-filters');
   horizontalMetrics.push({ track: '.vp-filters', context: 'preview-products', ...filters });
   assertPreviewTrack('preview-horizontal-filters', filters, { requireOverflow: false });
+  await click(page, '#visitor-preview-root [data-vp-column="hot"]');
+  await page.waitFor("document.querySelector('#visitor-preview-root [data-vp-column=\"hot\"]')?.getAttribute('aria-pressed') === 'true' && document.querySelector('#visitor-preview-root [data-vp-column=\"new\"]')?.getAttribute('aria-pressed') === 'false' && document.querySelectorAll('#visitor-preview-root [data-vp-product]').length === 4", 10000);
+  const hotColumn = await page.evaluate("(() => { const root = document.querySelector('#visitor-preview-root'); return { focused: document.activeElement?.dataset?.vpColumn || '', hasOldCategory: Boolean(root.querySelector('[data-vp-category]')), products: [...root.querySelectorAll('[data-vp-product]')].map(button => button.dataset.vpProduct) }; })()");
+  check('preview-products: 切换热销栏目重绘并保持栏目焦点，无旧分类筛选', hotColumn.focused === 'hot' && hotColumn.hasOldCategory === false && hotColumn.products.length === 4, hotColumn);
   await click(page, `#visitor-preview-root [data-vp-product="${seeded.p1.id}"]`);
   await page.waitFor("Boolean(document.querySelector('#visitor-preview-root .vp-detail')) && Boolean(document.querySelector('#visitor-preview-root .vp-gallery'))", 10000);
   await settle(page);
+  check('preview-products: 预览详情无旧标签区块', await page.evaluate("!document.querySelector('#visitor-preview-root .detail-tags') && !document.querySelector('#visitor-preview-root [data-vp-tag]')"), true);
   const gallery = await measurePreviewTrack(page, '.vp-gallery');
   horizontalMetrics.push({ track: '.vp-gallery', context: 'preview-detail', ...gallery });
   assertPreviewTrack('preview-horizontal-gallery', gallery);
@@ -2968,7 +3119,7 @@ async function checkCardScreen(page, label = '14-card-390') {
   eq(`${label}: 规则卡 2 行（对外展示 + 静态访问开关）`, info.rules.map(row => [row.rule, row.static]), [['showcase', false], ['access', true]]);
   check(`${label}: 名片 Tab 规则不含问卷/通知入口`, info.showcasePayload.join(',') === 'showcase' && !info.rulesText.includes('访客问卷设置') && !info.rulesText.includes('留言通知'), { payload: info.showcasePayload, text: info.rulesText });
   const showcaseRule = info.rules[0];
-  eq(`${label}: 对外展示设置文案`, [showcaseRule.strong, showcaseRule.small, showcaseRule.rightText], ['对外展示设置', '3 个标签 · 共展示 6 款', '6 款']);
+  eq(`${label}: 对外展示设置文案`, [showcaseRule.strong, showcaseRule.small, showcaseRule.rightText], ['对外展示设置', '2 个栏目 · 共展示 4 款', '4 款']);
   check(`${label}: 规则行高度 >= 63px 且仅可点击行含 chevron`, info.rules.every(row => row.rect.height >= 63) && showcaseRule.hasChevron && info.rules[1].hasChevron === false, info.rules.map(row => ({ height: row.rect?.height, chevron: row.hasChevron })));
   check(`${label}: 规则行分隔线 1px #EAECEF`, info.rules[1].dividerHeight === '1px' && info.rules[1].dividerBg === 'rgb(234, 236, 239)', info.rules[1]);
   check(`${label}: 名片对外访问开关`, info.access && info.access.role === 'switch' && info.access.checked === 'true' && info.access.rect.height >= 43 && Math.abs(info.access.trackRect.width - 40) <= 0.5 && Math.abs(info.access.trackRect.height - 24) <= 0.5, info.access);
@@ -3425,59 +3576,95 @@ function verifyDrawerCommon(info, { title, labelPrefix = '' }) {
   check(`${prefix}抽屉 body 无横向溢出`, info.body && info.body.scrollWidth <= info.body.clientWidth + 1, info.body);
 }
 
-async function checkShowcaseDrawer(page, label = 'showcase') {
+async function checkShowcaseDrawer(page, label = 'showcase', expected = {}) {
+  const expect = {
+    columnTexts: ['新款（4）', '热销（4）'],
+    summary: '4',
+    checkedIds: [seeded.p1.id, seeded.p2.id, seeded.p3.id, seeded.p4.id].sort(),
+    uncheckedIds: [],
+    allChecked: 'true',
+    ...expected
+  };
   const info = await dialogInfo(page);
   verifyDrawerCommon(info, { title: '对外展示设置', labelPrefix: label });
   const detail = await page.evaluate(`(() => { ${DOM_HELPERS}
     const dialog = document.querySelector('#dialog-root .dialog[role="dialog"]');
     if (!dialog) return null;
     const cards = [...dialog.querySelectorAll('.panel-card')].map(card => ({ rect: rect(card), style: style(card), title: card.querySelector('.panel-title')?.textContent.trim() || '', hint: card.querySelector('.panel-hint')?.textContent.trim() || '' }));
-    const tags = [...dialog.querySelectorAll('[data-showcase-tag]')].map(b => ({ id: b.dataset.showcaseTag, text: b.textContent.trim(), checked: b.getAttribute('aria-checked'), role: b.getAttribute('role'), rect: rect(b), style: style(b) }));
+    const columns = [...dialog.querySelectorAll('[data-showcase-column]')].map(b => ({ id: b.dataset.showcaseColumn, text: b.querySelector('.showcase-column-inner')?.textContent.trim() || b.textContent.trim(), selected: b.getAttribute('aria-selected'), role: b.getAttribute('role'), rect: rect(b), style: style(b) }));
+    const categoriesWrap = dialog.querySelector('.showcase-categories');
+    const categories = [...dialog.querySelectorAll('[data-showcase-category]')].map(b => ({ id: b.dataset.showcaseCategory, text: b.querySelector('.showcase-category-inner')?.textContent.trim() || b.textContent.trim(), pressed: b.getAttribute('aria-pressed'), rect: rect(b), innerRect: rect(b.querySelector('.showcase-category-inner')), innerStyle: style(b.querySelector('.showcase-category-inner')), style: style(b) }));
     const all = dialog.querySelector('[data-showcase-all]');
+    const visual = all?.querySelector('.checkbox-visual');
+    const allRow = dialog.querySelector('.showcase-all-row');
     const summary = dialog.querySelector('[data-showcase-summary]');
     const save = dialog.querySelector('[data-showcase-save]');
     const reset = dialog.querySelector('[data-showcase-reset]');
     const rows = [...dialog.querySelectorAll('[data-showcase-product]')].map(b => {
+      const value = b.dataset.showcaseProduct || '';
+      const index = value.indexOf(':');
       const thumb = b.querySelector('.showcase-thumb');
-      return { value: b.dataset.showcaseProduct, checked: b.getAttribute('aria-checked'), role: b.getAttribute('role'), rect: rect(b), name: b.querySelector('.showcase-row-name')?.textContent.trim() || '', state: b.querySelector('.showcase-row-state')?.textContent.trim() || '', thumbRect: rect(thumb), thumbStyle: style(thumb), checkboxRect: rect(b.querySelector('.checkbox-visual')), checkboxStyle: style(b.querySelector('.checkbox-visual')) };
+      const checkbox = b.querySelector('.checkbox-visual');
+      const stateEl = b.querySelector('.showcase-row-state');
+      return { value, column: value.slice(0, index), id: value.slice(index + 1), checked: b.getAttribute('aria-checked'), role: b.getAttribute('role'), rect: rect(b), name: b.querySelector('.showcase-row-name')?.textContent.trim() || '', state: stateEl?.textContent.trim() || '', stateStyle: style(stateEl), thumbRect: rect(thumb), thumbStyle: style(thumb), checkboxRect: rect(checkbox), checkboxStyle: style(checkbox), checkboxClasses: checkbox ? [...checkbox.classList] : [] };
     });
-    const allRow = dialog.querySelector('.showcase-all-row');
     return {
-      cards, tags, rows,
-      all: all ? { checked: all.getAttribute('aria-checked'), role: all.getAttribute('role'), text: all.textContent.trim(), rect: rect(all), checkboxRect: rect(all.querySelector('.checkbox-visual')), checkboxStyle: style(all.querySelector('.checkbox-visual')) } : null,
+      cards, columns, categories, rows,
+      categoriesRole: categoriesWrap?.getAttribute('role') || '',
+      categoriesLabel: categoriesWrap?.getAttribute('aria-label') || '',
+      all: all ? { checked: all.getAttribute('aria-checked'), role: all.getAttribute('role'), text: all.textContent.trim(), rect: rect(all), disabled: all.disabled, checkboxRect: rect(visual), checkboxStyle: style(visual), visualClasses: visual ? [...visual.classList] : [], mixedLine: visual ? getComputedStyle(visual, '::after').content : '', hasCheckIcon: Boolean(visual?.querySelector('.icon')) } : null,
       allRowText: allRow?.textContent.trim() || '',
-      summary: summary ? { text: summary.textContent.trim(), tags: summary.dataset.tags, products: summary.dataset.products, style: style(summary) } : null,
+      summary: summary ? { text: summary.textContent.trim(), columns: summary.dataset.columns, products: summary.dataset.products, rect: rect(summary), style: style(summary) } : null,
       reset: reset ? { text: reset.textContent.trim(), rect: rect(reset) } : null,
       save: save ? { text: save.textContent.trim(), rect: rect(save), style: style(save), disabled: save.disabled } : null,
-      emptyTagHint: dialog.querySelector('.hint')?.textContent || ''
+      footButtons: [...dialog.querySelectorAll('.dialog-foot button')].map(b => b.textContent.trim()),
+      hasTagsUi: Boolean(dialog.querySelector('[data-tags-section], [data-product-tag], [data-action="new-tag"], [data-action="reload-tags"], .tag-chip')),
+      inputCount: dialog.querySelectorAll('input, textarea, select, [contenteditable="true"]').length
     };
   })()`);
   eq(`${label}: 内容两张白卡`, detail?.cards?.length, 2);
   check(`${label}: 白卡样式 r14 pad16`, (detail?.cards || []).every(card => card.style.backgroundColor === 'rgb(255, 255, 255)' && card.style.borderTopLeftRadius === '14px' && card.style.padding === '16px'), detail?.cards);
-  eq(`${label}: 第一卡标题与提示`, [detail?.cards?.[0]?.title, detail?.cards?.[0]?.hint], ['对外展示标签', '按访客端展示分类选款']);
-  eq(`${label}: 标签按钮数量为 3`, detail?.tags?.length, 3);
-  for (const tag of detail?.tags || []) {
-    check(`${label}: 标签 ${tag.text} 文案含可见/总数`, /^.+（\d+\/\d+）$/.test(tag.text), tag.text);
-    check(`${label}: 标签 ${tag.text} 选中态样式`, tag.role === 'checkbox' && tag.checked === 'true' && tag.style.backgroundColor === 'rgb(22, 26, 31)' && tag.style.color === 'rgb(255, 255, 255)', tag);
-    check(`${label}: 标签 ${tag.text} 高 44px 圆角 10px`, Math.abs(tag.rect.height - 44) <= 0.5 && tag.style.borderTopLeftRadius === '10px', tag.rect);
-    check(`${label}: 标签 ${tag.text} 为 2/2`, tag.text.includes('（2/2）'), tag.text);
-  }
-  check(`${label}: 第二卡标题为当前标签且共 2 款`, detail && detail.cards[1] && detail.tags.some(tag => tag.text.startsWith(detail.cards[1].title)) && detail.cards[1].hint === '共 2 款', detail?.cards?.[1]);
-  check(`${label}: 全选当前标签复选框`, detail?.all && detail.all.role === 'checkbox' && detail.all.checked === 'true' && detail.all.text.includes('全选当前标签全部款式') && detail.all.rect.height >= 43, detail?.all);
+  eq(`${label}: 第一卡标题与提示`, [detail?.cards?.[0]?.title, detail?.cards?.[0]?.hint], ['展示栏目', '按栏目勾选对外展示款式']);
+  eq(`${label}: 栏目分段数量为 2（商家只读）`, detail?.columns?.map(column => column.id), ['new', 'hot']);
+  eq(`${label}: 栏目分段文案与计数`, detail?.columns?.map(column => column.text), expect.columnTexts);
+  check(`${label}: 栏目分段 tab 选中态/h44/r10/字号 12/字重 500`, (detail?.columns || []).every((column, index) => column.role === 'tab' && column.selected === (index === 0 ? 'true' : 'false') && Math.abs(column.rect.height - 44) <= 0.5 && column.style.borderTopLeftRadius === '10px' && column.style.fontSize === '12px' && column.style.fontWeight === '500'), detail?.columns);
+  const activeColumn = (detail?.columns || [])[0];
+  const inactiveColumn = (detail?.columns || [])[1];
+  check(`${label}: 选中栏目深色底白字、未选 surface 底 1px #DDE1E6 描边 ink-2`, activeColumn && activeColumn.style.backgroundColor === 'rgb(22, 26, 31)' && activeColumn.style.color === 'rgb(255, 255, 255)' && inactiveColumn && inactiveColumn.style.backgroundColor === 'rgb(255, 255, 255)' && inactiveColumn.style.borderTopWidth === '1px' && inactiveColumn.style.borderTopColor === 'rgb(221, 225, 230)' && inactiveColumn.style.color === 'rgb(77, 85, 95)', { active: activeColumn?.style, inactive: inactiveColumn?.style });
+  check(`${label}: 栏目名称只读（无输入/可编辑控件）且无旧标签 UI`, detail && detail.inputCount === 0 && detail.hasTagsUi === false, { inputCount: detail?.inputCount, hasTagsUi: detail?.hasTagsUi });
+  check(`${label}: 第二卡分类横滑栏 group 与 全部+3 分类胶囊`, detail && detail.categoriesRole === 'group' && detail.categoriesLabel === '按分类筛选' && JSON.stringify(detail.categories.map(item => item.text)) === JSON.stringify(['全部', ...EXPECTED_CATEGORY_NAMES]), { role: detail?.categoriesRole, label: detail?.categoriesLabel, categories: detail?.categories?.map(item => item.text) });
+  check(`${label}: 分类胶囊默认全部选中，视觉 h30 热区 >=43，r14/字号 12，选中深色底白字、未选 page 底 ink-2`, (detail?.categories || []).length === 4 && detail.categories.every((item, index) => item.pressed === (index === 0 ? 'true' : 'false') && Math.abs(item.innerRect.height - 30) <= 0.5 && item.rect.height >= 43 && item.innerStyle.borderTopLeftRadius === '14px' && item.innerStyle.fontSize === '12px') && detail.categories[0].innerStyle.backgroundColor === 'rgb(22, 26, 31)' && detail.categories[0].innerStyle.color === 'rgb(255, 255, 255)' && detail.categories.slice(1).every(item => item.innerStyle.backgroundColor === 'rgb(246, 247, 248)' && item.innerStyle.color === 'rgb(77, 85, 95)'), detail?.categories);
+  const all = detail?.all;
+  const allStateOk = all && all.role === 'checkbox' && all.checked === expect.allChecked && all.text.includes('全选当前分类款式') && all.rect.height >= 43;
+  const allVisualOk = all && (expect.allChecked === 'true'
+    ? all.visualClasses.includes('is-checked') && !all.visualClasses.includes('is-mixed') && all.hasCheckIcon === true && all.checkboxStyle.backgroundColor === 'rgb(22, 26, 31)'
+    : expect.allChecked === 'mixed'
+      ? all.visualClasses.includes('is-mixed') && !all.visualClasses.includes('is-checked') && all.hasCheckIcon === false && all.mixedLine !== 'none' && all.mixedLine !== 'normal' && all.checkboxStyle.borderTopColor === 'rgb(22, 26, 31)' && all.checkboxStyle.backgroundColor === 'rgb(255, 255, 255)'
+      : !all.visualClasses.includes('is-checked') && !all.visualClasses.includes('is-mixed') && all.hasCheckIcon === false && all.checkboxStyle.backgroundColor === 'rgb(255, 255, 255)');
+  check(`${label}: 全选当前分类复选框三态（${expect.allChecked}）`, allStateOk && allVisualOk, all);
   check(`${label}: 全选行提示「取消勾选可隐藏单款」`, detail?.allRowText?.includes('取消勾选可隐藏单款') === true, detail?.allRowText);
-  check(`${label}: 全选复选框 18×18 r5 选中深色`, detail?.all && Math.abs(detail.all.checkboxRect.width - 18) <= 0.5 && Math.abs(detail.all.checkboxRect.height - 18) <= 0.5 && detail.all.checkboxStyle.borderTopLeftRadius === '5px' && detail.all.checkboxStyle.backgroundColor === 'rgb(22, 26, 31)', detail?.all);
-  eq(`${label}: 当前标签款式行数量为 2`, detail?.rows?.length, 2);
+  check(`${label}: 全选复选框 18×18 r5`, all && Math.abs(all.checkboxRect.width - 18) <= 0.5 && Math.abs(all.checkboxRect.height - 18) <= 0.5 && all.checkboxStyle.borderTopLeftRadius === '5px', all);
+  eq(`${label}: 款式列表 4 款均为当前栏目`, detail?.rows?.length, 4);
+  check(`${label}: 款式行仅属于当前 new 栏目`, (detail?.rows || []).every(row => row.column === 'new'), detail?.rows?.map(row => row.value));
+  const expectedNames = EXPECTED_PRODUCTS.map(product => `${product.name} · NO. ${product.sku}`).sort();
+  eq(`${label}: 款式行名称与货号集合`, (detail?.rows || []).map(row => row.name).sort(), expectedNames);
+  const checkedRows = (detail?.rows || []).filter(row => row.checked === 'true').map(row => row.id).sort();
+  const uncheckedRows = (detail?.rows || []).filter(row => row.checked === 'false').map(row => row.id).sort();
+  eq(`${label}: 当前栏已展示款集合`, checkedRows, expect.checkedIds.slice().sort());
+  eq(`${label}: 当前栏未展示款集合`, uncheckedRows, expect.uncheckedIds.slice().sort());
   for (const [index, row] of (detail?.rows || []).entries()) {
-    check(`${label}: 款式行#${index + 1} 高 >= 64px 状态展示中`, row.rect.height >= 64 && row.state === '展示中' && row.checked === 'true', row);
-    check(`${label}: 款式行#${index + 1} 缩略图 48×48 r6`, Math.abs(row.thumbRect.width - 48) <= 0.5 && Math.abs(row.thumbRect.height - 48) <= 0.5 && row.thumbStyle.borderTopLeftRadius === '6px', row.thumbRect);
-    check(`${label}: 款式行#${index + 1} 名称含 NO. SKU`, / · NO\. AC-00\d/.test(row.name), row.name);
-    check(`${label}: 款式行#${index + 1} 复选框选中`, row.checkboxStyle.backgroundColor === 'rgb(22, 26, 31)', row.checkboxStyle);
+    const isChecked = row.checked === 'true';
+    check(`${label}: 款式行#${index + 1} role/状态文案与配色`, row.role === 'checkbox' && row.state === (isChecked ? '展示中' : '未展示') && row.stateStyle.fontSize === '11px' && row.stateStyle.color === (isChecked ? 'rgb(77, 85, 95)' : 'rgb(138, 145, 155)'), row);
+    check(`${label}: 款式行#${index + 1} 高 >= 56px`, row.rect.height >= 56 - 0.5, row.rect);
+    check(`${label}: 款式行#${index + 1} 缩略图 44×44 r6`, Math.abs(row.thumbRect.width - 44) <= 0.5 && Math.abs(row.thumbRect.height - 44) <= 0.5 && row.thumbStyle.borderTopLeftRadius === '6px', row.thumbRect);
+    check(`${label}: 款式行#${index + 1} 复选框 18×18 与选中态`, Math.abs(row.checkboxRect.width - 18) <= 0.5 && Math.abs(row.checkboxRect.height - 18) <= 0.5 && row.checkboxStyle.borderTopLeftRadius === '5px' && row.checkboxClasses.includes('is-checked') === isChecked && row.checkboxStyle.backgroundColor === (isChecked ? 'rgb(22, 26, 31)' : 'rgb(255, 255, 255)'), { classes: row.checkboxClasses, style: row.checkboxStyle });
   }
-  eq(`${label}: 底栏统计文案`, detail?.summary?.text, '已选展示 6 款');
-  check(`${label}: 底栏统计 data 属性`, detail?.summary?.tags === '3' && detail?.summary?.products === '6', detail?.summary);
-  check(`${label}: 底栏保留小号重置按钮`, detail?.reset?.text === '重置' && detail.reset.rect.height >= 43, detail?.reset);
+  eq(`${label}: 底栏统计文案`, detail?.summary?.text, `已选展示 ${expect.summary} 款`);
+  check(`${label}: 底栏统计 data-columns=2 与 data-products 并集去重数`, detail?.summary?.columns === '2' && detail?.summary?.products === expect.summary && Math.abs(detail.summary.rect.height - 48) <= 0.5 && detail.summary.style.fontSize === '11px' && detail.summary.style.color === 'rgb(138, 145, 155)', detail?.summary);
+  check(`${label}: 底栏无重置按钮（仅保存修改）`, detail?.reset === null && JSON.stringify(detail?.footButtons) === JSON.stringify(['保存修改']), { reset: detail?.reset, buttons: detail?.footButtons });
   eq(`${label}: 保存修改按钮文案`, detail?.save?.text, '保存修改');
-  check(`${label}: 保存修改按钮高 48px 深色`, detail?.save && detail.save.rect.height === 48 && detail.save.style.backgroundColor === 'rgb(22, 26, 31)' && detail.save.style.borderTopLeftRadius === '10px' && detail.save.disabled === false, detail?.save);
+  const footPadding = info.viewportWidth <= 350 ? 16 : 20;
+  check(`${label}: 保存修改按钮全宽高 48px 深色 r10`, detail?.save && Math.abs(detail.save.rect.height - 48) <= 0.5 && Math.abs(detail.save.rect.width - (info.viewportWidth - footPadding * 2)) <= 2 && detail.save.style.backgroundColor === 'rgb(22, 26, 31)' && detail.save.style.color === 'rgb(255, 255, 255)' && detail.save.style.borderTopLeftRadius === '10px' && detail.save.disabled === false, detail?.save);
 }
 
 async function checkQuestionnaireDrawer(page, label = 'questionnaire') {
@@ -4096,9 +4283,9 @@ try {
   const catTop = raw.saveTerm(merchant.id, 'categories', null, '上衣');
   const catCoat = raw.saveTerm(merchant.id, 'categories', null, '外套');
   const catDress = raw.saveTerm(merchant.id, 'categories', null, '连衣裙');
-  const tagA = raw.saveTerm(merchant.id, 'tags', null, '当季新款');
-  const tagB = raw.saveTerm(merchant.id, 'tags', null, '经典常青');
-  const tagC = raw.saveTerm(merchant.id, 'tags', null, '通勤系列');
+  const tagA = raw.saveTerm(merchant.id, 'tags', null, EXPECTED_TAG_NAMES[0]);
+  const tagB = raw.saveTerm(merchant.id, 'tags', null, EXPECTED_TAG_NAMES[1]);
+  const tagC = raw.saveTerm(merchant.id, 'tags', null, EXPECTED_TAG_NAMES[2]);
   const p1 = raw.saveProduct(merchant.id, null, { name: '挺括白衬衫', sku: 'AC-001', description: '高支棉质面料，直身廓形。', categoryId: catTop.id, tagIds: [tagA.id, tagC.id], mediaIds: [productMedia[0].id, productMedia[1].id] });
   const p2 = raw.saveProduct(merchant.id, null, { name: '柔和针织衫', sku: 'AC-002', description: '细腻针织，柔和肩线。', categoryId: catTop.id, tagIds: [tagA.id], mediaIds: [productMedia[2].id] });
   const p3 = raw.saveProduct(merchant.id, null, { name: '廓形长风衣', sku: 'AC-003', description: '挺括面料，利落长线条。', categoryId: catCoat.id, tagIds: [tagB.id], mediaIds: [productMedia[3].id] });
@@ -4228,7 +4415,7 @@ try {
   // 09 product edit drawer
   setScreen('09-product-edit-drawer-390');
   await click(mobilePage, `[data-product-edit="${seeded.p1.id}"]`);
-  await mobilePage.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product\"]')) && document.querySelectorAll('.tag-chip').length === 3", 15000);
+  await mobilePage.waitFor(`Boolean(document.querySelector('.sheet[data-sheet="product"]')) && document.querySelector('#product-form [data-bind="name"]')?.value === ${JSON.stringify(seeded.p1.name)}`, 15000);
   await settle(mobilePage);
   await checkProductEditSheet(mobilePage, 'product-edit', 390);
   await inspectLayout(mobilePage, 'product-edit-390');
@@ -4319,13 +4506,13 @@ try {
   // 15 showcase drawer
   setScreen('15-card-showcase-drawer-390');
   await click(mobilePage, '[data-card-rule="showcase"]');
-  await mobilePage.waitFor("Boolean(document.querySelector('.dialog.dialog-drawer')) && document.querySelector('#dialog-title')?.textContent === '对外展示设置' && document.querySelectorAll('[data-showcase-tag]').length === 3", 10000);
+  await mobilePage.waitFor("Boolean(document.querySelector('.dialog.dialog-drawer')) && document.querySelector('#dialog-title')?.textContent === '对外展示设置' && document.querySelectorAll('[data-showcase-column]').length === 2", 10000);
   await settle(mobilePage);
-  await checkShowcaseDrawer(mobilePage, 'showcase');
+  await checkShowcaseDrawer(mobilePage, 'showcase', { columnTexts: ['新款（4）', '热销（4）'], summary: '4', checkedIds: [seeded.p1.id, seeded.p2.id, seeded.p3.id, seeded.p4.id], uncheckedIds: [], allChecked: 'true' });
   await inspectLayout(mobilePage, 'showcase-390');
   await shot(mobilePage, '15-card-showcase-drawer-390');
   await checkShowcasePanelStability(mobilePage);
-  await closeDialogPanel(mobilePage);
+  if (await mobilePage.evaluate("Boolean(document.querySelector('#dialog-root [role=dialog]'))")) await closeDialogPanel(mobilePage);
 
   // 16 poster modal
   setScreen('16-card-poster-modal-390');
@@ -4430,7 +4617,7 @@ try {
   await shot(mobilePage, 'products-320');
   setScreen('product-edit-drawer-320');
   await click(mobilePage, `[data-product-edit="${seeded.p1.id}"]`);
-  await mobilePage.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product\"]')) && document.querySelectorAll('.tag-chip').length === 3", 15000);
+  await mobilePage.waitFor(`Boolean(document.querySelector('.sheet[data-sheet="product"]')) && document.querySelector('#product-form [data-bind="name"]')?.value === ${JSON.stringify(seeded.p1.name)}`, 15000);
   await settle(mobilePage);
   await checkProductEditSheet(mobilePage, 'product-edit-320', 320);
   await inspectLayout(mobilePage, 'product-edit-drawer-320');
@@ -4479,9 +4666,9 @@ try {
   await shot(mobilePage, 'card-320');
   setScreen('showcase-drawer-320');
   await click(mobilePage, '[data-card-rule="showcase"]');
-  await mobilePage.waitFor("Boolean(document.querySelector('.dialog.dialog-drawer')) && document.querySelectorAll('[data-showcase-tag]').length === 3", 10000);
+  await mobilePage.waitFor("Boolean(document.querySelector('.dialog.dialog-drawer')) && document.querySelector('#dialog-title')?.textContent === '对外展示设置' && document.querySelectorAll('[data-showcase-column]').length === 2", 10000);
   await settle(mobilePage);
-  await checkShowcaseDrawer(mobilePage, 'showcase-320');
+  await checkShowcaseDrawer(mobilePage, 'showcase-320', { columnTexts: ['新款（3）', '热销（2）'], summary: '3', checkedIds: [seeded.p2.id, seeded.p3.id, seeded.p4.id], uncheckedIds: [seeded.p1.id], allChecked: 'mixed' });
   await inspectLayout(mobilePage, 'showcase-drawer-320');
   await shot(mobilePage, 'showcase-drawer-320');
   await closeDialogPanel(mobilePage);
@@ -4518,7 +4705,7 @@ try {
   await shot(mobilePage, 'products-430');
   setScreen('product-edit-drawer-430');
   await click(mobilePage, `[data-product-edit="${seeded.p1.id}"]`);
-  await mobilePage.waitFor("Boolean(document.querySelector('.sheet[data-sheet=\"product\"]')) && document.querySelectorAll('.tag-chip').length === 3", 15000);
+  await mobilePage.waitFor(`Boolean(document.querySelector('.sheet[data-sheet="product"]')) && document.querySelector('#product-form [data-bind="name"]')?.value === ${JSON.stringify(seeded.p1.name)}`, 15000);
   await settle(mobilePage);
   await checkProductEditSheet(mobilePage, 'product-edit-430', 430);
   await inspectLayout(mobilePage, 'product-edit-drawer-430');
@@ -4603,7 +4790,7 @@ try {
   await auxPage.call('Network.clearBrowserCookies');
   await loginAux(auxPage, emptyPhone, password);
   await checkEmptyProductsState(auxPage, 'products-empty-390');
-  await checkEmptyTagsState(auxPage, 'product-empty-tags-390');
+  await checkNewProductDrawerNoTags(auxPage, 'product-new-no-tags-390');
   await auxPage.call('Network.clearBrowserCookies');
   await auxPage.evaluate("localStorage.removeItem('card-mobile-phone')").catch(() => {});
   await loginAux(auxPage, pagePhone, password);

@@ -1,6 +1,6 @@
 {
   "passed": true,
-  "createdAt": "2026-12-16T09:46:27.684Z",
+  "createdAt": "2026-12-17T02:24:03.578Z",
   "method": "隔离临时 SQLite（mkdtemp 系统 tmp，固定前缀，finally 清理并校验路径前缀）+ startLocalMerchantServer 端口 0 + launchHeadlessBrowser 全新临时 profile + CDP Fetch 协议层阻断非本地 origin（BlockedByClient）+ Node offline-network preload；合成 garment PNG 与合成商家资料；未操作现有桌面/浏览器，未联网，未使用真实云端/通知/生产配置。",
   "environment": {
     "node": "v24.15.0",
@@ -62,8 +62,8 @@
     }
   },
   "summary": {
-    "checksTotal": 3068,
-    "checksPassed": 3068,
+    "checksTotal": 3078,
+    "checksPassed": 3078,
     "checksFailed": 0,
     "screenshots": 41,
     "mainScreens390": 23,
@@ -72,7 +72,7 @@
     "blocked": 0,
     "consoleErrors": 0,
     "exceptions": 0,
-    "expectedHttpStatusLogs": 26,
+    "expectedHttpStatusLogs": 29,
     "wecomFetchCalls": 0,
     "sendNotificationCalls": 0,
     "screensPassed": 41,
@@ -1522,6 +1522,21 @@
     },
     {
       "screen": "01-home-390",
+      "name": "preview-products: 2 个展示栏目 tab（新款/热销）替代旧分类筛选",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "preview-products: 默认展示 new 栏目全部 4 款且无旧分类/标签筛选",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "preview-products: 打开访客预览 products 并行读取 /card",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
       "name": "preview-horizontal-filters: 轨道存在",
       "passed": true
     },
@@ -1548,6 +1563,16 @@
     {
       "screen": "01-home-390",
       "name": "preview-horizontal-filters: cursor grab",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "preview-products: 切换热销栏目重绘并保持栏目焦点，无旧分类筛选",
+      "passed": true
+    },
+    {
+      "screen": "01-home-390",
+      "name": "preview-products: 预览详情无旧标签区块",
       "passed": true
     },
     {
@@ -5668,11 +5693,6 @@
     },
     {
       "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 内容过长时内容区可滚动且底栏固定",
-      "passed": true
-    },
-    {
-      "screen": "09-product-edit-drawer-390",
       "name": "product-edit: 底栏固定在抽屉底部",
       "passed": true
     },
@@ -5810,7 +5830,12 @@
     },
     {
       "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 表单字段顺序（图片→名称→分类→标签→简介→主打）",
+      "name": "product-edit: 表单字段顺序（图片→名称→分类→简介→主打）",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 表单无展示标签区块",
       "passed": true
     },
     {
@@ -6065,47 +6090,12 @@
     },
     {
       "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 展示标签区保留",
+      "name": "product-edit: 编辑抽屉无展示标签区/新建标签/重载标签/旧标签胶囊",
       "passed": true
     },
     {
       "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 有标签态标签区无旧两行提示",
-      "passed": true
-    },
-    {
-      "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 展示标签数量为 3",
-      "passed": true
-    },
-    {
-      "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 展示标签名称集合",
-      "passed": true
-    },
-    {
-      "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 标签 当季新款 热区高度 >= 43px",
-      "passed": true
-    },
-    {
-      "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 标签 经典常青 热区高度 >= 43px",
-      "passed": true
-    },
-    {
-      "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 标签 通勤系列 热区高度 >= 43px",
-      "passed": true
-    },
-    {
-      "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 标签选中态与已保存一致",
-      "passed": true
-    },
-    {
-      "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 标签 aria-checked 与 aria-pressed 一致",
+      "name": "product-edit: 编辑抽屉字段标签与文案不含展示标签",
       "passed": true
     },
     {
@@ -6275,32 +6265,12 @@
     },
     {
       "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 已保存标签当季新款默认选中",
+      "name": "product-edit: 编辑抽屉打开且无展示标签区/新建标签/重载标签/标签胶囊",
       "passed": true
     },
     {
       "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 点击标签取消选中态",
-      "passed": true
-    },
-    {
-      "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 再次点击恢复标签选中态",
-      "passed": true
-    },
-    {
-      "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 新建标签弹窗标题/标签/按钮",
-      "passed": true
-    },
-    {
-      "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 新建标签输入 maxlength=40",
-      "passed": true
-    },
-    {
-      "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 取消新建标签不新增标签 chip",
+      "name": "product-edit: 编辑抽屉文案不含展示标签/新建标签/旧选款提示",
       "passed": true
     },
     {
@@ -6310,7 +6280,22 @@
     },
     {
       "screen": "09-product-edit-drawer-390",
-      "name": "product-edit: 保存请求不含旧提示/保留原标签与图片",
+      "name": "product-edit: 保存请求体键集合不含 tagIds",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 保存请求体保留款式资料且不含 tagIds",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 编辑与保存全程不请求 /tags 且无标签写请求",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-edit: 保存后旧标签关系保留（服务端未清空 tagIds）",
       "passed": true
     },
     {
@@ -6320,17 +6305,22 @@
     },
     {
       "screen": "09-product-edit-drawer-390",
-      "name": "product-drawer: 款式抽屉内容区可滚动并设置 scrollTop、聚焦名称",
+      "name": "product-drawer: 款式抽屉内容区可滚动并设置 scrollTop、聚焦名称（视口 390x560）",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-drawer: 抽屉 DOM 无展示标签/新建标签/重载标签/旧标签胶囊",
+      "passed": true
+    },
+    {
+      "screen": "09-product-edit-drawer-390",
+      "name": "product-drawer: 运行期不请求 /tags",
       "passed": true
     },
     {
       "screen": "09-product-edit-drawer-390",
       "name": "product-drawer: 切换分类胶囊不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点",
-      "passed": true
-    },
-    {
-      "screen": "09-product-edit-drawer-390",
-      "name": "product-drawer: 切换标签不重建 sheet/不重播动画/保持 scrollTop、名称值与焦点",
       "passed": true
     },
     {
@@ -8073,77 +8063,42 @@
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 标签按钮数量为 3",
+      "name": "showcase: 栏目分段数量为 2（商家只读）",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 标签 当季新款（2/2） 文案含可见/总数",
+      "name": "showcase: 栏目分段文案与计数",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 标签 当季新款（2/2） 选中态样式",
+      "name": "showcase: 栏目分段 tab 选中态/h44/r10/字号 12/字重 500",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 标签 当季新款（2/2） 高 44px 圆角 10px",
+      "name": "showcase: 选中栏目深色底白字、未选 surface 底 1px #DDE1E6 描边 ink-2",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 标签 当季新款（2/2） 为 2/2",
+      "name": "showcase: 栏目名称只读（无输入/可编辑控件）且无旧标签 UI",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 标签 经典常青（2/2） 文案含可见/总数",
+      "name": "showcase: 第二卡分类横滑栏 group 与 全部+3 分类胶囊",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 标签 经典常青（2/2） 选中态样式",
+      "name": "showcase: 分类胶囊默认全部选中，视觉 h30 热区 >=43，r14/字号 12，选中深色底白字、未选 page 底 ink-2",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 标签 经典常青（2/2） 高 44px 圆角 10px",
-      "passed": true
-    },
-    {
-      "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 标签 经典常青（2/2） 为 2/2",
-      "passed": true
-    },
-    {
-      "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 标签 通勤系列（2/2） 文案含可见/总数",
-      "passed": true
-    },
-    {
-      "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 标签 通勤系列（2/2） 选中态样式",
-      "passed": true
-    },
-    {
-      "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 标签 通勤系列（2/2） 高 44px 圆角 10px",
-      "passed": true
-    },
-    {
-      "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 标签 通勤系列（2/2） 为 2/2",
-      "passed": true
-    },
-    {
-      "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 第二卡标题为当前标签且共 2 款",
-      "passed": true
-    },
-    {
-      "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 全选当前标签复选框",
+      "name": "showcase: 全选当前分类复选框三态（true）",
       "passed": true
     },
     {
@@ -8153,52 +8108,112 @@
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 全选复选框 18×18 r5 选中深色",
+      "name": "showcase: 全选复选框 18×18 r5",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 当前标签款式行数量为 2",
+      "name": "showcase: 款式列表 4 款均为当前栏目",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 款式行#1 高 >= 64px 状态展示中",
+      "name": "showcase: 款式行仅属于当前 new 栏目",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 款式行#1 缩略图 48×48 r6",
+      "name": "showcase: 款式行名称与货号集合",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 款式行#1 名称含 NO. SKU",
+      "name": "showcase: 当前栏已展示款集合",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 款式行#1 复选框选中",
+      "name": "showcase: 当前栏未展示款集合",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 款式行#2 高 >= 64px 状态展示中",
+      "name": "showcase: 款式行#1 role/状态文案与配色",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 款式行#2 缩略图 48×48 r6",
+      "name": "showcase: 款式行#1 高 >= 56px",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 款式行#2 名称含 NO. SKU",
+      "name": "showcase: 款式行#1 缩略图 44×44 r6",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 款式行#2 复选框选中",
+      "name": "showcase: 款式行#1 复选框 18×18 与选中态",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 款式行#2 role/状态文案与配色",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 款式行#2 高 >= 56px",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 款式行#2 缩略图 44×44 r6",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 款式行#2 复选框 18×18 与选中态",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 款式行#3 role/状态文案与配色",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 款式行#3 高 >= 56px",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 款式行#3 缩略图 44×44 r6",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 款式行#3 复选框 18×18 与选中态",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 款式行#4 role/状态文案与配色",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 款式行#4 高 >= 56px",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 款式行#4 缩略图 44×44 r6",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase: 款式行#4 复选框 18×18 与选中态",
       "passed": true
     },
     {
@@ -8208,12 +8223,12 @@
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 底栏统计 data 属性",
+      "name": "showcase: 底栏统计 data-columns=2 与 data-products 并集去重数",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 底栏保留小号重置按钮",
+      "name": "showcase: 底栏无重置按钮（仅保存修改）",
       "passed": true
     },
     {
@@ -8223,7 +8238,7 @@
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase: 保存修改按钮高 48px 深色",
+      "name": "showcase: 保存修改按钮全宽高 48px 深色 r10",
       "passed": true
     },
     {
@@ -8258,37 +8273,107 @@
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase-panel: 面板与标签/款式行存在",
+      "name": "showcase-panel: 面板与 2 栏目/4 款行存在且初始摘要 4 款",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase-panel: 单款隐藏局部更新行/摘要，不重建 dialog/不丢标签焦点/保持 scrollTop",
+      "name": "showcase-panel: 内容区可滚动并设置 scrollTop（视口 390x560）",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase-panel: 恢复展示后摘要与款式行还原，dialog/焦点保持",
+      "name": "showcase-panel: 初始保存开始仅局部忙碌态（保存中/禁用），不重建 dialog",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase-panel: 切换标签局部更新款式区，不重建 dialog/不丢标签焦点",
+      "name": "showcase-panel: 初始保存请求体为 v2 且 all 栏目 productIds 规范化为空数组",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase-panel: 重置恢复全部展示与摘要且不重建 dialog",
+      "name": "showcase-panel: 保存 409 仅局部错误提示，不重建 dialog/保留摘要/焦点/scrollTop，可继续重试",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase-panel: 保存开始仅局部忙碌态，不重建 dialog",
+      "name": "showcase-panel: 取消单款局部更新行/全选半选/栏计数/摘要，不重建 dialog/保持焦点与 scrollTop",
       "passed": true
     },
     {
       "screen": "15-card-showcase-drawer-390",
-      "name": "showcase-panel: 保存 409 仅局部错误提示，不重建 dialog/保留状态/scrollTop 与标签焦点",
+      "name": "showcase-panel: 恢复单款后行/全选/计数/摘要还原，dialog/焦点/scrollTop 保持",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase-panel: 全选态点击清空当前分类全部款式（false），摘要按两栏并集仍 4 款",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase-panel: 未选态点击重新全选当前分类全部款式（true），不重建 dialog",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase-panel: 分类胶囊筛选仅显示当前分类 2 款且不改变选择/计数/摘要",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase-panel: 分类内取消单款后全选变半选（mixed），新款计数 3、两栏并集仍 4 款",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase-panel: 切到热销栏目局部更新列表/分段样式，新款选择独立保留，不重建 dialog/保持焦点与 scrollTop",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase-panel: 热销栏取消单款仅影响热销栏（新款保持 3 款），分类内全选变半选",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase-panel: 热销栏取消至 2 款后两栏并集去重统计为 3 款且热销全选为 false",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase-panel: 切回新款栏保持独立选择（p2 展示/p1 未展示，半选，计数 3）",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase-panel: 切回全部分类显示 4 款，新款仅 p1 未展示其余 3 款展示且全选半选、并集 3 款",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase-panel: 修改后保存开始仅局部忙碌态（保存中/禁用），不重建 dialog",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase-panel: 保存请求体为 v2 两栏 selected（按展示顺序、去重、无多余键）",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase-panel: 保存 409 保留 dialog/焦点/scrollTop/两栏选择与摘要并可重试",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase-panel: 重试保存成功关闭抽屉并更新名片规则副标题为 2 个栏目 · 共展示 3 款",
+      "passed": true
+    },
+    {
+      "screen": "15-card-showcase-drawer-390",
+      "name": "showcase-panel: 服务端卡片保存 showcase v2 与请求一致",
       "passed": true
     },
     {
@@ -10115,11 +10200,6 @@
     },
     {
       "screen": "product-edit-drawer-320",
-      "name": "product-edit-320: 内容过长时内容区可滚动且底栏固定",
-      "passed": true
-    },
-    {
-      "screen": "product-edit-drawer-320",
       "name": "product-edit-320: 底栏固定在抽屉底部",
       "passed": true
     },
@@ -10257,7 +10337,12 @@
     },
     {
       "screen": "product-edit-drawer-320",
-      "name": "product-edit-320: 表单字段顺序（图片→名称→分类→标签→简介→主打）",
+      "name": "product-edit-320: 表单字段顺序（图片→名称→分类→简介→主打）",
+      "passed": true
+    },
+    {
+      "screen": "product-edit-drawer-320",
+      "name": "product-edit-320: 表单无展示标签区块",
       "passed": true
     },
     {
@@ -10552,47 +10637,12 @@
     },
     {
       "screen": "product-edit-drawer-320",
-      "name": "product-edit-320: 展示标签区保留",
+      "name": "product-edit-320: 编辑抽屉无展示标签区/新建标签/重载标签/旧标签胶囊",
       "passed": true
     },
     {
       "screen": "product-edit-drawer-320",
-      "name": "product-edit-320: 有标签态标签区无旧两行提示",
-      "passed": true
-    },
-    {
-      "screen": "product-edit-drawer-320",
-      "name": "product-edit-320: 展示标签数量为 3",
-      "passed": true
-    },
-    {
-      "screen": "product-edit-drawer-320",
-      "name": "product-edit-320: 展示标签名称集合",
-      "passed": true
-    },
-    {
-      "screen": "product-edit-drawer-320",
-      "name": "product-edit-320: 标签 当季新款 热区高度 >= 43px",
-      "passed": true
-    },
-    {
-      "screen": "product-edit-drawer-320",
-      "name": "product-edit-320: 标签 经典常青 热区高度 >= 43px",
-      "passed": true
-    },
-    {
-      "screen": "product-edit-drawer-320",
-      "name": "product-edit-320: 标签 通勤系列 热区高度 >= 43px",
-      "passed": true
-    },
-    {
-      "screen": "product-edit-drawer-320",
-      "name": "product-edit-320: 标签选中态与已保存一致",
-      "passed": true
-    },
-    {
-      "screen": "product-edit-drawer-320",
-      "name": "product-edit-320: 标签 aria-checked 与 aria-pressed 一致",
+      "name": "product-edit-320: 编辑抽屉字段标签与文案不含展示标签",
       "passed": true
     },
     {
@@ -11938,77 +11988,42 @@
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 标签按钮数量为 3",
+      "name": "showcase-320: 栏目分段数量为 2（商家只读）",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 标签 当季新款（2/2） 文案含可见/总数",
+      "name": "showcase-320: 栏目分段文案与计数",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 标签 当季新款（2/2） 选中态样式",
+      "name": "showcase-320: 栏目分段 tab 选中态/h44/r10/字号 12/字重 500",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 标签 当季新款（2/2） 高 44px 圆角 10px",
+      "name": "showcase-320: 选中栏目深色底白字、未选 surface 底 1px #DDE1E6 描边 ink-2",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 标签 当季新款（2/2） 为 2/2",
+      "name": "showcase-320: 栏目名称只读（无输入/可编辑控件）且无旧标签 UI",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 标签 经典常青（2/2） 文案含可见/总数",
+      "name": "showcase-320: 第二卡分类横滑栏 group 与 全部+3 分类胶囊",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 标签 经典常青（2/2） 选中态样式",
+      "name": "showcase-320: 分类胶囊默认全部选中，视觉 h30 热区 >=43，r14/字号 12，选中深色底白字、未选 page 底 ink-2",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 标签 经典常青（2/2） 高 44px 圆角 10px",
-      "passed": true
-    },
-    {
-      "screen": "showcase-drawer-320",
-      "name": "showcase-320: 标签 经典常青（2/2） 为 2/2",
-      "passed": true
-    },
-    {
-      "screen": "showcase-drawer-320",
-      "name": "showcase-320: 标签 通勤系列（2/2） 文案含可见/总数",
-      "passed": true
-    },
-    {
-      "screen": "showcase-drawer-320",
-      "name": "showcase-320: 标签 通勤系列（2/2） 选中态样式",
-      "passed": true
-    },
-    {
-      "screen": "showcase-drawer-320",
-      "name": "showcase-320: 标签 通勤系列（2/2） 高 44px 圆角 10px",
-      "passed": true
-    },
-    {
-      "screen": "showcase-drawer-320",
-      "name": "showcase-320: 标签 通勤系列（2/2） 为 2/2",
-      "passed": true
-    },
-    {
-      "screen": "showcase-drawer-320",
-      "name": "showcase-320: 第二卡标题为当前标签且共 2 款",
-      "passed": true
-    },
-    {
-      "screen": "showcase-drawer-320",
-      "name": "showcase-320: 全选当前标签复选框",
+      "name": "showcase-320: 全选当前分类复选框三态（mixed）",
       "passed": true
     },
     {
@@ -12018,52 +12033,112 @@
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 全选复选框 18×18 r5 选中深色",
+      "name": "showcase-320: 全选复选框 18×18 r5",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 当前标签款式行数量为 2",
+      "name": "showcase-320: 款式列表 4 款均为当前栏目",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 款式行#1 高 >= 64px 状态展示中",
+      "name": "showcase-320: 款式行仅属于当前 new 栏目",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 款式行#1 缩略图 48×48 r6",
+      "name": "showcase-320: 款式行名称与货号集合",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 款式行#1 名称含 NO. SKU",
+      "name": "showcase-320: 当前栏已展示款集合",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 款式行#1 复选框选中",
+      "name": "showcase-320: 当前栏未展示款集合",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 款式行#2 高 >= 64px 状态展示中",
+      "name": "showcase-320: 款式行#1 role/状态文案与配色",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 款式行#2 缩略图 48×48 r6",
+      "name": "showcase-320: 款式行#1 高 >= 56px",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 款式行#2 名称含 NO. SKU",
+      "name": "showcase-320: 款式行#1 缩略图 44×44 r6",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 款式行#2 复选框选中",
+      "name": "showcase-320: 款式行#1 复选框 18×18 与选中态",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 款式行#2 role/状态文案与配色",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 款式行#2 高 >= 56px",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 款式行#2 缩略图 44×44 r6",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 款式行#2 复选框 18×18 与选中态",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 款式行#3 role/状态文案与配色",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 款式行#3 高 >= 56px",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 款式行#3 缩略图 44×44 r6",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 款式行#3 复选框 18×18 与选中态",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 款式行#4 role/状态文案与配色",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 款式行#4 高 >= 56px",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 款式行#4 缩略图 44×44 r6",
+      "passed": true
+    },
+    {
+      "screen": "showcase-drawer-320",
+      "name": "showcase-320: 款式行#4 复选框 18×18 与选中态",
       "passed": true
     },
     {
@@ -12073,12 +12148,12 @@
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 底栏统计 data 属性",
+      "name": "showcase-320: 底栏统计 data-columns=2 与 data-products 并集去重数",
       "passed": true
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 底栏保留小号重置按钮",
+      "name": "showcase-320: 底栏无重置按钮（仅保存修改）",
       "passed": true
     },
     {
@@ -12088,7 +12163,7 @@
     },
     {
       "screen": "showcase-drawer-320",
-      "name": "showcase-320: 保存修改按钮高 48px 深色",
+      "name": "showcase-320: 保存修改按钮全宽高 48px 深色 r10",
       "passed": true
     },
     {
@@ -13018,7 +13093,12 @@
     },
     {
       "screen": "product-edit-drawer-430",
-      "name": "product-edit-430: 表单字段顺序（图片→名称→分类→标签→简介→主打）",
+      "name": "product-edit-430: 表单字段顺序（图片→名称→分类→简介→主打）",
+      "passed": true
+    },
+    {
+      "screen": "product-edit-drawer-430",
+      "name": "product-edit-430: 表单无展示标签区块",
       "passed": true
     },
     {
@@ -13273,47 +13353,12 @@
     },
     {
       "screen": "product-edit-drawer-430",
-      "name": "product-edit-430: 展示标签区保留",
+      "name": "product-edit-430: 编辑抽屉无展示标签区/新建标签/重载标签/旧标签胶囊",
       "passed": true
     },
     {
       "screen": "product-edit-drawer-430",
-      "name": "product-edit-430: 有标签态标签区无旧两行提示",
-      "passed": true
-    },
-    {
-      "screen": "product-edit-drawer-430",
-      "name": "product-edit-430: 展示标签数量为 3",
-      "passed": true
-    },
-    {
-      "screen": "product-edit-drawer-430",
-      "name": "product-edit-430: 展示标签名称集合",
-      "passed": true
-    },
-    {
-      "screen": "product-edit-drawer-430",
-      "name": "product-edit-430: 标签 当季新款 热区高度 >= 43px",
-      "passed": true
-    },
-    {
-      "screen": "product-edit-drawer-430",
-      "name": "product-edit-430: 标签 经典常青 热区高度 >= 43px",
-      "passed": true
-    },
-    {
-      "screen": "product-edit-drawer-430",
-      "name": "product-edit-430: 标签 通勤系列 热区高度 >= 43px",
-      "passed": true
-    },
-    {
-      "screen": "product-edit-drawer-430",
-      "name": "product-edit-430: 标签选中态与已保存一致",
-      "passed": true
-    },
-    {
-      "screen": "product-edit-drawer-430",
-      "name": "product-edit-430: 标签 aria-checked 与 aria-pressed 一致",
+      "name": "product-edit-430: 编辑抽屉字段标签与文案不含展示标签",
       "passed": true
     },
     {
@@ -15038,18 +15083,23 @@
       "passed": true
     },
     {
-      "screen": "product-empty-tags-390",
-      "name": "product-empty-tags-390: 新增款式抽屉打开",
+      "screen": "product-new-no-tags-390",
+      "name": "product-new-no-tags-390: 新增款式抽屉打开且表单字段仅 5 项",
       "passed": true
     },
     {
-      "screen": "product-empty-tags-390",
-      "name": "product-empty-tags-390: 空标签态标签区保留标题与新建标签",
+      "screen": "product-new-no-tags-390",
+      "name": "product-new-no-tags-390: 新增款式空态无展示标签/新建标签/重载标签/标签 chip",
       "passed": true
     },
     {
-      "screen": "product-empty-tags-390",
-      "name": "product-empty-tags-390: 空标签态无旧两行提示",
+      "screen": "product-new-no-tags-390",
+      "name": "product-new-no-tags-390: 新增款式无展示标签标题与旧提示文案",
+      "passed": true
+    },
+    {
+      "screen": "product-new-no-tags-390",
+      "name": "product-new-no-tags-390: 打开新增款式抽屉不请求 /tags",
       "passed": true
     },
     {
@@ -15597,7 +15647,7 @@
     {
       "file": "00-login-390.png",
       "name": "00-login-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/00-login-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/00-login-390.png",
       "width": 390,
       "height": 844,
       "bytes": 23192,
@@ -15613,7 +15663,7 @@
     {
       "file": "login-320.png",
       "name": "login-320",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/login-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/login-320.png",
       "width": 320,
       "height": 844,
       "bytes": 22535,
@@ -15629,7 +15679,7 @@
     {
       "file": "login-430.png",
       "name": "login-430",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/login-430.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/login-430.png",
       "width": 430,
       "height": 844,
       "bytes": 22907,
@@ -15645,7 +15695,7 @@
     {
       "file": "01-home-390.png",
       "name": "01-home-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/01-home-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/01-home-390.png",
       "width": 390,
       "height": 844,
       "bytes": 28055,
@@ -15661,7 +15711,7 @@
     {
       "file": "02-home-business-drawer-390.png",
       "name": "02-home-business-drawer-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/02-home-business-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/02-home-business-drawer-390.png",
       "width": 390,
       "height": 844,
       "bytes": 30873,
@@ -15677,7 +15727,7 @@
     {
       "file": "03-home-categories-drawer-390.png",
       "name": "03-home-categories-drawer-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/03-home-categories-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/03-home-categories-drawer-390.png",
       "width": 390,
       "height": 844,
       "bytes": 36177,
@@ -15693,7 +15743,7 @@
     {
       "file": "04-home-hero-drawer-390.png",
       "name": "04-home-hero-drawer-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/04-home-hero-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/04-home-hero-drawer-390.png",
       "width": 390,
       "height": 844,
       "bytes": 30059,
@@ -15709,7 +15759,7 @@
     {
       "file": "05-home-featured-drawer-390.png",
       "name": "05-home-featured-drawer-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/05-home-featured-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/05-home-featured-drawer-390.png",
       "width": 390,
       "height": 844,
       "bytes": 31753,
@@ -15725,7 +15775,7 @@
     {
       "file": "06-home-factory-drawer-390.png",
       "name": "06-home-factory-drawer-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/06-home-factory-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/06-home-factory-drawer-390.png",
       "width": 390,
       "height": 844,
       "bytes": 27754,
@@ -15741,7 +15791,7 @@
     {
       "file": "07-home-cooperation-drawer-390.png",
       "name": "07-home-cooperation-drawer-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/07-home-cooperation-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/07-home-cooperation-drawer-390.png",
       "width": 390,
       "height": 844,
       "bytes": 31543,
@@ -15757,7 +15807,7 @@
     {
       "file": "08-products-390.png",
       "name": "08-products-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/08-products-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/08-products-390.png",
       "width": 390,
       "height": 844,
       "bytes": 27968,
@@ -15773,10 +15823,10 @@
     {
       "file": "09-product-edit-drawer-390.png",
       "name": "09-product-edit-drawer-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/09-product-edit-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/09-product-edit-drawer-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 33973,
+      "bytes": 30642,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "r9mXf",
@@ -15789,7 +15839,7 @@
     {
       "file": "crop-modal-3-4-390.png",
       "name": "crop-modal-3-4-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/crop-modal-3-4-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/crop-modal-3-4-390.png",
       "width": 390,
       "height": 844,
       "bytes": 16938,
@@ -15805,7 +15855,7 @@
     {
       "file": "10-product-action-menu-390.png",
       "name": "10-product-action-menu-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/10-product-action-menu-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/10-product-action-menu-390.png",
       "width": 390,
       "height": 844,
       "bytes": 30259,
@@ -15821,7 +15871,7 @@
     {
       "file": "11-categories-page-390.png",
       "name": "11-categories-page-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/11-categories-page-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/11-categories-page-390.png",
       "width": 390,
       "height": 844,
       "bytes": 11495,
@@ -15837,7 +15887,7 @@
     {
       "file": "12-contact-390.png",
       "name": "12-contact-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/12-contact-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/12-contact-390.png",
       "width": 390,
       "height": 844,
       "bytes": 28353,
@@ -15853,7 +15903,7 @@
     {
       "file": "13-contact-edit-drawer-390.png",
       "name": "13-contact-edit-drawer-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/13-contact-edit-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/13-contact-edit-drawer-390.png",
       "width": 390,
       "height": 844,
       "bytes": 28663,
@@ -15869,7 +15919,7 @@
     {
       "file": "crop-modal-1-1-390.png",
       "name": "crop-modal-1-1-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/crop-modal-1-1-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/crop-modal-1-1-390.png",
       "width": 390,
       "height": 844,
       "bytes": 16802,
@@ -15885,10 +15935,10 @@
     {
       "file": "14-card-390.png",
       "name": "14-card-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/14-card-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/14-card-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 30075,
+      "bytes": 30017,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "dO5Kg",
@@ -15901,13 +15951,13 @@
     {
       "file": "15-card-showcase-drawer-390.png",
       "name": "15-card-showcase-drawer-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/15-card-showcase-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/15-card-showcase-drawer-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 35929,
+      "bytes": 38994,
       "viewportWidth": 390,
       "viewportHeight": 844,
-      "pen": "YTvnP",
+      "pen": "c47ix",
       "title": "对外展示设置抽屉",
       "screenAtCapture": "15-card-showcase-drawer-390",
       "blockedAtCapture": 0,
@@ -15917,10 +15967,10 @@
     {
       "file": "16-card-poster-modal-390.png",
       "name": "16-card-poster-modal-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/16-card-poster-modal-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/16-card-poster-modal-390.png",
       "width": 390,
       "height": 844,
-      "bytes": 32071,
+      "bytes": 32096,
       "viewportWidth": 390,
       "viewportHeight": 844,
       "pen": "i4xmcn",
@@ -15933,7 +15983,7 @@
     {
       "file": "17-card-questionnaire-drawer-390.png",
       "name": "17-card-questionnaire-drawer-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/17-card-questionnaire-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/17-card-questionnaire-drawer-390.png",
       "width": 390,
       "height": 844,
       "bytes": 37066,
@@ -15949,7 +15999,7 @@
     {
       "file": "18-card-notification-drawer-390.png",
       "name": "18-card-notification-drawer-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/18-card-notification-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/18-card-notification-drawer-390.png",
       "width": 390,
       "height": 844,
       "bytes": 32425,
@@ -15965,7 +16015,7 @@
     {
       "file": "home-320.png",
       "name": "home-320",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/home-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/home-320.png",
       "width": 320,
       "height": 844,
       "bytes": 27330,
@@ -15981,7 +16031,7 @@
     {
       "file": "hero-drawer-320.png",
       "name": "hero-drawer-320",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/hero-drawer-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/hero-drawer-320.png",
       "width": 320,
       "height": 844,
       "bytes": 29388,
@@ -15997,7 +16047,7 @@
     {
       "file": "products-320.png",
       "name": "products-320",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/products-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/products-320.png",
       "width": 320,
       "height": 844,
       "bytes": 25742,
@@ -16013,10 +16063,10 @@
     {
       "file": "product-edit-drawer-320.png",
       "name": "product-edit-drawer-320",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/product-edit-drawer-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/product-edit-drawer-320.png",
       "width": 320,
       "height": 844,
-      "bytes": 33214,
+      "bytes": 32340,
       "viewportWidth": 320,
       "viewportHeight": 844,
       "pen": "r9mXf",
@@ -16029,7 +16079,7 @@
     {
       "file": "categories-page-320.png",
       "name": "categories-page-320",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/categories-page-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/categories-page-320.png",
       "width": 320,
       "height": 844,
       "bytes": 11087,
@@ -16045,7 +16095,7 @@
     {
       "file": "contact-320.png",
       "name": "contact-320",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/contact-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/contact-320.png",
       "width": 320,
       "height": 844,
       "bytes": 27763,
@@ -16061,10 +16111,10 @@
     {
       "file": "card-320.png",
       "name": "card-320",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/card-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/card-320.png",
       "width": 320,
       "height": 844,
-      "bytes": 29107,
+      "bytes": 28955,
       "viewportWidth": 320,
       "viewportHeight": 844,
       "pen": "dO5Kg",
@@ -16077,13 +16127,13 @@
     {
       "file": "showcase-drawer-320.png",
       "name": "showcase-drawer-320",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/showcase-drawer-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/showcase-drawer-320.png",
       "width": 320,
       "height": 844,
-      "bytes": 34548,
+      "bytes": 36502,
       "viewportWidth": 320,
       "viewportHeight": 844,
-      "pen": "YTvnP",
+      "pen": "c47ix",
       "title": "对外展示设置抽屉（320 宽度）",
       "screenAtCapture": "showcase-drawer-320",
       "blockedAtCapture": 0,
@@ -16093,10 +16143,10 @@
     {
       "file": "poster-modal-320.png",
       "name": "poster-modal-320",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/poster-modal-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/poster-modal-320.png",
       "width": 320,
       "height": 844,
-      "bytes": 29438,
+      "bytes": 29432,
       "viewportWidth": 320,
       "viewportHeight": 844,
       "pen": "i4xmcn",
@@ -16109,7 +16159,7 @@
     {
       "file": "home-430.png",
       "name": "home-430",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/home-430.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/home-430.png",
       "width": 430,
       "height": 844,
       "bytes": 28018,
@@ -16125,7 +16175,7 @@
     {
       "file": "products-430.png",
       "name": "products-430",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/products-430.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/products-430.png",
       "width": 430,
       "height": 844,
       "bytes": 29126,
@@ -16141,10 +16191,10 @@
     {
       "file": "product-edit-drawer-430.png",
       "name": "product-edit-drawer-430",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/product-edit-drawer-430.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/product-edit-drawer-430.png",
       "width": 430,
       "height": 844,
-      "bytes": 33902,
+      "bytes": 30943,
       "viewportWidth": 430,
       "viewportHeight": 844,
       "pen": "r9mXf",
@@ -16157,7 +16207,7 @@
     {
       "file": "contact-430.png",
       "name": "contact-430",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/contact-430.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/contact-430.png",
       "width": 430,
       "height": 844,
       "bytes": 28198,
@@ -16173,10 +16223,10 @@
     {
       "file": "card-430.png",
       "name": "card-430",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/card-430.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/card-430.png",
       "width": 430,
       "height": 844,
-      "bytes": 30372,
+      "bytes": 30222,
       "viewportWidth": 430,
       "viewportHeight": 844,
       "pen": "dO5Kg",
@@ -16189,7 +16239,7 @@
     {
       "file": "notification-drawer-430.png",
       "name": "notification-drawer-430",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/notification-drawer-430.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/notification-drawer-430.png",
       "width": 430,
       "height": 844,
       "bytes": 32350,
@@ -16205,7 +16255,7 @@
     {
       "file": "categories-page-430.png",
       "name": "categories-page-430",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/categories-page-430.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/categories-page-430.png",
       "width": 430,
       "height": 844,
       "bytes": 11177,
@@ -16221,10 +16271,10 @@
     {
       "file": "20-card-account-drawer-390.png",
       "name": "20-card-account-drawer-390",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/20-card-account-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/20-card-account-drawer-390.png",
       "width": 430,
       "height": 844,
-      "bytes": 32378,
+      "bytes": 32522,
       "viewportWidth": 430,
       "viewportHeight": 844,
       "pen": "FtUJW",
@@ -16237,10 +16287,10 @@
     {
       "file": "19-admin-credential-dialog-1440.png",
       "name": "19-admin-credential-dialog-1440",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/19-admin-credential-dialog-1440.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/19-admin-credential-dialog-1440.png",
       "width": 1440,
       "height": 900,
-      "bytes": 77711,
+      "bytes": 78549,
       "viewportWidth": 1440,
       "viewportHeight": 900,
       "pen": "MUcxK",
@@ -16256,7 +16306,7 @@
       "file": "00-login-390.png",
       "pen": "iUW6x",
       "title": "登录页",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/00-login-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/00-login-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
@@ -16288,7 +16338,7 @@
       "file": "login-320.png",
       "pen": "iUW6x",
       "title": "登录页（320 宽度溢出检查）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/login-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/login-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
@@ -16320,7 +16370,7 @@
       "file": "login-430.png",
       "pen": "iUW6x",
       "title": "登录页（430 宽度溢出检查）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/login-430.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/login-430.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
@@ -16352,13 +16402,13 @@
       "file": "01-home-390.png",
       "pen": "Z9AVg",
       "title": "首页主界面",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/01-home-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/01-home-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
       "bytes": 28055,
-      "checksTotal": 220,
-      "checksPassed": 220,
+      "checksTotal": 225,
+      "checksPassed": 225,
       "checksFailed": 0,
       "layout": [
         {
@@ -16384,7 +16434,7 @@
       "file": "02-home-business-drawer-390.png",
       "pen": "XznJN",
       "title": "编辑主营业务抽屉",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/02-home-business-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/02-home-business-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
@@ -16416,7 +16466,7 @@
       "file": "03-home-categories-drawer-390.png",
       "pen": "Y8HrM",
       "title": "编辑生产品类抽屉",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/03-home-categories-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/03-home-categories-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
@@ -16448,7 +16498,7 @@
       "file": "04-home-hero-drawer-390.png",
       "pen": "KfDE2",
       "title": "编辑品牌门面抽屉",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/04-home-hero-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/04-home-hero-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
@@ -16480,7 +16530,7 @@
       "file": "05-home-featured-drawer-390.png",
       "pen": "Maj4t",
       "title": "编辑主打款式抽屉",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/05-home-featured-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/05-home-featured-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
@@ -16512,7 +16562,7 @@
       "file": "06-home-factory-drawer-390.png",
       "pen": "OAl1P",
       "title": "编辑工厂实力抽屉",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/06-home-factory-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/06-home-factory-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
@@ -16544,7 +16594,7 @@
       "file": "07-home-cooperation-drawer-390.png",
       "pen": "y50MS",
       "title": "编辑合作须知抽屉",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/07-home-cooperation-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/07-home-cooperation-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
@@ -16576,7 +16626,7 @@
       "file": "08-products-390.png",
       "pen": "bq7OJ",
       "title": "款式列表主界面",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/08-products-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/08-products-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
@@ -16608,19 +16658,19 @@
       "file": "09-product-edit-drawer-390.png",
       "pen": "r9mXf",
       "title": "新增/编辑款式抽屉",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/09-product-edit-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/09-product-edit-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 33973,
-      "checksTotal": 130,
-      "checksPassed": 130,
+      "bytes": 30642,
+      "checksTotal": 123,
+      "checksPassed": 123,
       "checksFailed": 0,
       "layout": [
         {
           "label": "product-edit-390",
           "innerWidth": 390,
-          "controls": 22,
+          "controls": 18,
           "minControlHeight": 44,
           "minControlWidth": 44,
           "controlsBelow44": 0,
@@ -16640,7 +16690,7 @@
       "file": "crop-modal-3-4-390.png",
       "pen": "TA56j",
       "title": "通用图片裁剪弹层（3:4）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/crop-modal-3-4-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/crop-modal-3-4-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
@@ -16652,7 +16702,7 @@
         {
           "label": "crop-modal-3-4-390",
           "innerWidth": 390,
-          "controls": 22,
+          "controls": 18,
           "minControlHeight": 44,
           "minControlWidth": 44,
           "controlsBelow44": 0,
@@ -16672,7 +16722,7 @@
       "file": "10-product-action-menu-390.png",
       "pen": "E2HI9i",
       "title": "款式操作菜单",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/10-product-action-menu-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/10-product-action-menu-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
@@ -16704,7 +16754,7 @@
       "file": "11-categories-page-390.png",
       "pen": "MR6Pa",
       "title": "分类管理",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/11-categories-page-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/11-categories-page-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
@@ -16736,7 +16786,7 @@
       "file": "12-contact-390.png",
       "pen": "OVvuv",
       "title": "联系合作主界面",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/12-contact-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/12-contact-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
@@ -16768,7 +16818,7 @@
       "file": "13-contact-edit-drawer-390.png",
       "pen": "EUbUb",
       "title": "编辑联系方式抽屉",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/13-contact-edit-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/13-contact-edit-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
@@ -16800,7 +16850,7 @@
       "file": "crop-modal-1-1-390.png",
       "pen": "TA56j",
       "title": "通用图片裁剪弹层（1:1）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/crop-modal-1-1-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/crop-modal-1-1-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
@@ -16832,11 +16882,11 @@
       "file": "14-card-390.png",
       "pen": "dO5Kg",
       "title": "名片主界面",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/14-card-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/14-card-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 30075,
+      "bytes": 30017,
       "checksTotal": 51,
       "checksPassed": 51,
       "checksFailed": 0,
@@ -16862,23 +16912,23 @@
     },
     {
       "file": "15-card-showcase-drawer-390.png",
-      "pen": "YTvnP",
+      "pen": "c47ix",
       "title": "对外展示设置抽屉",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/15-card-showcase-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/15-card-showcase-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 35929,
-      "checksTotal": 73,
-      "checksPassed": 73,
+      "bytes": 38994,
+      "checksTotal": 92,
+      "checksPassed": 92,
       "checksFailed": 0,
       "layout": [
         {
           "label": "showcase-390",
           "innerWidth": 390,
-          "controls": 9,
+          "controls": 13,
           "minControlHeight": 44,
-          "minControlWidth": 30,
+          "minControlWidth": 44,
           "controlsBelow44": 0,
           "docScrollWidth": 390,
           "bodyScrollWidth": 390,
@@ -16896,11 +16946,11 @@
       "file": "16-card-poster-modal-390.png",
       "pen": "i4xmcn",
       "title": "海报预览与保存弹窗",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/16-card-poster-modal-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/16-card-poster-modal-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
-      "bytes": 32071,
+      "bytes": 32096,
       "checksTotal": 104,
       "checksPassed": 104,
       "checksFailed": 0,
@@ -16928,7 +16978,7 @@
       "file": "17-card-questionnaire-drawer-390.png",
       "pen": "SSnOF",
       "title": "访客问卷设置抽屉",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/17-card-questionnaire-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/17-card-questionnaire-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
@@ -16960,7 +17010,7 @@
       "file": "18-card-notification-drawer-390.png",
       "pen": "A5krA",
       "title": "留言通知抽屉",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/18-card-notification-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/18-card-notification-drawer-390.png",
       "width": 390,
       "height": 844,
       "viewport": "390x844",
@@ -16992,7 +17042,7 @@
       "file": "home-320.png",
       "pen": "Z9AVg",
       "title": "首页（320 宽度）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/home-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/home-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
@@ -17024,7 +17074,7 @@
       "file": "hero-drawer-320.png",
       "pen": "KfDE2",
       "title": "品牌门面抽屉（320 宽度）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/hero-drawer-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/hero-drawer-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
@@ -17056,7 +17106,7 @@
       "file": "products-320.png",
       "pen": "bq7OJ",
       "title": "款式列表（320 宽度）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/products-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/products-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
@@ -17088,19 +17138,19 @@
       "file": "product-edit-drawer-320.png",
       "pen": "r9mXf",
       "title": "编辑款式抽屉（320 宽度）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/product-edit-drawer-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/product-edit-drawer-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
-      "bytes": 33214,
-      "checksTotal": 121,
-      "checksPassed": 121,
+      "bytes": 32340,
+      "checksTotal": 114,
+      "checksPassed": 114,
       "checksFailed": 0,
       "layout": [
         {
           "label": "product-edit-drawer-320",
           "innerWidth": 320,
-          "controls": 22,
+          "controls": 18,
           "minControlHeight": 44,
           "minControlWidth": 44,
           "controlsBelow44": 0,
@@ -17120,7 +17170,7 @@
       "file": "categories-page-320.png",
       "pen": "MR6Pa",
       "title": "分类管理（320 宽度）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/categories-page-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/categories-page-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
@@ -17152,7 +17202,7 @@
       "file": "contact-320.png",
       "pen": "OVvuv",
       "title": "联系（320 宽度）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/contact-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/contact-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
@@ -17212,11 +17262,11 @@
       "file": "card-320.png",
       "pen": "dO5Kg",
       "title": "名片（320 宽度）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/card-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/card-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
-      "bytes": 29107,
+      "bytes": 28955,
       "checksTotal": 8,
       "checksPassed": 8,
       "checksFailed": 0,
@@ -17242,23 +17292,23 @@
     },
     {
       "file": "showcase-drawer-320.png",
-      "pen": "YTvnP",
+      "pen": "c47ix",
       "title": "对外展示设置抽屉（320 宽度）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/showcase-drawer-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/showcase-drawer-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
-      "bytes": 34548,
-      "checksTotal": 66,
-      "checksPassed": 66,
+      "bytes": 36502,
+      "checksTotal": 71,
+      "checksPassed": 71,
       "checksFailed": 0,
       "layout": [
         {
           "label": "showcase-drawer-320",
           "innerWidth": 320,
-          "controls": 9,
+          "controls": 13,
           "minControlHeight": 44,
-          "minControlWidth": 30,
+          "minControlWidth": 44,
           "controlsBelow44": 0,
           "docScrollWidth": 320,
           "bodyScrollWidth": 320,
@@ -17276,11 +17326,11 @@
       "file": "poster-modal-320.png",
       "pen": "i4xmcn",
       "title": "海报弹窗（320 宽度）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/poster-modal-320.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/poster-modal-320.png",
       "width": 320,
       "height": 844,
       "viewport": "320x844",
-      "bytes": 29438,
+      "bytes": 29432,
       "checksTotal": 25,
       "checksPassed": 25,
       "checksFailed": 0,
@@ -17308,7 +17358,7 @@
       "file": "home-430.png",
       "pen": "Z9AVg",
       "title": "首页（430 宽度）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/home-430.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/home-430.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
@@ -17340,7 +17390,7 @@
       "file": "products-430.png",
       "pen": "bq7OJ",
       "title": "款式列表（430 宽度）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/products-430.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/products-430.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
@@ -17372,19 +17422,19 @@
       "file": "product-edit-drawer-430.png",
       "pen": "r9mXf",
       "title": "编辑款式抽屉（430 宽度）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/product-edit-drawer-430.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/product-edit-drawer-430.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
-      "bytes": 33902,
-      "checksTotal": 113,
-      "checksPassed": 113,
+      "bytes": 30943,
+      "checksTotal": 107,
+      "checksPassed": 107,
       "checksFailed": 0,
       "layout": [
         {
           "label": "product-edit-drawer-430",
           "innerWidth": 430,
-          "controls": 22,
+          "controls": 18,
           "minControlHeight": 44,
           "minControlWidth": 44,
           "controlsBelow44": 0,
@@ -17404,7 +17454,7 @@
       "file": "contact-430.png",
       "pen": "OVvuv",
       "title": "联系（430 宽度）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/contact-430.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/contact-430.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
@@ -17450,11 +17500,11 @@
       "file": "card-430.png",
       "pen": "dO5Kg",
       "title": "名片（430 宽度）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/card-430.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/card-430.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
-      "bytes": 30372,
+      "bytes": 30222,
       "checksTotal": 8,
       "checksPassed": 8,
       "checksFailed": 0,
@@ -17482,7 +17532,7 @@
       "file": "notification-drawer-430.png",
       "pen": "A5krA",
       "title": "留言通知抽屉（430 宽度）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/notification-drawer-430.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/notification-drawer-430.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
@@ -17514,7 +17564,7 @@
       "file": "categories-page-430.png",
       "pen": "MR6Pa",
       "title": "分类管理（430 宽度）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/categories-page-430.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/categories-page-430.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
@@ -17546,11 +17596,11 @@
       "file": "20-card-account-drawer-390.png",
       "pen": "FtUJW",
       "title": "当前账号抽屉",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/20-card-account-drawer-390.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/20-card-account-drawer-390.png",
       "width": 430,
       "height": 844,
       "viewport": "430x844",
-      "bytes": 32378,
+      "bytes": 32522,
       "checksTotal": 65,
       "checksPassed": 65,
       "checksFailed": 0,
@@ -17578,11 +17628,11 @@
       "file": "19-admin-credential-dialog-1440.png",
       "pen": "MUcxK",
       "title": "总控凭证弹窗（RZgqP 参考）",
-      "path": "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/19-admin-credential-dialog-1440.png",
+      "path": "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/pen-acceptance/19-admin-credential-dialog-1440.png",
       "width": 1440,
       "height": 900,
       "viewport": "1440x900",
-      "bytes": 77711,
+      "bytes": 78549,
       "checksTotal": 22,
       "checksPassed": 22,
       "checksFailed": 0,
@@ -17932,7 +17982,7 @@
       "innerHeight": 844,
       "docScrollWidth": 390,
       "bodyScrollWidth": 390,
-      "controls": 22,
+      "controls": 18,
       "minHeight": 44,
       "minWidth": 44,
       "below44": 0,
@@ -17944,10 +17994,10 @@
         "kind": "sheet",
         "left": 0,
         "right": 390,
-        "top": 101.28125,
+        "top": 109.609375,
         "bottom": 844,
         "width": 390,
-        "height": 742.71875,
+        "height": 734.390625,
         "scrollWidth": 390,
         "clientWidth": 390,
         "bodyOverflowX": 0,
@@ -17968,7 +18018,7 @@
       "innerHeight": 844,
       "docScrollWidth": 390,
       "bodyScrollWidth": 390,
-      "controls": 22,
+      "controls": 18,
       "minHeight": 44,
       "minWidth": 44,
       "below44": 0,
@@ -17980,10 +18030,10 @@
         "kind": "sheet",
         "left": 0,
         "right": 390,
-        "top": 101.28125,
+        "top": 109.609375,
         "bottom": 844,
         "width": 390,
-        "height": 742.71875,
+        "height": 734.390625,
         "scrollWidth": 390,
         "clientWidth": 390,
         "bodyOverflowX": 0,
@@ -18169,9 +18219,9 @@
       "innerHeight": 844,
       "docScrollWidth": 390,
       "bodyScrollWidth": 390,
-      "controls": 9,
+      "controls": 13,
       "minHeight": 44,
-      "minWidth": 30,
+      "minWidth": 44,
       "below44": 0,
       "shortCount": 0,
       "short": [],
@@ -18181,10 +18231,10 @@
         "kind": "dialog",
         "left": 0,
         "right": 390,
-        "top": 266.625,
+        "top": 134.8125,
         "bottom": 844,
         "width": 390,
-        "height": 577.375,
+        "height": 709.1875,
         "scrollWidth": 390,
         "clientWidth": 390,
         "bodyOverflowX": 0,
@@ -18387,7 +18437,7 @@
       "innerHeight": 844,
       "docScrollWidth": 320,
       "bodyScrollWidth": 320,
-      "controls": 22,
+      "controls": 18,
       "minHeight": 44,
       "minWidth": 44,
       "below44": 0,
@@ -18399,10 +18449,10 @@
         "kind": "sheet",
         "left": 0,
         "right": 320,
-        "top": 101.28125,
+        "top": 138.265625,
         "bottom": 844,
         "width": 320,
-        "height": 742.71875,
+        "height": 705.734375,
         "scrollWidth": 320,
         "clientWidth": 320,
         "bodyOverflowX": 0,
@@ -18588,9 +18638,9 @@
       "innerHeight": 844,
       "docScrollWidth": 320,
       "bodyScrollWidth": 320,
-      "controls": 9,
+      "controls": 13,
       "minHeight": 44,
-      "minWidth": 30,
+      "minWidth": 44,
       "below44": 0,
       "shortCount": 0,
       "short": [],
@@ -18600,10 +18650,10 @@
         "kind": "dialog",
         "left": 0,
         "right": 320,
-        "top": 268.625,
+        "top": 134.8125,
         "bottom": 844,
         "width": 320,
-        "height": 575.375,
+        "height": 709.1875,
         "scrollWidth": 320,
         "clientWidth": 320,
         "bodyOverflowX": 0,
@@ -18734,7 +18784,7 @@
       "innerHeight": 844,
       "docScrollWidth": 430,
       "bodyScrollWidth": 430,
-      "controls": 22,
+      "controls": 18,
       "minHeight": 44,
       "minWidth": 44,
       "below44": 0,
@@ -19459,12 +19509,12 @@
       "tileRect": {
         "left": 40,
         "right": 138,
-        "top": 238.078125,
-        "bottom": 336.078125,
+        "top": 246.40625,
+        "bottom": 344.40625,
         "width": 98,
         "height": 98,
         "centerX": 89,
-        "centerY": 287.078125
+        "centerY": 295.40625
       },
       "shortSide": 98,
       "rule": "overlap<=0.25",
@@ -19472,7 +19522,7 @@
       "remove": {
         "iconCenter": {
           "x": 124,
-          "y": 252.078125
+          "y": 260.40625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -19486,13 +19536,13 @@
           "width": 20,
           "height": 20,
           "centerX": 124,
-          "centerY": 252.078125
+          "centerY": 260.40625
         }
       },
       "replace": {
         "iconCenter": {
           "x": 124,
-          "y": 322.078125
+          "y": 330.40625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -19506,7 +19556,7 @@
           "width": 20,
           "height": 20,
           "centerX": 124,
-          "centerY": 322.078125
+          "centerY": 330.40625
         }
       },
       "circleDistance": 70,
@@ -19518,12 +19568,12 @@
       "tileRect": {
         "left": 146,
         "right": 244,
-        "top": 238.078125,
-        "bottom": 336.078125,
+        "top": 246.40625,
+        "bottom": 344.40625,
         "width": 98,
         "height": 98,
         "centerX": 195,
-        "centerY": 287.078125
+        "centerY": 295.40625
       },
       "shortSide": 98,
       "rule": "overlap<=0.25",
@@ -19531,7 +19581,7 @@
       "remove": {
         "iconCenter": {
           "x": 230,
-          "y": 252.078125
+          "y": 260.40625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -19545,13 +19595,13 @@
           "width": 20,
           "height": 20,
           "centerX": 230,
-          "centerY": 252.078125
+          "centerY": 260.40625
         }
       },
       "replace": {
         "iconCenter": {
           "x": 230,
-          "y": 322.078125
+          "y": 330.40625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -19565,7 +19615,7 @@
           "width": 20,
           "height": 20,
           "centerX": 230,
-          "centerY": 322.078125
+          "centerY": 330.40625
         }
       },
       "circleDistance": 70,
@@ -19695,12 +19745,12 @@
       "tileRect": {
         "left": 36,
         "right": 113.328125,
-        "top": 234.078125,
-        "bottom": 311.40625,
+        "top": 271.0625,
+        "bottom": 348.390625,
         "width": 77.328125,
         "height": 77.328125,
         "centerX": 74.6640625,
-        "centerY": 272.7421875
+        "centerY": 309.7265625
       },
       "shortSide": 77.328125,
       "rule": "icon-hit-44px",
@@ -19708,7 +19758,7 @@
       "remove": {
         "iconCenter": {
           "x": 99.328125,
-          "y": 248.078125
+          "y": 285.0625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -19722,13 +19772,13 @@
           "width": 20,
           "height": 20,
           "centerX": 99.328125,
-          "centerY": 248.078125
+          "centerY": 285.0625
         }
       },
       "replace": {
         "iconCenter": {
           "x": 99.328125,
-          "y": 297.40625
+          "y": 334.390625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -19742,7 +19792,7 @@
           "width": 20,
           "height": 20,
           "centerX": 99.328125,
-          "centerY": 297.40625
+          "centerY": 334.390625
         }
       },
       "circleDistance": 49.33,
@@ -19754,12 +19804,12 @@
       "tileRect": {
         "left": 121.328125,
         "right": 198.65625,
-        "top": 234.078125,
-        "bottom": 311.40625,
+        "top": 271.0625,
+        "bottom": 348.390625,
         "width": 77.328125,
         "height": 77.328125,
         "centerX": 159.9921875,
-        "centerY": 272.7421875
+        "centerY": 309.7265625
       },
       "shortSide": 77.328125,
       "rule": "icon-hit-44px",
@@ -19767,7 +19817,7 @@
       "remove": {
         "iconCenter": {
           "x": 184.65625,
-          "y": 248.078125
+          "y": 285.0625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -19781,13 +19831,13 @@
           "width": 20,
           "height": 20,
           "centerX": 184.65625,
-          "centerY": 248.078125
+          "centerY": 285.0625
         }
       },
       "replace": {
         "iconCenter": {
           "x": 184.65625,
-          "y": 297.40625
+          "y": 334.390625
         },
         "iconCenterInOwnButton": true,
         "iconCenterInOtherButton": false,
@@ -19801,7 +19851,7 @@
           "width": 20,
           "height": 20,
           "centerX": 184.65625,
-          "centerY": 297.40625
+          "centerY": 334.390625
         }
       },
       "circleDistance": 49.33,
@@ -20448,7 +20498,8 @@
       "sheetSame": true,
       "animationStarts": 0,
       "scrollTop": 60,
-      "scrollTopExpected": 60
+      "scrollTopExpected": 60,
+      "viewportUsed": "390x560"
     },
     {
       "label": "product-drawer-reopen",
@@ -20463,9 +20514,10 @@
       "label": "showcase-panel",
       "kind": "panel-no-rebuild",
       "dialogSame": true,
-      "scrollTop": 0,
-      "scrollTopMax": 0,
-      "animationStarts": 0
+      "scrollTop": 24,
+      "scrollTopMax": 216,
+      "animationStarts": 0,
+      "viewportUsed": "390x560"
     },
     {
       "label": "questionnaire-panel",
@@ -20869,32 +20921,35 @@
   "consoleErrors": [],
   "exceptions": [],
   "expectedHttpStatusLogs": [
-    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/auth/session)",
-    "mobile: log Failed to load resource: net::ERR_FAILED (http://127.0.0.1:61146/api/mobile/home/layout)",
-    "mobile: log Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:61146/api/mobile/home/layout)",
-    "mobile: log Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:61146/api/mobile/home/cooperation)",
-    "mobile: log Failed to load resource: the server responded with a status of 400 (Bad Request) (http://127.0.0.1:61146/api/mobile/products/320b25dc-c622-470b-a235-9d42825a3adb)",
-    "mobile: log Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:61146/api/mobile/card)",
-    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/contact)",
-    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/home)",
-    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/auth/session)",
-    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/home)",
-    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/auth/session)",
-    "mobile: log Failed to load resource: the server responded with a status of 500 (Internal Server Error) (http://127.0.0.1:61146/api/mobile/auth/logout)",
-    "mobile: log Failed to load resource: net::ERR_FAILED (http://127.0.0.1:61146/api/mobile/auth/logout)",
-    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/auth/session)",
-    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/home)",
-    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/auth/session)",
-    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/auth/session)",
-    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/home)",
-    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/auth/logout)",
-    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/auth/session)",
-    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/home)",
-    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/auth/session)",
-    "admin: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/admin/auth/session)",
-    "admin: log Failed to load resource: the server responded with a status of 404 (Not Found) (http://127.0.0.1:61146/favicon.ico)",
-    "aux: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/auth/session)",
-    "aux: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:61146/api/mobile/auth/session)"
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/auth/session)",
+    "mobile: log Failed to load resource: net::ERR_FAILED (http://127.0.0.1:18277/api/mobile/home/layout)",
+    "mobile: log Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:18277/api/mobile/home/layout)",
+    "mobile: log Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:18277/api/mobile/home/cooperation)",
+    "mobile: log Failed to load resource: the server responded with a status of 400 (Bad Request) (http://127.0.0.1:18277/api/mobile/products/f3334ca1-d4e9-4c22-8a78-8fb5ae9ba099)",
+    "mobile: log Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:18277/api/mobile/card)",
+    "mobile: log Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:18277/api/mobile/card)",
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/contact)",
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/home)",
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/card)",
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/notifications)",
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/auth/session)",
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/home)",
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/auth/session)",
+    "mobile: log Failed to load resource: the server responded with a status of 500 (Internal Server Error) (http://127.0.0.1:18277/api/mobile/auth/logout)",
+    "mobile: log Failed to load resource: net::ERR_FAILED (http://127.0.0.1:18277/api/mobile/auth/logout)",
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/auth/session)",
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/home)",
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/auth/session)",
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/auth/session)",
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/home)",
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/auth/logout)",
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/auth/session)",
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/home)",
+    "mobile: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/auth/session)",
+    "admin: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/admin/auth/session)",
+    "admin: log Failed to load resource: the server responded with a status of 404 (Not Found) (http://127.0.0.1:18277/favicon.ico)",
+    "aux: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/auth/session)",
+    "aux: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:18277/api/mobile/auth/session)"
   ],
   "wecomFetches": []
 }

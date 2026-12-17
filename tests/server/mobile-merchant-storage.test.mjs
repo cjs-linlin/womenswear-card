@@ -322,3 +322,128 @@ test('mobileSaveProduct keeps SQLite sku/tagIds omit/null/clear parity, incremen
   assert.equal(persisted.product.description, '空白清空');
   assert.equal(persisted.dataVersion, wsCleared.dataVersion);
 });
+
+test('mobileSaveTag is frozen, legacy tags stay readable, and admin showcase settings persist across reopen', async t => {
+  const f = await fixture(t);
+  const tag = f.store.saveTerm(f.merchant.id, 'tags', null, '旧标签');
+  assert.deepEqual(f.store.mobileListTags(f.token), { items: [{ id: tag.id, name: '旧标签', count: 0 }] });
+  for (const [tagId, name] of [[null, '新标签'], [tag.id, '改名'], [null, undefined], ['bad/id', 'x'], ['missing-tag', 'x']]) {
+    assert.throws(() => f.store.mobileSaveTag(f.token, tagId, name),
+      error => error?.code === 'tag_write_disabled' && error.status === 403 && error.message === '展示标签已停用，不能再新建、修改或删除。');
+  }
+  assert.throws(() => f.store.mobileSaveTag('invalid-token', null, 'x'),
+    error => error?.code === 'mobile_session_required' && error.status === 401);
+  assert.equal(Number(f.db.prepare('SELECT COUNT(*) AS n FROM catalog_tags WHERE merchant_id=?').get(f.merchant.id).n), 1);
+  assert.deepEqual(f.store.mobileListTags(f.token), { items: [{ id: tag.id, name: '旧标签', count: 0 }] });
+
+  assert.deepEqual(f.store.getVisitorShowcase(), { columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }] });
+  assert.equal(Number(f.db.prepare('SELECT COUNT(*) AS n FROM visitor_showcase_settings').get().n), 1);
+  for (const input of [
+    {}, { columns: [] },
+    { columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '新款' }] },
+    { columns: [{ id: 'new', name: 'New' }, { id: 'hot', name: 'new' }] },
+    { columns: [{ id: 'new', name: '  ' }, { id: 'hot', name: '热销' }] },
+    { columns: [{ id: 'new', name: '字'.repeat(21) }, { id: 'hot', name: '热销' }] },
+    { columns: [{ id: 'new', name: 'bad\nname' }, { id: 'hot', name: '热销' }] },
+    { columns: [{ id: 'hot', name: '热销' }, { id: 'new', name: '新款' }] },
+    { columns: [{ id: 'new', name: '新款', extra: 1 }, { id: 'hot', name: '热销' }] },
+    { columns: [{ id: 'new', name: 1 }, { id: 'hot', name: '热销' }] },
+    { columns: [{ id: 'new', name: '新款' }] },
+  ]) {
+    assert.throws(() => f.store.saveVisitorShowcase(input),
+      error => error?.status === 400 && ['invalid_visitor_showcase', 'visitor_showcase_name_invalid', 'visitor_showcase_name_duplicate'].includes(error.code));
+  }
+  assert.throws(() => f.store.saveVisitorShowcase({ columns: [{ id: 'new', name: '' }, { id: 'hot', name: '热销' }] }),
+    code('visitor_showcase_name_invalid'));
+  assert.throws(() => f.store.saveVisitorShowcase({ columns: [{ id: 'new', name: 'A' }, { id: 'hot', name: 'a' }] }),
+    code('visitor_showcase_name_duplicate'));
+  assert.throws(() => f.store.saveVisitorShowcase({ columns: [{ id: 'new', name: '新款' }] }),
+    code('invalid_visitor_showcase'));
+  assert.deepEqual(f.store.getVisitorShowcase(), { columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }] });
+
+  f.advance(5000);
+  const saved = f.store.saveVisitorShowcase({ columns: [
+    { id: 'new', name: ' 🌸' + '花'.repeat(19) + ' ' }, { id: 'hot', name: '热卖' },
+  ] });
+  assert.deepEqual(saved, { columns: [{ id: 'new', name: '🌸' + '花'.repeat(19) }, { id: 'hot', name: '热卖' }] });
+  const row = f.db.prepare('SELECT columns, updated_at FROM visitor_showcase_settings WHERE id=1').get();
+  assert.equal(Number(row.updated_at), f.clock());
+  assert.deepEqual(JSON.parse(row.columns), saved.columns);
+  f.reopen();
+  assert.deepEqual(f.store.getVisitorShowcase(), saved);
+});
+
+test('visitor card store persists canonical v2 showcase, validates products and maps legacy v1 on read', async t => {
+  const f = await fixture(t);
+  const allShowcase = { version: 2, columns: {
+    new: { mode: 'all', productIds: [] }, hot: { mode: 'all', productIds: [] } } };
+  const initial = f.store.mobileGetVisitorCard(f.token);
+  assert.deepEqual(initial.showcase, allShowcase);
+  assert.deepEqual(initial.tags, [{ id: 'new', name: '新款', count: 0 }, { id: 'hot', name: '热销', count: 0 }]);
+
+  const product = f.store.saveProduct(f.merchant.id, null, { name: '款式', description: '', categoryId: '', mediaIds: [f.media.id], tagIds: [] });
+  const other = f.store.createMerchant('其他商家');
+  const otherMedia = f.store.uploadMedia(other.id, { kind: 'image', bytes: image });
+  const otherProduct = f.store.saveProduct(other.id, null, { name: '他店款', description: '', categoryId: '', mediaIds: [otherMedia.id], tagIds: [] });
+  for (const body of [
+    { showcase: { mode: 'all', tabs: [] } },
+    { showcase: { version: '2', columns: allShowcase.columns } },
+    { showcase: { version: 2, columns: { hot: allShowcase.columns.hot, new: allShowcase.columns.new } } },
+    { showcase: { version: 2, columns: { new: { mode: 'all', productIds: [product.id] }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'selected', productIds: ['missing'] }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'selected', productIds: [otherProduct.id] }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'selected', productIds: Array.from({ length: 2001 }, (_, index) => `p${index}`) }, hot: { mode: 'all', productIds: [] } } } },
+  ]) {
+    assert.throws(() => f.store.mobileSaveVisitorCard(f.token, body), code('invalid_input'));
+  }
+  assert.deepEqual(f.store.mobileGetVisitorCard(f.token).showcase, allShowcase);
+
+  const saved = f.store.mobileSaveVisitorCard(f.token, { showcase: { version: 2, columns: {
+    new: { mode: 'selected', productIds: [product.id, product.id] },
+    hot: { mode: 'selected', productIds: [] },
+  } } });
+  assert.deepEqual(saved.showcase, { version: 2, columns: {
+    new: { mode: 'selected', productIds: [product.id] },
+    hot: { mode: 'selected', productIds: [] },
+  } });
+  assert.deepEqual(saved.tags, [{ id: 'new', name: '新款', count: 1 }, { id: 'hot', name: '热销', count: 0 }]);
+
+  // Archived/deleted rows remain valid selected IDs and disappear from public reads.
+  f.store.setProductArchived(f.merchant.id, product.id, true);
+  assert.deepEqual(f.store.mobileGetVisitorCard(f.token).tags, [{ id: 'new', name: '新款', count: 0 }, { id: 'hot', name: '热销', count: 0 }]);
+  assert.deepEqual(f.store.getVisitorOverview(initial.slug).tags, [{ id: 'new', name: '新款', count: 0 }, { id: 'hot', name: '热销', count: 0 }]);
+  assert.throws(() => f.store.getVisitorMedia(initial.slug, f.media.id), code('visitor_media_not_found'));
+  const savedArchived = f.store.mobileSaveVisitorCard(f.token, { showcase: saved.showcase });
+  assert.deepEqual(savedArchived.showcase.columns.new.productIds, [product.id]);
+  f.store.setProductArchived(f.merchant.id, product.id, false);
+  assert.deepEqual(f.store.mobileGetVisitorCard(f.token).tags, [{ id: 'new', name: '新款', count: 1 }, { id: 'hot', name: '热销', count: 0 }]);
+
+  // Legacy v1 mapping on read, without rewriting storage until an unrelated save writes canonical v2 back.
+  const legacyAll = { mode: 'all', tabs: [{ tagId: 'legacy-tag', hiddenProductIds: [product.id] }] };
+  f.db.prepare('UPDATE visitor_card_settings SET showcase=? WHERE merchant_id=?').run(JSON.stringify(legacyAll), f.merchant.id);
+  const readLegacyAll = f.store.mobileGetVisitorCard(f.token);
+  assert.deepEqual(readLegacyAll.showcase, allShowcase);
+  assert.deepEqual(readLegacyAll.tags, [{ id: 'new', name: '新款', count: 1 }, { id: 'hot', name: '热销', count: 1 }]);
+  assert.equal(f.db.prepare('SELECT showcase FROM visitor_card_settings WHERE merchant_id=?').get(f.merchant.id).showcase, JSON.stringify(legacyAll));
+
+  const legacyTag = f.store.saveTerm(f.merchant.id, 'tags', null, '旧标');
+  const legacyProduct = f.store.saveProduct(f.merchant.id, null, { name: '旧标款', description: '', categoryId: '', mediaIds: [f.media.id], tagIds: [legacyTag.id] });
+  const legacySelected = { mode: 'selected', tabs: [{ tagId: legacyTag.id, hiddenProductIds: [legacyProduct.id] }] };
+  f.db.prepare('UPDATE visitor_card_settings SET showcase=? WHERE merchant_id=?').run(JSON.stringify(legacySelected), f.merchant.id);
+  const emptySelected = { version: 2, columns: {
+    new: { mode: 'selected', productIds: [] }, hot: { mode: 'selected', productIds: [] } } };
+  assert.deepEqual(f.store.mobileGetVisitorCard(f.token).showcase, emptySelected);
+  const writtenBack = f.store.mobileSaveVisitorCard(f.token, { posterStyle: 'gallery' });
+  assert.deepEqual(writtenBack.showcase, emptySelected);
+  assert.equal(writtenBack.posterStyle, 'gallery');
+  assert.deepEqual(JSON.parse(f.db.prepare('SELECT showcase FROM visitor_card_settings WHERE merchant_id=?').get(f.merchant.id).showcase), emptySelected);
+
+  const legacyVisible = { mode: 'selected', tabs: [
+    { tagId: legacyTag.id, hiddenProductIds: [] }, { tagId: 'missing', hiddenProductIds: [] }] };
+  f.db.prepare('UPDATE visitor_card_settings SET showcase=? WHERE merchant_id=?').run(JSON.stringify(legacyVisible), f.merchant.id);
+  const mappedVisible = f.store.mobileGetVisitorCard(f.token);
+  const expectedOrder = f.store.listVisitorProducts(initial.slug, { tagId: 'new' }).items.map(item => item.id);
+  assert.deepEqual(expectedOrder, [legacyProduct.id]);
+  assert.deepEqual(mappedVisible.showcase.columns.new.productIds, expectedOrder);
+  assert.deepEqual(mappedVisible.showcase.columns.hot, { mode: 'selected', productIds: [] });
+});

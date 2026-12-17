@@ -1,15 +1,15 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { MerchantStoreError } from './storage/errors.mjs';
 import {
-  VISITOR_UNLOCK_LIFETIME_MS, VISITOR_RESOURCE_ID_PATTERN,
+  VISITOR_UNLOCK_LIFETIME_MS, VISITOR_RESOURCE_ID_PATTERN, VISITOR_COLUMN_IDS,
   visitorDigest, generateVisitorSlug, generateVisitorToken,
   visitorCardNotFound, visitorMediaNotFound,
-  invalidVisitorInput, cloneDefaultQuestionnaire, cloneDefaultShowcase,
-  normalizeVisitorCardInput, normalizeVisitorQuestionnaire, normalizeVisitorShowcase,
-  normalizeVisitorAnswers, normalizeVisitorProductQuery,
-  visitorContactView, visitorVisibleTags, visitorProductsForTag, visitorProductDto,
+  invalidVisitorInput, cloneDefaultQuestionnaire, cloneDefaultShowcase, cloneDefaultVisitorColumns,
+  normalizeVisitorCardInput, normalizeVisitorQuestionnaire, normalizeVisitorShowcaseColumns,
+  resolveVisitorShowcase, normalizeVisitorAnswers, normalizeVisitorProductQuery,
+  visitorContactView, visitorVisibleTags, visitorProductsForColumn, visitorProductDto,
   enabledHomeMediaIds, visibleProductMediaIds, visitorNotificationPayload,
-  isValidVisitorSlug, isValidVisitorToken, isValidVisitorDigest,
+  isValidVisitorSlug, isValidVisitorToken, isValidVisitorDigest, tagWriteDisabled,
 } from './storage/domain/visitor-h5.mjs';
 
 const SETTINGS_SELECT = `SELECT s.*, m.name AS merchant_name, m.enabled AS merchant_enabled,
@@ -17,6 +17,7 @@ const SETTINGS_SELECT = `SELECT s.*, m.name AS merchant_name, m.enabled AS merch
   FROM visitor_card_settings s JOIN merchants m ON m.id = s.merchant_id`;
 const SETTINGS_DEFAULT_QUESTIONNAIRE = JSON.stringify(cloneDefaultQuestionnaire());
 const SETTINGS_DEFAULT_SHOWCASE = JSON.stringify(cloneDefaultShowcase());
+const DEFAULT_COLUMNS_JSON = JSON.stringify(cloneDefaultVisitorColumns());
 
 export function initializeLocalVisitorH5(database) {
   database.exec(`
@@ -49,7 +50,14 @@ export function initializeLocalVisitorH5(database) {
       CHECK (expires_at > created_at)
     );
     CREATE INDEX IF NOT EXISTS visitor_h5_unlocks_scope ON visitor_h5_unlocks (slug, token_digest, expires_at);
+    CREATE TABLE IF NOT EXISTS visitor_showcase_settings (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      columns TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
   `);
+  database.prepare('INSERT OR IGNORE INTO visitor_showcase_settings (id, columns, updated_at) VALUES (1, ?, ?)')
+    .run(DEFAULT_COLUMNS_JSON, Date.now());
   database.exec('BEGIN IMMEDIATE');
   try {
     const columns = new Set(database.prepare('PRAGMA table_info(notification_outbox)').all().map(column => column.name));
@@ -65,7 +73,10 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
   const settingsByMerchant = database.prepare('SELECT * FROM visitor_card_settings WHERE merchant_id = ?');
   const settingsBySlug = database.prepare(`${SETTINGS_SELECT} WHERE s.slug = ?`);
   const merchantRow = database.prepare('SELECT * FROM merchants WHERE id = ?');
-  const tagExists = database.prepare('SELECT 1 FROM catalog_tags WHERE merchant_id = ? AND id = ?');
+  const showcaseSelect = database.prepare('SELECT columns FROM visitor_showcase_settings WHERE id = 1');
+  const showcaseUpsert = database.prepare(`INSERT INTO visitor_showcase_settings (id, columns, updated_at) VALUES (1, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET columns = excluded.columns, updated_at = excluded.updated_at`);
+  const productExists = database.prepare('SELECT 1 FROM catalog_products WHERE merchant_id = ? AND id = ?');
   const unlockLookup = database.prepare(
     'SELECT 1 FROM visitor_h5_unlocks WHERE token_digest = ? AND merchant_id = ? AND slug = ? AND expires_at > ?');
 
@@ -73,6 +84,25 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
     try { const parsed = JSON.parse(value); return parsed ?? fallback; }
     catch { return fallback; }
   };
+
+  function readColumns() {
+    const row = showcaseSelect.get();
+    let parsed = null;
+    try { parsed = JSON.parse(row?.columns ?? ''); } catch { parsed = null; }
+    try { return normalizeVisitorShowcaseColumns({ columns: parsed }); }
+    catch { return { columns: cloneDefaultVisitorColumns() }; }
+  }
+
+  function currentTagIds(merchantId) {
+    return new Set(store.listTerms(merchantId, 'tags').items.map(row => row.id));
+  }
+
+  function resolveShowcaseFor(merchantId, value, products = visibleProducts(merchantId)) {
+    return resolveVisitorShowcase(parseJson(value, null), {
+      products,
+      knownTagIds: currentTagIds(merchantId),
+    });
+  }
 
   function currentTags(merchantId) {
     const rows = store.listTerms(merchantId, 'tags').items;
@@ -121,13 +151,15 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
   }
 
   function settingsDto(merchantId, row) {
+    const products = visibleProducts(merchantId);
+    const showcase = resolveShowcaseFor(merchantId, row.showcase, products);
     return {
       slug: row.slug,
       accessEnabled: row.access_enabled === 1,
       posterStyle: row.poster_style,
-      showcase: parseJson(row.showcase, cloneDefaultShowcase()),
+      showcase,
       questionnaire: parseJson(row.questionnaire, cloneDefaultQuestionnaire()),
-      tags: currentTags(merchantId),
+      tags: visitorVisibleTags({ columns: readColumns().columns, products, showcase }),
     };
   }
 
@@ -136,17 +168,15 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
     return session.merchant.id;
   }
 
-  function validateShowcaseTags(merchantId, showcase) {
-    for (const tab of showcase.tabs) {
-      if (!tagExists.get(merchantId, tab.tagId)) throw invalidVisitorInput();
+  function validateShowcaseProducts(merchantId, showcase) {
+    for (const columnId of VISITOR_COLUMN_IDS) {
+      const column = showcase.columns[columnId];
+      if (column.mode !== 'selected') continue;
+      for (const productId of column.productIds) {
+        if (!productExists.get(merchantId, productId)) throw invalidVisitorInput();
+      }
     }
     return showcase;
-  }
-
-  function mergeShowcase(value) {
-    const parsed = parseJson(value, cloneDefaultShowcase());
-    try { return normalizeVisitorShowcase(parsed); }
-    catch { return cloneDefaultShowcase(); }
   }
 
   function findCard(slug, time) {
@@ -165,7 +195,7 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
       slug: row.slug,
       accessEnabled: row.access_enabled === 1,
       posterStyle: row.poster_style,
-      showcase: mergeShowcase(row.showcase),
+      showcase: resolveShowcaseFor(row.merchant_id, row.showcase),
       questionnaire: parseJson(row.questionnaire, cloneDefaultQuestionnaire()),
       merchant, contact, time,
     };
@@ -194,11 +224,13 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
       const merchantId = sessionMerchant(token);
       return transaction(() => {
         const row = ensureSettings(merchantId, now());
-        if (normalized.showcase) validateShowcaseTags(merchantId, normalized.showcase);
+        if (normalized.showcase) validateShowcaseProducts(merchantId, normalized.showcase);
         const time = now();
         const accessEnabled = Object.hasOwn(normalized, 'accessEnabled') ? normalized.accessEnabled : row.access_enabled === 1;
         const posterStyle = Object.hasOwn(normalized, 'posterStyle') ? normalized.posterStyle : row.poster_style;
-        const showcase = Object.hasOwn(normalized, 'showcase') ? normalized.showcase : mergeShowcase(row.showcase);
+        const showcase = Object.hasOwn(normalized, 'showcase')
+          ? normalized.showcase
+          : resolveShowcaseFor(merchantId, row.showcase);
         database.prepare(`UPDATE visitor_card_settings SET access_enabled = ?, poster_style = ?, showcase = ?, updated_at = ?
           WHERE merchant_id = ?`)
           .run(Number(accessEnabled), posterStyle, JSON.stringify(showcase), time, merchantId);
@@ -223,11 +255,20 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
     },
 
     mobileSaveTag(token, tagId, name) {
-      const merchantId = sessionMerchant(token);
-      if (tagId !== null && tagId !== undefined && !VISITOR_RESOURCE_ID_PATTERN.test(tagId)) {
-        throw new MerchantStoreError('term_not_found', 404, '标签不存在。');
-      }
-      return store.saveTerm(merchantId, 'tags', tagId ?? null, name);
+      sessionMerchant(token);
+      throw tagWriteDisabled();
+    },
+
+    getVisitorShowcase() {
+      return readColumns();
+    },
+
+    saveVisitorShowcase(input) {
+      const normalized = normalizeVisitorShowcaseColumns(input);
+      return transaction(() => {
+        showcaseUpsert.run(JSON.stringify(normalized.columns), now());
+        return readColumns();
+      });
     },
 
     mobileGetNotificationSettings(token) {
@@ -252,9 +293,8 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
       const time = now();
       const card = findCard(slug, time);
       const home = store.getHome(card.merchant.id).home;
-      const tags = visitorVisibleTags({ tags: currentTags(card.merchant.id),
-        products: visibleProducts(card.merchant.id), showcase: card.showcase })
-        .map(tag => ({ id: tag.id, name: tag.name, count: tag.count }));
+      const products = visibleProducts(card.merchant.id);
+      const tags = visitorVisibleTags({ columns: readColumns().columns, products, showcase: card.showcase });
       return {
         slug: card.slug,
         posterStyle: card.posterStyle,
@@ -272,20 +312,13 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
       const time = now();
       const card = findCard(slug, time);
       const products = visibleProducts(card.merchant.id);
-      const visible = visitorVisibleTags({ tags: currentTags(card.merchant.id), products, showcase: card.showcase });
-      const tags = visible.map(tag => ({ id: tag.id, name: tag.name, count: tag.count }));
-      let tagId = normalized.tagId;
-      if (tagId !== null) {
-        if (!visible.some(tag => tag.id === tagId)) throw invalidVisitorInput();
-      } else {
-        tagId = visible.length ? visible[0].id : null;
-      }
-      if (tagId === null) {
-        return { slug: card.slug, tags, tagId: null, items: [], total: 0,
-          page: normalized.page, limit: normalized.limit, dataVersion: card.merchant.dataVersion };
-      }
-      const chosen = visible.find(tag => tag.id === tagId);
-      const filtered = visitorProductsForTag(products, chosen.id, chosen.hiddenProductIds);
+      const columns = readColumns().columns;
+      const tags = visitorVisibleTags({ columns, products, showcase: card.showcase });
+      const tagId = normalized.tagId ?? VISITOR_COLUMN_IDS[0];
+      if (!VISITOR_COLUMN_IDS.includes(tagId)) throw invalidVisitorInput();
+      const chosen = columns.find(column => column.id === tagId);
+      if (!chosen) throw invalidVisitorInput();
+      const filtered = visitorProductsForColumn(products, card.showcase, chosen.id);
       const offset = (normalized.page - 1) * normalized.limit;
       const items = filtered.slice(offset, offset + normalized.limit).map(visitorProductDto);
       return { slug: card.slug, tags, tagId: chosen.id, items, total: filtered.length,
@@ -342,8 +375,7 @@ export function localVisitorH5(database, { transaction, now = Date.now, store, n
       let allowed = homeIds.has(mediaId);
       if (!allowed) {
         const products = visibleProducts(card.merchant.id);
-        const visible = visitorVisibleTags({ tags: currentTags(card.merchant.id), products, showcase: card.showcase });
-        allowed = visibleProductMediaIds({ products, visibleTags: visible }).has(mediaId);
+        allowed = visibleProductMediaIds({ products, showcase: card.showcase }).has(mediaId);
       }
       if (!allowed) {
         const digest = unlockDigestFor(unlockToken);

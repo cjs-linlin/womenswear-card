@@ -8,10 +8,26 @@ import { VISITOR_UNLOCK_LIFETIME_MS } from '../../src/server/storage/domain/visi
 
 const MIGRATION_DIR = new URL('../../cloudbase/migrations/', import.meta.url);
 const VISITOR_MIGRATION = new URL('20261215010000_card_visitor_h5.sql', MIGRATION_DIR);
+const SHOWCASE_MIGRATION = new URL('20261216010000_card_visitor_showcase.sql', MIGRATION_DIR);
 const NOW = Date.parse('2026-12-15T04:00:00.000Z');
 const DAY_MS = 86_400_000;
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const hex = (byte = 1) => randomBytes(32).fill(byte).toString('hex');
+const DEFAULT_SHOWCASE_V2 = {
+  version: 2,
+  columns: {
+    new: { mode: 'all', productIds: [] },
+    hot: { mode: 'all', productIds: [] },
+  },
+};
+const DEFAULT_COLUMNS = [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }];
+const FROZEN_MOBILE_HASHES = Object.freeze([
+  ['20261214010000_card_mobile_identity.sql', 'bb023c3cc3ca2d3830959e8d59eebfa8a4d43b07635c40a68e22482c7ecda34a'],
+  ['20261214011000_card_mobile_content_media.sql', 'e4a396ecaea803390338db5b94ae0c0ff1e9bed17da0cb8a6166188d8e5991c8'],
+  ['20261214012000_card_mobile_runtime.sql', '5f4c95610054235362b15a7c021020d799fa193e03b6cb0c3e2db299820c21c7'],
+  ['20261215010000_card_visitor_h5.sql', 'f50dfd8a064394aa46542de13b841060f9ed75e51492ba91b3a825ea302ba6ef'],
+]);
+const ADMIN_VERIFIER = `scrypt$32768$8$3$${'z'.repeat(21)}A$${'z'.repeat(85)}A`;
 const publicActor = () => ({ kind: 'public' });
 const serviceActor = () => ({ kind: 'service' });
 const mobileActor = tokenDigest => ({ kind: 'mobile', tokenDigest });
@@ -111,6 +127,37 @@ async function privateScalar(db, sql, params = []) {
   const result = await serviceQuery(db, sql, params);
   return result.rows[0].value;
 }
+async function callVisitorAdminGet(db, context, args = {}) {
+  const result = await serviceQuery(db,
+    'SELECT public.card_visitor_v1_admin_get($1::jsonb,$2::jsonb) AS value',
+    [JSON.stringify(context), JSON.stringify(args)]);
+  return result.rows[0].value;
+}
+async function callVisitorAdminSave(db, context, args, request) {
+  const result = await serviceQuery(db,
+    'SELECT public.card_visitor_v1_admin_save($1::jsonb,$2::jsonb,$3::jsonb) AS value',
+    [JSON.stringify(context), JSON.stringify(args), JSON.stringify(request)]);
+  return result.rows[0].value;
+}
+async function seedAdmin(db, actor, nowMs = NOW) {
+  await db.query(
+    `INSERT INTO card_admin.admin_credentials(id,username,password_verifier,credential_source,credential_epoch,session_policy)
+     VALUES(1,'admin',$1,'password',$2,'["fixed",3600000]'::jsonb)`,
+    [ADMIN_VERIFIER, actor.epoch],
+  );
+  await db.query(
+    `INSERT INTO card_admin.admin_sessions(token_digest,credential_epoch,created_at,expires_at)
+     VALUES($1,$2,to_timestamp($3::double precision/1000.0),to_timestamp($4::double precision/1000.0))`,
+    [actor.tokenDigest, actor.epoch, nowMs - 60_000, nowMs + DAY_MS],
+  );
+}
+async function openLegacyChainDatabase() {
+  const db = await createUi3Database({ includeUi4: true });
+  for (const file of MOBILE_MIGRATION_FILES.slice(0, 4)) {
+    await db.exec(await readFile(new URL(file, MIGRATION_DIR), 'utf8'));
+  }
+  return db;
+}
 
 async function insertMerchant(db, {
   id, name = id, enabled = true, expireAt = null, profile = {}, contact = null, dataVersion = 0,
@@ -153,7 +200,7 @@ async function insertProduct(db, {
 }
 async function insertSettings(db, {
   merchantId, slug, accessEnabled = true, posterStyle = 'minimal',
-  showcase = { mode: 'all', tabs: [] }, questionnaire = DEFAULT_QUESTIONNAIRE,
+  showcase = DEFAULT_SHOWCASE_V2, questionnaire = DEFAULT_QUESTIONNAIRE,
   createdAt = NOW, updatedAt = NOW,
 }) {
   await db.query(
@@ -179,17 +226,22 @@ async function insertMobileSession(db, { merchantId, phone, tokenDigest }) {
   );
 }
 
-test('33-migration visitor catalog, RLS, ACL, indexes, constraints and readiness are exact and idempotent', async t => {
+test('34-migration visitor catalog, RLS, ACL, indexes, constraints, guards and readiness are exact and idempotent', async t => {
+  // All pre-existing 33 migrations stay byte-for-byte unchanged.
+  for (const [file, expected] of FROZEN_MOBILE_HASHES) {
+    assert.equal(sha256(await readFile(new URL(file, MIGRATION_DIR))), expected, `frozen migration changed: ${file}`);
+  }
   const db = await openDatabase(t);
   const ledger = (await db.query(
     'SELECT version,name,schema_contract_version,application_table_count FROM card_meta.schema_migrations ORDER BY version',
   )).rows;
-  assert.equal(ledger.length, 33);
-  assert.deepEqual(ledger.slice(-4), [
+  assert.equal(ledger.length, 34);
+  assert.deepEqual(ledger.slice(-5), [
     { version: '20261214010000', name: 'card_mobile_identity', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261214011000', name: 'card_mobile_content_media', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261214012000', name: 'card_mobile_runtime', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261215010000', name: 'card_visitor_h5', schema_contract_version: 2, application_table_count: 30 },
+    { version: '20261216010000', name: 'card_visitor_showcase', schema_contract_version: 2, application_table_count: 31 },
   ]);
   const readiness = (await serviceQuery(db,
     'SELECT card_app.ui2_readiness($1::jsonb,$2::jsonb) AS value',
@@ -198,20 +250,63 @@ test('33-migration visitor catalog, RLS, ACL, indexes, constraints and readiness
     ready: true, migrations: ledger.map(row => row.version),
     rpcCount: MOBILE_READINESS_RPC_COUNT, tableCount: MOBILE_READINESS_TABLE_COUNT,
   });
-  assert.equal(MOBILE_READINESS_RPC_COUNT, 86);
-  assert.equal(MOBILE_READINESS_TABLE_COUNT, 30);
+  assert.equal(MOBILE_READINESS_RPC_COUNT, 88);
+  assert.equal(MOBILE_READINESS_TABLE_COUNT, 31);
+  assert.equal(MOBILE_MIGRATION_FILES.length, 5);
+  assert.equal(MOBILE_MIGRATION_FILES[4], '20261216010000_card_visitor_showcase.sql');
 
-  // Replaying the visitor migration is a ledger/catalog no-op.
-  const beforeCounts = (await db.query(
+  const fingerprint = async () => (await db.query(
     `SELECT (SELECT count(*)::int FROM card_app.visitor_card_settings) AS settings,
-            (SELECT count(*)::int FROM card_meta.schema_migrations) AS ledger`,
+            (SELECT count(*)::int FROM card_meta.schema_migrations) AS ledger,
+            (SELECT count(*)::int FROM card_app.visitor_showcase_settings) AS showcase_settings,
+            (SELECT row_to_json(s)::text FROM card_app.visitor_showcase_settings s WHERE s.id=1) AS showcase_row`,
   )).rows[0];
+  const beforeReplay = await fingerprint();
   await db.exec(await readFile(VISITOR_MIGRATION, 'utf8'));
-  const afterCounts = (await db.query(
-    `SELECT (SELECT count(*)::int FROM card_app.visitor_card_settings) AS settings,
-            (SELECT count(*)::int FROM card_meta.schema_migrations) AS ledger`,
-  )).rows[0];
-  assert.deepEqual(afterCounts, beforeCounts);
+  await db.exec(await readFile(SHOWCASE_MIGRATION, 'utf8'));
+  assert.deepEqual(await fingerprint(), beforeReplay);
+
+  // Guard negatives: missing ledger, wrong chain, wrong latest row and pre-existing new objects.
+  async function expectShowcaseGuard(dbInstance) {
+    await expectSqlError(dbInstance.exec(await readFile(SHOWCASE_MIGRATION, 'utf8')),
+      { message: 'CARD_VISITOR_SHOWCASE_GUARD' });
+  }
+  const empty = await createUi3Database({ includeUi3: false });
+  try { await expectShowcaseGuard(empty); } finally { await empty.close(); }
+  const missingLast = await openLegacyChainDatabase();
+  try {
+    await missingLast.query("DELETE FROM card_meta.schema_migrations WHERE version='20261215010000'");
+    await expectShowcaseGuard(missingLast);
+  } finally { await missingLast.close(); }
+  const extraRow = await openLegacyChainDatabase();
+  try {
+    await extraRow.query(
+      "INSERT INTO card_meta.schema_migrations(version,name,schema_contract_version,application_table_count) VALUES('20261215999999','drift_migration',2,30)");
+    await expectShowcaseGuard(extraRow);
+  } finally { await extraRow.close(); }
+  const wrongLatest = await openLegacyChainDatabase();
+  try {
+    await wrongLatest.query(
+      "UPDATE card_meta.schema_migrations SET application_table_count=29 WHERE version='20261215010000'");
+    await expectShowcaseGuard(wrongLatest);
+  } finally { await wrongLatest.close(); }
+  const preTable = await openLegacyChainDatabase();
+  try {
+    await preTable.exec('CREATE TABLE card_app.visitor_showcase_settings(id integer)');
+    await expectShowcaseGuard(preTable);
+  } finally { await preTable.close(); }
+  const preFunction = await openLegacyChainDatabase();
+  try {
+    await preFunction.exec(`CREATE FUNCTION card_app.visitor_v1_columns() RETURNS jsonb
+      LANGUAGE sql SECURITY INVOKER SET search_path=pg_catalog, pg_temp AS 'SELECT ''[]''::jsonb'`);
+    await expectShowcaseGuard(preFunction);
+  } finally { await preFunction.close(); }
+  const preAdmin = await openLegacyChainDatabase();
+  try {
+    await preAdmin.exec(`CREATE FUNCTION public.card_visitor_v1_admin_get(p_context jsonb, p_args jsonb) RETURNS jsonb
+      LANGUAGE sql SECURITY INVOKER SET search_path=pg_catalog, pg_temp AS 'SELECT ''{}''::jsonb'`);
+    await expectShowcaseGuard(preAdmin);
+  } finally { await preAdmin.close(); }
 
   // Exact visitor table columns and outbox extension.
   async function columns(table) {
@@ -228,6 +323,35 @@ test('33-migration visitor catalog, RLS, ACL, indexes, constraints and readiness
   assert.equal(settingsColumns.find(row => row.column_name === 'poster_style').data_type, 'text');
   assert.equal(settingsColumns.find(row => row.column_name === 'showcase').data_type, 'jsonb');
   assert.equal(settingsColumns.find(row => row.column_name === 'questionnaire').data_type, 'jsonb');
+  const showcaseColumns = await columns('visitor_showcase_settings');
+  assert.deepEqual(showcaseColumns.map(row => row.column_name), ['id', 'columns', 'updated_at']);
+  assert.equal(showcaseColumns.find(row => row.column_name === 'id').data_type, 'integer');
+  assert.equal(showcaseColumns.find(row => row.column_name === 'columns').data_type, 'jsonb');
+  assert.equal(showcaseColumns.find(row => row.column_name === 'updated_at').data_type, 'timestamp with time zone');
+  const showcaseSeed = (await db.query(
+    'SELECT id,columns FROM card_app.visitor_showcase_settings ORDER BY id')).rows;
+  assert.deepEqual(showcaseSeed, [{ id: 1, columns: DEFAULT_COLUMNS }]);
+  const showcaseConstraints = (await db.query(
+    `SELECT conname,contype,pg_get_constraintdef(oid) AS def FROM pg_constraint
+     WHERE conrelid='card_app.visitor_showcase_settings'::regclass AND contype IN ('c','p') ORDER BY conname`)).rows;
+  assert.deepEqual(showcaseConstraints.map(row => row.conname),
+    ['visitor_showcase_settings_columns_check', 'visitor_showcase_settings_id_check', 'visitor_showcase_settings_pkey']);
+  assert.match(showcaseConstraints[0].def, /jsonb_typeof\(columns\) = 'array'::text/);
+  assert.match(showcaseConstraints[0].def, /char_length\(\(\(columns -> 0\) ->> 'name'::text\)\) >= 1/);
+  assert.match(showcaseConstraints[0].def, /\(\(columns -> 0\) ->> 'id'::text\) = 'new'::text/);
+  assert.match(showcaseConstraints[1].def, /CHECK \(\(id = 1\)\)/);
+  assert.match(showcaseConstraints[2].def, /PRIMARY KEY \(id\)/);
+  for (const bad of [
+    `INSERT INTO card_app.visitor_showcase_settings(id,columns) VALUES(2,'[{"id":"new","name":"新款"},{"id":"hot","name":"热销"}]'::jsonb)`,
+    `UPDATE card_app.visitor_showcase_settings SET columns='[{"id":"new","name":"新款"}]'::jsonb WHERE id=1`,
+    `UPDATE card_app.visitor_showcase_settings SET columns='[{"id":"hot","name":"热销"},{"id":"new","name":"新款"}]'::jsonb WHERE id=1`,
+    `UPDATE card_app.visitor_showcase_settings SET columns='[{"id":"new","name":"新款","extra":1},{"id":"hot","name":"热销"}]'::jsonb WHERE id=1`,
+    `UPDATE card_app.visitor_showcase_settings SET columns='[{"id":"new","name":""},{"id":"hot","name":"热销"}]'::jsonb WHERE id=1`,
+    `UPDATE card_app.visitor_showcase_settings SET columns='[{"id":"new","name":"123456789012345678901"},{"id":"hot","name":"热销"}]'::jsonb WHERE id=1`,
+    `UPDATE card_app.visitor_showcase_settings SET columns='[{"id":"new","name":1},{"id":"hot","name":"热销"}]'::jsonb WHERE id=1`,
+  ]) await expectSqlError(db.query(bad), { code: '23514' });
+  assert.deepEqual((await db.query(
+    'SELECT id,columns FROM card_app.visitor_showcase_settings')).rows, showcaseSeed);
   assert.deepEqual((await columns('visitor_h5_leads')).map(row => row.column_name),
     ['id', 'merchant_id', 'slug', 'answers', 'fields', 'submitted_at']);
   assert.deepEqual((await columns('visitor_h5_unlocks')).map(row => row.column_name),
@@ -244,22 +368,22 @@ test('33-migration visitor catalog, RLS, ACL, indexes, constraints and readiness
          AND p.policyname=c.relname||'_service' AND p.roles=ARRAY['service_role']::name[] AND p.cmd='ALL'))
        AS policy_ok
      FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-     WHERE n.nspname='card_app' AND c.relname IN ('visitor_card_settings','visitor_h5_leads','visitor_h5_unlocks')
+     WHERE n.nspname='card_app' AND c.relname IN ('visitor_card_settings','visitor_h5_leads','visitor_h5_unlocks','visitor_showcase_settings')
      GROUP BY c.relname`)).rows;
-  assert.equal(rls.length, 3);
+  assert.equal(rls.length, 4);
   assert.ok(rls.every(row => row.enabled && row.policy_ok));
   const tableAcl = (await db.query(
     `SELECT c.relname,pg_get_userbyid(a.grantee) AS grantee,a.privilege_type
      FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace,
        LATERAL aclexplode(c.relacl) a
-     WHERE n.nspname='card_app' AND c.relname IN ('visitor_card_settings','visitor_h5_leads','visitor_h5_unlocks')`)).rows;
+     WHERE n.nspname='card_app' AND c.relname IN ('visitor_card_settings','visitor_h5_leads','visitor_h5_unlocks','visitor_showcase_settings')`)).rows;
   const byTable = {};
   for (const row of tableAcl) {
     if (row.grantee === 'postgres') continue;
     (byTable[row.relname] ??= []).push(`${row.grantee}:${row.privilege_type}`);
     assert.equal(row.grantee, 'service_role');
   }
-  for (const table of ['visitor_card_settings', 'visitor_h5_leads', 'visitor_h5_unlocks']) {
+  for (const table of ['visitor_card_settings', 'visitor_h5_leads', 'visitor_h5_unlocks', 'visitor_showcase_settings']) {
     assert.deepEqual(byTable[table].sort(), ['service_role:DELETE', 'service_role:INSERT', 'service_role:SELECT', 'service_role:UPDATE']);
   }
   const visitorFunctionAcl = (await db.query(
@@ -280,7 +404,48 @@ test('33-migration visitor catalog, RLS, ACL, indexes, constraints and readiness
        (SELECT count(*)::int FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
        WHERE n.nspname='card_app' AND p.proname LIKE 'visitor_v1_%') AS private_functions`,
   )).rows[0];
-  assert.deepEqual(functionCounts, { public_functions: 2, private_functions: 20 });
+  assert.deepEqual(functionCounts, { public_functions: 4, private_functions: 23 });
+  const showcaseTagFunction = (await db.query(
+    `SELECT count(*)::int AS n FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+     WHERE n.nspname='card_app' AND p.proname='visitor_v1_showcase_tags'`)).rows[0].n;
+  assert.equal(showcaseTagFunction, 0);
+  const showcaseFunctionMeta = (await db.query(
+    `SELECT p.proname,pg_get_function_identity_arguments(p.oid) AS args,p.provolatile::text AS volatility,
+       to_jsonb(p.proconfig) AS config,NOT p.prosecdef AS invoker
+     FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+     WHERE (n.nspname='card_app' AND p.proname IN (
+        'visitor_v1_columns','visitor_v1_admin_columns','visitor_v1_showcase_products','visitor_v1_resolve_showcase',
+        'visitor_v1_showcase','visitor_v1_ensure','visitor_v1_visible_tags','visitor_v1_products',
+        'visitor_v1_visible_media','visitor_v1_card','visitor_v1_settings','visitor_v1_settings_save','visitor_v1_tag_save'))
+       OR (n.nspname='public' AND p.proname IN ('card_visitor_v1_read','card_visitor_v1_admin_get','card_visitor_v1_admin_save','card_mobile_v1_command'))
+     ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)`)).rows;
+  const metaByName = Object.fromEntries(showcaseFunctionMeta.map(row => [row.proname, row]));
+  assert.deepEqual(metaByName.visitor_v1_columns.args, '');
+  assert.equal(metaByName.visitor_v1_columns.volatility, 's');
+  assert.deepEqual(metaByName.visitor_v1_admin_columns.args, 'p_value jsonb');
+  assert.equal(metaByName.visitor_v1_admin_columns.volatility, 's');
+  assert.deepEqual(metaByName.visitor_v1_showcase_products.args, 'p_mid text, p_showcase jsonb');
+  assert.equal(metaByName.visitor_v1_showcase_products.volatility, 's');
+  assert.deepEqual(metaByName.visitor_v1_resolve_showcase.args, 'p_mid text, p_value jsonb');
+  assert.equal(metaByName.visitor_v1_resolve_showcase.volatility, 's');
+  assert.deepEqual(metaByName.visitor_v1_products.args, 'p_mid text, p_column_id text, p_showcase jsonb, p_page integer, p_limit integer');
+  assert.equal(metaByName.visitor_v1_products.volatility, 's');
+  assert.equal(metaByName.visitor_v1_ensure.volatility, 'v');
+  assert.equal(metaByName.visitor_v1_settings_save.volatility, 'v');
+  assert.equal(metaByName.visitor_v1_tag_save.volatility, 'v');
+  assert.deepEqual(metaByName.card_visitor_v1_admin_get.args, 'p_context jsonb, p_args jsonb');
+  assert.equal(metaByName.card_visitor_v1_admin_get.volatility, 's');
+  assert.ok(metaByName.card_visitor_v1_admin_get.config.includes('statement_timeout=12s'));
+  assert.deepEqual(metaByName.card_visitor_v1_admin_save.args, 'p_context jsonb, p_args jsonb, p_request jsonb');
+  assert.equal(metaByName.card_visitor_v1_admin_save.volatility, 'v');
+  assert.ok(metaByName.card_visitor_v1_admin_save.config.includes('statement_timeout=35s'));
+  assert.ok(metaByName.card_visitor_v1_admin_save.config.includes('lock_timeout=30s'));
+  assert.ok(showcaseFunctionMeta.every(row => row.invoker === true && row.config.includes('search_path=pg_catalog, pg_temp')));
+  // Public function counts match the readiness contract.
+  const publicCount = (await db.query(
+    `SELECT count(*)::int AS n FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+     WHERE n.nspname='public' AND p.proname ~ '^card_'`)).rows[0].n;
+  assert.equal(publicCount, 88);
 
   // Indexes.
   const indexes = (await db.query(
@@ -291,6 +456,9 @@ test('33-migration visitor catalog, RLS, ACL, indexes, constraints and readiness
   assert.match(indexMap.visitor_h5_leads_merchant, /\(merchant_id, submitted_at DESC, id\)/);
   assert.match(indexMap.visitor_h5_unlocks_scope, /\(slug, token_digest, expires_at\)/);
   assert.match(indexMap.notification_outbox_visitor_lead_unique, /UNIQUE INDEX .* ON card_app\.notification_outbox USING btree \(visitor_lead_id\) WHERE \(visitor_lead_id IS NOT NULL\)/);
+  const showcaseIndexes = (await db.query(
+    `SELECT indexname FROM pg_indexes WHERE schemaname='card_app' AND tablename='visitor_showcase_settings' ORDER BY indexname`)).rows;
+  assert.deepEqual(showcaseIndexes, [{ indexname: 'visitor_showcase_settings_pkey' }]);
 
   // Constraints and foreign keys.
   const constraints = (await db.query(
@@ -342,7 +510,47 @@ test('33-migration visitor catalog, RLS, ACL, indexes, constraints and readiness
   await expectSqlError(db.query(
     `INSERT INTO card_app.notification_outbox(id,merchant_id,binding_id,kind,mode,state,available_at,payload,visitor_lead_id)
      VALUES('visitor-job-3','merchant-c','binding-x','lead','simulated','pending',to_timestamp($1::double precision/1000.0),'{}'::jsonb,'missing-lead')`, [NOW]), { code: '23503' });
-  assert.equal(MOBILE_MIGRATION_FILES.length, 4);
+
+  // Manifest exact signatures and tamper negatives.
+  const publicSignatures = (await serviceQuery(db,
+    `SELECT jsonb_agg(p.proname||'('||pg_get_function_identity_arguments(p.oid)||')'
+       ORDER BY p.proname,pg_get_function_identity_arguments(p.oid)) AS value
+     FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+     WHERE n.nspname='public' AND p.proname ~ '^card_'`)).rows[0].value;
+  const privateSignatures = (await serviceQuery(db,
+    `SELECT jsonb_agg(p.proname||'('||pg_get_function_identity_arguments(p.oid)||')'
+       ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)) AS value
+     FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+     WHERE n.nspname IN ('card_app','card_admin')`)).rows[0].value;
+  assert.equal(publicSignatures.length, 88);
+  assert.equal(privateSignatures.length, 197);
+  assert.ok(publicSignatures.includes('card_visitor_v1_admin_get(p_context jsonb, p_args jsonb)'));
+  assert.ok(publicSignatures.includes('card_visitor_v1_admin_save(p_context jsonb, p_args jsonb, p_request jsonb)'));
+  assert.ok(privateSignatures.includes('visitor_v1_resolve_showcase(p_mid text, p_value jsonb)'));
+  assert.equal(privateSignatures.some(item => item.startsWith('visitor_v1_showcase_tags(')), false);
+  await serviceQuery(db, 'SELECT card_app.ui2_manifest_check($1::jsonb,$2::jsonb)',
+    [JSON.stringify(publicSignatures), JSON.stringify(privateSignatures)]);
+  for (const [pub, priv] of [
+    [publicSignatures.map((item, index) => index === 0 ? `${item}_tampered` : item), privateSignatures],
+    [publicSignatures, privateSignatures.map((item, index) => index === 0 ? `${item}_tampered` : item)],
+  ]) {
+    await expectCardError(serviceQuery(db, 'SELECT card_app.ui2_manifest_check($1::jsonb,$2::jsonb)',
+      [JSON.stringify(pub), JSON.stringify(priv)]), 400, 'business_rpc_invalid');
+  }
+  // Function metadata drift (volatility) is rejected by readiness/manifest.
+  let metadataDrift;
+  try {
+    await db.transaction(async tx => {
+      await tx.exec('ALTER FUNCTION card_app.visitor_v1_columns() VOLATILE');
+      await tx.exec('SET LOCAL ROLE service_role');
+      await tx.query("SELECT set_config('request.jwt.claim.role',$1,true)", ['service_role']);
+      await tx.query('SELECT card_app.ui2_readiness($1::jsonb,$2::jsonb)',
+        [JSON.stringify(ctx(serviceActor())), '{}']);
+    });
+  } catch (error) { metadataDrift = error; }
+  assert.equal(metadataDrift?.code, 'PT400');
+  assert.deepEqual(decodeCardError(metadataDrift), { code: 'business_rpc_invalid', messageKey: 'default' });
+  assert.equal(MOBILE_MIGRATION_FILES.length, 5);
 });
 
 test('visitor RPC permissions require service_role and a public actor', async t => {
@@ -436,9 +644,8 @@ test('public visitor overview, products and media enforce realtime visibility an
   assert.equal(overview.value.dataVersion, 7);
   assert.deepEqual(overview.value.questionnaire, DEFAULT_QUESTIONNAIRE);
   assert.deepEqual(overview.value.tags, [
-    { id: 'tag-a', name: 'Alpha', count: 3 },
-    { id: 'tag-b', name: 'Beta', count: 1 },
-    { id: 'tag-c', name: 'Gamma', count: 0 },
+    { id: 'new', name: '新款', count: 3 },
+    { id: 'hot', name: '热销', count: 3 },
   ]);
   assert.deepEqual(overview.value.home.modules.hero.mediaIds, ['home-img']);
 
@@ -446,7 +653,7 @@ test('public visitor overview, products and media enforce realtime visibility an
   assert.equal(products.operation, 'products');
   assert.deepEqual(Object.keys(products.value).sort(),
     ['dataVersion', 'items', 'limit', 'page', 'slug', 'tagId', 'tags', 'total']);
-  assert.equal(products.value.tagId, 'tag-a');
+  assert.equal(products.value.tagId, 'new');
   assert.equal(products.value.page, 1);
   assert.equal(products.value.limit, 100);
   assert.equal(products.value.total, 3);
@@ -455,13 +662,14 @@ test('public visitor overview, products and media enforce realtime visibility an
     id: 'p3', name: '隐藏款', sku: 'S3', description: 'D3', tagIds: ['tag-a'], mediaIds: ['hidden-img'],
   });
   const paged = await callVisitorRead(db, publicCtx, {
-    operation: 'products', input: { slug: 'visitor-slug-01', tagId: 'tag-a', page: 2, limit: 2 },
+    operation: 'products', input: { slug: 'visitor-slug-01', tagId: 'new', page: 2, limit: 2 },
   });
   assert.equal(paged.value.total, 3);
   assert.equal(paged.value.items.length, 1);
   assert.equal(paged.value.items[0].id, 'p1');
   for (const input of [
-    { slug: 'visitor-slug-01', tagId: 'tag-missing' },
+    { slug: 'visitor-slug-01', tagId: 'tag-a' },
+    { slug: 'visitor-slug-01', tagId: 'tag-z' },
     { slug: 'visitor-slug-01', tagId: 'bad/id' },
     { slug: 'visitor-slug-01', page: 0 },
     { slug: 'visitor-slug-01', page: 1000001 },
@@ -472,50 +680,132 @@ test('public visitor overview, products and media enforce realtime visibility an
       400, 'invalid_input');
   }
 
-  // Selected showcase order and hidden products take effect immediately.
-  await db.query(`UPDATE card_app.visitor_card_settings SET showcase=$2::jsonb WHERE merchant_id=$1`,
-    [mid, JSON.stringify({ mode: 'selected', tabs: [
-      { tagId: 'tag-b', hiddenProductIds: [] },
-      { tagId: 'tag-a', hiddenProductIds: ['p2'] },
-      { tagId: 'tag-c', hiddenProductIds: [] },
-    ] })]);
+  // Strict v2 selected columns: display order, dedupe, and hot may be empty.
+  const v2Selected = {
+    version: 2,
+    columns: {
+      new: { mode: 'selected', productIds: ['p1', 'p3', 'p2', 'p3'] },
+      hot: { mode: 'selected', productIds: [] },
+    },
+  };
+  await db.query(`UPDATE card_app.visitor_card_settings SET showcase=$2::jsonb WHERE merchant_id=$1`, [mid, JSON.stringify(v2Selected)]);
   const selected = await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-slug-01' } });
   assert.deepEqual(selected.value.tags, [
-    { id: 'tag-b', name: 'Beta', count: 1 },
-    { id: 'tag-a', name: 'Alpha', count: 2 },
-    { id: 'tag-c', name: 'Gamma', count: 0 },
+    { id: 'new', name: '新款', count: 3 },
+    { id: 'hot', name: '热销', count: 0 },
   ]);
-  const selectedProducts = await callVisitorRead(db, publicCtx, { operation: 'products', input: { slug: 'visitor-slug-01' } });
-  assert.equal(selectedProducts.value.tagId, 'tag-b');
-  assert.deepEqual(selectedProducts.value.items.map(item => item.id), ['p1']);
-  const tagA = await callVisitorRead(db, publicCtx, { operation: 'products', input: { slug: 'visitor-slug-01', tagId: 'tag-a' } });
-  assert.deepEqual(tagA.value.items.map(item => item.id), ['p3', 'p1']);
-  await expectCardError(callVisitorRead(db, publicCtx, { operation: 'products', input: { slug: 'visitor-slug-01', tagId: 'tag-z' } }), 400, 'invalid_input');
+  const selectedProducts = await callVisitorRead(db, publicCtx, { operation: 'products', input: { slug: 'visitor-slug-01', tagId: 'new' } });
+  assert.equal(selectedProducts.value.tagId, 'new');
+  assert.deepEqual(selectedProducts.value.items.map(item => item.id), ['p3', 'p2', 'p1']);
+  const emptyHot = await callVisitorRead(db, publicCtx, { operation: 'products', input: { slug: 'visitor-slug-01', tagId: 'hot' } });
+  assert.equal(emptyHot.value.tagId, 'hot');
+  assert.equal(emptyHot.value.total, 0);
+  assert.deepEqual(emptyHot.value.items, []);
+
+  // Legacy v1 all maps to both columns all on read without rewriting the stored row.
+  const legacyAll = { mode: 'all', tabs: [{ tagId: 'tag-b', hiddenProductIds: ['p1', 'p2', 'p3'] }] };
+  await db.query(`UPDATE card_app.visitor_card_settings SET showcase=$2::jsonb WHERE merchant_id=$1`, [mid, JSON.stringify(legacyAll)]);
+  const legacyAllOverview = await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-slug-01' } });
+  assert.deepEqual(legacyAllOverview.value.tags, [
+    { id: 'new', name: '新款', count: 3 },
+    { id: 'hot', name: '热销', count: 3 },
+  ]);
+  assert.equal((await callVisitorRead(db, publicCtx, { operation: 'products', input: { slug: 'visitor-slug-01', tagId: 'hot' } })).value.total, 3);
+  assert.deepEqual((await db.query('SELECT showcase FROM card_app.visitor_card_settings WHERE merchant_id=$1', [mid])).rows[0].showcase, legacyAll);
+
+  // Legacy v1 selected maps the visible union into new (display order, first-tab hidden semantics) and leaves hot empty.
+  const legacySelected = { mode: 'selected', tabs: [
+    { tagId: 'tag-missing', hiddenProductIds: [] },
+    { tagId: 'tag-a', hiddenProductIds: ['p2', 'p2'] },
+    { tagId: 'tag-b', hiddenProductIds: [] },
+    { tagId: 'tag-c', hiddenProductIds: [] },
+    { tagId: 'tag-b', hiddenProductIds: ['p1'] },
+  ] };
+  await db.query(`UPDATE card_app.visitor_card_settings SET showcase=$2::jsonb WHERE merchant_id=$1`, [mid, JSON.stringify(legacySelected)]);
+  const legacySelectedOverview = await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-slug-01' } });
+  assert.deepEqual(legacySelectedOverview.value.tags, [
+    { id: 'new', name: '新款', count: 2 },
+    { id: 'hot', name: '热销', count: 0 },
+  ]);
+  const legacyNew = await callVisitorRead(db, publicCtx, { operation: 'products', input: { slug: 'visitor-slug-01', tagId: 'new' } });
+  assert.deepEqual(legacyNew.value.items.map(item => item.id), ['p3', 'p1']);
+  assert.equal(legacyNew.value.total, 2);
+  const legacyHot = await callVisitorRead(db, publicCtx, { operation: 'products', input: { slug: 'visitor-slug-01', tagId: 'hot' } });
+  assert.equal(legacyHot.value.total, 0);
+  assert.deepEqual(legacyHot.value.items, []);
+  assert.deepEqual((await db.query('SELECT showcase FROM card_app.visitor_card_settings WHERE merchant_id=$1', [mid])).rows[0].showcase, legacySelected);
+
+  // Legacy selected with only an unknown tag yields empty selected columns; malformed values fall back to default all/all.
+  const legacyUnknown = { mode: 'selected', tabs: [{ tagId: 'tag-missing', hiddenProductIds: [] }] };
+  await db.query(`UPDATE card_app.visitor_card_settings SET showcase=$2::jsonb WHERE merchant_id=$1`, [mid, JSON.stringify(legacyUnknown)]);
+  const unknownOverview = await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-slug-01' } });
+  assert.deepEqual(unknownOverview.value.tags, [
+    { id: 'new', name: '新款', count: 0 },
+    { id: 'hot', name: '热销', count: 0 },
+  ]);
+  for (const invalid of [
+    { mode: 'all', tabs: 'bad' },
+    { mode: 'selected', tabs: [{ tagId: 'bad/id', hiddenProductIds: [] }] },
+    { version: 2, columns: { new: { mode: 'all', productIds: ['p1'] }, hot: { mode: 'all', productIds: [] } } },
+    { version: 2, columns: { new: { mode: 'all', productIds: [] } } },
+    { something: true },
+  ]) {
+    await db.query(`UPDATE card_app.visitor_card_settings SET showcase=$2::jsonb WHERE merchant_id=$1`, [mid, JSON.stringify(invalid)]);
+    const fallback = await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-slug-01' } });
+    assert.deepEqual(fallback.value.tags, [
+      { id: 'new', name: '新款', count: 3 },
+      { id: 'hot', name: '热销', count: 3 },
+    ], JSON.stringify(invalid));
+  }
 
   // Realtime changes: product insertion, archive and profile update.
   const newRef = await insertMedia(db, { id: 'new-img', merchantId: mid });
   await insertProduct(db, { id: 'p6', merchantId: mid, name: '新款', sku: 'S6', description: 'D6',
     tagIds: ['tag-a'], mediaIds: ['new-img'], createdAt: NOW - 500 });
   const refreshed = await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-slug-01' } });
-  assert.deepEqual(refreshed.value.tags[1], { id: 'tag-a', name: 'Alpha', count: 3 });
+  assert.deepEqual(refreshed.value.tags, [
+    { id: 'new', name: '新款', count: 4 },
+    { id: 'hot', name: '热销', count: 4 },
+  ]);
   await serviceQuery(db, 'UPDATE card_app.catalog_products SET archived=true WHERE id=$1 AND merchant_id=$2', ['p6', mid]);
   const archivedAgain = await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-slug-01' } });
-  assert.deepEqual(archivedAgain.value.tags[1], { id: 'tag-a', name: 'Alpha', count: 2 });
+  assert.deepEqual(archivedAgain.value.tags, [
+    { id: 'new', name: '新款', count: 3 },
+    { id: 'hot', name: '热销', count: 3 },
+  ]);
   await serviceQuery(db, `UPDATE card_app.merchants SET profile=jsonb_set(profile,'{name}','"公司V1-改"'),data_version=8 WHERE id=$1`, [mid]);
   const renamed = await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-slug-01' } });
   assert.equal(renamed.value.merchantName, '公司V1-改');
   assert.equal(renamed.value.dataVersion, 8);
 
-  // Media refs: enabled home module, visible products; hidden/archived/unknown rejected.
+  // Media authorization only covers home media plus the union of both visible columns.
+  const showcaseMedia = {
+    version: 2,
+    columns: {
+      new: { mode: 'selected', productIds: ['p3'] },
+      hot: { mode: 'selected', productIds: ['p1'] },
+    },
+  };
+  await db.query(`UPDATE card_app.visitor_card_settings SET showcase=$2::jsonb WHERE merchant_id=$1`, [mid, JSON.stringify(showcaseMedia)]);
   async function mediaRef(mediaId, unlockDigest = null) {
     return callVisitorRead(db, publicCtx, { operation: 'media.ref', input: { slug: 'visitor-slug-01', mediaId, unlockDigest } });
   }
   assert.deepEqual((await mediaRef('home-img')).value, { ref: homeRef });
   assert.deepEqual((await mediaRef('p1-img')).value, { ref: p1Ref });
   assert.deepEqual((await mediaRef('hidden-img')).value, { ref: hiddenRef });
-  for (const id of ['p2-img', 'archived-img', 'missing-media', '../x']) {
+  for (const id of ['p2-img', 'archived-img', 'new-img', 'missing-media', '../x']) {
     await expectCardError(mediaRef(id), 404, 'visitor_media_not_found');
   }
+  // Archiving or deleting a selected product revokes its media; restoring re-authorizes it.
+  await serviceQuery(db, 'UPDATE card_app.catalog_products SET archived=true WHERE id=$1 AND merchant_id=$2', ['p1', mid]);
+  await expectCardError(mediaRef('p1-img'), 404, 'visitor_media_not_found');
+  assert.equal((await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-slug-01' } })).value.tags[1].count, 0);
+  await serviceQuery(db, 'UPDATE card_app.catalog_products SET archived=false WHERE id=$1 AND merchant_id=$2', ['p1', mid]);
+  assert.deepEqual((await mediaRef('p1-img')).value, { ref: p1Ref });
+  await serviceQuery(db, 'UPDATE card_app.catalog_products SET deleted_at=to_timestamp($2::double precision/1000.0) WHERE id=$1 AND merchant_id=$3', ['p3', NOW, mid]);
+  await expectCardError(mediaRef('hidden-img'), 404, 'visitor_media_not_found');
+  await serviceQuery(db, 'UPDATE card_app.catalog_products SET deleted_at=NULL WHERE id=$1 AND merchant_id=$2', ['p3', mid]);
+  assert.deepEqual((await mediaRef('hidden-img')).value, { ref: hiddenRef });
   // Hiding p2 removes its media and QR stays locked without a digest.
   await expectCardError(mediaRef('qr-img'), 404, 'visitor_media_not_found');
   const contactLocked = await callVisitorRead(db, publicCtx, { operation: 'contact', input: { slug: 'visitor-slug-01', unlockDigest: null } });
@@ -755,35 +1045,61 @@ test('mobile visitor settings RPCs and notification scopes keep legacy service/o
   assert.match(got.value.value.slug, /^[A-Za-z0-9_-]{8,32}$/);
   assert.equal(got.value.value.accessEnabled, true);
   assert.equal(got.value.value.posterStyle, 'minimal');
-  assert.deepEqual(got.value.value.showcase, { mode: 'all', tabs: [] });
+  assert.deepEqual(got.value.value.showcase, DEFAULT_SHOWCASE_V2);
   assert.deepEqual(got.value.value.questionnaire, DEFAULT_QUESTIONNAIRE);
-  assert.deepEqual(got.value.value.tags, [{ id: 'tag-1', name: 'Alpha', count: 1 }]);
+  assert.deepEqual(got.value.value.tags, [
+    { id: 'new', name: '新款', count: 1 },
+    { id: 'hot', name: '热销', count: 1 },
+  ]);
   const slug = got.value.value.slug;
 
   const savedCard = await mobileCommand(mobileCtx, tokenA, 'visitor.settings.save', {
-    posterStyle: 'single', showcase: { mode: 'selected', tabs: [{ tagId: 'tag-1', hiddenProductIds: ['mp1'] }] },
+    posterStyle: 'single',
+    showcase: {
+      version: 2,
+      columns: {
+        new: { mode: 'selected', productIds: ['mp1'] },
+        hot: { mode: 'selected', productIds: [] },
+      },
+    },
   });
   assert.equal(savedCard.value.value.posterStyle, 'single');
-  assert.deepEqual(savedCard.value.value.showcase, { mode: 'selected', tabs: [{ tagId: 'tag-1', hiddenProductIds: ['mp1'] }] });
+  assert.deepEqual(savedCard.value.value.showcase, {
+    version: 2,
+    columns: {
+      new: { mode: 'selected', productIds: ['mp1'] },
+      hot: { mode: 'selected', productIds: [] },
+    },
+  });
   assert.equal(savedCard.value.value.accessEnabled, true);
+  assert.deepEqual(savedCard.value.value.tags, [
+    { id: 'new', name: '新款', count: 1 },
+    { id: 'hot', name: '热销', count: 0 },
+  ]);
 
   const savedQuestionnaire = await mobileCommand(mobileCtx, tokenA, 'visitor.questionnaire.save', {
     enabled: true, fields: CUSTOM_FIELDS,
   });
   assert.deepEqual(savedQuestionnaire.value.value.questionnaire, { enabled: true, fields: CUSTOM_FIELDS });
 
-  const newTagId = randomUUID();
+  // Legacy tag writes are frozen with a clear 403 code and leave the database untouched.
   const beforeVersion = (await db.query('SELECT data_version FROM card_app.merchants WHERE id=$1', [mid])).rows[0].data_version;
-  const createdTag = await mobileCommand(mobileCtx, tokenA, 'tags.save', { tagId: null, id: newTagId, name: '新标签' });
-  assert.deepEqual(createdTag.value, { schemaVersion: 1, operation: 'tags.save', value: { id: newTagId, name: '新标签' } });
-  const afterVersion = (await db.query('SELECT data_version FROM card_app.merchants WHERE id=$1', [mid])).rows[0].data_version;
-  assert.ok(afterVersion > beforeVersion);
-  const dupArgs = { operation: 'tags.save', input: { tagId: null, id: randomUUID(), name: '新标签' } };
-  await expectCardError(callMobileCommand(db, mobileCtx, dupArgs,
-    envelope('card_mobile_v1_command', dupArgs, mobileActor(tokenA))), 409, 'duplicate_term');
-  const missingTagArgs = { operation: 'tags.save', input: { tagId: 'missing-tag', id: 'missing-tag', name: '改' } };
-  await expectCardError(callMobileCommand(db, mobileCtx, missingTagArgs,
-    envelope('card_mobile_v1_command', missingTagArgs, mobileActor(tokenA))), 404, 'term_not_found');
+  const beforeTerms = (await db.query('SELECT count(*)::int AS n FROM card_app.catalog_terms')).rows[0].n;
+  for (const input of [
+    { tagId: null, id: randomUUID(), name: '新标签' },
+    { tagId: 'tag-1', id: 'tag-1', name: '改标签' },
+    { tagId: null, id: randomUUID(), name: '' },
+  ]) {
+    const args = { operation: 'tags.save', input };
+    await expectCardError(callMobileCommand(db, mobileCtx, args,
+      envelope('card_mobile_v1_command', args, mobileActor(tokenA))), 403, 'tag_write_disabled');
+  }
+  await expectCardError(privateScalar(db, 'SELECT card_app.visitor_v1_tag_save($1,$2::jsonb) AS value',
+    [mid, JSON.stringify({ tagId: null, id: 'x', name: 'y' })]), 403, 'tag_write_disabled');
+  assert.equal((await db.query('SELECT data_version FROM card_app.merchants WHERE id=$1', [mid])).rows[0].data_version, beforeVersion);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM card_app.catalog_terms')).rows[0].n, beforeTerms);
+  assert.deepEqual((await db.query("SELECT id,name FROM card_app.catalog_terms WHERE merchant_id=$1 AND kind='tag'", [mid])).rows,
+    [{ id: 'tag-1', name: 'Alpha' }]);
   // Other tenant session cannot read this merchant's card RPC.
   const crossTag = await callMobileRead(db, mobileB, { operation: 'tags.list', input: {} });
   assert.deepEqual(crossTag.value.items, []);
@@ -840,7 +1156,249 @@ test('mobile visitor settings RPCs and notification scopes keep legacy service/o
   await expectCardError(callEngagement(db, 'card_engagement_v1_notification_get', mobileCtx, { merchantId: other }),
     401, 'merchant_session_required');
   // Public visitor RPC still rejects mobile actors even with a valid mobile session.
+  // Public visitor RPC still rejects mobile actors even with a valid mobile session.
   await expectCardError(callVisitorRead(db, mobileCtx, { operation: 'overview', input: { slug } }),
     400, 'business_rpc_invalid');
 
+});
+
+test('mobile visitor card save enforces strict v2 showcase, product existence and legacy write-back', async t => {
+  const db = await openDatabase(t);
+  const mid = 'merchant-s1';
+  const other = 'merchant-s2';
+  const token = hex(53);
+  await insertMerchant(db, { id: mid, name: '账号S1', profile: { name: '公司S1' } });
+  await insertMerchant(db, { id: other, name: '账号S2', profile: { name: '公司S2' } });
+  await insertTerm(db, { merchantId: mid, id: 'tag-1', name: 'Alpha' });
+  await insertProduct(db, { id: 'mp1', merchantId: mid, name: '款一', tagIds: ['tag-1'], createdAt: NOW - 3000 });
+  await insertProduct(db, { id: 'mp2', merchantId: mid, name: '款二', tagIds: ['tag-1'], createdAt: NOW - 2000 });
+  await insertProduct(db, { id: 'mpArch', merchantId: mid, name: '归档款', archived: true, createdAt: NOW - 1000 });
+  await insertProduct(db, { id: 'mpDel', merchantId: mid, name: '删除款', deleted: true, createdAt: NOW - 500 });
+  await insertProduct(db, { id: 'other-p', merchantId: other, name: '别家款' });
+  await insertMobileSession(db, { merchantId: mid, phone: '13800000111', tokenDigest: token });
+  await insertSettings(db, { merchantId: mid, slug: 'visitor-s-0001' });
+  const mobileCtx = ctx(mobileActor(token));
+  async function saveCard(input) {
+    const args = { operation: 'visitor.settings.save', input };
+    return callMobileCommand(db, mobileCtx, args, envelope('card_mobile_v1_command', args, mobileActor(token)));
+  }
+  const storedShowcase = async () => (await db.query(
+    'SELECT showcase FROM card_app.visitor_card_settings WHERE merchant_id=$1', [mid])).rows[0].showcase;
+
+  // Saving a non-showcase field maps a legacy v1 row into canonical v2 on write.
+  const legacySelected = { mode: 'selected', tabs: [{ tagId: 'tag-1', hiddenProductIds: ['mp2'] }] };
+  await db.query('UPDATE card_app.visitor_card_settings SET showcase=$2::jsonb WHERE merchant_id=$1', [mid, JSON.stringify(legacySelected)]);
+  const writtenBack = await saveCard({ accessEnabled: true });
+  assert.deepEqual(writtenBack.value.showcase, {
+    version: 2,
+    columns: {
+      new: { mode: 'selected', productIds: ['mp1'] },
+      hot: { mode: 'selected', productIds: [] },
+    },
+  });
+  assert.deepEqual(await storedShowcase(), writtenBack.value.showcase);
+  assert.deepEqual(writtenBack.value.tags, [
+    { id: 'new', name: '新款', count: 1 },
+    { id: 'hot', name: '热销', count: 0 },
+  ]);
+
+  // Strict v2 validation rejects legacy and malformed shapes without changing the stored row.
+  const beforeInvalid = await storedShowcase();
+  const invalidInputs = [
+    { showcase: { mode: 'all', tabs: [] } },
+    { showcase: { version: 3, columns: DEFAULT_SHOWCASE_V2.columns } },
+    { showcase: { version: '2', columns: DEFAULT_SHOWCASE_V2.columns } },
+    { showcase: { version: 2, columns: { new: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'all', productIds: [] }, hot: { mode: 'all', productIds: [] }, extra: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'all', productIds: ['mp1'] }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'none', productIds: [] }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'selected', productIds: 'mp1' }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'selected', productIds: [1] }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'selected', productIds: ['bad/id'] }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'selected', productIds: ['mp1'], extra: 1 }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'selected', productIds: Array.from({ length: 2001 }, () => 'mp1') }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'selected', productIds: ['missing-product'] }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: { version: 2, columns: { new: { mode: 'selected', productIds: ['other-p'] }, hot: { mode: 'all', productIds: [] } } } },
+    { showcase: null },
+    { showcase: [] },
+  ];
+  for (const input of invalidInputs) {
+    await expectCardError(saveCard(input), 400, 'invalid_input');
+  }
+  assert.deepEqual(await storedShowcase(), beforeInvalid);
+
+  // Selected products may be archived or deleted: IDs persist, visibility restores when re-listed.
+  const savedArchived = await saveCard({
+    showcase: {
+      version: 2,
+      columns: {
+        new: { mode: 'selected', productIds: ['mpArch', 'mpDel', 'mp1', 'mp1'] },
+        hot: { mode: 'selected', productIds: [] },
+      },
+    },
+  });
+  assert.deepEqual(savedArchived.value.showcase, {
+    version: 2,
+    columns: {
+      new: { mode: 'selected', productIds: ['mpArch', 'mpDel', 'mp1'] },
+      hot: { mode: 'selected', productIds: [] },
+    },
+  });
+  assert.deepEqual(savedArchived.value.tags, [
+    { id: 'new', name: '新款', count: 1 },
+    { id: 'hot', name: '热销', count: 0 },
+  ]);
+  const publicCtx = ctx(publicActor());
+  const listedBefore = await callVisitorRead(db, publicCtx, { operation: 'products', input: { slug: 'visitor-s-0001' } });
+  assert.deepEqual(listedBefore.value.items.map(item => item.id), ['mp1']);
+  await serviceQuery(db, 'UPDATE card_app.catalog_products SET archived=false WHERE id=$1 AND merchant_id=$2', ['mpArch', mid]);
+  const listedArchived = await callVisitorRead(db, publicCtx, { operation: 'products', input: { slug: 'visitor-s-0001' } });
+  assert.deepEqual(listedArchived.value.items.map(item => item.id), ['mpArch', 'mp1']);
+  await serviceQuery(db, 'UPDATE card_app.catalog_products SET deleted_at=NULL WHERE id=$1 AND merchant_id=$2', ['mpDel', mid]);
+  const listedBoth = await callVisitorRead(db, publicCtx, { operation: 'products', input: { slug: 'visitor-s-0001' } });
+  assert.deepEqual(listedBoth.value.items.map(item => item.id), ['mpDel', 'mpArch', 'mp1']);
+  assert.equal((await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-s-0001' } })).value.tags[0].count, 3);
+
+  // All-mode canonicalizes to an empty productIds array; invalid poster style still fails.
+  const savedAll = await saveCard({
+    posterStyle: 'gallery',
+    showcase: {
+      version: 2,
+      columns: {
+        new: { mode: 'all', productIds: [] },
+        hot: { mode: 'selected', productIds: ['mp2'] },
+      },
+    },
+  });
+  assert.deepEqual(savedAll.value.showcase.columns.new, { mode: 'all', productIds: [] });
+  assert.equal(savedAll.value.posterStyle, 'gallery');
+  assert.deepEqual(savedAll.value.tags, [
+    { id: 'new', name: '新款', count: 4 },
+    { id: 'hot', name: '热销', count: 1 },
+  ]);
+  await expectCardError(saveCard({ posterStyle: 'huge' }), 400, 'invalid_input');
+  await expectCardError(saveCard({ unknown: true }), 400, 'invalid_mobile_input');
+  await expectCardError(saveCard({}), 400, 'invalid_input');
+});
+
+test('admin visitor showcase RPCs require an admin session, validate names and replay idempotently', async t => {
+  const db = await openDatabase(t);
+  const mid = 'merchant-a1';
+  const other = 'merchant-b1';
+  await insertMerchant(db, { id: mid, name: '账号A1', profile: { name: '公司A1' } });
+  await insertMerchant(db, { id: other, name: '账号B2', profile: { name: '公司B2' } });
+  await insertTerm(db, { merchantId: mid, id: 'tag-1', name: 'Alpha' });
+  await insertProduct(db, { id: 'ap1', merchantId: mid, name: '款一', tagIds: ['tag-1'] });
+  await insertSettings(db, { merchantId: mid, slug: 'visitor-a-0001' });
+  await insertSettings(db, { merchantId: other, slug: 'visitor-b-0001' });
+  const admin = { kind: 'admin', tokenDigest: hex(71), epoch: randomBytes(32).toString('base64url') };
+  await seedAdmin(db, admin);
+  const adminCtx = ctx(admin);
+  const publicCtx = ctx(publicActor());
+
+  const initial = await callVisitorAdminGet(db, adminCtx, {});
+  assert.deepEqual(initial, {
+    schemaVersion: 1, operation: 'showcase.get', value: { columns: DEFAULT_COLUMNS },
+  });
+  for (const actor of [publicActor(), serviceActor(), mobileActor(hex(72)), adminActor()]) {
+    await expectCardError(callVisitorAdminGet(db, ctx(actor), {}), 401, 'admin_session_required');
+    const args = { columns: DEFAULT_COLUMNS };
+    await expectCardError(callVisitorAdminSave(db, ctx(actor), args,
+      envelope('card_visitor_v1_admin_save', args, actor)), 401, 'admin_session_required');
+  }
+  await expectCardError(callVisitorAdminGet(db, adminCtx, { merchantId: mid }), 400, 'identity_rpc_invalid');
+  await expectCardError(callVisitorAdminGet(db, adminCtx, { extra: true }), 400, 'identity_rpc_invalid');
+
+  // Admin save is global (no tenant parameter), trims names, and is immediately visible to every card.
+  const args = { columns: [{ id: 'new', name: '  上新  ' }, { id: 'hot', name: '热卖' }] };
+  const request = envelope('card_visitor_v1_admin_save', args, admin, NOW, randomUUID());
+  const saved = await callVisitorAdminSave(db, adminCtx, args, request);
+  assert.deepEqual(saved, {
+    schemaVersion: 1,
+    operation: 'showcase.save',
+    value: { columns: [{ id: 'new', name: '上新' }, { id: 'hot', name: '热卖' }] },
+  });
+  const rowAfterSave = (await db.query(
+    'SELECT id,columns,updated_at FROM card_app.visitor_showcase_settings ORDER BY id')).rows;
+  assert.equal(rowAfterSave.length, 1);
+  assert.equal(rowAfterSave[0].id, 1);
+  assert.deepEqual(rowAfterSave[0].columns, [{ id: 'new', name: '上新' }, { id: 'hot', name: '热卖' }]);
+  for (const slug of ['visitor-a-0001', 'visitor-b-0001']) {
+    const overview = await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug } });
+    assert.deepEqual(overview.value.tags, [
+      { id: 'new', name: '上新', count: slug === 'visitor-a-0001' ? 1 : 0 },
+      { id: 'hot', name: '热卖', count: slug === 'visitor-a-0001' ? 1 : 0 },
+    ]);
+  }
+  const products = await callVisitorRead(db, publicCtx, {
+    operation: 'products', input: { slug: 'visitor-a-0001', tagId: 'new' },
+  });
+  assert.deepEqual(products.value.tags, [
+    { id: 'new', name: '上新', count: 1 },
+    { id: 'hot', name: '热卖', count: 1 },
+  ]);
+  assert.equal(products.value.tagId, 'new');
+
+  // Idempotent replay returns the identical value and does not touch the row.
+  const replayed = await callVisitorAdminSave(db, adminCtx, args, request);
+  assert.deepEqual(replayed, saved);
+  const rowAfterReplay = (await db.query(
+    'SELECT id,columns,updated_at FROM card_app.visitor_showcase_settings ORDER BY id')).rows;
+  assert.deepEqual(rowAfterReplay, rowAfterSave);
+  assert.equal((await db.query(
+    `SELECT count(*)::int AS n FROM card_app.operation_requests
+     WHERE scope='business:visitor:admin-showcase' AND operation='card_visitor_v1_admin_save'`)).rows[0].n, 1);
+
+  // Last write wins for a new request.
+  const args2 = { columns: [{ id: 'new', name: '秋季' }, { id: 'hot', name: '热卖' }] };
+  const request2 = envelope('card_visitor_v1_admin_save', args2, admin, NOW + 1, randomUUID());
+  const saved2 = await callVisitorAdminSave(db, ctx(admin, NOW + 1), args2, request2);
+  assert.deepEqual(saved2.value.columns, [{ id: 'new', name: '秋季' }, { id: 'hot', name: '热卖' }]);
+  assert.equal((await callVisitorRead(db, publicCtx, { operation: 'overview', input: { slug: 'visitor-a-0001' } })).value.tags[0].name, '秋季');
+
+  // Validation errors: shape, names, duplicate (ASCII case-insensitive) and control characters.
+  const unchanged = (await db.query(
+    'SELECT columns FROM card_app.visitor_showcase_settings WHERE id=1')).rows[0].columns;
+  for (const input of [
+    {},
+    { columns: DEFAULT_COLUMNS, merchantId: mid },
+  ]) {
+    const req = envelope('card_visitor_v1_admin_save', input, admin, NOW + 2, randomUUID());
+    await expectCardError(callVisitorAdminSave(db, ctx(admin, NOW + 2), input, req), 400, 'identity_rpc_invalid');
+  }
+  for (const input of [
+    { columns: [{ id: 'new', name: '新款' }] },
+    { columns: [{ id: 'new', name: '新款' }, { id: 'hot', name: '热销' }, { id: 'x', name: '多余' }] },
+    { columns: [{ id: 'hot', name: '热销' }, { id: 'new', name: '新款' }] },
+    { columns: [{ id: 'new', name: '新款' }, { id: 'new', name: '热销' }] },
+    { columns: [{ id: 'other', name: '新款' }, { id: 'hot', name: '热销' }] },
+    { columns: [{ id: 'new', name: '新款', extra: 1 }, { id: 'hot', name: '热销' }] },
+    { columns: [{ id: 'new', name: 1 }, { id: 'hot', name: '热销' }] },
+    { columns: [{ id: 'new', name: null }, { id: 'hot', name: '热销' }] },
+    { columns: [{ id: 'new', name: '新款' }, { id: 'hot' }] },
+    { columns: 'bad' },
+  ]) {
+    const req = envelope('card_visitor_v1_admin_save', input, admin, NOW + 2, randomUUID());
+    await expectCardError(callVisitorAdminSave(db, ctx(admin, NOW + 2), input, req), 400, 'invalid_visitor_showcase');
+  }
+  for (const name of ['', '   ', 'a'.repeat(21), 'a\nb', 'a\tb', 'a\x1fb', 'a\x7fb', '😀'.repeat(21)]) {
+    const bad = { columns: [{ id: 'new', name }, { id: 'hot', name: '热销' }] };
+    const req = envelope('card_visitor_v1_admin_save', bad, admin, NOW + 2, randomUUID());
+    await expectCardError(callVisitorAdminSave(db, ctx(admin, NOW + 2), bad, req), 400, 'visitor_showcase_name_invalid');
+  }
+  for (const names of [['New', 'new'], ['same', 'SAME'], ['同名', '同名'], [' 新款 ', '新款']]) {
+    const bad = { columns: [{ id: 'new', name: names[0] }, { id: 'hot', name: names[1] }] };
+    const req = envelope('card_visitor_v1_admin_save', bad, admin, NOW + 2, randomUUID());
+    await expectCardError(callVisitorAdminSave(db, ctx(admin, NOW + 2), bad, req), 400, 'visitor_showcase_name_duplicate');
+  }
+  assert.deepEqual((await db.query(
+    'SELECT columns FROM card_app.visitor_showcase_settings WHERE id=1')).rows[0].columns, unchanged);
+
+  // 20 Unicode code points (40 UTF-16 units) with surrounding whitespace is valid.
+  const emojiName = `  ${'😀'.repeat(20)}  `;
+  const emojiArgs = { columns: [{ id: 'new', name: emojiName }, { id: 'hot', name: '热卖' }] };
+  const emojiReq = envelope('card_visitor_v1_admin_save', emojiArgs, admin, NOW + 3, randomUUID());
+  const emojiSaved = await callVisitorAdminSave(db, ctx(admin, NOW + 3), emojiArgs, emojiReq);
+  assert.deepEqual(emojiSaved.value.columns, [{ id: 'new', name: '😀'.repeat(20) }, { id: 'hot', name: '热卖' }]);
+  assert.equal((await callVisitorAdminGet(db, ctx(admin, NOW + 3), {})).value.columns[0].name, '😀'.repeat(20));
 });

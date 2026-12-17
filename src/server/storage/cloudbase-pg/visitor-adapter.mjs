@@ -1,12 +1,12 @@
 import { createBackendUnavailableError } from './error-protocol.mjs';
 import { BUSINESS_MEDIA_BUCKET, BUSINESS_MEDIA_PREFIX, validateBusinessMediaRef } from './blob-store.mjs';
 import {
-  VISITOR_READ_RPC, VISITOR_COMMAND_RPC,
+  VISITOR_READ_RPC, VISITOR_COMMAND_RPC, VISITOR_ADMIN_GET_RPC, VISITOR_ADMIN_SAVE_RPC,
 } from './visitor-registry.mjs';
 import {
   VISITOR_RESOURCE_ID_PATTERN, isValidVisitorSlug, isValidVisitorToken, visitorDigest,
   visitorCardNotFound, visitorMediaNotFound, invalidVisitorInput, visitorQuestionnaireInvalid,
-  normalizeVisitorProductQuery, normalizeVisitorAnswers,
+  normalizeVisitorProductQuery, normalizeVisitorAnswers, normalizeVisitorShowcaseColumns,
 } from '../domain/visitor-h5.mjs';
 
 const BUS_METHODS = ['read', 'write', 'newEnvelope', 'id', 'digest', 'readBlob'];
@@ -85,6 +85,18 @@ export function createVisitorExtension(bus, { blobStore } = {}) {
       const ref = validateBusinessMediaRef(value.ref);
       const blob = await bus.readBlob(ref);
       return { contentType: ref.contentType, bytes: blob.bytes.length, content: blob.bytes };
+    },
+
+    async getVisitorShowcase() {
+      return unwrap('showcase.get', await bus.read(VISITOR_ADMIN_GET_RPC, {}));
+    },
+
+    async saveVisitorShowcase(input) {
+      const normalized = normalizeVisitorShowcaseColumns(input);
+      const envelope = bus.newEnvelope();
+      return unwrap('showcase.save', await bus.write(VISITOR_ADMIN_SAVE_RPC, {
+        columns: normalized.columns,
+      }, { envelope }));
     },
   };
 

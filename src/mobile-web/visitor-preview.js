@@ -160,15 +160,15 @@ export class VisitorPreview {
     const previous = this.opened ? this.previous : document.activeElement;
     if (this.opened) this.close({ restoreFocus:false });
     this.previous = previous; this.previousOverflow = document.body.style.overflow; this.previousHtmlOverflow = document.documentElement.style.overflow;
-    this.opened = true; this.screen = screen; this.category = ''; this.detail = null; this.data = null; this.error = '';
+    this.opened = true; this.screen = screen; this.column = 'new'; this.detail = null; this.data = null; this.error = '';
     const sequence = ++this.sequence, identity = this.getIdentity();
     this.app.inert = true; document.body.style.overflow = 'hidden'; document.documentElement.style.overflow = 'hidden'; this.render();
     this.root.querySelector('[data-vp-close]')?.focus();
     try {
       const request = path => this.api.request(path);
-      const [home, extra] = await Promise.all([request('/home'), screen === 'products' ? Promise.all([readPreviewProducts(request),request('/categories')]) : screen === 'contact' ? request('/contact') : Promise.resolve(null)]);
+      const [home, extra] = await Promise.all([request('/home'), screen === 'products' ? Promise.all([readPreviewProducts(request),request('/categories'),request('/card')]) : screen === 'contact' ? request('/contact') : Promise.resolve(null)]);
       if (!this.opened || sequence !== this.sequence || identity !== this.getIdentity()) return;
-      this.data = { home, ...(screen === 'products' ? { products:extra[0], categories:extra[1].items } : screen === 'contact' ? { contact:extra } : {}) };
+      this.data = { home, ...(screen === 'products' ? { products:extra[0], categories:extra[1].items, card:extra[2] } : screen === 'contact' ? { contact:extra } : {}) };
     } catch (error) {
       if (!this.opened || sequence !== this.sequence || identity !== this.getIdentity() || error.name === 'AbortError') return;
       this.error = error.message;
@@ -184,10 +184,26 @@ export class VisitorPreview {
     }).join('');
     return `<div class="vp-gallery-wrap ${kind}"><div class="vp-gallery" ${gallery ? 'tabindex="0"' : ''} aria-label="${esc(name || '展示图片')}，可左右滑动">${images}</div>${ids.length > 1 ? `<div class="vp-dots" aria-label="切换图片">${ids.map((_, index) => `<button type="button" data-vp-slide="${index}" aria-label="第${index + 1}张" aria-pressed="${index === 0}"></button>`).join('')}</div>` : ''}</div>`;
   }
+  columns() {
+    const tags = Array.isArray(this.data?.card?.tags) ? this.data.card.tags : [];
+    return [{ id:'new', name:'新款' }, { id:'hot', name:'热销' }].map(fallback => {
+      const tag = tags.find(row => row?.id === fallback.id);
+      return { id:fallback.id, name:typeof tag?.name === 'string' && tag.name ? tag.name : fallback.name };
+    });
+  }
+  columnProducts(columnId) {
+    const products = this.data.products || [];
+    const column = this.data.card?.showcase?.columns?.[columnId];
+    if (column?.mode !== 'selected') return products;
+    const ids = new Set(Array.isArray(column.productIds) ? column.productIds : []);
+    return products.filter(item => ids.has(item.id));
+  }
   products() {
-    const { products, categories } = this.data;
-    const selected = products.filter(item => !this.category || item.categoryId === this.category);
-    return `<div class="vp-filters" role="group" aria-label="款式分类">${[{id:'',name:'全部'},...categories].map(item => `<button type="button" data-vp-category="${esc(item.id)}" aria-pressed="${item.id === this.category}">${esc(item.name)}</button>`).join('')}</div><div class="vp-products">${selected.map((item, index) => `<button type="button" class="vp-product" data-vp-product="${esc(item.id)}"><div class="vp-product-photo">${item.mediaIds?.length ? `<img src="${mediaUrl(item.mediaIds[0])}" alt="${esc(item.name)}" decoding="async" ${index < 4 ? `loading="eager"${index === 0 ? ' fetchpriority="high"' : ''}` : 'loading="lazy"'}>` : icon('image')}</div><div class="vp-product-copy"><h2>${esc(item.name)}</h2>${categories.find(row => row.id === item.categoryId)?.name ? `<p>${esc(categories.find(row => row.id === item.categoryId).name)}</p>` : ''}</div></button>`).join('')}</div>${!selected.length ? empty('暂无款式') : ''}`;
+    const { categories } = this.data;
+    const columns = this.columns();
+    const active = columns.some(item => item.id === this.column) ? this.column : 'new';
+    const selected = this.columnProducts(active);
+    return `<div class="vp-filters" role="group" aria-label="展示栏目">${columns.map(item => `<button type="button" data-vp-column="${esc(item.id)}" aria-pressed="${item.id === active}">${esc(item.name)}</button>`).join('')}</div><div class="vp-products">${selected.map((item, index) => `<button type="button" class="vp-product" data-vp-product="${esc(item.id)}"><div class="vp-product-photo">${item.mediaIds?.length ? `<img src="${mediaUrl(item.mediaIds[0])}" alt="${esc(item.name)}" decoding="async" ${index < 4 ? `loading="eager"${index === 0 ? ' fetchpriority="high"' : ''}` : 'loading="lazy"'}>` : icon('image')}</div><div class="vp-product-copy"><h2>${esc(item.name)}</h2>${categories.find(row => row.id === item.categoryId)?.name ? `<p>${esc(categories.find(row => row.id === item.categoryId).name)}</p>` : ''}</div></button>`).join('')}</div>${!selected.length ? empty('该系列暂无款式') : ''}`;
   }
   home() {
     return previewHomeModules(this.data.home).filter(module => module.enabled).map(module => {
@@ -216,7 +232,7 @@ export class VisitorPreview {
     const active = document.activeElement;
     const focusKey = this.opened && this.root.contains(active) ? (
       active.hasAttribute('data-vp-close') ? '[data-vp-close]'
-      : active.hasAttribute('data-vp-category') ? `[data-vp-category="${CSS.escape(active.dataset.vpCategory)}"]`
+      : active.hasAttribute('data-vp-column') ? `[data-vp-column="${CSS.escape(active.dataset.vpColumn)}"]`
       : active.hasAttribute('data-vp-product') ? `[data-vp-product="${CSS.escape(active.dataset.vpProduct)}"]`
       : active.hasAttribute('data-vp-back') ? '[data-vp-back]'
       : active.hasAttribute('data-vp-retry') ? '[data-vp-retry]'
@@ -231,7 +247,7 @@ export class VisitorPreview {
     const data = button.dataset;
     if (data.vpClose !== undefined) return this.close();
     if (data.vpRetry !== undefined) return this.open(this.screen);
-    if (data.vpCategory !== undefined) { this.category = data.vpCategory; this.render(); this.root.querySelector(`[data-vp-category="${CSS.escape(this.category)}"]`)?.focus(); }
+    if (data.vpColumn !== undefined) { this.column = data.vpColumn; this.render(); this.root.querySelector(`[data-vp-column="${CSS.escape(this.column)}"]`)?.focus(); }
     if (data.vpProduct) { this.listScroll = this.root.querySelector('.vp-scroll').scrollTop; this.detail = this.data.products.find(item => item.id === data.vpProduct); this.render(); this.root.querySelector('.vp-scroll').scrollTop = 0; this.root.querySelector('[data-vp-back]')?.focus(); }
     if (data.vpItem !== undefined) { this.listScroll = this.root.querySelector('.vp-scroll').scrollTop; this.detail = this.data.home.home.modules[data.vpKey]?.items[Number(data.vpItem)]; this.render(); this.root.querySelector('.vp-scroll').scrollTop = 0; this.root.querySelector('[data-vp-back]')?.focus(); }
     if (data.vpBack !== undefined) { this.detail = null; this.render(); this.root.querySelector('.vp-scroll').scrollTop = this.listScroll || 0; this.root.querySelector('.vp-scroll')?.focus(); }

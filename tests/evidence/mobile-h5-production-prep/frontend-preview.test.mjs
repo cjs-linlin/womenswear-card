@@ -107,7 +107,7 @@ test('访客预览与 /c 横向轨道具备触摸/隐藏滚动条/拖拽态样�
 test('访客预览图片补齐 async/首屏 eager/high/首屏外 lazy', async () => {
   const { VisitorPreview } = await import('../../../src/mobile-web/visitor-preview.js');
   const fake = Object.create(VisitorPreview.prototype);
-  fake.category = '';
+  fake.column = 'new';
   const imgTags = html => html.match(/<img\b[^>]*>/g) || [];
   const mediaHtml = VisitorPreview.prototype.media.call(fake, ['m1', 'm2'], [], { name: '主打' });
   for (const tag of imgTags(mediaHtml)) assert.match(tag, /decoding="async"/);
@@ -121,6 +121,10 @@ test('访客预览图片补齐 async/首屏 eager/high/首屏外 lazy', async ()
   fake.data = {
     products: Array.from({ length: 6 }, (_, i) => ({ id: 'p' + i, name: '款' + i, mediaIds: ['m' + i], categoryId: '' })),
     categories: [{ id: '', name: '全部' }],
+    card: {
+      tags: [{ id: 'new', name: '新款', count: 6 }, { id: 'hot', name: '热销', count: 1 }],
+      showcase: { version: 2, columns: { new: { mode: 'all', productIds: [] }, hot: { mode: 'selected', productIds: ['p3'] } } },
+    },
   };
   const productsHtml = VisitorPreview.prototype.products.call(fake);
   const productImgs = imgTags(productsHtml).filter(tag => tag.includes('/api/mobile/media/'));
@@ -197,9 +201,11 @@ test('/c 访客页图片补齐 async/首屏 eager/high/首屏外 lazy', () => {
   assert.match(productImgs[4], /loading="lazy"/);
 
   const detailHtml = view.detail({
-    detail: { kind: 'product', item: { id: 'p1', name: '白衬衫', mediaIds: ['g1', 'g2', 'g3'] } },
-    favorites: [], tagNames: new Map(),
+    detail: { kind: 'product', item: { id: 'p1', name: '白衬衫', mediaIds: ['g1', 'g2', 'g3'], tagIds: ['old-tag'] } },
+    favorites: [],
   });
+  assert.ok(!detailHtml.includes('detail-tag'), '/c product detail must not render legacy tag chips');
+  assert.ok(!detailHtml.includes('old-tag'), '/c product detail must not expose legacy tag ids');
   assertAllAsync(detailHtml, 'detail');
   const galleryImgs = detailHtml.slice(detailHtml.indexOf('class="gallery"')).match(/<img\b[^>]*>/g).filter(tag => tag.includes('data-media-id'));
   assert.match(galleryImgs[0], /loading="eager"/);
@@ -377,4 +383,151 @@ test('预览与 /c 在持久根节点绑定横向拖拽辅助且不在 render/pa
   const visitorPaint = /function paint\([\s\S]*?\r?\n\}/.exec(visitorJs);
   assert.ok(visitorPaint, 'visitor paint method extracted');
   assert.ok(!visitorPaint[0].includes('attachHorizontalDrag'), 'paint must not rebind drag listeners');
+});
+
+test('预览打开产品视图时并行请求 /card，并记录 2 栏目与 v2 展示配置', async () => {
+  const { VisitorPreview } = await import('../../../src/mobile-web/visitor-preview.js');
+  const paths = [];
+  const oldDocument = globalThis.document;
+  globalThis.document = { activeElement: null, body: { style: {} }, documentElement: { style: {} } };
+  const api = {
+    request(path) {
+      paths.push(path);
+      if (path === '/home') return Promise.resolve({ home: { modules: { hero: { name: '品牌' } } }, assets: [] });
+      if (path === '/products?archived=0&page=1&limit=100') return Promise.resolve({ total: 1, items: [{ id: 'p1', name: '款一', mediaIds: [], categoryId: '' }] });
+      if (path === '/categories') return Promise.resolve({ items: [] });
+      if (path === '/card') return Promise.resolve({
+        tags: [{ id: 'new', name: '新款', count: 1 }, { id: 'hot', name: '热销', count: 0 }],
+        showcase: { version: 2, columns: { new: { mode: 'all', productIds: [] }, hot: { mode: 'selected', productIds: [] } } },
+      });
+      return Promise.reject(new Error('unexpected ' + path));
+    },
+  };
+  const fake = { sequence: 0, app: {}, opened: false, root: { querySelector: () => null }, getIdentity: () => 'A', render() {}, api };
+  try {
+    await VisitorPreview.prototype.open.call(fake, 'products');
+    assert.ok(paths.includes('/card'), 'products preview must request /card');
+    assert.ok(paths.includes('/categories'), 'products preview still requests /categories for row subtitles');
+    assert.equal(fake.column, 'new', 'default column is new');
+    assert.equal(fake.data.products.length, 1);
+    assert.deepEqual(fake.data.card.tags.map(tag => tag.id), ['new', 'hot']);
+    assert.equal(fake.data.card.showcase.version, 2);
+  } finally {
+    globalThis.document = oldDocument;
+  }
+});
+
+test('预览产品视图显示 2 个全局栏目：tab 名称来自 /card、默认 new、selected 仅显示选中款、空态复用该系列暂无款式、无旧分类筛选', async () => {
+  const { VisitorPreview } = await import('../../../src/mobile-web/visitor-preview.js');
+  const fake = Object.create(VisitorPreview.prototype);
+  fake.column = 'new';
+  fake.data = {
+    products: Array.from({ length: 6 }, (_, i) => ({ id: 'p' + i, name: '款' + i, mediaIds: [], categoryId: i % 2 ? 'c1' : 'c2' })),
+    categories: [{ id: 'c1', name: '上衣' }, { id: 'c2', name: '裙装' }],
+    card: {
+      tags: [{ id: 'new', name: '上新', count: 6 }, { id: 'hot', name: '热卖', count: 2 }],
+      showcase: { version: 2, columns: { new: { mode: 'all', productIds: [] }, hot: { mode: 'selected', productIds: ['p4', 'p1'] } } },
+    },
+  };
+  const html = VisitorPreview.prototype.products.call(fake);
+  assert.match(html, /<div class="vp-filters"[^>]*aria-label="展示栏目"/);
+  const tabs = [...html.matchAll(/<button\b[^>]*data-vp-column="([^"]+)"[^>]*>([^<]*)<\/button>/g)];
+  assert.deepEqual(tabs.map(tab => tab[1]), ['new', 'hot'], 'exactly two column tabs');
+  assert.deepEqual(tabs.map(tab => tab[2]), ['上新', '热卖'], 'column names come from /card tags');
+  assert.match(html, /data-vp-column="new"[^>]*aria-pressed="true"/);
+  assert.match(html, /data-vp-column="hot"[^>]*aria-pressed="false"/);
+  assert.ok(!html.includes('data-vp-category'), 'old merchant category filter is removed');
+  assert.equal((html.match(/data-vp-product=/g) || []).length, 6, 'new column mode all shows all products');
+  assert.ok(html.includes('>上衣<') && html.includes('>裙装<'), 'merchant category stays as product subtitle');
+
+  fake.column = 'hot';
+  const hotHtml = VisitorPreview.prototype.products.call(fake);
+  assert.match(hotHtml, /data-vp-column="hot"[^>]*aria-pressed="true"/);
+  const hotProducts = [...hotHtml.matchAll(/data-vp-product="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(hotProducts, ['p1', 'p4'], 'selected column filters products in list order');
+  assert.ok(!hotHtml.includes('data-vp-product="p0"'));
+
+  fake.data.card.showcase.columns.hot = { mode: 'selected', productIds: [] };
+  const emptyHtml = VisitorPreview.prototype.products.call(fake);
+  assert.ok(emptyHtml.includes('该系列暂无款式'), 'empty column reuses 该系列暂无款式');
+  assert.equal((emptyHtml.match(/data-vp-product=/g) || []).length, 0);
+});
+
+test('预览点击栏目 tab 切换当前栏并保持焦点在 data-vp-column', async () => {
+  const { VisitorPreview } = await import('../../../src/mobile-web/visitor-preview.js');
+  const fake = Object.create(VisitorPreview.prototype);
+  fake.opened = true; fake.screen = 'products'; fake.column = 'new';
+  let renders = 0, focusedSelector = '';
+  fake.render = () => { renders++; };
+  fake.root = { querySelector: selector => { focusedSelector = selector; return { focus() {} }; } };
+  const oldCss = globalThis.CSS;
+  globalThis.CSS = { escape: value => String(value) };
+  try {
+    const button = { dataset: { vpColumn: 'hot' } };
+    await VisitorPreview.prototype.click.call(fake, { target: { closest: () => button } });
+  } finally {
+    if (oldCss === undefined) delete globalThis.CSS; else globalThis.CSS = oldCss;
+  }
+  assert.equal(fake.column, 'hot');
+  assert.equal(renders, 1);
+  assert.equal(focusedSelector, '[data-vp-column="hot"]');
+});
+
+test('预览详情不显示旧标签', async () => {
+  const { VisitorPreview } = await import('../../../src/mobile-web/visitor-preview.js');
+  const fake = Object.create(VisitorPreview.prototype);
+  fake.data = {
+    home: { assets: [] },
+    card: { tags: [{ id: 'new', name: '上新' }, { id: 'hot', name: '热卖' }] },
+  };
+  fake.detail = { id: 'p1', name: '白衬衫', description: '说明', mediaIds: ['m1'], tagIds: ['old-tag'], categoryName: '上衣' };
+  const html = VisitorPreview.prototype.detailHtml.call(fake);
+  assert.ok(html.includes('白衬衫') && html.includes('说明'));
+  for (const token of ['detail-tag', 'old-tag', '上新', '热卖']) assert.ok(!html.includes(token), 'preview detail must not render old tags: ' + token);
+});
+
+test('/c 产品视图显示 API 的 2 个展示栏目，空栏复用空态，详情无旧标签，openCategory 默认首栏', async () => {
+  const view = createVisitorView({ mediaUrl: id => '/media/' + id });
+  const twoTags = [{ id: 'new', name: '上新', count: 1 }, { id: 'hot', name: '热卖', count: 0 }];
+  const productsHtml = view.products({
+    tags: twoTags, tagId: 'new', loading: false, error: '',
+    items: [{ id: 'p1', name: '款一', sku: 'S1', mediaIds: ['m1'] }],
+  });
+  assert.match(productsHtml, /class="tag-tabs" role="tablist" aria-label="展示栏目"/);
+  const tabs = [...productsHtml.matchAll(/<button\b[^>]*class="tag-tab"[^>]*data-tag-id="([^"]+)"[^>]*aria-selected="([^"]+)"/g)];
+  assert.deepEqual(tabs.map(tab => tab[1]), ['new', 'hot']);
+  assert.deepEqual(tabs.map(tab => tab[2]), ['true', 'false']);
+  assert.ok(productsHtml.includes('上新') && productsHtml.includes('热卖'));
+
+  const emptyHtml = view.products({ tags: twoTags, tagId: 'hot', loading: false, error: '', items: [] });
+  assert.ok(emptyHtml.includes('该系列暂无款式'));
+  assert.ok(emptyHtml.includes('class="empty-hint"'));
+  assert.ok(emptyHtml.includes('<div class="empty-state">'));
+  const loadingHtml = view.products({ tags: twoTags, tagId: 'new', loading: true, error: '', items: [] });
+  assert.ok(loadingHtml.includes('products-loading'));
+  const errorHtml = view.products({ tags: twoTags, tagId: 'new', loading: false, error: '读取失败', items: [] });
+  assert.ok(errorHtml.includes('读取失败') && errorHtml.includes('data-action="retry-products"'));
+
+  const detailHtml = view.detail({
+    detail: { kind: 'product', item: { id: 'p1', name: '白衬衫', sku: 'S1', description: '说明', tagIds: ['old-tag'], mediaIds: ['g1'] } },
+    favorites: [],
+  });
+  for (const text of ['白衬衫', '款号', '说明', 'data-action="favorite"', 'data-action="share"', 'data-action="view-contact"']) assert.ok(detailHtml.includes(text), 'detail keeps ' + text);
+  assert.ok(!/detail-tags|detail-tag/.test(detailHtml), 'detail drops old tag chips');
+  assert.ok(!detailHtml.includes('old-tag'));
+
+  const featuredHtml = view.detail({ detail: { kind: 'featured', item: { title: '主打款', description: '主打说明', mediaIds: ['g1'] } }, favorites: [] });
+  assert.ok(featuredHtml.includes('主打款') && featuredHtml.includes('主打说明'));
+
+  const visitorJs = await readProject('src/visitor-web/visitor.js');
+  const visitorCss = await readProject('src/visitor-web/visitor.css');
+  const visitorView = await readProject('src/visitor-web/visitor-view.js');
+  assert.ok(!/\btagNames\b/.test(visitorJs) && !/\btagNames\b/.test(visitorView), 'old tagNames plumbing removed');
+  assert.ok(!/detail-tags|detail-tag/.test(visitorView) && !/detail-tags|detail-tag/.test(visitorCss), 'old detail tag markup/styles removed');
+  assert.match(visitorJs, /async function openCategory\(\)[\s\S]*?state\.tagId = state\.tags\[0\]\?\.id \|\| 'new'/);
+  assert.ok(!/tag\.name === title/.test(visitorJs), 'openCategory no longer matches legacy tag names');
+  assert.match(visitorJs, /async function selectTag\(tagId\) \{\s*if \(!\[['"]new['"], ['"]hot['"]\]\.includes\(tagId\) \|\| state\.tab !== 'products'\) return;/);
+  assert.match(visitorJs, /params\.set\('tagId', tagId\)/);
+  assert.match(visitorJs, /HORIZONTAL_TRACKS = '\.featured-strip, \.category-strip, \.tag-tabs, \.gallery'/);
+  for (const selector of ['.tag-tabs', '.tag-tab', '.empty-state']) assert.ok(cssBlock(visitorCss, selector).length > 0, 'keeps ' + selector);
 });

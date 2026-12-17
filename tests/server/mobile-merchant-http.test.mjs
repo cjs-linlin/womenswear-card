@@ -36,10 +36,10 @@ async function fixture(t, { publicOrigin } = {}) {
   const a = raw.createMerchant('合成商家A'), b = raw.createMerchant('合成商家B');
   await raw.setMobileCredentials(a.id, { phone: '13800000001', password });
   await raw.setMobileCredentials(b.id, { phone: '13900000002', password });
-  async function send(path, { method = 'GET', body, cookie, origin = publicOrigin ?? service.url, headers = {} } = {}) {
+  async function send(path, { method = 'GET', body, cookie, origin = publicOrigin ?? service.url, headers = {}, rawBody } = {}) {
     const response = await fetch(service.url + path, { method, headers: { ...(cookie ? { Cookie: cookie } : {}),
-      ...(origin === null ? {} : { Origin: origin }), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
-    body: body === undefined ? undefined : JSON.stringify(body) });
+      ...(origin === null ? {} : { Origin: origin }), ...(body === undefined && rawBody === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
+    body: rawBody !== undefined ? rawBody : body === undefined ? undefined : JSON.stringify(body) });
     const bytes = await response.arrayBuffer();
     let data; try { data = JSON.parse(Buffer.from(bytes).toString()); } catch {}
     return { status: response.status, data, bytes, headers: response.headers, cookie: response.headers.get('set-cookie')?.split(';')[0] };
@@ -459,4 +459,115 @@ test('SQLite HTTP products preserve omitted/null sku/tagIds, clear explicit valu
     assert.equal(text.includes('objectKey'), false);
     assert.equal(text.includes('bucket'), false);
   }
+});
+
+function cardBodyOfSize(targetBytes) {
+  const prefix = '{"showcase":{"version":2,"columns":{"new":{"mode":"selected","productIds":[';
+  const suffix = ']},"hot":{"mode":"all","productIds":[]}}}}';
+  const fixed = Buffer.byteLength(prefix) + Buffer.byteLength(suffix);
+  const budget = targetBytes - fixed;
+  let count = Math.max(1, Math.ceil((budget + 1) / 131));
+  while (4 * count - 1 > budget) count += 1;
+  const remaining = budget - (3 * count - 1);
+  const base = Math.floor(remaining / count);
+  const extra = remaining - base * count;
+  const ids = Array.from({ length: count }, (_, index) => 'a'.repeat(base + (index < extra ? 1 : 0)));
+  const body = prefix + JSON.stringify(ids).slice(1, -1) + suffix;
+  assert.equal(Buffer.byteLength(body), targetBytes);
+  return body;
+}
+
+test('SQLite HTTP legacy tags stay read-only while every write method is frozen and unchanged', async t => {
+  const f = await fixture(t), cookie = f.authA.cookie;
+  const tag = f.raw.saveTerm(f.a.id, 'tags', null, '旧标签');
+  const before = new DatabaseSync(f.filename);
+  try {
+    assert.deepEqual(before.prepare('SELECT id, name FROM catalog_tags WHERE merchant_id=?').all(f.a.id).map(row => ({ ...row })),
+      [{ id: tag.id, name: '旧标签' }]);
+  } finally { before.close(); }
+
+  const read = await f.send('/api/mobile/tags', { cookie });
+  assert.equal(read.status, 200, JSON.stringify(read.data));
+  assert.deepEqual(read.data.items, [{ id: tag.id, name: '旧标签', count: 0 }]);
+
+  for (const attempt of [
+    { path: '/api/mobile/tags', method: 'POST', body: { name: '新标签' } },
+    { path: '/api/mobile/tags', method: 'POST' },
+    { path: '/api/mobile/tags', method: 'POST', body: { name: '' } },
+    { path: `/api/mobile/tags/${tag.id}`, method: 'PUT', body: { name: '改名' } },
+    { path: `/api/mobile/tags/${tag.id}`, method: 'PUT', body: { name: 'bad\nname' } },
+    { path: `/api/mobile/tags/${tag.id}`, method: 'DELETE' },
+    { path: '/api/mobile/tags', method: 'DELETE' },
+    { path: '/api/mobile/tags', method: 'POST', body: { name: '跨站' }, origin: 'http://evil.invalid', expected: 403, code: 'mobile_origin_denied' },
+  ]) {
+    const response = await f.send(attempt.path, { method: attempt.method, cookie, body: attempt.body, origin: attempt.origin });
+    assert.equal(response.status, attempt.expected ?? 403, JSON.stringify(attempt));
+    assert.equal(response.data.error.code, attempt.code ?? 'tag_write_disabled');
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+  }
+  const anonymous = await f.send('/api/mobile/tags', { method: 'POST', cookie: undefined, body: { name: '未登录' } });
+  assert.equal(anonymous.status, 401);
+  assert.equal(anonymous.data.error.code, 'mobile_session_required');
+  const unsupported = await f.send(`/api/mobile/tags/${tag.id}`, { method: 'PATCH', cookie, body: { name: '改名' } });
+  assert.equal(unsupported.status, 405);
+
+  const after = new DatabaseSync(f.filename);
+  try {
+    assert.deepEqual(after.prepare('SELECT id, name FROM catalog_tags WHERE merchant_id=?').all(f.a.id).map(row => ({ ...row })),
+      [{ id: tag.id, name: '旧标签' }]);
+  } finally { after.close(); }
+  assert.deepEqual((await f.send('/api/mobile/tags', { cookie })).data.items, [{ id: tag.id, name: '旧标签', count: 0 }]);
+});
+
+test('SQLite HTTP card uses v2 showcase, validates product IDs and lifts the PUT body limit to 256 KiB', async t => {
+  const f = await fixture(t), cookie = f.authA.cookie;
+  const media = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: image, schemaVersion: 2 });
+  const product = f.raw.saveProduct(f.a.id, null, { name: '边界款', description: '', categoryId: '', mediaIds: [media.id], tagIds: [] });
+  const allShowcase = { version: 2, columns: {
+    new: { mode: 'all', productIds: [] }, hot: { mode: 'all', productIds: [] } } };
+  const initial = await f.send('/api/mobile/card', { cookie });
+  assert.equal(initial.status, 200, JSON.stringify(initial.data));
+  assert.deepEqual(initial.data.showcase, allShowcase);
+  assert.deepEqual(initial.data.tags, [
+    { id: 'new', name: '新款', count: 1 }, { id: 'hot', name: '热销', count: 1 },
+  ]);
+  const legacyBody = await f.send('/api/mobile/card', { method: 'PUT', cookie, body: { showcase: { mode: 'all', tabs: [] } } });
+  assert.equal(legacyBody.status, 400);
+  assert.equal(legacyBody.data.error.code, 'invalid_input');
+  const unknownProduct = await f.send('/api/mobile/card', { method: 'PUT', cookie, body: {
+    showcase: { version: 2, columns: { new: { mode: 'selected', productIds: ['missing'] }, hot: { mode: 'all', productIds: [] } } },
+  } });
+  assert.equal(unknownProduct.status, 400);
+  assert.equal(unknownProduct.data.error.code, 'invalid_input');
+  const saved = await f.send('/api/mobile/card', { method: 'PUT', cookie, body: {
+    showcase: { version: 2, columns: {
+      new: { mode: 'selected', productIds: [product.id, product.id] },
+      hot: { mode: 'selected', productIds: [] },
+    } },
+  } });
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  assert.deepEqual(saved.data.showcase, { version: 2, columns: {
+    new: { mode: 'selected', productIds: [product.id] },
+    hot: { mode: 'selected', productIds: [] },
+  } });
+  assert.deepEqual(saved.data.tags, [
+    { id: 'new', name: '新款', count: 1 }, { id: 'hot', name: '热销', count: 0 },
+  ]);
+
+  // A valid 2000-entry column above the old 16 KiB limit is accepted.
+  const many = await f.send('/api/mobile/card', { method: 'PUT', cookie, body: {
+    showcase: { version: 2, columns: {
+      new: { mode: 'selected', productIds: Array.from({ length: 2000 }, () => product.id) },
+      hot: { mode: 'all', productIds: [] },
+    } },
+  } });
+  assert.equal(many.status, 200, JSON.stringify(many.data).slice(0, 200));
+  assert.deepEqual(many.data.showcase.columns.new.productIds, [product.id]);
+  const atLimit = await f.send('/api/mobile/card', { method: 'PUT', cookie, rawBody: cardBodyOfSize(256 * 1024) });
+  assert.equal(atLimit.status, 400);
+  assert.equal(atLimit.data.error.code, 'invalid_input');
+  const overLimit = await f.send('/api/mobile/card', { method: 'PUT', cookie, rawBody: cardBodyOfSize(256 * 1024 + 1) });
+  assert.equal(overLimit.status, 413);
+  assert.equal(overLimit.data.error.code, 'body_too_large');
+  assert.deepEqual((await f.send('/api/mobile/card', { cookie })).data.showcase.columns.new.productIds, [product.id]);
 });
