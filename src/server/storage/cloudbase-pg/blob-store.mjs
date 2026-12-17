@@ -177,6 +177,7 @@ export function createCloudbasePgBlobStore({ environment = process.env, fetchImp
   }
   return Object.freeze({
     kind: 'cloudbase-pg-private', bucket: BUSINESS_MEDIA_BUCKET, prefix: BUSINESS_MEDIA_PREFIX,
+    putVerified: true,
     verifyPrivateBucket: ({ signal } = {}) => operation(privateBucket, signal),
     verifyConfiguration: ({ signal } = {}) => operation(privateBucket, signal),
     put(input, inputBytes, { signal } = {}) {

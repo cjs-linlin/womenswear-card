@@ -745,10 +745,16 @@ test('mobile 21 methods keep SQLite DTO/error parity, hero, featured and 300 KiB
     kind: 'image', bytes: PNG, contentType: 'image/jpeg',
   }), 'unsupported_media', 415, '文件实际格式与声明不一致。');
   const widePng = Buffer.from(PNG);
-  widePng.writeUInt32BE(1201, 16);
+  widePng.writeUInt32BE(1601, 16);
   await expectError(() => store.mobileUploadMedia(activeTokenA, {
     kind: 'image', bytes: widePng, contentType: 'image/png',
   }), 'unsupported_media', 415, '图片尺寸无效，请重新处理图片。');
+  const edgeWebp = Buffer.alloc(64);
+  edgeWebp.write('RIFF', 0, 'ascii'); edgeWebp.writeUInt32LE(56, 4); edgeWebp.write('WEBP', 8, 'ascii'); edgeWebp.write('VP8X', 12, 'ascii');
+  edgeWebp.writeUIntLE(1599, 24, 3); edgeWebp.writeUIntLE(1199, 27, 3);
+  const edgeUpload = await store.mobileUploadMedia(activeTokenA, { kind: 'image', bytes: edgeWebp, contentType: 'image/webp' });
+  assert.equal(edgeUpload.contentType, 'image/webp');
+  assert.equal(edgeUpload.bytes, edgeWebp.length);
   const kindStart = f.requests.length;
   await expectError(() => store.mobileUploadMedia('bad', { kind: 'video', bytes: PNG }),
     'invalid_mobile_input', 400);

@@ -46,8 +46,8 @@ export function ui2ImageDimensions(bytes, type = detectMedia(bytes)) {
 function validateImage(bytes, type) {
   if (bytes.length > UI2_IMAGE_BYTES) fail('media_too_large', 413, '图片不能超过 300 KiB。');
   const dimensions = ui2ImageDimensions(bytes, type);
-  // Small originals remain small; 1200px is the maximum processed width.
-  if (!dimensions || !dimensions.every(n => Number.isSafeInteger(n) && n > 0 && n <= 65535) || dimensions[0] > 1200) fail('unsupported_media', 415, '图片尺寸无效，请重新处理图片。');
+  // Client compression targets a 1600px maximum side; reject larger processed images.
+  if (!dimensions || !dimensions.every(n => Number.isSafeInteger(n) && n > 0 && n <= 1600)) fail('unsupported_media', 415, '图片尺寸无效，请重新处理图片。');
 }
 
 export function validateUi2MediaUpload(input) {

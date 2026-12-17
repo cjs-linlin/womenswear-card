@@ -38,7 +38,7 @@ try {
     try{await compressImage(new File([blob],'sample.heic',{type:'image/heic'}));actual.heicRejected=false;}catch(error){actual.heicRejected=/HEIC/.test(error.message);}
     return actual;
   });
-  assert.ok(compression.bytes<=300*1024);assert.equal(compression.type,'image/jpeg');assert.equal(compression.width,1200);assert.equal(compression.height,1600);assert.equal(compression.safariFallback,true);assert.equal(compression.heicRejected,true);
+  assert.ok(compression.bytes<=300*1024);assert.equal(compression.type,'image/webp');assert.equal(compression.width,1200);assert.equal(compression.height,1600);assert.equal(compression.safariFallback,true);assert.equal(compression.heicRejected,true);
   results.push({compression});
   await page.screenshot(resolve(output,'frontend-login-390.png'));
   await page.evaluate(() => {

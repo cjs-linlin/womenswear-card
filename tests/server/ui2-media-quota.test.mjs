@@ -57,7 +57,9 @@ test('SQLite main+poster failure rolls back the whole upload and schema2 validat
   assert.equal(quota.getMediaUsage('m').usedBytes,0);
   assert.equal(db.prepare('SELECT count(*) AS n FROM merchant_media').get().n,0);
   assert.equal(validateUi2MediaUpload({schemaVersion:2,kind:'image',bytes:PNG}),true);
-  const wide = Buffer.from(PNG); wide.writeUInt32BE(1201,16);
+  const edge = Buffer.from(PNG); edge.writeUInt32BE(1600,16);
+  assert.equal(validateUi2MediaUpload({schemaVersion:2,kind:'image',bytes:edge}),true);
+  const wide = Buffer.from(PNG); wide.writeUInt32BE(1601,16);
   assert.throws(() => validateUi2MediaUpload({schemaVersion:2,kind:'image',bytes:wide}),e => e.code === 'unsupported_media');
   assert.throws(() => validateUi2MediaUpload({schemaVersion:2,kind:'image',bytes:Buffer.concat([PNG,Buffer.alloc(300*1024)])}),e => e.code === 'media_too_large');
   assert.throws(() => validateUi2MediaUpload({schemaVersion:2,kind:'image',contentType:'image/jpeg',bytes:PNG}),e => e.code === 'unsupported_media');

@@ -55,6 +55,7 @@ function fixture(overrides = {}) {
 test('private provider uses immutable binary POST and genuine upstream 206; full reads verify SHA', async t => {
   const f = fixture(); t.after(() => f.blob.close());
   assert.deepEqual(await f.blob.verifyPrivateBucket(), { bucket, public: false });
+  assert.equal(f.blob.putVerified, true);
   await f.blob.put(ref, bytes);
   assert.deepEqual((await f.blob.get(ref)).bytes, bytes);
   const start = f.requests.length;

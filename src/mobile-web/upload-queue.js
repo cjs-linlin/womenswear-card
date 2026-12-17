@@ -1,18 +1,42 @@
-import '/admin/media-policy.js';
 import { mediaUrl, MobileApiError } from './mobile-api.js';
 
-const policy = globalThis.CardMediaPolicy;
+export const UPLOAD_MAX_SIDE = 1600;
+export const UPLOAD_MAX_BYTES = 300 * 1024;
+export const UPLOAD_IMAGE_QUALITY = 0.84;
+export const MAX_UPLOAD_CONCURRENCY = 3;
+const UPLOAD_QUALITY_STEPS = [UPLOAD_IMAGE_QUALITY, 0.72, 0.60];
+const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const abortError = () => new DOMException('已取消', 'AbortError');
 function checkAbort(signal) { if (signal?.aborted) throw abortError(); }
 
+export function fitUploadSize(width, height, maxSide = UPLOAD_MAX_SIDE) {
+  const w = Math.max(1, Math.round(Number(width) || 1));
+  const h = Math.max(1, Math.round(Number(height) || 1));
+  const scale = Math.min(1, maxSide / Math.max(w, h));
+  return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)), resized: scale < 1 };
+}
+
+export function shouldSkipUploadCompression(width, height, size, maxSide = UPLOAD_MAX_SIDE, maxBytes = UPLOAD_MAX_BYTES) {
+  return size <= maxBytes && width <= maxSide && height <= maxSide;
+}
+
+export function uploadFileName(name, type) {
+  const base = String(name || '').replace(/\.[^.]+$/, '') || 'image';
+  return base + (type === 'image/webp' ? '.webp' : '.jpg');
+}
+
 async function decodeImage(file, signal) {
   checkAbort(signal);
-  if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type) || !file.size || file.size > 64 * 1024 * 1024) {
+  if (!SUPPORTED_IMAGE_TYPES.includes(file.type) || !file.size || file.size > 64 * 1024 * 1024) {
     throw new Error('请选择 JPEG、PNG、WebP 或 GIF 图片；HEIC 请先转为 JPEG。');
   }
   let source;
   if (typeof createImageBitmap === 'function') {
-    try { source = await createImageBitmap(file); } catch { /* Safari uses the Image fallback below. */ }
+    // Modern decoders apply EXIF orientation with imageOrientation=from-image.
+    try { source = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch {
+      try { source = await createImageBitmap(file); } catch { /* Safari uses the Image fallback below. */ }
+    }
   }
   if (!source) {
     const url = URL.createObjectURL(file);
@@ -34,29 +58,90 @@ async function decodeImage(file, signal) {
   return { source, width, height };
 }
 
-// Same v2 compression policy as the existing admin uploader, with a Safari decoder fallback.
+function toCanvasBlob(canvas, type, quality) {
+  return new Promise(resolve => {
+    try { canvas.toBlob(value => resolve(value || null), type, quality); }
+    catch { resolve(null); }
+  });
+}
+
+async function encodeCanvasAttempt(canvas, type, quality, signal) {
+  checkAbort(signal);
+  const blob = await toCanvasBlob(canvas, type, quality);
+  checkAbort(signal);
+  return blob && blob.type === type ? blob : null;
+}
+
+// Prefer WebP; unsupported encoders return another MIME type or null, so fall back to JPEG.
+export async function encodeCanvasBlob(canvas, { quality = UPLOAD_IMAGE_QUALITY, signal, type } = {}) {
+  if (type) {
+    const blob = await encodeCanvasAttempt(canvas, type, quality, signal);
+    if (!blob) throw new Error('压缩失败，请更换图片。');
+    return blob;
+  }
+  const webp = await encodeCanvasAttempt(canvas, 'image/webp', quality, signal);
+  if (webp) return webp;
+  const jpeg = await encodeCanvasAttempt(canvas, 'image/jpeg', quality, signal);
+  if (jpeg) return jpeg;
+  throw new Error('压缩失败，请更换图片。');
+}
+
+// Canvas resize + WebP/JPEG compression for /m uploads. Small compliant originals and
+// compression failures fall back to the original File so the upload stays recoverable.
 export async function compressImage(file, { signal } = {}) {
   const { source, width, height } = await decodeImage(file, signal);
   try {
-    for (const attempt of policy.compressionAttempts(width, height)) {
-      checkAbort(signal);
-      const canvas = document.createElement('canvas'); canvas.width = attempt.width; canvas.height = attempt.height;
-      const context = canvas.getContext('2d');
-      if (!context) throw new Error('当前浏览器无法处理图片。');
-      context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height); context.drawImage(source, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('压缩失败，请更换图片。')), 'image/jpeg', attempt.quality / 100));
-      checkAbort(signal);
-      if (blob.size && blob.size <= policy.IMAGE_POLICY.maxBytes) {
-        return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg', lastModified: file.lastModified });
+    if (shouldSkipUploadCompression(width, height, file.size)) return file;
+    try {
+      const base = fitUploadSize(width, height);
+      const attempts = [
+        { ...base, quality: UPLOAD_QUALITY_STEPS[0] },
+        { ...base, quality: UPLOAD_QUALITY_STEPS[1] },
+        { ...base, quality: UPLOAD_QUALITY_STEPS[2] },
+        { width: Math.max(1, Math.round(base.width * 0.75)), height: Math.max(1, Math.round(base.height * 0.75)), quality: 0.72 },
+      ];
+      const canvas = document.createElement('canvas');
+      let drawn = '';
+      const draw = attempt => {
+        const key = attempt.width + 'x' + attempt.height;
+        if (drawn === key) return true;
+        canvas.width = attempt.width; canvas.height = attempt.height;
+        const context = canvas.getContext('2d');
+        if (!context) return false;
+        context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(source, 0, 0, canvas.width, canvas.height);
+        drawn = key;
+        return true;
+      };
+      if (!draw(attempts[0])) return file;
+      let type = 'image/webp';
+      let best = await encodeCanvasAttempt(canvas, type, attempts[0].quality, signal);
+      if (!best) { type = 'image/jpeg'; best = await encodeCanvasAttempt(canvas, type, attempts[0].quality, signal); }
+      if (!best) return file;
+      for (let index = 1; index < attempts.length && (best.size > UPLOAD_MAX_BYTES || best.size >= file.size); index++) {
+        const attempt = attempts[index];
+        if (!draw(attempt)) break;
+        const next = await encodeCanvasAttempt(canvas, type, attempt.quality, signal);
+        if (next && next.size < best.size) best = next;
+        if (best.size <= UPLOAD_MAX_BYTES && best.size < file.size) break;
       }
+      if (best.size >= file.size) return file;
+      if (best.size > UPLOAD_MAX_BYTES) {
+        const error = new Error('图片压缩后仍超过 300 KB，请更换图片。');
+        error.code = 'upload_oversize';
+        throw error;
+      }
+      return new File([best], uploadFileName(file.name, type), { type, lastModified: file.lastModified });
+    } catch (error) {
+      if (error?.name === 'AbortError' || error?.code === 'upload_oversize') throw error;
+      return file;
     }
-    throw new Error('图片压缩后仍超过 300 KB，请更换图片。');
   } finally { source.close?.(); }
 }
 
 export const CROP_MAX_ZOOM = 3;
 export const CROP_MAX_SIDE = 1600;
-const CROP_JPEG_QUALITY = 0.92;
+const CROP_IMAGE_QUALITY = UPLOAD_IMAGE_QUALITY;
 const CROP_SVG_PATHS = {
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
@@ -209,14 +294,14 @@ export async function openImageCrop(file, { ratio = '3:4', signal, showDialog, c
         if (!context) throw new Error('当前浏览器无法处理图片。');
         context.fillStyle = '#fff'; context.fillRect(0, 0, outWidth, outHeight);
         context.drawImage(source, currentRect.x, currentRect.y, currentRect.width, currentRect.height, 0, 0, outWidth, outHeight);
-        const blob = await new Promise((resolve, reject) => {
-          try {
-            output.toBlob(value => value ? resolve(value) : reject(new Error('裁剪失败，请重试。')), 'image/jpeg', CROP_JPEG_QUALITY);
-          } catch (error) { reject(error); }
-        });
+        let blob;
+        try { blob = await encodeCanvasBlob(output, { quality: CROP_IMAGE_QUALITY, signal }); }
+        catch (error) {
+          if (error?.name === 'AbortError') throw error;
+          throw new Error('裁剪失败，请重试。');
+        }
         if (signal?.aborted) { finish(null, { close: true }); return false; }
-        const baseName = String(file.name || '').replace(/\.[^.]+$/, '') || 'image';
-        const result = new File([blob], baseName + '.jpg', { type: 'image/jpeg', lastModified: file.lastModified });
+        const result = new File([blob], uploadFileName(file.name, blob.type), { type: blob.type, lastModified: file.lastModified });
         return finish(result, { close: true }) ? result : false;
       } finally {
         submitting = false;
@@ -315,7 +400,7 @@ export class UploadQueue {
     return Math.max(0, files.length - available);
   }
   pump() {
-    while (!this.disposed && this.active < 2) {
+    while (!this.disposed && this.active < MAX_UPLOAD_CONCURRENCY) {
       const item = this.items.find(entry => entry.state === 'queued'); if (!item) break;
       this.active++; item.state = 'compressing'; item.controller = new AbortController();
       const controller = item.controller;
@@ -331,7 +416,9 @@ export class UploadQueue {
       item.state = 'uploading'; item.percent = 0; this.notify();
       const value = await this.upload(prepared, item, controller.signal);
       if (!current()) return;
-      item.mediaId = value.id; item.state = 'done'; item.percent = 100; item.error = ''; item.file = null;
+      const previousUrl = item.url;
+      item.mediaId = value.id; item.url = mediaUrl(value.id); item.state = 'done'; item.percent = 100; item.error = ''; item.file = null;
+      if (previousUrl?.startsWith('blob:')) URL.revokeObjectURL(previousUrl);
       this.notify();
     } catch (error) {
       if (!current()) return;

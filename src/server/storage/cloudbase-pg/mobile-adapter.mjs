@@ -305,7 +305,9 @@ export function createMobileExtension(bus, { blobStore, runRequest, engagement, 
         if (staged.state !== 'uploading' || staged.leaseUntilMs < bus.now()) throw unavailable();
         try {
           await blobStore.put(ref, bytes, blobOptions());
-          await bus.readBlob(ref);
+          // The production provider already verifies the full object SHA after PUT;
+          // injected providers still keep the complete-read contract here.
+          if (blobStore.putVerified !== true) await bus.readBlob(ref);
         } catch (error) {
           try { await runtime('reconcile', handle(staged)); } catch {}
           throw error instanceof MerchantStoreError ? error : unavailable();
