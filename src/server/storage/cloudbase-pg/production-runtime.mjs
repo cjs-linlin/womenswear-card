@@ -26,6 +26,8 @@ import { createUi2CardExtension } from './ui2-cards-adapter.mjs';
 import { createUi2MediaExtension } from './ui2-media-adapter.mjs';
 import { createUi2AdminExtension } from './ui2-admin-adapter.mjs';
 import { createMobileExtension } from './mobile-adapter.mjs';
+import { VISITOR_RPC_DESCRIPTORS } from './visitor-registry.mjs';
+import { createVisitorExtension } from './visitor-adapter.mjs';
 
 const REPLACED = new Set([
   'card_cards_v1_owner_inputs', 'card_cards_v1_template_save', 'card_cards_v1_template_refresh',
@@ -41,8 +43,9 @@ const withPublicRead = descriptors => Object.freeze([
 export const PRODUCTION_RPC_DESCRIPTORS = withPublicRead([
   ...BUSINESS_RPC_DESCRIPTORS.filter(item => !REPLACED.has(item.name)),
   ...RUNTIME_RPC_DESCRIPTORS, ...MEDIA_RUNTIME_RPC_DESCRIPTORS, ...LINEAR_RUNTIME_RPC_DESCRIPTORS, ...MOBILE_BRIDGE_RPC_DESCRIPTORS,
+  ...VISITOR_RPC_DESCRIPTORS,
 ]);
-const BUS_DESCRIPTORS = withPublicRead([...BUSINESS_RPC_DESCRIPTORS, ...RUNTIME_RPC_DESCRIPTORS, ...MEDIA_RUNTIME_RPC_DESCRIPTORS, ...LINEAR_RUNTIME_RPC_DESCRIPTORS, ...MOBILE_BRIDGE_RPC_DESCRIPTORS]);
+const BUS_DESCRIPTORS = withPublicRead([...BUSINESS_RPC_DESCRIPTORS, ...RUNTIME_RPC_DESCRIPTORS, ...MEDIA_RUNTIME_RPC_DESCRIPTORS, ...LINEAR_RUNTIME_RPC_DESCRIPTORS, ...MOBILE_BRIDGE_RPC_DESCRIPTORS, ...VISITOR_RPC_DESCRIPTORS]);
 
 export function createCloudbasePgProductionClient(options = {}) {
   return createCloudbasePgClient({ ...options, rpcDescriptors: PRODUCTION_RPC_DESCRIPTORS,
@@ -103,8 +106,8 @@ export async function createCloudbasePgProductionRuntime({ environment = process
       ...(sender ? { sendNotification: sender } : {}),
       ...(options.randomBytes ? { randomBytes: options.randomBytes } : {}),
       ...(options.randomUUID ? { randomUUID: options.randomUUID } : {}),
-    }, { production: true, ui2: true, ui3: true, mobile: true, descriptors: BUS_DESCRIPTORS, notificationSendingEnabled: enabled,
-      extend(value, { runService, runRequest }) {
+    }, { production: true, ui2: true, ui3: true, mobile: true, visitor: true, descriptors: BUS_DESCRIPTORS, notificationSendingEnabled: enabled,
+      extend(value, { runService, runRequest, engagement }) {
         bus = value;
         const linearQuery = createLinearRuntimeQuery({ bus, compactPreview: true });
         const publicQuery = createPublicReadQuery({ bus, linearQuery });
@@ -112,10 +115,11 @@ export async function createCloudbasePgProductionRuntime({ environment = process
         const card = createProductionCardExtension(bus, { query, client });
         const content = createProductionContentExtension(bus, { query });
         const media = createProductionMediaExtension(bus, { blobStore, client, runMaintenance: runService });
-        const mobile = createMobileExtension(bus, { blobStore, runRequest,
+        const mobile = createMobileExtension(bus, { blobStore, runRequest, engagement,
           ...(options.randomUUID ? { randomUUID: options.randomUUID } : {}),
           ...(options.randomBytes ? { randomBytes: options.randomBytes } : {}) });
-        return { extensions: [content, card, media, createUi2ContentExtension(bus), createUi2CardExtension(bus), createUi2MediaExtension(bus), createUi2AdminExtension(bus), createUi3OwnerExtension(bus), mobile], publicationControls: card.controls, mediaControls: media.controls };
+        const visitor = createVisitorExtension(bus, { blobStore });
+        return { extensions: [content, card, media, createUi2ContentExtension(bus), createUi2CardExtension(bus), createUi2MediaExtension(bus), createUi2AdminExtension(bus), createUi3OwnerExtension(bus), mobile, visitor], publicationControls: card.controls, mediaControls: media.controls };
       },
     });
     startup.stop();

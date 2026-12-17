@@ -406,30 +406,9 @@ function createRow(merchant) {
   actions.className = 'merchant-row-actions';
   actions.append(rowAction(merchant, 'build', '内容代建', `代建 ${merchant.name}`, item => contentBuilder.open(item)));
   actions.append(rowAction(merchant, 'config', '配置', `配置 ${merchant.name}`, openMerchantConfig));
-  actions.append(rowAction(merchant, 'mobile-login', '手机登录', `设置 ${merchant.name} 的手机登录`, item => merchantLogin.open(item)));
-  if (merchant.bound) actions.append(rowAction(merchant, 'unbind', '解绑', `解绑 ${merchant.name} 的微信`, async item => {
-    if (!await confirmDialog('解绑微信', '将撤销当前账号的微信绑定及会话，资料与已发名片保留。', { confirmText: '确认解绑', danger: true })) return;
-    await perform('admin-status', '正在解绑…', async () => { await request(merchantPath(item) + '/unbind', { method: 'POST', body: {} }); showMerchants(await request('/api/admin/merchants')); status('admin-status'); });
-  }));
-  const invite = rowAction(merchant, 'invite', '发放开通码', `为 ${merchant.name} 发放开通码`, issueMerchantInvite);
-  const inviteReason = !merchant.enabled && merchant.isExpired ? '启用并续期后可发放开通码'
-    : !merchant.enabled ? '启用工作台后可发放开通码' : merchant.isExpired ? '续期后可发放开通码' : '';
-  if (inviteReason) {
-    invite.title = inviteReason;
-    invite.setAttribute('aria-label', `为 ${merchant.name} 发放开通码，${inviteReason}`);
-  }
+  actions.append(rowAction(merchant, 'mobile-login', '登录凭证', `设置 ${merchant.name} 的登录凭证`, item => merchantLogin.open(item)));
   const verb = merchant.enabled ? '停用' : '启用';
   const permissionAction = rowAction(merchant, 'permission', verb, `${verb} ${merchant.name} 的工作台`, openPermissionChange);
-  if (!inviteReason) actions.append(invite);
-  else {
-    const explanation = document.createElement('span');
-    explanation.className = 'disabled-invite';
-    explanation.tabIndex = 0;
-    explanation.title = inviteReason;
-    explanation.setAttribute('aria-label', '发放开通码，' + inviteReason);
-    explanation.append(invite);
-    actions.append(explanation);
-  }
   actions.append(permissionAction);
   row.insertCell().append(actions);
   return row;
@@ -517,7 +496,6 @@ function refreshControls() {
   byId('confirm-permissions').disabled = pending;
   for (const id of ['create-merchant-dialog','permissions-dialog','invite-dialog']) byId(id).setAttribute('aria-busy',String(pending));
   for (const row of byId('merchant-rows').rows) {
-    row.querySelector('[data-action="invite"]').disabled = pending || row.dataset.enabled !== 'true' || row.dataset.expired === 'true';
     row.querySelector('[data-action="permission"]').disabled = pending;
     row.querySelector('[data-action="config"]').disabled = pending;
   }
@@ -1064,6 +1042,7 @@ byId('permission-change-form').addEventListener('submit', async (event) => {
 });
 
 function issueMerchantInvite(merchant) {
+  // Legacy invite issuance stays backend-compatible; its row entry is intentionally hidden.
   if (!merchant.enabled || merchant.isExpired === true || state.pending) return;
   clearInvite();
   byId('invite-merchant-name').textContent = merchant.name;

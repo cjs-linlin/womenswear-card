@@ -51,6 +51,14 @@ const LEGACY_MIGRATION_HASHES = Object.freeze([
   ['20261212010000_card_ui4_admin_catalog.sql', '45200e8384cb2947c8d3374f63ee75e407a0dae6fdb3eebe5b82102d633088fb'],
   ['20261212020000_card_ui4_brand_header.sql', '3785df879400c2fcee71bebed048ff60177a8818e430f166fde3f157caf2779d'],
 ]);
+const MOBILE_MIGRATION_HASHES = Object.freeze([
+  ['20261214010000_card_mobile_identity.sql', 'bb023c3cc3ca2d3830959e8d59eebfa8a4d43b07635c40a68e22482c7ecda34a'],
+  ['20261214011000_card_mobile_content_media.sql', 'e4a396ecaea803390338db5b94ae0c0ff1e9bed17da0cb8a6166188d8e5991c8'],
+  ['20261214012000_card_mobile_runtime.sql', '5f4c95610054235362b15a7c021020d799fa193e03b6cb0c3e2db299820c21c7'],
+  ['20261215010000_card_visitor_h5.sql', 'f50dfd8a064394aa46542de13b841060f9ed75e51492ba91b3a825ea302ba6ef'],
+  ['20261216010000_card_visitor_showcase.sql', '381c1e52214bd34cc11f1cfde87d7a32641d5399d8b366f1192ea08437c3c940'],
+  ['20261217010000_card_visitor_merchant_columns.sql', 'c9b10ab92476b7969023d54610534a5f2cdaa1bda1e93174e4d0aa4d9edf699a'],
+]);
 const SCHEMA_CONTRACT_EXPECTATIONS = Object.freeze({
   'src/server/storage/cloudbase-pg/schema-contract.mjs': 'e46082f0ccf60d738d4b489b838606b97bc186da444a6bc6b49f7a612b7b35e3',
   'src/server/storage/cloudbase-pg/identity-schema-contract.mjs': 'd062ae058e6bab372b4d44afe45db4ef8cc0bb2b1e8f865d84c8a4a16ef9518b',
@@ -77,19 +85,29 @@ for (const [file, expected] of LEGACY_MIGRATION_HASHES) {
   legacyResults.push({ file, expected, actual, matched });
   if (!matched) failures.push(`legacy migration changed: ${file}`);
 }
+const mobileResults = [];
+for (const [file, expected] of MOBILE_MIGRATION_HASHES) {
+  const actual = sha256(await readFile(join(migrationDir, file)));
+  const matched = actual === expected;
+  mobileResults.push({ file, expected, actual, matched });
+  if (!matched) failures.push(`mobile migration changed: ${file}`);
+}
 const migrationsGit = {
   diffExitCode: git('diff', '--exit-code', '--', 'cloudbase/migrations').status,
   statusPorcelain: git('status', '--porcelain', '--', 'cloudbase/migrations').stdout,
 };
 const migrationsDirectory = {
   totalSqlFiles: migrationFiles.length,
-  expectedTotalSqlFiles: 32,
+  expectedTotalSqlFiles: 35,
   files: migrationFiles,
   legacyMatched: legacyResults.filter(item => item.matched).length,
   legacyExpected: LEGACY_MIGRATION_HASHES.length,
+  mobileMatched: mobileResults.filter(item => item.matched).length,
+  mobileExpected: MOBILE_MIGRATION_HASHES.length,
   gitDiffExitCode: migrationsGit.diffExitCode,
   gitStatusPorcelain: migrationsGit.statusPorcelain,
-  passed: migrationFiles.length === 32 && legacyResults.every(item => item.matched)
+  passed: migrationFiles.length === 35 && legacyResults.every(item => item.matched)
+    && mobileResults.every(item => item.matched)
     && migrationsGit.diffExitCode === 0 && migrationsGit.statusPorcelain === '',
 };
 if (!migrationsDirectory.passed) failures.push('migrations directory check failed');
@@ -221,6 +239,7 @@ const report = {
   baselinePath: BASELINE_REL,
   baselineExists: protectedBaseline !== null,
   legacyMigrations: { count: legacyResults.length, matched: legacyResults.filter(item => item.matched).length, items: legacyResults },
+  mobileMigrations: { count: mobileResults.length, matched: mobileResults.filter(item => item.matched).length, items: mobileResults },
   migrationsDirectory,
   schemaContracts,
   protectedFiles,
@@ -237,6 +256,7 @@ console.log(JSON.stringify({
   passed: report.passed,
   exitCode: report.exitCode,
   legacyMatched: `${report.migrationsDirectory.legacyMatched}/${report.migrationsDirectory.legacyExpected}`,
+  mobileMatched: `${report.migrationsDirectory.mobileMatched}/${report.migrationsDirectory.mobileExpected}`,
   migrationsTotal: report.migrationsDirectory.totalSqlFiles,
   migrationsGit: { diffExitCode: report.migrationsDirectory.gitDiffExitCode, statusPorcelain: report.migrationsDirectory.gitStatusPorcelain },
   schemaContracts: report.schemaContracts.map(item => ({ path: item.path, classification: item.classification,

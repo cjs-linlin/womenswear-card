@@ -38,13 +38,17 @@ export function parsePasswordHash(value) {
   return { salt, key };
 }
 
-function validConfiguredPassword(password) {
-  return typeof password === 'string' && password.length >= 12 && password.length <= 128
+function validConfiguredPassword(password, minLength = 12) {
+  return typeof password === 'string' && password.length >= minLength && password.length <= 128
     && password.trim().length > 0 && !/[\x00-\x1f\x7f]/.test(password);
 }
 
 export async function hashAdminPassword(password) {
-  if (!validConfiguredPassword(password)) throw configurationError();
+  return hashPasswordVerifier(password);
+}
+
+export async function hashPasswordVerifier(password, { minLength = 12 } = {}) {
+  if (!validConfiguredPassword(password, minLength)) throw configurationError();
   const salt = randomBytes(16);
   const key = await deriveKey(password, salt, 64, SCRYPT_OPTIONS);
   return `${HASH_PREFIX}${salt.toString('base64url')}$${key.toString('base64url')}`;

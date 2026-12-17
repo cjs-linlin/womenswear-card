@@ -7,6 +7,7 @@
 !src/server/
 !src/server/**/
 !src/server/**/*.mjs
+!src/server/wechat-site-verification.txt
 !src/admin-web/
 !src/admin-web/index.html
 !src/admin-web/styles.css
@@ -83,10 +84,19 @@
 !src/admin-web/assets/lucide/eye.svg
 !src/admin-web/assets/lucide/send.svg
 !src/admin-web/assets/lucide/pencil.svg
+!src/admin-web/assets/lucide/house.svg
+!src/admin-web/assets/lucide/id-card.svg
+!src/admin-web/assets/lucide/chevron-right.svg
+!src/admin-web/assets/lucide/chevron-down.svg
+!src/admin-web/assets/lucide/qr-code.svg
+!src/admin-web/assets/lucide/map-pin.svg
+!src/admin-web/assets/lucide/user.svg
+!src/admin-web/assets/lucide/lock.svg
 !src/mobile-web/
 !src/mobile-web/index.html
 !src/mobile-web/styles.css
 !src/mobile-web/app.js
+!src/mobile-web/card-poster.js
 !src/mobile-web/mobile-api.js
 !src/mobile-web/upload-queue.js
 !src/mobile-web/visitor-preview.js
@@ -98,6 +108,12 @@
 !src/mobile-web/icons/icon-512.png
 !src/mobile-web/assets/
 !src/mobile-web/assets/lock.svg
+!src/visitor-web/
+!src/visitor-web/index.html
+!src/visitor-web/visitor.css
+!src/visitor-web/visitor.js
+!src/visitor-web/visitor-view.js
+!src/visitor-web/visitor-poster.js
 
 # Explicit denials also protect against future runtime-directory additions.
 **/.private

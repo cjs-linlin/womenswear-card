@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-15T07:26:38.670Z",
-  "root": "e:\\AI-Workspace\\Projects\\womenswear-card",
+  "generatedAt": "2026-12-15T09:57:28.536Z",
+  "root": "E:\\AI-Workspace\\Projects\\womenswear-card",
   "baselinePath": ".tmp/mobile-merchant-h5/protected-baseline.json",
   "baselineExists": false,
   "legacyMigrations": {
@@ -183,9 +183,39 @@
       }
     ]
   },
+  "mobileMigrations": {
+    "count": 4,
+    "matched": 4,
+    "items": [
+      {
+        "file": "20261214010000_card_mobile_identity.sql",
+        "expected": "bb023c3cc3ca2d3830959e8d59eebfa8a4d43b07635c40a68e22482c7ecda34a",
+        "actual": "bb023c3cc3ca2d3830959e8d59eebfa8a4d43b07635c40a68e22482c7ecda34a",
+        "matched": true
+      },
+      {
+        "file": "20261214011000_card_mobile_content_media.sql",
+        "expected": "e4a396ecaea803390338db5b94ae0c0ff1e9bed17da0cb8a6166188d8e5991c8",
+        "actual": "e4a396ecaea803390338db5b94ae0c0ff1e9bed17da0cb8a6166188d8e5991c8",
+        "matched": true
+      },
+      {
+        "file": "20261214012000_card_mobile_runtime.sql",
+        "expected": "5f4c95610054235362b15a7c021020d799fa193e03b6cb0c3e2db299820c21c7",
+        "actual": "5f4c95610054235362b15a7c021020d799fa193e03b6cb0c3e2db299820c21c7",
+        "matched": true
+      },
+      {
+        "file": "20261215010000_card_visitor_h5.sql",
+        "expected": "f50dfd8a064394aa46542de13b841060f9ed75e51492ba91b3a825ea302ba6ef",
+        "actual": "f50dfd8a064394aa46542de13b841060f9ed75e51492ba91b3a825ea302ba6ef",
+        "matched": true
+      }
+    ]
+  },
   "migrationsDirectory": {
-    "totalSqlFiles": 32,
-    "expectedTotalSqlFiles": 32,
+    "totalSqlFiles": 33,
+    "expectedTotalSqlFiles": 33,
     "files": [
       "20261130093226_card_foundation.sql",
       "20261130113000_card_identity.sql",
@@ -218,10 +248,13 @@
       "20261212020000_card_ui4_brand_header.sql",
       "20261214010000_card_mobile_identity.sql",
       "20261214011000_card_mobile_content_media.sql",
-      "20261214012000_card_mobile_runtime.sql"
+      "20261214012000_card_mobile_runtime.sql",
+      "20261215010000_card_visitor_h5.sql"
     ],
     "legacyMatched": 29,
     "legacyExpected": 29,
+    "mobileMatched": 4,
+    "mobileExpected": 4,
     "gitDiffExitCode": 0,
     "gitStatusPorcelain": "",
     "passed": true

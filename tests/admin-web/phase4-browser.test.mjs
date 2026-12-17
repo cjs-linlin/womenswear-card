@@ -45,6 +45,80 @@ test('P4 browser account → three tabs → six modules/media → batch lost-res
   checks.push('three tabs persisted, default 500 MiB, hero locked, private note');
   await click('[data-action="build"]'); await page.waitFor("!document.querySelector('#content-builder').hidden && !document.querySelector('#builder-save').disabled && document.querySelector('#builder-form input')");
   assert.equal(await page.evaluate("document.querySelector('#admin-view').inert"), true);
+  const exitInfo = await page.evaluate(`(() => {
+    const button = document.querySelector('#builder-exit');
+    const title = document.querySelector('#builder-title');
+    const svg = button?.querySelector('svg');
+    const path = svg?.querySelector('path');
+    if (!button || !title) return null;
+    const s = getComputedStyle(button);
+    const b = button.getBoundingClientRect();
+    const t = title.getBoundingClientRect();
+    return {
+      tag: button.tagName,
+      text: button.textContent.trim(),
+      ariaLabel: button.getAttribute('aria-label') || '',
+      className: button.className,
+      rect: { left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width, height: b.height },
+      titleRect: { left: t.left, right: t.right, top: t.top, bottom: t.bottom, width: t.width, height: t.height },
+      style: {
+        color: s.color, backgroundColor: s.backgroundColor, boxShadow: s.boxShadow,
+        fontSize: s.fontSize, fontWeight: s.fontWeight, cursor: s.cursor,
+        borderTopWidth: s.borderTopWidth, borderRightWidth: s.borderRightWidth,
+        borderBottomWidth: s.borderBottomWidth, borderLeftWidth: s.borderLeftWidth,
+        borderTopStyle: s.borderTopStyle, borderTopColor: s.borderTopColor,
+        transitionProperty: s.transitionProperty, transitionDuration: s.transitionDuration,
+        transitionTimingFunction: s.transitionTimingFunction
+      },
+      svg: svg ? {
+        width: svg.getAttribute('width'), height: svg.getAttribute('height'),
+        viewBox: svg.getAttribute('viewBox'), fill: svg.getAttribute('fill'),
+        stroke: svg.getAttribute('stroke'), strokeWidth: svg.getAttribute('stroke-width'),
+        strokeLinecap: svg.getAttribute('stroke-linecap'), strokeLinejoin: svg.getAttribute('stroke-linejoin'),
+        path: path?.getAttribute('d') || '',
+        computedStroke: getComputedStyle(svg).stroke,
+        rect: (() => { const r = svg.getBoundingClientRect(); return { width: r.width, height: r.height }; })()
+      } : null,
+    };
+  })()`);
+  assert.ok(exitInfo, 'builder-exit button exists');
+  assert.equal(exitInfo.tag, 'BUTTON');
+  assert.ok(exitInfo.text.includes('返回账号管理'), 'exit button label text');
+  assert.equal(exitInfo.ariaLabel, '返回账号管理');
+  assert.ok(!exitInfo.className.split(/\s+/).includes('button') && !exitInfo.className.split(/\s+/).includes('subtle'), 'exit button has no legacy button shell classes');
+  assert.equal(exitInfo.style.backgroundColor, 'rgba(0, 0, 0, 0)');
+  assert.ok(['Top', 'Right', 'Bottom', 'Left'].every(side => exitInfo.style['border' + side + 'Width'] === '0px'), 'exit button has no border box');
+  assert.equal(exitInfo.style.boxShadow, 'none');
+  assert.equal(exitInfo.style.color, 'rgb(156, 163, 175)');
+  assert.equal(exitInfo.style.fontSize, '12px');
+  assert.equal(exitInfo.style.cursor, 'pointer');
+  assert.ok(exitInfo.style.transitionProperty.includes('color') && exitInfo.style.transitionDuration !== '0s' && exitInfo.style.transitionDuration !== '0ms', 'exit button color transition');
+  assert.ok(exitInfo.rect.bottom <= exitInfo.titleRect.top + 0.5, 'exit button sits above title');
+  assert.ok(exitInfo.rect.top < exitInfo.titleRect.top);
+  assert.ok(exitInfo.titleRect.top - exitInfo.rect.bottom >= 0 && exitInfo.titleRect.top - exitInfo.rect.bottom <= 6, 'exit button is directly above title');
+  assert.ok(Math.abs(exitInfo.rect.left - exitInfo.titleRect.left) <= 1, 'exit button left-aligns with title');
+  assert.ok(exitInfo.svg, 'exit button has inline chevron svg');
+  assert.equal(exitInfo.svg.viewBox, '0 0 24 24');
+  assert.equal(exitInfo.svg.width, '14');
+  assert.equal(exitInfo.svg.height, '14');
+  assert.equal(exitInfo.svg.fill, 'none');
+  assert.equal(exitInfo.svg.stroke, 'currentColor');
+  assert.equal(exitInfo.svg.strokeWidth, '1.5');
+  assert.equal(exitInfo.svg.strokeLinecap, 'round');
+  assert.equal(exitInfo.svg.strokeLinejoin, 'round');
+  assert.equal(exitInfo.svg.path, 'm15 18-6-6 6-6');
+  assert.equal(exitInfo.svg.computedStroke, exitInfo.style.color);
+  assert.ok(Math.abs(exitInfo.svg.rect.width - 14) <= 1 && Math.abs(exitInfo.svg.rect.height - 14) <= 1, 'chevron renders at 14px');
+  const exitHoverPoint = { x: exitInfo.rect.left + exitInfo.rect.width / 2, y: exitInfo.rect.top + exitInfo.rect.height / 2 };
+  await page.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: exitHoverPoint.x, y: exitHoverPoint.y });
+  await page.waitFor("getComputedStyle(document.querySelector('#builder-exit')).color === 'rgb(75, 85, 99)'", 3000);
+  const exitHover = await page.evaluate("(() => { const s=getComputedStyle(document.querySelector('#builder-exit')); return { color: s.color, backgroundColor: s.backgroundColor, boxShadow: s.boxShadow, borderTopWidth: s.borderTopWidth }; })()");
+  assert.equal(exitHover.color, 'rgb(75, 85, 99)', 'hover darkens exit button');
+  assert.equal(exitHover.backgroundColor, 'rgba(0, 0, 0, 0)', 'hover keeps transparent background');
+  assert.equal(exitHover.boxShadow, 'none');
+  assert.equal(exitHover.borderTopWidth, '0px');
+  await page.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 300 });
+  checks.push('content-builder back button is minimal text above title with inline chevron and hover darken');
   await fill('#builder-form input[aria-label="中文品牌名"]', '晨间合成品牌'); await fill('#builder-form input[aria-label="英文品牌名"]', 'CLIENT BRAND'); assert.equal(await page.evaluate("document.querySelector('.phone-brand').textContent"), '— 合成客户顶部抬头 —'); await fill('#builder-form input[aria-label="一句话定位"]', '本地隔离验收');
   const assertHomeLayout = async name => {
     for(const width of [1280,1366,1440]) {
@@ -95,9 +169,11 @@ test('P4 browser account → three tabs → six modules/media → batch lost-res
   await click('#builder-save'); await page.waitFor("document.querySelector('#content-builder').getAttribute('aria-busy')==='false' && document.querySelector('#builder-status').hidden");
   checks.push('custom header persisted, clear follows English then Chinese live');
   await click('#builder-exit'); assert.equal(await page.evaluate("document.querySelector('#admin-view').inert"), false); await page.setViewport(1440,960); await screenshot('01-list-1440');
-  await click('#refresh-merchants'); await page.waitFor("!document.querySelector('#refresh-merchants').disabled && !!document.querySelector('[data-action=unbind]')");
-  await click('[data-action="unbind"]'); await page.waitFor("!!document.querySelector('.business-dialog')"); await click('.business-dialog .primary'); await page.waitFor("!document.querySelector('.business-dialog') && !document.querySelector('[data-action=unbind]')");
-  const revoked = await fetch(service.url + '/api/auth/session', { headers: { Authorization: 'Bearer ' + ownerSession.token } }); assert.equal(revoked.status, 401); await revoked.arrayBuffer(); checks.push('real UI unbind revokes owner session');
+  await click('#refresh-merchants'); await page.waitFor("!document.querySelector('#refresh-merchants').disabled && document.querySelector('#merchant-rows').rows.length === 1");
+  assert.equal(await page.evaluate("document.querySelector('[data-action=unbind]') === null && document.querySelector('[data-action=invite]') === null"), true);
+  const unbindResponse = await page.evaluate("fetch('/api/admin/merchants/' + document.querySelector('#merchant-rows tr').dataset.merchantId + '/unbind', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(response => response.status)");
+  assert.equal(unbindResponse, 200);
+  const revoked = await fetch(service.url + '/api/auth/session', { headers: { Authorization: 'Bearer ' + ownerSession.token } }); assert.equal(revoked.status, 401); await revoked.arrayBuffer(); checks.push('legacy unbind UI entry hidden; backend unbind still revokes owner session');
   await click('#toggle-operations'); await page.waitFor("!document.querySelector('#operations-data').hidden && !document.querySelector('#refresh-operations').disabled"); await screenshot('02-operations-1440'); await click('[data-view="operations-history"]');
   const firstAudit = await page.evaluate("document.querySelector('#operations-audit-rows').innerText"); await click('#audit-next'); await page.waitFor("document.querySelector('#audit-page-status').textContent.includes('第 2') && !document.querySelector('#audit-prev').disabled");
   assert.notEqual(await page.evaluate("document.querySelector('#operations-audit-rows').innerText"), firstAudit); assert.ok(page.requests.some(request => request.path === '/api/admin/audit')); checks.push('real cursor audit next page through UI'); await screenshot('07-audit-1440');

@@ -31,7 +31,7 @@ export function mobileShape(value, required, optional = []) {
 export function mobileLoginInput(value) {
   mobileShape(value, ['phone', 'password']);
   if (typeof value.phone !== 'string' || !MOBILE_PHONE_PATTERN.test(value.phone.trim())
-    || typeof value.password !== 'string' || value.password.length < 12 || value.password.length > 128 || !value.password.trim()
+    || typeof value.password !== 'string' || value.password.length < 6 || value.password.length > 128 || !value.password.trim()
     || /[\x00-\x1f\x7f]/.test(value.password)) throw invalidMobileInput();
   return { phone: value.phone.trim(), password: value.password };
 }

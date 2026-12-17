@@ -1,9 +1,11 @@
 // Real browser DOM + file input + XHR, isolated fresh hidden profile, localhost only.
 import assert from 'node:assert/strict';
-import { mkdir, writeFile, readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchHeadlessBrowser } from '../plain-card-20261128/visual-headless-helper.mjs';
+import { startLocalMerchantServer } from '../../../src/server/local-server.mjs';
 import { garmentPng } from './fixture-image.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -15,12 +17,28 @@ const largeFile = join(temp, 'browser-large-photo.png'), secondFile = join(temp,
 const large = garmentPng({ width: 2000, height: 2600, noise: true });
 assert.ok(large.length > 300 * 1024, 'fixture must exercise real compression');
 await writeFile(largeFile, large); await writeFile(secondFile, garmentPng({ variant: 1 }));
-const base = 'http://127.0.0.1:18985';
-const suffix = String(Date.now()).slice(-8), phone = '136' + suffix, password = 'BrowserMerchant@2026!';
+const suffix = String(Date.now()).slice(-8), phone = '136' + suffix;
+let password = '';
 const merchantName = '浏览器验收商家 ' + suffix;
-const browser = await launchHeadlessBrowser({ width: 1440, height: 900 });
+const tempDirectory = await mkdtemp(join(tmpdir(), 'mobile-merchant-e2e-'));
+let base = '';
+let service = null;
+let browser = null;
+const forbiddenTransport = async () => { throw new Error('External transport forbidden in browser acceptance'); };
+try {
+  service = await startLocalMerchantServer({
+    filename: join(tempDirectory, 'isolated.sqlite'), port: 0, authMode: 'development',
+    adminConfiguration: { username: 'mobile_admin', password: 'LocalAdmin@2026!', sessionFilename: ':memory:' },
+    sendNotification: forbiddenTransport, wecomFetch: forbiddenTransport, wechatFetch: forbiddenTransport,
+  });
+  base = service.url;
+} catch (error) {
+  await rm(tempDirectory, { recursive: true, force: true, maxRetries: 4, retryDelay: 120 });
+  throw error;
+}
 const checks = [], screenshots = [], viewports = [], blocked = [], consoleErrors = [];
 let failedUploads = 0, uploadedRequests = 0;
+browser = await launchHeadlessBrowser({ width: 1440, height: 900 });
 try {
   const page = await browser.newPage();
   page.socket.addEventListener('message', event => {
@@ -71,17 +89,21 @@ try {
   await page.navigate(base + '/admin/');
   await page.waitFor('!document.querySelector("#login-fields").hidden');
   await fill('#admin-account', 'mobile_admin'); await fill('#admin-password', 'LocalAdmin@2026!'); await submit('#login-form');
-  await page.waitFor('!document.querySelector("#admin-view").hidden && document.querySelector("#merchant-rows").children.length > 0');
+  await page.waitFor('!document.querySelector("#admin-view").hidden && !document.querySelector("#refresh-merchants").disabled');
   await click('#create-merchant'); await page.waitFor('document.querySelector("#create-merchant-dialog").open');
   await fill('#merchant-name', merchantName); await click('#confirm-create');
   await page.waitFor(`!document.querySelector('#create-merchant-dialog').open && document.querySelector('#merchant-rows').textContent.includes(${JSON.stringify(merchantName)})`);
   await page.evaluate(`(() => {const row=[...document.querySelectorAll('#merchant-rows tr')].find(row=>row.textContent.includes(${JSON.stringify(merchantName)}));row.querySelector('[data-action="mobile-login"]').click();})()`);
   await page.waitFor('document.querySelector("#merchant-login-dialog").open && !document.querySelector("#merchant-login-save").disabled');
-  await fill('#merchant-login-phone', phone); await fill('#merchant-login-password', password); await click('#merchant-login-save');
-  await page.waitFor('document.querySelector("#merchant-login-status").textContent.includes("已保存")');
-  assert.equal(await page.evaluate('document.querySelector("#merchant-login-password").value'), '');
+  await fill('#merchant-login-phone', phone);
   await shot('admin-mobile-login-1440');
-  checks.push('真实总控网页登录、建商家、设置手机号密码、保存后密码字段清空');
+  await click('#merchant-login-save');
+  await page.waitFor('document.querySelector("#merchant-login-password").value.length === 16 && document.querySelector("#merchant-login-status").textContent.includes("仅显示一次")');
+  password = await page.evaluate('document.querySelector("#merchant-login-password").value');
+  assert.equal(await page.evaluate('document.querySelector("#merchant-login-entry").value'), base + '/m');
+  await click('#merchant-login-close');
+  await page.waitFor('!document.querySelector("#merchant-login-dialog").open');
+  checks.push('真实总控网页登录、建商家、统一入口生成一次性初始密码并关闭弹窗');
   await mobileViewport(390); await page.navigate(base + '/m/'); await page.waitFor('Boolean(document.querySelector("#login-form"))');
   await shot('mobile-login-390'); await layout('login-390');
   await fill('#login-form [name=phone]', phone); await fill('#login-form [name=password]', password); await submit('#login-form');
@@ -122,17 +144,17 @@ try {
   await click('[data-nav=home]'); await page.waitFor('document.querySelectorAll("[data-module]").length === 6');
   await shot('home-modules-390'); await layout('home-390');
   await click('[data-module=hero]'); await page.waitFor('Boolean(document.querySelector("#module-form"))');
-  await fill('#module-form [data-bind=name]', '浏览器品牌门面'); await fill('#module-form [data-bind=description]', '由手机页面保存的品牌简介。'); await click('[data-switch=enabled]');
+  await fill('#module-form [data-bind=name]', '浏览器品牌门面'); await fill('#module-form [data-bind=description]', '由手机页面保存的品牌简介。');
   await shot('hero-editor-390'); await click('[data-action=save-module]');
   await page.waitFor('document.querySelectorAll("[data-module]").length === 6');
   const home = (await api('/api/mobile/home')).data;
-  assert.equal(home.home.modules.hero.name, '浏览器品牌门面'); assert.equal(home.home.modules.hero.enabled, false);
+  assert.equal(home.home.modules.hero.name, '浏览器品牌门面'); assert.equal(home.home.modules.hero.enabled, true);
   await click('[data-nav=contact]'); await page.waitFor('Boolean(document.querySelector("#contact-form [data-bind=name]"))');
   for (const [key, value] of Object.entries({ name: '浏览器联系人', phone: '13500001111', wechatId: 'browser-demo', address: '本地浏览器验收地址' })) await fill(`#contact-form [data-bind=${key}]`, value);
   await submit('#contact-form'); await page.waitFor('!document.querySelector("#contact-form [data-save]").disabled && document.querySelector("#toast").textContent.includes("保存")');
   assert.equal((await api('/api/mobile/contact')).data.wechatId, 'browser-demo');
   for (const width of [320, 390, 430]) { await mobileViewport(width); await layout('contact-' + width); await shot('contact-' + width); }
-  checks.push('首页六模块入口、品牌门面编辑/隐藏、联系方式真实保存回读');
+  checks.push('首页六模块入口、品牌门面编辑（常显）、联系方式真实保存回读');
   await mobileViewport(390); await click('[data-nav=products]'); await page.waitFor('Boolean(document.querySelector("[data-product-status]"))');
   await click('[data-product-status]'); await page.waitFor('Boolean(document.querySelector("#dialog-root [role=dialog]"))'); await layout('confirm-390'); await shot('status-confirm-390');
   await click('[data-dialog-submit]'); await page.waitFor('!document.querySelector("#dialog-root [role=dialog]") && !document.querySelector(".product-card")');
@@ -153,4 +175,8 @@ try {
   console.log(JSON.stringify({ passed: true, checks, screenshots: screenshots.length, viewports: viewports.length, uploadedRequests, sourceImageBytes: large.length, storedImageBytes: report.storedImageBytes }, null, 2));
 } catch (error) {
   await writeFile(join(output, 'browser-e2e.json'), JSON.stringify({ passed: false, checks, screenshots, viewports, error: error.stack, blocked, consoleErrors }, null, 2)); throw error;
-} finally { await browser.close(); }
+} finally {
+  try { await browser?.close(); } catch { /* best effort */ }
+  try { await service?.close(); } catch { /* best effort */ }
+  await rm(tempDirectory, { recursive: true, force: true, maxRetries: 4, retryDelay: 120 });
+}

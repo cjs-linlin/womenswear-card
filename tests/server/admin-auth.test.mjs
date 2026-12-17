@@ -326,6 +326,28 @@ test('pre-hashed administrator passwords authenticate and persist with no plaint
   assert.equal((await f.login('incorrect-password')).status, 401);
 });
 
+test('hashPasswordVerifier accepts the caller minimum while administrator configuration stays 12+', async () => {
+  const { hashPasswordVerifier, hashAdminPassword, verifyPassword, validateAdminConfiguration } =
+    await import('../../src/server/storage/domain/admin-auth.mjs');
+  const short = await hashPasswordVerifier('abcdef', { minLength: 6 });
+  assert.match(short, /^scrypt\$32768\$8\$3\$[A-Za-z0-9_-]{22}\$[A-Za-z0-9_-]{86}$/);
+  assert.equal(short.includes('abcdef'), false);
+  assert.equal(await verifyPassword('abcdef', short), true);
+  assert.equal(await verifyPassword('abcdeg', short), false);
+  for (const invalid of ['abcde', '      ', 'abcde\x00f', 123456, 'a'.repeat(129)]) {
+    await assert.rejects(hashPasswordVerifier(invalid, { minLength: 6 }));
+  }
+  for (const invalid of ['abcdef', 'abcdefghijk', '            ', 'a'.repeat(129)]) {
+    await assert.rejects(hashPasswordVerifier(invalid));
+    await assert.rejects(hashAdminPassword(invalid));
+  }
+  for (const shortPassword of ['abcdef', 'abcdefghijk']) {
+    assert.throws(() => validateAdminConfiguration({ username: USERNAME, password: shortPassword, sessionFilename: ':memory:' }));
+    assert.throws(() => readAdminConfiguration({ ADMIN_USERNAME: USERNAME, ADMIN_PASSWORD: shortPassword }));
+  }
+  assert.equal(validateAdminConfiguration({ username: USERNAME, password: 'abcdefghijkl', sessionFilename: ':memory:' }).enabled, true);
+});
+
 test('production administrator policy requires credentials, HTTPS Origin and persistent session storage', async () => {
   const { validateAdminConfiguration, readAdminConfiguration } = await import('../../src/server/local-admin-auth.mjs');
   assert.throws(() => validateAdminConfiguration({}, { production: true }));

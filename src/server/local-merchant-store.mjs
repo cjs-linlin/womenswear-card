@@ -15,6 +15,7 @@ import { initializeLocalAdminContent, localAdminContent } from './local-admin-co
 import { installLocalMediaQuota } from './local-media-quota.mjs';
 import { localContactMode } from './local-contact-mode.mjs';
 import { initializeLocalMobileMerchant, localMobileMerchant, revokeMerchantMobileSessions, revokeUnavailableMobileSessions } from './local-mobile-merchant.mjs';
+import { initializeLocalVisitorH5, localVisitorH5 } from './local-visitor-h5.mjs';
 
 export { MerchantStoreError } from './storage/errors.mjs';
 
@@ -117,6 +118,7 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
     initializeLocalWechatAuth(database, authMode);
     initializeLocalAdminContent(database);
     initializeLocalMobileMerchant(database);
+    initializeLocalVisitorH5(database);
   } catch (error) {
     database.close();
     throw error;
@@ -320,7 +322,8 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
     composed.uploadMedia = quota.wrapUploadMedia(content.uploadMedia);
     composed.getMediaUsage = quota.getMediaUsage;
     const mobile = localMobileMerchant(database, { transaction, now, store: composed });
-    return { ...composed, ...mobile, ...localAdminContent(database, { transaction, now, store: composed, operations, quota }),
+    const visitor = localVisitorH5(database, { transaction, now, store: composed, notifications, mobileGetSession: mobile.mobileGetSession });
+    return { ...composed, ...mobile, ...visitor, ...localAdminContent(database, { transaction, now, store: composed, operations, quota }),
       ...localContactMode(database, { transaction, getCompany: store.getCompany, getUiConfigV2: content.getUiConfigV2 }) };
   } catch (error) {
     // A failed startup backfill must not leave an open database or a partially usable store.

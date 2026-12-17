@@ -9,6 +9,7 @@ WORKDIR /app
 COPY --chown=node:node src/server/ ./src/server/
 COPY --chown=node:node src/admin-web/ ./src/admin-web/
 COPY --chown=node:node src/mobile-web/ ./src/mobile-web/
+COPY --chown=node:node src/visitor-web/ ./src/visitor-web/
 COPY --chown=node:node src/miniprogram/lib/media-policy.js ./src/miniprogram/lib/media-policy.js
 COPY --chown=node:node project.config.json ./project.config.json
 

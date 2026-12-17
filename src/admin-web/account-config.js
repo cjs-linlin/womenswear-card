@@ -1,5 +1,29 @@
 import { AdminContentSession, homeIds, homeLabels, element, clone, newKey } from './admin-api.js';
 
+const VISITOR_COLUMN_DEFAULTS = { new: '新款', hot: '热销' };
+const VISITOR_COLUMN_MESSAGES = {
+  new: '栏目一名称需为 1 到 20 个字符，且不能包含控制字符。',
+  hot: '栏目二名称需为 1 到 20 个字符，且不能包含控制字符。',
+};
+const VISITOR_COLUMN_DUPLICATE = '两个栏目名称不能相同。';
+
+function visitorColumnError(name, id) {
+  const trimmed = name.trim();
+  const length = Array.from(trimmed).length;
+  return length < 1 || length > 20 || /[\x00-\x1f\x7f]/.test(trimmed) ? VISITOR_COLUMN_MESSAGES[id] : '';
+}
+function visitorColumnAsciiLower(value) {
+  return value.replace(/[A-Z]/g, character => String.fromCharCode(character.charCodeAt(0) + 32));
+}
+function visitorColumnsFromResponse(response) {
+  const columns = Array.isArray(response?.columns) ? response.columns : [];
+  const names = new Map(columns.map(column => [column?.id, column?.name]));
+  return {
+    new: typeof names.get('new') === 'string' ? names.get('new') : VISITOR_COLUMN_DEFAULTS.new,
+    hot: typeof names.get('hot') === 'string' ? names.get('hot') : VISITOR_COLUMN_DEFAULTS.hot,
+  };
+}
+
 export function mountAccountConfig() {
   const fields = document.querySelector('#config-fields');
   const sections = [...fields.querySelectorAll(':scope > section')];
@@ -40,31 +64,73 @@ export function mountAccountConfig() {
     row.append(element('input', { id: `config-group-${i}-name`, maxlength: 40, placeholder: `分组 ${i + 1}`, 'aria-label': `对外分组 ${i + 1}名称` }), element('input', { id: `config-group-${i}-enabled`, type: 'checkbox', role: 'switch', 'aria-label': `显示对外分组 ${i + 1}` })); groupBox.append(row);
   }
   sections[2].append(groupBox);
+  const visitorColumns = element('div', { className: 'config-visitor-columns', id: 'config-visitor-columns' });
+  visitorColumns.append(element('h3', {}, '访客端展示栏目'));
+  visitorColumns.append(element('p', { className: 'muted small' }, '仅对当前账号生效；访客端与商家预览显示此名称，商家端不可修改。'));
+  const visitorColumnGrid = element('div', { className: 'config-grid' });
+  const visitorNewField = element('div', { className: 'config-field' });
+  visitorNewField.append(element('label', { for: 'config-visitor-column-new' }, '栏目一名称'), element('input', { id: 'config-visitor-column-new', maxlength: 20, required: true, autocomplete: 'off', spellcheck: 'false', value: VISITOR_COLUMN_DEFAULTS.new }));
+  const visitorHotField = element('div', { className: 'config-field' });
+  visitorHotField.append(element('label', { for: 'config-visitor-column-hot' }, '栏目二名称'), element('input', { id: 'config-visitor-column-hot', maxlength: 20, required: true, autocomplete: 'off', spellcheck: 'false', value: VISITOR_COLUMN_DEFAULTS.hot }));
+  visitorColumnGrid.append(visitorNewField, visitorHotField);
+  visitorColumns.append(visitorColumnGrid);
+  sections[2].append(visitorColumns);
   let session, loadSequence = 0;
   const byId = id => document.getElementById(id);
+  function validateVisitorColumns() {
+    const newInput = byId('config-visitor-column-new'), hotInput = byId('config-visitor-column-hot');
+    if (!newInput || !hotInput) return false;
+    const newName = newInput.value.trim(), hotName = hotInput.value.trim();
+    const newError = visitorColumnError(newName, 'new'), hotError = visitorColumnError(hotName, 'hot');
+    const duplicate = !newError && !hotError && visitorColumnAsciiLower(newName) === visitorColumnAsciiLower(hotName);
+    const newMessage = newError || (duplicate ? VISITOR_COLUMN_DUPLICATE : '');
+    const hotMessage = hotError || (duplicate ? VISITOR_COLUMN_DUPLICATE : '');
+    for (const [input, message] of [[newInput, newMessage], [hotInput, hotMessage]]) {
+      input.setCustomValidity(message);
+      input.setAttribute('aria-invalid', String(Boolean(message)));
+    }
+    return !newMessage && !hotMessage;
+  }
+  function applyVisitorColumns(columns) {
+    const next = { new: columns?.new ?? VISITOR_COLUMN_DEFAULTS.new, hot: columns?.hot ?? VISITOR_COLUMN_DEFAULTS.hot };
+    byId('config-visitor-column-new').value = next.new;
+    byId('config-visitor-column-hot').value = next.hot;
+    validateVisitorColumns();
+    return next;
+  }
+  for (const id of ['config-visitor-column-new', 'config-visitor-column-hot']) byId(id).addEventListener('input', validateVisitorColumns);
   return {
     async load(id, request) {
-      const sequence = ++loadSequence; const current = new AdminContentSession(id, request); session = current; const data = await current.loadSettings();
+      const sequence = ++loadSequence; const current = new AdminContentSession(id, request); session = current;
+      const [data, showcase] = await Promise.all([
+        current.loadSettings(),
+        request(`/api/admin/merchants/${encodeURIComponent(id)}/visitor-showcase`),
+      ]);
       if (sequence !== loadSequence || session !== current || !document.getElementById('config-dialog').open) return false;
       const config = data.uiConfig.config;
       byId('config-nav-brand-title').value = config.navBrandTitle || '';
       homeIds.forEach(id => { byId(`config-home-${id}-title`).value = config.homeModules[id].titleZh; byId(`config-home-${id}-english`).value = config.homeModules[id].subtitleEn; byId(`config-home-${id}-visible`).checked = id === 'hero' || config.homeModules[id].defaultVisible; });
       this.groups = clone(config.catalogPublicGroups || []);
       for (let i = 0; i < 3; i++) { byId(`config-group-${i}-name`).value = this.groups[i]?.name || ''; byId(`config-group-${i}-enabled`).checked = this.groups[i]?.enabled ?? false; }
-      byId('config-media-limit').value = Math.ceil(data.mediaUsage.limitBytes / 1048576); byId('config-internal-note').value = data.internalNote || ''; select(0); return true;
+      byId('config-media-limit').value = Math.ceil(data.mediaUsage.limitBytes / 1048576); byId('config-internal-note').value = data.internalNote || '';
+      this.visitorColumns = applyVisitorColumns(visitorColumnsFromResponse(showcase));
+      select(0); return true;
     },
     validate() {
       if (!session) throw new Error('请重新读取配置。');
+      const columnsValid = validateVisitorColumns();
       for (let i = 0; i < 3; i++) if (byId(`config-group-${i}-enabled`).checked && !byId(`config-group-${i}-name`).value.trim()) throw new Error('请填写已显示的分组名称。');
+      return columnsValid;
     },
     reset() {
       byId('config-nav-brand-title').value = '';
       const english = ['BRAND','BUSINESS','CATEGORIES','FEATURED','FACTORY','COOPERATION'];
       homeIds.forEach((id, index) => { byId(`config-home-${id}-title`).value = homeLabels[index]; byId(`config-home-${id}-english`).value = english[index]; byId(`config-home-${id}-visible`).checked = !['factory','cooperation'].includes(id); });
       for (let i = 0; i < 3; i++) { byId(`config-group-${i}-name`).value = ''; byId(`config-group-${i}-enabled`).checked = false; }
+      applyVisitorColumns(VISITOR_COLUMN_DEFAULTS);
     },
     async save(legacyConfig) {
-      this.validate();
+      if (!this.validate()) throw new Error('请检查访客端展示栏目名称。');
       if (session.pending) await session.write(session.pending.resource, session.pending.payload);
       await session.loadSettings();
       const config = { navBrandTitle: byId('config-nav-brand-title').value.trim(), homeModules: {}, catalogPublicGroups: [] };
@@ -76,8 +142,28 @@ export function mountAccountConfig() {
       if (limitBytes !== session.data.mediaUsage.limitBytes) await session.write('mediaLimit', { limitBytes });
       const note = byId('config-internal-note').value;
       if (note !== session.data.internalNote) await session.write('internalNote', { text: note });
+      const columns = {
+        new: byId('config-visitor-column-new').value.trim(),
+        hot: byId('config-visitor-column-hot').value.trim(),
+      };
+      const loaded = this.visitorColumns || VISITOR_COLUMN_DEFAULTS;
+      if (columns.new !== loaded.new || columns.hot !== loaded.hot) {
+        const saved = await session.request(`/api/admin/merchants/${encodeURIComponent(session.id)}/visitor-showcase`, {
+          method: 'PUT',
+          body: { columns: [{ id: 'new', name: columns.new }, { id: 'hot', name: columns.hot }] },
+        });
+        this.visitorColumns = applyVisitorColumns(visitorColumnsFromResponse(saved));
+      }
     },
     revealInvalid() { const invalid = fields.querySelector(':invalid'); if (invalid) select(sections.findIndex(section => section.contains(invalid))); },
-    clear() { loadSequence++; session = null; byId('config-internal-note').value = ''; byId('config-nav-brand-title').value = ''; }
+    clear() {
+      loadSequence++; session = null; byId('config-internal-note').value = ''; byId('config-nav-brand-title').value = '';
+      this.visitorColumns = null;
+      for (const id of ['config-visitor-column-new', 'config-visitor-column-hot']) {
+        const input = byId(id);
+        input.setCustomValidity('');
+        input.setAttribute('aria-invalid', 'false');
+      }
+    }
   };
 }

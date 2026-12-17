@@ -1,0 +1,401 @@
+{
+  "passed": true,
+  "createdAt": "2026-12-15T10:41:36.766Z",
+  "method": "isolated temp SQLite + fake WeCom fetch + fresh hidden Chromium profile; real DOM/CDP/HTTP; external requests blocked; no user browser or production",
+  "checks": [
+    "隔离本地服务与合成种子数据入库（商家/标签/3 款多图/首页/联系二维码；商家已绑定微信用于校验解绑入口隐藏）",
+    "/admin 列表隐藏旧 invite/unbind 入口，凭证按钮文案为「登录凭证」，账号操作顺序 build/config/mobile-login/permission",
+    "/admin 凭证弹窗：统一入口、唯一手机号、服务端生成 16 位一次性密码仅显示一次、关闭重开清空、重置生成不同密码、一键复制登录信息",
+    "/m 旧密码登录失败、新密码登录成功；底部 4 Tab=首页/款式/联系/名片；header 无预览按钮；登录手机号写入 localStorage",
+    "款式编辑：展示标签多选、新建标签并自动选中、重名错误保持弹窗、保存后 API 与再次打开回显",
+    "联系页：炭黑名片预览 + 表单编辑保存，保存后 API 与预览同步更新",
+    "名片 Tab：竖版海报预览、3 样式切换持久化且视觉不同、复制公网链接、生成海报 750×1200 PNG（二维码黑白模块/长按提示/下载/关闭/ESC/焦点恢复）",
+    "刷新后手机会话、localStorage 手机号与名片海报样式 gallery 均保持",
+    "对外展示设置：标签选择/隐藏单款/单标签全部展示/重置草稿/保存；访客 API 与 /c/:slug 页面真实生效（隐藏款不展示、未选标签无 Tab）",
+    "访客问卷设置：总开关、最多 6 项增删改、必填/选填切换、空值与重名校验阻止提交、保存后访客 API 与开关禁用态生效",
+    "留言通知：仅企业微信群 Webhook、群名与示例文本、错误地址与未测试开启错误提示、假企微测试送达 1 次、开启后状态已验证；无个人微信通道",
+    "名片对外访问开关即时生效：暂停后访客 overview 404，恢复后 200",
+    "320/390/430：首页/款式/联系/名片四屏与三个抽屉无横向溢出、关键控件≥43px，截图完成",
+    "名片 Tab 底部显示当前登录手机号；退出登录返回登录页、清除本地手机号且会话失效"
+  ],
+  "screenshots": [
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/admin-list-1440.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/admin-credential-empty-1440.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/admin-credential-reset-1440.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-product-tags-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-contact-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-card-minimal-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-card-gallery-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-card-single-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-card-gallery-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-poster-modal-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-showcase-initial-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-showcase-final-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-questionnaire-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-notification-unverified-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-notification-verified-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-notification-enabled-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-products-320.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-contact-320.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-home-320.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-card-320.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-showcase-320.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-questionnaire-320.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-notifications-320.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-products-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-contact-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-home-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-card-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-showcase-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-questionnaire-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-notifications-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-products-430.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-contact-430.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-home-430.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-card-430.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-showcase-430.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-questionnaire-430.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/mobile-merchant-h5/visual-card/card-accept-notifications-430.png"
+  ],
+  "layoutChecks": [
+    {
+      "width": 320,
+      "label": "products-320",
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "controls": 23,
+      "minHeight": 44,
+      "dialogBox": null
+    },
+    {
+      "width": 320,
+      "label": "contact-320",
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "controls": 14,
+      "minHeight": 44,
+      "dialogBox": null
+    },
+    {
+      "width": 320,
+      "label": "home-320",
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "controls": 11,
+      "minHeight": 44,
+      "dialogBox": null
+    },
+    {
+      "width": 320,
+      "label": "card-320",
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "controls": 15,
+      "minHeight": 44,
+      "dialogBox": null
+    },
+    {
+      "width": 320,
+      "label": "showcase-320",
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "controls": 13,
+      "minHeight": 44,
+      "dialogBox": {
+        "left": 16,
+        "right": 304,
+        "top": 20,
+        "bottom": 824,
+        "width": 288,
+        "height": 804,
+        "scrollWidth": 286,
+        "clientWidth": 286,
+        "bodyOverflow": 0
+      }
+    },
+    {
+      "width": 320,
+      "label": "questionnaire-320",
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "controls": 23,
+      "minHeight": 44,
+      "dialogBox": {
+        "left": 16,
+        "right": 304,
+        "top": 20,
+        "bottom": 824,
+        "width": 288,
+        "height": 804,
+        "scrollWidth": 286,
+        "clientWidth": 286,
+        "bodyOverflow": 0
+      }
+    },
+    {
+      "width": 320,
+      "label": "notifications-320",
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "controls": 7,
+      "minHeight": 44,
+      "dialogBox": {
+        "left": 16,
+        "right": 304,
+        "top": 20,
+        "bottom": 824,
+        "width": 288,
+        "height": 804,
+        "scrollWidth": 286,
+        "clientWidth": 286,
+        "bodyOverflow": 0
+      }
+    },
+    {
+      "width": 390,
+      "label": "products-390",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "controls": 23,
+      "minHeight": 44,
+      "dialogBox": null
+    },
+    {
+      "width": 390,
+      "label": "contact-390",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "controls": 14,
+      "minHeight": 44,
+      "dialogBox": null
+    },
+    {
+      "width": 390,
+      "label": "home-390",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "controls": 11,
+      "minHeight": 44,
+      "dialogBox": null
+    },
+    {
+      "width": 390,
+      "label": "card-390",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "controls": 15,
+      "minHeight": 44,
+      "dialogBox": null
+    },
+    {
+      "width": 390,
+      "label": "showcase-390",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "controls": 13,
+      "minHeight": 44,
+      "dialogBox": {
+        "left": 20,
+        "right": 370,
+        "top": 28.84375,
+        "bottom": 815.140625,
+        "width": 350,
+        "height": 786.296875,
+        "scrollWidth": 348,
+        "clientWidth": 348,
+        "bodyOverflow": 0
+      }
+    },
+    {
+      "width": 390,
+      "label": "questionnaire-390",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "controls": 23,
+      "minHeight": 44,
+      "dialogBox": {
+        "left": 20,
+        "right": 370,
+        "top": 20,
+        "bottom": 824,
+        "width": 350,
+        "height": 804,
+        "scrollWidth": 348,
+        "clientWidth": 348,
+        "bodyOverflow": 0
+      }
+    },
+    {
+      "width": 390,
+      "label": "notifications-390",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "controls": 7,
+      "minHeight": 44,
+      "dialogBox": {
+        "left": 20,
+        "right": 370,
+        "top": 20,
+        "bottom": 824,
+        "width": 350,
+        "height": 804,
+        "scrollWidth": 348,
+        "clientWidth": 348,
+        "bodyOverflow": 0
+      }
+    },
+    {
+      "width": 430,
+      "label": "products-430",
+      "innerWidth": 430,
+      "scrollWidth": 430,
+      "bodyScrollWidth": 430,
+      "controls": 23,
+      "minHeight": 44,
+      "dialogBox": null
+    },
+    {
+      "width": 430,
+      "label": "contact-430",
+      "innerWidth": 430,
+      "scrollWidth": 430,
+      "bodyScrollWidth": 430,
+      "controls": 14,
+      "minHeight": 44,
+      "dialogBox": null
+    },
+    {
+      "width": 430,
+      "label": "home-430",
+      "innerWidth": 430,
+      "scrollWidth": 430,
+      "bodyScrollWidth": 430,
+      "controls": 11,
+      "minHeight": 44,
+      "dialogBox": null
+    },
+    {
+      "width": 430,
+      "label": "card-430",
+      "innerWidth": 430,
+      "scrollWidth": 430,
+      "bodyScrollWidth": 430,
+      "controls": 15,
+      "minHeight": 44,
+      "dialogBox": null
+    },
+    {
+      "width": 430,
+      "label": "showcase-430",
+      "innerWidth": 430,
+      "scrollWidth": 430,
+      "bodyScrollWidth": 430,
+      "controls": 13,
+      "minHeight": 44,
+      "dialogBox": {
+        "left": 20,
+        "right": 410,
+        "top": 28.84375,
+        "bottom": 815.140625,
+        "width": 390,
+        "height": 786.296875,
+        "scrollWidth": 388,
+        "clientWidth": 388,
+        "bodyOverflow": 0
+      }
+    },
+    {
+      "width": 430,
+      "label": "questionnaire-430",
+      "innerWidth": 430,
+      "scrollWidth": 430,
+      "bodyScrollWidth": 430,
+      "controls": 23,
+      "minHeight": 44,
+      "dialogBox": {
+        "left": 20,
+        "right": 410,
+        "top": 20,
+        "bottom": 824,
+        "width": 390,
+        "height": 804,
+        "scrollWidth": 388,
+        "clientWidth": 388,
+        "bodyOverflow": 0
+      }
+    },
+    {
+      "width": 430,
+      "label": "notifications-430",
+      "innerWidth": 430,
+      "scrollWidth": 430,
+      "bodyScrollWidth": 430,
+      "controls": 7,
+      "minHeight": 44,
+      "dialogBox": {
+        "left": 20,
+        "right": 410,
+        "top": 20,
+        "bottom": 824,
+        "width": 390,
+        "height": 804,
+        "scrollWidth": 388,
+        "clientWidth": 388,
+        "bodyOverflow": 0
+      }
+    }
+  ],
+  "posterRuns": [
+    {
+      "style": "gallery",
+      "width": 750,
+      "height": 1200,
+      "isPng": true,
+      "alt": "翎间工作室 名片海报",
+      "tip": "长按图片保存到相册",
+      "hasDownload": true,
+      "hasClose": true,
+      "dark": 15255,
+      "light": 42277,
+      "total": 57600,
+      "srcLength": 96822
+    }
+  ],
+  "wecomDeliveries": 1,
+  "blocked": [],
+  "consoleErrors": [],
+  "exceptions": [],
+  "expectedHttpStatusLogs": [
+    "main: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:15199/api/admin/auth/session)",
+    "main: log Failed to load resource: the server responded with a status of 404 (Not Found) (http://127.0.0.1:15199/favicon.ico)",
+    "main: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:15199/api/mobile/auth/session)",
+    "main: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:15199/api/mobile/auth/login)",
+    "main: log Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:15199/api/mobile/tags)",
+    "main: log Failed to load resource: the server responded with a status of 400 (Bad Request) (http://127.0.0.1:15199/api/mobile/notifications)",
+    "main: log Failed to load resource: the server responded with a status of 409 (Conflict) (http://127.0.0.1:15199/api/mobile/notifications)",
+    "main: log Failed to load resource: the server responded with a status of 401 (Unauthorized) (http://127.0.0.1:15199/api/mobile/auth/session)"
+  ],
+  "widths": [
+    320,
+    390,
+    430
+  ],
+  "syntheticMerchant": {
+    "name": "名片验收商家 31287160",
+    "slug": "BqUXFHhs4d1v"
+  }
+}

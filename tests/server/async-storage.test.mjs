@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { MerchantStoreError as LegacyMerchantStoreError, openLocalMerchantStore } from '../../src/server/local-merchant-store.mjs';
 import {
-  ADMIN_AUTH_ASYNC_METHODS, ADMIN_AUTH_SYNC_METHODS, MERCHANT_STORE_METHODS, MOBILE_STORE_METHODS, STORAGE_CAPABILITIES, UI2_STORE_METHODS, UI3_STORE_METHODS,
+  ADMIN_AUTH_ASYNC_METHODS, ADMIN_AUTH_SYNC_METHODS, MERCHANT_STORE_METHODS, MOBILE_STORE_METHODS, STORAGE_CAPABILITIES, UI2_STORE_METHODS, UI3_STORE_METHODS, VISITOR_STORE_METHODS,
   createAsyncAdminAuth, createAsyncMerchantStore,
 } from '../../src/server/storage/contracts.mjs';
 import { createAdminAuth, createStore, resolveStorageBackend } from '../../src/server/storage/create-store.mjs';
@@ -71,7 +71,7 @@ test('capability contract covers every original public method and exposes no dat
     'Merchant', 'Content', 'Media', 'Card', 'Lead', 'Notification', 'Platform', 'Operations',
   ]);
   assert.equal(new Set(MERCHANT_STORE_METHODS).size, MERCHANT_STORE_METHODS.length);
-  const currentMethods = [...MERCHANT_STORE_METHODS, ...UI2_STORE_METHODS, ...UI3_STORE_METHODS, ...MOBILE_STORE_METHODS];
+  const currentMethods = [...MERCHANT_STORE_METHODS, ...UI2_STORE_METHODS, ...UI3_STORE_METHODS, ...MOBILE_STORE_METHODS, ...VISITOR_STORE_METHODS];
   assert.equal(new Set(currentMethods).size, currentMethods.length);
   assert.deepEqual([...currentMethods, 'close'].sort(), original);
   assert.deepEqual(Object.keys(facade).sort(), original);

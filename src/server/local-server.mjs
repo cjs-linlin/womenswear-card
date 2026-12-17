@@ -16,6 +16,7 @@ import { dispatchPlatformContact } from './local-platform-contact-routes.mjs';
 import { dispatchAdminContent } from './admin-content-routes.mjs';
 import { dispatchContentPreview } from './content-preview-routes.mjs';
 import { createMobileMerchantDispatcher } from './mobile-merchant-routes.mjs';
+import { createVisitorH5Dispatcher } from './visitor-h5-routes.mjs';
 
 const LOOPBACK = '127.0.0.1';
 const DEFAULT_PORT = 8787;
@@ -25,10 +26,13 @@ const MAX_JSON_BYTES = 16 * 1024;
 const DEFAULT_DATABASE = fileURLToPath(new URL('./local-data/merchants.sqlite', import.meta.url));
 const ADMIN_WEB_ROOT = new URL('../admin-web/', import.meta.url);
 const MOBILE_WEB_ROOT = new URL('../mobile-web/', import.meta.url);
+const WECHAT_SITE_VERIFICATION_FILES = new Map([
+  ['/db88ad9508bfe999518e45414826e70b.txt', { file: 'wechat-site-verification.txt', contentType: 'text/plain; charset=utf-8' }],
+]);
 const MOBILE_ASSETS = new Map([
   ['/m/', { file: 'index.html', contentType: 'text/html; charset=utf-8' }],
   ['/m/index.html', { file: 'index.html', contentType: 'text/html; charset=utf-8' }],
-  ...['app.js', 'mobile-api.js', 'upload-queue.js', 'sw.js', 'visitor-preview.js'].map(file => ['/m/' + file, { file, contentType: 'text/javascript; charset=utf-8' }]),
+  ...['app.js', 'mobile-api.js', 'upload-queue.js', 'sw.js', 'visitor-preview.js', 'card-poster.js'].map(file => ['/m/' + file, { file, contentType: 'text/javascript; charset=utf-8' }]),
   ['/m/styles.css', { file: 'styles.css', contentType: 'text/css; charset=utf-8' }],
   ['/m/visitor-preview.css', { file: 'visitor-preview.css', contentType: 'text/css; charset=utf-8' }],
   ['/m/assets/lock.svg', { file: 'assets/lock.svg', contentType: 'image/svg+xml' }],
@@ -52,10 +56,10 @@ const ADMIN_ASSETS = new Map([
   ['/admin/assets/fonts/cormorant-garamond.ttf',{file:'assets/fonts/cormorant-garamond.ttf',contentType:'font/ttf'}],
   ['/admin/assets/fonts/OFL.txt',{file:'assets/fonts/OFL.txt',contentType:'text/plain; charset=utf-8'}],
   ['/admin/assets/lucide/LICENSE.txt',{file:'assets/lucide/LICENSE.txt',contentType:'text/plain; charset=utf-8'}],
-  ...["pen-tool","scissors","factory","truck","badge-check","sliders-horizontal","boxes","shirt","ruler","package","gem","swatch-book","handshake","warehouse","shopping-bag","tags","palette","layers","pencil","pencil-ruler","sparkles","chevron-left","x","plus","search","check","trash-2","ellipsis","grip-vertical","image","upload","crop","phone","copy","heart","archive","eye","send"].map(key=>['/admin/assets/lucide/'+key+'.svg',{file:'assets/lucide/'+key+'.svg',contentType:'image/svg+xml'}]),
+  ...["pen-tool","scissors","factory","truck","badge-check","sliders-horizontal","boxes","shirt","ruler","package","gem","swatch-book","handshake","warehouse","shopping-bag","tags","palette","layers","pencil","pencil-ruler","sparkles","chevron-left","x","plus","search","check","trash-2","ellipsis","grip-vertical","image","upload","crop","phone","copy","heart","archive","eye","send","house","id-card","chevron-right","chevron-down","qr-code","map-pin","user","lock"].map(key=>['/admin/assets/lucide/'+key+'.svg',{file:'assets/lucide/'+key+'.svg',contentType:'image/svg+xml'}]),
 ]);
 
-const ADMIN_MOBILE_CREDENTIALS_PATH = /^\/api\/admin\/merchants\/[\w-]+\/mobile-credentials$/;
+const ADMIN_MOBILE_CREDENTIALS_PATH = /^\/api\/admin\/merchants\/[\w-]+\/mobile-credentials(?:\/reset)?$/;
 
 // A disabled mobile surface is closed before any auth, body read or store call.
 function isMobileSurface(pathname) {
@@ -180,7 +184,7 @@ function validateLocalHost(request) {
 export function createMerchantHttpHandler({
   store, adminAuth, now = Date.now, sessionTtlMs = SESSION_LIFETIME_MS,
   wakeNotifications = () => {}, wechat, storageContext, validateHost = validateLocalHost,
-  mediaControls, publicationControls, mobileEnabled = true,
+  mediaControls, publicationControls, mobileEnabled = true, publicOrigin,
 } = {}) {
   const sessions = new Map();
   const testCards = new Map();
@@ -193,7 +197,8 @@ export function createMerchantHttpHandler({
     adminAuth.checkOrigin(request);
     return session;
   };
-  const dispatchMobileMerchant = createMobileMerchantDispatcher({ store, authorizeAdmin, readJson, sendJson, now, mediaControls });
+  const dispatchMobileMerchant = createMobileMerchantDispatcher({ store, authorizeAdmin, readJson, sendJson, now, mediaControls, publicOrigin });
+  const dispatchVisitorH5 = createVisitorH5Dispatcher({ store, readJson, sendJson, now, mediaControls });
 
   function limit(windows, key, maximum) {
     const time = now();
@@ -216,6 +221,32 @@ export function createMerchantHttpHandler({
     const pathname = requestPath(request.url);
     const url = new URL(request.url, `http://${LOOPBACK}`);
     const { method } = request;
+
+    const siteVerification = WECHAT_SITE_VERIFICATION_FILES.get(pathname);
+    if (siteVerification) {
+      if (method !== 'GET' && method !== 'HEAD') {
+        request.resume();
+        response.writeHead(405, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          Allow: 'GET, HEAD',
+        });
+        return response.end(JSON.stringify({ error: { code: 'method_not_allowed', message: '请求方法不支持。' } }));
+      }
+      const bytes = await readFile(new URL(siteVerification.file, import.meta.url));
+      response.writeHead(200, {
+        'Content-Type': siteVerification.contentType,
+        'Content-Length': bytes.length,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "frame-ancestors 'none'",
+      });
+      if (method === 'HEAD') return response.end();
+      return response.end(bytes);
+    }
+
+    if (await dispatchVisitorH5(request, response, url)) return;
 
     if (mobileEnabled === false && isMobileSurface(pathname)) {
       throw new HttpError(503, 'mobile_disabled', '手机工作台暂未开放。');
@@ -506,7 +537,8 @@ export async function startLocalMerchantServer({
     }).finally(() => { notificationWork = undefined; });
   };
   const server = createServer(createMerchantHttpHandler({ store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat, storageContext,
-    mediaControls: storageContext?.mediaControls, publicationControls: storageContext?.publicationControls, mobileEnabled }));
+    mediaControls: storageContext?.mediaControls, publicationControls: storageContext?.publicationControls, mobileEnabled,
+    publicOrigin: administrator.publicOrigin }));
   try {
     await new Promise((resolveListen, rejectListen) => {
       server.once('error', rejectListen);

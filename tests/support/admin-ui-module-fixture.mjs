@@ -5,6 +5,7 @@ export function withUiDependencies(source) {
 }
 export const fixtureDialogs = {
   mountAccountConfig: () => ({ load: async () => {}, save: async () => {}, validate: () => {}, revealInvalid: () => {}, clear: () => {}, reset: () => {} }),
+  mountMerchantLogin: () => ({ clear: () => {}, open: async () => {} }),
   createContentBuilder: () => ({ open: async () => {}, close: () => {} }),
   confirmDialog: async () => false,
   openDialog: dialog => dialog.showModal(),

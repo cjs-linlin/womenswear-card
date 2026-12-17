@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import { createStore,createAdminAuth } from '../../src/server/storage/create-store.mjs';
 import { createProductionHarness } from '../support/cloudbase-pg-production-harness.mjs';
-import { UI2_STORE_METHODS, UI3_STORE_METHODS, MOBILE_STORE_METHODS } from '../../src/server/storage/contracts.mjs';
+import { UI2_STORE_METHODS, UI3_STORE_METHODS, MOBILE_STORE_METHODS, VISITOR_STORE_METHODS } from '../../src/server/storage/contracts.mjs';
 import { createMerchantHttpHandler } from '../../src/server/local-server.mjs';
 import { MOBILE_COOKIE_NAME } from '../../src/server/storage/domain/mobile-auth.mjs';
 import { UI4_MIGRATION_VERSIONS, UI4_RPC_DESCRIPTORS } from '../../src/server/storage/cloudbase-pg/ui4-admin-bridge.mjs';
@@ -26,8 +26,9 @@ async function owner(h,s) {
 }
 test('official factories share one verified PG runtime, private byte provider and fail-closed notification policy',async t=>{
   const h=await createProductionHarness(t),s=await h.createServices();
-  assert.equal(s.ready,true);assert.equal(s.capabilities.implemented.length,63+UI2_STORE_METHODS.length+UI3_STORE_METHODS.length+MOBILE_STORE_METHODS.length);assert.equal(s.capabilities.productionEnabled,true);
+  assert.equal(s.ready,true);assert.equal(s.capabilities.implemented.length,63+UI2_STORE_METHODS.length+UI3_STORE_METHODS.length+MOBILE_STORE_METHODS.length+VISITOR_STORE_METHODS.length);assert.equal(s.capabilities.productionEnabled,true);
   assert.ok(MOBILE_STORE_METHODS.every(name=>typeof s.store[name]==='function'));
+  assert.ok(VISITOR_STORE_METHODS.every(name=>typeof s.store[name]==='function'));
   assert.equal(await createStore({environment:h.environment,services:s}),s.store);
   assert.equal(await createAdminAuth({environment:h.environment,services:s}),s.adminAuth);
   const a=await owner(h,s),id=a.merchant.id;
@@ -246,12 +247,14 @@ test('official PG opening refuses the 31-migration schema missing mobile runtime
   assert.equal(h.requests.some(r => r.path.endsWith('/card_identity_v1_admin_credentials_configure')), false);
 });
 
-test('32-migration production factory serves mobile media over real HTTP with controls and an independent mobile principal domain', async t => {
-  assert.equal(MOBILE_MIGRATION_VERSIONS.length, 32);
+test('35-migration production factory serves mobile media over real HTTP with controls and an independent mobile principal domain', async t => {
+  assert.equal(MOBILE_MIGRATION_VERSIONS.length, 35);
   assert.deepEqual(MOBILE_MIGRATION_VERSIONS.slice(0, 29), [...UI4_MIGRATION_VERSIONS]);
-  assert.deepEqual(MOBILE_MIGRATION_VERSIONS.slice(-3), ['20261214010000', '20261214011000', '20261214012000']);
-  assert.equal(MOBILE_READINESS_RPC_COUNT, 84);
-  assert.equal(MOBILE_READINESS_TABLE_COUNT, 27);
+  assert.deepEqual(MOBILE_MIGRATION_VERSIONS.slice(-5), [
+    '20261214011000', '20261214012000', '20261215010000', '20261216010000', '20261217010000',
+  ]);
+  assert.equal(MOBILE_READINESS_RPC_COUNT, 88);
+  assert.equal(MOBILE_READINESS_TABLE_COUNT, 31);
   const readDescriptor = MOBILE_BRIDGE_RPC_DESCRIPTORS.find(d => d.name === 'card_ui2_v1_read');
   const commandDescriptor = MOBILE_BRIDGE_RPC_DESCRIPTORS.find(d => d.name === 'card_ui2_v1_command');
   const ui4Read = UI4_RPC_DESCRIPTORS.find(d => d.name === 'card_ui2_v1_read');
@@ -263,12 +266,13 @@ test('32-migration production factory serves mobile media over real HTTP with co
   assert.equal(readDescriptor.validateResult(readiness()), true);
   for (const invalid of [
     readiness(UI4_MIGRATION_VERSIONS, 81, 24),
-    readiness(MOBILE_MIGRATION_VERSIONS.slice(0, 31)),
-    readiness([...MOBILE_MIGRATION_VERSIONS.slice(0, 31), MOBILE_MIGRATION_VERSIONS[30]]),
+    readiness(MOBILE_MIGRATION_VERSIONS.slice(0, 33)),
+    readiness([...MOBILE_MIGRATION_VERSIONS.slice(0, 33), MOBILE_MIGRATION_VERSIONS[32]]),
     readiness([...MOBILE_MIGRATION_VERSIONS].reverse()),
-    readiness([...MOBILE_MIGRATION_VERSIONS, '20261214013000']),
-    readiness(MOBILE_MIGRATION_VERSIONS, 83, 27),
-    readiness(MOBILE_MIGRATION_VERSIONS, 84, 26),
+    readiness([...MOBILE_MIGRATION_VERSIONS, '20261216011000']),
+    readiness(MOBILE_MIGRATION_VERSIONS, 87, 31),
+    readiness(MOBILE_MIGRATION_VERSIONS, 88, 30),
+    readiness(MOBILE_MIGRATION_VERSIONS, 86, 30),
     { ...readiness(), schemaVersion: 1 },
     { ...readiness(), extra: true },
     { schemaVersion: 2, operation: 'readiness', value: { ...readiness().value, ready: false } },
@@ -298,6 +302,7 @@ test('32-migration production factory serves mobile media over real HTTP with co
   assert.equal(JSON.stringify(uploaded.data).includes('objectKey'), false);
   assert.equal(JSON.stringify(uploaded.data).includes('bucket'), false);
   const mediaPath = `/api/mobile/media/${uploaded.data.id}`;
+  const mediaEtag = `"${createHash('sha256').update(bigPng).digest('hex')}"`;
   const storageGets = () => f.h.requests.filter(r => r.method === 'GET'
     && r.path.startsWith('/v1/storages/object/card-business-private/')).length;
 
@@ -305,7 +310,10 @@ test('32-migration production factory serves mobile media over real HTTP with co
   assert.equal(mediaGet.status, 200);
   assert.equal(mediaGet.headers.get('content-type'), 'image/png');
   assert.equal(mediaGet.headers.get('content-length'), '307200');
-  assert.equal(mediaGet.headers.get('cache-control'), 'no-store');
+  assert.equal(mediaGet.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(mediaGet.headers.get('vary'), 'Cookie');
+  assert.equal(mediaGet.headers.get('etag'), mediaEtag);
+  assert.equal(mediaGet.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(mediaGet.headers.get('accept-ranges'), 'bytes');
   assert.deepEqual(mediaGet.bytes, bigPng);
 
@@ -314,20 +322,48 @@ test('32-migration production factory serves mobile media over real HTTP with co
   assert.equal(mediaHead.status, 200);
   assert.equal(mediaHead.headers.get('content-type'), 'image/png');
   assert.equal(mediaHead.headers.get('content-length'), '307200');
+  assert.equal(mediaHead.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(mediaHead.headers.get('vary'), 'Cookie');
+  assert.equal(mediaHead.headers.get('etag'), mediaEtag);
   assert.equal(mediaHead.bytes.length, 0);
   assert.equal(storageGets(), beforeHead);
+
+  const before304 = storageGets();
+  for (const [method, headers] of [['GET', {}], ['HEAD', {}], ['GET', { Range: 'bytes=0-2' }]]) {
+    const cached304 = await f.send(mediaPath, { method, cookie: login.cookie,
+      headers: { 'If-None-Match': mediaEtag, ...headers } });
+    assert.equal(cached304.status, 304, method + JSON.stringify(headers));
+    assert.equal(cached304.bytes.length, 0);
+    assert.equal(cached304.headers.get('content-length'), null);
+    assert.equal(cached304.headers.get('content-range'), null);
+    assert.equal(cached304.headers.get('etag'), mediaEtag);
+    assert.equal(cached304.headers.get('cache-control'), 'private, no-cache');
+    assert.equal(cached304.headers.get('vary'), 'Cookie');
+    assert.equal(storageGets(), before304);
+  }
+  const wrongEtag = await f.send(mediaPath, { cookie: login.cookie,
+    headers: { 'If-None-Match': '"wrong"', Range: 'bytes=0-2' } });
+  assert.equal(wrongEtag.status, 206);
+  assert.equal(wrongEtag.headers.get('content-range'), 'bytes 0-2/307200');
+  assert.equal(wrongEtag.headers.get('etag'), mediaEtag);
+  assert.deepEqual(wrongEtag.bytes, bigPng.subarray(0, 3));
 
   const range = await f.send(mediaPath, { cookie: login.cookie, headers: { Range: 'bytes=0-2' } });
   assert.equal(range.status, 206);
   assert.equal(range.headers.get('content-range'), 'bytes 0-2/307200');
   assert.equal(range.headers.get('content-length'), '3');
-  assert.equal(range.headers.get('cache-control'), 'no-store');
+  assert.equal(range.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(range.headers.get('vary'), 'Cookie');
+  assert.equal(range.headers.get('etag'), mediaEtag);
   assert.deepEqual(range.bytes, bigPng.subarray(0, 3));
 
   const badRange = await f.send(mediaPath, { cookie: login.cookie, headers: { Range: 'bytes=10-2' } });
   assert.equal(badRange.status, 416);
   assert.equal(badRange.headers.get('content-range'), 'bytes */307200');
   assert.equal(badRange.headers.get('content-length'), '0');
+  assert.equal(badRange.headers.get('cache-control'), 'no-store');
+  assert.equal(badRange.headers.get('etag'), null);
+  assert.equal(badRange.headers.get('vary'), null);
   assert.equal(badRange.bytes.length, 0);
 
   const stage = f.h.requests.find(r => r.path === '/v1/rdb/rest/rpc/card_media_v2_stage'
@@ -370,6 +406,7 @@ test('32-migration production factory HTTP rejects cross-tenant, stale session a
     },
   });
   const bigPng = Buffer.concat([png, Buffer.alloc(307200 - png.length)]);
+  const mediaEtag = `"${createHash('sha256').update(bigPng).digest('hex')}"`;
   const merchantA = await f.createMerchant('合成生产手机商家A');
   const merchantB = await f.createMerchant('合成生产手机商家B');
   await f.setCredentials(merchantA.id, '13800000124', 'Synthetic-factory-A2-2026!');
@@ -394,40 +431,56 @@ test('32-migration production factory HTTP rejects cross-tenant, stale session a
   const clearCookie = /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/;
 
   const beforeCross = storageGets();
-  const bGet = await f.send(mediaPath, { cookie: loginB.cookie });
+  const bGet = await f.send(mediaPath, { cookie: loginB.cookie, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(bGet.status, 404);
   assert.deepEqual(bGet.data.error, { code: 'media_not_found', message: '媒体文件不存在。' });
-  const bHead = await f.send(mediaPath, { method: 'HEAD', cookie: loginB.cookie });
+  assert.equal(bGet.headers.get('cache-control'), 'no-store');
+  assert.equal(bGet.headers.get('etag'), null);
+  const bHead = await f.send(mediaPath, { method: 'HEAD', cookie: loginB.cookie, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(bHead.status, 404);
+  assert.equal(bHead.headers.get('cache-control'), 'no-store');
+  assert.equal(bHead.headers.get('etag'), null);
   assert.equal(bHead.bytes.length, 0);
-  const bRange = await f.send(mediaPath, { cookie: loginB.cookie, headers: { Range: 'bytes=0-2' } });
+  const bRange = await f.send(mediaPath, { cookie: loginB.cookie, headers: { Range: 'bytes=0-2', 'If-None-Match': mediaEtag } });
   assert.equal(bRange.status, 404);
   assert.equal(bRange.data.error.code, 'media_not_found');
-  const bBadRange = await f.send(mediaPath, { cookie: loginB.cookie, headers: { Range: 'bytes=10-2' } });
+  assert.equal(bRange.headers.get('cache-control'), 'no-store');
+  assert.equal(bRange.headers.get('etag'), null);
+  const bBadRange = await f.send(mediaPath, { cookie: loginB.cookie, headers: { Range: 'bytes=10-2', 'If-None-Match': mediaEtag } });
   assert.equal(bBadRange.status, 404);
   assert.equal(bBadRange.data.error.code, 'media_not_found');
-  const anonymousBadRange = await f.send(mediaPath, { headers: { Range: 'bytes=10-2' } });
+  assert.equal(bBadRange.headers.get('cache-control'), 'no-store');
+  assert.equal(bBadRange.headers.get('etag'), null);
+  const anonymousBadRange = await f.send(mediaPath, { headers: { Range: 'bytes=10-2', 'If-None-Match': mediaEtag } });
   assert.equal(anonymousBadRange.status, 401);
   assert.equal(anonymousBadRange.headers.get('content-type'), 'application/json; charset=utf-8');
+  assert.equal(anonymousBadRange.headers.get('cache-control'), 'no-store');
+  assert.equal(anonymousBadRange.headers.get('etag'), null);
   assert.equal(anonymousBadRange.data.error.code, 'mobile_session_required');
   assert.equal(anonymousBadRange.bytes.subarray(0, 4).equals(bigPng.subarray(0, 4)), false);
   assert.equal(storageGets(), beforeCross);
 
   await f.setCredentials(merchantA.id, '13800000124', 'Synthetic-factory-A2-new-2026!');
   const beforeStale = storageGets();
-  const staleGet = await f.send(mediaPath, { cookie: loginA.cookie });
+  const staleGet = await f.send(mediaPath, { cookie: loginA.cookie, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(staleGet.status, 401);
   assert.equal(staleGet.data.error.code, 'mobile_session_required');
   assert.match(staleGet.headers.get('set-cookie') ?? '', clearCookie);
+  assert.equal(staleGet.headers.get('cache-control'), 'no-store');
+  assert.equal(staleGet.headers.get('etag'), null);
   assert.equal(staleGet.bytes.subarray(0, 4).equals(bigPng.subarray(0, 4)), false);
-  const staleHead = await f.send(mediaPath, { method: 'HEAD', cookie: loginA.cookie });
+  const staleHead = await f.send(mediaPath, { method: 'HEAD', cookie: loginA.cookie, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(staleHead.status, 401);
   assert.match(staleHead.headers.get('set-cookie') ?? '', clearCookie);
+  assert.equal(staleHead.headers.get('cache-control'), 'no-store');
+  assert.equal(staleHead.headers.get('etag'), null);
   assert.equal(staleHead.bytes.length, 0);
-  const staleRange = await f.send(mediaPath, { cookie: loginA.cookie, headers: { Range: 'bytes=0-2' } });
+  const staleRange = await f.send(mediaPath, { cookie: loginA.cookie, headers: { Range: 'bytes=0-2', 'If-None-Match': mediaEtag } });
   assert.equal(staleRange.status, 401);
   assert.equal(staleRange.data.error.code, 'mobile_session_required');
   assert.equal(staleRange.headers.get('content-type'), 'application/json; charset=utf-8');
+  assert.equal(staleRange.headers.get('cache-control'), 'no-store');
+  assert.equal(staleRange.headers.get('etag'), null);
   assert.equal(staleRange.bytes.equals(bigPng.subarray(0, 3)), false);
   assert.equal(storageGets(), beforeStale);
 
@@ -627,6 +680,110 @@ test('32-migration production factory mobile content reaches admin fallback medi
   const previewAfter = await f.send(previewMediaPath, { origin: f.origin });
   assert.equal(previewAfter.status, 200);
   assert.deepEqual(previewAfter.bytes, bigPng);
+});
+
+test('production factory HTTP accepts custom 6–128 mobile passwords and rejects invalid lengths', async t => {
+  const f = await factoryHttp(t);
+  const merchant = await f.createMerchant('合成自定义密码商家');
+  const phone = '13800000171';
+  const path = `/api/admin/merchants/${merchant.id}/mobile-credentials`;
+  for (const password of ['12345', 'a'.repeat(129), '      ', 'abcde\x00f']) {
+    const res = await f.send(path, { method: 'PUT', cookie: f.adminCookie, origin: f.adminOrigin, body: { phone, password } });
+    assert.equal(res.status, 400, JSON.stringify(password));
+    assert.equal(res.data.error.code, 'invalid_mobile_input');
+  }
+  const six = 'Ab1!xy';
+  const set6 = await f.setCredentials(merchant.id, phone, six);
+  assert.equal(set6.configured, true);
+  assert.equal(set6.phone, phone);
+  const login6 = await f.mobileLogin(phone, six);
+  const verifier = (await f.dbQuery(
+    'SELECT password_verifier FROM card_app.merchant_mobile_credentials WHERE merchant_id=$1', [merchant.id],
+  ))[0].password_verifier;
+  assert.match(verifier, /^scrypt\$32768\$8\$3\$/);
+  assert.equal(verifier.includes(six), false);
+
+  const eleven = 'Eleven-pass';
+  await f.setCredentials(merchant.id, phone, eleven);
+  const oldSession = await f.send('/api/mobile/auth/session', { cookie: login6.cookie });
+  assert.equal(oldSession.status, 401);
+  assert.equal(oldSession.data.error.code, 'mobile_session_required');
+  const oldLogin = await f.send('/api/mobile/auth/login', {
+    method: 'POST', origin: f.origin, body: { phone, password: six },
+  });
+  assert.equal(oldLogin.status, 401);
+  assert.equal(oldLogin.data.error.code, 'mobile_login_failed');
+  await f.mobileLogin(phone, eleven);
+});
+
+test('33-migration production factory media upload advances dataVersion and module saves keep optimistic locking', async t => {
+  const f = await factoryHttp(t);
+  const bigPng = Buffer.concat([png, Buffer.alloc(307200 - png.length)]);
+  const merchant = await f.createMerchant('合成上传版本商家');
+  await f.setCredentials(merchant.id, '13800000181', 'Synthetic-upload-version-2026!');
+  const login = await f.mobileLogin('13800000181', 'Synthetic-upload-version-2026!');
+  const versionOf = async () => (await f.dbQuery(
+    'SELECT data_version FROM card_app.merchants WHERE id=$1', [merchant.id],
+  ))[0].data_version;
+  const v0 = await versionOf();
+  assert.equal(typeof v0, 'number');
+  const uploaded = await f.upload(login.cookie, bigPng);
+  assert.equal(uploaded.status, 201, JSON.stringify(uploaded.data));
+  const v1 = await versionOf();
+  assert.equal(v1, v0 + 1);
+  const home = await f.send('/api/mobile/home', { cookie: login.cookie });
+  assert.equal(home.status, 200, JSON.stringify(home.data));
+  assert.equal(home.data.dataVersion, v1);
+  const categories = home.data.home.modules.categories;
+  const categoryModule = {
+    enabled: categories.enabled,
+    items: [{ id: 'cat-media-1', title: '上传品类', description: '', mediaIds: [uploaded.data.id] }],
+  };
+  const staleV0 = await f.send('/api/mobile/home/categories', {
+    method: 'PUT', cookie: login.cookie, origin: f.origin,
+    body: { expectedDataVersion: v0, module: categoryModule },
+  });
+  assert.equal(staleV0.status, 409, JSON.stringify(staleV0.data));
+  assert.equal(staleV0.data.error.code, 'business_source_changed');
+  assert.equal(typeof staleV0.data.error.message, 'string');
+  assert.ok(staleV0.data.error.message.length > 0);
+
+  const hero = home.data.home.modules.hero;
+  const heroPut = await f.send('/api/mobile/home/hero', {
+    method: 'PUT', cookie: login.cookie, origin: f.origin,
+    body: { expectedDataVersion: v1, module: { ...hero, enabled: true,
+      name: '并发品牌', englishName: 'CONCURRENT', slogan: '并发', description: '并发简介', mediaIds: [] } },
+  });
+  assert.equal(heroPut.status, 200, JSON.stringify(heroPut.data));
+  const v2 = await versionOf();
+  assert.equal(v2, v1 + 1);
+  assert.equal(heroPut.data.dataVersion, v2);
+  const staleV1 = await f.send('/api/mobile/home/categories', {
+    method: 'PUT', cookie: login.cookie, origin: f.origin,
+    body: { expectedDataVersion: v1, module: categoryModule },
+  });
+  assert.equal(staleV1.status, 409, JSON.stringify(staleV1.data));
+  assert.equal(staleV1.data.error.code, 'business_source_changed');
+  assert.equal(staleV1.data.error.message, '资料已更新，请重试当前操作。');
+  const untouched = await f.send('/api/mobile/home', { cookie: login.cookie });
+  assert.equal(untouched.status, 200);
+  assert.equal(untouched.data.dataVersion, v2);
+  assert.deepEqual(untouched.data.home.modules.categories.items, []);
+
+  const latest = await f.send('/api/mobile/home', { cookie: login.cookie });
+  assert.equal(latest.data.dataVersion, v2);
+  const saved = await f.send('/api/mobile/home/categories', {
+    method: 'PUT', cookie: login.cookie, origin: f.origin,
+    body: { expectedDataVersion: latest.data.dataVersion, module: categoryModule },
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  assert.equal(saved.data.dataVersion, v2 + 1);
+  assert.deepEqual(saved.data.home.modules.categories.items, [categoryModule.items[0]]);
+  const verify = await f.send('/api/mobile/home', { cookie: login.cookie });
+  assert.equal(verify.status, 200);
+  assert.equal(verify.data.dataVersion, v2 + 1);
+  assert.deepEqual(verify.data.home.modules.categories.items[0].mediaIds, [uploaded.data.id]);
+  assert.equal(await versionOf(), v2 + 1);
 });
 
 test('32-migration production factory restart keeps readiness, old sessions and all business state consistent', async t => {

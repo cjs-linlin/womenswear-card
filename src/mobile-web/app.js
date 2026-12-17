@@ -1,5 +1,6 @@
 import { MobileApi, mediaUrl } from './mobile-api.js';
-import { UploadQueue } from './upload-queue.js';
+import { UploadQueue, openImageCrop } from './upload-queue.js';
+import { buildMobileCardPoster } from './card-poster.js';
 import { VisitorPreview } from './visitor-preview.js';
 
 const app = document.querySelector('#app');
@@ -12,30 +13,130 @@ const modules = [
   { key: 'categories', name: '生产品类', icon: 'layers' }, { key: 'featured', name: '主打款式', icon: 'gem' },
   { key: 'factory', name: '工厂实力', icon: 'factory' }, { key: 'cooperation', name: '合作须知', icon: 'handshake' },
 ];
+const MODULE_TITLES = { hero: '品牌门面', business: '编辑主营业务', categories: '编辑生产品类', featured: '主打款式', factory: '工厂实力', cooperation: '合作须知' };
 const businessIcons = ['scissors','shirt','factory','boxes','truck','package','ruler','gem','warehouse','shopping-bag','palette','pen-tool','swatch-book','tags','pencil-ruler','badge-check','handshake','heart','sparkles'];
+const POSTER_STYLE_LABELS = [['minimal', '极简封面'], ['gallery', '画册多图'], ['single', '单品推荐']];
+const PHONE_STORAGE_KEY = 'card-mobile-phone';
+const UPLOAD_STATES = { queued: '等待上传', compressing: '压缩中', uploading: '上传中', done: '已完成', error: '上传失败', cancelled: '已取消' };
 const state = {
-  merchant: null, screen: 'loading', active: 'products', dirty: false, saving: false, error: '',
+  merchant: null, phone: '', loginPhone: null, screen: 'loading', active: 'products', dirty: false, saving: false, error: '',
   products: [], categories: [], total: 0, page: 1, limit: 20, query: '', categoryId: '', archived: false,
-  listLoading: false, listError: '', home: null, contact: null, queues: new Map(), draft: null, homeKey: '', listSequence: 0, navigationSequence: 0,
+  listLoading: false, listError: '', home: null, contact: null, contactHome: null, queues: new Map(), draft: null, homeKey: '', listSequence: 0, navigationSequence: 0,
+  expectedVersion: undefined, conflict: false, moduleBaseline: '', moduleUploaded: false,
+  sheet: '', productMenuId: '', sheetReturnFocus: '', homeToggleBusy: '',
+  categoryDraft: null, categoryDirty: false, categorySaving: false, categoryError: '',
+  cardSequence: 0, cardData: null, cardHome: null, cardContact: null, cardProducts: [], cardCategories: [], cardLoading: false, cardError: '',
+  cardNotification: null,
+  cardPoster: '', cardPosterLoading: false, cardPosterError: '', cardPosterSeq: 0, cardAccessBusy: false, cardStyleBusy: false,
+  homeSignature: '', productsLoaded: false, productsKey: '', productsSignature: '', categoriesSignature: '',
+  contactSignature: '', cardSignature: '', cardPosterInputSignature: '',
 };
-let dialog = null, toastTimer;
+let dialog = null, toastTimer, visitorPreview = null, cropAbort = null, panelFocusBeforeBusy = null;
+
+const newId = () => globalThis.crypto?.randomUUID?.() || 'item-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+const categoryItems = () => (Array.isArray(state.categories) ? state.categories : (state.categories?.items || []));
+const setCategories = items => { state.categories = Array.isArray(items) ? items : []; return state.categories; };
+const anyQueueNotReady = () => [...state.queues.values()].some(queue => !queue.ready);
 
 function toast(message, tone = '') {
-  const element = document.querySelector('#toast'); clearTimeout(toastTimer); element.textContent = message; element.dataset.tone = tone; element.hidden = false;
+  const element = document.querySelector('#toast'); clearTimeout(toastTimer); element.textContent = message;
+  if (element.dataset) element.dataset.tone = tone;
+  element.hidden = false;
   toastTimer = setTimeout(() => { element.hidden = true; }, 3200);
 }
+function readStoredPhone() { try { return localStorage.getItem(PHONE_STORAGE_KEY) || ''; } catch { return ''; } }
+function storePhone(phone) { try { if (phone) localStorage.setItem(PHONE_STORAGE_KEY, phone); } catch { /* storage can be unavailable */ } }
+function clearStoredPhone() { try { localStorage.removeItem(PHONE_STORAGE_KEY); } catch { /* storage can be unavailable */ } }
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { /* fall back below */ }
+  }
+  const proxy = document.createElement('textarea');
+  proxy.value = text; proxy.setAttribute('readonly', ''); proxy.style.position = 'fixed'; proxy.style.opacity = '0';
+  document.body.append(proxy); proxy.select();
+  let copied = false;
+  try { copied = document.execCommand('copy'); } catch { copied = false; }
+  proxy.remove();
+  return copied;
+}
+
 function closeDialog() {
   if (!dialog) return;
-  const previous = dialog.previous; dialog = null; dialogRoot.innerHTML = ''; app.inert = false; document.body.style.overflow = '';
-  previous?.isConnected && previous.focus?.();
+  const { previous, returnFocus, onClose } = dialog; dialog = null; dialogRoot.innerHTML = ''; app.inert = false; panelFocusBeforeBusy = null;
+  document.body.style.overflow = state.sheet && state.screen !== 'categories' ? 'hidden' : '';
+  const target = returnFocus ? document.querySelector(returnFocus) : (previous?.isConnected && previous !== document.body ? previous : null);
+  target?.focus?.();
+  onClose?.();
 }
-function showDialog({ title, body, primary = '', secondary = '', danger = false, onSubmit, onSecondary, onClose } = {}) {
+function showDialog({ title, body, primary = '', secondary = '', danger = false, onSubmit, onSecondary, onClose, returnFocus = null, variant = '' } = {}) {
   closeDialog();
   const previous = document.activeElement;
-  dialog = { previous, onSubmit, onSecondary, onClose, busy: false };
-  dialogRoot.innerHTML = `<div class="dialog-mask"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><header class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2><button class="btn btn-icon btn-quiet" type="button" data-dialog-close aria-label="关闭">${icon('x')}</button></header><div class="dialog-body">${body}<p class="error-text" id="dialog-error" role="alert" hidden></p></div>${primary || secondary ? `<footer class="dialog-foot">${secondary ? `<button type="button" class="btn" data-dialog-secondary>${esc(secondary)}</button>` : ''}${primary ? `<button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-dialog-submit>${esc(primary)}</button>` : ''}</footer>` : ''}</section></div>`;
+  dialog = { previous, returnFocus, onSubmit, onSecondary, onClose, busy: false, variant };
+  if (variant === 'poster') {
+    dialogRoot.innerHTML = `<div class="dialog-mask poster-mask"><section class="dialog poster-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><div class="dialog-body"><h2 id="dialog-title" class="sr-only">${esc(title)}</h2>${body}</div></section></div>`;
+  } else if (variant === 'crop') {
+    dialogRoot.innerHTML = `<div class="dialog-mask crop-mask"><section class="dialog crop-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1">${body}</section></div>`;
+  } else {
+    dialogRoot.innerHTML = `<div class="dialog-mask"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><header class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2><button class="dialog-close round-hit" type="button" data-dialog-close aria-label="关闭">${icon('x')}</button></header><div class="dialog-body">${body}<p class="error-text" id="dialog-error" role="alert" hidden></p></div>${primary || secondary ? `<footer class="dialog-foot">${secondary ? `<button type="button" class="btn" data-dialog-secondary>${esc(secondary)}</button>` : ''}${primary ? `<button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-dialog-submit>${esc(primary)}</button>` : ''}</footer>` : ''}</section></div>`;
+  }
   app.inert = true; document.body.style.overflow = 'hidden';
-  requestAnimationFrame(() => dialogRoot.querySelector('input,textarea,.dialog-option,button[data-dialog-submit],.dialog')?.focus());
+  const focusSelector = variant === 'poster' ? '.dialog [data-dialog-close],.dialog' : variant === 'crop' ? '.crop-dialog [data-dialog-close]' : 'input,textarea,.dialog-option,button[data-dialog-submit],.dialog';
+  requestAnimationFrame(() => (dialogRoot.querySelector(focusSelector) || (variant === 'crop' ? dialogRoot.querySelector('.crop-dialog') : null))?.focus());
+}
+function openPanel({ title, className = '', body, footer = null, onClick, onInput, onClose, returnFocus = null } = {}) {
+  closeDialog();
+  const previous = document.activeElement;
+  const drawer = className.includes('dialog-drawer');
+  dialog = { previous, returnFocus, panel: true, busy: false, error: '', title, className, body, footer, onClick, onInput, onClose };
+  dialogRoot.innerHTML = `<div class="dialog-mask ${drawer ? 'drawer-mask' : ''}"><section class="dialog ${esc(className)}" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><header class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2><button class="dialog-close round-hit" type="button" data-dialog-close aria-label="关闭">${icon('x')}</button></header><div class="dialog-body">${body(dialog)}<p class="error-text" data-panel-error role="alert" hidden></p></div>${footer ? `<footer class="dialog-foot">${footer(dialog)}</footer>` : ''}</section></div>`;
+  app.inert = true; document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => dialogRoot.querySelector('.dialog input:not([disabled]),.dialog textarea:not([disabled]),.dialog button:not([disabled]),.dialog')?.focus());
+}
+function refreshPanel(focusSelector) {
+  if (!dialog?.panel) return;
+  const body = dialogRoot.querySelector('.dialog-body');
+  const scrollTop = body?.scrollTop || 0;
+  if (body) body.innerHTML = dialog.body(dialog) + `<p class="error-text" data-panel-error role="alert" ${dialog.error ? '' : 'hidden'}>${esc(dialog.error || '')}</p>`;
+  if (body) body.scrollTop = scrollTop;
+  const foot = dialogRoot.querySelector('.dialog-foot');
+  if (foot && dialog.footer) foot.innerHTML = dialog.footer(dialog);
+  const section = dialogRoot.querySelector('.dialog');
+  if (section) section.setAttribute('aria-busy', String(Boolean(dialog.busy)));
+  if (focusSelector) dialogRoot.querySelector(focusSelector)?.focus?.();
+}
+function setPanelBusy(value) {
+  if (!dialog) return;
+  if (value) panelFocusBeforeBusy = document.activeElement;
+  dialog.busy = Boolean(value);
+  for (const node of [...(dialogRoot.querySelectorAll?.('button,input,textarea') || [])]) {
+    if (node.hasAttribute?.('data-notification-accordion')) { node.disabled = false; continue; }
+    node.disabled = Boolean(value);
+  }
+  const section = dialogRoot.querySelector?.('.dialog');
+  if (section) section.setAttribute?.('aria-busy', String(Boolean(value)));
+  if (!value) {
+    const target = panelFocusBeforeBusy || document.activeElement;
+    panelFocusBeforeBusy = null;
+    if (target && target !== document.body && target.isConnected !== false) target.focus?.({ preventScroll: true });
+  }
+}
+function patchPanelError() {
+  const node = dialogRoot.querySelector?.('[data-panel-error]');
+  if (!node) return;
+  node.textContent = dialog?.error || '';
+  node.hidden = !dialog?.error;
+}
+function panelFailed(dialogRef, message) {
+  if (dialog !== dialogRef) return;
+  dialogRef.busy = false; dialogRef.error = message || '操作失败，请重试。';
+  setPanelBusy(false);
+  patchPanelError();
+}
+function panelStarted(dialogRef, clearError = true) {
+  if (dialog !== dialogRef) return false;
+  if (clearError) { dialogRef.error = ''; patchPanelError(); }
+  setPanelBusy(true);
+  return true;
 }
 async function dialogSubmit() {
   const current = dialog; if (!current || current.busy) return;
@@ -45,7 +146,7 @@ async function dialogSubmit() {
     if (dialog === current && result !== false) closeDialog();
   } catch (error) {
     if (error.name === 'AbortError' || dialog !== current) return;
-    const target = document.querySelector('#dialog-error'); target.textContent = error.message; target.hidden = false;
+    const target = document.querySelector('#dialog-error'); if (target) { target.textContent = error.message; target.hidden = false; }
   } finally {
     if (dialog === current) { current.busy = false; dialogRoot.querySelectorAll('button').forEach(button => { button.disabled = false; }); }
   }
@@ -54,300 +155,2806 @@ function confirmAction(title, message, action, { primary = '确定', danger = fa
   showDialog({ title, body: `<p>${esc(message)}</p>`, primary, secondary: '取消', danger, onSubmit: action });
 }
 function textDialog(title, value, action, { label = '名称', max = 40 } = {}) {
-  showDialog({ title, body: `<label class="field"><span class="field-label">${esc(label)}</span><input id="dialog-text" value="${esc(value)}" maxlength="${max}" autocomplete="off"></label>`, primary: '保存', secondary: '取消', onSubmit: async () => {
+  showDialog({ title, body: `<label class="field"><span class="field-label">${esc(label)}</span><input id="dialog-text" class="field-input" value="${esc(value)}" maxlength="${max}" autocomplete="off"></label>`, primary: '保存', secondary: '取消', onSubmit: async () => {
     const value = document.querySelector('#dialog-text').value.trim(); if (!value) throw new Error('请输入' + label + '。'); await action(value);
   } });
 }
 
 function disposeQueues() { for (const queue of state.queues.values()) queue.dispose(); state.queues.clear(); }
 function clearPrivate() {
-  visitorPreview.close({ restoreFocus:false }); api.reset(); state.listSequence++; state.navigationSequence++; disposeQueues(); closeDialog();
-  Object.assign(state, { merchant: null, screen: 'login', active: 'products', dirty: false, saving: false, error: '', products: [], categories: [], total: 0, page: 1, query: '', categoryId: '', archived: false, home: null, contact: null, draft: null, listError: '' });
+  api.reset(); state.listSequence++; state.navigationSequence++; state.cardSequence++; state.cardPosterSeq++; abortCrop(); disposeQueues(); closeDialog();
+  if (visitorPreview) { try { visitorPreview.close?.(); } catch { /* preview may already be closed */ } visitorPreview = null; }
+  clearStoredPhone();
+  const layer = app.querySelector?.('.sheet-layer');
+  if (layer) layer.remove?.();
+  app.querySelector?.('.app-shell')?.removeAttribute?.('inert');
+  app.inert = false;
+  if (app) app.innerHTML = '';
+  document.body.style.overflow = '';
+  Object.assign(state, {
+    merchant: null, phone: '', loginPhone: null, screen: 'login', active: 'products', dirty: false, saving: false, error: '',
+    products: [], categories: [], total: 0, page: 1, limit: 20, query: '', categoryId: '', archived: false,
+    listLoading: false, listError: '', home: null, contact: null, contactHome: null, draft: null,
+    homeKey: '', expectedVersion: undefined, conflict: false, moduleBaseline: '', moduleUploaded: false,
+    sheet: '', productMenuId: '', sheetReturnFocus: '', homeToggleBusy: '',
+    categoryDraft: null, categoryDirty: false, categorySaving: false, categoryError: '',
+    cardData: null, cardHome: null, cardContact: null, cardProducts: [], cardCategories: [], cardLoading: false, cardError: '',
+    cardNotification: null,
+    cardPoster: '', cardPosterLoading: false, cardPosterError: '', cardAccessBusy: false, cardStyleBusy: false,
+    homeSignature: '', productsLoaded: false, productsKey: '', productsSignature: '', categoriesSignature: '',
+    contactSignature: '', cardSignature: '', cardPosterInputSignature: '',
+  });
 }
 function unauthorized() { const hadSession = Boolean(state.merchant); clearPrivate(); render(); if (hadSession) toast('登录已失效，请重新登录。', 'error'); }
 const api = new MobileApi(unauthorized);
-const visitorPreview = new VisitorPreview({ app, onUnauthorized:unauthorized, toast, getIdentity:() => state.merchant });
-const lockIcon = '<img class="icon" src="/m/assets/lock.svg" alt="" aria-hidden="true">';
 function canonicalHome(value) { if (value?.home?.modules?.hero) value.home.modules.hero.enabled = true; return value; }
-function field(label, path, value, { multiline = false, max = 100, required = false, inputmode = '', autocomplete = 'off', type = 'text' } = {}) {
-  return `<label class="field"><span class="field-label">${esc(label)}${required ? ' *' : ''}</span>${multiline ? `<textarea data-bind="${esc(path)}" maxlength="${max}" ${state.saving?'disabled':''} ${required ? 'required' : ''}>${esc(value)}</textarea>` : `<input type="${esc(type)}" data-bind="${esc(path)}" value="${esc(value)}" maxlength="${max}" ${state.saving?'disabled':''} ${inputmode ? `inputmode="${esc(inputmode)}"` : ''} autocomplete="${esc(autocomplete)}" ${required ? 'required' : ''}>`}</label>`;
+function canonicalValue(value) {
+  if (Array.isArray(value)) return value.map(canonicalValue);
+  if (value && typeof value === 'object') {
+    const result = {};
+    for (const key of Object.keys(value).sort()) {
+      const item = canonicalValue(value[key]);
+      if (item !== undefined) result[key] = item;
+    }
+    return result;
+  }
+  return value;
 }
-function switchControl(label, path, checked) { return `<div class="switch-row"><span>${esc(label)}</span><button type="button" class="switch" role="switch" aria-checked="${Boolean(checked)}" data-switch="${esc(path)}" aria-label="${esc(label)}"><span class="switch-track"></span></button></div>`; }
-function errorHtml() { return state.error ? `<div class="form-error" role="alert">${esc(state.error)}</div>` : ''; }
+function canonicalModuleSnapshot(key, module) {
+  const copy = canonicalValue(module && typeof module === 'object' ? module : {});
+  if (key === 'hero') copy.enabled = true;
+  return JSON.stringify(copy);
+}
+function withoutVersionFields(value) {
+  if (Array.isArray(value)) return value.map(withoutVersionFields);
+  if (value && typeof value === 'object') {
+    const result = {};
+    for (const key of Object.keys(value).sort()) {
+      if (key === 'dataVersion' || key === 'updatedAt' || key === 'createdAt') continue;
+      const item = withoutVersionFields(value[key]);
+      if (item !== undefined) result[key] = item;
+    }
+    return result;
+  }
+  return value;
+}
+function contentSignature(value) { return JSON.stringify(canonicalValue(value)); }
+function homeContentSignature(value) { return value?.home ? contentSignature({ modules: value.home.modules }) : ''; }
+function productsQueryKey() {
+  return [state.query || '', state.categoryId || '', state.archived ? '1' : '0', state.page, state.limit].join('|');
+}
+function productsListSignatureOf(items, total, categories) {
+  return contentSignature({ items: items || [], total: total || 0, categories: categories || [] });
+}
+function contactContentSignature(value, home, card, notifications) {
+  return contentSignature({
+    contact: value || null,
+    hero: home?.home?.modules?.hero || null,
+    questionnaire: card?.questionnaire || null,
+    notification: notifications ? {
+      mode: notifications.mode, revision: notifications.revision, status: notifications.status,
+      enabled: notifications.enabled, groupName: notifications.groupName,
+    } : null,
+  });
+}
+function cardContentSignature(card, home, contact, products) {
+  return contentSignature({
+    card: withoutVersionFields(card || null),
+    home: home?.home?.modules || null,
+    contact: contact || null,
+    products: products || [],
+  });
+}
+function cardPosterInputSignatureOf() {
+  return contentSignature({
+    style: state.cardData?.posterStyle || 'minimal',
+    slug: state.cardData?.slug || '',
+    url: cardLink(),
+    home: state.cardHome?.home || {},
+    contact: state.cardContact || {},
+    merchantName: state.merchant?.name || '',
+    products: state.cardProducts || [],
+  });
+}
+function errorHtml() { return state.error ? `<div class="form-error" data-sheet-error role="alert">${esc(state.error)}</div>` : ''; }
+
+function field(label, path, value, { multiline = false, max = 100, required = false, inputmode = '', autocomplete = 'off', type = 'text', placeholder = '', className = '' } = {}) {
+  const disabled = state.saving ? 'disabled' : '';
+  const attrs = `data-bind="${esc(path)}" maxlength="${max}" ${disabled} ${required ? 'required' : ''}`;
+  const ph = placeholder ? `placeholder="${esc(placeholder)}"` : '';
+  const control = multiline
+    ? `<textarea class="field-input field-textarea ${esc(className)}" ${attrs} ${ph}>${esc(value ?? '')}</textarea>`
+    : `<input class="field-input ${esc(className)}" type="${esc(type)}" value="${esc(value ?? '')}" ${attrs} ${inputmode ? `inputmode="${esc(inputmode)}"` : ''} autocomplete="${esc(autocomplete)}" ${ph}>`;
+  return `<label class="field"><span class="field-label">${esc(label)}${required ? ' *' : ''}</span>${control}</label>`;
+}
+function switchControl(label, path, checked, { className = '' } = {}) {
+  return `<button type="button" class="switch-btn ${esc(className)}" role="switch" aria-checked="${Boolean(checked)}" data-switch="${esc(path)}" aria-label="${esc(label)}"><span class="switch-track"><span class="switch-knob"></span></span></button>`;
+}
 function loadingHtml() { return '<div class="loading-state" role="status"><span class="spinner"></span>正在加载</div>'; }
-function fallback(message, { retry = false, iconName = 'shirt' } = {}) { return `<div class="empty-state">${icon(iconName)}<p>${esc(message)}</p>${retry ? '<button class="btn" type="button" data-action="reload">重试</button>' : ''}</div>`; }
+function fallback(message, { retry = false, iconName = 'shirt', action = '', className = '' } = {}) {
+  return `<div class="empty-state${className ? ' ' + esc(className) : ''}">${icon(iconName)}<p>${esc(message)}</p>${action}${retry ? '<button class="btn" type="button" data-action="reload">重试</button>' : ''}</div>`;
+}
+
 function navigation() {
-  return `<nav class="bottom-nav" aria-label="主导航">${[['products','shirt','款式'],['home','layers','首页'],['contact','phone','联系']].map(([key, name, text]) => `<button type="button" class="nav-item" data-nav="${key}" ${state.active === key ? 'aria-current="page"' : ''}>${icon(name)}<span>${text}</span></button>`).join('')}</nav>`;
+  const tabs = [['home', 'house', '首页'], ['products', 'shirt', '款式'], ['contact', 'phone', '联系'], ['card', 'id-card', '名片']];
+  return `<nav class="bottom-nav" aria-label="主导航">${tabs.map(([key, name, text]) => `<button type="button" class="nav-item" data-nav="${key}" ${state.active === key ? 'aria-current="page"' : ''}>${icon(name)}<span>${text}</span></button>`).join('')}</nav>`;
 }
-function header(title, { close = false } = {}) {
-  return `<header class="app-header"><div class="header-title"><span class="merchant-name">${esc(state.merchant?.name || '商家工作台')}</span><h1>${esc(title)}</h1></div>${close ? `<button type="button" class="btn btn-icon btn-quiet" data-action="close-editor" aria-label="关闭编辑">${icon('x')}</button>` : `<div class="header-actions"><button type="button" class="btn preview-trigger" data-action="visitor-preview" aria-label="预览${esc(title)}">${icon('eye')}<span>预览${esc(title)}</span></button><button type="button" class="btn btn-icon btn-quiet menu-trigger" data-action="menu" aria-label="更多操作">${icon('ellipsis')}</button></div>`}</header>`;
+function previewPill(screen, label) {
+  return `<button type="button" class="preview-pill" data-action="visitor-preview" data-preview-screen="${esc(screen)}" aria-label="${esc(label)}"><span class="preview-pill-inner">${icon('eye')}<span>预览</span></span></button>`;
 }
-function footer(label, action = 'save', { disabled = false } = {}) {
-  return `<footer class="action-bar"><button type="button" class="btn btn-quiet" data-action="close-editor" ${state.saving ? 'disabled' : ''}>取消</button><button type="button" class="btn btn-primary" data-action="${action}" data-save ${state.saving || disabled ? 'disabled' : ''}>${state.saving ? '<span class="spinner"></span>保存中' : esc(label)}</button></footer>`;
+function accountEntry() {
+  return `<button type="button" class="account-entry" data-action="card-account" aria-label="当前账号" aria-haspopup="dialog"><span class="account-entry-inner">${icon('user')}</span></button>`;
 }
-function renderLogin() {
-  app.innerHTML = `<main class="login-shell"><div class="login-header"><div class="login-mark">${icon('shirt')}</div><h1>商家工作台</h1><p>用管理员设置的手机号和密码登录</p></div><form novalidate id="login-form" class="login-form"><label class="field"><span class="field-label">手机号</span><input name="phone" type="tel" inputmode="tel" autocomplete="username" maxlength="11" required></label><label class="field"><span class="field-label">密码</span><span class="password-row"><input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required><button type="button" class="btn btn-icon btn-quiet" data-action="password" aria-label="显示密码">${icon('eye')}</button></span></label>${errorHtml()}<button class="btn btn-primary btn-block" type="submit" ${state.saving ? 'disabled' : ''}>${state.saving ? '<span class="spinner"></span>登录中' : '登录'}</button></form><p class="login-foot">登录状态保留 30 天。公用手机使用后请退出。</p></main>`;
+function brandHeader(screen, label) {
+  const name = state.merchant?.name || '商家工作台';
+  const action = screen === 'card' ? accountEntry() : previewPill(screen, label);
+  return `<header class="app-header home-header"><span class="header-spacer" aria-hidden="true"></span><h1 class="header-center merchant-name" title="${esc(name)}">${esc(name)}</h1><div class="header-right">${action}</div></header>`;
 }
-function renderProducts() {
-  const category = state.categories.find(item => item.id === state.categoryId)?.name || '全部分类';
-  const cards = state.products.map(product => {
-    const imageId = product.mediaIds?.[0];
-    return `<article class="product-card"><button class="photo-preview-button" data-product-edit="${esc(product.id)}" aria-label="编辑${esc(product.name)}">${imageId ? `<img class="product-thumb" src="${mediaUrl(imageId)}" alt="${esc(product.name)}" loading="lazy">` : `<span class="product-thumb queue-empty">${icon('image')}</span>`}</button><div class="product-summary"><h2 class="product-name">${esc(product.name)}</h2><div class="product-meta">${product.featured ? '<span class="pill">主打</span>' : ''}${product.archived ? '<span class="pill">已下架</span>' : ''}${product.categoryId ? `<span class="pill">${esc(state.categories.find(item => item.id === product.categoryId)?.name || '分类')}</span>` : ''}</div>${product.description ? `<p class="product-description">${esc(product.description)}</p>` : ''}</div><div class="product-actions"><button class="btn" data-product-edit="${esc(product.id)}">${icon('pencil')}编辑</button><button class="btn" data-product-status="${esc(product.id)}">${icon('archive')}${product.archived ? '上架' : '下架'}</button><button class="btn btn-danger" data-product-delete="${esc(product.id)}" aria-label="删除${esc(product.name)}">${icon('trash-2')}</button></div></article>`;
-  }).join('');
-  app.innerHTML = `<div class="app-shell">${header('款式')}<main class="content"><div class="toolbar"><form novalidate class="search-form" id="search-form">${icon('search')}<input name="query" aria-label="搜索款式" placeholder="搜索款式" value="${esc(state.query)}" maxlength="100"><button type="submit" class="btn btn-icon" aria-label="搜索">${icon('check')}</button></form><button class="btn btn-primary" data-action="new-product">${icon('plus')}新增</button></div><div class="filter-row"><button class="btn" data-action="filter-category" aria-haspopup="dialog"><span class="filter-value">${esc(category)}</span>${icon('layers')}</button><div class="segmented" role="group" aria-label="上下架筛选"><button type="button" data-archived="0" aria-pressed="${!state.archived}">上架</button><button type="button" data-archived="1" aria-pressed="${state.archived}">下架</button></div></div>${state.listLoading ? loadingHtml() : state.listError ? fallback(state.listError, { retry: true }) : cards ? `<div class="product-list">${cards}</div>` : fallback(state.query || state.categoryId ? '没有找到款式' : state.archived ? '暂无下架款式' : '还没有款式，先新增一款')}${state.total > state.limit ? `<div class="pagination"><button class="btn" data-page="${state.page - 1}" ${state.page <= 1 ? 'disabled' : ''}>上一页</button><span>${state.page} / ${Math.ceil(state.total / state.limit)}</span><button class="btn" data-page="${state.page + 1}" ${state.page * state.limit >= state.total ? 'disabled' : ''}>下一页</button></div>` : ''}</main>${navigation()}</div>`;
+function homeHeader() { return brandHeader('home', '预览访客名片（首页）'); }
+function productsHeader() {
+  return `<header class="app-header products-header"><span class="header-spacer" aria-hidden="true"></span><div class="status-switch" role="group" aria-label="款式状态"><button type="button" class="status-option" data-archived="0" aria-pressed="${!state.archived}">上架</button><span class="status-divider" aria-hidden="true"></span><button type="button" class="status-option" data-archived="1" aria-pressed="${state.archived}">下架</button></div><div class="header-right">${previewPill('products', '预览访客款式')}</div></header>`;
 }
+function shell(headerHtml, contentHtml, extraClass = '') {
+  return `<div class="app-shell">${headerHtml}<main class="content ${esc(extraClass)}">${contentHtml}</main>${navigation()}</div>`;
+}
+
+/* ---------- Upload component ---------- */
 function queueHtml(queue, key) {
-  const states = { queued: '等待上传', compressing: '压缩中', uploading: '上传中', done: '已完成', error: '上传失败', cancelled: '已取消' };
-  return `<div class="photo-grid">${queue.items.length ? queue.items.map((item, index) => `<div class="photo-card"><button type="button" class="photo-preview-button" data-queue-preview="${esc(key)}" data-item="${esc(item.key)}" aria-label="预览第${index + 1}张${item.kind === 'video' ? '视频' : '图片'}">${item.kind === 'video' ? `<video class="photo-preview" src="${esc(item.url)}" preload="metadata" muted playsinline></video>` : `<img class="photo-preview" src="${esc(item.url)}" alt="第${index + 1}张图片">`}${index === 0 ? '<span class="cover-tag">首图</span>' : ''}</button><div class="photo-state ${item.state === 'error' ? 'error' : ''}" aria-live="polite">${states[item.state]}${item.state === 'uploading' ? ` ${item.percent}%` : ''}</div>${item.state === 'uploading' ? `<div class="photo-progress" role="progressbar" aria-label="图片上传进度" aria-valuenow="${item.percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${item.percent}%"></span></div>` : ''}${item.error && item.state === 'error' ? `<p class="queue-error">${esc(item.error)}</p>` : ''}<div class="photo-actions">${['error','cancelled'].includes(item.state) ? `<button type="button" data-queue-retry="${esc(key)}" data-item="${esc(item.key)}">重试</button>` : ['queued','compressing','uploading'].includes(item.state) ? `<button type="button" data-queue-cancel="${esc(key)}" data-item="${esc(item.key)}">取消</button>` : index > 0 ? `<button type="button" data-queue-first="${esc(key)}" data-item="${esc(item.key)}">设首图</button>` : ''}<button type="button" data-queue-remove="${esc(key)}" data-item="${esc(item.key)}" aria-label="移除第${index + 1}张图片">${icon('x')}</button></div></div>`).join('') : `<div class="queue-empty">${icon('image')}</div>`}</div><div class="photo-picker"><button class="btn" type="button" data-choose-album="${esc(key)}" ${queue.items.length >= queue.limit || state.saving ? 'disabled' : ''}>${icon('image')}从相册选择</button><button class="btn" type="button" data-choose-camera="${esc(key)}" ${queue.items.length >= queue.limit || state.saving ? 'disabled' : ''}>${icon('plus')}拍照</button></div><input type="file" data-file-album="${esc(key)}" accept="image/*" multiple hidden><input type="file" data-file-camera="${esc(key)}" accept="image/*" capture="environment" hidden>`;
+  if (!queue) return '';
+  const limit = Number.isFinite(queue.limit) ? queue.limit : 9;
+  const items = Array.isArray(queue.items) ? queue.items : [];
+  const tiles = items.map((item, index) => {
+    const video = item.kind === 'video';
+    const done = item.state === 'done';
+    const pending = ['queued', 'compressing', 'uploading'].includes(item.state);
+    const failed = item.state === 'error' || item.state === 'cancelled';
+    const percent = Math.max(0, Math.min(100, Number(item.percent) || 0));
+    const preview = video
+      ? `<video class="tile-media" src="${esc(item.url)}" muted playsinline preload="metadata"></video>`
+      : `<img class="tile-media" src="${esc(item.url)}" alt="第${index + 1}张图片" loading="lazy" decoding="async">`;
+    const statusText = item.state === 'uploading' ? percent + '%' : '处理中';
+    return `<div class="upload-tile" data-upload-tile="${esc(item.key)}" data-item="${esc(item.key)}" data-kind="${esc(item.kind || 'image')}" data-state="${esc(item.state)}">
+      <button type="button" class="upload-preview" data-queue-preview="${esc(key)}" data-item="${esc(item.key)}" aria-label="预览第${index + 1}${video ? '个视频' : '张图片'}">${preview}</button>
+      ${index === 0 ? '<span class="cover-tag">首图</span>' : ''}
+      ${done && index > 0 ? `<button type="button" class="tile-action tile-first" data-queue-first="${esc(key)}" data-item="${esc(item.key)}" aria-label="设为首图"><span>首图</span></button>` : ''}
+      <button type="button" class="tile-action tile-remove" data-queue-remove="${esc(key)}" data-item="${esc(item.key)}" aria-label="${done ? '删除' : '移除'}第${index + 1}${video ? '个视频' : '张图片'}">${icon('x')}</button>
+      ${done && !video ? `<button type="button" class="tile-action tile-replace" data-queue-replace="${esc(key)}" data-item="${esc(item.key)}" aria-label="更换第${index + 1}张图片">${icon('pencil')}</button>` : ''}
+      ${failed ? `<span class="tile-failed" aria-hidden="true">${item.state === 'cancelled' ? '已取消' : '上传失败'}</span><button type="button" class="tile-retry" data-queue-retry="${esc(key)}" data-item="${esc(item.key)}">重试</button>` : ''}
+      ${pending ? `<span class="tile-status" role="status"><span class="spinner"></span>${esc(statusText)}</span>` : ''}
+      ${item.state === 'uploading' ? `<div class="tile-progress" role="progressbar" aria-label="图片上传进度" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${percent}%"></span></div>` : ''}
+      ${failed && item.error ? `<span class="sr-only" role="alert">${esc(item.error)}</span>` : ''}
+      <span class="sr-only" data-upload-state="${esc(item.state)}">${esc(UPLOAD_STATES[item.state] || '')}</span>
+    </div>`;
+  }).join('');
+  const canAdd = items.length < limit && !state.saving;
+  const add = canAdd ? `<button type="button" class="upload-add" data-queue-add="${esc(key)}" aria-label="添加图片">${icon('plus')}<span>添加图片</span></button>` : '';
+  return `<div class="upload-tiles" data-upload-grid="${esc(key)}">${tiles}${add}</div><input type="file" data-file-add="${esc(key)}" accept="image/*" multiple hidden><input type="file" data-file-replace="${esc(key)}" accept="image/*" hidden>`;
+}
+function syncSheetSaveButtons() {
+  const ready = !anyQueueNotReady();
+  for (const button of [...(app.querySelectorAll?.('[data-save]') || [])]) button.disabled = Boolean(state.saving || !ready);
+}
+function patchSheetSavingState() {
+  for (const button of [...(app.querySelectorAll?.('[data-save]') || [])]) {
+    if (state.saving) {
+      if (button.dataset?.busy !== '1') {
+        if (button.dataset) button.dataset.busy = '1';
+        button.innerHTML = '<span class="spinner"></span>保存中';
+      }
+    } else if (button.dataset?.busy === '1') {
+      if (button.dataset) button.dataset.busy = '';
+      button.innerHTML = button.dataset?.idleText || '保存修改';
+    }
+  }
+  syncSheetSaveButtons();
+}
+function patchSheetError() {
+  const form = app.querySelector?.('.sheet-form');
+  if (!form) return;
+  let node = form.querySelector?.('[data-sheet-error]');
+  if (!state.error) { if (node) node.remove?.(); return; }
+  if (!node) {
+    if (!document.createElement) return;
+    node = document.createElement('div');
+    node.className = 'form-error';
+    node.setAttribute('data-sheet-error', '');
+    node.setAttribute('role', 'alert');
+    form.appendChild?.(node);
+  }
+  node.textContent = state.error;
+}
+function conflictPanelHtml() {
+  return '<section class="conflict-panel" role="alert"><p>资料已被其他操作更新，你的草稿已保留。</p><button type="button" class="conflict-action" data-action="resolve-conflict">核对最新资料</button></section>';
+}
+function patchModuleConflict() {
+  const form = app.querySelector?.('#module-form');
+  if (!form) return;
+  const existing = form.querySelector?.('.conflict-panel');
+  if (!state.conflict) { if (existing) existing.remove?.(); return; }
+  if (existing) return;
+  if (typeof form.insertAdjacentHTML === 'function') {
+    const body = form.closest?.('.sheet-body');
+    const scrollTop = body?.scrollTop || 0;
+    form.insertAdjacentHTML('afterbegin', conflictPanelHtml());
+    if (body) body.scrollTop = scrollTop;
+  }
 }
 function renderQueue(key) {
-  const queue = state.queues.get(key), target = app.querySelector(`[data-upload-target="${key}"]`); if (!queue || !target) return;
+  const queue = state.queues.get(key);
+  const target = app.querySelector(`[data-upload-target="${key}"]`);
+  if (!queue || !target) { syncSheetSaveButtons(); return; }
   target.innerHTML = queueHtml(queue, key);
-  app.querySelectorAll('[data-save]').forEach(button => { button.disabled = state.saving || [...state.queues.values()].some(value => !value.ready); });
+  const counter = app.querySelector(`[data-upload-count="${key}"]`);
+  if (counter) counter.textContent = `${queue.items.length} / ${queue.limit}`;
+  syncSheetSaveButtons();
 }
 function createQueue(key, mediaIds, assets, limit) {
-  if (!state.queues.has(key)) state.queues.set(key, new UploadQueue({ mediaIds: mediaIds || [], assets: assets || [], limit, onChange: () => { state.dirty = true; renderQueue(key); }, onUnauthorized: unauthorized }));
+  if (!state.queues.has(key)) state.queues.set(key, new UploadQueue({ mediaIds: mediaIds || [], assets: assets || [], limit, onChange: () => { if (!state.saving) state.dirty = true; if (state.sheet === 'module') state.moduleUploaded = true; renderQueue(key); }, onUnauthorized: unauthorized }));
   return state.queues.get(key);
 }
-function queueSection(key, { note = '', label = '图片' } = {}) { return `<section class="field"><div class="section-heading"><span class="field-label">${esc(label)}</span></div><div data-upload-target="${esc(key)}">${queueHtml(state.queues.get(key), key)}</div>${note ? `<p class="photo-note">${esc(note)}</p>` : ''}</section>`; }
-function renderProductEditor() {
-  const draft = state.draft, queue = state.queues.get('product');
-  const category = state.categories.find(item => item.id === draft.categoryId)?.name || '未分类';
-  app.innerHTML = `<div class="app-shell">${header(draft.id ? '编辑款式' : '新增款式', { close: true })}<form novalidate class="content" id="product-form"><div class="form-panel">${queueSection('product', { label: '款式图片 *', note: '最多 9 张，首图用于主打展示；图片自动压缩。' })}${field('款式名称','name',draft.name,{max:100,required:true})}<div class="field"><span class="field-label">分类</span><button type="button" class="btn" data-action="product-category" aria-haspopup="dialog" style="justify-content:space-between"><span>${esc(category)}</span>${icon('layers')}</button></div>${field('款式简介','description',draft.description,{multiline:true,max:1000})}${switchControl('设为主打','featured',draft.featured)}${draft.archived ? '<p class="hint">下架款式上架后可设为主打。</p>' : ''}${errorHtml()}</div></form>${footer('保存款式','save-product',{disabled:!queue.ready})}</div>`;
+function queueSection(key, { label = '图片', required = false } = {}) {
+  const queue = state.queues.get(key);
+  const count = queue ? queue.items.length : 0;
+  const limit = queue?.limit ?? 9;
+  return `<section class="field upload-field">
+    <div class="upload-heading"><span class="field-label">${esc(label)}${required ? ' *' : ''}</span><span class="upload-count" data-upload-count="${esc(key)}">${count} / ${limit}</span></div>
+    <div data-upload-target="${esc(key)}">${queueHtml(queue, key)}</div>
+  </section>`;
+}
+
+/* ---------- Sheet frame ---------- */
+function sheetFrame({ type, title, subtitle = '', body, foot = '', className = '' }) {
+  return `<div class="sheet-layer" data-sheet-layer data-sheet-key="${esc(sheetKey())}">
+    <button type="button" class="sheet-mask" data-sheet-dismiss aria-label="关闭"></button>
+    <section class="sheet sheet-${esc(type)} ${esc(className)} ${foot ? 'sheet-has-foot' : 'sheet-no-foot'}" data-sheet="${esc(type)}" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <header class="sheet-head">
+        <div class="sheet-title-col"><h2 id="sheet-title">${esc(title)}</h2>${subtitle ? `<p class="sheet-subtitle">${esc(subtitle)}</p>` : ''}</div>
+        <button class="sheet-close round-hit" type="button" data-sheet-close aria-label="关闭">${icon('x')}</button>
+      </header>
+      <div class="sheet-body">${body}</div>
+      ${foot ? `<footer class="sheet-foot">${foot}</footer>` : ''}
+    </section>
+  </div>`;
+}
+function sheetKey() {
+  if (state.screen === 'categories' || !state.sheet) return '';
+  if (state.sheet === 'module') return 'module:' + state.homeKey;
+  if (state.sheet === 'product') return 'product:' + (state.draft?.id || 'new');
+  if (state.sheet === 'product-menu') return 'product-menu:' + state.productMenuId;
+  if (state.sheet === 'contact') return 'contact';
+  return '';
+}
+function sheetHtml() {
+  if (!state.sheet || state.screen === 'categories') return '';
+  if (state.sheet === 'module') return moduleSheet();
+  if (state.sheet === 'product') return productSheet();
+  if (state.sheet === 'product-menu') return productMenuSheet();
+  if (state.sheet === 'contact') return contactSheet();
+  return '';
+}
+function sheetLayerHtml() { return sheetHtml(); }
+function mountApp(shellHtml) {
+  const oldLayer = app.querySelector?.('.sheet-layer') || null;
+  app.innerHTML = shellHtml;
+  const appShell = app.querySelector?.('.app-shell');
+  if (state.sheet && state.screen !== 'categories') {
+    let layer = app.querySelector?.('.sheet-layer') || null;
+    if (oldLayer && oldLayer.dataset?.sheetKey === sheetKey()) {
+      if (!layer) app.appendChild?.(oldLayer);
+      layer = oldLayer;
+    } else if (!layer) {
+      syncSheet({ focus: false });
+      layer = app.querySelector?.('.sheet-layer') || null;
+    }
+    appShell?.setAttribute?.('inert', '');
+    document.body.style.overflow = 'hidden';
+    if (!layer) syncSheet({ focus: false });
+  } else {
+    appShell?.removeAttribute?.('inert');
+    if (!dialog) document.body.style.overflow = '';
+  }
+}
+function focusSheet() {
+  requestAnimationFrame(() => {
+    const sheet = app.querySelector?.('.sheet');
+    if (!sheet) return;
+    if (!document.activeElement || document.activeElement === document.body || !sheet.contains(document.activeElement)) sheet.focus?.({ preventScroll: true });
+  });
+}
+function syncSheet({ focus = true } = {}) {
+  const layer = app.querySelector?.('.sheet-layer') || null;
+  if (state.screen === 'categories' || !state.sheet) {
+    if (layer) layer.remove?.();
+    app.querySelector?.('.app-shell')?.removeAttribute?.('inert');
+    document.body.style.overflow = dialog ? 'hidden' : '';
+    return;
+  }
+  const key = sheetKey();
+  if (layer && layer.dataset?.sheetKey === key) {
+    app.querySelector?.('.app-shell')?.setAttribute?.('inert', '');
+    document.body.style.overflow = 'hidden';
+    if (focus) focusSheet();
+    return;
+  }
+  if (layer) layer.remove?.();
+  if (typeof app.insertAdjacentHTML === 'function') app.insertAdjacentHTML('beforeend', sheetLayerHtml());
+  app.querySelector?.('.app-shell')?.setAttribute?.('inert', '');
+  document.body.style.overflow = 'hidden';
+  if (focus) focusSheet();
+}
+function initialAppShellInert() {
+  app.querySelector?.('.app-shell')?.removeAttribute?.('inert');
+  if (!dialog) document.body.style.overflow = '';
+}
+function closeSheet({ dispose = true, patch = true, restoreFocus = true } = {}) {
+  const returnSelector = state.sheetReturnFocus;
+  if (dispose) disposeQueues();
+  state.sheet = ''; state.draft = null; state.homeKey = ''; state.conflict = false;
+  state.expectedVersion = undefined; state.error = ''; state.dirty = false; state.saving = false;
+  state.moduleBaseline = ''; state.moduleUploaded = false;
+  state.productMenuId = ''; state.sheetReturnFocus = '';
+  const layer = app.querySelector?.('.sheet-layer');
+  if (layer) layer.remove?.();
+  initialAppShellInert();
+  if (patch) patchCurrentScreenAfterSheetClosed();
+  if (restoreFocus && returnSelector) {
+    requestAnimationFrame(() => {
+      if (state.sheet) return;
+      app.querySelector?.(returnSelector)?.focus?.({ preventScroll: true });
+    });
+  }
+}
+function forceCloseSheet({ skipRender = false, restoreFocus = true } = {}) {
+  closeSheet({ patch: !skipRender, restoreFocus });
+}
+function patchCurrentScreenAfterSheetClosed() {
+  if (state.screen === 'home') {
+    if (state.home) reconcileHomeCards();
+  } else if (state.screen === 'products') {
+    const catSig = contentSignature(categoryItems());
+    const categoriesChanged = catSig !== state.categoriesSignature;
+    if (categoriesChanged) state.categoriesSignature = catSig;
+    patchProductsChrome({ categoriesChanged });
+    if (state.productsLoaded || state.products.length) {
+      const signature = productsListSignatureOf(state.products, state.total, categoryItems());
+      if (signature !== state.productsSignature) { state.productsSignature = signature; patchProductsList(); }
+    }
+  } else if (state.screen === 'contact') {
+    reconcileContactRules();
+  } else if (state.screen === 'card') {
+    reconcileCardRules();
+  }
+}
+function requestCloseSheet() {
+  if (state.saving) return;
+  if (state.dirty) {
+    confirmAction('放弃未保存修改？', '本次修改和未关联的上传结果将离开当前编辑。', () => { forceCloseSheet(); }, { primary: '放弃修改' });
+  } else {
+    forceCloseSheet();
+  }
+}
+
+/* ---------- Login ---------- */
+function renderLogin() {
+  const phoneValue = state.loginPhone ?? readStoredPhone();
+  app.innerHTML = `<main class="login-shell">
+    <div class="login-main">
+      <div class="login-brand">
+        <div class="login-mark">${icon('shirt')}</div>
+        <h1 class="login-title">商家工作台</h1>
+        <p class="login-subtitle">用管理员设置的手机号和登录密码登录</p>
+      </div>
+      <form novalidate id="login-form" class="login-form">
+        <div class="field login-field">
+          <label class="field-label" for="login-phone">手机号</label>
+          <div class="login-input-shell">${icon('user')}<input id="login-phone" name="phone" type="tel" inputmode="tel" autocomplete="username" maxlength="11" placeholder="请输入手机号" value="${esc(phoneValue)}" required></div>
+        </div>
+        <div class="field login-field">
+          <label class="field-label" for="login-password">登录密码</label>
+          <div class="login-input-shell password-shell">${icon('lock')}<input id="login-password" name="password" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="请输入密码" required><button type="button" class="login-eye" data-action="password" aria-label="显示密码">${icon('eye')}</button></div>
+        </div>
+        <div class="login-aux"><span>30 天内免重复登录</span><span class="login-aux-strong">忘记密码请联系客服重置</span></div>
+        ${errorHtml()}
+        <button class="login-submit" type="submit" ${state.saving ? 'disabled' : ''}>${state.saving ? '<span class="spinner"></span>登录中' : '登录'}</button>
+      </form>
+    </div>
+    <footer class="login-foot"><p>登录状态保留 30 天。公用手机使用后请退出。</p><p>仅限受邀合作商家登录，忘记密码请联系客服重置</p><a class="login-icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">粤ICP备2026173420号-3</a></footer>
+  </main>`;
+}
+
+/* ---------- Home ---------- */
+function moduleCard(key) {
+  const definition = modules.find(item => item.key === key) || { key, name: key, icon: 'shirt' };
+  const module = state.home?.home?.modules?.[key] || {};
+  const isHero = key === 'hero';
+  const enabled = isHero ? true : Boolean(module.enabled);
+  const status = isHero ? '常显' : enabled ? '已显示' : '已隐藏';
+  const busy = state.homeToggleBusy === key;
+  const toggle = isHero
+    ? `<span class="module-lock" aria-label="品牌门面常显">${icon('lock')}</span>`
+    : `<button type="button" class="toggle-hit" role="switch" aria-checked="${enabled}" data-home-toggle="${esc(key)}" aria-label="${enabled ? '隐藏' : '显示'}${esc(definition.name)}" ${busy ? 'disabled aria-busy="true"' : ''}><span class="switch-track"><span class="switch-knob"></span></span></button>`;
+  return `<article class="module-card" data-module-card="${esc(key)}">
+    <button type="button" class="module-open" data-module="${esc(key)}" aria-label="编辑${esc(definition.name)}">
+      <span class="module-grip" aria-hidden="true">${icon('grip-vertical')}</span>
+      <span class="module-icon">${icon(definition.icon)}</span>
+      <span class="module-copy"><strong>${esc(definition.name)}</strong><small>${status}</small></span>
+    </button>
+    ${toggle}
+    <span class="module-chevron" aria-hidden="true">${icon('chevron-right')}</span>
+  </article>`;
+}
+function homeContentHtml() {
+  if (!state.home) {
+    if (state.listLoading || !state.listError) return loadingHtml();
+    return fallback(state.listError, { retry: true, iconName: 'layers' });
+  }
+  const order = state.home.home?.moduleOrder || modules.map(item => item.key);
+  const errorPanel = state.listError ? `<div class="form-error" role="alert">${esc(state.listError)}<button type="button" class="btn" data-action="reload">重试</button></div>` : '';
+  return `${errorPanel}<div class="module-list">${order.map(moduleCard).join('')}</div>`;
 }
 function renderHome() {
-  app.innerHTML = `<div class="app-shell">${header('首页')}<main class="content">${state.listLoading ? loadingHtml() : state.listError ? fallback(state.listError, { retry: true, iconName:'layers' }) : `<div class="module-list">${(state.home?.home.moduleOrder || modules.map(item => item.key)).map(key => {
-    const definition = modules.find(item => item.key === key), module = state.home.home.modules[key];
-    return `<button type="button" class="module-row" data-module="${key}"><span class="module-icon">${icon(definition.icon)}</span><span class="module-row-text"><strong>${definition.name}</strong><small>${key === 'hero' ? '常显' : module.enabled ? '已显示' : '已隐藏'}</small></span>${key === 'hero' ? `<span class="module-locked">${lockIcon}</span>` : ''}${icon('pencil')}</button>`;
-  }).join('')}</div>`}</main>${navigation()}</div>`;
+  if (state.home) state.homeSignature = state.homeSignature || homeContentSignature(state.home);
+  mountApp(shell(homeHeader(), homeContentHtml(), 'home-content'));
 }
+function patchHomeModuleCard(key) {
+  const card = app.querySelector?.(`[data-module-card="${key}"]`);
+  if (!card) return;
+  const definition = modules.find(item => item.key === key) || { key, name: key, icon: 'shirt' };
+  const module = state.home?.home?.modules?.[key] || {};
+  const isHero = key === 'hero';
+  const enabled = isHero ? true : Boolean(module.enabled);
+  const status = isHero ? '常显' : enabled ? '已显示' : '已隐藏';
+  const busy = state.homeToggleBusy === key;
+  const small = card.querySelector?.('.module-copy small');
+  if (small) small.textContent = status;
+  if (isHero) return;
+  const toggle = card.querySelector?.('[data-home-toggle]');
+  if (!toggle) return;
+  toggle.setAttribute?.('aria-checked', String(enabled));
+  toggle.setAttribute?.('aria-label', `${enabled ? '隐藏' : '显示'}${definition.name}`);
+  if (busy) {
+    toggle.disabled = true;
+    toggle.setAttribute?.('aria-busy', 'true');
+  } else {
+    toggle.disabled = false;
+    toggle.removeAttribute?.('aria-busy');
+  }
+}
+function reconcileHomeCards() {
+  if (!state.home) return;
+  const order = state.home.home?.moduleOrder || modules.map(item => item.key);
+  for (const key of order) patchHomeModuleCard(key);
+}
+function patchHomeContent() {
+  const content = app.querySelector?.('.home-content');
+  if (!content) return;
+  if (!state.home) { content.innerHTML = homeContentHtml(); return; }
+  const order = state.home.home?.moduleOrder || modules.map(item => item.key);
+  const list = content.querySelector?.('.module-list');
+  const existingKeys = list ? [...(list.querySelectorAll?.('[data-module-card]') || [])].map(node => node.dataset?.moduleCard) : [];
+  if (!list || existingKeys.length !== order.length || existingKeys.some((key, index) => key !== order[index])) {
+    content.innerHTML = homeContentHtml();
+    return;
+  }
+  let errorPanel = content.querySelector?.('.form-error');
+  if (state.listError) {
+    if (errorPanel) {
+      const textNode = errorPanel.firstChild;
+      if (textNode && textNode.nodeType === 3) textNode.textContent = state.listError;
+    } else if (content.firstChild && content.insertAdjacentHTML) {
+      content.insertAdjacentHTML('afterbegin', `<div class="form-error" role="alert">${esc(state.listError)}<button type="button" class="btn" data-action="reload">重试</button></div>`);
+    }
+
+  } else if (errorPanel) {
+    errorPanel.remove?.();
+  }
+  reconcileHomeCards();
+}
+async function toggleHomeModule(key) {
+  if (state.saving || state.homeToggleBusy || !state.home || key === 'hero') return;
+  const module = state.home.home.modules?.[key]; if (!module) return;
+  const merchant = state.merchant;
+  const previous = Boolean(module.enabled);
+  const next = !previous;
+  const moduleOrder = [...(state.home.home.moduleOrder || modules.map(item => item.key))];
+  const visibility = Object.fromEntries(modules.map(({ key: itemKey }) => [itemKey, itemKey === 'hero' ? true : itemKey === key ? next : Boolean(state.home.home.modules?.[itemKey]?.enabled)]));
+  state.homeToggleBusy = key;
+  module.enabled = next;
+  patchHomeModuleCard(key);
+  try {
+    const value = await api.request('/home/layout', { method: 'PUT', body: { expectedDataVersion: state.home.dataVersion, moduleOrder, visibility } });
+    if (state.merchant !== merchant) return;
+    state.home = canonicalHome(value);
+    state.homeSignature = homeContentSignature(state.home);
+    state.homeToggleBusy = '';
+    if (state.screen === 'home') reconcileHomeCards();
+    toast(next ? '已显示' : '已隐藏');
+  } catch (error) {
+    if (error.name === 'AbortError' || state.merchant !== merchant) return;
+    if (error.status === 401) return;
+    const current = state.home?.home?.modules?.[key];
+    if (current) current.enabled = previous;
+    if (state.home) state.homeSignature = homeContentSignature(state.home);
+    state.homeToggleBusy = '';
+    if (error.status === 409) {
+      if (state.screen === 'home') patchHomeModuleCard(key);
+      toast('资料已被其他操作更新，已刷新最新状态', 'error');
+      if (state.screen === 'home' && state.merchant === merchant) await loadHome();
+      return;
+    }
+    if (state.screen === 'home') patchHomeModuleCard(key);
+    toast(error.message || '保存失败，请重试。', 'error');
+  }
+}
+function businessRow(item, index) {
+  const iconName = businessIcons.includes(item.icon) ? item.icon : 'scissors';
+  return `<div class="field biz-row" data-home-item="${esc(item.id)}">
+      <span class="sr-only field-label">业务名称</span>
+      <button type="button" class="biz-icon-btn" data-business-icon="${index}" aria-label="选择业务图标" ${state.saving ? 'disabled' : ''}>${icon(iconName)}<span class="biz-icon-marker" aria-hidden="true">${icon('chevron-down')}</span></button>
+      <input class="field-input biz-input" type="text" data-bind="items.${index}.title" value="${esc(item.title ?? '')}" maxlength="100" required aria-label="业务名称" placeholder="业务名称" ${state.saving ? 'disabled' : ''}>
+      <button type="button" class="biz-remove" data-remove-home-item="${esc(item.id)}" aria-label="删除${esc(item.title || '业务')}" ${state.saving ? 'disabled' : ''}>${icon('trash-2')}</button>
+    </div>`;
+}
+function businessRows(draft) { return (draft.items || []).map(businessRow).join(''); }
+function mediaItemRow(item, index, variant) {
+  const cardClass = variant === 'featured' ? 'item-card item-card-featured' : 'item-card';
+  const queueKey = 'item-' + item.id;
+  return `<div class="${cardClass}" data-home-item="${esc(item.id)}">
+      <div class="item-media" data-upload-target="${esc(queueKey)}">${queueHtml(state.queues.get(queueKey), queueKey)}</div>
+      <div class="item-fields">
+        <label class="field field-compact"><span class="sr-only field-label">${variant === 'featured' ? '款式名称' : '名称'}</span><input class="field-input item-title-input" type="text" data-bind="items.${index}.title" value="${esc(item.title ?? '')}" maxlength="100" required aria-label="${variant === 'featured' ? '款式名称' : '名称'}" placeholder="${variant === 'featured' ? '款式名称' : '名称'}" ${state.saving ? 'disabled' : ''}></label>
+        <label class="field field-compact"><span class="sr-only field-label">说明</span><input class="field-input item-desc-input" type="text" data-bind="items.${index}.description" value="${esc(item.description ?? '')}" maxlength="20" aria-label="说明" placeholder="说明" ${state.saving ? 'disabled' : ''}></label>
+      </div>
+      <button type="button" class="item-remove" data-remove-home-item="${esc(item.id)}" aria-label="删除${esc(item.title || '条目')}" ${state.saving ? 'disabled' : ''}>${icon('trash-2')}</button>
+    </div>`;
+}
+function mediaItemRows(draft, variant) { return (draft.items || []).map((item, index) => mediaItemRow(item, index, variant)).join(''); }
+function cooperationRow(item, index) {
+  return `<div class="coop-card" data-home-item="${esc(item.id)}">
+    <div class="coop-head"><span class="field-label" aria-hidden="true">标题 *</span><button type="button" class="coop-remove" data-remove-home-item="${esc(item.id)}" aria-label="移除${esc(item.title || '条目')}" ${state.saving ? 'disabled' : ''}>${icon('trash-2')}</button></div>
+    <label class="field coop-field"><span class="sr-only field-label">标题</span><input class="field-input coop-title" type="text" data-bind="items.${index}.title" value="${esc(item.title ?? '')}" maxlength="100" required aria-label="标题" placeholder="标题" ${state.saving ? 'disabled' : ''}></label>
+    <label class="field coop-field"><span class="field-label">内容</span><textarea class="field-input coop-textarea" data-bind="items.${index}.description" maxlength="1000" aria-label="内容" placeholder="内容" ${state.saving ? 'disabled' : ''}>${esc(item.description ?? '')}</textarea></label>
+  </div>`;
+}
+function cooperationRows(draft) { return (draft.items || []).map(cooperationRow).join(''); }
 function moduleItemsHtml(key, draft) {
-  return `<div class="field"><div class="section-heading"><span class="field-label">${key === 'business' ? '业务项目' : key === 'cooperation' ? '合作条目' : '展示条目'}</span><button class="btn btn-quiet" type="button" data-action="add-home-item" ${draft.items.length >= (key === 'business' ? 6 : 30) ? 'disabled' : ''}>${icon('plus')}新增</button></div>${draft.items.length ? draft.items.map((item,index) => `<section class="item-editor"><header class="item-header"><span>条目 ${index + 1}</span><button class="btn btn-icon btn-quiet" type="button" data-remove-home-item="${esc(item.id)}" aria-label="移除${esc(item.title || '条目')}">${icon('trash-2')}</button></header><div class="item-fields">${field('名称',`items.${index}.title`,item.title,{max:100,required:true})}${key === 'business' ? `<div class="field"><span class="field-label">图标</span><button class="btn" type="button" data-business-icon="${index}" aria-label="选择业务图标">${icon(businessIcons.includes(item.icon) ? item.icon : 'scissors')}选择图标</button></div>` : field(key === 'cooperation' ? '内容' : '说明',`items.${index}.description`,item.description,{multiline:key === 'cooperation',max:key === 'cooperation'?1000:20})}${key === 'categories' || key === 'featured' ? queueSection('item-' + item.id,{note:'最多 1 张图片'}) : ''}</div></section>`).join('') : '<p class="hint">还没有条目</p>'}</div>`;
+  if (key === 'business') return businessRows(draft);
+  if (key === 'categories') return mediaItemRows(draft, 'categories');
+  if (key === 'featured') return mediaItemRows(draft, 'featured');
+  if (key === 'cooperation') return cooperationRows(draft);
+  return '';
 }
-function renderModuleEditor() {
-  const draft = state.draft, key = state.homeKey, definition = modules.find(item => item.key === key);
-  let content = '';
-  if (key === 'hero') content = `${field('商家名称','name',draft.name,{max:100,required:true})}${field('英文名称','englishName',draft.englishName,{max:100})}${field('简短定位','slogan',draft.slogan,{max:20})}${field('商家简介','description',draft.description,{multiline:true,max:1000})}${queueSection('module-root',{label:'门面图片',note:'最多 3 张图片'})}`;
-  else if (key === 'factory') content = `${field('标题','title',draft.title,{max:100})}${field('简述','description',draft.description,{multiline:true,max:60})}${queueSection('module-root',{label:'工厂媒体',note:'最多 3 份媒体；保留原视频，手机仅新增图片。'})}`;
-  else content = moduleItemsHtml(key,draft);
-  app.innerHTML = `<div class="app-shell">${header(definition.name,{close:true})}<form novalidate class="content" id="module-form">${state.conflict ? '<section class="conflict-panel" role="alert"><p>资料已被其他操作更新，你的草稿已保留。</p><button class="btn" type="button" data-action="resolve-conflict">核对最新资料</button></section>' : ''}<div class="form-panel">${key === 'hero' ? `<div class="hero-lock-row"><span>品牌门面</span><span class="module-locked">${lockIcon}常显</span></div>` : switchControl('显示此模块','enabled',draft.enabled)}${content}${errorHtml()}</div></form>${footer('保存模块','save-module',{disabled:[...state.queues.values()].some(queue => !queue.ready)})}</div>`;
+function moduleRowHtml(key, item, index) {
+  if (key === 'business') return businessRow(item, index);
+  if (key === 'categories') return mediaItemRow(item, index, 'categories');
+  if (key === 'featured') return mediaItemRow(item, index, 'featured');
+  if (key === 'cooperation') return cooperationRow(item, index);
+  return '';
 }
-function renderContact() {
+function patchModuleItems() {
+  const key = state.homeKey;
+  const container = app.querySelector?.('[data-home-items]');
+  if (container) container.innerHTML = moduleItemsHtml(key, state.draft || {});
+  patchModuleAddButton();
+}
+function patchModuleAddButton() {
+  const key = state.homeKey;
+  const button = app.querySelector?.('[data-action="add-home-item"]');
+  if (!button) return;
+  const items = Array.isArray(state.draft?.items) ? state.draft.items : [];
+  const addDisabled = (key === 'business' && items.length >= 6) || (key === 'cooperation' && items.length >= 30) || state.saving;
+  button.disabled = Boolean(addDisabled);
+}
+function reindexModuleRows() {
+  const items = Array.isArray(state.draft?.items) ? state.draft.items : [];
+  for (const node of [...(app.querySelectorAll?.('[data-home-item]') || [])]) {
+    const index = items.findIndex(item => item.id === node.dataset?.homeItem);
+    if (index < 0) continue;
+    for (const input of [...(node.querySelectorAll?.('[data-bind]') || [])]) {
+      const suffix = String(input.dataset?.bind || '').split('.').pop();
+      if (suffix) input.setAttribute?.('data-bind', `items.${index}.${suffix}`);
+    }
+    const iconButton = node.querySelector?.('[data-business-icon]');
+    if (iconButton) iconButton.setAttribute?.('data-business-icon', String(index));
+  }
+}
+function patchBusinessIcon(index) {
+  const item = state.draft?.items?.[index];
+  if (!item) return;
+  const button = app.querySelector?.(`[data-business-icon="${index}"]`);
+  const image = button?.querySelector?.('img');
+  const iconName = businessIcons.includes(item.icon) ? item.icon : 'scissors';
+  if (image) image.setAttribute?.('src', `/admin/assets/lucide/${iconName}.svg`);
+}
+function moduleSheet() {
+  const key = state.homeKey, draft = state.draft;
+  if (!draft) return '';
+  let fields = '';
+  if (key === 'hero') {
+    fields = `${field('商家名称', 'name', draft.name, { max: 100, required: true })}${field('英文名称', 'englishName', draft.englishName, { max: 100 })}${field('简短定位', 'slogan', draft.slogan, { max: 20 })}${queueSection('module-root', { label: '门面图片' })}`;
+  } else if (key === 'factory') {
+    fields = `${field('标题', 'title', draft.title, { max: 100 })}${field('简述', 'description', draft.description, { multiline: true, max: 60 })}${queueSection('module-root', { label: '工厂媒体' })}`;
+  } else if (key === 'business') {
+    fields = `<div class="compact-list" data-home-items>${businessRows(draft)}</div>`;
+  } else if (key === 'categories') {
+    fields = `<div class="item-list" data-home-items>${mediaItemRows(draft, 'categories')}</div>`;
+  } else if (key === 'featured') {
+    fields = `<div class="item-list" data-home-items>${mediaItemRows(draft, 'featured')}</div>`;
+  } else if (key === 'cooperation') {
+    fields = `<div class="coop-list" data-home-items>${cooperationRows(draft)}</div>`;
+  }
+  const conflict = state.conflict ? conflictPanelHtml() : '';
+  const body = `<form novalidate id="module-form" class="sheet-form">${conflict}${fields}${errorHtml()}</form>`;
+  const hasAdd = ['business', 'categories', 'featured', 'cooperation'].includes(key);
+  const items = Array.isArray(draft.items) ? draft.items : [];
+  const addDisabled = (key === 'business' && items.length >= 6) || (key === 'cooperation' && items.length >= 30) || state.saving;
+  const foot = `${hasAdd ? `<button type="button" class="sheet-add" data-action="add-home-item" ${addDisabled ? 'disabled' : ''}>${icon('plus')}<span>添加</span></button>` : ''}<button type="button" class="sheet-save" data-action="save-module" data-save ${state.saving || anyQueueNotReady() ? 'disabled' : ''}>${state.saving ? '<span class="spinner"></span>保存中' : '保存修改'}</button>`;
+  return sheetFrame({ type: 'module', title: MODULE_TITLES[key] || '编辑模块', className: `sheet-key-${key}`, body, foot });
+}
+function editModule(key) {
+  if (state.saving || state.sheet || !state.home) return;
+  state.navigationSequence++; disposeQueues();
+  state.homeKey = key;
+  state.draft = clone(state.home.home.modules[key] || {});
+  if (key === 'hero') state.draft.enabled = true;
+  if (['business', 'categories', 'featured', 'cooperation'].includes(key) && !Array.isArray(state.draft.items)) state.draft.items = [];
+  if (key === 'hero' || key === 'factory') state.draft.mediaIds = Array.isArray(state.draft.mediaIds) ? state.draft.mediaIds : [];
+  state.expectedVersion = state.home.dataVersion;
+  state.moduleBaseline = canonicalModuleSnapshot(key, state.home.home.modules?.[key]);
+  state.moduleUploaded = false;
+  state.sheet = 'module';
+  state.sheetReturnFocus = `[data-module="${key}"]`;
+  state.error = ''; state.dirty = false; state.conflict = false; state.saving = false;
+  if (key === 'hero' || key === 'factory') createQueue('module-root', state.draft.mediaIds, state.home.assets || [], 3);
+  if (key === 'categories' || key === 'featured') for (const item of state.draft.items) createQueue('item-' + item.id, item.mediaIds || [], state.home.assets || [], 1);
+  syncSheet();
+}
+function modulePayload() {
+  const body = clone(state.draft), key = state.homeKey;
+  if (key === 'hero') { body.enabled = true; body.mediaIds = [...(state.queues.get('module-root')?.mediaIds || [])]; }
+  else if (key === 'factory') { body.mediaIds = [...(state.queues.get('module-root')?.mediaIds || [])]; }
+  else if ((key === 'categories' || key === 'featured') && Array.isArray(body.items)) {
+    body.items = body.items.map(item => ({ ...item, mediaIds: [...(state.queues.get('item-' + item.id)?.mediaIds || item.mediaIds || [])] }));
+  }
+  return body;
+}
+async function saveModule() {
+  if (state.saving) return;
+  if (!validateForm('#module-form')) return;
+  if (anyQueueNotReady()) return;
+  const merchant = state.merchant, homeKey = state.homeKey, draft = state.draft;
+  state.saving = true; state.error = '';
+  patchModuleConflict(); patchSheetError(); patchSheetSavingState();
+  try {
+    if (state.moduleUploaded) {
+      let latest = null;
+      try {
+        latest = canonicalHome(await api.request('/home'));
+      } catch (error) {
+        if (error.name === 'AbortError' || error.status === 401) throw error;
+        latest = null;
+      }
+      if (state.merchant !== merchant || state.sheet !== 'module' || state.homeKey !== homeKey || state.draft !== draft) return;
+      if (latest) {
+        const latestModule = latest?.home?.modules?.[homeKey];
+        if (latestModule && canonicalModuleSnapshot(homeKey, latestModule) === state.moduleBaseline) {
+          state.expectedVersion = latest.dataVersion;
+        }
+      }
+    }
+    const body = { expectedDataVersion: state.expectedVersion, module: modulePayload() };
+    const value = await api.request('/home/' + state.homeKey, { method: 'PUT', body });
+    if (!state.merchant) return;
+    state.home = canonicalHome(value);
+    state.homeSignature = homeContentSignature(state.home);
+    state.saving = false; state.dirty = false; state.error = '';
+    disposeQueues();
+    closeSheet({ dispose: false, patch: false, restoreFocus: false });
+    state.screen = 'home'; state.active = 'home';
+    patchHomeContent();
+    window.scrollTo(0, 0); toast('模块已保存');
+  } catch (error) {
+    if (error.name === 'AbortError' || !state.merchant) return;
+    state.saving = false;
+    if (error.status === 409) { state.conflict = true; state.dirty = true; state.error = ''; }
+    else if (error.status !== 401) state.error = error.message;
+    patchSheetError(); patchSheetSavingState(); patchModuleConflict();
+  }
+}
+function latestModuleText(module) {
+  const lines = [];
+  lines.push(module.enabled ? '显示中' : '已隐藏');
+  for (const key of ['name', 'englishName', 'slogan', 'title', 'description']) if (module[key]) lines.push(module[key]);
+  for (const item of module.items || []) lines.push([item.title, item.description].filter(Boolean).join(' · '));
+  if (module.mediaIds?.length) lines.push('媒体：' + module.mediaIds.length + ' 份');
+  return lines.join('\n');
+}
+async function resolveConflict() {
+  const sequence = state.navigationSequence, draft = state.draft;
+  try {
+    const latest = canonicalHome(await api.request('/home'));
+    if (state.sheet !== 'module' || state.navigationSequence !== sequence || state.draft !== draft) return;
+    showDialog({
+      title: '核对最新资料',
+      body: `<p>最新内容如下。继续使用草稿会以你的修改替换此模块。</p><div class="latest-copy">${esc(latestModuleText(latest.home.modules[state.homeKey]))}</div>`,
+      primary: '使用草稿继续保存', secondary: '继续编辑',
+      onSubmit: async () => { state.expectedVersion = latest.dataVersion; state.conflict = false; closeDialog(); await saveModule(); },
+    });
+  } catch (error) { if (error.name !== 'AbortError' && state.merchant) toast(error.message, 'error'); }
+}
+
+/* ---------- Products ---------- */
+function categoryPillsHtml() {
+  const cats = categoryItems();
+  return `<button type="button" class="category-pill" data-category-pill="" aria-pressed="${!state.categoryId}"><span class="category-pill-inner">全部</span></button>
+        ${cats.map(cat => `<button type="button" class="category-pill" data-category-pill="${esc(cat.id)}" aria-pressed="${state.categoryId === cat.id}"><span class="category-pill-inner">${esc(cat.name)}</span></button>`).join('')}`;
+}
+function productsToolbarHtml() {
+  return `<div class="products-toolbar">
+    <div class="search-row">
+      <form novalidate class="search-form" id="search-form" role="search"><span class="search-icon" aria-hidden="true">${icon('search')}</span><input name="query" type="text" inputmode="search" aria-label="搜索款式" placeholder="搜索款式" value="${esc(state.query)}" maxlength="100" autocomplete="off"></form>
+      <button type="button" class="new-product-btn" data-action="new-product"><span class="btn-dark-visual">${icon('plus')}<span>新增</span></span></button>
+    </div>
+    <div class="category-pills-row">
+      <div class="category-pills" role="group" aria-label="款式分类" data-pill-signature="${esc(state.categoriesSignature)}">${categoryPillsHtml()}</div>
+      <button type="button" class="icon-box-btn manage-categories-btn" data-action="manage-categories" aria-label="管理分类"><span class="icon-box-visual">${icon('tags')}</span></button>
+    </div>
+  </div>`;
+}
+function productsListBodyHtml() {
+  const cats = categoryItems();
+  const categoryName = id => cats.find(item => item.id === id)?.name || '未分类';
+  if (state.listLoading) return loadingHtml();
+  if (state.listError) return fallback(state.listError, { retry: true, iconName: 'shirt' });
+  if (!state.products.length) {
+    const filtering = Boolean(state.query || state.categoryId);
+    const message = filtering ? '没有找到款式' : state.archived ? '暂无下架款式' : '还没有款式，先新增一款';
+    const action = filtering ? '<button type="button" class="btn" data-action="clear-product-filter">清除筛选</button>' : '';
+    const className = !filtering && !state.archived ? 'products-empty-fill' : '';
+    return fallback(message, { iconName: 'shirt', action, className });
+  }
+  const cards = state.products.map((product, index) => {
+    const imageId = product.mediaIds?.[0];
+    const eager = index < 4;
+    const priority = index === 0 ? ' fetchpriority="high"' : '';
+    const image = imageId
+      ? `<img class="product-image" src="${mediaUrl(imageId)}" alt="${esc(product.name)}" loading="${eager ? 'eager' : 'lazy'}"${priority} decoding="async">`
+      : `<span class="product-image product-image-empty">${icon('image')}</span>`;
+    return `<article class="product-card product-grid-card" data-product-id="${esc(product.id)}">
+        <button type="button" class="product-cover" data-product-edit="${esc(product.id)}" aria-label="编辑${esc(product.name)}">${image}${product.featured ? '<span class="featured-badge">主打</span>' : ''}</button>
+        <div class="product-info">
+          <div class="product-name-row"><h2 class="product-name">${esc(product.name)}</h2><button type="button" class="product-more" data-product-menu="${esc(product.id)}" aria-label="更多操作">${icon('ellipsis')}</button></div>
+          <p class="product-category">${esc(product.categoryId ? categoryName(product.categoryId) : '未分类')}</p>
+        </div>
+      </article>`;
+  }).join('');
+  const pages = Math.max(1, Math.ceil(state.total / state.limit));
+  const pagination = state.total > state.limit
+    ? `<div class="pagination"><button class="btn" type="button" data-page="${state.page - 1}" ${state.page <= 1 ? 'disabled' : ''}>上一页</button><span>${state.page} / ${pages}</span><button class="btn" type="button" data-page="${state.page + 1}" ${state.page >= pages ? 'disabled' : ''}>下一页</button></div>`
+    : '';
+  return `<div class="product-grid">${cards}</div>${pagination}`;
+}
+function productsListHtml() {
+  return `<div class="products-list" data-products-list>${productsListBodyHtml()}</div>`;
+}
+function syncRenderedProductsSignatures() {
+  if (!state.productsLoaded) return;
+  state.productsSignature = productsListSignatureOf(state.products, state.total, categoryItems());
+  state.categoriesSignature = contentSignature(categoryItems());
+}
+function renderProducts() {
+  syncRenderedProductsSignatures();
+  mountApp(shell(productsHeader(), `${productsToolbarHtml()}${productsListHtml()}`, 'products-content'));
+}
+function patchProductsList() {
+  const list = app.querySelector?.('[data-products-list]');
+  if (!list) return;
+  list.innerHTML = productsListBodyHtml();
+}
+function patchProductsChrome({ categoriesChanged = false } = {}) {
+  for (const button of [...(app.querySelectorAll?.('[data-archived]') || [])]) {
+    const archived = button.dataset?.archived === '1';
+    button.setAttribute?.('aria-pressed', String(archived === Boolean(state.archived)));
+  }
+  const pills = app.querySelector?.('.category-pills');
+  if (!pills) return;
+  const signature = contentSignature(categoryItems());
+  if (categoriesChanged || pills.dataset?.pillSignature !== signature) {
+    pills.innerHTML = categoryPillsHtml();
+    if (pills.dataset) pills.dataset.pillSignature = signature;
+    return;
+  }
+  for (const button of [...(pills.querySelectorAll?.('[data-category-pill]') || [])]) {
+    const id = button.dataset?.categoryPill || '';
+    button.setAttribute?.('aria-pressed', String(id === (state.categoryId || '')));
+  }
+}
+async function loadProducts() {
+  const merchant = state.merchant;
+  const sequence = ++state.listSequence;
+  const key = productsQueryKey();
+  const cached = Boolean(state.productsLoaded && state.productsKey === key);
+  if (!cached) {
+    state.listLoading = true; state.listError = '';
+    if (state.screen === 'products') {
+      if (app.querySelector?.('[data-products-list]')) patchProductsList();
+      else render();
+    }
+  } else {
+    state.listLoading = false;
+    if (state.screen === 'products' && !app.querySelector?.('[data-products-list]')) render();
+  }
+  try {
+    const params = new URLSearchParams({ q: state.query, categoryId: state.categoryId, archived: state.archived ? '1' : '0', page: String(state.page), limit: String(state.limit) });
+    const [products, categories] = await Promise.all([api.request('/products?' + params), api.request('/categories')]);
+    if (sequence !== state.listSequence || state.merchant !== merchant || state.screen !== 'products') return;
+    state.listLoading = false;
+    const items = Array.isArray(products?.items) ? products.items : [];
+    const total = Number.isFinite(Number(products?.total)) ? Number(products.total) : 0;
+    const categoryList = Array.isArray(categories?.items) ? categories.items : [];
+    const nextListSignature = productsListSignatureOf(items, total, categoryList);
+    const nextCategorySignature = contentSignature(categoryList);
+    state.listError = '';
+    if (cached && nextListSignature === state.productsSignature && nextCategorySignature === state.categoriesSignature) return;
+    const previousCategorySignature = state.categoriesSignature;
+    state.products = items; state.total = total; setCategories(categoryList);
+    state.productsLoaded = true; state.productsKey = key;
+    state.productsSignature = nextListSignature; state.categoriesSignature = nextCategorySignature;
+    patchProductsList();
+    patchProductsChrome({ categoriesChanged: nextCategorySignature !== previousCategorySignature });
+  } catch (error) {
+    if (sequence !== state.listSequence || error.name === 'AbortError' || !state.merchant || state.merchant !== merchant) return;
+    if (error.status === 401 || cached) return;
+    state.listLoading = false; state.listError = error.message || '加载失败，请重试。';
+    if (state.screen === 'products') patchProductsList();
+  } finally {
+    if (sequence === state.listSequence) state.listLoading = false;
+  }
+}
+async function editProduct(id) {
+  const sequence = ++state.navigationSequence, merchant = state.merchant, sourceScreen = state.screen;
+  const current = () => state.navigationSequence === sequence && state.merchant === merchant && state.screen === sourceScreen;
+  try {
+    const [value, categories] = await Promise.all([
+      id ? api.request('/products/' + encodeURIComponent(id)) : Promise.resolve({ product: { name: '', description: '', categoryId: null, mediaIds: [], featured: false, sku: '', tagIds: [] } }),
+      api.request('/categories'),
+    ]);
+    if (!current()) return;
+    setCategories(categories.items);
+    disposeQueues();
+    state.draft = clone(value.product);
+    state.draft.tagIds = [...new Set((state.draft.tagIds || []).filter(tagId => typeof tagId === 'string'))];
+    state.sheet = 'product';
+    state.sheetReturnFocus = id ? `[data-product-edit="${id}"]` : '[data-action="new-product"]';
+    state.productMenuId = '';
+    state.error = ''; state.dirty = false; state.conflict = false; state.saving = false;
+    createQueue('product', state.draft.mediaIds || [], state.draft.assets || [], 9);
+    syncSheet();
+  } catch (error) { if (error.name !== 'AbortError' && current()) toast(error.message, 'error'); }
+}
+function productSheet() {
+  const draft = state.draft, queue = state.queues.get('product');
+  if (!draft) return '';
+  const cats = categoryItems();
+  const choices = `<div class="field category-field">
+    <div class="field-head"><span class="field-label">分类</span><button type="button" class="icon-box-btn" data-action="manage-categories" aria-label="管理分类"><span class="icon-box-visual">${icon('tags')}</span></button></div>
+    <div class="category-choices" role="group" aria-label="选择分类">
+      <button type="button" class="choice-pill" data-product-category-choice="" aria-pressed="${!draft.categoryId}"><span class="choice-pill-inner">未分类</span></button>
+      ${cats.map(cat => `<button type="button" class="choice-pill" data-product-category-choice="${esc(cat.id)}" aria-pressed="${draft.categoryId === cat.id}"><span class="choice-pill-inner">${esc(cat.name)}</span></button>`).join('')}
+    </div>
+  </div>`;
+  const featuredRow = `<div class="featured-section">
+    <span class="featured-divider" aria-hidden="true"></span>
+    <div class="switch-row featured-row"><span>设为主打</span>${switchControl('设为主打', 'featured', draft.featured)}</div>
+    ${draft.archived ? '<p class="hint">下架款式上架后可设为主打。</p>' : ''}
+  </div>`;
+  const panel = `<form novalidate id="product-form" class="sheet-form"><div class="form-panel">
+    ${queueSection('product', { label: '款式图片', required: true })}
+    ${field('款式名称', 'name', draft.name, { max: 100, required: true })}
+    ${choices}
+    ${field('款式简介', 'description', draft.description, { multiline: true, max: 1000 })}
+    ${featuredRow}
+    ${errorHtml()}
+  </div></form>`;
+  const foot = `<button type="button" class="sheet-save" data-action="save-product" data-save ${state.saving || !queue?.ready ? 'disabled' : ''}>${state.saving ? '<span class="spinner"></span>保存中' : '保存修改'}</button>`;
+  return sheetFrame({ type: 'product', title: draft.id ? '编辑款式' : '新增款式', body: panel, foot });
+}
+async function saveProduct() {
+  if (state.saving) return;
+  if (!validateForm('#product-form')) return;
+  const queue = state.queues.get('product');
+  if (!queue || !queue.ready || !queue.mediaIds.length) { state.error = '请选择 1–9 张图片，并等待全部上传完成。'; patchSheetError(); return; }
   const draft = state.draft;
-  app.innerHTML = `<div class="app-shell">${header('联系')}<form novalidate class="content" id="contact-form">${state.listLoading ? loadingHtml() : state.listError ? fallback(state.listError,{retry:true,iconName:'phone'}) : `<div class="form-panel">${field('联系人','name',draft.name,{max:100,autocomplete:'name'})}${field('联系电话','phone',draft.phone,{max:40,required:true,type:'tel',inputmode:'tel',autocomplete:'tel'})}${field('微信号','wechatId',draft.wechatId,{max:80})}${field('地址','address',draft.address,{multiline:true,max:240,autocomplete:'street-address'})}${draft.qrMediaId ? `<div class="field"><span class="field-label">已有联系二维码</span><img class="readonly-qr" src="${mediaUrl(draft.qrMediaId)}" alt="联系二维码"></div>` : ''}${errorHtml()}<button class="btn btn-primary btn-block" type="submit" data-save ${state.saving ? 'disabled' : ''}>${state.saving ? '保存中' : '保存联系方式'}</button></div>`}</form>${navigation()}</div>`;
+  const body = { name: draft.name, description: draft.description || '', categoryId: draft.categoryId || null, mediaIds: queue.mediaIds, featured: Boolean(draft.featured), sku: draft.sku || '' };
+  state.saving = true; state.error = '';
+  patchSheetError(); patchSheetSavingState();
+  try {
+    await api.request('/products' + (draft.id ? '/' + encodeURIComponent(draft.id) : ''), { method: draft.id ? 'PUT' : 'POST', body });
+    if (!state.merchant) return;
+    state.saving = false; state.dirty = false;
+    disposeQueues();
+    closeSheet({ dispose: false, patch: false, restoreFocus: false });
+    await loadProducts();
+    toast('款式已保存');
+  } catch (error) {
+    if (error.name === 'AbortError' || !state.merchant) return;
+    state.saving = false; state.error = error.message;
+    patchSheetError(); patchSheetSavingState();
+  }
+}
+function productMenuSheet() {
+  const product = state.products.find(item => item.id === state.productMenuId);
+  if (!product) return '';
+  const featured = Boolean(product.featured), archived = Boolean(product.archived);
+  const body = `<div class="menu-list">
+    <button type="button" class="menu-item" data-product-menu-edit="${esc(product.id)}" ${state.saving ? 'disabled' : ''}>${icon('pencil')}<span>编辑款式</span></button>
+    <button type="button" class="menu-item" data-product-menu-featured="${esc(product.id)}" ${featured || state.saving ? 'disabled' : ''} ${archived ? 'aria-disabled="true"' : ''}>${icon('gem')}<span>${featured ? '已为主打' : '设为主打'}</span></button>
+    <button type="button" class="menu-item" data-product-menu-status="${esc(product.id)}" ${state.saving ? 'disabled' : ''}>${icon('archive')}<span>${archived ? '上架' : '下架'}</span></button>
+    <button type="button" class="menu-item menu-item-danger" data-product-menu-delete="${esc(product.id)}" ${state.saving ? 'disabled' : ''}>${icon('trash-2')}<span>删除</span></button>
+  </div>`;
+  return sheetFrame({ type: 'product-menu', title: '款式操作', subtitle: product.name || '', body });
+}
+function patchProductMenuBusy() {
+  const product = state.products.find(item => item.id === state.productMenuId);
+  for (const button of [...(app.querySelectorAll?.('[data-product-menu-edit],[data-product-menu-featured],[data-product-menu-status],[data-product-menu-delete]') || [])]) {
+    const data = button.dataset || {};
+    let disabled = Boolean(state.saving);
+    if (product && data.productMenuFeatured !== undefined) disabled = disabled || Boolean(product.featured) || Boolean(product.archived);
+    button.disabled = Boolean(disabled);
+  }
+}
+function openProductMenu(id) {
+  if (state.saving) return;
+  const product = state.products.find(item => item.id === id);
+  if (!product) return;
+  state.sheet = 'product-menu';
+  state.productMenuId = id;
+  state.sheetReturnFocus = `[data-product-menu="${id}"]`;
+  state.dirty = false; state.error = ''; state.conflict = false;
+  syncSheet();
+}
+async function productMenuFeatured(id) {
+  if (state.saving) return;
+  const product = state.products.find(item => item.id === id);
+  if (!product) return;
+  if (product.archived) { toast('请先上架款式。'); return; }
+  if (product.featured) return;
+  state.saving = true; patchProductMenuBusy();
+  try {
+    const detail = await api.request('/products/' + encodeURIComponent(id));
+    if (!state.merchant) return;
+    const item = detail?.product || {};
+    const body = {
+      name: item.name ?? product.name ?? '', description: item.description ?? product.description ?? '',
+      categoryId: item.categoryId || null, mediaIds: item.mediaIds || product.mediaIds || [],
+      featured: true, sku: item.sku || '',
+    };
+    await api.request('/products/' + encodeURIComponent(id), { method: 'PUT', body });
+    if (!state.merchant) return;
+    state.saving = false;
+    closeSheet({ dispose: true, patch: false, restoreFocus: false });
+    await loadProducts();
+    toast('已设为主打');
+  } catch (error) {
+    if (error.name === 'AbortError' || !state.merchant || error.status === 401) return;
+    state.saving = false;
+    patchProductMenuBusy();
+    if (error.code === 'mobile_featured_full') toast('主打款式已满，请先移除一项。', 'error');
+    else if (error.code === 'mobile_featured_unavailable') toast('请先上架款式。', 'error');
+    else toast(error.message || '保存失败，请重试。', 'error');
+  }
+}
+function productMenuStatus(id) {
+  const product = state.products.find(item => item.id === id);
+  if (!product) return;
+  const nextArchived = !product.archived;
+  forceCloseSheet({ restoreFocus: false });
+  confirmAction(product.archived ? '上架款式？' : '下架款式？', product.archived ? '上架后款式将重新显示。' : '下架后将从主打款式中移除。', async () => {
+    await api.request('/products/' + encodeURIComponent(product.id) + '/status', { method: 'PATCH', body: { archived: nextArchived } });
+    closeDialog();
+    await loadProducts();
+  }, { primary: product.archived ? '上架' : '下架' });
+}
+function productMenuDelete(id) {
+  const product = state.products.find(item => item.id === id);
+  if (!product) return;
+  forceCloseSheet({ restoreFocus: false });
+  confirmAction('删除款式？', `“${product.name}”将从当前款式中移除。`, async () => {
+    await api.request('/products/' + encodeURIComponent(product.id), { method: 'DELETE' });
+    closeDialog();
+    await loadProducts();
+  }, { primary: '删除', danger: true });
+}
+
+/* ---------- Categories page ---------- */
+function openCategoriesPage() {
+  if (state.saving) return;
+  state.categoryDraft = clone(categoryItems().map(item => ({ id: item.id, name: item.name })));
+  state.categoryDirty = false; state.categoryError = ''; state.categorySaving = false;
+  state.screen = 'categories';
+  window.scrollTo(0, 0);
+  render();
+}
+function resetCategoryDraft() {
+  state.categoryDraft = null; state.categoryDirty = false; state.categorySaving = false; state.categoryError = '';
+}
+function leaveCategoriesPage() {
+  if (state.categorySaving) return;
+  const goBack = () => { resetCategoryDraft(); state.screen = state.active || 'products'; render(); window.scrollTo(0, 0); };
+  if (state.categoryDirty) confirmAction('放弃未保存修改？', '分类修改尚未保存。', goBack, { primary: '放弃修改' });
+  else goBack();
+}
+function categoriesListHtml() {
+  const draft = Array.isArray(state.categoryDraft) ? state.categoryDraft : [];
+  return draft.length
+    ? `<div class="category-manage-list">${draft.map(item => `<div class="category-manage-row" data-category-row="${esc(item.id)}">
+        <span class="category-manage-name">${esc(item.name)}</span>
+        <button type="button" class="cat-icon-btn" data-category-edit="${esc(item.id)}" aria-label="编辑${esc(item.name)}" ${state.categorySaving ? 'disabled' : ''}>${icon('pencil')}</button>
+        <button type="button" class="cat-icon-btn" data-category-delete="${esc(item.id)}" aria-label="删除${esc(item.name)}" ${state.categorySaving ? 'disabled' : ''}>${icon('trash-2')}</button>
+      </div>`).join('')}</div>`
+    : fallback('还没有分类', { iconName: 'layers' });
+}
+function categoriesContentHtml() {
+  const error = state.categoryError ? `<div class="form-error" data-category-error role="alert">${esc(state.categoryError)}</div>` : '';
+  return `${error}${categoriesListHtml()}`;
+}
+function patchCategoriesPage() {
+  const content = app.querySelector?.('.categories-content');
+  if (content) content.innerHTML = categoriesContentHtml();
+  const back = app.querySelector?.('[data-action="categories-back"]');
+  if (back) back.disabled = Boolean(state.categorySaving);
+  const add = app.querySelector?.('[data-action="categories-add"]');
+  if (add) add.disabled = Boolean(state.categorySaving);
+  const save = app.querySelector?.('[data-action="categories-save"]');
+  if (!save) return;
+  save.disabled = Boolean(state.categorySaving);
+  if (state.categorySaving) {
+    if (save.dataset?.busy !== '1') {
+      if (save.dataset) save.dataset.busy = '1';
+      save.innerHTML = '<span class="spinner"></span>保存中';
+    }
+  } else if (save.dataset?.busy === '1') {
+    if (save.dataset) save.dataset.busy = '';
+    save.innerHTML = '保存修改';
+  }
 }
 function renderCategories() {
-  app.innerHTML = `<div class="app-shell">${header('分类管理',{close:true})}<main class="content"><button class="btn btn-primary btn-block" data-action="new-category">${icon('plus')}新增分类</button>${state.categories.length ? `<div class="category-list">${state.categories.map(category => `<div class="category-row"><span>${esc(category.name)}</span><button type="button" class="btn btn-icon btn-quiet" data-category-edit="${esc(category.id)}" aria-label="编辑${esc(category.name)}">${icon('pencil')}</button><button type="button" class="btn btn-icon btn-quiet" data-category-delete="${esc(category.id)}" aria-label="删除${esc(category.name)}">${icon('trash-2')}</button></div>`).join('')}</div>` : fallback('还没有分类',{iconName:'layers'})}</main></div>`;
+  const html = `<div class="app-shell categories-page">
+    <header class="app-header categories-header">
+      <div class="header-left"><button type="button" class="back-btn" data-action="categories-back" aria-label="返回" ${state.categorySaving ? 'disabled' : ''}>${icon('chevron-left')}</button></div>
+      <h1 class="page-title header-center">分类管理</h1>
+      <span class="header-spacer" aria-hidden="true"></span>
+    </header>
+    <main class="content categories-content">${categoriesContentHtml()}</main>
+    <footer class="page-foot">
+      <button type="button" class="sheet-add" data-action="categories-add" ${state.categorySaving ? 'disabled' : ''}>${icon('plus')}<span>添加</span></button>
+      <button type="button" class="sheet-save" data-action="categories-save" ${state.categorySaving ? 'disabled' : ''}>${state.categorySaving ? '<span class="spinner"></span>保存中' : '保存修改'}</button>
+    </footer>
+  </div>`;
+  app.innerHTML = html;
+  document.body.style.overflow = '';
+}
+function addCategoryDraft() {
+  if (state.categorySaving || !Array.isArray(state.categoryDraft)) return;
+  textDialog('新增分类', '', name => {
+    const value = name.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+    if (!value) throw new Error('请输入分类名称。');
+    if (Array.from(value).length > 40) throw new Error('分类名称最多 40 个字。');
+    if (state.categoryDraft.some(item => String(item.name).trim().toLocaleLowerCase() === value.toLocaleLowerCase())) throw new Error('分类名称不能重复。');
+    state.categoryDraft.push({ id: 'new-' + newId(), name: value });
+    state.categoryDirty = true;
+    patchCategoriesPage();
+  }, { label: '分类名称', max: 40 });
+}
+function editCategoryDraft(id) {
+  if (state.categorySaving || !Array.isArray(state.categoryDraft)) return;
+  const item = state.categoryDraft.find(entry => entry.id === id);
+  if (!item) return;
+  textDialog('编辑分类', item.name, name => {
+    const value = name.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+    if (!value) throw new Error('请输入分类名称。');
+    if (Array.from(value).length > 40) throw new Error('分类名称最多 40 个字。');
+    if (state.categoryDraft.some(entry => entry.id !== id && String(entry.name).trim().toLocaleLowerCase() === value.toLocaleLowerCase())) throw new Error('分类名称不能重复。');
+    item.name = value;
+    state.categoryDirty = true;
+    patchCategoriesPage();
+  }, { label: '分类名称', max: 40 });
+}
+function deleteCategoryDraft(id) {
+  if (state.categorySaving || !Array.isArray(state.categoryDraft)) return;
+  state.categoryDraft = state.categoryDraft.filter(item => item.id !== id);
+  state.categoryDirty = true;
+  patchCategoriesPage();
+}
+async function saveCategories() {
+  if (state.categorySaving || !Array.isArray(state.categoryDraft)) return;
+  const draft = state.categoryDraft;
+  const names = draft.map(item => String(item.name ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim());
+  if (names.some(name => !name)) { state.categoryError = '请填写分类名称。'; patchCategoriesPage(); return; }
+  if (names.some(name => Array.from(name).length > 40)) { state.categoryError = '分类名称最多 40 个字。'; patchCategoriesPage(); return; }
+  const seen = new Set();
+  for (const name of names) {
+    const key = name.toLocaleLowerCase();
+    if (seen.has(key)) { state.categoryError = '分类名称不能重复。'; patchCategoriesPage(); return; }
+    seen.add(key);
+  }
+  draft.forEach((item, index) => { item.name = names[index]; });
+  const baseline = categoryItems();
+  const originalIds = new Set(baseline.map(item => item.id));
+  const draftIds = new Set(draft.map(item => item.id));
+  const removed = baseline.filter(item => !draftIds.has(item.id));
+  const updated = draft.filter(item => originalIds.has(item.id) && baseline.find(entry => entry.id === item.id)?.name !== item.name);
+  const added = draft.filter(item => !originalIds.has(item.id));
+  state.categorySaving = true; state.categoryError = ''; patchCategoriesPage();
+  let attempted = false;
+  try {
+    for (const item of removed) {
+      attempted = true;
+      await api.request('/categories/' + encodeURIComponent(item.id), { method: 'DELETE' });
+      setCategories(categoryItems().filter(entry => entry.id !== item.id));
+    }
+    for (const item of updated) {
+      attempted = true;
+      const value = await api.request('/categories/' + encodeURIComponent(item.id), { method: 'PUT', body: { name: item.name } });
+      setCategories(categoryItems().map(entry => entry.id === item.id ? { ...entry, ...(value?.id ? value : { name: item.name }) } : entry));
+    }
+    for (const item of added) {
+      attempted = true;
+      const value = await api.request('/categories', { method: 'POST', body: { name: item.name } });
+      if (value?.id) {
+        item.id = value.id;
+        setCategories([...categoryItems(), { id: value.id, name: value.name || item.name }]);
+      }
+    }
+    let fresh = null;
+    try { const result = await api.request('/categories'); fresh = Array.isArray(result?.items) ? result.items : null; } catch (error) { if (error.status === 401 || error.name === 'AbortError') throw error; fresh = null; }
+    if (fresh) setCategories(fresh);
+    state.categorySaving = false;
+    state.categoryDraft = null; state.categoryDirty = false; state.categoryError = '';
+    if (state.draft && state.sheet === 'product' && state.draft.categoryId && !categoryItems().some(item => item.id === state.draft.categoryId)) {
+      state.draft.categoryId = null; state.dirty = true;
+    }
+    state.screen = state.active || 'products';
+    render(); loadProducts(); window.scrollTo(0, 0); toast('分类已保存');
+  } catch (error) {
+    if (error.name === 'AbortError' || !state.merchant) return;
+    if (error.status === 401) return;
+    state.categorySaving = false;
+    state.categoryError = error.message || '保存失败，请重试。';
+    if (attempted) {
+      try {
+        const latest = await api.request('/categories');
+        if (Array.isArray(latest?.items)) setCategories(latest.items);
+      } catch (refreshError) { /* keep the local draft and let the user retry */ }
+    }
+    if (state.screen === 'categories') patchCategoriesPage();
+  }
+}
+
+/* ---------- Contact ---------- */
+function normalizeTel(value) { return String(value || '').replace(/[^\d+]/g, ''); }
+function patchRuleRow(rule, { rightText, smallText } = {}) {
+  const row = app.querySelector?.(`[data-card-rule="${rule}"]`);
+  if (!row) return;
+  if (rightText !== undefined) {
+    const right = row.querySelector?.('.rule-right');
+    if (right) {
+      let label = right.querySelector?.('[data-rule-summary]');
+      if (!label) label = [...(right.querySelectorAll?.('span') || [])].find(node => !node.querySelector?.('img')) || null;
+      if (label) {
+        label.textContent = rightText;
+        if (rightText) label.removeAttribute?.('hidden'); else label.setAttribute?.('hidden', '');
+      }
+    }
+  }
+  if (smallText !== undefined) {
+    const small = row.querySelector?.('.rule-copy small');
+    if (small) small.textContent = smallText;
+  }
+}
+function contactContentHtml() {
+  if (!state.contact) {
+    if (state.listLoading || !state.listError) return loadingHtml();
+    return fallback(state.listError, { retry: true, iconName: 'phone' });
+  }
+  const stored = state.contact;
+  const hero = state.contactHome?.home?.modules?.hero || {};
+  const brandName = hero.name || state.merchant?.name || '名片';
+  const qr = stored.qrMediaId
+    ? `<img class="contact-qr-img" src="${mediaUrl(stored.qrMediaId)}" alt="联系二维码" loading="eager" fetchpriority="high" decoding="async">`
+    : `<span class="contact-qr-icon">${icon('qr-code')}</span>`;
+  const actions = `${stored.phone ? `<a class="contact-action" href="tel:${esc(normalizeTel(stored.phone))}">${icon('phone')}<span>拨打电话</span></a>` : ''}${stored.phone && stored.wechatId ? '<span class="contact-action-divider" aria-hidden="true"></span>' : ''}${stored.wechatId ? `<button type="button" class="contact-action" data-action="contact-copy-wechat">${icon('copy')}<span>复制微信号</span></button>` : ''}`;
+  const card = `<section class="contact-black-card" data-contact-preview>
+    <div class="contact-card-top">
+      <div class="contact-brand"><h2>${esc(brandName)}</h2>${hero.englishName ? `<p class="contact-black-en">${esc(hero.englishName)}</p>` : ''}</div>
+      <div class="contact-qr-box">${qr}</div>
+    </div>
+    <div class="contact-info">
+      ${stored.name ? `<p class="contact-contact-person">联系人 · ${esc(stored.name)}</p>` : ''}
+      ${stored.phone ? `<p class="contact-phone">${esc(stored.phone)}</p>` : '<p class="contact-phone-empty">尚未填写联系电话</p>'}
+      ${stored.address ? `<p class="contact-address">${icon('map-pin')}<span>${esc(stored.address)}</span></p>` : ''}
+    </div>
+    ${actions ? `<div class="contact-card-actions">${actions}</div>` : ''}
+  </section>`;
+  const entry = `<button type="button" class="contact-edit-entry" data-action="edit-contact"><span class="entry-icon">${icon('pencil')}</span><span class="entry-copy"><strong>编辑联系方式</strong></span><span class="entry-chevron" aria-hidden="true">${icon('chevron-right')}</span></button>`;
+  const questionnaire = state.cardData?.questionnaire || { enabled: false, fields: [] };
+  const notificationText = notificationRuleLabel();
+  const rules = `<section class="card-rules contact-rules" aria-label="访客设置">
+    <button type="button" class="card-rule" data-card-rule="questionnaire"><span class="entry-icon" aria-hidden="true">${icon('sliders-horizontal')}</span><span class="rule-copy"><strong>访客问卷设置</strong></span><span class="rule-right"><span data-rule-summary>${questionnaire.enabled ? '已开启' : '已关闭'}</span>${icon('chevron-right')}</span></button>
+    <button type="button" class="card-rule" data-card-rule="notifications"><span class="entry-icon" aria-hidden="true">${icon('send')}</span><span class="rule-copy"><strong>留言通知</strong></span><span class="rule-right"><span data-rule-summary ${notificationText ? '' : 'hidden'}>${esc(notificationText)}</span>${icon('chevron-right')}</span></button>
+  </section>`;
+  return `${card}${entry}${rules}`;
+}
+function renderContact() {
+  mountApp(shell(brandHeader('contact', '预览访客联系方式'), contactContentHtml(), 'contact-content'));
+}
+function patchContactContent() {
+  const content = app.querySelector?.('.contact-content');
+  if (!content) return;
+  content.innerHTML = contactContentHtml();
+}
+function reconcileContactRules() {
+  if (!state.contact) return;
+  patchRuleRow('questionnaire', { rightText: state.cardData?.questionnaire?.enabled ? '已开启' : '已关闭' });
+  patchRuleRow('notifications', { rightText: notificationRuleLabel() });
+}
+function refreshContactSignature() {
+  if (!state.contact) return;
+  state.contactSignature = contactContentSignature(state.contact, state.contactHome, state.cardData, state.cardNotification);
+}
+async function loadContact() {
+  const merchant = state.merchant;
+  const sequence = ++state.listSequence;
+  const cached = Boolean(state.contact);
+  if (!cached) {
+    state.listLoading = true; state.listError = '';
+    if (!state.draft) state.draft = {};
+    if (state.screen === 'contact') {
+      if (app.querySelector?.('.contact-content')) patchContactContent();
+      else render();
+    }
+  } else {
+    state.listLoading = false;
+    if (state.screen === 'contact' && !app.querySelector?.('.contact-content')) render();
+  }
+  try {
+    const [value, home, card, notifications] = await Promise.all([
+      api.request('/contact'),
+      api.request('/home').catch(error => { if (error.status === 401) throw error; return null; }),
+      api.request('/card').catch(error => { if (error.status === 401) throw error; return null; }),
+      api.request('/notifications').catch(error => { if (error.status === 401) throw error; return null; }),
+    ]);
+    if (sequence !== state.listSequence || state.merchant !== merchant || state.screen !== 'contact') return;
+    state.listLoading = false;
+    const nextHome = home || state.contactHome;
+    const nextCard = card || state.cardData;
+    const nextNotifications = notifications || state.cardNotification;
+    const nextSignature = contactContentSignature(value, nextHome, nextCard, nextNotifications);
+    state.listError = '';
+    if (cached && nextSignature === state.contactSignature) return;
+    state.contact = value;
+    state.contactHome = nextHome;
+    if (home) state.cardHome = home;
+    if (card) state.cardData = card;
+    if (notifications) state.cardNotification = notifications;
+    state.contactSignature = nextSignature;
+    const editing = state.sheet === 'contact' || state.dirty;
+    if (!editing) {
+      state.draft = { name: value.name || '', phone: value.phone || '', wechatId: value.wechatId || '', address: value.address || '', qrMediaId: value.qrMediaId || '' };
+      const existing = state.queues.get('contact-qr');
+      if (existing) { existing.dispose(); state.queues.delete('contact-qr'); }
+      createQueue('contact-qr', state.draft.qrMediaId ? [state.draft.qrMediaId] : [], value.assets || [], 1);
+    }
+    if (state.screen === 'contact') patchContactContent();
+  } catch (error) {
+    if (sequence !== state.listSequence || error.name === 'AbortError' || !state.merchant || state.merchant !== merchant) return;
+    if (error.status === 401 || cached) return;
+    state.listLoading = false; state.listError = error.message || '加载失败，请重试。';
+    if (state.screen === 'contact') patchContactContent();
+  } finally {
+    if (sequence === state.listSequence) state.listLoading = false;
+  }
+}
+function openContactSheet() {
+  if (state.saving || !state.contact) return;
+  if (!state.draft) state.draft = { name: state.contact.name || '', phone: state.contact.phone || '', wechatId: state.contact.wechatId || '', address: state.contact.address || '', qrMediaId: state.contact.qrMediaId || '' };
+  if (!state.queues.has('contact-qr')) createQueue('contact-qr', state.draft.qrMediaId ? [state.draft.qrMediaId] : [], state.contact.assets || [], 1);
+  state.sheet = 'contact';
+  state.sheetReturnFocus = '[data-action="edit-contact"]';
+  state.error = ''; state.dirty = false; state.conflict = false;
+  syncSheet();
+}
+function contactSheet() {
+  const draft = state.draft; if (!draft) return '';
+  const queue = state.queues.get('contact-qr');
+  const panel = `<form novalidate id="contact-form" class="sheet-form"><div class="form-panel">
+    ${field('联系人', 'name', draft.name, { max: 100, autocomplete: 'name' })}
+    ${field('联系电话', 'phone', draft.phone, { max: 40, required: true, type: 'tel', inputmode: 'tel', autocomplete: 'tel' })}
+    ${field('微信号', 'wechatId', draft.wechatId, { max: 80 })}
+    ${field('联系地址', 'address', draft.address, { multiline: true, max: 240, autocomplete: 'street-address' })}
+    ${queueSection('contact-qr', { label: '微信二维码' })}
+    ${errorHtml()}
+  </div></form>`;
+  const foot = `<button type="button" class="sheet-save" data-action="save-contact" data-save ${state.saving || !queue?.ready ? 'disabled' : ''}>${state.saving ? '<span class="spinner"></span>保存中' : '保存修改'}</button>`;
+  return sheetFrame({ type: 'contact', title: '编辑联系方式', body: panel, foot });
+}
+async function saveContact() {
+  if (state.saving) return;
+  if (!validateForm('#contact-form')) return;
+  const queue = state.queues.get('contact-qr');
+  if (queue && !queue.ready) { state.error = '请等待二维码上传完成。'; patchSheetError(); return; }
+  state.saving = true; state.error = '';
+  patchSheetError(); patchSheetSavingState();
+  try {
+    const draft = state.draft || {};
+    const qrMediaId = queue ? (queue.mediaIds[0] || '') : (draft.qrMediaId || '');
+    const value = await api.request('/contact', { method: 'PUT', body: { schemaVersion: 2, name: draft.name || '', phone: draft.phone || '', wechatId: draft.wechatId || '', address: draft.address || '', qrMediaId } });
+    if (!state.merchant) return;
+    state.contact = value; state.saving = false; state.dirty = false;
+    refreshContactSignature();
+    disposeQueues();
+    closeSheet({ dispose: false, patch: false });
+    state.draft = { ...draft, qrMediaId: value.qrMediaId || '' };
+    patchContactContent();
+    toast('联系方式已保存');
+  } catch (error) {
+    if (error.name === 'AbortError' || !state.merchant) return;
+    if (error.status === 401) return;
+    state.saving = false; state.error = error.message || '保存失败，请重试。';
+    patchSheetError(); patchSheetSavingState();
+  }
+}
+
+/* ---------- Card ---------- */
+function cardLink() { return location.origin + '/c/' + encodeURIComponent(state.cardData?.slug || ''); }
+const SHOWCASE_COLUMNS = [['new', '新款'], ['hot', '热销']];
+function showcaseColumnMeta(card) {
+  const tags = Array.isArray(card?.tags) ? card.tags : [];
+  return SHOWCASE_COLUMNS.map(([id, fallback]) => ({ id, name: tags.find(tag => tag && tag.id === id)?.name || fallback }));
+}
+function showcaseSummary(card, products) {
+  const columns = card?.showcase?.columns || {};
+  const active = (products || []).filter(product => product && !product.archived);
+  const visible = new Set();
+  for (const [id] of SHOWCASE_COLUMNS) {
+    const column = columns[id] || {};
+    if (column.mode === 'selected') {
+      const selected = new Set(Array.isArray(column.productIds) ? column.productIds : []);
+      for (const product of active) if (selected.has(product.id)) visible.add(product.id);
+    } else {
+      for (const product of active) visible.add(product.id);
+    }
+  }
+  return { columns: SHOWCASE_COLUMNS.length, products: visible.size };
+}
+function notificationRuleLabel() {
+  const value = state.cardNotification;
+  if (!value) return '';
+  return value.mode === 'wecom' && value.revision ? '已绑定' : '未绑定';
+}
+function cardPosterFrameHtml() {
+  if (state.cardPoster) {
+    const brand = state.cardHome?.home?.modules?.hero?.name || state.merchant?.name || '名片';
+    return `<img class="card-poster-preview" data-card-poster-preview src="${esc(state.cardPoster)}" alt="${esc(brand)} 名片海报" width="750" height="1200" loading="eager" fetchpriority="high" decoding="async">`;
+  }
+  return `<div class="card-poster-placeholder" role="status">${state.cardPosterLoading ? '<span class="spinner"></span>' : ''}<span>${esc(state.cardPosterError || '正在生成海报预览…')}</span></div>`;
+}
+function cardRulesHtml() {
+  const card = state.cardData || {};
+  const summary = showcaseSummary(card, state.cardProducts || []);
+  return `<section class="card-rules" aria-label="名片规则">
+      <button type="button" class="card-rule" data-card-rule="showcase"><span class="rule-copy"><strong>对外展示设置</strong><small>${summary.columns} 个栏目 · 共展示 ${summary.products} 款</small></span><span class="rule-right"><span data-rule-summary>${summary.products} 款</span>${icon('chevron-right')}</span></button>
+      <div class="card-rule card-rule-static"><span class="rule-copy"><strong>名片对外访问</strong><small>开启后访客可正常访问名片链接</small></span><button type="button" class="switch-btn card-access-switch" role="switch" aria-checked="${Boolean(card.accessEnabled)}" data-card-access aria-label="名片对外访问" ${state.cardAccessBusy ? 'disabled aria-busy="true"' : ''}><span class="switch-track"><span class="switch-knob"></span></span></button></div>
+    </section>`;
+}
+function cardContentHtml() {
+  const card = state.cardData;
+  if (!card) {
+    if (state.cardLoading || !state.cardError) return loadingHtml();
+    return fallback(state.cardError, { retry: true, iconName: 'heart' });
+  }
+  return `<section class="card-poster-card">
+      <div class="card-poster-frame">${cardPosterFrameHtml()}</div>
+      <div class="poster-styles" role="group" aria-label="海报样式">${POSTER_STYLE_LABELS.map(([key, label]) => `<button type="button" class="poster-style-btn" data-poster-style="${key}" aria-pressed="${card.posterStyle === key}" ${state.cardStyleBusy ? 'disabled' : ''}><span class="poster-style-inner">${esc(label)}</span></button>`).join('')}</div>
+      <p class="card-link-text sr-only" data-card-link>${esc(cardLink())}</p>
+      <div class="card-actions">
+        <button type="button" class="card-action-btn card-copy" data-action="card-copy-link">复制链接</button>
+        <button type="button" class="card-action-btn card-generate" data-action="card-poster-open" ${state.cardPosterLoading ? 'disabled' : ''}>${state.cardPosterLoading ? '生成中' : '生成海报'}</button>
+      </div>
+    </section>${cardRulesHtml()}`;
+}
+function renderCard() {
+  mountApp(shell(brandHeader('card', ''), cardContentHtml(), 'card-content'));
+}
+function patchCardContent() {
+  const content = app.querySelector?.('.card-content');
+  if (!content) return;
+  content.innerHTML = cardContentHtml();
+}
+function patchCardPosterFrame() {
+  const frame = app.querySelector?.('.card-poster-frame');
+  if (frame) frame.innerHTML = cardPosterFrameHtml();
+}
+function patchCardPosterButton() {
+  const button = app.querySelector?.('[data-action="card-poster-open"]');
+  if (!button) return;
+  button.disabled = Boolean(state.cardPosterLoading);
+  button.textContent = state.cardPosterLoading ? '生成中' : '生成海报';
+}
+function patchPosterStyleButtons() {
+  for (const button of [...(app.querySelectorAll?.('[data-poster-style]') || [])]) {
+    button.setAttribute?.('aria-pressed', String(state.cardData?.posterStyle === button.dataset?.posterStyle));
+    button.disabled = Boolean(state.cardStyleBusy);
+  }
+}
+function patchCardAccessButton() {
+  const button = app.querySelector?.('[data-card-access]');
+  if (!button) return;
+  button.setAttribute?.('aria-checked', String(Boolean(state.cardData?.accessEnabled)));
+  if (state.cardAccessBusy) {
+    button.disabled = true;
+    button.setAttribute?.('aria-busy', 'true');
+  } else {
+    button.disabled = false;
+    button.removeAttribute?.('aria-busy');
+  }
+}
+function patchCardShowcaseRule() {
+  if (!state.cardData) return;
+  const summary = showcaseSummary(state.cardData, state.cardProducts || []);
+  patchRuleRow('showcase', { smallText: `${summary.columns} 个栏目 · 共展示 ${summary.products} 款`, rightText: `${summary.products} 款` });
+}
+function reconcileCardRules() {
+  if (!state.cardData) return;
+  patchCardShowcaseRule();
+  patchCardAccessButton();
+}
+async function readAllCardProducts() {
+  const items = [], ids = new Set();
+  let page = 1, total = Infinity;
+  while (items.length < total) {
+    const value = await api.request('/products?' + new URLSearchParams({ archived: '0', page: String(page), limit: '100' }));
+    if (!Array.isArray(value?.items) || !Number.isSafeInteger(value?.total) || value.total < 0) throw new Error('款式读取异常，请重试。');
+    total = value.total;
+    if (!value.items.length && items.length < total) throw new Error('款式资料已变化，请重新打开名片页。');
+    let added = 0;
+    for (const item of value.items) if (!ids.has(item.id)) { ids.add(item.id); items.push(item); added++; }
+    if (!added && items.length < total) throw new Error('款式资料已变化，请重新打开名片页。');
+    page++;
+  }
+  return items.filter(item => !item.archived);
+}
+function posterImageHtml(dataUrl, brand) {
+  return `<img class="card-poster-image" id="card-poster-image" src="${esc(dataUrl)}" alt="${esc(brand)} 名片海报" loading="eager" fetchpriority="high" decoding="async">`;
+}
+function patchPosterModalContent(dataUrl) {
+  const slot = dialogRoot.querySelector?.('[data-poster-modal-slot]');
+  if (!slot) return;
+  const brand = state.cardHome?.home?.modules?.hero?.name || state.merchant?.name || '名片';
+  slot.innerHTML = posterImageHtml(dataUrl, brand);
+}
+async function ensureCardPoster() {
+  if (!state.cardData || state.screen !== 'card') return '';
+  const sequence = ++state.cardPosterSeq;
+  state.cardPosterLoading = true; state.cardPosterError = '';
+  patchCardPosterFrame(); patchCardPosterButton();
+  try {
+    const dataUrl = await buildMobileCardPoster({
+      style: state.cardData.posterStyle || 'minimal', slug: state.cardData.slug, url: cardLink(),
+      home: state.cardHome?.home || {}, contact: state.cardContact || {},
+      merchantName: state.merchant?.name || '', products: state.cardProducts || [],
+    });
+    if (sequence !== state.cardPosterSeq) return '';
+    state.cardPoster = dataUrl; state.cardPosterLoading = false; state.cardPosterError = '';
+    patchCardPosterFrame(); patchCardPosterButton(); patchPosterModalContent(dataUrl);
+    return dataUrl;
+  } catch (error) {
+    if (sequence !== state.cardPosterSeq) return '';
+    state.cardPosterLoading = false; state.cardPosterError = error.message || '海报预览生成失败。';
+    patchCardPosterFrame(); patchCardPosterButton();
+    return '';
+  }
+}
+async function loadCard() {
+  const merchant = state.merchant;
+  const sequence = ++state.cardSequence;
+  const cached = Boolean(state.cardData);
+  if (!cached) {
+    state.cardPosterSeq++;
+    state.cardLoading = true; state.cardError = ''; state.cardPoster = ''; state.cardPosterError = ''; state.cardPosterLoading = false;
+    state.cardData = null; state.cardHome = null; state.cardContact = null; state.cardProducts = []; state.cardCategories = []; state.cardNotification = null;
+    state.cardAccessBusy = false; state.cardStyleBusy = false;
+    state.cardSignature = ''; state.cardPosterInputSignature = '';
+    if (state.screen === 'card') {
+      if (app.querySelector?.('.card-content')) patchCardContent();
+      else render();
+    }
+  } else {
+    state.cardLoading = false;
+    if (state.screen === 'card' && !app.querySelector?.('.card-content')) render();
+  }
+  try {
+    const categoriesPromise = api.request('/categories')
+      .then(value => ({ items: Array.isArray(value?.items) ? value.items : null }))
+      .catch(error => { if (error.status === 401) throw error; return { items: null }; });
+    const [card, home, contact, products, categoriesResult] = await Promise.all([
+      api.request('/card'), api.request('/home'), api.request('/contact'), readAllCardProducts(), categoriesPromise,
+    ]);
+    if (sequence !== state.cardSequence || state.merchant !== merchant || state.screen !== 'card') return;
+    state.cardLoading = false; state.cardError = '';
+    state.cardCategories = Array.isArray(categoriesResult?.items) ? categoriesResult.items : null;
+    const nextSignature = cardContentSignature(card, home, contact, products);
+    if (cached && nextSignature === state.cardSignature) {
+      if (!state.cardPoster && state.screen === 'card') {
+        state.cardPosterInputSignature = cardPosterInputSignatureOf();
+        state.cardPosterError = '';
+        state.cardPosterLoading = true;
+        patchCardPosterFrame(); patchCardPosterButton();
+        await ensureCardPoster();
+        if (sequence !== state.cardSequence || state.screen !== 'card') return;
+        state.cardPosterLoading = false;
+        patchCardPosterFrame(); patchCardPosterButton();
+      }
+      return;
+    }
+    state.cardData = card; state.cardHome = home; state.cardContact = contact; state.cardProducts = products;
+    state.cardSignature = nextSignature;
+    const posterInput = cardPosterInputSignatureOf();
+    const posterChanged = posterInput !== state.cardPosterInputSignature;
+    if (posterChanged) state.cardPoster = '';
+    state.cardPosterInputSignature = posterInput;
+    const needsPoster = !state.cardPoster;
+    if (posterChanged) state.cardPosterError = '';
+    state.cardPosterLoading = needsPoster;
+    patchCardContent();
+    if (needsPoster) {
+      await ensureCardPoster();
+      if (sequence !== state.cardSequence || state.screen !== 'card') return;
+      state.cardPosterLoading = false;
+      patchCardPosterFrame(); patchCardPosterButton();
+    }
+  } catch (error) {
+    if (sequence !== state.cardSequence || error.name === 'AbortError' || !state.merchant || state.merchant !== merchant) return;
+    if (error.status === 401 || cached) return;
+    state.cardLoading = false; state.cardError = error.message || '加载失败，请重试。';
+    if (state.screen === 'card') patchCardContent();
+  } finally {
+    if (sequence === state.cardSequence) state.cardLoading = false;
+  }
+}
+async function setPosterStyle(style) {
+  if (state.cardStyleBusy || !state.cardData || state.cardData.posterStyle === style) return;
+  state.cardStyleBusy = true; patchPosterStyleButtons();
+  try {
+    const value = await api.request('/card', { method: 'PUT', body: { posterStyle: style } });
+    if (!state.merchant) return;
+    state.cardData = value; state.cardPoster = ''; state.cardStyleBusy = false; state.cardPosterError = '';
+    state.cardSignature = cardContentSignature(state.cardData, state.cardHome, state.cardContact, state.cardProducts);
+    state.cardPosterInputSignature = cardPosterInputSignatureOf();
+    if (state.screen !== 'card') return;
+    state.cardPosterLoading = true;
+    patchPosterStyleButtons(); patchCardPosterFrame(); patchCardPosterButton();
+    await ensureCardPoster();
+    if (state.screen !== 'card') { state.cardPosterLoading = false; return; }
+    state.cardPosterLoading = false;
+    patchCardPosterFrame(); patchCardPosterButton();
+    toast('海报样式已保存');
+  } catch (error) {
+    if (error.name === 'AbortError' || !state.merchant) return;
+    if (error.status === 401) return;
+    state.cardStyleBusy = false;
+    if (state.screen === 'card') patchPosterStyleButtons();
+    toast(error.message || '保存失败，请重试。', 'error');
+  }
+}
+async function toggleCardAccess() {
+  if (state.cardAccessBusy || !state.cardData) return;
+  const previous = Boolean(state.cardData.accessEnabled);
+  const next = !previous;
+  state.cardAccessBusy = true;
+  state.cardData = { ...state.cardData, accessEnabled: next };
+  patchCardAccessButton();
+  try {
+    const value = await api.request('/card', { method: 'PUT', body: { accessEnabled: next } });
+    if (!state.merchant) return;
+    state.cardData = value; state.cardAccessBusy = false;
+    state.cardSignature = cardContentSignature(state.cardData, state.cardHome, state.cardContact, state.cardProducts);
+    if (state.screen === 'card') patchCardAccessButton();
+    toast(next ? '已恢复访客访问' : '已暂停访客访问');
+  } catch (error) {
+    if (error.name === 'AbortError' || !state.merchant) return;
+    if (error.status === 401) return;
+    state.cardAccessBusy = false;
+    state.cardData = { ...state.cardData, accessEnabled: previous };
+    if (state.screen === 'card') patchCardAccessButton();
+    toast(error.message || '保存失败，请重试。', 'error');
+  }
+}
+async function openCardPosterModal() {
+  if (!state.cardData) return;
+  let dataUrl = state.cardPoster;
+  if (!dataUrl) {
+    state.cardPosterLoading = true; state.cardPosterError = '';
+    state.cardPosterInputSignature = cardPosterInputSignatureOf();
+    patchCardPosterFrame(); patchCardPosterButton();
+  }
+  const brand = state.cardHome?.home?.modules?.hero?.name || state.merchant?.name || '名片';
+  const slot = dataUrl
+    ? posterImageHtml(dataUrl, brand)
+    : '<div class="card-poster-placeholder" role="status"><span class="spinner"></span><span>正在生成海报…</span></div>';
+  showDialog({
+    title: '名片海报', variant: 'poster', returnFocus: '[data-action="card-poster-open"]',
+    body: `<div data-poster-modal-slot>${slot}</div><p class="poster-hint">长按上方海报保存图片或直接转发</p><div class="poster-modal-actions"><button type="button" class="poster-close-btn" data-dialog-close>${icon('x')}<span>关闭</span></button></div>`,
+  });
+  if (dataUrl) return;
+  dataUrl = await ensureCardPoster();
+  if (state.screen !== 'card') return;
+  state.cardPosterLoading = false;
+  patchCardPosterFrame(); patchCardPosterButton();
+  if (!dataUrl) {
+    if (dialog) closeDialog();
+    toast(state.cardPosterError || '海报生成失败，请重试。', 'error');
+  }
+}
+
+/* ---------- Card panels ---------- */
+function openAccountPanel() {
+  if (!state.merchant) return;
+  const bodyHtml = () => `<div class="panel-stack account-stack">
+      <section class="panel-card account-card">
+        <div class="account-row"><span class="account-label">登录手机号</span><span class="account-value" data-account-phone>${esc(state.phone || '已登录')}</span></div>
+        <div class="account-divider" aria-hidden="true"></div>
+        <div class="account-row"><span class="account-label">当前品牌</span><span class="account-value" data-account-brand>${esc(state.merchant?.name || '商家工作台')}</span></div>
+      </section>
+      <div class="account-actions">
+        <button type="button" class="account-action account-switch" data-account-action="switch">切换账号</button>
+        <button type="button" class="account-action account-logout" data-account-action="logout">退出登录</button>
+      </div>
+    </div>`;
+  function complete(mode) {
+    clearPrivate();
+    render();
+    if (mode === 'logout') toast('已退出登录');
+    else app.querySelector?.('#login-form [name=phone]')?.focus?.();
+  }
+  async function perform(mode, dialogRef) {
+    if (!state.merchant || !panelStarted(dialogRef)) return;
+    try {
+      await api.request('/auth/logout', { method: 'POST', allowUnauthorized: true });
+      if (!state.merchant || dialog !== dialogRef) return;
+      complete(mode);
+    } catch (error) {
+      if (error.name === 'AbortError' || !state.merchant) return;
+      if (error.status === 401) { complete(mode); return; }
+      panelFailed(dialogRef, error.message || '操作失败，请重试。');
+    }
+  }
+  openPanel({
+    title: '当前账号',
+    className: 'dialog-drawer account-drawer',
+    body: bodyHtml,
+    returnFocus: '[data-action="card-account"]',
+    onClick(button, dialogRef) {
+      if (dialogRef.busy) return true;
+      const mode = button.dataset.accountAction;
+      if (mode === 'switch' || mode === 'logout') { void perform(mode, dialogRef); return true; }
+      return false;
+    },
+  });
+}
+function notificationErrorText(error) {
+  const messages = {
+    invalid_wecom_address: '请粘贴企业微信群机器人生成的完整 Webhook 地址。',
+    invalid_notification_settings: '请检查接收群名称与设置后重试。',
+    notification_changed: '通知设置已更新，请重新打开后再操作。',
+    notification_not_bound: '请先绑定企业微信群。',
+    notification_test_required: '请先发送测试消息并确认群内收到，再开启通知。',
+    notification_not_enabled: '请先保存企业微信群绑定。',
+    notification_test_running: '测试通知正在发送，请稍后查看结果。',
+    notification_rate_limited: '这一分钟内通知任务已满，请稍后再测试。',
+    wecom_unavailable: 'WeCom 通道暂不可用，请联系平台管理员。',
+  };
+  return messages[error?.code] || error?.message || '操作失败，请重试。';
+}
+function notificationExampleText(questionnaire) {
+  const fields = Array.isArray(questionnaire?.fields) ? questionnaire.fields : [];
+  const brand = state.cardHome?.home?.modules?.hero?.name || state.merchant?.name || '名片';
+  const lines = ['名片工具 · 新留言', `账号：${brand}`, `来源：访客名片 ${state.cardData?.slug || ''}`, '提交时间：2026-12-15 12:00'];
+  for (const field of fields) lines.push(`${field.label}：示例内容`);
+  if (!fields.length) lines.push('（当前问卷没有问题字段）');
+  return lines.join('\n');
+}
+function openShowcasePanel() {
+  const card = state.cardData; if (!card) return;
+  if (!Array.isArray(state.cardCategories)) { toast('分类读取失败，请重试。', 'error'); return; }
+  const columnMeta = showcaseColumnMeta(card);
+  const activeProducts = (state.cardProducts || []).filter(product => product && !product.archived);
+  const activeIds = new Set(activeProducts.map(product => product.id));
+  const categories = state.cardCategories.filter(category => category && category.id);
+  const savedColumns = card.showcase?.columns || {};
+  const columns = {};
+  for (const { id } of columnMeta) {
+    const saved = savedColumns[id] || {};
+    const mode = saved.mode === 'selected' ? 'selected' : 'all';
+    const ids = mode === 'selected' && Array.isArray(saved.productIds) ? saved.productIds.filter(productId => typeof productId === 'string') : [];
+    columns[id] = {
+      mode,
+      selected: new Set(mode === 'selected' ? ids.filter(productId => activeIds.has(productId)) : []),
+      retained: mode === 'selected' ? ids.filter(productId => !activeIds.has(productId)) : [],
+    };
+  }
+  let activeColumn = columnMeta[0]?.id || 'new';
+  let activeCategory = '';
+
+  function isSelected(columnId, productId) {
+    const column = columns[columnId];
+    return column.mode === 'all' || column.selected.has(productId);
+  }
+  function ensureSelected(columnId) {
+    const column = columns[columnId];
+    if (column.mode !== 'all') return column;
+    column.mode = 'selected';
+    column.selected = new Set(activeProducts.map(product => product.id));
+    column.retained = [];
+    return column;
+  }
+  function filteredProducts() {
+    return activeProducts.filter(product => !activeCategory || product.categoryId === activeCategory);
+  }
+  function visibleCount(columnId) {
+    const column = columns[columnId];
+    if (column.mode === 'all') return activeProducts.length;
+    return activeProducts.filter(product => column.selected.has(product.id)).length;
+  }
+  function columnCounts() {
+    const ids = new Set();
+    for (const { id } of columnMeta) {
+      const column = columns[id];
+      if (column.mode === 'all') for (const product of activeProducts) ids.add(product.id);
+      else for (const product of activeProducts) if (column.selected.has(product.id)) ids.add(product.id);
+    }
+    return { columns: columnMeta.length, products: ids.size };
+  }
+  function allState() {
+    const items = filteredProducts();
+    const column = columns[activeColumn];
+    const checked = items.filter(product => column.mode === 'all' || column.selected.has(product.id)).length;
+    const all = items.length > 0 && checked === items.length;
+    const mixed = checked > 0 && checked < items.length;
+    return { items, checked, all, mixed };
+  }
+  function columnButtonHtml(item) {
+    return `<button type="button" class="showcase-column-btn" data-showcase-column="${esc(item.id)}" role="tab" aria-selected="${item.id === activeColumn}"><span class="showcase-column-inner">${esc(item.name)}（${visibleCount(item.id)}）</span></button>`;
+  }
+  function categoryButtonHtml(id, label) {
+    return `<button type="button" class="showcase-category-pill" data-showcase-category="${esc(id)}" aria-pressed="${(activeCategory || '') === (id || '')}"><span class="showcase-category-inner">${esc(label)}</span></button>`;
+  }
+  function allRowHtml() {
+    const { items, all, mixed } = allState();
+    const visual = `${all ? ' is-checked' : ''}${mixed ? ' is-mixed' : ''}`;
+    return `<div class="showcase-all-row">
+        <button type="button" class="showcase-all-btn" data-showcase-all="" role="checkbox" aria-checked="${all ? 'true' : mixed ? 'mixed' : 'false'}"${items.length === 0 ? ' disabled' : ''}><span class="checkbox-visual${visual}" aria-hidden="true">${all ? icon('check') : ''}</span><span>全选当前分类款式</span></button>
+        <span class="hint">取消勾选可隐藏单款</span>
+      </div>`;
+  }
+  function rowHtml(product) {
+    const checked = isSelected(activeColumn, product.id);
+    const value = activeColumn + ':' + product.id;
+    const imageId = product.mediaIds?.[0];
+    const thumb = imageId ? `<img class="showcase-thumb" src="${mediaUrl(imageId)}" alt="" loading="lazy" decoding="async">` : `<span class="showcase-thumb showcase-thumb-empty">${icon('image')}</span>`;
+    return `<button type="button" class="showcase-row" data-showcase-product="${esc(value)}" role="checkbox" aria-checked="${checked}">
+          <span class="checkbox-visual${checked ? ' is-checked' : ''}" aria-hidden="true">${checked ? icon('check') : ''}</span>
+          ${thumb}
+          <span class="showcase-row-name">${esc(product.name || '')}${product.sku ? ` · NO. ${esc(product.sku)}` : ''}</span>
+          <span class="showcase-row-state${checked ? ' is-shown' : ''}">${checked ? '展示中' : '未展示'}</span>
+        </button>`;
+  }
+  function listHtml() {
+    const items = filteredProducts();
+    if (!items.length) return activeCategory ? '<p class="hint">该分类暂无上架款式</p>' : '<p class="hint">暂无上架款式</p>';
+    return `<div class="showcase-list">${items.map(rowHtml).join('')}</div>`;
+  }
+  function bodyHtml() {
+    const categoryPills = categoryButtonHtml('', '全部') + categories.map(category => categoryButtonHtml(category.id, category.name || '')).join('');
+    return `<div class="panel-stack">
+      <section class="panel-card showcase-columns-card">
+        <div class="panel-card-head"><span class="panel-title">展示栏目</span><span class="panel-hint">按栏目勾选对外展示款式</span></div>
+        <div class="showcase-columns" role="tablist" aria-label="展示栏目">${columnMeta.map(columnButtonHtml).join('')}</div>
+      </section>
+      <section class="panel-card showcase-picker-card">
+        <div class="showcase-categories" role="group" aria-label="按分类筛选">${categoryPills}</div>
+        <div class="showcase-all-slot" data-showcase-all-slot>${allRowHtml()}</div>
+        <div class="showcase-list-slot" data-showcase-list>${listHtml()}</div>
+      </section>
+    </div>`;
+  }
+  function footerHtml() {
+    const summary = columnCounts();
+    return `<div class="showcase-foot"><span class="showcase-summary" data-showcase-summary data-columns="${summary.columns}" data-products="${summary.products}">已选展示 ${summary.products} 款</span><button type="button" class="sheet-save" data-showcase-save="">保存修改</button></div>`;
+  }
+  function patchDialog(patch) {
+    const body = dialogRoot.querySelector?.('.dialog-body');
+    const scrollTop = body?.scrollTop || 0;
+    patch();
+    if (body) body.scrollTop = scrollTop;
+  }
+  function patchColumns(clicked) {
+    for (const item of columnMeta) {
+      const nodes = [dialogRoot.querySelector?.(`[data-showcase-column="${item.id}"]`)];
+      if (clicked && clicked.dataset?.showcaseColumn === item.id && clicked !== nodes[0]) nodes.push(clicked);
+      for (const button of nodes) {
+        if (!button) continue;
+        button.setAttribute?.('aria-selected', String(item.id === activeColumn));
+        const text = `${item.name}（${visibleCount(item.id)}）`;
+        const label = button.querySelector?.('.showcase-column-inner');
+        if (label) label.textContent = text; else button.textContent = text;
+      }
+    }
+  }
+  function patchCategories(clicked) {
+    for (const id of ['', ...categories.map(category => category.id)]) {
+      const nodes = [dialogRoot.querySelector?.(`[data-showcase-category="${id}"]`)];
+      if (clicked && (clicked.dataset?.showcaseCategory || '') === id && clicked !== nodes[0]) nodes.push(clicked);
+      for (const button of nodes) if (button) button.setAttribute?.('aria-pressed', String(id === activeCategory));
+    }
+  }
+  function applyAllState(button) {
+    if (!button) return;
+    const { items, all, mixed } = allState();
+    button.setAttribute?.('aria-checked', all ? 'true' : mixed ? 'mixed' : 'false');
+    button.disabled = items.length === 0;
+    const visual = button.querySelector?.('.checkbox-visual');
+    if (visual) {
+      if (visual.classList) {
+        visual.classList.toggle?.('is-checked', all);
+        visual.classList.toggle?.('is-mixed', mixed);
+      }
+      visual.innerHTML = all ? icon('check') : '';
+    }
+  }
+  function patchAllRow(clicked) {
+    const node = dialogRoot.querySelector?.('[data-showcase-all]');
+    applyAllState(node);
+    if (clicked && clicked !== node) applyAllState(clicked);
+  }
+  function patchList() {
+    const slot = dialogRoot.querySelector?.('[data-showcase-list]');
+    if (slot) slot.innerHTML = listHtml();
+  }
+  function patchSummary() {
+    const summary = columnCounts();
+    const node = dialogRoot.querySelector?.('[data-showcase-summary]');
+    if (!node) return;
+    node.textContent = `已选展示 ${summary.products} 款`;
+    if (node.dataset) { node.dataset.columns = String(summary.columns); node.dataset.products = String(summary.products); }
+  }
+  function applyRowVisual(row, checked) {
+    if (!row) return;
+    row.setAttribute?.('aria-checked', String(checked));
+    const visual = row.querySelector?.('.checkbox-visual');
+    if (visual) {
+      if (visual.classList) {
+        visual.classList.toggle?.('is-checked', checked);
+        visual.classList.toggle?.('is-mixed', false);
+      }
+      visual.innerHTML = checked ? icon('check') : '';
+    }
+    const stateNode = row.querySelector?.('.showcase-row-state');
+    if (stateNode) {
+      stateNode.textContent = checked ? '展示中' : '未展示';
+      if (stateNode.classList) stateNode.classList.toggle?.('is-shown', checked);
+    }
+  }
+  async function save(dialogRef, saveButton) {
+    if (!panelStarted(dialogRef)) return;
+    const previousLabel = saveButton?.innerHTML;
+    if (saveButton) { saveButton.disabled = true; saveButton.innerHTML = '<span class="spinner"></span>保存中'; }
+    const payloadColumns = {};
+    for (const { id } of columnMeta) {
+      const column = columns[id];
+      if (column.mode === 'all') {
+        payloadColumns[id] = { mode: 'all', productIds: [] };
+      } else {
+        const ids = activeProducts.filter(product => column.selected.has(product.id)).map(product => product.id);
+        const seen = new Set(ids);
+        for (const retainedId of column.retained) if (!seen.has(retainedId)) { seen.add(retainedId); ids.push(retainedId); }
+        payloadColumns[id] = { mode: 'selected', productIds: ids };
+      }
+    }
+    const showcase = { version: 2, columns: payloadColumns };
+    try {
+      const value = await api.request('/card', { method: 'PUT', body: { showcase } });
+      if (dialog !== dialogRef) return;
+      state.cardData = value;
+      state.cardSignature = cardContentSignature(state.cardData, state.cardHome, state.cardContact, state.cardProducts);
+      closeDialog();
+      if (state.screen === 'card') patchCardShowcaseRule();
+      else if (state.screen === 'contact') refreshContactSignature();
+      toast('对外展示设置已保存');
+    } catch (error) {
+      if (error.name === 'AbortError' || error.status === 401) return;
+      if (dialog !== dialogRef) return;
+      panelFailed(dialogRef, error.message || '保存失败，请重试。');
+      if (saveButton) { saveButton.innerHTML = previousLabel || '保存修改'; saveButton.disabled = false; }
+      patchAllRow();
+      patchColumns();
+      patchSummary();
+    }
+  }
+  openPanel({
+    title: '对外展示设置', className: 'dialog-drawer', body: bodyHtml, footer: footerHtml, returnFocus: '[data-card-rule="showcase"]',
+    onClick(button, dialogRef) {
+      if (dialogRef.busy) return true;
+      const data = button.dataset;
+      if (data.showcaseColumn !== undefined) {
+        const id = data.showcaseColumn;
+        if (!columns[id]) return true;
+        if (id === activeColumn) { return true; }
+        activeColumn = id;
+        patchDialog(() => { patchColumns(button); patchList(); patchAllRow(); });
+        return true;
+      }
+      if (data.showcaseCategory !== undefined) {
+        const value = data.showcaseCategory || '';
+        if (value === activeCategory) { patchCategories(button); return true; }
+        activeCategory = value;
+        patchDialog(() => { patchCategories(button); patchList(); patchAllRow(); });
+        return true;
+      }
+      if (data.showcaseAll !== undefined) {
+        const { items, all, mixed } = allState();
+        if (!items.length) { patchAllRow(button); return true; }
+        const column = ensureSelected(activeColumn);
+        if (all || mixed) for (const product of items) column.selected.delete(product.id);
+        else for (const product of items) column.selected.add(product.id);
+        patchDialog(() => { patchList(); patchAllRow(button); patchColumns(); patchSummary(); });
+        return true;
+      }
+      if (data.showcaseProduct !== undefined) {
+        const separator = data.showcaseProduct.indexOf(':');
+        if (separator <= 0) return true;
+        const columnId = data.showcaseProduct.slice(0, separator);
+        const productId = data.showcaseProduct.slice(separator + 1);
+        if (!columns[columnId]) return true;
+        const column = ensureSelected(columnId);
+        if (column.selected.has(productId)) column.selected.delete(productId); else column.selected.add(productId);
+        const checked = column.selected.has(productId);
+        applyRowVisual(button, checked);
+        patchAllRow();
+        patchColumns();
+        patchSummary();
+        return true;
+      }
+      if (data.showcaseSave !== undefined) { void save(dialogRef, button); return true; }
+      return false;
+    },
+  });
+}
+
+function newQuestionnaireFieldId() {
+  const random = globalThis.crypto?.randomUUID?.()?.replaceAll('-', '').slice(0, 10) || Math.random().toString(36).slice(2, 12);
+  return 'field-' + random;
+}
+function openQuestionnairePanel() {
+  const card = state.cardData;
+  if (!card) { toast('资料读取失败，请重试。', 'error'); return; }
+  const draft = clone(card.questionnaire || { enabled: true, fields: [] });
+  if (!Array.isArray(draft.fields)) draft.fields = [];
+  draft.enabled = draft.enabled === true;
+  draft.fields = draft.fields.map(field => ({ id: String(field.id || newQuestionnaireFieldId()), label: String(field.label || ''), required: field.required === true }));
+  function fieldsHtml() {
+    return draft.fields.map((field, index) => `<div class="q-row" data-questionnaire-row="${index}">
+      <input class="field-input q-label" data-q-label="${index}" value="${esc(field.label)}" maxlength="40" autocomplete="off" placeholder="问题 ${index + 1}" aria-label="问题 ${index + 1}">
+      <button type="button" class="q-required" data-q-required="${index}" aria-pressed="${field.required}"><span class="q-required-inner ${field.required ? 'is-required' : ''}">${field.required ? '必填' : '选填'}</span></button>
+      <button type="button" class="q-delete" data-q-delete="${index}" aria-label="删除问题 ${index + 1}">${icon('trash-2')}</button>
+    </div>`).join('');
+  }
+  function bodyHtml() {
+    return `<div class="panel-stack">
+      <section class="panel-card">
+        <div class="panel-switch-row"><span class="panel-switch-label">解锁联系方式前需填写问卷</span>${switchControl('解锁联系方式前需填写问卷', 'questionnaire-enabled', draft.enabled, { className: 'panel-switch' }).replace('data-switch="questionnaire-enabled"', 'data-questionnaire-enabled')}</div>
+      </section>
+      <section class="panel-card">
+        <div class="panel-card-head"><span class="panel-title">自定义留资问题</span><span class="panel-hint">最多可添加 6 项</span></div>
+        <div class="q-list" data-questionnaire-fields>${fieldsHtml()}</div>
+        <button type="button" class="panel-add-btn" data-q-add ${draft.fields.length >= 6 ? 'disabled' : ''}>${icon('plus')}<span>添加自定义问题</span></button>
+      </section>
+    </div>`;
+  }
+  function patchFields(focusSelector) {
+    const container = dialogRoot.querySelector?.('[data-questionnaire-fields]');
+    const body = dialogRoot.querySelector?.('.dialog-body');
+    const scrollTop = body?.scrollTop || 0;
+    if (container) container.innerHTML = fieldsHtml();
+    const addButton = dialogRoot.querySelector?.('[data-q-add]');
+    if (addButton) addButton.disabled = draft.fields.length >= 6;
+    if (body) body.scrollTop = scrollTop;
+    if (focusSelector) dialogRoot.querySelector?.(focusSelector)?.focus?.();
+  }
+  function patchRequired(index) {
+    const field = draft.fields[index]; if (!field) return;
+    const button = dialogRoot.querySelector?.(`[data-q-required="${index}"]`);
+    if (!button) return;
+    button.setAttribute?.('aria-pressed', String(field.required));
+    const inner = button.querySelector?.('.q-required-inner');
+    if (!inner) return;
+    inner.textContent = field.required ? '必填' : '选填';
+    if (inner.classList) { if (field.required) inner.classList.add('is-required'); else inner.classList.remove('is-required'); }
+  }
+  function patchEnabledSwitch() {
+    const button = dialogRoot.querySelector?.('[data-questionnaire-enabled]');
+    if (button) button.setAttribute?.('aria-checked', String(draft.enabled));
+  }
+  function footerHtml() { return `<button type="button" class="sheet-save" data-questionnaire-save>保存修改</button>`; }
+  async function save(dialogRef) {
+    const labels = draft.fields.map(field => field.label.replace(/[\u0000-\u001f\u007f]/g, '').trim());
+    let validation = '';
+    if (draft.fields.length > 6) validation = '最多只能设置 6 项问题。';
+    else if (labels.some(label => !label)) validation = '请填写每个问题的文案。';
+    else if (labels.some(label => Array.from(label).length > 40)) validation = '问题文案最多 40 字。';
+    else {
+      const seen = new Set();
+      for (const label of labels) {
+        const key = label.toLocaleLowerCase();
+        if (seen.has(key)) { validation = '问题文案不能重复。'; break; }
+        seen.add(key);
+      }
+    }
+    if (validation) { if (dialog === dialogRef) { dialogRef.error = validation; patchPanelError(); } return; }
+    if (!panelStarted(dialogRef)) return;
+    const fields = draft.fields.map((field, index) => ({ id: field.id, label: labels[index], required: Boolean(field.required) }));
+    try {
+      const value = await api.request('/card/questionnaire', { method: 'PUT', body: { enabled: draft.enabled, fields } });
+      if (dialog !== dialogRef) return;
+      state.cardData = value;
+      state.cardSignature = cardContentSignature(state.cardData, state.cardHome, state.cardContact, state.cardProducts);
+      closeDialog();
+      if (state.screen === 'contact') {
+        refreshContactSignature();
+        patchRuleRow('questionnaire', { rightText: state.cardData?.questionnaire?.enabled ? '已开启' : '已关闭' });
+      } else if (state.screen === 'card') {
+        patchCardShowcaseRule();
+      }
+      toast('访客问卷已保存');
+    } catch (error) {
+      if (error.name === 'AbortError' || error.status === 401) return;
+      panelFailed(dialogRef, error.code === 'visitor_questionnaire_invalid' ? '请检查问卷内容后重试。' : (error.message || '保存失败，请重试。'));
+    }
+  }
+  openPanel({
+    title: '访客问卷设置', className: 'dialog-drawer', body: bodyHtml, footer: footerHtml, returnFocus: '[data-card-rule="questionnaire"]',
+    onInput(event) {
+      const target = event.target;
+      if (target.dataset.qLabel !== undefined) {
+        const field = draft.fields[Number(target.dataset.qLabel)];
+        if (field) field.label = target.value;
+      }
+    },
+    onClick(button, dialogRef) {
+      if (dialogRef.busy) return true;
+      const data = button.dataset;
+      if (data.questionnaireEnabled !== undefined) {
+        draft.enabled = !draft.enabled;
+        patchEnabledSwitch(); return true;
+      }
+      if (data.qRequired !== undefined) {
+        const index = Number(data.qRequired);
+        const field = draft.fields[index];
+        if (field) { field.required = !field.required; patchRequired(index); }
+        return true;
+      }
+      if (data.qDelete !== undefined) {
+        const index = Number(data.qDelete);
+        draft.fields.splice(index, 1);
+        patchFields(draft.fields.length ? `[data-q-label="${Math.min(index, draft.fields.length - 1)}"]` : '[data-q-add]');
+        return true;
+      }
+      if (data.qAdd !== undefined) {
+        if (draft.fields.length >= 6) return true;
+        draft.fields.push({ id: newQuestionnaireFieldId(), label: '', required: false });
+        patchFields(`[data-q-label="${draft.fields.length - 1}"]`);
+        return true;
+      }
+      if (data.questionnaireSave !== undefined) { void save(dialogRef); return true; }
+      return false;
+    },
+  });
+}
+function openNotificationPanel() {
+  const card = state.cardData;
+  if (!card) { toast('资料读取失败，请重试。', 'error'); return; }
+  const view = { loading: true, error: '', settings: null, groupName: '', webhookUrl: '', enabled: false, notice: '', noticeTone: '', bindOpen: false, exampleOpen: false };
+  const bound = () => view.settings?.mode === 'wecom' && Boolean(view.settings?.revision);
+  function statusLabel(settings) {
+    if (!settings) return '—';
+    if (settings.mode !== 'wecom') return '未绑定企业微信群';
+    if (settings.status === 'verified') return '已验证';
+    if (settings.status === 'failed') return '测试失败';
+    if (settings.status === 'unavailable') return '通道不可用';
+    if (settings.status === 'unverified') return '待测试';
+    return '已绑定';
+  }
+  function testLabel(result) {
+    return { succeeded: '已送达', failed: '发送失败', unknown: '结果未知' }[result] || '尚未测试';
+  }
+  function bindFieldsHtml() {
+    const settings = view.settings;
+    const isBound = bound();
+    return `<label class="field notify-field"><span class="notify-label-row"><span class="field-label">接收群名称</span><span class="notify-optional">选填</span></span><input class="field-input" data-notification-group value="${esc(view.groupName)}" maxlength="80" autocomplete="off" placeholder="例如：女装客服群"></label>
+      <label class="field notify-field"><span class="notify-label-row"><span class="field-label">群机器人 Webhook 地址</span><span class="notify-optional">必填</span></span><input class="field-input" data-notification-webhook type="password" value="${esc(view.webhookUrl)}" maxlength="512" autocomplete="off" placeholder="${isBound ? '已绑定，如需更换请粘贴新的 Webhook 地址' : '粘贴企业微信群机器人 Webhook 地址'}"></label>
+      <p class="hint" data-notification-bound-hint ${isBound ? '' : 'hidden'}>已绑定，如需更换请粘贴新的 Webhook 地址；原地址不会回显。</p>
+      <div class="notify-test-row"><span class="hint">绑定后可点击测试验证通道</span><button type="button" class="pill-hit" data-notification-test ${view.loading || view.error ? 'disabled' : ''}><span class="pill-visual">${icon('send')}<span>发送测试</span></span></button></div>
+      <p class="hint" data-notification-test-status ${isBound ? '' : 'hidden'}>最近测试：${esc(testLabel(settings?.lastTestResult || ''))}</p>`;
+  }
+  function bodyHtml() {
+    if (view.loading) return loadingHtml();
+    if (view.error) return `<div class="panel-stack"><p class="field-error" role="alert">${esc(view.error)}</p><button type="button" class="btn" data-notification-retry>重试</button></div>`;
+    const settings = view.settings;
+    return `<div class="panel-stack">
+      <section class="panel-card">
+        <div class="panel-switch-row"><span class="panel-switch-label">开启企业微信群通知</span>${switchControl('开启企业微信群通知', 'notification-enabled', view.enabled, { className: 'panel-switch' }).replace('data-switch="notification-enabled"', 'data-notification-enabled')}</div>
+      </section>
+      <section class="panel-card notification-accordion" data-notification-bind-section>
+        <button type="button" class="panel-card-head accordion-trigger" data-notification-accordion="bind" aria-expanded="${view.bindOpen}" aria-controls="notification-bind-panel">
+          <span class="panel-title">绑定企业微信群</span>
+          <span class="status-chip" data-notification-status-chip>${esc(statusLabel(settings))}</span>
+          <span class="accordion-chevron" aria-hidden="true">${icon('chevron-down')}</span>
+        </button>
+        <div class="accordion-panel" id="notification-bind-panel" data-notification-panel="bind" data-open="${view.bindOpen}" ${view.bindOpen ? '' : 'inert aria-hidden="true"'}>
+          <div class="accordion-inner"><div class="accordion-content">${bindFieldsHtml()}</div></div>
+        </div>
+        <p class="status-text ${view.noticeTone === 'error' ? 'field-error' : ''}" data-notification-notice role="status" ${view.notice ? '' : 'hidden'}>${esc(view.notice)}</p>
+      </section>
+      <section class="notification-example" data-notification-example>
+        <button type="button" class="notification-example-head accordion-trigger" data-notification-accordion="example" aria-expanded="${view.exampleOpen}" aria-controls="notification-example-panel">
+          <h3>通知示例</h3><span class="accordion-chevron" aria-hidden="true">${icon('chevron-down')}</span>
+        </button>
+        <div class="accordion-panel" id="notification-example-panel" data-notification-panel="example" data-open="${view.exampleOpen}" ${view.exampleOpen ? '' : 'inert aria-hidden="true"'}>
+          <div class="accordion-inner"><div class="accordion-content"><pre>${esc(notificationExampleText(card.questionnaire))}</pre></div></div>
+        </div>
+      </section>
+    </div>`;
+  }
+  function footerHtml() { return `<button type="button" class="sheet-save" data-notification-save ${view.loading || view.error ? 'disabled' : ''}>保存修改</button>`; }
+  function patchNotificationAccordion(root, key) {
+    const open = key === 'bind' ? view.bindOpen : view.exampleOpen;
+    const trigger = root.querySelector?.(`[data-notification-accordion="${key}"]`);
+    if (trigger) trigger.setAttribute?.('aria-expanded', String(open));
+    const panel = root.querySelector?.(`[data-notification-panel="${key}"]`);
+    if (!panel) return;
+    if (panel.dataset) panel.dataset.open = String(open);
+    if (open) {
+      panel.removeAttribute?.('inert');
+      panel.removeAttribute?.('aria-hidden');
+    } else {
+      panel.setAttribute?.('inert', '');
+      panel.setAttribute?.('aria-hidden', 'true');
+    }
+  }
+  function patchEnabled() {
+    const button = dialogRoot.querySelector?.('[data-notification-enabled]');
+    if (button) button.setAttribute?.('aria-checked', String(Boolean(view.enabled)));
+  }
+  function patchStatusChip() {
+    const chip = dialogRoot.querySelector?.('[data-notification-status-chip]');
+    if (chip) chip.textContent = statusLabel(view.settings);
+  }
+  function patchNotice() {
+    const node = dialogRoot.querySelector?.('[data-notification-notice]');
+    if (!node) return;
+    node.hidden = !view.notice;
+    node.textContent = view.notice || '';
+    node.className = `status-text ${view.noticeTone === 'error' ? 'field-error' : ''}`;
+  }
+  function patchTestStatus() {
+    const node = dialogRoot.querySelector?.('[data-notification-test-status]');
+    if (!node) return;
+    const isBound = bound();
+    node.hidden = !isBound;
+    node.textContent = `最近测试：${testLabel(isBound ? view.settings?.lastTestResult : '')}`;
+    const hint = dialogRoot.querySelector?.('[data-notification-bound-hint]');
+    if (hint) hint.hidden = !isBound;
+  }
+  function patchFields() {
+    const group = dialogRoot.querySelector?.('[data-notification-group]');
+    if (group) group.value = view.groupName;
+    const webhook = dialogRoot.querySelector?.('[data-notification-webhook]');
+    if (!webhook) return;
+    webhook.value = view.webhookUrl;
+    webhook.placeholder = bound() ? '已绑定，如需更换请粘贴新的 Webhook 地址' : '粘贴企业微信群机器人 Webhook 地址';
+  }
+  function showBindError(dialogRef, message, fieldSelector) {
+    if (dialog !== dialogRef) return;
+    dialogRef.error = message;
+    view.bindOpen = true;
+    patchNotificationAccordion(dialogRoot, 'bind');
+    patchPanelError();
+    dialogRoot.querySelector?.(fieldSelector)?.focus?.();
+  }
+  async function loadSettings(dialogRef) {
+    const initialLoading = view.loading && !view.error && !view.settings;
+    view.loading = true; view.error = '';
+    if (!initialLoading) refreshPanel();
+    try {
+      const settings = await api.request('/notifications');
+      if (dialog !== dialogRef) return;
+      view.settings = settings;
+      view.groupName = settings.groupName || '';
+      view.webhookUrl = '';
+      view.enabled = settings.mode === 'wecom' && settings.enabled === true;
+      view.notice = ''; view.noticeTone = ''; view.loading = false;
+      refreshPanel();
+    } catch (error) {
+      if (dialog !== dialogRef || error.name === 'AbortError') return;
+      if (error.status === 401) return;
+      view.loading = false; view.error = error.message || '通知设置读取失败。';
+      refreshPanel();
+    }
+  }
+  async function save(dialogRef) {
+    if (dialogRef.busy) return;
+    const settings = view.settings;
+    const groupName = view.groupName.replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+    const webhookUrl = view.webhookUrl.trim();
+    if (!groupName) { showBindError(dialogRef, '请填写接收群名称。', '[data-notification-group]'); return; }
+    if (groupName.length > 80) { showBindError(dialogRef, '接收群名称最多 80 个字符。', '[data-notification-group]'); return; }
+    const isBound = settings?.mode === 'wecom' && Boolean(settings?.revision);
+    let body;
+    if (webhookUrl) {
+      body = { mode: 'wecom', revision: settings?.revision ?? null, enabled: false, groupName, webhookUrl };
+    } else {
+      if (!isBound) { showBindError(dialogRef, '首次绑定需填写群名称与企业微信群 Webhook 地址。', '[data-notification-webhook]'); return; }
+      if (groupName !== settings.groupName) { showBindError(dialogRef, '修改群名称需粘贴新的 Webhook 地址一同保存。', '[data-notification-group]'); return; }
+      body = { mode: 'wecom', revision: settings.revision, enabled: Boolean(view.enabled), groupName: settings.groupName };
+    }
+    if (!panelStarted(dialogRef)) return;
+    view.notice = ''; view.noticeTone = '';
+    patchNotice();
+    try {
+      const value = await api.request('/notifications', { method: 'PUT', body });
+      if (dialog !== dialogRef) return;
+      view.settings = value; state.cardNotification = value;
+      view.groupName = value.groupName || groupName;
+      view.webhookUrl = '';
+      view.enabled = value.mode === 'wecom' && value.enabled === true;
+      view.notice = value.enabled ? '已开启留言通知。' : (value.mode === 'wecom' ? '企业微信群已绑定，请发送测试确认后再开启通知。' : '通知设置已保存。');
+      view.noticeTone = '';
+      setPanelBusy(false);
+      patchStatusChip(); patchEnabled(); patchFields(); patchTestStatus(); patchNotice();
+      if (state.screen === 'contact') {
+        refreshContactSignature();
+        patchRuleRow('notifications', { rightText: notificationRuleLabel() });
+      } else if (state.screen === 'card') {
+        state.cardSignature = cardContentSignature(state.cardData, state.cardHome, state.cardContact, state.cardProducts);
+      }
+    } catch (error) {
+      if (error.name === 'AbortError' || error.status === 401) return;
+      if (error.code === 'notification_test_required') { view.enabled = false; patchEnabled(); }
+      view.bindOpen = true;
+      patchNotificationAccordion(dialogRoot, 'bind');
+      panelFailed(dialogRef, notificationErrorText(error));
+      dialogRoot.querySelector?.('[data-notification-webhook]')?.focus?.();
+    }
+  }
+  async function test(dialogRef) {
+    if (dialogRef.busy) return;
+    const settings = view.settings;
+    if (!settings || settings.mode !== 'wecom' || !settings.revision) {
+      showBindError(dialogRef, '请先保存企业微信群绑定后再发送测试。', '[data-notification-webhook]');
+      return;
+    }
+    if (!panelStarted(dialogRef)) return;
+    view.notice = ''; view.noticeTone = '';
+    patchNotice();
+    try {
+      const value = await api.request('/notifications/test', { method: 'POST', body: { revision: settings.revision } });
+      if (dialog !== dialogRef) return;
+      view.settings = value; state.cardNotification = value;
+      view.enabled = value.mode === 'wecom' && value.enabled === true;
+      view.notice = value.lastTestResult === 'succeeded' || value.status === 'verified'
+        ? '测试消息已发送，请确认企业微信群已收到。'
+        : `测试未完成：${testLabel(value.lastTestResult)}`;
+      view.noticeTone = value.lastTestResult === 'succeeded' || value.status === 'verified' ? '' : 'error';
+      setPanelBusy(false);
+      patchStatusChip(); patchEnabled(); patchTestStatus(); patchNotice();
+      if (state.screen === 'contact') {
+        refreshContactSignature();
+        patchRuleRow('notifications', { rightText: notificationRuleLabel() });
+      }
+    } catch (error) {
+      if (error.name === 'AbortError' || error.status === 401) return;
+      view.bindOpen = true;
+      patchNotificationAccordion(dialogRoot, 'bind');
+      panelFailed(dialogRef, notificationErrorText(error));
+      dialogRoot.querySelector?.('[data-notification-webhook]')?.focus?.();
+    }
+  }
+  openPanel({
+    title: '留言通知', className: 'dialog-drawer', body: bodyHtml, footer: footerHtml, returnFocus: '[data-card-rule="notifications"]',
+    onInput(event) {
+      const target = event.target;
+      if (target.dataset.notificationGroup !== undefined) view.groupName = target.value;
+      else if (target.dataset.notificationWebhook !== undefined) view.webhookUrl = target.value;
+    },
+    onClick(button, dialogRef) {
+      if (!dialogRef || dialog !== dialogRef) return false;
+      const data = button.dataset;
+      if (data.notificationRetry !== undefined) { void loadSettings(dialogRef); return true; }
+      if (data.notificationAccordion === 'bind' || data.notificationAccordion === 'example') {
+        const key = data.notificationAccordion;
+        if (key === 'bind') view.bindOpen = !view.bindOpen; else view.exampleOpen = !view.exampleOpen;
+        patchNotificationAccordion(dialogRoot, key);
+        return true;
+      }
+      if (dialogRef.busy) return true;
+      if (data.notificationEnabled !== undefined) {
+        view.enabled = !view.enabled;
+        patchEnabled(); return true;
+      }
+      if (data.notificationSave !== undefined) { void save(dialogRef); return true; }
+      if (data.notificationTest !== undefined) { void test(dialogRef); return true; }
+      return false;
+    },
+  });
+  const dialogRef = dialog;
+  void loadSettings(dialogRef);
+}
+
+/* ---------- Visitor preview ---------- */
+async function openVisitorPreview(screen) {
+  if (state.saving || state.sheet) return;
+  const target = screen === 'products' ? 'products' : screen === 'contact' ? 'contact' : 'home';
+  try {
+    if (!visitorPreview) visitorPreview = new VisitorPreview({ app, onUnauthorized: unauthorized, toast, getIdentity: () => state.merchant?.id || '' });
+    await visitorPreview.open(target);
+  } catch (error) {
+    if (error?.name !== 'AbortError' && state.merchant) toast(error?.message || '预览打开失败，请重试。', 'error');
+  }
+}
+
+/* ---------- Form validation & navigation ---------- */
+function validateForm(selector) {
+  const form = app.querySelector(selector);
+  if (!form) return true;
+  const invalid = [...(form.elements || [])].find(element => element.willValidate && !element.checkValidity());
+  if (!invalid) return true;
+  const path = invalid.dataset.bind;
+  const label = invalid.closest('.field')?.querySelector('.field-label')?.textContent.replace(/\s*\*$/, '') || '内容';
+  state.error = invalid.validity.valueMissing ? '请填写' + label + '。' : '请检查' + label + '的格式。';
+  patchSheetError();
+  if (path) app.querySelector?.(`[data-bind="${path}"]`)?.focus?.();
+  return false;
 }
 function render() {
   if (state.screen === 'loading') { app.innerHTML = loadingHtml(); return; }
   if (state.screen === 'login') return renderLogin();
-  if (state.screen === 'products') return renderProducts();
-  if (state.screen === 'product') return renderProductEditor();
-  if (state.screen === 'home') return renderHome();
-  if (state.screen === 'module') return renderModuleEditor();
-  if (state.screen === 'contact') return renderContact();
   if (state.screen === 'categories') return renderCategories();
+  if (state.screen === 'home') renderHome();
+  else if (state.screen === 'products') renderProducts();
+  else if (state.screen === 'contact') renderContact();
+  else if (state.screen === 'card') renderCard();
+  else { app.innerHTML = loadingHtml(); return; }
 }
-function setPath(object, path, value) { const parts = path.split('.'); let target = object; for (const part of parts.slice(0,-1)) target = target[part]; target[parts.at(-1)] = value; }
-function getPath(object,path) { return path.split('.').reduce((value,key) => value?.[key],object); }
+function setPath(object, path, value) { const parts = path.split('.'); let target = object; for (const part of parts.slice(0, -1)) target = target[part]; target[parts.at(-1)] = value; }
+function getPath(object, path) { return path.split('.').reduce((value, key) => value?.[key], object); }
 function navigate(action) {
   if (state.saving) return;
-  if (state.dirty) confirmAction('放弃未保存修改？','本次修改和未关联的上传结果将离开当前编辑。',() => { state.dirty = false; action(); },{primary:'放弃修改'});
-  else action();
+  if (state.dirty) {
+    confirmAction('放弃未保存修改？', '本次修改和未关联的上传结果将离开当前编辑。', () => { state.dirty = false; action(); }, { primary: '放弃修改' });
+  } else action();
 }
 function enter(screen) {
-  visitorPreview.close({ restoreFocus:false }); state.navigationSequence++; disposeQueues(); state.error = ''; state.dirty = false; state.screen = screen; state.active = screen; state.draft = null; state.listError = ''; window.scrollTo(0,0);
-  if (screen === 'products') loadProducts(); else if (screen === 'home') loadHome(); else if (screen === 'contact') loadContact();
-}
-async function loadProducts() {
-  const sequence = ++state.listSequence; state.listLoading = true; state.listError = ''; render();
-  try {
-    const params = new URLSearchParams({ q:state.query, categoryId:state.categoryId, archived:state.archived?'1':'0', page:String(state.page), limit:String(state.limit) });
-    const [products,categories] = await Promise.all([api.request('/products?' + params), api.request('/categories')]);
-    if (sequence !== state.listSequence || state.screen !== 'products') return;
-    state.products = products.items; state.total = products.total; state.categories = categories.items;
-  } catch (error) { if (sequence !== state.listSequence || error.name === 'AbortError' || !state.merchant) return; state.listError = error.message; }
-  finally { if (sequence === state.listSequence && state.screen === 'products') { state.listLoading = false; render(); } }
+  state.navigationSequence++; state.cardSequence++; state.cardPosterSeq++;
+  disposeQueues();
+  state.error = ''; state.dirty = false; state.saving = false; state.listError = '';
+  state.sheet = ''; state.productMenuId = ''; state.sheetReturnFocus = ''; state.homeToggleBusy = '';
+  state.homeKey = ''; state.expectedVersion = undefined; state.conflict = false;
+  state.moduleBaseline = ''; state.moduleUploaded = false;
+  resetCategoryDraft();
+  const layer = app.querySelector?.('.sheet-layer');
+  if (layer) layer.remove?.();
+  initialAppShellInert();
+  state.screen = screen; state.active = screen; state.draft = null;
+  window.scrollTo(0, 0);
+  if (screen === 'products') loadProducts();
+  else if (screen === 'home') loadHome();
+  else if (screen === 'contact') loadContact();
+  else if (screen === 'card') loadCard();
 }
 async function loadHome() {
-  const sequence = ++state.listSequence; state.listLoading = true; state.listError = ''; render();
-  try { const value = await api.request('/home'); if (sequence === state.listSequence && state.screen === 'home') state.home = canonicalHome(value); }
-  catch (error) { if (sequence !== state.listSequence || error.name === 'AbortError' || !state.merchant) return; state.listError = error.message; }
-  finally { if (sequence === state.listSequence && state.screen === 'home') { state.listLoading = false; render(); } }
-}
-async function loadContact() {
-  const sequence = ++state.listSequence; state.listLoading = true; state.listError = ''; state.draft = {}; render();
-  try { const value = await api.request('/contact'); if (sequence === state.listSequence && state.screen === 'contact') { state.contact = value; state.draft = { name:value.name || '',phone:value.phone || '',wechatId:value.wechatId || '',address:value.address || '',qrMediaId:value.qrMediaId || '' }; } }
-  catch (error) { if (sequence !== state.listSequence || error.name === 'AbortError' || !state.merchant) return; state.listError = error.message; }
-  finally { if (sequence === state.listSequence && state.screen === 'contact') { state.listLoading = false; render(); } }
-}
-async function editProduct(id) {
-  const sequence=++state.navigationSequence,merchant=state.merchant,sourceScreen=state.screen;
-  const current=()=>state.navigationSequence===sequence&&state.merchant===merchant&&state.screen===sourceScreen;
+  const merchant = state.merchant;
+  const sequence = ++state.listSequence;
+  const cached = Boolean(state.home);
+  if (!cached) {
+    state.listLoading = true; state.listError = '';
+    if (state.screen === 'home') {
+      if (app.querySelector?.('.home-content')) patchHomeContent();
+      else render();
+    }
+  } else {
+    state.listLoading = false;
+    if (state.screen === 'home' && !app.querySelector?.('.home-content')) render();
+  }
   try {
-    const [value,categories] = await Promise.all([id ? api.request('/products/' + encodeURIComponent(id)) : Promise.resolve({product:{name:'',description:'',categoryId:null,mediaIds:[],featured:false,sku:'',tagIds:[]}}),api.request('/categories')]);
-    if(!current())return;
-    disposeQueues(); state.categories = categories.items; state.draft = clone(value.product); state.screen = 'product'; state.error = ''; state.dirty = false;
-    createQueue('product',state.draft.mediaIds,state.draft.assets,9); render(); window.scrollTo(0,0);
-  } catch (error) { if (error.name !== 'AbortError' && current()) toast(error.message,'error'); }
-}
-function editModule(key) {
-  state.navigationSequence++; disposeQueues(); state.homeKey = key; state.draft = clone(state.home.home.modules[key]); if (key === 'hero') state.draft.enabled = true; state.expectedVersion = state.home.dataVersion; state.screen = 'module'; state.error = ''; state.dirty = false; state.conflict = false;
-  if (key === 'hero' || key === 'factory') createQueue('module-root',state.draft.mediaIds,state.home.assets,3);
-  if (key === 'categories' || key === 'featured') for (const item of state.draft.items) createQueue('item-' + item.id,item.mediaIds,state.home.assets,1);
-  render(); window.scrollTo(0,0);
-}
-function chooseCategory({ filter = false } = {}) {
-  const current = filter ? state.categoryId : state.draft.categoryId;
-  showDialog({title:filter?'筛选分类':'选择分类',body:`<div class="option-list" role="listbox" aria-label="分类"><button type="button" class="dialog-option" role="option" aria-selected="${!current}" data-category-choice="">${filter?'全部分类':'未分类'}${!current?icon('check'):''}</button>${state.categories.map(item=>`<button type="button" class="dialog-option" role="option" aria-selected="${item.id===current}" data-category-choice="${esc(item.id)}">${esc(item.name)}${item.id===current?icon('check'):''}</button>`).join('')}</div>`,secondary:filter?'管理分类':'新增分类',onSecondary:()=>{
-    closeDialog(); if(filter){state.navigationSequence++;state.screen='categories';render();}else createCategory(true);
-  }});
-  dialog.filter = filter;
-}
-function createCategory(selectCreated = false) {
-  textDialog('新增分类','',async name=>{const value=await api.request('/categories',{method:'POST',body:{name}});state.categories.push(value);if(selectCreated){state.draft.categoryId=value.id;state.dirty=true;}render();});
-}
-async function saveProduct() {
-  if(state.saving)return;if(!validateForm('#product-form'))return;
-  const queue=state.queues.get('product');if(!queue.ready||!queue.mediaIds.length){state.error='请选择 1–9 张图片，并等待全部上传完成。';render();return;}
-  const draft=state.draft; const body={name:draft.name,description:draft.description,categoryId:draft.categoryId||null,mediaIds:queue.mediaIds,featured:Boolean(draft.featured),sku:draft.sku||'',tagIds:draft.tagIds||[]};
-  state.saving=true;state.error='';render();
-  try {await api.request('/products'+(draft.id?'/'+encodeURIComponent(draft.id):''),{method:draft.id?'PUT':'POST',body});state.saving=false;state.dirty=false;enter('products');toast('款式已保存');}
-  catch(error){if(error.name!=='AbortError'&&state.merchant){state.saving=false;state.error=error.message;render();}}
-}
-function modulePayload() {
-  const body=clone(state.draft),key=state.homeKey; if(key==='hero')body.enabled=true;
-  if(key==='hero'||key==='factory')body.mediaIds=state.queues.get('module-root').mediaIds;
-  if(key==='categories'||key==='featured')for(const item of body.items)item.mediaIds=state.queues.get('item-'+item.id).mediaIds;
-  return body;
-}
-function validateForm(selector) {
-  const form=app.querySelector(selector), invalid=[...form.elements].find(element=>element.willValidate&&!element.checkValidity());
-  if(!invalid)return true;
-  const path=invalid.dataset.bind, label=invalid.closest('.field')?.querySelector('.field-label')?.textContent.replace(/\s*\*$/,'')||'内容';
-  state.error=invalid.validity.valueMissing?'请填写'+label+'。':'请检查'+label+'的格式。';
-  render();if(path)app.querySelector(`[data-bind="${path}"]`)?.focus();return false;
-}
-async function saveModule() {
-  if(state.saving)return;if(!validateForm('#module-form'))return;if([...state.queues.values()].some(queue=>!queue.ready))return;
-  const body={expectedDataVersion:state.expectedVersion,module:modulePayload()};state.saving=true;state.error='';render();
-  try {const value=await api.request('/home/'+state.homeKey,{method:'PUT',body});state.home=canonicalHome(value);state.saving=false;state.dirty=false;disposeQueues();state.screen='home';render();window.scrollTo(0,0);toast('模块已保存');}
-  catch(error){if(error.name!=='AbortError'&&state.merchant){state.saving=false;if(error.status===409){state.conflict=true;state.dirty=true;state.error='';}else state.error=error.message;render();}}
-}
-function latestModuleText(module) {
-  const lines=[];lines.push(module.enabled?'显示中':'已隐藏');for(const key of ['name','englishName','slogan','title','description'])if(module[key])lines.push(module[key]);
-  for(const item of module.items||[])lines.push([item.title,item.description].filter(Boolean).join(' · '));
-  if(module.mediaIds?.length)lines.push('媒体：'+module.mediaIds.length+' 份');return lines.join('\n');
-}
-async function resolveConflict() {
-  const sequence=state.navigationSequence,draft=state.draft;
-  try {const latest=canonicalHome(await api.request('/home'));if(state.screen!=='module'||state.navigationSequence!==sequence||state.draft!==draft)return;
-    showDialog({title:'核对最新资料',body:`<p>最新内容如下。继续使用草稿会以你的修改替换此模块。</p><div class="latest-copy">${esc(latestModuleText(latest.home.modules[state.homeKey]))}</div>`,primary:'使用草稿继续保存',secondary:'继续编辑',onSubmit:async()=>{state.expectedVersion=latest.dataVersion;state.conflict=false;closeDialog();await saveModule();}});
-  }catch(error){if(error.name!=='AbortError'&&state.merchant)toast(error.message,'error');}
-}
-async function saveContact() {
-  if(state.saving)return;if(!validateForm('#contact-form'))return;
-  state.saving=true;state.error='';render();
-  try{const value=await api.request('/contact',{method:'PUT',body:{schemaVersion:2,...state.draft}});state.contact=value;state.saving=false;state.dirty=false;render();toast('联系方式已保存');}
-  catch(error){if(error.name!=='AbortError'&&state.merchant){state.saving=false;state.error=error.message;render();}}
-}
-async function login(form) {
-  if(state.saving)return; const phone=form.elements.phone.value.trim(),password=form.elements.password.value;
-  if(!/^1[3-9][0-9]{9}$/.test(phone)){state.error='请输入有效的 11 位手机号。';render();return;}
-  if(password.length<12||password.length>128||!password.trim()||/[\u0000-\u001F\u007F]/.test(password)){state.error='密码需要 12–128 个字符。';render();return;}
-  state.saving=true;state.error='';const button=form.querySelector('[type=submit]');button.disabled=true;button.innerHTML='<span class="spinner"></span>登录中';form.elements.password.value='';
-  try{const value=await api.request('/auth/login',{method:'POST',body:{phone,password},allowUnauthorized:true});api.reset();state.merchant=value.merchant;state.saving=false;enter('products');}
-  catch(error){if(error.name!=='AbortError'){state.saving=false;state.error=error.message;render();const input=app.querySelector('[name=phone]');if(input)input.value=phone;}}
-}
-async function logout() {
-  // Stop any in-flight write/upload before revoking the session, without allowing late UI updates.
-  api.reset();disposeQueues();
-  try{await api.request('/auth/logout',{method:'POST',allowUnauthorized:true});clearPrivate();render();}
-  catch(error){if(error.name!=='AbortError'){closeDialog();state.dirty=false;enter(state.active);toast('退出未完成，请联网后重试。','error');}}
+    const value = await api.request('/home');
+    if (sequence !== state.listSequence || state.merchant !== merchant || state.screen !== 'home') return;
+    const next = canonicalHome(value);
+    const nextSignature = homeContentSignature(next);
+    state.listError = '';
+    if (cached && nextSignature === state.homeSignature) {
+      if (next?.dataVersion !== undefined && state.home) state.home.dataVersion = next.dataVersion;
+      return;
+    }
+    state.home = next;
+    state.homeSignature = nextSignature;
+    patchHomeContent();
+  } catch (error) {
+    if (sequence !== state.listSequence || error.name === 'AbortError' || !state.merchant || state.merchant !== merchant) return;
+    if (error.status === 401 || cached) return;
+    state.listLoading = false; state.listError = error.message || '加载失败，请重试。';
+    if (state.screen === 'home') patchHomeContent();
+  } finally {
+    if (sequence === state.listSequence) state.listLoading = false;
+  }
 }
 
-app.addEventListener('input',event=>{
-  if(state.saving)return;const target=event.target;if(target.dataset.bind&&state.draft){setPath(state.draft,target.dataset.bind,target.value);state.dirty=true;}
+/* ---------- Auth ---------- */
+async function login(form) {
+  if (state.saving) return;
+  const phone = form.elements.phone.value.trim(), password = form.elements.password.value;
+  state.loginPhone = phone;
+  if (!/^1[3-9][0-9]{9}$/.test(phone)) { state.error = '请输入有效的 11 位手机号。'; render(); return; }
+  if (password.length < 6 || password.length > 128 || !password.trim() || /[\u0000-\u001F\u007F]/.test(password)) { state.error = '密码需要 6–128 个字符。'; render(); return; }
+  state.saving = true; state.error = ''; const button = form.querySelector('[type=submit]'); button.disabled = true; button.innerHTML = '<span class="spinner"></span>登录中'; form.elements.password.value = '';
+  try {
+    const value = await api.request('/auth/login', { method: 'POST', body: { phone, password }, allowUnauthorized: true });
+    api.reset(); state.merchant = value.merchant; state.phone = phone; storePhone(phone); state.saving = false; state.loginPhone = null; enter('products');
+  } catch (error) {
+    if (error.name !== 'AbortError') { state.saving = false; state.error = error.message; render(); const input = app.querySelector('[name=phone]'); if (input) input.value = phone; }
+  }
+}
+/* ---------- Events ---------- */
+app.addEventListener('input', event => {
+  if (state.saving) return;
+  const target = event.target;
+  if (target.dataset.bind && state.draft) { setPath(state.draft, target.dataset.bind, target.value); state.dirty = true; }
 });
-app.addEventListener('submit',event=>{
-  event.preventDefault();if(event.target.id==='login-form')login(event.target);
-  else if(event.target.id==='search-form'){state.query=event.target.elements.query.value.trim();state.page=1;loadProducts();}
-  else if(event.target.id==='product-form')saveProduct();else if(event.target.id==='module-form')saveModule();else if(event.target.id==='contact-form')saveContact();
+app.addEventListener('submit', event => {
+  event.preventDefault();
+  if (event.target.id === 'login-form') login(event.target);
+  else if (event.target.id === 'search-form') { state.query = event.target.elements.query.value.trim(); state.page = 1; loadProducts(); }
+  else if (event.target.id === 'product-form') saveProduct();
+  else if (event.target.id === 'module-form') saveModule();
+  else if (event.target.id === 'contact-form') saveContact();
 });
-app.addEventListener('change',event=>{
-  const target=event.target,key=target.dataset.fileAlbum??target.dataset.fileCamera;if(key===undefined)return;
-  const queue=state.queues.get(key);if(queue){const excess=queue.add(target.files);if(excess)toast(`最多选择 ${queue.limit} 张，请移除后再添加。`,'error');}target.value='';
+let cropInFlight = false;
+function abortCrop() { const controller = cropAbort; cropAbort = null; if (controller) controller.abort(); }
+function cropRatioForQueue(key) {
+  if (key === 'product') return '3:4';
+  if (key === 'contact-qr') return '1:1';
+  if (key === 'module-root') return state.homeKey === 'factory' ? '16:9' : '3:4';
+  if (typeof key === 'string' && key.startsWith('item-')) {
+    if (state.homeKey === 'categories') return '1:1';
+    if (state.homeKey === 'featured') return '3:4';
+    return '3:4';
+  }
+  return '3:4';
+}
+function shouldCropFile(file) { return typeof file?.type === 'string' && file.type.startsWith('image/'); }
+async function confirmCropFiles(files, ratio) {
+  const controller = new AbortController();
+  cropAbort = controller;
+  const { signal } = controller;
+  const active = () => !signal.aborted && Boolean(state.merchant);
+  const confirmed = [];
+  let cancelled = false;
+  try {
+    for (const file of files) {
+      if (!active()) { cancelled = true; break; }
+      if (!shouldCropFile(file)) { confirmed.push(file); continue; }
+      try {
+        const cropped = await openImageCrop(file, { ratio, showDialog, closeDialog, signal });
+        if (!active()) { cancelled = true; break; }
+        if (cropped) confirmed.push(cropped);
+      } catch (error) {
+        if (error.name === 'AbortError' || !active()) { cancelled = true; break; }
+        toast(error.message || '图片处理失败，请重试。', 'error');
+      }
+    }
+    return cancelled ? [] : confirmed;
+  } finally {
+    if (cropAbort === controller) cropAbort = null;
+  }
+}
+async function handleFileChange(event) {
+  const target = event.target;
+  if (!target || !target.dataset) return;
+  if (target.dataset.fileAdd !== undefined) {
+    const key = target.dataset.fileAdd;
+    const files = Array.from(target.files || []);
+    target.value = '';
+    const queue = state.queues.get(key);
+    if (!queue || !files.length || cropInFlight) return;
+    const available = Math.max(0, queue.limit - queue.items.length);
+    if (available <= 0) { toast(`最多选择 ${queue.limit} 张，请移除后再添加。`, 'error'); return; }
+    const selected = files.slice(0, available);
+    if (files.length > selected.length) toast(`最多选择 ${queue.limit} 张，请移除后再添加。`, 'error');
+    cropInFlight = true;
+    try {
+      const confirmed = await confirmCropFiles(selected, cropRatioForQueue(key));
+      const current = state.queues.get(key);
+      if (current === queue && !queue.disposed && confirmed.length) {
+        const remaining = Math.max(0, queue.limit - queue.items.length);
+        const excess = queue.add(confirmed.slice(0, remaining));
+        if (excess) toast(`最多选择 ${queue.limit} 张，请移除后再添加。`, 'error');
+      }
+    } finally { cropInFlight = false; }
+    return;
+  }
+  if (target.dataset.fileReplace !== undefined) {
+    const key = target.dataset.fileReplace;
+    const queue = state.queues.get(key);
+    const itemKey = target.dataset.item;
+    const file = target.files?.[0];
+    target.value = '';
+    delete target.dataset.item;
+    if (!queue || !itemKey || !file || cropInFlight) return;
+    const item = queue.items.find(entry => entry.key === itemKey);
+    if (!item || item.kind === 'video') return;
+    cropInFlight = true;
+    try {
+      const confirmed = await confirmCropFiles([file], cropRatioForQueue(key));
+      const cropped = confirmed[0];
+      if (!cropped) return;
+      const current = state.queues.get(key);
+      if (current === queue && !queue.disposed && queue.items.some(entry => entry.key === itemKey)) queue.replace(itemKey, cropped);
+    } finally { cropInFlight = false; }
+  }
+}
+app.addEventListener('change', event => {
+  handleFileChange(event).catch(error => { if (error.name !== 'AbortError' && state.merchant) toast(error.message || '图片处理失败，请重试。', 'error'); });
 });
 async function handleClick(event) {
-  const button=event.target.closest('button');if(!button||button.disabled||state.saving)return;
-  const data=button.dataset;
-  if(data.nav){navigate(()=>enter(data.nav));return;}
-  if(data.switch){if(state.saving)return;if(state.screen==='product'&&state.draft.archived&&data.switch==='featured'){toast('请先上架款式。');return;}const value=!getPath(state.draft,data.switch);setPath(state.draft,data.switch,value);button.setAttribute('aria-checked',String(value));state.dirty=true;return;}
-  if(data.productEdit){await editProduct(data.productEdit);return;}
-  if(data.productStatus){const product=state.products.find(item=>item.id===data.productStatus);confirmAction(product.archived?'上架款式？':'下架款式？',product.archived?'上架后款式将重新显示。':'下架后将从主打款式中移除。',async()=>{await api.request('/products/'+encodeURIComponent(product.id)+'/status',{method:'PATCH',body:{archived:!product.archived}});closeDialog();await loadProducts();},{primary:product.archived?'上架':'下架'});return;}
-  if(data.productDelete){const product=state.products.find(item=>item.id===data.productDelete);confirmAction('删除款式？',`“${product.name}”将从当前款式中移除。`,async()=>{await api.request('/products/'+encodeURIComponent(product.id),{method:'DELETE'});closeDialog();await loadProducts();},{primary:'删除',danger:true});return;}
-  if(data.archived!==undefined){state.archived=data.archived==='1';state.page=1;loadProducts();return;}
-  if(data.page){state.page=Number(data.page);loadProducts();window.scrollTo(0,0);return;}
-  if(data.module){editModule(data.module);return;}
-  if(data.categoryEdit){const category=state.categories.find(item=>item.id===data.categoryEdit);textDialog('编辑分类',category.name,async name=>{const value=await api.request('/categories/'+encodeURIComponent(category.id),{method:'PUT',body:{name}});Object.assign(category,value);render();});return;}
-  if(data.categoryDelete){const category=state.categories.find(item=>item.id===data.categoryDelete);confirmAction('删除分类？',`“${category.name}”正在使用时无法删除。`,async()=>{await api.request('/categories/'+encodeURIComponent(category.id),{method:'DELETE'});state.categories=state.categories.filter(item=>item.id!==category.id);if(state.categoryId===category.id)state.categoryId='';render();},{primary:'删除',danger:true});return;}
-  if(data.removeHomeItem){confirmAction('移除此条目？','保存模块后生效。',()=>{const key='item-'+data.removeHomeItem;state.queues.get(key)?.dispose();state.queues.delete(key);state.draft.items=state.draft.items.filter(item=>item.id!==data.removeHomeItem);state.dirty=true;render();},{primary:'移除',danger:true});return;}
-  if(data.businessIcon!==undefined){const index=Number(data.businessIcon);showDialog({title:'选择业务图标',body:`<div class="icon-choices">${businessIcons.map(name=>`<button type="button" data-icon-choice="${name}" aria-label="${name}" aria-pressed="${state.draft.items[index].icon===name}">${icon(name)}</button>`).join('')}</div>`});dialog.iconIndex=index;return;}
-  for(const [attr,method]of [['queueRetry','retry'],['queueCancel','cancel'],['queueRemove','remove'],['queueFirst','first']])if(data[attr]!==undefined){state.queues.get(data[attr])?.[method](data.item);return;}
-  if(data.queuePreview!==undefined){const item=state.queues.get(data.queuePreview)?.items.find(item=>item.key===data.item);if(item)showDialog({title:'媒体预览',body:item.kind==='video'?`<video class="preview-image" src="${esc(item.url)}" controls playsinline></video>`:`<img class="preview-image" src="${esc(item.url)}" alt="图片预览">`});return;}
-  if(data.chooseAlbum!==undefined){app.querySelector(`[data-file-album="${data.chooseAlbum}"]`)?.click();return;}
-  if(data.chooseCamera!==undefined){app.querySelector(`[data-file-camera="${data.chooseCamera}"]`)?.click();return;}
-  const action=data.action;if(!action)return;
-  if(action==='visitor-preview'){await visitorPreview.open(state.active);return;}
-  if(action==='password'){const input=app.querySelector('[name=password]');const showing=input.type==='password';input.type=showing?'text':'password';button.setAttribute('aria-label',showing?'隐藏密码':'显示密码');}
-  if(action==='menu')showDialog({title:'更多操作',body:'<div class="option-list"><button class="dialog-option" data-menu="categories">分类管理</button><button class="dialog-option" data-menu="logout">退出登录</button></div>'});
-  if(action==='new-product')editProduct();
-  if(action==='filter-category')chooseCategory({filter:true});
-  if(action==='product-category')chooseCategory();
-  if(action==='new-category')createCategory();
-  if(action==='close-editor')navigate(()=>{state.navigationSequence++;disposeQueues();state.error='';state.dirty=false;state.screen=state.active;state.draft=null;if(state.active==='products')loadProducts();else if(state.active==='home')loadHome();else loadContact();window.scrollTo(0,0);});
-  if(action==='save-product')saveProduct();if(action==='save-module')saveModule();if(action==='resolve-conflict')resolveConflict();
-  if(action==='reload'){if(state.active==='products')loadProducts();else if(state.active==='home')loadHome();else loadContact();}
-  if(action==='add-home-item')textDialog('新增条目','',title=>{const id=globalThis.crypto?.randomUUID?.()||'item-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);const key=state.homeKey;state.draft.items.push(key==='business'?{id,title,icon:'scissors'}:key==='cooperation'?{id,title,description:''}:{id,title,description:'',mediaIds:[]});if(key==='categories'||key==='featured')createQueue('item-'+id,[],[],1);state.dirty=true;render();},{max:100});
+  const target = event.target;
+  if (!target || typeof target.closest !== 'function') return;
+  if (target.closest('[data-sheet-dismiss]') || target.closest('[data-sheet-close]')) { requestCloseSheet(); return; }
+  if (state.saving) return;
+  const toggle = target.closest('[data-home-toggle]');
+  if (toggle) { if (!toggle.disabled) await toggleHomeModule(toggle.dataset.homeToggle); return; }
+  const moduleCard = target.closest('[data-module-card]');
+  if (moduleCard) { editModule(moduleCard.dataset.moduleCard); return; }
+  if (target.closest('a[href]')) return;
+  const button = target.closest('button');
+  if (!button || button.disabled) return;
+  const data = button.dataset;
+  if (data.nav) { navigate(() => enter(data.nav)); return; }
+  if (data.previewScreen !== undefined || data.action === 'visitor-preview') { await openVisitorPreview(data.previewScreen || 'home'); return; }
+  if (data.switch) {
+    if (!state.draft) return;
+    if (state.sheet === 'product' && state.draft.archived && data.switch === 'featured') { toast('请先上架款式。'); return; }
+    const value = !getPath(state.draft, data.switch);
+    setPath(state.draft, data.switch, value);
+    button.setAttribute('aria-checked', String(value));
+    state.dirty = true;
+    return;
+  }
+  if (data.posterStyle) { await setPosterStyle(data.posterStyle); return; }
+  if (data.cardRule) {
+    if (data.cardRule === 'showcase') openShowcasePanel();
+    else if (data.cardRule === 'questionnaire') openQuestionnairePanel();
+    else if (data.cardRule === 'notifications') openNotificationPanel();
+    return;
+  }
+  if (data.cardAccess !== undefined) { await toggleCardAccess(); return; }
+  if (data.productEdit) { await editProduct(data.productEdit); return; }
+  if (data.productMenu) { openProductMenu(data.productMenu); return; }
+  if (data.productMenuEdit) {
+    const id = data.productMenuEdit;
+    forceCloseSheet({ restoreFocus: false });
+    await editProduct(id);
+    return;
+  }
+  if (data.productMenuFeatured) { await productMenuFeatured(data.productMenuFeatured); return; }
+  if (data.productMenuStatus) { productMenuStatus(data.productMenuStatus); return; }
+  if (data.productMenuDelete) { productMenuDelete(data.productMenuDelete); return; }
+  if (data.archived !== undefined) { state.archived = data.archived === '1'; state.page = 1; patchProductsChrome(); loadProducts(); return; }
+  if (data.page) {
+    const nextPage = Number(data.page), pages = Math.max(1, Math.ceil(state.total / state.limit));
+    if (!Number.isFinite(nextPage) || nextPage < 1 || nextPage > pages) return;
+    state.page = nextPage; loadProducts(); window.scrollTo(0, 0); return;
+  }
+  if (data.categoryPill !== undefined) { state.categoryId = data.categoryPill || ''; state.page = 1; patchProductsChrome(); loadProducts(); return; }
+  if (data.productCategoryChoice !== undefined) {
+    if (!state.draft) return;
+    state.draft.categoryId = data.productCategoryChoice || null;
+    state.dirty = true;
+    for (const pill of [...(app.querySelectorAll?.('[data-product-category-choice]') || [])]) {
+      pill.setAttribute?.('aria-pressed', String((pill.dataset?.productCategoryChoice || '') === (state.draft.categoryId || '')));
+    }
+    return;
+  }
+  if (data.categoryEdit) { editCategoryDraft(data.categoryEdit); return; }
+  if (data.categoryDelete) { deleteCategoryDraft(data.categoryDelete); return; }
+  if (data.removeHomeItem) {
+    if (!state.draft || !Array.isArray(state.draft.items)) return;
+    const id = data.removeHomeItem;
+    const queueKey = 'item-' + id;
+    if (state.queues.has(queueKey)) { state.queues.get(queueKey).dispose(); state.queues.delete(queueKey); }
+    state.draft.items = state.draft.items.filter(item => item.id !== id);
+    state.dirty = true;
+    const row = [...(app.querySelectorAll?.('[data-home-item]') || [])].find(node => node.dataset?.homeItem === id);
+    if (row) row.remove?.(); else patchModuleItems();
+    reindexModuleRows();
+    patchModuleAddButton();
+    return;
+  }
+  if (data.businessIcon !== undefined) {
+    if (!state.draft) return;
+    const index = Number(data.businessIcon);
+    const item = state.draft.items?.[index];
+    if (!item) return;
+    showDialog({ title: '选择业务图标', body: `<div class="icon-choices">${businessIcons.map(name => `<button type="button" data-icon-choice="${name}" aria-label="${name}" aria-pressed="${item.icon === name}">${icon(name)}</button>`).join('')}</div>` });
+    dialog.iconIndex = index;
+    return;
+  }
+  for (const [attr, method] of [['queueRetry', 'retry'], ['queueCancel', 'cancel'], ['queueRemove', 'remove'], ['queueFirst', 'first']]) {
+    if (data[attr] !== undefined) { state.queues.get(data[attr])?.[method](data.item); return; }
+  }
+  if (data.queueReplace !== undefined) {
+    const input = app.querySelector(`[data-file-replace="${data.queueReplace}"]`);
+    if (input) { input.dataset.item = data.item; input.value = ''; input.click(); }
+    return;
+  }
+  if (data.queueAdd !== undefined) {
+    app.querySelector(`[data-file-add="${data.queueAdd}"]`)?.click();
+    return;
+  }
+  if (data.queuePreview !== undefined) {
+    const item = state.queues.get(data.queuePreview)?.items.find(entry => entry.key === data.item);
+    if (item) showDialog({ title: '媒体预览', body: item.kind === 'video' ? `<video class="preview-image" src="${esc(item.url)}" controls playsinline></video>` : `<img class="preview-image" src="${esc(item.url)}" alt="图片预览" loading="eager" decoding="async">` });
+    return;
+  }
+  const action = data.action;
+  if (!action) return;
+  if (action === 'card-account') { openAccountPanel(); return; }
+  if (action === 'password') {
+    const input = app.querySelector('[name=password]'); if (!input) return;
+    const showing = input.type === 'password';
+    input.type = showing ? 'text' : 'password';
+    button.setAttribute('aria-label', showing ? '隐藏密码' : '显示密码');
+    return;
+  }
+  if (action === 'new-product') { await editProduct(); return; }
+  if (action === 'add-home-item') {
+    if (!state.draft) return;
+    const key = state.homeKey;
+    if (!Array.isArray(state.draft.items)) state.draft.items = [];
+    const max = key === 'business' ? 6 : key === 'cooperation' ? 30 : 0;
+    if (max && state.draft.items.length >= max) return;
+    const id = newId();
+    let item;
+    if (key === 'business') item = { id, title: '', icon: 'scissors' };
+    else if (key === 'cooperation') item = { id, title: '', description: '' };
+    else item = { id, title: '', description: '', mediaIds: [] };
+    state.draft.items.push(item);
+    if (key === 'categories' || key === 'featured') createQueue('item-' + id, [], [], 1);
+    state.dirty = true;
+    const container = app.querySelector?.('[data-home-items]');
+    if (container && typeof container.insertAdjacentHTML === 'function') {
+      container.insertAdjacentHTML('beforeend', moduleRowHtml(key, item, state.draft.items.length - 1));
+    } else {
+      patchModuleItems();
+    }
+    patchModuleAddButton();
+    app.querySelector?.(`[data-bind="items.${state.draft.items.length - 1}.title"]`)?.focus?.();
+    return;
+  }
+  if (action === 'save-product') { await saveProduct(); return; }
+  if (action === 'save-module') { await saveModule(); return; }
+  if (action === 'resolve-conflict') { await resolveConflict(); return; }
+  if (action === 'save-contact') { await saveContact(); return; }
+  if (action === 'edit-contact') { openContactSheet(); return; }
+  if (action === 'contact-copy-wechat') {
+    const wechatId = state.contact?.wechatId || '';
+    if (!wechatId) return;
+    const copied = await copyText(wechatId);
+    toast(copied ? '微信号已复制' : '复制失败，请手动复制微信号', copied ? '' : 'error');
+    return;
+  }
+  if (action === 'card-copy-link') {
+    const copied = await copyText(cardLink());
+    toast(copied ? '已复制名片链接' : '复制失败，请手动复制链接', copied ? '' : 'error');
+    return;
+  }
+  if (action === 'card-poster-open') { await openCardPosterModal(); return; }
+  if (action === 'manage-categories') { openCategoriesPage(); return; }
+  if (action === 'categories-add') { addCategoryDraft(); return; }
+  if (action === 'categories-save') { await saveCategories(); return; }
+  if (action === 'categories-back') { leaveCategoriesPage(); return; }
+  if (action === 'clear-product-filter') {
+    state.query = ''; state.categoryId = ''; state.page = 1;
+    const input = app.querySelector?.('#search-form input') || app.querySelector?.('.search-form input');
+    if (input) input.value = '';
+    patchProductsChrome();
+    loadProducts();
+    return;
+  }
+  if (action === 'reload') {
+    if (state.active === 'products') loadProducts();
+    else if (state.active === 'home') loadHome();
+    else if (state.active === 'contact') loadContact();
+    else if (state.active === 'card') loadCard();
+    else if (state.screen === 'categories') render();
+  }
 }
-app.addEventListener('click',event=>{handleClick(event).catch(error=>{if(error.name!=='AbortError'&&state.merchant)toast(error.message,'error');});});
-dialogRoot.addEventListener('click',event=>{
-  const target=event.target.closest('button');
-  if(event.target.classList.contains('dialog-mask')&&!dialog?.busy){const onClose=dialog?.onClose;closeDialog();onClose?.();return;}
-  if(!target||target.disabled)return;const data=target.dataset;
-  if(data.dialogClose!==undefined&&!dialog?.busy){const onClose=dialog?.onClose;closeDialog();onClose?.();}
-  else if(data.dialogSubmit!==undefined)dialogSubmit();
-  else if(data.dialogSecondary!==undefined){if(dialog?.onSecondary)dialog.onSecondary();else closeDialog();}
-  else if(data.categoryChoice!==undefined){const filter=dialog.filter,id=data.categoryChoice;closeDialog();if(filter){state.categoryId=id;state.page=1;loadProducts();}else{state.draft.categoryId=id||null;state.dirty=true;render();}}
-  else if(data.iconChoice){state.draft.items[dialog.iconIndex].icon=data.iconChoice;state.dirty=true;closeDialog();render();}
-  else if(data.menu==='categories'){closeDialog();navigate(()=>{state.navigationSequence++;state.screen='categories';render();});}
-  else if(data.menu==='logout'){closeDialog();confirmAction('退出登录？','退出后需要重新输入手机号和密码。',logout,{primary:'退出登录'});}
-});
-document.addEventListener('keydown',event=>{
-  if(!dialog)return;
-  if(event.key==='Escape'&&!dialog.busy){event.preventDefault();const onClose=dialog.onClose;closeDialog();onClose?.();return;}
-  if(event.key==='Enter'&&event.target.id==='dialog-text'){event.preventDefault();dialogSubmit();return;}
-  if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)&&event.target.closest('[role=listbox]')){
-    const options=[...event.target.closest('[role=listbox]').querySelectorAll('[role=option]:not(:disabled)')],index=options.indexOf(event.target.closest('[role=option]'));
-    if(options.length){event.preventDefault();options[event.key==='Home'?0:event.key==='End'?options.length-1:(index+(event.key==='ArrowDown'?1:-1)+options.length)%options.length].focus();}return;
-  }
-  if(event.key==='Tab'){
-    const focusables=[...dialogRoot.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),[tabindex="0"]')];if(!focusables.length){event.preventDefault();return;}
-    const first=focusables[0],last=focusables.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+app.addEventListener('click', event => { handleClick(event).catch(error => { if (error.name !== 'AbortError' && state.merchant) toast(error.message, 'error'); }); });
+dialogRoot.addEventListener('input', event => { if (dialog?.panel && dialog.onInput) dialog.onInput(event); });
+dialogRoot.addEventListener('click', event => {
+  const target = event.target.closest('button');
+  if (event.target.classList.contains('dialog-mask') && !dialog?.busy) { closeDialog(); return; }
+  if (!target || target.disabled) return;
+  if (dialog?.panel && typeof dialog.onClick === 'function' && dialog.onClick(target, dialog)) return;
+  const data = target.dataset;
+  if (data.dialogClose !== undefined && !dialog?.busy) closeDialog();
+  else if (data.dialogSubmit !== undefined) dialogSubmit();
+  else if (data.dialogSecondary !== undefined) { if (dialog?.onSecondary) dialog.onSecondary(); else closeDialog(); }
+  else if (data.iconChoice) {
+    const iconIndex = dialog?.iconIndex;
+    if (state.draft?.items?.[iconIndex]) { state.draft.items[iconIndex].icon = data.iconChoice; state.dirty = true; }
+    closeDialog();
+    if (iconIndex !== undefined) patchBusinessIcon(iconIndex);
   }
 });
-let mediaSessionCheck=false;
-app.addEventListener('error',event=>{
-  const source=event.target?.currentSrc||event.target?.src||'';
-  if(mediaSessionCheck||!state.merchant||!source.startsWith(location.origin+'/api/mobile/media/'))return;
-  mediaSessionCheck=true;api.request('/auth/session').catch(()=>{}).finally(()=>{mediaSessionCheck=false;});
-},true);
-function updateOffline(){document.querySelector('#offline-bar').hidden=navigator.onLine!==false;}
-window.addEventListener('online',updateOffline);window.addEventListener('offline',updateOffline);updateOffline();
-async function start(){
-  try{const value=await api.request('/auth/session',{allowUnauthorized:true});state.merchant=value.merchant;enter('products');}
-  catch(error){state.screen='login';state.error=error.status===401?'':error.message;render();}
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('/m/sw.js',{scope:'/m/'}).catch(()=>{});
+document.addEventListener('keydown', event => {
+  if (!dialog) {
+    if (state.screen === 'categories') {
+      if (event.key === 'Escape') { event.preventDefault(); leaveCategoriesPage(); return; }
+      return;
+    }
+    if (!state.sheet) return;
+    if (event.key === 'Escape') { event.preventDefault(); requestCloseSheet(); return; }
+    if (event.key === 'Tab') {
+      const sheet = app.querySelector('.sheet');
+      if (!sheet) return;
+      const focusables = [...sheet.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),a[href],[tabindex="0"]')];
+      if (!focusables.length) { event.preventDefault(); return; }
+      const first = focusables[0], last = focusables.at(-1);
+      if (!sheet.contains(document.activeElement)) { event.preventDefault(); first.focus(); }
+      else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+    return;
+  }
+  if (event.key === 'Escape' && !dialog.busy) { event.preventDefault(); closeDialog(); return; }
+  if (event.key === 'Enter' && event.target.id === 'dialog-text') { event.preventDefault(); dialogSubmit(); return; }
+  if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) && event.target.closest?.('[role=listbox]')) {
+    const options = [...event.target.closest('[role=listbox]').querySelectorAll('[role=option]:not(:disabled)')], index = options.indexOf(event.target.closest('[role=option]'));
+    if (options.length) { event.preventDefault(); options[event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length].focus(); }
+    return;
+  }
+  if (event.key === 'Tab') {
+    const focusables = [...dialogRoot.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),[tabindex="0"]')];
+    if (!focusables.length) { event.preventDefault(); return; }
+    const first = focusables[0], last = focusables.at(-1);
+    const active = document.activeElement;
+    const dialogEl = dialogRoot.querySelector('[role="dialog"]');
+    if (!dialogRoot.contains(active) || active === dialogEl) { event.preventDefault(); (event.shiftKey ? last : first).focus(); }
+    else if (event.shiftKey && active === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && active === last) { event.preventDefault(); first.focus(); }
+  }
+});
+let mediaSessionCheck = false;
+app.addEventListener('error', event => {
+  const source = event.target?.currentSrc || event.target?.src || '';
+  if (mediaSessionCheck || !state.merchant || !source.startsWith(location.origin + '/api/mobile/media/')) return;
+  mediaSessionCheck = true; api.request('/auth/session').catch(() => {}).finally(() => { mediaSessionCheck = false; });
+}, true);
+function updateOffline() { document.querySelector('#offline-bar').hidden = navigator.onLine !== false; }
+window.addEventListener('online', updateOffline); window.addEventListener('offline', updateOffline); updateOffline();
+async function start() {
+  try { const value = await api.request('/auth/session', { allowUnauthorized: true }); state.merchant = value.merchant; state.phone = readStoredPhone(); enter('products'); }
+  catch (error) { state.screen = 'login'; state.error = error.status === 401 ? '' : error.message; render(); }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/m/sw.js', { scope: '/m/' }).catch(() => {});
 }
 start();

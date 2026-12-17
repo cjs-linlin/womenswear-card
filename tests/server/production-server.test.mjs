@@ -9,6 +9,7 @@ import rootConfiguration from '../../project.config.json' with { type: 'json' };
 import { checkOrigin, cookieAttributes, readToken, AdminAuthError } from '../../src/server/storage/domain/admin-auth.mjs';
 import { startProductionMerchantServer, runProductionCli, ProductionShutdownError } from '../../src/server/production-server.mjs';
 import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { MerchantStoreError } from '../../src/server/storage/errors.mjs';
 
 const ORIGIN = 'https://admin.production.invalid';
 const HOST = new URL(ORIGIN).host;
@@ -127,6 +128,16 @@ test('production serves the fixed admin allowlist and health endpoints from one 
   const mobilePage = await call(f.service, '/m/');
   assert.equal(mobilePage.status, 200);
   assert.match(mobilePage.body, /<html/);
+  const verification = await call(f.service, '/db88ad9508bfe999518e45414826e70b.txt');
+  assert.equal(verification.status, 200);
+  assert.equal(verification.headers['content-type'], 'text/plain; charset=utf-8');
+  assert.equal(verification.headers['content-length'], '40');
+  assert.equal(verification.body, '86e9bbd5fd74b11f8bd15c41193c3fa2e2e1c603');
+  const verificationHead = await call(f.service, '/db88ad9508bfe999518e45414826e70b.txt', { method: 'HEAD' });
+  assert.equal(verificationHead.status, 200);
+  assert.equal(verificationHead.body, '');
+  assert.equal(verificationHead.headers['content-length'], '40');
+  assert.equal((await call(f.service, '/db88ad9508bfe999518e45414826e70b.txt', { method: 'POST' })).status, 405);
   for (const path of ['/admin/app.js', '/admin/styles.css', '/admin/platform-contact.js']) assert.equal((await call(f.service, path)).status, 200);
   assert.equal((await call(f.service, '/api/dev/sessions', { method: 'POST' })).status, 404);
   assert.equal(f.counts.drain, 0);
@@ -216,6 +227,29 @@ test('same fixed HTTPS Origin and existing administrator authorization apply beh
   assert.equal((await call(f.service, '/api/admin/operations', { headers: { Cookie: cookie, Origin: ORIGIN } })).status, 200);
   assert.equal((await call(f.service, '/api/admin/operations')).status, 401);
   assert.equal((await call(f.service, '/api/admin/operations', { headers: { Cookie: cookie, Origin: 'https://attacker.invalid' } })).status, 403);
+});
+
+test('mobile APIs trust the validated HTTPS public origin behind the TLS proxy', async t => {
+  const store = new Proxy({}, { get: (_target, property) => {
+    if (property === 'mobileGetSession') return async () => { throw new MerchantStoreError('mobile_session_required', 401, '登录已过期，请重新登录。'); };
+    if (property === 'mobileLogin') return async () => ({ token: TOKEN, expiresAt: Date.now() + 3600000, merchant: { id: 'synthetic' } });
+    return async () => { throw new Error('unexpected mobile capability'); };
+  } });
+  const f = await fixture(t, { services: { store } });
+  const session = await call(f.service, '/api/mobile/auth/session');
+  assert.equal(session.status, 401);
+  assert.equal(JSON.parse(session.body).error.code, 'mobile_session_required');
+  assert.match(session.headers['set-cookie'][0], /; Secure/);
+  const rejected = await call(f.service, '/api/mobile/auth/login', { method: 'POST',
+    headers: { Origin: 'https://attacker.invalid', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phone: '13800000001', password: 'Synthetic-mobile-2026!' }) });
+  assert.equal(rejected.status, 403);
+  assert.equal(JSON.parse(rejected.body).error.code, 'mobile_origin_denied');
+  const login = await call(f.service, '/api/mobile/auth/login', { method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phone: '13800000001', password: 'Synthetic-mobile-2026!' }) });
+  assert.equal(login.status, 200);
+  assert.match(login.headers['set-cookie'][0], /^card_mobile_session=.*; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Secure/);
 });
 
 test('close is idempotent, marks readiness false and waits for accepted request work before closing the bundle', async t => {

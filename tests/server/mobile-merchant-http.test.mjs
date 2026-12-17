@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { request as httpRequest } from 'node:http';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, rm, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,12 +14,13 @@ import { readMobileToken, mobileCookie, checkMobileOrigin } from '../../src/serv
 const password = 'Synthetic-http-mobile-2026!';
 const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII=', 'base64');
 
-async function fixture(t) {
+async function fixture(t, { publicOrigin } = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'mobile-merchant-http-'));
   const filename = join(directory, 'isolated.sqlite');
   let raw, sessionRead;
   let clock = Date.now();
-  const admin = { username: 'synthetic-admin', password: 'Synthetic-admin-http-2026!', sessionFilename: ':memory:' };
+  const admin = { username: 'synthetic-admin', password: 'Synthetic-admin-http-2026!', sessionFilename: ':memory:',
+    ...(publicOrigin ? { publicOrigin } : {}) };
   const service = await startLocalMerchantServer({ filename, port: 0, now: () => clock, authMode: 'development', adminConfiguration: admin,
     storeFactory: async ({ filename, options }) => {
       raw = openLocalMerchantStore(filename, options);
@@ -35,10 +36,10 @@ async function fixture(t) {
   const a = raw.createMerchant('合成商家A'), b = raw.createMerchant('合成商家B');
   await raw.setMobileCredentials(a.id, { phone: '13800000001', password });
   await raw.setMobileCredentials(b.id, { phone: '13900000002', password });
-  async function send(path, { method = 'GET', body, cookie, origin = service.url, headers = {} } = {}) {
+  async function send(path, { method = 'GET', body, cookie, origin = publicOrigin ?? service.url, headers = {}, rawBody } = {}) {
     const response = await fetch(service.url + path, { method, headers: { ...(cookie ? { Cookie: cookie } : {}),
-      ...(origin === null ? {} : { Origin: origin }), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
-    body: body === undefined ? undefined : JSON.stringify(body) });
+      ...(origin === null ? {} : { Origin: origin }), ...(body === undefined && rawBody === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
+    body: rawBody !== undefined ? rawBody : body === undefined ? undefined : JSON.stringify(body) });
     const bytes = await response.arrayBuffer();
     let data; try { data = JSON.parse(Buffer.from(bytes).toString()); } catch {}
     return { status: response.status, data, bytes, headers: response.headers, cookie: response.headers.get('set-cookie')?.split(';')[0] };
@@ -64,6 +65,34 @@ test('mobile Cookie is exact, rejects duplicate tokens and cross-site/missing Or
   assert.match(mobileCookie({ socket: { encrypted: true }, headers: { host: 'example.invalid' } }, token, '2027-01-11T04:00:00Z'), /; Secure;/);
   assert.throws(() => mobileCookie({ socket: {}, headers: { host: 'example.invalid' } }, token, '2027-01-11T04:00:00Z'), { code: 'mobile_origin_denied' });
   assert.match(mobileCookie(request, ''), /Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0;/);
+  const proxy = { socket: {}, headers: { host: 'card.zisen.work', origin: 'https://card.zisen.work' } };
+  assert.throws(() => checkMobileOrigin(proxy), { code: 'mobile_origin_denied' });
+  assert.throws(() => mobileCookie(proxy, token, '2027-01-11T04:00:00.000Z'), { code: 'mobile_origin_denied' });
+  assert.doesNotThrow(() => checkMobileOrigin(proxy, 'https://card.zisen.work'));
+  assert.throws(() => checkMobileOrigin({ ...proxy, headers: { ...proxy.headers, origin: 'https://evil.invalid' } }, 'https://card.zisen.work'), { code: 'mobile_origin_denied' });
+  for (const badOrigin of ['http://card.zisen.work', 'https://card.zisen.work/', 'not-a-url']) {
+    assert.throws(() => checkMobileOrigin(proxy, badOrigin), { code: 'mobile_origin_denied' });
+  }
+  assert.match(mobileCookie(proxy, token, '2027-01-11T04:00:00.000Z', 'https://card.zisen.work'), /Path=\/api\/mobile; HttpOnly; SameSite=Strict; Secure;/);
+});
+
+test('trusted HTTPS public origin supports proxied mobile login, cookie clearing and logout', async t => {
+  const origin = 'https://card.zisen.work';
+  const f = await fixture(t, { publicOrigin: origin });
+  assert.match(f.authA.headers.get('set-cookie'), /; Secure/);
+  const missing = await f.send('/api/mobile/auth/session');
+  assert.equal(missing.status, 401);
+  assert.equal(missing.data.error.code, 'mobile_session_required');
+  assert.match(missing.headers.get('set-cookie'), /^card_mobile_session=; .*; Secure; Max-Age=0;/);
+  const rejected = await f.send('/api/mobile/auth/login', { method: 'POST', origin: 'https://evil.invalid',
+    body: { phone: '13800000001', password } });
+  assert.equal(rejected.status, 403);
+  assert.equal(rejected.data.error.code, 'mobile_origin_denied');
+  const session = await f.send('/api/mobile/auth/session', { cookie: f.authA.cookie });
+  assert.equal(session.status, 200);
+  const logout = await f.send('/api/mobile/auth/logout', { method: 'POST', cookie: f.authA.cookie });
+  assert.equal(logout.status, 204);
+  assert.match(logout.headers.get('set-cookie'), /^card_mobile_session=; .*; Secure; Max-Age=0;/);
 });
 
 test('real HTTP keeps role/tenant/whitelist boundaries and private media HEAD/Range non-oracular', async t => {
@@ -81,18 +110,86 @@ test('real HTTP keeps role/tenant/whitelist boundaries and private media HEAD/Ra
   }
   const ownMedia = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: image, schemaVersion: 2 });
   const otherMedia = f.raw.uploadMedia(f.b.id, { kind: 'image', bytes: image, schemaVersion: 2 });
+  const ownEtag = `"${createHash('sha256').update(image).digest('hex')}"`;
+  const authB = await send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13900000002', password } });
+  assert.equal(authB.status, 200, JSON.stringify(authB.data));
   const draft = { name: '隔离款式', description: '', categoryId: '', mediaIds: [ownMedia.id] };
   assert.equal((await send('/api/mobile/products', { method: 'POST', cookie, body: { ...draft, merchantId: f.b.id } })).status, 400);
   assert.equal((await send('/api/mobile/products', { method: 'POST', cookie, body: { ...draft, mediaIds: [otherMedia.id] } })).status, 400);
   for (const method of ['GET', 'HEAD']) {
-    assert.equal((await send(`/api/mobile/media/${otherMedia.id}`, { method, cookie, headers: { Range: 'bytes=0-2' } })).status, 404);
+    const other = await send(`/api/mobile/media/${otherMedia.id}`, { method, cookie, headers: { Range: 'bytes=0-2', 'If-None-Match': '*' } });
+    assert.equal(other.status, 404);
+    assert.equal(other.headers.get('cache-control'), 'no-store');
+    assert.equal(other.headers.get('etag'), null);
     const own = await send(`/api/mobile/media/${ownMedia.id}`, { method, cookie, headers: { Range: 'bytes=0-2' } });
     assert.equal(own.status, 206); assert.equal(own.headers.get('content-length'), '3');
-    assert.equal(own.headers.get('cache-control'), 'no-store');
+    assert.equal(own.headers.get('cache-control'), 'private, no-cache');
+    assert.equal(own.headers.get('vary'), 'Cookie');
+    assert.equal(own.headers.get('etag'), ownEtag);
+    assert.equal(own.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(own.headers.get('accept-ranges'), 'bytes');
+    assert.equal(own.bytes.byteLength, method === 'HEAD' ? 0 : 3);
   }
-  for (const path of ['/api/mobile/templates', '/api/mobile/notifications', '/api/mobile/publish', '/api/mobile/admin', '/api/mobile/questionnaire']) {
+  const ownPath = `/api/mobile/media/${ownMedia.id}`;
+  const full = await send(ownPath, { cookie });
+  assert.equal(full.status, 200);
+  assert.equal(full.headers.get('content-type'), 'image/png');
+  assert.equal(full.headers.get('content-length'), String(image.length));
+  assert.equal(full.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(full.headers.get('vary'), 'Cookie');
+  assert.equal(full.headers.get('etag'), ownEtag);
+  assert.equal(full.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(full.headers.get('accept-ranges'), 'bytes');
+  assert.deepEqual(Buffer.from(full.bytes), image);
+  const fullHead = await send(ownPath, { method: 'HEAD', cookie });
+  assert.equal(fullHead.status, 200);
+  assert.equal(fullHead.bytes.byteLength, 0);
+  assert.equal(fullHead.headers.get('content-length'), String(image.length));
+  assert.equal(fullHead.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(fullHead.headers.get('vary'), 'Cookie');
+  assert.equal(fullHead.headers.get('etag'), ownEtag);
+  for (const method of ['GET', 'HEAD']) {
+    for (const validator of [ownEtag, `W/${ownEtag}`, `"other", ${ownEtag}`, '*']) {
+      const cached = await send(ownPath, { method, cookie, headers: { 'If-None-Match': validator } });
+      assert.equal(cached.status, 304, `${method} ${validator}`);
+      assert.equal(cached.bytes.byteLength, 0);
+      assert.equal(cached.headers.get('etag'), ownEtag);
+      assert.equal(cached.headers.get('cache-control'), 'private, no-cache');
+      assert.equal(cached.headers.get('vary'), 'Cookie');
+      assert.equal(cached.headers.get('content-length'), null);
+    }
+  }
+  const rangedMatch = await send(ownPath, { cookie, headers: { 'If-None-Match': ownEtag, Range: 'bytes=0-2' } });
+  assert.equal(rangedMatch.status, 304);
+  assert.equal(rangedMatch.bytes.byteLength, 0);
+  assert.equal(rangedMatch.headers.get('content-range'), null);
+  assert.equal(rangedMatch.headers.get('etag'), ownEtag);
+  const wrongEtag = await send(ownPath, { cookie, headers: { 'If-None-Match': '"wrong"', Range: 'bytes=0-2' } });
+  assert.equal(wrongEtag.status, 206);
+  assert.equal(wrongEtag.headers.get('content-range'), `bytes 0-2/${image.length}`);
+  assert.equal(wrongEtag.headers.get('etag'), ownEtag);
+  assert.deepEqual(Buffer.from(wrongEtag.bytes), image.subarray(0, 3));
+  const badRange = await send(ownPath, { cookie, headers: { Range: 'bytes=999-' } });
+  assert.equal(badRange.status, 416);
+  assert.equal(badRange.headers.get('cache-control'), 'no-store');
+  assert.equal(badRange.headers.get('etag'), null);
+  for (const headers of [{ 'If-None-Match': ownEtag }, { 'If-None-Match': '*', Range: 'bytes=0-2' }]) {
+    const anonymous = await send(ownPath, { headers });
+    assert.equal(anonymous.status, 401);
+    assert.equal(anonymous.headers.get('cache-control'), 'no-store');
+    assert.equal(anonymous.headers.get('etag'), null);
+    const crossTenant = await send(ownPath, { cookie: authB.cookie, headers });
+    assert.equal(crossTenant.status, 404);
+    assert.equal(crossTenant.headers.get('cache-control'), 'no-store');
+    assert.equal(crossTenant.headers.get('etag'), null);
+  }
+  for (const path of ['/api/mobile/templates', '/api/mobile/publish', '/api/mobile/admin', '/api/mobile/questionnaire']) {
     assert.equal((await send(path, { cookie })).status, 404, path);
   }
+  const notificationSettings = await send('/api/mobile/notifications', { cookie });
+  assert.equal(notificationSettings.status, 200, JSON.stringify(notificationSettings.data));
+  assert.equal(notificationSettings.headers.get('cache-control'), 'no-store');
+  assert.equal(notificationSettings.data.mode, 'simulated');
   for (const extra of [{ origin: null }, { origin: 'http://evil.invalid' }, { headers: { 'Sec-Fetch-Site': 'same-site' } }]) {
     assert.equal((await send('/api/mobile/products', { method: 'POST', cookie, body: draft, ...extra })).status, 403);
   }
@@ -100,6 +197,21 @@ test('real HTTP keeps role/tenant/whitelist boundaries and private media HEAD/Ra
   assert.equal((await send('/api/mobile/auth/logout', { method: 'POST', cookie })).status, 204);
   assert.equal((await send('/api/mobile/auth/logout', { method: 'POST', cookie })).status, 204);
   assert.equal((await send('/api/mobile/products', { cookie })).status, 401);
+  for (const headers of [{ 'If-None-Match': ownEtag }, { 'If-None-Match': ownEtag, Range: 'bytes=0-2' }]) {
+    const revoked = await send(ownPath, { cookie, headers });
+    assert.equal(revoked.status, 401);
+    assert.equal(revoked.headers.get('cache-control'), 'no-store');
+    assert.equal(revoked.headers.get('etag'), null);
+  }
+  const missingMedia = await send('/api/mobile/media/missing-media', { cookie: authB.cookie, headers: { 'If-None-Match': ownEtag } });
+  assert.equal(missingMedia.status, 404);
+  assert.equal(missingMedia.headers.get('cache-control'), 'no-store');
+  assert.equal(missingMedia.headers.get('etag'), null);
+  f.raw.setMerchantEnabled(f.b.id, false);
+  const disabledMerchant = await send(`/api/mobile/media/${otherMedia.id}`, { cookie: authB.cookie, headers: { 'If-None-Match': ownEtag } });
+  assert.equal(disabledMerchant.status, 401);
+  assert.equal(disabledMerchant.headers.get('cache-control'), 'no-store');
+  assert.equal(disabledMerchant.headers.get('etag'), null);
 });
 
 test('revoke while HTTP body is suspended prevents final product commit', async t => {
@@ -125,6 +237,51 @@ test('revoke while HTTP body is suspended prevents final product commit', async 
   const response = await result;
   assert.equal(response.status, 401, JSON.stringify(response.data));
   assert.equal(f.raw.listProducts(f.a.id, {}).total, 0);
+});
+
+test('admin PUT mobile credentials accepts custom 6–128 passwords, rejects invalid input and revokes old sessions', async t => {
+  const f = await fixture(t), { send } = f;
+  const admin = await send('/api/admin/auth/login', { method: 'POST', body: { username: 'synthetic-admin', password: 'Synthetic-admin-http-2026!' } });
+  assert.equal(admin.status, 200);
+  const path = `/api/admin/merchants/${f.a.id}/mobile-credentials`;
+  assert.equal((await send(path, { method: 'PUT', body: { phone: '13800000001', password: 'abcdef' } })).status, 401);
+  assert.equal((await send(path, { method: 'PUT', cookie: f.authA.cookie, body: { phone: '13800000001', password: 'abcdef' } })).status, 401);
+
+  for (const password of ['12345', 'a'.repeat(129), '      ', 'abcde\x00f', 'abcde\x1ff', 'abcde\x7ff']) {
+    const result = await send(path, { method: 'PUT', cookie: admin.cookie, body: { phone: '13800000001', password } });
+    assert.equal(result.status, 400, JSON.stringify(password));
+    assert.deepEqual(result.data.error, { code: 'invalid_mobile_input', message: '请检查填写内容。' });
+  }
+  for (const body of [{ phone: '13800000001', password: 123456 }, { phone: '13800000001', password: 'abcdef', extra: true },
+    { phone: '12345678901', password: 'abcdef' }]) {
+    const result = await send(path, { method: 'PUT', cookie: admin.cookie, body });
+    assert.equal(result.status, 400);
+    assert.equal(result.data.error.code, 'invalid_mobile_input');
+  }
+  assert.equal((await send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000001', password } })).status, 200);
+
+  const six = 'Ab1!xy';
+  const saved6 = await send(path, { method: 'PUT', cookie: admin.cookie, body: { phone: ' 13800000001 ', password: six } });
+  assert.equal(saved6.status, 200);
+  assert.deepEqual(Object.keys(saved6.data).sort(), ['configured', 'phone', 'updatedAt']);
+  assert.equal(saved6.data.configured, true);
+  assert.equal(saved6.data.phone, '13800000001');
+  assert.equal(JSON.stringify(saved6.data).includes(six), false);
+  assert.equal(JSON.stringify(saved6.data).includes('verifier'), false);
+  assert.equal((await send('/api/mobile/auth/session', { cookie: f.authA.cookie })).status, 401);
+  assert.equal((await send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000001', password } })).status, 401);
+  const login6 = await send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000001', password: six } });
+  assert.equal(login6.status, 200);
+  assert.ok(login6.cookie);
+
+  const eleven = 'Eleven-pass';
+  const saved11 = await send(path, { method: 'PUT', cookie: admin.cookie, body: { phone: '13800000001', password: eleven } });
+  assert.equal(saved11.status, 200);
+  assert.equal(saved11.data.phone, '13800000001');
+  assert.equal(JSON.stringify(saved11.data).includes(eleven), false);
+  assert.equal((await send('/api/mobile/auth/session', { cookie: login6.cookie })).status, 401);
+  assert.equal((await send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000001', password: six } })).status, 401);
+  assert.equal((await send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000001', password: eleven } })).status, 200);
 });
 
 test('mobile rejects hidden hero writes over HTTP and keeps dataVersion unchanged', async t => {
@@ -173,6 +330,68 @@ test('PG or partial providers fail closed before reading body or calling any mob
       assert.equal(status, 503); assert.equal(result.error.code, 'mobile_backend_unsupported');
     }
   }
+});
+
+test('mobile module save succeeds after media upload and still rejects stale version', async t => {
+  const f = await fixture(t), cookie = f.authA.cookie;
+  const before = await f.send('/api/mobile/home', { cookie });
+  assert.equal(before.status, 200, JSON.stringify(before.data));
+  const version = before.data.dataVersion;
+  const form = new FormData();
+  form.set('kind', 'image');
+  form.set('file', new Blob([image], { type: 'image/png' }), 'upload.png');
+  const uploadResponse = await fetch(f.service.url + '/api/mobile/media/upload', {
+    method: 'POST', headers: { Cookie: cookie, Origin: f.service.url }, body: form,
+  });
+  const uploaded = await uploadResponse.json();
+  assert.equal(uploadResponse.status, 201, JSON.stringify(uploaded));
+  assert.match(uploaded.id, /^[0-9a-f-]{36}$/);
+  assert.equal(uploaded.kind, 'image');
+  const categories = before.data.home.modules.categories;
+  const module = {
+    enabled: categories.enabled,
+    items: [{ id: 'cat-upload-1', title: '上传后的品类', description: '', mediaIds: [uploaded.id] }],
+  };
+  const saved = await f.send('/api/mobile/home/categories', {
+    method: 'PUT', cookie, body: { expectedDataVersion: version, module },
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  const after = await f.send('/api/mobile/home', { cookie });
+  assert.equal(after.status, 200);
+  assert.ok(after.data.dataVersion > version);
+  assert.deepEqual(after.data.home.modules.categories.items, [module.items[0]]);
+  const media = await f.send(`/api/mobile/media/${uploaded.id}`, { cookie });
+  assert.equal(media.status, 200);
+  assert.equal(media.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(media.bytes), image);
+
+  const stale = await f.send('/api/mobile/home/categories', {
+    method: 'PUT', cookie,
+    body: {
+      expectedDataVersion: version,
+      module: { enabled: categories.enabled, items: [{ id: 'cat-upload-1', title: '过期覆盖', description: '', mediaIds: [] }] },
+    },
+  });
+  assert.equal(stale.status, 409, JSON.stringify(stale.data));
+  assert.equal(stale.data.error.code, 'business_source_changed');
+  assert.equal(typeof stale.data.error.message, 'string');
+  assert.ok(stale.data.error.message.length > 0);
+  const final = await f.send('/api/mobile/home', { cookie });
+  assert.equal(final.status, 200);
+  assert.equal(final.data.dataVersion, after.data.dataVersion);
+  assert.deepEqual(final.data.home.modules.categories.items, [module.items[0]]);
+  const wrongVersion = await f.send('/api/mobile/home/categories', {
+    method: 'PUT', cookie,
+    body: {
+      expectedDataVersion: after.data.dataVersion + 50,
+      module: { enabled: categories.enabled, items: [{ id: 'cat-upload-1', title: '非法版本覆盖', description: '', mediaIds: [] }] },
+    },
+  });
+  assert.equal(wrongVersion.status, 409, JSON.stringify(wrongVersion.data));
+  assert.equal(wrongVersion.data.error.code, 'business_source_changed');
+  const finalAfterWrong = await f.send('/api/mobile/home', { cookie });
+  assert.equal(finalAfterWrong.data.dataVersion, after.data.dataVersion);
+  assert.deepEqual(finalAfterWrong.data.home.modules.categories.items, [module.items[0]]);
 });
 
 test('SQLite HTTP products preserve omitted/null sku/tagIds, clear explicit values and keep DB rows consistent', async t => {
@@ -240,4 +459,115 @@ test('SQLite HTTP products preserve omitted/null sku/tagIds, clear explicit valu
     assert.equal(text.includes('objectKey'), false);
     assert.equal(text.includes('bucket'), false);
   }
+});
+
+function cardBodyOfSize(targetBytes) {
+  const prefix = '{"showcase":{"version":2,"columns":{"new":{"mode":"selected","productIds":[';
+  const suffix = ']},"hot":{"mode":"all","productIds":[]}}}}';
+  const fixed = Buffer.byteLength(prefix) + Buffer.byteLength(suffix);
+  const budget = targetBytes - fixed;
+  let count = Math.max(1, Math.ceil((budget + 1) / 131));
+  while (4 * count - 1 > budget) count += 1;
+  const remaining = budget - (3 * count - 1);
+  const base = Math.floor(remaining / count);
+  const extra = remaining - base * count;
+  const ids = Array.from({ length: count }, (_, index) => 'a'.repeat(base + (index < extra ? 1 : 0)));
+  const body = prefix + JSON.stringify(ids).slice(1, -1) + suffix;
+  assert.equal(Buffer.byteLength(body), targetBytes);
+  return body;
+}
+
+test('SQLite HTTP legacy tags stay read-only while every write method is frozen and unchanged', async t => {
+  const f = await fixture(t), cookie = f.authA.cookie;
+  const tag = f.raw.saveTerm(f.a.id, 'tags', null, '旧标签');
+  const before = new DatabaseSync(f.filename);
+  try {
+    assert.deepEqual(before.prepare('SELECT id, name FROM catalog_tags WHERE merchant_id=?').all(f.a.id).map(row => ({ ...row })),
+      [{ id: tag.id, name: '旧标签' }]);
+  } finally { before.close(); }
+
+  const read = await f.send('/api/mobile/tags', { cookie });
+  assert.equal(read.status, 200, JSON.stringify(read.data));
+  assert.deepEqual(read.data.items, [{ id: tag.id, name: '旧标签', count: 0 }]);
+
+  for (const attempt of [
+    { path: '/api/mobile/tags', method: 'POST', body: { name: '新标签' } },
+    { path: '/api/mobile/tags', method: 'POST' },
+    { path: '/api/mobile/tags', method: 'POST', body: { name: '' } },
+    { path: `/api/mobile/tags/${tag.id}`, method: 'PUT', body: { name: '改名' } },
+    { path: `/api/mobile/tags/${tag.id}`, method: 'PUT', body: { name: 'bad\nname' } },
+    { path: `/api/mobile/tags/${tag.id}`, method: 'DELETE' },
+    { path: '/api/mobile/tags', method: 'DELETE' },
+    { path: '/api/mobile/tags', method: 'POST', body: { name: '跨站' }, origin: 'http://evil.invalid', expected: 403, code: 'mobile_origin_denied' },
+  ]) {
+    const response = await f.send(attempt.path, { method: attempt.method, cookie, body: attempt.body, origin: attempt.origin });
+    assert.equal(response.status, attempt.expected ?? 403, JSON.stringify(attempt));
+    assert.equal(response.data.error.code, attempt.code ?? 'tag_write_disabled');
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+  }
+  const anonymous = await f.send('/api/mobile/tags', { method: 'POST', cookie: undefined, body: { name: '未登录' } });
+  assert.equal(anonymous.status, 401);
+  assert.equal(anonymous.data.error.code, 'mobile_session_required');
+  const unsupported = await f.send(`/api/mobile/tags/${tag.id}`, { method: 'PATCH', cookie, body: { name: '改名' } });
+  assert.equal(unsupported.status, 405);
+
+  const after = new DatabaseSync(f.filename);
+  try {
+    assert.deepEqual(after.prepare('SELECT id, name FROM catalog_tags WHERE merchant_id=?').all(f.a.id).map(row => ({ ...row })),
+      [{ id: tag.id, name: '旧标签' }]);
+  } finally { after.close(); }
+  assert.deepEqual((await f.send('/api/mobile/tags', { cookie })).data.items, [{ id: tag.id, name: '旧标签', count: 0 }]);
+});
+
+test('SQLite HTTP card uses v2 showcase, validates product IDs and lifts the PUT body limit to 256 KiB', async t => {
+  const f = await fixture(t), cookie = f.authA.cookie;
+  const media = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: image, schemaVersion: 2 });
+  const product = f.raw.saveProduct(f.a.id, null, { name: '边界款', description: '', categoryId: '', mediaIds: [media.id], tagIds: [] });
+  const allShowcase = { version: 2, columns: {
+    new: { mode: 'all', productIds: [] }, hot: { mode: 'all', productIds: [] } } };
+  const initial = await f.send('/api/mobile/card', { cookie });
+  assert.equal(initial.status, 200, JSON.stringify(initial.data));
+  assert.deepEqual(initial.data.showcase, allShowcase);
+  assert.deepEqual(initial.data.tags, [
+    { id: 'new', name: '新款', count: 1 }, { id: 'hot', name: '热销', count: 1 },
+  ]);
+  const legacyBody = await f.send('/api/mobile/card', { method: 'PUT', cookie, body: { showcase: { mode: 'all', tabs: [] } } });
+  assert.equal(legacyBody.status, 400);
+  assert.equal(legacyBody.data.error.code, 'invalid_input');
+  const unknownProduct = await f.send('/api/mobile/card', { method: 'PUT', cookie, body: {
+    showcase: { version: 2, columns: { new: { mode: 'selected', productIds: ['missing'] }, hot: { mode: 'all', productIds: [] } } },
+  } });
+  assert.equal(unknownProduct.status, 400);
+  assert.equal(unknownProduct.data.error.code, 'invalid_input');
+  const saved = await f.send('/api/mobile/card', { method: 'PUT', cookie, body: {
+    showcase: { version: 2, columns: {
+      new: { mode: 'selected', productIds: [product.id, product.id] },
+      hot: { mode: 'selected', productIds: [] },
+    } },
+  } });
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  assert.deepEqual(saved.data.showcase, { version: 2, columns: {
+    new: { mode: 'selected', productIds: [product.id] },
+    hot: { mode: 'selected', productIds: [] },
+  } });
+  assert.deepEqual(saved.data.tags, [
+    { id: 'new', name: '新款', count: 1 }, { id: 'hot', name: '热销', count: 0 },
+  ]);
+
+  // A valid 2000-entry column above the old 16 KiB limit is accepted.
+  const many = await f.send('/api/mobile/card', { method: 'PUT', cookie, body: {
+    showcase: { version: 2, columns: {
+      new: { mode: 'selected', productIds: Array.from({ length: 2000 }, () => product.id) },
+      hot: { mode: 'all', productIds: [] },
+    } },
+  } });
+  assert.equal(many.status, 200, JSON.stringify(many.data).slice(0, 200));
+  assert.deepEqual(many.data.showcase.columns.new.productIds, [product.id]);
+  const atLimit = await f.send('/api/mobile/card', { method: 'PUT', cookie, rawBody: cardBodyOfSize(256 * 1024) });
+  assert.equal(atLimit.status, 400);
+  assert.equal(atLimit.data.error.code, 'invalid_input');
+  const overLimit = await f.send('/api/mobile/card', { method: 'PUT', cookie, rawBody: cardBodyOfSize(256 * 1024 + 1) });
+  assert.equal(overLimit.status, 413);
+  assert.equal(overLimit.data.error.code, 'body_too_large');
+  assert.deepEqual((await f.send('/api/mobile/card', { cookie })).data.showcase.columns.new.productIds, [product.id]);
 });

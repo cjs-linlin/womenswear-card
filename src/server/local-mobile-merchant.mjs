@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { hashAdminPassword, verifyPassword } from './storage/domain/admin-auth.mjs';
+import { hashPasswordVerifier, verifyPassword } from './storage/domain/admin-auth.mjs';
 import {
   MOBILE_SESSION_TTL_MS, MOBILE_TOKEN_PATTERN, mobileDigest as digest,
   mobileShape, mobileLoginInput, dummyMobileVerifier as dummyVerifier,
@@ -162,7 +162,7 @@ export function localMobileMerchant(database, { store, transaction, now = Date.n
     async setMobileCredentials(merchantId, input) {
       const { phone, password } = mobileLoginInput(input, { setting: true });
       store.getMerchant(merchantId);
-      const verifier = await derive(() => hashAdminPassword(password));
+      const verifier = await derive(() => hashPasswordVerifier(password, { minLength: 6 }));
       return transaction(() => {
         store.getMerchant(merchantId);
         const duplicate = database.prepare('SELECT merchant_id FROM merchant_mobile_credentials WHERE phone=? AND merchant_id<>?').get(phone, merchantId);
