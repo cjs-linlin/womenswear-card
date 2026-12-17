@@ -148,6 +148,15 @@ test('mobile-web static shell and new lucide assets are served with public heade
   assert.match(mobileCss, /\.login-icp\s*\{[^}]*font-size:\s*var\(--m-fs-10\)[^}]*color:\s*var\(--m-muted\)/, 'login ICP footer stays minimal muted small text');
   const posterSource = await readFile(join(mobileRoot, 'card-poster.js'), 'utf8');
   assert.ok(!posterSource.includes('扫码查看名片'), 'card poster must not render the removed scan caption');
+  for (const legacy of ['下载图片', 'hero.description', '#f0efeb', '#171717', 'productSku', '款号', 'poster-download', 'hero.slogan']) {
+    assert.ok(!posterSource.includes(legacy), 'card poster must not keep legacy drawing: ' + legacy);
+  }
+  for (const token of ['#1A1A1A', '#F7F5F0', '#F9F8F6', '#0C0C0C', 'drawTrackedText', 'fitTrackedText', "qrSvg(url, { dark: '#0C0C0C' })"]) {
+    assert.ok(posterSource.includes(token), 'card poster missing: ' + token);
+  }
+  assert.ok(!/englishName\s*\|\|\s*brandName/.test(posterSource), 'english eyebrow must never fall back to the Chinese brand name');
+  assert.match(posterSource, /englishName:\s*text\(hero\.englishName\),/);
+  assert.match(posterSource, /englishName:\s*text\(englishName\)\.toUpperCase\(\)/);
 });
 
 test('wechat site verification file is served at the site root exactly and allowed in the Docker context', async t => {
@@ -182,10 +191,10 @@ test('wechat site verification file is served at the site root exactly and allow
   assert.match(dockerfile, /^COPY --chown=node:node src\/server\/ \.\/src\/server\/$/m);
 });
 
-test('mobile service worker v8 caches only public shell paths and every entry responds 200', async t => {
+test('mobile service worker v9 caches only public shell paths and every entry responds 200', async t => {
   const source = await readFile(join(mobileRoot, 'sw.js'), 'utf8');
   const { cache, shell } = readServiceWorker(source);
-  assert.equal(cache, 'card-mobile-public-shell-v8');
+  assert.equal(cache, 'card-mobile-public-shell-v9');
   assert.match(source, /key\.startsWith\('card-mobile-public-shell-'\) && key !== CACHE/);
   assert.equal(new Set(shell).size, shell.length, 'shell entries must be unique');
   assert.equal(shell.length, 59, 'shell entry count');
@@ -249,6 +258,147 @@ test('dockerignore positive allowlist covers mobile-web, all lucide SVGs and new
   const dockerfile = await readFile(join(root, 'Dockerfile'), 'utf8');
   assert.match(dockerfile, /^COPY --chown=node:node src\/mobile-web\/ \.\/src\/mobile-web\/$/m);
   assert.match(dockerfile, /^COPY --chown=node:node src\/admin-web\/ \.\/src\/admin-web\/$/m);
+});
+
+function loadPosterExports(source) {
+  const code = source
+    .replace(/^import .*;\r?$/gm, '')
+    .replace(/\bexport\s+(?=(?:async\s+)?(?:const|let|var|function)\b)/g, '');
+  const sandbox = {};
+  vm.createContext(sandbox);
+  return vm.runInContext(`${code}\n;({ POSTER_WIDTH, POSTER_HEIGHT, POSTER_STYLES, POSTER_FONTS, POSTER_QR_CARDS, galleryImageLayout, posterSources, fitTrackedText, drawTrackedText })`, sandbox, { timeout: 1000 });
+}
+const plain = value => JSON.parse(JSON.stringify(value));
+const rectsOf = value => plain(value);
+
+test('round 2 posters share identical drawing code with pen geometry, tracking and gallery degradation', async () => {
+  const mobileSource = await readFile(join(mobileRoot, 'card-poster.js'), 'utf8');
+  const visitorSource = await readFile(join(root, 'src/visitor-web/visitor-poster.js'), 'utf8');
+  const sharedBlock = source => {
+    const start = source.indexOf('// --- shared poster drawing');
+    const end = source.indexOf('// --- end shared poster drawing ---');
+    assert.ok(start >= 0 && end > start, 'shared poster block markers must exist');
+    return source.slice(start, end);
+  };
+  assert.equal(sharedBlock(mobileSource), sharedBlock(visitorSource), 'card-poster.js and visitor-poster.js must share identical drawing code');
+
+  const poster = loadPosterExports(mobileSource);
+  assert.equal(poster.POSTER_WIDTH, 750);
+  assert.equal(poster.POSTER_HEIGHT, 1200);
+  assert.deepEqual(plain(poster.POSTER_STYLES), ['minimal', 'gallery', 'single']);
+  assert.equal(plain(poster.POSTER_QR_CARDS).minimal.x, 558);
+  assert.equal(plain(poster.POSTER_QR_CARDS).minimal.y, 1008);
+  assert.equal(plain(poster.POSTER_QR_CARDS).minimal.width, 144);
+  assert.equal(plain(poster.POSTER_QR_CARDS).minimal.height, 144);
+  assert.deepEqual(plain(poster.POSTER_QR_CARDS.minimal.inner), { x: 568, y: 1018, width: 124, height: 124 });
+  assert.deepEqual(plain(poster.POSTER_QR_CARDS.gallery), { x: 574, y: 1024, width: 128, height: 128, inner: { x: 584, y: 1034, width: 108, height: 108 } });
+  assert.deepEqual(plain(poster.POSTER_QR_CARDS.single), { x: 574, y: 1028, width: 128, height: 128, inner: { x: 584, y: 1038, width: 108, height: 108 } });
+
+  assert.match(poster.POSTER_FONTS.serif, /"Noto Serif SC"/);
+  assert.match(poster.POSTER_FONTS.sans, /"Noto Sans SC"/);
+  assert.match(poster.POSTER_FONTS.latin, /"Inter"/);
+  for (const stack of Object.values(plain(poster.POSTER_FONTS))) assert.ok(!/https?:\/\//.test(stack), 'font stacks must stay local');
+  for (const source of [mobileSource, visitorSource]) {
+    assert.ok(!/https?:\/\//.test(source), 'poster source must not reference external URLs');
+    assert.ok(!/@font-face/.test(source), 'poster source must not declare web fonts');
+    for (const legacy of ['扫码查看名片', '下载图片', 'hero.description', '#f0efeb', '#171717', 'productSku', '款号']) {
+      assert.ok(!source.includes(legacy), 'poster must not keep legacy drawing: ' + legacy);
+    }
+    for (const token of ['#1A1A1A', '#F7F5F0', '#F9F8F6', '#0C0C0C', 'drawTrackedText', 'fitTrackedText']) {
+      assert.ok(source.includes(token), 'poster missing: ' + token);
+    }
+  }
+
+  assert.deepEqual(rectsOf(poster.galleryImageLayout(3)), [
+    { x: 48, y: 192, width: 406, height: 764 },
+    { x: 464, y: 192, width: 238, height: 376 },
+    { x: 464, y: 578, width: 238, height: 378 },
+  ]);
+  assert.deepEqual(rectsOf(poster.galleryImageLayout(2)), [
+    { x: 48, y: 192, width: 406, height: 764 },
+    { x: 464, y: 192, width: 238, height: 764 },
+  ]);
+  assert.deepEqual(rectsOf(poster.galleryImageLayout(1)), [{ x: 48, y: 192, width: 654, height: 764 }]);
+  assert.deepEqual(rectsOf(poster.galleryImageLayout(0)), [{ x: 48, y: 192, width: 654, height: 764 }]);
+
+  const hero = { mediaIds: ['hero1'] };
+  const featured = [{ mediaIds: ['hero1'] }, { mediaIds: ['f1'] }];
+  const products = [{ mediaIds: ['p1'] }, { mediaIds: ['p2'] }, { mediaIds: ['p3'] }];
+  assert.deepEqual(Array.from(poster.posterSources('gallery', hero, featured, products)), ['hero1', 'f1', 'p1']);
+  assert.deepEqual(Array.from(poster.posterSources('minimal', hero, featured, products)), ['hero1']);
+  assert.deepEqual(Array.from(poster.posterSources('single', hero, featured, [{ mediaIds: ['p1'] }])), ['p1']);
+  assert.deepEqual(Array.from(poster.posterSources('single', hero, featured, [])), ['hero1']);
+  assert.deepEqual(Array.from(poster.posterSources('gallery', { mediaIds: [] }, [], [])), []);
+
+  const metricCtx = () => {
+    const ctx = {
+      calls: [],
+      save() {}, restore() {},
+      measureText: value => ({ width: Array.from(value).length * 10 }),
+      fillText(value, x, y) { ctx.calls.push({ value, x, y }); },
+    };
+    return ctx;
+  };
+  const ctx = metricCtx();
+  assert.equal(poster.fitTrackedText(ctx, 'ABC', 2, 100), 'ABC');
+  assert.equal(poster.fitTrackedText(ctx, 'ABCDEF', 2, 50), 'ABC…');
+  const centered = metricCtx();
+  poster.drawTrackedText(centered, 'AB', 100, 10, 2, 'center');
+  assert.equal(centered.textBaseline, 'top');
+  assert.equal(centered.textAlign, 'left');
+  assert.deepEqual(centered.calls.map(call => call.value), ['A', 'B']);
+  assert.equal(centered.calls[0].x, 89);
+  assert.equal(centered.calls[1].x, 101);
+  assert.ok(centered.calls.every(call => call.y === 10));
+  const right = metricCtx();
+  poster.drawTrackedText(right, 'AB', 100, 10, 2, 'right');
+  assert.equal(right.calls[0].x, 78);
+  const truncated = metricCtx();
+  poster.drawTrackedText(truncated, 'ABCDEF', 0, 0, 2, 'left', 50);
+  assert.deepEqual(truncated.calls.map(call => call.value), ['A', 'B', 'C', '…']);
+});
+
+test('qr-code.js keeps the default #18181B foreground and accepts a poster dark color', async () => {
+  const source = await readFile(join(root, 'src/admin-web/qr-code.js'), 'utf8');
+  assert.match(source, /export function qrSvg\(text, \{ dark = '#18181B' \} = \{\}\)/);
+  const code = source.replace(/\bexport\s+(?=function\b)/g, '');
+  const sandbox = { TextEncoder };
+  vm.createContext(sandbox);
+  const { qrSvg } = vm.runInContext(`${code}\n;({ qrSvg })`, sandbox, { timeout: 1000 });
+  const url = 'http://127.0.0.1/c/demo';
+  const defaultSvg = qrSvg(url);
+  assert.ok(defaultSvg.includes('<path fill="#18181B"'));
+  assert.ok(!defaultSvg.includes('#0C0C0C'));
+  const posterSvg = qrSvg(url, { dark: '#0C0C0C' });
+  assert.ok(posterSvg.includes('<path fill="#0C0C0C"'));
+  assert.ok(!posterSvg.includes('#18181B'));
+  assert.equal(posterSvg.replace('#0C0C0C', '#18181B'), defaultSvg, 'only the dark fill changes');
+});
+
+test('mobile card account entry, compact drawer and 180x288 preview are wired without legacy logout rows', async () => {
+  const appSource = await readFile(join(mobileRoot, 'app.js'), 'utf8');
+  const css = await readFile(join(mobileRoot, 'styles.css'), 'utf8');
+  for (const token of [
+    'data-action="card-account"', 'aria-label="当前账号"', 'aria-haspopup="dialog"', "icon('user')",
+    'openAccountPanel', 'dialog-drawer account-drawer',
+    "api.request('/auth/logout', { method: 'POST', allowUnauthorized: true })",
+    'data-account-action="switch"', 'data-account-action="logout"', 'data-account-phone', 'data-account-brand',
+    '切换账号', '退出登录', "brandHeader('card'",
+  ]) assert.ok(appSource.includes(token), 'app.js missing ' + token);
+  assert.ok(!/data-action="logout"/.test(appSource), 'legacy bottom logout action must stay removed');
+  assert.ok(!appSource.includes('data-action="logout"'));
+  assert.ok(!appSource.includes('accountLabel'));
+  assert.ok(!/function logout\(/.test(appSource));
+
+  assert.match(css, /\.card-poster-frame\s*\{[^}]*min-height:\s*288px/);
+  assert.match(css, /\.card-poster-preview\s*\{[^}]*width:\s*180px[^}]*height:\s*288px[^}]*aspect-ratio:\s*5\s*\/\s*8[^}]*object-fit:\s*contain/);
+  assert.match(css, /\.card-poster-placeholder\s*\{[^}]*width:\s*180px[^}]*height:\s*288px/);
+  assert.match(css, /\.dialog\.dialog-drawer\.account-drawer\s*\{[^}]*min-height:\s*0[^}]*height:\s*auto[^}]*max-height:\s*88dvh/);
+  assert.match(css, /\.account-entry\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/);
+  assert.match(css, /\.account-entry-inner\s*\{[^}]*width:\s*32px[^}]*height:\s*32px[^}]*border-radius:\s*var\(--m-r-pill\)/);
+  assert.match(css, /\.account-switch\s*\{[^}]*background:\s*var\(--m-accent\)/);
+  assert.match(css, /\.account-logout\s*\{[^}]*background:\s*var\(--m-danger-soft\)[^}]*color:\s*var\(--m-danger\)/);
+  assert.ok(!css.includes('.card-account'));
 });
 
 test('new lucide SVGs are standard 24px stroke assets and every referenced icon is served', async t => {

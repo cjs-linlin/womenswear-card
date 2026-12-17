@@ -175,12 +175,24 @@ test('visitor H5 and mobile preview drop hero intro, poster download and long-pr
   assert.ok(!previewCss.includes('vp-hero-description'), 'visitor-preview.css must not define vp-hero-description');
 
   for (const [name, source] of [['visitor-poster.js', visitorPoster], ['card-poster.js', mobilePoster]]) {
-    assert.match(source, /slogan\s*:\s*text\(hero\.slogan\)/, name + ' must use hero.slogan');
-    assert.ok(!/slogan\s*:\s*text\(hero\.slogan\)[^\n]*\|\|/.test(source), name + ' must not fall back from slogan to description');
-    assert.ok(!/hero\.slogan\s*\|\|/.test(source), name + ' must not OR-fallback hero.slogan');
     assert.ok(!/hero\.description/.test(source), name + ' must not read hero.description');
+    assert.ok(!/\bdescription\b/.test(source), name + ' must not keep description fallback');
+    assert.ok(!/\bslogan\b/.test(source), name + ' must not keep the removed hero slogan block');
     assert.ok(!source.includes('扫码查看名片'), name + ' must not render the removed scan caption');
+    assert.ok(!source.includes('下载图片'), name + ' must not render a download label');
+    assert.ok(!/productSku|款号/.test(source), name + ' must not draw SKU text');
+    assert.ok(!source.includes('#f0efeb') && !source.includes('#171717'), name + ' must not keep legacy backgrounds');
+    assert.ok(!/englishName\s*\|\|\s*brandName/.test(source), name + ' must not fill the english eyebrow with the brand name');
+    assert.ok(!/https?:\/\//.test(source), name + ' must not reference external URLs');
+    assert.ok(!/@font-face/.test(source), name + ' must not declare web fonts');
+    for (const token of ['#1A1A1A', '#F7F5F0', '#F9F8F6', '#0C0C0C', 'drawTrackedText', 'fitTrackedText', "qrSvg(url, { dark: '#0C0C0C' })"]) {
+      assert.ok(source.includes(token), name + ' missing: ' + token);
+    }
   }
+  assert.match(visitorPoster, /export async function buildVisitorPoster\(\{[^}]*\baddress = ''/);
+  assert.ok(visitorJs.includes("api('/contact'"), 'visitor poster reads the existing contact endpoint for the address');
+  assert.match(visitorJs, /response\?\.locked === false/);
+  assert.match(visitorJs, /buildVisitorPoster\(\{ style, slug, url, overview: state\.overview, products, address \}\)/);
 
   assert.ok(view.includes('<img class="poster-image"'), 'visitor poster stays a real img element');
   assert.ok(view.includes('长按上方海报保存图片或直接转发'), 'visitor poster hint matches /m wording');

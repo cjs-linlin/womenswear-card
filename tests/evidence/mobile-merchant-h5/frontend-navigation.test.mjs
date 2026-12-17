@@ -43,6 +43,7 @@ function fixture(request, options = {}) {
     'openShowcasePanel','openQuestionnairePanel','patchHomeModuleCard','reconcileHomeCards',
     'homeContentSignature','contentSignature','productsQueryKey','productsListSignatureOf',
     'contactContentSignature','cardContentSignature','cardPosterInputSignatureOf',
+    'brandHeader','openAccountPanel',
   ];
   const injected = '\nrender=()=>{};globalThis.__renderCalls=0;render=()=>{globalThis.__renderCalls=(globalThis.__renderCalls||0)+1;};'
     + `\nglobalThis.hooks={${hookNames.join(',')},getRenderCalls:()=>globalThis.__renderCalls||0};`;
@@ -853,8 +854,12 @@ test('contact and card screens use centered brand header and cleaned entry/accou
   assert.ok(cardHtml.includes('<header class="app-header home-header">'));
   assert.ok(cardHtml.includes('>林然工作室</h1>'));
   assert.ok(!cardHtml.includes('class="page-title"'));
-  assert.ok(cardHtml.includes('data-preview-screen="home"'));
-  assert.ok(!cardHtml.includes('card-account'));
+  assert.ok(cardHtml.includes('data-action="card-account"'));
+  assert.ok(cardHtml.includes('aria-label="当前账号"'));
+  assert.ok(cardHtml.includes('aria-haspopup="dialog"'));
+  assert.ok(cardHtml.includes('/admin/assets/lucide/user.svg'));
+  assert.ok(!cardHtml.includes('data-preview-screen'));
+  assert.ok(!cardHtml.includes('preview-pill'));
   assert.ok(!cardHtml.includes('data-account-phone'));
   assert.ok(!cardHtml.includes('data-action="logout"'));
   assert.ok(!cardHtml.includes('退出登录'));
@@ -867,13 +872,289 @@ test('contact and card screens use centered brand header and cleaned entry/accou
   assert.ok(!/data-action="logout"/.test(source));
   assert.ok(source.includes("brandHeader('contact'"));
   assert.ok(source.includes("brandHeader('home'"));
+  assert.ok(source.includes("brandHeader('card'"));
+  assert.ok(source.includes("api.request('/auth/logout', { method: 'POST', allowUnauthorized: true })"));
+  assert.ok(source.includes('data-account-action="switch"'));
+  assert.ok(source.includes('data-account-action="logout"'));
+  assert.ok(source.includes('data-account-phone'));
+  assert.ok(source.includes('data-account-brand'));
   assert.ok(source.includes('data-notification-accordion'));
   assert.ok(!styleSource.includes('.card-account'));
   assert.ok(!styleSource.includes('.account-phone'));
   assert.ok(!styleSource.includes('.logout-btn'));
   assert.ok(!styleSource.includes('.entry-copy small'));
+  assert.ok(styleSource.includes('.account-entry'));
+  assert.ok(styleSource.includes('.account-entry-inner'));
+  assert.ok(styleSource.includes('.account-drawer'));
+  assert.ok(styleSource.includes('.account-switch'));
+  assert.ok(styleSource.includes('.account-logout'));
   assert.ok(styleSource.includes('.accordion-panel'));
   assert.ok(styleSource.includes('.accordion-trigger'));
   assert.ok(styleSource.includes('[data-products-list]'));
   assert.ok(styleSource.includes('prefers-reduced-motion'));
+});
+
+test('only the card tab header uses the account entry while the first three tabs keep the preview pill', () => {
+  const app = registryApp();
+  const { state, brandHeader } = fixture(() => Promise.resolve({}), { app });
+  state.merchant = { id: 'scope-one', name: '林然工作室' };
+  for (const screen of ['home', 'products', 'contact']) {
+    const html = brandHeader(screen, '预览');
+    assert.ok(html.includes('class="preview-pill"'), screen + ' keeps preview pill');
+    assert.ok(html.includes(`data-preview-screen="${screen}"`), screen + ' preview screen');
+    assert.ok(!html.includes('data-action="card-account"'), screen + ' must not show account entry');
+  }
+  const cardHtml = brandHeader('card', '');
+  assert.ok(cardHtml.includes('class="account-entry"'));
+  assert.ok(cardHtml.includes('data-action="card-account"'));
+  assert.ok(cardHtml.includes('aria-label="当前账号"'));
+  assert.ok(cardHtml.includes('aria-haspopup="dialog"'));
+  assert.ok(cardHtml.includes('/admin/assets/lucide/user.svg'));
+  assert.ok(!cardHtml.includes('preview-pill'));
+  assert.ok(!cardHtml.includes('data-preview-screen'));
+});
+
+function accountDocument({ app, dialogRoot, toastNode, accountButton = null, onKeydown = null }) {
+  return {
+    querySelector(selector) {
+      if (selector === '#app') return app;
+      if (selector === '#dialog-root') return dialogRoot;
+      if (selector === '#toast') return toastNode;
+      if (selector === '[data-action="card-account"]' && accountButton) return accountButton;
+      return fakeNode('div');
+    },
+    ...(onKeydown ? { addEventListener(type, handler) { if (type === 'keydown') onKeydown(handler); } } : {}),
+  };
+}
+
+test('account drawer shows phone and brand in a compact bottom drawer and restores focus on close paths', () => {
+  const app = registryApp();
+  const dialogRoot = autoDialogRoot();
+  const accountButton = fakeNode('button');
+  const toastNode = fakeNode('div');
+  let keydownHandler = null;
+  const { state, openAccountPanel } = fixture(() => Promise.resolve({}), {
+    app, dialogRoot,
+    document: accountDocument({ app, dialogRoot, toastNode, accountButton, onKeydown: handler => { keydownHandler = handler; } }),
+  });
+  state.screen = 'card'; state.active = 'card';
+  state.merchant = { id: 'scope-one', name: '林然工作室' };
+  state.phone = '13800000000';
+  openAccountPanel();
+  const html = dialogRoot.htmlWrites.at(-1);
+  assert.ok(html.includes('当前账号'));
+  assert.ok(html.includes('dialog-drawer account-drawer'));
+  assert.ok(html.includes('data-account-phone>13800000000'));
+  assert.ok(html.includes('data-account-brand>林然工作室'));
+  assert.ok(html.includes('data-account-action="switch"'));
+  assert.ok(html.includes('data-account-action="logout"'));
+  assert.ok(html.includes('切换账号'));
+  assert.ok(html.includes('退出登录'));
+  assert.equal(app.inert, true);
+  clickDialog(dialogRoot, dialogButton({ dialogClose: '' }));
+  assert.equal(accountButton.focused, true);
+  assert.equal(app.inert, false);
+  accountButton.focused = false;
+  openAccountPanel();
+  assert.equal(app.inert, true);
+  keydownHandler({ key: 'Escape', preventDefault() {}, target: {} });
+  assert.equal(accountButton.focused, true);
+  assert.equal(app.inert, false);
+  accountButton.focused = false;
+  openAccountPanel();
+  dialogRoot.clickHandler({ target: { closest: () => null, classList: { contains: name => name === 'dialog-mask' } } });
+  assert.equal(accountButton.focused, true);
+  assert.equal(app.inert, false);
+});
+
+for (const mode of ['switch', 'logout']) {
+  test(`account ${mode} posts /auth/logout, clears session and returns to login`, async () => {
+    const app = registryApp();
+    const dialogRoot = autoDialogRoot();
+    const phoneInput = fakeNode('input');
+    const toastNode = fakeNode('div');
+    const removedKeys = [];
+    app.register('#login-form [name=phone]', phoneInput);
+    const requests = [];
+    const { state, openAccountPanel, getRenderCalls } = fixture((path, options = {}) => {
+      requests.push({ path, method: options.method || 'GET', allowUnauthorized: options.allowUnauthorized });
+      if (path === '/auth/logout') return Promise.resolve(null);
+      throw new Error('unexpected ' + path);
+    }, {
+      app, dialogRoot,
+      document: accountDocument({ app, dialogRoot, toastNode }),
+      context: { localStorage: { getItem() { return null; }, removeItem(key) { removedKeys.push(key); } } },
+    });
+    state.screen = 'card'; state.active = 'card';
+    state.merchant = { id: 'scope-one', name: '林然工作室' };
+    state.phone = '13800000000';
+    state.cardPoster = 'data:image/png;base64,OLD';
+    state.cardData = { slug: 'demo' };
+    openAccountPanel();
+    clickDialog(dialogRoot, dialogButton({ accountAction: mode }));
+    await new Promise(setImmediate);
+    assert.deepEqual(requests, [{ path: '/auth/logout', method: 'POST', allowUnauthorized: true }]);
+    assert.equal(getRenderCalls(), 1);
+    assert.equal(state.screen, 'login');
+    assert.equal(state.merchant, null);
+    assert.equal(state.phone, '');
+    assert.equal(state.cardPoster, '');
+    assert.equal(state.cardData, null);
+    assert.equal(app.inert, false);
+    assert.equal(dialogRoot.htmlWrites.at(-1), '');
+    assert.ok(removedKeys.includes('card-mobile-phone'), 'stored phone is cleared');
+    if (mode === 'switch') {
+      assert.equal(phoneInput.focused, true);
+      assert.notEqual(toastNode.textContent, '已退出登录');
+    } else {
+      assert.equal(toastNode.textContent, '已退出登录');
+      assert.notEqual(phoneInput.focused, true);
+    }
+  });
+}
+
+test('account logout treats 401 as an expired session and clears local state even after the dialog changes', async () => {
+  const app = registryApp();
+  const dialogRoot = autoDialogRoot();
+  const toastNode = fakeNode('div');
+  const requests = [];
+  const pending = deferred();
+  const { state, openAccountPanel, getRenderCalls } = fixture((path, options = {}) => {
+    requests.push({ path, method: options.method || 'GET', allowUnauthorized: options.allowUnauthorized });
+    if (path === '/auth/logout') return pending.promise;
+    throw new Error('unexpected ' + path);
+  }, {
+    app, dialogRoot,
+    document: accountDocument({ app, dialogRoot, toastNode }),
+  });
+  state.screen = 'card'; state.active = 'card';
+  state.merchant = { id: 'scope-one', name: '林然工作室' };
+  state.phone = '13800000000';
+  openAccountPanel();
+  clickDialog(dialogRoot, dialogButton({ accountAction: 'logout' }));
+  assert.equal(requests.length, 1);
+  openAccountPanel();
+  pending.reject(mobileError(401, 'unauthorized', '登录已失效，请重新登录。'));
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, [{ path: '/auth/logout', method: 'POST', allowUnauthorized: true }]);
+  assert.equal(getRenderCalls(), 1);
+  assert.equal(state.screen, 'login');
+  assert.equal(state.merchant, null);
+  assert.equal(state.phone, '');
+  assert.equal(app.inert, false);
+  assert.equal(toastNode.textContent, '已退出登录');
+});
+
+test('account logout keeps the drawer open with actionable errors on 500 and network failure, then retries', async () => {
+  const app = registryApp();
+  const dialogRoot = autoDialogRoot();
+  const toastNode = fakeNode('div');
+  const requests = [];
+  let attempts = 0;
+  const { state, openAccountPanel, getRenderCalls } = fixture((path, options = {}) => {
+    requests.push({ path, method: options.method || 'GET', allowUnauthorized: options.allowUnauthorized });
+    if (path === '/auth/logout') {
+      attempts++;
+      if (attempts === 1) return Promise.reject(mobileError(500, 'server_error', '服务暂不可用，请稍后重试。'));
+      if (attempts === 2) return Promise.reject(mobileError(0, 'network_error', '连接失败，请检查网络后重试。'));
+      return Promise.resolve(null);
+    }
+    throw new Error('unexpected ' + path);
+  }, {
+    app, dialogRoot,
+    document: accountDocument({ app, dialogRoot, toastNode }),
+  });
+  state.screen = 'card'; state.active = 'card';
+  state.merchant = { id: 'scope-one', name: '林然工作室' };
+  state.phone = '13800000000';
+  openAccountPanel();
+  const writesBefore = dialogRoot.htmlWrites.length;
+  clickDialog(dialogRoot, dialogButton({ accountAction: 'logout' }));
+  await new Promise(setImmediate);
+  assert.equal(attempts, 1);
+  assert.equal(getRenderCalls(), 0);
+  assert.equal(state.screen, 'card');
+  assert.equal(state.merchant.id, 'scope-one');
+  assert.equal(dialogRoot.htmlWrites.length, writesBefore, 'drawer is not rebuilt on failure');
+  let errorNode = dialogRoot.querySelector('[data-panel-error]');
+  assert.equal(errorNode.hidden, false);
+  assert.match(errorNode.textContent, /服务暂不可用/);
+  clickDialog(dialogRoot, dialogButton({ accountAction: 'switch' }));
+  await new Promise(setImmediate);
+  assert.equal(attempts, 2);
+  assert.equal(getRenderCalls(), 0);
+  assert.equal(state.screen, 'card');
+  assert.equal(dialogRoot.htmlWrites.length, writesBefore);
+  errorNode = dialogRoot.querySelector('[data-panel-error]');
+  assert.equal(errorNode.hidden, false);
+  assert.match(errorNode.textContent, /连接失败/);
+  clickDialog(dialogRoot, dialogButton({ accountAction: 'logout' }));
+  await new Promise(setImmediate);
+  assert.equal(attempts, 3);
+  assert.equal(getRenderCalls(), 1);
+  assert.equal(state.screen, 'login');
+  assert.equal(state.merchant, null);
+});
+
+test('account drawer ignores duplicate clicks while busy and drops a late response from a replaced dialog', async () => {
+  const app = registryApp();
+  const dialogRoot = autoDialogRoot();
+  const toastNode = fakeNode('div');
+  const requests = [];
+  let pending = deferred();
+  const { state, openAccountPanel, getRenderCalls } = fixture((path, options = {}) => {
+    requests.push({ path, method: options.method || 'GET', allowUnauthorized: options.allowUnauthorized });
+    if (path === '/auth/logout') return pending.promise;
+    throw new Error('unexpected ' + path);
+  }, {
+    app, dialogRoot,
+    document: accountDocument({ app, dialogRoot, toastNode }),
+  });
+  state.screen = 'card'; state.active = 'card';
+  state.merchant = { id: 'scope-one', name: '林然工作室' };
+  state.phone = '13800000000';
+  openAccountPanel();
+  clickDialog(dialogRoot, dialogButton({ accountAction: 'logout' }));
+  assert.equal(requests.length, 1);
+  clickDialog(dialogRoot, dialogButton({ accountAction: 'switch' }));
+  assert.equal(requests.length, 1, 'duplicate click is ignored while busy');
+  openAccountPanel();
+  pending.resolve(null);
+  await new Promise(setImmediate);
+  assert.equal(getRenderCalls(), 0);
+  assert.equal(state.screen, 'card');
+  assert.equal(state.merchant.id, 'scope-one');
+  assert.equal(app.inert, true);
+  pending = deferred();
+  clickDialog(dialogRoot, dialogButton({ accountAction: 'logout' }));
+  assert.equal(requests.length, 2);
+  pending.resolve(null);
+  await new Promise(setImmediate);
+  assert.equal(getRenderCalls(), 1);
+  assert.equal(state.screen, 'login');
+  assert.equal(state.merchant, null);
+});
+
+test('account drawer returns silently on AbortError without clearing the session', async () => {
+  const app = registryApp();
+  const dialogRoot = autoDialogRoot();
+  const toastNode = fakeNode('div');
+  const { state, openAccountPanel, getRenderCalls } = fixture((path) => {
+    if (path === '/auth/logout') return Promise.reject(new DOMException('已取消', 'AbortError'));
+    throw new Error('unexpected ' + path);
+  }, {
+    app, dialogRoot,
+    document: accountDocument({ app, dialogRoot, toastNode }),
+  });
+  state.screen = 'card'; state.active = 'card';
+  state.merchant = { id: 'scope-one', name: '林然工作室' };
+  state.phone = '13800000000';
+  openAccountPanel();
+  clickDialog(dialogRoot, dialogButton({ accountAction: 'logout' }));
+  await new Promise(setImmediate);
+  assert.equal(getRenderCalls(), 0);
+  assert.equal(state.screen, 'card');
+  assert.equal(state.merchant.id, 'scope-one');
+  assert.equal(state.phone, '13800000000');
+  assert.equal(dialogRoot.querySelector('[data-panel-error]').textContent, '');
 });

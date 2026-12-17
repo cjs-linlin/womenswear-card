@@ -258,7 +258,67 @@ async function nodeSend(path, { method = 'GET', body, useCookie = cookie } = {})
   return { status: response.status, data, headers: response.headers, cookie: response.headers.get('set-cookie')?.split(';')[0] };
 }
 
-function posterStatsScript() {
+async function updateContact(patch) {
+  const current = await nodeSend('/api/mobile/contact');
+  assert.equal(current.status, 200, JSON.stringify(current.data));
+  const data = current.data || {};
+  const body = {
+    schemaVersion: 2,
+    name: data.name || '',
+    phone: data.phone || '',
+    wechatId: data.wechatId || '',
+    address: data.address || '',
+    qrMediaId: data.qrMediaId || null,
+    ...patch,
+  };
+  const saved = await nodeSend('/api/mobile/contact', { method: 'PUT', body });
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  return saved.data;
+}
+
+async function updateHero(patch) {
+  const current = await nodeSend('/api/mobile/home');
+  assert.equal(current.status, 200, JSON.stringify(current.data));
+  const hero = current.data.home.modules.hero;
+  const saved = await nodeSend('/api/mobile/home/hero', {
+    method: 'PUT',
+    body: { expectedDataVersion: current.data.dataVersion, module: { ...hero, ...patch } },
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  return saved.data;
+}
+
+function assertColorNear(actual, expected, tolerance, message) {
+  assert.ok(
+    Array.isArray(actual) && expected.every((value, index) => Math.abs(actual[index] - value) <= tolerance),
+    `${message}: expected ${JSON.stringify(expected)}±${tolerance}, got ${JSON.stringify(actual)}`,
+  );
+}
+
+const POSTER_QR_RECTS = {
+  minimal: { x: 558, y: 1008, width: 144, height: 144 },
+  gallery: { x: 574, y: 1024, width: 128, height: 128 },
+  single: { x: 574, y: 1028, width: 128, height: 128 },
+};
+
+function posterTextHookSource() {
+  return `(() => {
+    window.__posterTextLog = [];
+    const proto = CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+    if (!proto || proto.__posterTextHook) return;
+    const original = proto.fillText;
+    proto.fillText = function (...args) {
+      try {
+        if (this.canvas && this.canvas.width === 750 && this.canvas.height === 1200) window.__posterTextLog.push(String(args[0] ?? ''));
+      } catch { /* instrumentation must never break drawing */ }
+      return original.apply(this, args);
+    };
+    Object.defineProperty(proto, '__posterTextHook', { value: true, configurable: true });
+  })();`;
+}
+
+function posterStatsScript(expectedStyle) {
+  const qr = POSTER_QR_RECTS[expectedStyle];
   return `(() => {
     const image = document.querySelector('.poster-image');
     const canvas = document.createElement('canvas');
@@ -266,7 +326,8 @@ function posterStatsScript() {
     canvas.height = 1200;
     const context = canvas.getContext('2d');
     context.drawImage(image, 0, 0);
-    const pixels = context.getImageData(500, 950, 200, 200).data;
+    const qr = ${JSON.stringify(qr)};
+    const pixels = context.getImageData(qr.x, qr.y, qr.width, qr.height).data;
     let dark = 0, light = 0, mid = 0;
     for (let index = 0; index < pixels.length; index += 4) {
       const sum = pixels[index] + pixels[index + 1] + pixels[index + 2];
@@ -274,7 +335,25 @@ function posterStatsScript() {
       else if (sum > 690) light++;
       else mid++;
     }
-    const download = document.querySelector('[data-action="download-poster"]');
+    const pixel = (x, y) => { const data = context.getImageData(x, y, 1, 1).data; return [data[0], data[1], data[2]]; };
+    let addressInk = 0;
+    if (${JSON.stringify(expectedStyle)} === 'gallery') {
+      const band = context.getImageData(48, 1064, 500, 40).data;
+      for (let index = 0; index < band.length; index += 4) {
+        if (Math.abs(band[index] - 247) + Math.abs(band[index + 1] - 245) + Math.abs(band[index + 2] - 240) > 60) addressInk++;
+      }
+    }
+    let englishInk = 0;
+    if (${JSON.stringify(expectedStyle)} !== 'minimal') {
+      const bandY = ${JSON.stringify(expectedStyle)} === 'gallery' ? 84 : 48;
+      const background = ${JSON.stringify(expectedStyle)} === 'gallery' ? [247, 245, 240] : [249, 248, 246];
+      const band = context.getImageData(422, bandY, 280, 36).data;
+      for (let index = 0; index < band.length; index += 4) {
+        if (Math.abs(band[index] - background[0]) + Math.abs(band[index + 1] - background[1]) + Math.abs(band[index + 2] - background[2]) > 50) englishInk++;
+      }
+    }
+    const panel = document.querySelector('.poster-panel');
+    const download = document.querySelector('[data-action="download-poster"], .poster-panel [download], .poster-panel a[href^="data:image"]');
     return {
       style: image.dataset.posterStyle,
       width: image.naturalWidth,
@@ -283,34 +362,88 @@ function posterStatsScript() {
       src: image.src,
       alt: image.alt,
       tip: document.querySelector('.poster-tip')?.textContent || '',
-      hasDownload: Boolean(download && download.getAttribute('download') === 'card-poster.png' && download.href.startsWith('data:image/png;base64,')),
+      panelText: panel?.innerText || '',
+      hasDownloadButton: Boolean(download),
+      hasDownloadText: /下载/.test(panel?.innerText || ''),
+      hasOldCopy: /扫码查看名片|长按图片保存到相册/.test(panel?.innerText || ''),
       hasClose: Boolean(document.querySelector('.poster-panel [data-action="close-poster"]')),
+      bg: pixel(10, 10),
+      divider: ${JSON.stringify(expectedStyle)} === 'gallery' ? pixel(100, 158) : ${JSON.stringify(expectedStyle)} === 'single' ? pixel(100, 100) : null,
+      gradientTop: pixel(374, 840),
+      gradientBottom: pixel(374, 1199),
+      addressInk,
+      englishInk,
       dark, light, mid,
       total: pixels.length / 4,
+      qr,
     };
   })()`;
 }
 
-async function openPosterAndCheck(page, expectedStyle, name) {
+async function openPosterAndCheck(page, expectedStyle, name, { expectAddress = expectedStyle === 'gallery', expectEnglish = true, expectProduct = expectedStyle === 'single' } = {}) {
+  await page.evaluate('window.__posterTextLog = []');
   await click(page, '[data-action="open-poster"]');
   await page.waitFor('Boolean(document.querySelector(".poster-image"))', 20000);
   await page.waitFor('(() => { const image = document.querySelector(".poster-image"); return Boolean(image && image.complete && image.naturalWidth === 750 && image.naturalHeight === 1200); })()', 20000);
-  const stats = await page.evaluate(posterStatsScript());
+  const stats = await page.evaluate(posterStatsScript(expectedStyle));
+  const texts = (await page.evaluate('(window.__posterTextLog || []).join("")')).trim();
   assert.equal(stats.style, expectedStyle);
   assert.equal(stats.width, 750);
   assert.equal(stats.height, 1200);
   assert.equal(stats.isPng, true);
   assert.match(stats.alt, /名片海报/);
   assert.ok(stats.alt.includes('翎间工作室'), 'poster alt should include brand');
-  assert.ok(stats.tip.includes('长按图片保存到相册'));
-  assert.equal(stats.hasDownload, true);
+  assert.equal(stats.tip, '长按上方海报保存图片或直接转发');
+  assert.equal(stats.hasDownloadButton, false, 'poster must not expose a download button or link');
+  assert.equal(stats.hasDownloadText, false, 'poster panel must not mention download');
+  assert.equal(stats.hasOldCopy, false, 'poster panel must not show legacy copy');
   assert.equal(stats.hasClose, true);
-  assert.ok(stats.dark > 1500, 'poster QR area should contain dark modules: ' + JSON.stringify(stats));
-  assert.ok(stats.light > 8000, 'poster QR area should contain white background: ' + JSON.stringify(stats));
+  assert.ok(stats.dark > 1200, 'poster QR area should contain dark modules: ' + JSON.stringify(stats));
+  assert.ok(stats.light > 3000, 'poster QR area should contain white background: ' + JSON.stringify(stats));
   assert.ok(stats.dark + stats.light > stats.total * 0.4, 'poster QR area should not be blank');
+  if (expectedStyle === 'gallery') {
+    assertColorNear(stats.bg, [247, 245, 240], 2, 'gallery background should be #F7F5F0');
+    assertColorNear(stats.divider, [221, 217, 208], 3, 'gallery header divider should be #DDD9D0');
+    if (expectAddress) assert.ok(stats.addressInk > 80, 'gallery poster should render address text: ' + JSON.stringify(stats));
+    else assert.ok(stats.addressInk < 10, 'gallery poster without address should leave footer blank: ' + JSON.stringify(stats));
+  } else if (expectedStyle === 'single') {
+    assertColorNear(stats.bg, [249, 248, 246], 2, 'single background should be #F9F8F6');
+    assertColorNear(stats.divider, [226, 223, 217], 3, 'single divider should be #E2DFD9');
+  } else {
+    const top = stats.gradientTop.reduce((sum, value) => sum + value, 0);
+    const bottom = stats.gradientBottom.reduce((sum, value) => sum + value, 0);
+    assert.ok(bottom < top - 80, `minimal bottom gradient should be darker than top: top=${top} bottom=${bottom}`);
+  }
+  if (expectedStyle !== 'minimal') {
+    if (expectEnglish) assert.ok(stats.englishInk > 40, 'poster should render the english eyebrow: ' + JSON.stringify(stats));
+    else assert.ok(stats.englishInk < 5, 'poster without english must leave the eyebrow blank: ' + JSON.stringify(stats));
+  }
+  const brandCount = texts.split('翎间工作室').length - 1;
+  assert.equal(brandCount, 1, `brand name should appear exactly once on ${expectedStyle} poster: ${texts}`);
+  assert.ok(!texts.includes('扫码查看名片'), 'poster must not render the removed scan caption');
+  assert.ok(!/138\s*0013\s*8000|lin_studio/.test(texts), 'poster must not render phone/wechat: ' + texts);
+  assert.ok(!texts.includes('实时更新的品牌简介。') && !texts.includes('记录剪裁、面料与日常穿着的女装作品。'), 'poster must not render hero description: ' + texts);
+  assert.ok(!texts.includes('实时更新的品牌定位') && !texts.includes('独立女装'), 'poster must not render hero slogan: ' + texts);
+  assert.ok(!/AC-00|SKU|款号/.test(texts), 'poster must not render SKU: ' + texts);
+  if (expectEnglish) assert.ok(texts.includes('LIN STUDIO'), 'poster should render uppercase english name: ' + texts);
+  else {
+    assert.ok(!texts.toUpperCase().includes('LIN STUDIO'), 'poster without english must not synthesize an english label: ' + texts);
+    assert.ok(texts.includes('翎间工作室'), 'poster without english must still render the chinese brand once: ' + texts);
+  }
+  if (expectedStyle === 'gallery') {
+    if (expectAddress) assert.ok(texts.includes('杭州市余杭区合成路 88 号'), 'gallery poster should render address: ' + texts);
+    else assert.ok(!texts.includes('合成路'), 'gallery poster without address must not render address text: ' + texts);
+  } else {
+    assert.ok(!texts.includes('合成路'), `${expectedStyle} poster must not render street address: ${texts}`);
+  }
+  if (expectedStyle === 'minimal') assert.ok(!texts.includes('挺括白衬衫'), 'minimal poster must not render product names: ' + texts);
+  if (expectedStyle === 'single') {
+    assert.ok(texts.includes('单品推荐'), 'single poster should render the 单品推荐 eyebrow: ' + texts);
+    if (expectProduct) assert.ok(texts.includes('挺括白衬衫'), 'single poster should render the first product name: ' + texts);
+  }
   await shot(page, name);
-  posterRuns.push({ style: expectedStyle, stats });
-  return stats;
+  posterRuns.push({ style: expectedStyle, stats, texts, brandOccurrences: brandCount });
+  return { ...stats, texts, brandOccurrences: brandCount };
 }
 
 async function cleanup() {
@@ -441,6 +574,9 @@ try {
   const mainCtx = await openPage(390, 844, '390-full');
   const page = mainCtx.page;
   activePage = page;
+  const posterHook = posterTextHookSource();
+  await page.call('Page.addScriptToEvaluateOnNewDocument', { source: posterHook });
+  await page.evaluate(posterHook);
   // Track full request urls for this page directly.
   const mainRequests = [];
   page.socket.addEventListener('message', event => {
@@ -500,11 +636,13 @@ try {
 
   const homeText = await page.evaluate('document.querySelector(".home-view").innerText');
   for (const expected of [
-    brandName, 'LIN STUDIO', '独立女装 · 极简日常', '记录剪裁、面料与日常穿着的女装作品。',
+    brandName, 'LIN STUDIO', '独立女装 · 极简日常',
     '风格方向', '极简剪裁', '天然面料', '小批量生产',
     '作品分类', '外套', '衬衫', '精选主打', '挺括白衬衫', '挺括廓形',
     '作品说明', '合作方式', '支持来图定制与混批选款。', '起订说明',
   ]) assert.ok(homeText.includes(expected), 'home missing text: ' + expected);
+  assert.ok(!homeText.includes('记录剪裁、面料与日常穿着的女装作品。'), 'home must not render hero description (current spec)');
+  assert.equal(await page.evaluate('document.querySelectorAll(".hero-description, .hero-desc, .hero-intro").length'), 0, 'home must not render a hero description node');
   const moduleOrder = await page.evaluate('[...document.querySelectorAll(".home-view [data-module]")].map(node => node.dataset.module)');
   assert.deepEqual(moduleOrder, ['hero', 'business', 'categories', 'featured', 'cooperation']);
   await loadLazyImages(page, '.home-view');
@@ -805,7 +943,10 @@ try {
   await waitHome(page);
   const realtimeHomeText = await page.evaluate('document.querySelector(".home-view").innerText');
   assert.ok(realtimeHomeText.includes('实时更新的品牌定位'));
-  assert.ok(realtimeHomeText.includes('实时更新的品牌简介。'));
+  assert.ok(!realtimeHomeText.includes('实时更新的品牌简介。'), 'home must not render hero description after realtime update (current spec)');
+  const homeAfterHeroUpdate = await nodeSend('/api/mobile/home');
+  assert.equal(homeAfterHeroUpdate.status, 200, JSON.stringify(homeAfterHeroUpdate.data));
+  assert.equal(homeAfterHeroUpdate.data?.home?.modules?.hero?.description, '实时更新的品牌简介。', 'hero description is still persisted but intentionally not rendered on the home view');
   await click(page, '.visitor-tab[data-tab="products"]');
   await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 2', 15000);
   const realtimeProducts = await page.evaluate(`(() => ({
@@ -823,7 +964,7 @@ try {
   await click(page, '.poster-panel [data-action="close-poster"]');
   await page.waitFor('!document.querySelector(".poster-image")', 10000);
   assert.equal(await page.evaluate('document.activeElement?.id'), 'poster-trigger', 'poster close restores focus to trigger');
-  checks.push('海报 minimal：750×1200 PNG、二维码黑白模块、下载/关闭/长按提示、关闭后焦点回到触发按钮');
+  checks.push('海报 minimal：750×1200 PNG、极简封面黑底底部渐变、QR 卡片真实二维码、无下载/无旧文案、关闭后焦点回到触发按钮');
 
   const styleGallery = await nodeSend('/api/mobile/card', { method: 'PUT', body: { posterStyle: 'gallery' } });
   assert.equal(styleGallery.status, 200, JSON.stringify(styleGallery.data));
@@ -833,7 +974,7 @@ try {
   await pressEscape(page);
   await page.waitFor('!document.querySelector(".poster-image")', 10000);
   assert.equal(await page.evaluate('document.activeElement?.id'), 'poster-trigger', 'poster ESC close restores focus');
-  checks.push('海报 gallery：画册多图风格生效，ESC 关闭并恢复焦点');
+  checks.push('海报 gallery：暖白 #F7F5F0 背景、1+2 拼版、页脚地址与 QR 卡片、无下载、ESC 关闭并恢复焦点');
 
   const styleSingle = await nodeSend('/api/mobile/card', { method: 'PUT', body: { posterStyle: 'single' } });
   assert.equal(styleSingle.status, 200, JSON.stringify(styleSingle.data));
@@ -843,10 +984,39 @@ try {
   await page.evaluate('document.querySelector("#poster-root [data-mask]").click()');
   await page.waitFor('!document.querySelector(".poster-image")', 10000);
   assert.equal(await page.evaluate('document.activeElement?.id'), 'poster-trigger', 'poster mask close restores focus');
-  checks.push('海报 single：单品推荐风格生效，遮罩关闭并恢复焦点');
+  checks.push('海报 single：暖米白 #F9F8F6 背景、单品推荐眉标/款式名/品牌浅灰名与 QR 卡片、遮罩关闭并恢复焦点');
 
   const posterSources = [posterMinimal.src, posterGallery.src, posterSingle.src];
   assert.equal(new Set(posterSources).size, 3, 'three poster styles must produce different PNG output');
+
+  // Missing english name: eyebrow stays blank (no Chinese brand fallback, brand drawn once).
+  const originalEnglish = (await nodeSend('/api/mobile/home')).data?.home?.modules?.hero?.englishName || '';
+  assert.equal(originalEnglish, 'LIN STUDIO', 'fixture english name');
+  await updateHero({ englishName: '' });
+  await reloadPage(page);
+  await waitHome(page);
+  const posterSingleNoEnglish = await openPosterAndCheck(page, 'single', 'poster-single-no-english-390', { expectEnglish: false });
+  assert.ok(!posterSingleNoEnglish.texts.toUpperCase().includes('LIN'), 'missing english must not synthesize latin text: ' + posterSingleNoEnglish.texts);
+  await click(page, '.poster-panel [data-action="close-poster"]');
+  await page.waitFor('!document.querySelector(".poster-image")', 10000);
+  checks.push('海报缺失英文名：单品格顶部英文带留白，不使用中文品牌名重复填补（品牌仅底部出现一次）');
+  await updateHero({ englishName: originalEnglish });
+
+  // Missing address: gallery footer keeps divider and QR but renders no address line.
+  const styleGalleryAgain = await nodeSend('/api/mobile/card', { method: 'PUT', body: { posterStyle: 'gallery' } });
+  assert.equal(styleGalleryAgain.status, 200, JSON.stringify(styleGalleryAgain.data));
+  await updateContact({ address: '' });
+  await reloadPage(page);
+  await waitHome(page);
+  const posterGalleryNoAddress = await openPosterAndCheck(page, 'gallery', 'poster-gallery-no-address-390', { expectAddress: false });
+  assert.ok(!posterGalleryNoAddress.texts.includes('合成路'), 'missing address must not render footer address text: ' + posterGalleryNoAddress.texts);
+  await click(page, '.poster-panel [data-action="close-poster"]');
+  await page.waitFor('!document.querySelector(".poster-image")', 10000);
+  checks.push('海报缺失地址：gallery 页脚不绘制定位短句，保留分割线与二维码，品牌与英文仍正常');
+  await updateContact({ address: '杭州市余杭区合成路 88 号' });
+  const styleRestore = await nodeSend('/api/mobile/card', { method: 'PUT', body: { posterStyle: 'single' } });
+  assert.equal(styleRestore.status, 200, JSON.stringify(styleRestore.data));
+
   const posterReport = {
     selectedDefault: 'minimal',
     uniqueOutputs: new Set(posterSources).size,
@@ -855,13 +1025,22 @@ try {
       width: run.stats.width,
       height: run.stats.height,
       isPng: run.stats.isPng,
+      qrRect: run.stats.qr,
       qrDarkPixels: run.stats.dark,
       qrLightPixels: run.stats.light,
       qrMidPixels: run.stats.mid,
+      background: run.stats.bg,
+      divider: run.stats.divider,
+      gradientTop: run.stats.gradientTop,
+      gradientBottom: run.stats.gradientBottom,
+      addressInk: run.stats.addressInk,
+      englishInk: run.stats.englishInk,
+      brandOccurrences: run.brandOccurrences,
+      renderedText: run.texts,
       dataUrlBytes: run.stats.src.length,
       sha256: sha256(run.stats.src).slice(0, 16),
       tip: run.stats.tip,
-      download: run.stats.hasDownload,
+      download: run.stats.hasDownloadButton,
     })),
   };
 

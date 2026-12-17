@@ -1,4 +1,4 @@
-const CACHE = 'card-mobile-public-shell-v8';
+const CACHE = 'card-mobile-public-shell-v9';
 const LUCIDE = ['copy','chevron-left','chevron-right','chevron-down','shirt','layers','phone','plus','x','pencil','trash-2','image','eye','ellipsis','search','check','archive','scissors','factory','handshake','boxes','truck','package','ruler','gem','warehouse','shopping-bag','palette','pen-tool','swatch-book','tags','pencil-ruler','badge-check','heart','sparkles','sliders-horizontal','send','grip-vertical','house','id-card','qr-code','map-pin','user','lock'];
 const SHELL = ['/m/', '/m/index.html', '/m/styles.css', '/m/card-poster.js', '/m/app.js', '/m/mobile-api.js', '/m/upload-queue.js', '/m/visitor-preview.js', '/m/visitor-preview.css', '/m/assets/lock.svg', '/m/manifest.webmanifest', '/m/icons/icon-192.png', '/m/icons/icon-512.png', '/admin/media-policy.js', '/admin/qr-code.js', ...LUCIDE.map(name => '/admin/assets/lucide/' + name + '.svg')];
 const ALLOWED = new Set(SHELL);

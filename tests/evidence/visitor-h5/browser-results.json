@@ -1,9 +1,9 @@
 {
   "passed": true,
-  "createdAt": "2026-12-15T10:17:45.691Z",
+  "createdAt": "2026-12-16T09:50:16.314Z",
   "method": "isolated temp SQLite + fake WeCom fetch + fresh headless Chromium profile; real DOM/CDP/HTTP; non-local requests blocked",
-  "baseUrl": "http://127.0.0.1:60782",
-  "slug": "dpNdqLIC0Z36",
+  "baseUrl": "http://127.0.0.1:33270",
+  "slug": "C7lQ5sY01ddB",
   "widths": [
     320,
     390,
@@ -29,35 +29,39 @@
     "刷新保持：sessionStorage 解锁态、二维码与 localStorage 收藏清单在重载后恢复",
     "收藏清单：取消收藏后空态、localStorage 同步，二维码保持加载",
     "实时性：手机 API 改款名/隐藏款/改首页文案后访客刷新立即生效，隐藏款媒体 404",
-    "海报 minimal：750×1200 PNG、二维码黑白模块、下载/关闭/长按提示、关闭后焦点回到触发按钮",
-    "海报 gallery：画册多图风格生效，ESC 关闭并恢复焦点",
-    "海报 single：单品推荐风格生效，遮罩关闭并恢复焦点",
+    "海报 minimal：750×1200 PNG、极简封面黑底底部渐变、QR 卡片真实二维码、无下载/无旧文案、关闭后焦点回到触发按钮",
+    "海报 gallery：暖白 #F7F5F0 背景、1+2 拼版、页脚地址与 QR 卡片、无下载、ESC 关闭并恢复焦点",
+    "海报 single：暖米白 #F9F8F6 背景、单品推荐眉标/款式名/品牌浅灰名与 QR 卡片、遮罩关闭并恢复焦点",
+    "海报缺失英文名：单品格顶部英文带留白，不使用中文品牌名重复填补（品牌仅底部出现一次）",
+    "海报缺失地址：gallery 页脚不绘制定位短句，保留分割线与二维码，品牌与英文仍正常",
     "320 宽：首页/款式/详情/联系四屏无横向溢出、触控尺寸合格、截图完成",
     "430 宽：首页/款式/详情/联系四屏无横向溢出、触控尺寸合格、截图完成",
     "关闭问卷：无 token 刷新联系页直接显示联系方式与二维码，不弹问卷"
   ],
   "screenshots": [
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-390.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-modules-390.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-390.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-tag2-390.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/detail-390.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-locked-390.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/questionnaire-390.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-unlocked-390.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-unlocked-reload-390.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/poster-minimal-390.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/poster-gallery-390.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/poster-single-390.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-320.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-320.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/detail-320.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-320.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-430.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-430.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/detail-430.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-430.png",
-    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-open-390.png"
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-390.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-modules-390.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-390.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-tag2-390.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/detail-390.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-locked-390.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/questionnaire-390.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-unlocked-390.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-unlocked-reload-390.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/poster-minimal-390.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/poster-gallery-390.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/poster-single-390.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/poster-single-no-english-390.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/poster-gallery-no-address-390.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-320.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-320.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/detail-320.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-320.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-430.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-430.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/detail-430.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-430.png",
+    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-open-390.png"
   ],
   "layoutChecks": [
     {
@@ -66,7 +70,7 @@
       "innerWidth": 390,
       "scrollWidth": 390,
       "bodyScrollWidth": 390,
-      "controls": 8,
+      "controls": 9,
       "minHeight": 44
     },
     {
@@ -75,7 +79,7 @@
       "innerWidth": 390,
       "scrollWidth": 390,
       "bodyScrollWidth": 390,
-      "controls": 10,
+      "controls": 11,
       "minHeight": 44
     },
     {
@@ -84,7 +88,7 @@
       "innerWidth": 390,
       "scrollWidth": 390,
       "bodyScrollWidth": 390,
-      "controls": 9,
+      "controls": 10,
       "minHeight": 44
     },
     {
@@ -93,7 +97,7 @@
       "innerWidth": 390,
       "scrollWidth": 390,
       "bodyScrollWidth": 390,
-      "controls": 8,
+      "controls": 9,
       "minHeight": 44
     },
     {
@@ -102,7 +106,7 @@
       "innerWidth": 390,
       "scrollWidth": 390,
       "bodyScrollWidth": 390,
-      "controls": 8,
+      "controls": 9,
       "minHeight": 44
     },
     {
@@ -111,7 +115,7 @@
       "innerWidth": 390,
       "scrollWidth": 390,
       "bodyScrollWidth": 390,
-      "controls": 14,
+      "controls": 15,
       "minHeight": 44
     },
     {
@@ -120,7 +124,7 @@
       "innerWidth": 390,
       "scrollWidth": 390,
       "bodyScrollWidth": 390,
-      "controls": 10,
+      "controls": 11,
       "minHeight": 44
     },
     {
@@ -129,7 +133,7 @@
       "innerWidth": 390,
       "scrollWidth": 390,
       "bodyScrollWidth": 390,
-      "controls": 10,
+      "controls": 11,
       "minHeight": 44
     },
     {
@@ -138,7 +142,7 @@
       "innerWidth": 320,
       "scrollWidth": 320,
       "bodyScrollWidth": 320,
-      "controls": 8,
+      "controls": 9,
       "minHeight": 44
     },
     {
@@ -147,7 +151,7 @@
       "innerWidth": 320,
       "scrollWidth": 320,
       "bodyScrollWidth": 320,
-      "controls": 9,
+      "controls": 10,
       "minHeight": 44
     },
     {
@@ -156,7 +160,7 @@
       "innerWidth": 320,
       "scrollWidth": 320,
       "bodyScrollWidth": 320,
-      "controls": 8,
+      "controls": 9,
       "minHeight": 44
     },
     {
@@ -165,7 +169,7 @@
       "innerWidth": 320,
       "scrollWidth": 320,
       "bodyScrollWidth": 320,
-      "controls": 5,
+      "controls": 6,
       "minHeight": 44
     },
     {
@@ -174,7 +178,7 @@
       "innerWidth": 430,
       "scrollWidth": 430,
       "bodyScrollWidth": 430,
-      "controls": 8,
+      "controls": 9,
       "minHeight": 44
     },
     {
@@ -183,7 +187,7 @@
       "innerWidth": 430,
       "scrollWidth": 430,
       "bodyScrollWidth": 430,
-      "controls": 9,
+      "controls": 10,
       "minHeight": 44
     },
     {
@@ -192,7 +196,7 @@
       "innerWidth": 430,
       "scrollWidth": 430,
       "bodyScrollWidth": 430,
-      "controls": 8,
+      "controls": 9,
       "minHeight": 44
     },
     {
@@ -201,7 +205,7 @@
       "innerWidth": 430,
       "scrollWidth": 430,
       "bodyScrollWidth": 430,
-      "controls": 5,
+      "controls": 6,
       "minHeight": 44
     },
     {
@@ -210,7 +214,7 @@
       "innerWidth": 390,
       "scrollWidth": 390,
       "bodyScrollWidth": 390,
-      "controls": 7,
+      "controls": 8,
       "minHeight": 44
     }
   ],
@@ -223,46 +227,218 @@
         "width": 750,
         "height": 1200,
         "isPng": true,
-        "qrDarkPixels": 14908,
-        "qrLightPixels": 25092,
-        "qrMidPixels": 0,
-        "dataUrlBytes": 79318,
-        "sha256": "65eaf9e549ef89a2",
-        "tip": "长按图片保存到相册",
-        "download": true
+        "qrRect": {
+          "x": 558,
+          "y": 1008,
+          "width": 144,
+          "height": 144
+        },
+        "qrDarkPixels": 5740,
+        "qrLightPixels": 14928,
+        "qrMidPixels": 68,
+        "background": [
+          231,
+          228,
+          223
+        ],
+        "divider": null,
+        "gradientTop": [
+          232,
+          230,
+          224
+        ],
+        "gradientBottom": [
+          62,
+          61,
+          60
+        ],
+        "addressInk": 0,
+        "englishInk": 0,
+        "brandOccurrences": 1,
+        "renderedText": "LIN STUDIO翎间工作室",
+        "dataUrlBytes": 100894,
+        "sha256": "e5f8f83a04f2b6e5",
+        "tip": "长按上方海报保存图片或直接转发",
+        "download": false
       },
       {
         "style": "gallery",
         "width": 750,
         "height": 1200,
         "isPng": true,
-        "qrDarkPixels": 14908,
-        "qrLightPixels": 25092,
+        "qrRect": {
+          "x": 574,
+          "y": 1024,
+          "width": 128,
+          "height": 128
+        },
+        "qrDarkPixels": 4289,
+        "qrLightPixels": 12095,
         "qrMidPixels": 0,
-        "dataUrlBytes": 89262,
-        "sha256": "63193815da122ac4",
-        "tip": "长按图片保存到相册",
-        "download": true
+        "background": [
+          247,
+          245,
+          240
+        ],
+        "divider": [
+          221,
+          217,
+          208
+        ],
+        "gradientTop": [
+          236,
+          233,
+          228
+        ],
+        "gradientBottom": [
+          247,
+          245,
+          240
+        ],
+        "addressInk": 1561,
+        "englishInk": 863,
+        "brandOccurrences": 1,
+        "renderedText": "翎间工作室LIN STUDIO杭州市余杭区合成路 88 号",
+        "dataUrlBytes": 80606,
+        "sha256": "eb90831957aa98fb",
+        "tip": "长按上方海报保存图片或直接转发",
+        "download": false
       },
       {
         "style": "single",
         "width": 750,
         "height": 1200,
         "isPng": true,
-        "qrDarkPixels": 14908,
-        "qrLightPixels": 25092,
+        "qrRect": {
+          "x": 574,
+          "y": 1028,
+          "width": 128,
+          "height": 128
+        },
+        "qrDarkPixels": 4289,
+        "qrLightPixels": 12095,
         "qrMidPixels": 0,
-        "dataUrlBytes": 80702,
-        "sha256": "9d367548fedad48d",
-        "tip": "长按图片保存到相册",
-        "download": true
+        "background": [
+          249,
+          248,
+          246
+        ],
+        "divider": [
+          226,
+          223,
+          217
+        ],
+        "gradientTop": [
+          236,
+          233,
+          228
+        ],
+        "gradientBottom": [
+          249,
+          248,
+          246
+        ],
+        "addressInk": 0,
+        "englishInk": 942,
+        "brandOccurrences": 1,
+        "renderedText": "单品推荐LIN STUDIO挺括白衬衫翎间工作室",
+        "dataUrlBytes": 70390,
+        "sha256": "63523c28d5737bc1",
+        "tip": "长按上方海报保存图片或直接转发",
+        "download": false
+      },
+      {
+        "style": "single",
+        "width": 750,
+        "height": 1200,
+        "isPng": true,
+        "qrRect": {
+          "x": 574,
+          "y": 1028,
+          "width": 128,
+          "height": 128
+        },
+        "qrDarkPixels": 4289,
+        "qrLightPixels": 12095,
+        "qrMidPixels": 0,
+        "background": [
+          249,
+          248,
+          246
+        ],
+        "divider": [
+          226,
+          223,
+          217
+        ],
+        "gradientTop": [
+          236,
+          233,
+          228
+        ],
+        "gradientBottom": [
+          249,
+          248,
+          246
+        ],
+        "addressInk": 0,
+        "englishInk": 0,
+        "brandOccurrences": 1,
+        "renderedText": "单品推荐挺括白衬衫翎间工作室",
+        "dataUrlBytes": 67658,
+        "sha256": "cdc9dc0ad84d3463",
+        "tip": "长按上方海报保存图片或直接转发",
+        "download": false
+      },
+      {
+        "style": "gallery",
+        "width": 750,
+        "height": 1200,
+        "isPng": true,
+        "qrRect": {
+          "x": 574,
+          "y": 1024,
+          "width": 128,
+          "height": 128
+        },
+        "qrDarkPixels": 4289,
+        "qrLightPixels": 12095,
+        "qrMidPixels": 0,
+        "background": [
+          247,
+          245,
+          240
+        ],
+        "divider": [
+          221,
+          217,
+          208
+        ],
+        "gradientTop": [
+          236,
+          233,
+          228
+        ],
+        "gradientBottom": [
+          247,
+          245,
+          240
+        ],
+        "addressInk": 0,
+        "englishInk": 863,
+        "brandOccurrences": 1,
+        "renderedText": "翎间工作室LIN STUDIO",
+        "dataUrlBytes": 75550,
+        "sha256": "57148aa49bf0b4b9",
+        "tip": "长按上方海报保存图片或直接转发",
+        "download": false
       }
     ]
   },
   "requests": {
-    "total": 224,
-    "visitorApi": 83,
-    "visitorMedia": 59,
+    "total": 281,
+    "visitorApi": 106,
+    "visitorMedia": 73,
     "mobileApi": 0
   },
   "outboundWecom": 0,
@@ -272,7 +448,7 @@
   "merchant": {
     "name": "翎间工作室",
     "phone": "13800138000",
-    "slug": "dpNdqLIC0Z36",
+    "slug": "C7lQ5sY01ddB",
     "tags": [
       "当季新款",
       "经典常青"

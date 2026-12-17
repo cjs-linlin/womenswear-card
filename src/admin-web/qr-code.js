@@ -1,6 +1,6 @@
 // QR Model 2, version 6, level L, byte mode. Two RS(86,68) blocks,
 // mask 0, BCH format information and a four-module quiet zone.
-export function qrSvg(text) {
+export function qrSvg(text, { dark = '#18181B' } = {}) {
   const bytes = new TextEncoder().encode(text);
   if (bytes.length > 134) throw new Error('预览地址过长，请使用较短的后台域名。');
   const bits = [], append = (value, width) => { for (let i = width - 1; i >= 0; i--) bits.push((value >>> i) & 1); };
@@ -33,5 +33,5 @@ export function qrSvg(text) {
     }
   }
   let path = ''; matrix.forEach((row, y) => row.forEach((value, x) => { if (value) path += `M${x + 4},${y + 4}h1v1h-1z`; }));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 49 49" role="img" aria-label="只读预览二维码" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h49v49H0z"/><path fill="#18181B" d="${path}"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 49 49" role="img" aria-label="只读预览二维码" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h49v49H0z"/><path fill="${dark}" d="${path}"/></svg>`;
 }

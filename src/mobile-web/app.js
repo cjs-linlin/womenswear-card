@@ -284,9 +284,13 @@ function navigation() {
 function previewPill(screen, label) {
   return `<button type="button" class="preview-pill" data-action="visitor-preview" data-preview-screen="${esc(screen)}" aria-label="${esc(label)}"><span class="preview-pill-inner">${icon('eye')}<span>预览</span></span></button>`;
 }
+function accountEntry() {
+  return `<button type="button" class="account-entry" data-action="card-account" aria-label="当前账号" aria-haspopup="dialog"><span class="account-entry-inner">${icon('user')}</span></button>`;
+}
 function brandHeader(screen, label) {
   const name = state.merchant?.name || '商家工作台';
-  return `<header class="app-header home-header"><span class="header-spacer" aria-hidden="true"></span><h1 class="header-center merchant-name" title="${esc(name)}">${esc(name)}</h1><div class="header-right">${previewPill(screen, label)}</div></header>`;
+  const action = screen === 'card' ? accountEntry() : previewPill(screen, label);
+  return `<header class="app-header home-header"><span class="header-spacer" aria-hidden="true"></span><h1 class="header-center merchant-name" title="${esc(name)}">${esc(name)}</h1><div class="header-right">${action}</div></header>`;
 }
 function homeHeader() { return brandHeader('home', '预览访客名片（首页）'); }
 function productsHeader() {
@@ -1604,7 +1608,7 @@ function cardContentHtml() {
     </section>${cardRulesHtml()}`;
 }
 function renderCard() {
-  mountApp(shell(brandHeader('home', '预览访客名片（名片）'), cardContentHtml(), 'card-content'));
+  mountApp(shell(brandHeader('card', ''), cardContentHtml(), 'card-content'));
 }
 function patchCardContent() {
   const content = app.querySelector?.('.card-content');
@@ -1834,6 +1838,50 @@ async function openCardPosterModal() {
 }
 
 /* ---------- Card panels ---------- */
+function openAccountPanel() {
+  if (!state.merchant) return;
+  const bodyHtml = () => `<div class="panel-stack account-stack">
+      <section class="panel-card account-card">
+        <div class="account-row"><span class="account-label">登录手机号</span><span class="account-value" data-account-phone>${esc(state.phone || '已登录')}</span></div>
+        <div class="account-divider" aria-hidden="true"></div>
+        <div class="account-row"><span class="account-label">当前品牌</span><span class="account-value" data-account-brand>${esc(state.merchant?.name || '商家工作台')}</span></div>
+      </section>
+      <div class="account-actions">
+        <button type="button" class="account-action account-switch" data-account-action="switch">切换账号</button>
+        <button type="button" class="account-action account-logout" data-account-action="logout">退出登录</button>
+      </div>
+    </div>`;
+  function complete(mode) {
+    clearPrivate();
+    render();
+    if (mode === 'logout') toast('已退出登录');
+    else app.querySelector?.('#login-form [name=phone]')?.focus?.();
+  }
+  async function perform(mode, dialogRef) {
+    if (!state.merchant || !panelStarted(dialogRef)) return;
+    try {
+      await api.request('/auth/logout', { method: 'POST', allowUnauthorized: true });
+      if (!state.merchant || dialog !== dialogRef) return;
+      complete(mode);
+    } catch (error) {
+      if (error.name === 'AbortError' || !state.merchant) return;
+      if (error.status === 401) { complete(mode); return; }
+      panelFailed(dialogRef, error.message || '操作失败，请重试。');
+    }
+  }
+  openPanel({
+    title: '当前账号',
+    className: 'dialog-drawer account-drawer',
+    body: bodyHtml,
+    returnFocus: '[data-action="card-account"]',
+    onClick(button, dialogRef) {
+      if (dialogRef.busy) return true;
+      const mode = button.dataset.accountAction;
+      if (mode === 'switch' || mode === 'logout') { void perform(mode, dialogRef); return true; }
+      return false;
+    },
+  });
+}
 function notificationErrorText(error) {
   const messages = {
     invalid_wecom_address: '请粘贴企业微信群机器人生成的完整 Webhook 地址。',
@@ -2777,6 +2825,7 @@ async function handleClick(event) {
   }
   const action = data.action;
   if (!action) return;
+  if (action === 'card-account') { openAccountPanel(); return; }
   if (action === 'password') {
     const input = app.querySelector('[name=password]'); if (!input) return;
     const showing = input.type === 'password';

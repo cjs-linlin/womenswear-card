@@ -2,15 +2,24 @@
 // Uses the shared QR generator from /admin/qr-code.js and mobile media routes only.
 import { qrSvg } from '/admin/qr-code.js';
 
-export const MOBILE_POSTER_WIDTH = 750;
-export const MOBILE_POSTER_HEIGHT = 1200;
-export const MOBILE_POSTER_STYLES = Object.freeze(['minimal', 'gallery', 'single']);
-const POSTER_QR = Object.freeze({
-  x: 500, y: 950, size: 200,
-  cardX: 480, cardY: 930, cardWidth: 240, cardHeight: 240,
+// --- shared poster drawing (kept identical in card-poster.js and visitor-poster.js) ---
+export const POSTER_WIDTH = 750;
+export const POSTER_HEIGHT = 1200;
+export const POSTER_STYLES = Object.freeze(['minimal', 'gallery', 'single']);
+
+export const POSTER_FONTS = Object.freeze({
+  serif: '"Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif',
+  sans: '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif',
+  latin: '"Inter", "Helvetica Neue", "Segoe UI", Arial, sans-serif',
 });
-const FONT_STACK = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
-const font = (weight, size) => `${weight} ${size}px ${FONT_STACK}`;
+const font = (weight, size, stack) => `${weight} ${size}px ${stack}`;
+
+export const POSTER_QR_CARDS = Object.freeze({
+  minimal: Object.freeze({ x: 558, y: 1008, width: 144, height: 144, inner: Object.freeze({ x: 568, y: 1018, width: 124, height: 124 }) }),
+  gallery: Object.freeze({ x: 574, y: 1024, width: 128, height: 128, inner: Object.freeze({ x: 584, y: 1034, width: 108, height: 108 }) }),
+  single: Object.freeze({ x: 574, y: 1028, width: 128, height: 128, inner: Object.freeze({ x: 584, y: 1038, width: 108, height: 108 }) }),
+});
+const GALLERY_CONTENT = Object.freeze({ x: 48, y: 192, width: 654, height: 764 });
 
 const text = value => typeof value === 'string' ? value.trim() : '';
 const list = value => Array.isArray(value) ? value : [];
@@ -35,7 +44,7 @@ function loadImage(source, timeoutMs = 6000) {
 }
 
 function qrSource(url) {
-  const svg = qrSvg(url).replace('<svg ', '<svg width="200" height="200" ');
+  const svg = qrSvg(url, { dark: '#0C0C0C' }).replace('<svg ', '<svg width="490" height="490" ');
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
@@ -68,234 +77,211 @@ function drawCover(ctx, image, x, y, width, height) {
   ctx.restore();
 }
 
-function fitText(ctx, value, maxWidth) {
+function trackedWidth(ctx, value, spacing) {
   const chars = Array.from(String(value ?? ''));
-  let result = chars.join('');
-  if (ctx.measureText(result).width <= maxWidth) return result;
-  while (chars.length > 1 && ctx.measureText(chars.join('') + '…').width > maxWidth) chars.pop();
+  if (!chars.length) return 0;
+  let width = 0;
+  for (const character of chars) width += ctx.measureText(character).width + spacing;
+  return width - spacing;
+}
+
+export function fitTrackedText(ctx, value, spacing = 0, maxWidth = 0) {
+  const chars = Array.from(String(value ?? ''));
+  if (!maxWidth || trackedWidth(ctx, chars.join(''), spacing) <= maxWidth) return chars.join('');
+  while (chars.length > 1 && trackedWidth(ctx, chars.join('') + '…', spacing) > maxWidth) chars.pop();
   return chars.join('') + '…';
 }
 
-function wrapLines(ctx, value, maxWidth, maxLines) {
-  const chars = Array.from(String(value ?? ''));
-  const lines = [];
-  let index = 0;
-  while (index < chars.length && lines.length < maxLines) {
-    let line = '';
-    while (index < chars.length) {
-      const next = line + chars[index];
-      if (line && ctx.measureText(next).width > maxWidth) break;
-      line = next;
-      index++;
-    }
-    lines.push(line);
+export function drawTrackedText(ctx, value, x, y, spacing = 0, align = 'left', maxWidth = 0) {
+  if (!value) return 0;
+  const fitted = fitTrackedText(ctx, value, spacing, maxWidth);
+  const chars = Array.from(fitted);
+  const width = trackedWidth(ctx, fitted, spacing);
+  let cursor = align === 'center' ? x - width / 2 : align === 'right' ? x - width : x;
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  for (const character of chars) {
+    ctx.fillText(character, cursor, y);
+    cursor += ctx.measureText(character).width + spacing;
   }
-  if (index < chars.length && lines.length) {
-    let last = Array.from(lines[lines.length - 1]);
-    while (last.length > 1 && ctx.measureText(last.join('') + '…').width > maxWidth) last.pop();
-    lines[lines.length - 1] = last.join('') + '…';
-  }
-  return lines;
+  ctx.restore();
+  return width;
 }
 
-function drawQr(ctx, qrImage) {
-  const { x, y, size, cardX, cardY, cardWidth, cardHeight } = POSTER_QR;
+function drawText(ctx, value, { x, y, weight, size, stack, color, spacing = 0, align = 'left', maxWidth = 0, alpha = 1 }) {
+  if (!value) return;
   ctx.save();
-  ctx.fillStyle = '#ffffff';
-  roundRectPath(ctx, cardX, cardY, cardWidth, cardHeight, 16);
+  ctx.font = font(weight, size, stack);
+  ctx.fillStyle = color;
+  ctx.globalAlpha = alpha;
+  drawTrackedText(ctx, value, x, y, spacing, align, maxWidth);
+  ctx.restore();
+}
+
+function drawRule(ctx, x, y, width, height, color) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, width, height);
+  ctx.restore();
+}
+
+function drawPlaceholder(ctx, rect, top, bottom) {
+  ctx.save();
+  ctx.fillStyle = verticalGradient(ctx, rect.y, rect.height, [[0, top], [1, bottom]]);
+  ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+  ctx.restore();
+}
+
+function drawQrCard(ctx, qrImage, card) {
+  ctx.save();
+  ctx.fillStyle = '#FFFFFF';
+  roundRectPath(ctx, card.x, card.y, card.width, card.height, 8);
   ctx.fill();
   if (qrImage) {
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(qrImage, x, y, size, size);
+    ctx.drawImage(qrImage, card.inner.x, card.inner.y, card.inner.width, card.inner.height);
   }
   ctx.restore();
 }
 
-function drawDivider(ctx, x, y, width, color) {
-  ctx.save();
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y, width, 1);
-  ctx.restore();
+export function galleryImageLayout(count) {
+  const total = Math.max(0, Math.min(3, Number(count) || 0));
+  if (total >= 3) return [
+    Object.freeze({ x: 48, y: 192, width: 406, height: 764 }),
+    Object.freeze({ x: 464, y: 192, width: 238, height: 376 }),
+    Object.freeze({ x: 464, y: 578, width: 238, height: 378 }),
+  ];
+  if (total === 2) return [
+    Object.freeze({ x: 48, y: 192, width: 406, height: 764 }),
+    Object.freeze({ x: 464, y: 192, width: 238, height: 764 }),
+  ];
+  return [Object.freeze({ ...GALLERY_CONTENT })];
 }
 
-function drawTextBlock(ctx, { x, y, maxWidth, brandName, englishName, slogan, nameColor, englishColor, sloganColor, nameSize = 40, englishSize = 18, sloganSize = 22, sloganLines = 2 }) {
-  let baseline = y;
-  ctx.save();
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = nameColor;
-  ctx.font = font(600, nameSize);
-  ctx.fillText(fitText(ctx, brandName, maxWidth), x, baseline);
-  baseline += englishSize + 12;
-  if (englishName) {
-    ctx.fillStyle = englishColor;
-    ctx.font = font(400, englishSize);
-    ctx.fillText(fitText(ctx, englishName, maxWidth), x, baseline);
-    baseline += sloganSize + 10;
-  }
-  if (slogan) {
-    ctx.fillStyle = sloganColor;
-    ctx.font = font(400, sloganSize);
-    for (const line of wrapLines(ctx, slogan, maxWidth, sloganLines)) {
-      ctx.fillText(line, x, baseline);
-      baseline += sloganSize + 10;
-    }
-  }
-  ctx.restore();
+export function posterSources(style, hero, featuredItems, productList) {
+  if (style === 'minimal') return [firstMedia(hero)];
+  if (style === 'single') return [firstMedia(productList?.[0]) || firstMedia(hero)];
+  const ids = [];
+  const add = id => { if (typeof id === 'string' && id && !ids.includes(id) && ids.length < 3) ids.push(id); };
+  add(firstMedia(hero));
+  for (const item of list(featuredItems)) add(firstMedia(item));
+  for (const product of list(productList)) add(firstMedia(product));
+  return ids;
 }
 
 function drawMinimal(ctx, data, images, qrImage) {
-  const { brandName, englishName, slogan } = data;
+  ctx.save();
+  ctx.fillStyle = '#1A1A1A';
+  ctx.fillRect(0, 0, POSTER_WIDTH, POSTER_HEIGHT);
   const heroImage = images[0];
-  ctx.fillStyle = '#171717';
-  ctx.fillRect(0, 0, MOBILE_POSTER_WIDTH, 900);
-  if (heroImage) {
-    drawCover(ctx, heroImage, 0, 0, MOBILE_POSTER_WIDTH, 900);
-    ctx.fillStyle = verticalGradient(ctx, 540, 360, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.42)']]);
-    ctx.fillRect(0, 540, MOBILE_POSTER_WIDTH, 360);
-  } else {
-    ctx.fillStyle = verticalGradient(ctx, 0, 900, [[0, '#3f3d38'], [1, '#151515']]);
-    ctx.fillRect(0, 0, MOBILE_POSTER_WIDTH, 900);
+  if (heroImage) drawCover(ctx, heroImage, 0, 0, POSTER_WIDTH, POSTER_HEIGHT);
+  else drawPlaceholder(ctx, { x: 0, y: 0, width: POSTER_WIDTH, height: POSTER_HEIGHT }, '#3f3d38', '#151515');
+  ctx.fillStyle = verticalGradient(ctx, 840, 360, [[0, '#0C0C0C00'], [1, '#0C0C0CC7']]);
+  ctx.fillRect(0, 840, POSTER_WIDTH, 360);
+  ctx.restore();
+  if (data.englishName) {
+    drawText(ctx, data.englishName, { x: 375, y: 48, weight: 500, size: 22, stack: POSTER_FONTS.latin, color: '#FFFFFF', spacing: 5.2, align: 'center', maxWidth: 654, alpha: 0.92 });
   }
-  ctx.fillStyle = '#f7f6f2';
-  ctx.fillRect(0, 900, MOBILE_POSTER_WIDTH, MOBILE_POSTER_HEIGHT - 900);
-  drawTextBlock(ctx, {
-    x: 48, y: 986, maxWidth: 390, brandName, englishName, slogan,
-    nameColor: '#161616', englishColor: '#7b7a75', sloganColor: '#4f4e4a',
-    nameSize: 42, englishSize: 18, sloganSize: 22, sloganLines: 2,
-  });
-  drawQr(ctx, qrImage);
+  drawText(ctx, data.brandName, { x: 48, y: 1040, weight: 400, size: 64, stack: POSTER_FONTS.serif, color: '#FFFFFF', spacing: 2, maxWidth: 480 });
+  drawRule(ctx, 48, 1142, 64, 2, '#FFFFFF');
+  drawQrCard(ctx, qrImage, POSTER_QR_CARDS.minimal);
 }
 
 function drawGallery(ctx, data, images, qrImage) {
-  const { brandName, englishName } = data;
-  ctx.fillStyle = '#f0efeb';
-  ctx.fillRect(0, 0, MOBILE_POSTER_WIDTH, MOBILE_POSTER_HEIGHT);
   ctx.save();
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#171717';
-  ctx.font = font(600, 40);
-  ctx.fillText(fitText(ctx, brandName, 654), 48, 94);
-  if (englishName) {
-    ctx.fillStyle = '#7d7c77';
-    ctx.font = font(400, 18);
-    ctx.fillText(fitText(ctx, englishName, 654), 49, 128);
-  }
+  ctx.fillStyle = '#F7F5F0';
+  ctx.fillRect(0, 0, POSTER_WIDTH, POSTER_HEIGHT);
   ctx.restore();
-  drawDivider(ctx, 48, 152, 654, '#d3d1cb');
-  const frames = [
-    { x: 48, y: 178 }, { x: 363, y: 178 }, { x: 48, y: 532 }, { x: 363, y: 532 },
-  ];
-  const frameWidth = 315, frameHeight = 332, inset = 10;
-  frames.forEach((frame, index) => {
-    ctx.save();
-    ctx.fillStyle = 'rgba(23, 23, 23, 0.08)';
-    ctx.fillRect(frame.x + 5, frame.y + 5, frameWidth, frameHeight);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(frame.x, frame.y, frameWidth, frameHeight);
-    const image = images[index];
-    const innerX = frame.x + inset, innerY = frame.y + inset;
-    const innerWidth = frameWidth - inset * 2, innerHeight = frameHeight - inset * 2;
-    if (image) drawCover(ctx, image, innerX, innerY, innerWidth, innerHeight);
-    else {
-      ctx.fillStyle = verticalGradient(ctx, innerY, innerHeight, [[0, '#dcdad4'], [1, '#c8c5be']]);
-      ctx.fillRect(innerX, innerY, innerWidth, innerHeight);
-    }
-    ctx.restore();
-  });
-  ctx.fillStyle = '#171717';
-  ctx.fillRect(0, 900, MOBILE_POSTER_WIDTH, MOBILE_POSTER_HEIGHT - 900);
-  drawTextBlock(ctx, {
-    x: 48, y: 984, maxWidth: 390, brandName, englishName, slogan: data.slogan,
-    nameColor: '#f5f4f1', englishColor: '#b8b6b1', sloganColor: '#d5d3ce',
-    nameSize: 40, englishSize: 18, sloganSize: 20, sloganLines: 2,
-  });
-  drawQr(ctx, qrImage);
+  drawText(ctx, data.brandName, { x: 48, y: 56, weight: 400, size: 56, stack: POSTER_FONTS.serif, color: '#181818', spacing: 1, maxWidth: 350 });
+  if (data.englishName) {
+    drawText(ctx, data.englishName, { x: 702, y: 88, weight: 500, size: 22, stack: POSTER_FONTS.latin, color: '#737373', spacing: 4.8, align: 'right', maxWidth: 280 });
+  }
+  drawRule(ctx, 48, 158, 654, 2, '#DDD9D0');
+  const loaded = images.filter(Boolean).slice(0, 3);
+  if (!loaded.length) {
+    drawPlaceholder(ctx, GALLERY_CONTENT, '#E7E3DA', '#DDD8CD');
+  } else {
+    const rects = galleryImageLayout(loaded.length);
+    loaded.forEach((image, index) => {
+      const rect = rects[index];
+      if (rect) drawCover(ctx, image, rect.x, rect.y, rect.width, rect.height);
+    });
+  }
+  drawRule(ctx, 48, 988, 654, 2, '#DDD9D0');
+  if (data.address) {
+    drawText(ctx, data.address, { x: 48, y: 1070, weight: 400, size: 20, stack: POSTER_FONTS.sans, color: '#8A857C', spacing: 2, maxWidth: 500 });
+  }
+  drawQrCard(ctx, qrImage, POSTER_QR_CARDS.gallery);
 }
 
 function drawSingle(ctx, data, images, qrImage) {
-  const { brandName, englishName, slogan, productName, productSku } = data;
-  ctx.fillStyle = '#161616';
-  ctx.fillRect(0, 0, MOBILE_POSTER_WIDTH, MOBILE_POSTER_HEIGHT);
   ctx.save();
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#b9b7b2';
-  ctx.font = font(500, 22);
-  ctx.fillText('单品推荐', 64, 56);
+  ctx.fillStyle = '#F9F8F6';
+  ctx.fillRect(0, 0, POSTER_WIDTH, POSTER_HEIGHT);
   ctx.restore();
-  const image = images[0];
-  ctx.save();
-  ctx.fillStyle = '#232220';
-  ctx.fillRect(64, 84, 622, 716);
-  if (image) drawCover(ctx, image, 64, 84, 622, 716);
-  else {
-    ctx.fillStyle = verticalGradient(ctx, 84, 716, [[0, '#3a3833'], [1, '#1d1c1a']]);
-    ctx.fillRect(64, 84, 622, 716);
+  drawText(ctx, '单品推荐', { x: 48, y: 48, weight: 500, size: 22, stack: POSTER_FONTS.sans, color: '#555555', spacing: 2, maxWidth: 340 });
+  if (data.englishName) {
+    drawText(ctx, data.englishName, { x: 702, y: 48, weight: 500, size: 22, stack: POSTER_FONTS.latin, color: '#555555', spacing: 4.8, align: 'right', maxWidth: 280 });
   }
-  ctx.restore();
-  ctx.save();
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#f5f4f1';
-  ctx.font = font(600, 36);
-  ctx.fillText(fitText(ctx, productName, 622), 64, 858);
-  if (productSku) {
-    ctx.fillStyle = '#a9a7a2';
-    ctx.font = font(400, 20);
-    ctx.fillText(fitText(ctx, '款号 · ' + productSku, 622), 65, 896);
+  drawRule(ctx, 48, 100, 654, 2, '#E2DFD9');
+  const productImage = images[0];
+  if (productImage) drawCover(ctx, productImage, 48, 116, 654, 872);
+  else drawPlaceholder(ctx, { x: 48, y: 116, width: 654, height: 872 }, '#E9E6DF', '#DDD8CD');
+  if (data.productName) {
+    drawText(ctx, data.productName, { x: 48, y: 1028, weight: 400, size: 48, stack: POSTER_FONTS.serif, color: '#181818', spacing: 1, maxWidth: 500 });
   }
-  ctx.restore();
-  drawTextBlock(ctx, {
-    x: 48, y: 988, maxWidth: 390, brandName, englishName, slogan,
-    nameColor: '#f5f4f1', englishColor: '#b3b1ac', sloganColor: '#cfcdc8',
-    nameSize: 34, englishSize: 18, sloganSize: 20, sloganLines: 2,
-  });
-  drawQr(ctx, qrImage);
+  drawText(ctx, data.brandName, { x: 48, y: 1104, weight: 400, size: 22, stack: POSTER_FONTS.sans, color: '#888888', spacing: 3, maxWidth: 500 });
+  drawQrCard(ctx, qrImage, POSTER_QR_CARDS.single);
 }
 
-export async function buildMobileCardPoster({ style = 'minimal', slug, url, home, contact, merchantName = '', products = [] }) {
+function drawPoster(ctx, style, data, images, qrImage) {
+  if (style === 'gallery') drawGallery(ctx, data, images, qrImage);
+  else if (style === 'single') drawSingle(ctx, data, images, qrImage);
+  else drawMinimal(ctx, data, images, qrImage);
+}
+
+async function renderPoster({ style = 'minimal', slug = '', url = '', brandName = '', englishName = '', address = '', productName = '', hero = {}, featuredItems = [], productList = [], mediaUrl }) {
   const canvas = document.createElement('canvas');
-  canvas.width = MOBILE_POSTER_WIDTH;
-  canvas.height = MOBILE_POSTER_HEIGHT;
+  canvas.width = POSTER_WIDTH;
+  canvas.height = POSTER_HEIGHT;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('当前设备不支持生成海报。');
-  const safeStyle = MOBILE_POSTER_STYLES.includes(style) ? style : 'minimal';
-  const hero = home?.modules?.hero || {};
-  const featuredItems = list(home?.modules?.featured?.items);
-  const productList = list(products);
-  const mediaUrl = id => '/api/mobile/media/' + encodeURIComponent(id);
-  let sources;
-  if (safeStyle === 'minimal') {
-    sources = [firstMedia(hero)];
-  } else if (safeStyle === 'single') {
-    sources = [firstMedia(productList[0]) || firstMedia(hero)];
-  } else {
-    const ids = [];
-    const add = id => { if (typeof id === 'string' && id && !ids.includes(id)) ids.push(id); };
-    add(firstMedia(hero));
-    for (const item of featuredItems) add(firstMedia(item));
-    for (const product of productList) add(firstMedia(product));
-    sources = ids.slice(0, 4);
-  }
+  const safeStyle = POSTER_STYLES.includes(style) ? style : 'minimal';
   const posterUrl = text(url) || (location.origin + '/c/' + encodeURIComponent(slug || ''));
   let qrImage = null;
   try { qrImage = await loadImage(qrSource(posterUrl)); } catch { qrImage = null; }
+  const sources = posterSources(safeStyle, hero, featuredItems, productList);
   const images = await Promise.all(sources.map(id => loadImage(id ? mediaUrl(id) : null)));
-  const brandName = text(hero.name) || text(merchantName) || '名片';
   const data = {
-    brandName,
-    englishName: text(hero.englishName),
-    slogan: text(hero.slogan),
-    productName: text(productList[0]?.name) || text(hero.name) || brandName,
-    productSku: text(productList[0]?.sku),
-    contactName: text(contact?.name),
+    brandName: text(brandName) || '名片',
+    englishName: text(englishName).toUpperCase(),
+    address: text(address),
+    productName: text(productName),
   };
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  if (safeStyle === 'gallery') drawGallery(ctx, data, images, qrImage);
-  else if (safeStyle === 'single') drawSingle(ctx, data, images, qrImage);
-  else drawMinimal(ctx, data, images, qrImage);
+  drawPoster(ctx, safeStyle, data, images, qrImage);
   return canvas.toDataURL('image/png');
+}
+// --- end shared poster drawing ---
+
+export const MOBILE_POSTER_WIDTH = POSTER_WIDTH;
+export const MOBILE_POSTER_HEIGHT = POSTER_HEIGHT;
+export const MOBILE_POSTER_STYLES = POSTER_STYLES;
+
+export async function buildMobileCardPoster({ style = 'minimal', slug, url, home, contact, merchantName = '', products = [] }) {
+  const hero = home?.modules?.hero || {};
+  const productList = list(products);
+  return renderPoster({
+    style, slug, url,
+    brandName: text(hero.name) || text(merchantName),
+    englishName: text(hero.englishName),
+    address: text(contact?.address),
+    productName: text(productList[0]?.name),
+    hero,
+    featuredItems: list(home?.modules?.featured?.items),
+    productList,
+    mediaUrl: id => '/api/mobile/media/' + encodeURIComponent(id),
+  });
 }

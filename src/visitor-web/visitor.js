@@ -780,6 +780,17 @@ function scrollGallery(index) {
   gallery.scrollTo({ left: width * index, behavior: 'auto' });
 }
 
+async function posterAddress(run) {
+  try {
+    const token = readToken();
+    const response = await api('/contact', { token: token || undefined });
+    if (run !== posterSequence) return '';
+    return response?.locked === false ? String(response?.contact?.address || '').trim() : '';
+  } catch {
+    return '';
+  }
+}
+
 async function openPoster() {
   if (!state.overview || state.posterBusy) return;
   const run = ++posterSequence;
@@ -788,6 +799,7 @@ async function openPoster() {
   posterRoot.innerHTML = view.posterLoading();
   syncModalState();
   try {
+    const addressLookup = posterAddress(run);
     const defaultTagId = state.tags[0]?.id ?? null;
     let products = state.productsByTag.get(defaultTagId)?.items;
     if (!products && state.tags.length) {
@@ -798,11 +810,12 @@ async function openPoster() {
       } catch { products = []; }
     }
     if (!products) products = state.productsByTag.get(state.tagId)?.items || [];
+    const address = await addressLookup;
     if (run !== posterSequence) return;
     const style = ['minimal', 'gallery', 'single'].includes(state.overview.posterStyle)
       ? state.overview.posterStyle : 'minimal';
     const url = location.origin + '/c/' + slug;
-    const dataUrl = await buildVisitorPoster({ style, slug, url, overview: state.overview, products });
+    const dataUrl = await buildVisitorPoster({ style, slug, url, overview: state.overview, products, address });
     if (run !== posterSequence) return;
     posterRoot.innerHTML = view.posterResult({ dataUrl, style, brandName: brandName() });
     syncModalState();

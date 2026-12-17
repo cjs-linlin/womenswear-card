@@ -91,7 +91,7 @@ input:focus-visible, textarea:focus-visible {
   outline-offset: 1px;
   box-shadow: none;
 }
-.btn:active:not(:disabled), .sheet-save:active:not(:disabled), .sheet-add:active:not(:disabled), .login-submit:active:not(:disabled), .module-open:active, .toggle-hit:active, .contact-edit-entry:active, button.card-rule:active, .menu-item:active, .product-cover:active, .nav-item:active, .preview-pill:active, .round-hit:active { opacity: .78; }
+.btn:active:not(:disabled), .sheet-save:active:not(:disabled), .sheet-add:active:not(:disabled), .login-submit:active:not(:disabled), .module-open:active, .toggle-hit:active, .contact-edit-entry:active, button.card-rule:active, .menu-item:active, .product-cover:active, .nav-item:active, .preview-pill:active, .account-entry:active, .round-hit:active { opacity: .78; }
 input, textarea {
   border: 0;
   background: transparent;
@@ -164,6 +164,9 @@ input, textarea {
   white-space: nowrap; box-shadow: 0 1px 2px rgba(16, 24, 31, .04);
 }
 .preview-pill .icon { width: 14px; height: 14px; }
+.account-entry { width: 44px; height: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; flex: none; }
+.account-entry-inner { width: 32px; height: 32px; border-radius: var(--m-r-pill); background: var(--m-card); border: 1px solid var(--m-line-strong); display: inline-flex; align-items: center; justify-content: center; }
+.account-entry .icon { width: 16px; height: 16px; }
 .status-switch { display: flex; align-items: center; gap: 8px; }
 .status-option {
   height: 44px; min-height: 44px; padding: 0 2px; display: inline-flex; align-items: center;
@@ -589,10 +592,10 @@ textarea.coop-textarea { height: 54px; min-height: 54px; padding: 7px 12px; bord
 
 /* Card tab */
 .card-poster-card { background: var(--m-card); border-radius: var(--m-r-14); padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
-.card-poster-frame { display: flex; align-items: center; justify-content: center; min-height: 160px; width: 100%; }
-.card-poster-preview { display: block; height: 160px; width: auto; max-width: 100%; aspect-ratio: 5 / 8; object-fit: contain; border-radius: var(--m-r-8); background: var(--m-fill); }
+.card-poster-frame { display: flex; align-items: center; justify-content: center; min-height: 288px; width: 100%; }
+.card-poster-preview { display: block; width: 180px; height: 288px; max-width: 100%; aspect-ratio: 5 / 8; object-fit: contain; border-radius: var(--m-r-8); background: var(--m-fill); }
 .card-poster-placeholder {
-  width: 100px; height: 160px; border-radius: var(--m-r-8); background: var(--m-fill);
+  width: 180px; height: 288px; max-width: 100%; border-radius: var(--m-r-8); background: var(--m-fill);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px; text-align: center;
   font-size: var(--m-fs-11); color: var(--m-muted); overflow-wrap: anywhere;
 }
@@ -638,6 +641,8 @@ textarea.coop-textarea { height: 54px; min-height: 54px; padding: 7px 12px; bord
 /* Bottom drawer panels */
 .dialog-mask.drawer-mask { align-items: flex-end; justify-content: center; padding: 0; background: var(--m-mask); }
 .dialog.dialog-drawer { width: min(100%, var(--mobile-width)); max-width: min(100%, var(--mobile-width)); min-height: 65vh; min-height: 65dvh; max-height: 88vh; max-height: 88dvh; border-radius: var(--m-r-20) var(--m-r-20) 0 0; background: var(--m-bg); box-shadow: 0 -10px 30px rgba(14, 17, 20, .14); }
+.dialog.dialog-drawer.account-drawer { min-height: 0; height: auto; max-height: 88dvh; }
+.account-drawer .dialog-body { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
 .dialog-drawer .dialog-head { position: relative; height: 76px; min-height: 76px; padding: 20px max(12px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left)); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; }
 .dialog-drawer .dialog-head::before { content: ""; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 36px; height: 4px; border-radius: var(--m-r-pill); background: var(--m-line-strong); }
 .dialog-drawer .dialog-head h2 { font-size: var(--m-fs-17); font-weight: 600; }
@@ -661,6 +666,18 @@ textarea.coop-textarea { height: 54px; min-height: 54px; padding: 7px 12px; bord
   color: var(--m-text-2); font-size: var(--m-fs-12); font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
 .panel-add-btn .icon { width: 14px; height: 14px; }
+
+/* Account panel */
+.account-stack { gap: 16px; }
+.account-card { display: flex; flex-direction: column; gap: 12px; }
+.account-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.account-label { flex: none; font-size: var(--m-fs-12); font-weight: 400; color: var(--m-muted); line-height: 1.4; }
+.account-value { flex: 1; min-width: 0; text-align: right; font-size: var(--m-fs-15); font-weight: 500; color: var(--m-text); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.account-divider { height: 1px; background: var(--m-line); }
+.account-actions { display: flex; flex-direction: column; gap: 10px; }
+.account-action { width: 100%; height: 48px; min-height: 48px; padding: 0; border-radius: var(--m-r-10); font-size: var(--m-fs-15); font-weight: 500; display: inline-flex; align-items: center; justify-content: center; }
+.account-switch { background: var(--m-accent); color: #fff; }
+.account-logout { background: var(--m-danger-soft); color: var(--m-danger); }
 
 /* Showcase panel */
 .showcase-tags { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

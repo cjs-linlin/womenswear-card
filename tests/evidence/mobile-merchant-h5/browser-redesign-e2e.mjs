@@ -49,9 +49,10 @@ const PLANNED_CASES = [
   '联系页黑卡与编辑联系方式抽屉',
   '名片页海报、样式、链接与海报弹窗',
   '对外展示、访客问卷、留言通知与对外访问设置',
-  '访客预览四 Tab 打开与关闭',
-  'SW 缓存 v8 与离线壳缓存',
+  '访客预览前三 Tab 打开与关闭',
+  'SW 缓存 v9 与离线壳缓存',
   '会话失效 401 清空与受保护接口 401',
+  '当前账号抽屉与真实退出登录',
   '裁剪弹层遇 401 会话失效后重登恢复',
   '性能防闪烁：首页 Toggle 节点不变量（成功/失败/409）',
   '性能防闪烁：抽屉与面板不重建/滚动保持/动画一次性',
@@ -608,6 +609,107 @@ try {
     await page.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
     await page.call('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, x, y, buttons: 1 });
     await page.call('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, x, y, buttons: 0 });
+  }
+  function colorNear(actual, expected, tolerance) {
+    return Array.isArray(actual) && expected.every((value, index) => Math.abs(actual[index] - value) <= tolerance);
+  }
+  const POSTER_QR_RECTS = {
+    minimal: { x: 558, y: 1008, width: 144, height: 144 },
+    gallery: { x: 574, y: 1024, width: 128, height: 128 },
+    single: { x: 574, y: 1028, width: 128, height: 128 },
+  };
+  function posterTextHookSource() {
+    return `(() => {
+      window.__posterTextLog = [];
+      const proto = CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+      if (!proto || proto.__posterTextHook) return;
+      const original = proto.fillText;
+      proto.fillText = function (...args) {
+        try {
+          if (this.canvas && this.canvas.width === 750 && this.canvas.height === 1200) window.__posterTextLog.push(String(args[0] ?? ''));
+        } catch { /* instrumentation must never break drawing */ }
+        return original.apply(this, args);
+      };
+      Object.defineProperty(proto, '__posterTextHook', { value: true, configurable: true });
+    })();`;
+  }
+  async function installPosterTextHook() {
+    const source = posterTextHookSource();
+    await page.call('Page.addScriptToEvaluateOnNewDocument', { source });
+    await page.evaluate(source);
+  }
+  async function resetPosterTextLog() {
+    await page.evaluate('window.__posterTextLog = [];');
+  }
+  async function readPosterTextLog() {
+    return (await page.evaluate('(window.__posterTextLog || []).join("")')).trim();
+  }
+  function posterPixelScript(selector, expectedStyle) {
+    const qr = POSTER_QR_RECTS[expectedStyle];
+    return `(() => {
+      const image = document.querySelector(${JSON.stringify(selector)});
+      if (!image) return null;
+      const canvas = document.createElement('canvas');
+      canvas.width = 750; canvas.height = 1200;
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0);
+      const qr = ${JSON.stringify(qr)};
+      const pixels = context.getImageData(qr.x, qr.y, qr.width, qr.height).data;
+      let dark = 0, light = 0, mid = 0;
+      for (let index = 0; index < pixels.length; index += 4) {
+        const sum = pixels[index] + pixels[index + 1] + pixels[index + 2];
+        if (sum < 180) dark++; else if (sum > 690) light++; else mid++;
+      }
+      const pixel = (x, y) => { const data = context.getImageData(x, y, 1, 1).data; return [data[0], data[1], data[2]]; };
+      let addressInk = 0;
+      if (${JSON.stringify(expectedStyle)} === 'gallery') {
+        const band = context.getImageData(48, 1064, 500, 40).data;
+        for (let index = 0; index < band.length; index += 4) {
+          if (Math.abs(band[index] - 247) + Math.abs(band[index + 1] - 245) + Math.abs(band[index + 2] - 240) > 60) addressInk++;
+        }
+      }
+      let englishInk = 0;
+      if (${JSON.stringify(expectedStyle)} !== 'minimal') {
+        const bandY = ${JSON.stringify(expectedStyle)} === 'gallery' ? 84 : 48;
+        const background = ${JSON.stringify(expectedStyle)} === 'gallery' ? [247, 245, 240] : [249, 248, 246];
+        const band = context.getImageData(422, bandY, 280, 36).data;
+        for (let index = 0; index < band.length; index += 4) {
+          if (Math.abs(band[index] - background[0]) + Math.abs(band[index + 1] - background[1]) + Math.abs(band[index + 2] - background[2]) > 50) englishInk++;
+        }
+      }
+      return {
+        width: image.naturalWidth, height: image.naturalHeight,
+        isPng: image.src.startsWith('data:image/png;base64,'),
+        src: image.src,
+        qr, dark, light, mid, total: pixels.length / 4,
+        bg: pixel(10, 10),
+        divider: ${JSON.stringify(expectedStyle)} === 'gallery' ? pixel(100, 158) : ${JSON.stringify(expectedStyle)} === 'single' ? pixel(100, 100) : null,
+        gradientTop: pixel(374, 840),
+        gradientBottom: pixel(374, 1199),
+        addressInk, englishInk,
+      };
+    })()`;
+  }
+  function assertPosterPixels(label, stats, style, { expectAddress = style === 'gallery', expectEnglish = true } = {}) {
+    check(`${label}: 海报为 750×1200 PNG`, stats && stats.width === 750 && stats.height === 1200 && stats.isPng, stats && { width: stats.width, height: stats.height, isPng: stats.isPng });
+    check(`${label}: ${style} QR 卡片区域深浅像素合理`, stats && stats.dark > 1200 && stats.light > 3000 && stats.dark + stats.light > stats.total * 0.4, stats && { qr: stats.qr, dark: stats.dark, light: stats.light, total: stats.total });
+    if (style === 'gallery') {
+      check(`${label}: gallery 背景色 #F7F5F0`, colorNear(stats.bg, [247, 245, 240], 2), stats.bg);
+      check(`${label}: gallery 页眉分割线 #DDD9D0`, colorNear(stats.divider, [221, 217, 208], 3), stats.divider);
+      if (expectAddress) check(`${label}: gallery 页脚渲染地址文字像素`, stats.addressInk > 80, stats.addressInk);
+      else check(`${label}: gallery 缺失地址时页脚留白`, stats.addressInk < 10, stats.addressInk);
+    } else if (style === 'single') {
+      check(`${label}: single 背景色 #F9F8F6`, colorNear(stats.bg, [249, 248, 246], 2), stats.bg);
+      check(`${label}: single 分割线 #E2DFD9`, colorNear(stats.divider, [226, 223, 217], 3), stats.divider);
+    } else {
+      const top = stats.gradientTop.reduce((sum, value) => sum + value, 0);
+      const bottom = stats.gradientBottom.reduce((sum, value) => sum + value, 0);
+      check(`${label}: minimal 底部渐变暗于上方`, bottom < top - 80, { top, bottom });
+    }
+    if (style !== 'minimal') {
+      if (expectEnglish) check(`${label}: ${style} 英文副标可见`, stats.englishInk > 40, stats.englishInk);
+      else check(`${label}: ${style} 缺失英文时顶部留白`, stats.englishInk < 5, stats.englishInk);
+    }
   }
   async function handleCropDialogs(decisions, { ratio = '', label = '裁剪' } = {}) {
     for (let index = 0; index < decisions.length; index += 1) {
@@ -2284,11 +2386,18 @@ try {
     slug = cardData.data?.slug || '';
     checkMatch('名片 slug 格式正确', slug, /^[A-Za-z0-9_-]{8,32}$/);
     const cardInfo = await page.evaluate(`(() => {
-      const rect = el => { if (!el) return null; const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height, centerX: (r.left + r.right) / 2 }; };
+      const rect = el => { if (!el) return null; const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height, centerX: (r.left + r.right) / 2, centerY: (r.top + r.bottom) / 2 }; };
       const header = document.querySelector('.home-header');
       const heading = header?.querySelector('.merchant-name');
       const headingRange = heading ? (() => { const range = document.createRange(); range.selectNodeContents(heading); return rect(range); })() : null;
       const headingStyle = heading ? getComputedStyle(heading) : null;
+      const accountBtn = document.querySelector('#app [data-action="card-account"]');
+      const accountInner = accountBtn?.querySelector('.account-entry-inner');
+      const accountIcon = accountInner?.querySelector('img');
+      const innerStyle = accountInner ? getComputedStyle(accountInner) : null;
+      const preview = document.querySelector('[data-card-poster-preview]');
+      const previewStyle = preview ? getComputedStyle(preview) : null;
+      const frame = document.querySelector('.card-poster-frame');
       return {
         rules: ['showcase', 'questionnaire', 'notifications'].map(key => Boolean(document.querySelector('#app [data-card-rule="' + key + '"]'))).concat(Boolean(document.querySelector('[data-card-access]'))),
         rulesText: document.querySelector('.card-rules')?.innerText || '',
@@ -2299,7 +2408,20 @@ try {
         hasOldAccountLabel: (document.querySelector('#app')?.innerText || '').includes('当前登录账号'),
         hasLogoutText: (document.querySelector('#app')?.innerText || '').includes('退出登录'),
         header: header ? { isHomeHeader: header.classList.contains('home-header'), hasPageTitle: Boolean(header.querySelector('.page-title')), headingTruncated: Boolean(heading && heading.scrollWidth > heading.clientWidth + 1), headingText: heading?.textContent.trim() || '', headingRect: rect(heading), headingRange, fontSize: headingStyle?.fontSize, fontWeight: headingStyle?.fontWeight } : null,
-        pill: document.querySelector('.preview-pill')?.dataset.previewScreen || '',
+        account: accountBtn ? {
+          exists: true, label: accountBtn.getAttribute('aria-label') || '', haspopup: accountBtn.getAttribute('aria-haspopup') || '',
+          rect: rect(accountBtn), innerRect: rect(accountInner),
+          innerStyle: innerStyle ? { backgroundColor: innerStyle.backgroundColor, borderTopWidth: innerStyle.borderTopWidth, borderTopColor: innerStyle.borderTopColor, borderTopLeftRadius: innerStyle.borderTopLeftRadius } : null,
+          icon: accountIcon?.getAttribute('src') || '', iconRect: rect(accountIcon),
+        } : { exists: false },
+        previewPillCount: document.querySelectorAll('#app .preview-pill').length,
+        preview: preview ? {
+          naturalWidth: preview.naturalWidth, naturalHeight: preview.naturalHeight, complete: preview.complete,
+          srcIsPng: preview.src.startsWith('data:image/png;base64,'), src: preview.src,
+          rect: rect(preview), aspectRatio: previewStyle?.aspectRatio || '', objectFit: previewStyle?.objectFit || '',
+        } : null,
+        frameMinHeight: frame ? getComputedStyle(frame).minHeight : '',
+        viewportWidth: innerWidth, viewportHeight: innerHeight,
         viewportCenterX: innerWidth / 2,
       };
     })()`);
@@ -2310,10 +2432,30 @@ try {
     checkEqual('海报样式初始为极简封面', cardInfo.styles, [['minimal', 'true'], ['gallery', 'false'], ['single', 'false']]);
     check('名片页已移除底部账号/手机号/退出登录入口与死代码 UI', cardInfo.accountCount === 0 && cardInfo.hasOldAccountLabel === false && cardInfo.hasLogoutText === false, { accountCount: cardInfo.accountCount, hasOldAccountLabel: cardInfo.hasOldAccountLabel, hasLogoutText: cardInfo.hasLogoutText });
     check('名片页顶栏复用 home 品牌名居中样式且无页面大标题', cardInfo.header?.isHomeHeader === true && cardInfo.header.hasPageTitle === false && cardInfo.header.headingText === merchantName && cardInfo.header.fontSize === '20px' && cardInfo.header.fontWeight === '600' && Math.abs(cardInfo.header.headingRect?.centerX - cardInfo.viewportCenterX) <= 1 && (cardInfo.header.headingTruncated || Math.abs(cardInfo.header.headingRange?.centerX - cardInfo.viewportCenterX) <= 1), cardInfo.header);
-    checkEqual('名片页预览胶囊指向 home', cardInfo.pill, 'home');
+    checkEqual('名片页顶栏为账号入口且无预览胶囊', { account: cardInfo.account?.exists, previewPillCount: cardInfo.previewPillCount }, { account: true, previewPillCount: 0 });
+    checkEqual('名片顶栏账号按钮 aria 与 user 图标', { label: cardInfo.account?.label, haspopup: cardInfo.account?.haspopup, icon: (cardInfo.account?.icon || '').split('/').pop() }, { label: '当前账号', haspopup: 'dialog', icon: 'user.svg' });
+    check('名片顶栏账号按钮 44×44 命中、内 32×32 圆、白底 1px 边框、user 图标 16px、右缘 20 垂直居中',
+      cardInfo.account?.exists === true
+      && Math.abs(cardInfo.account.rect.width - 44) <= 1 && Math.abs(cardInfo.account.rect.height - 44) <= 1
+      && Math.abs(cardInfo.account.innerRect.width - 32) <= 0.5 && Math.abs(cardInfo.account.innerRect.height - 32) <= 0.5
+      && cardInfo.account.innerStyle.backgroundColor === 'rgb(255, 255, 255)'
+      && cardInfo.account.innerStyle.borderTopWidth === '1px' && cardInfo.account.innerStyle.borderTopColor === 'rgb(221, 225, 230)'
+      && cardInfo.account.innerStyle.borderTopLeftRadius === '999px'
+      && Math.abs(cardInfo.account.iconRect.width - 16) <= 0.5 && Math.abs(cardInfo.account.iconRect.height - 16) <= 0.5
+      && Math.abs((cardInfo.viewportWidth - cardInfo.account.rect.right) - 20) <= 2
+      && Math.abs(cardInfo.account.rect.centerY - 30) <= 1,
+      cardInfo.account);
+    check('名片页竖版海报微缩预览 180×288（5:8）且自然 750×1200 PNG',
+      cardInfo.preview?.complete === true && cardInfo.preview.naturalWidth === 750 && cardInfo.preview.naturalHeight === 1200 && cardInfo.preview.srcIsPng === true
+      && Math.abs(cardInfo.preview.rect.width - 180) <= 1 && Math.abs(cardInfo.preview.rect.height - 288) <= 1
+      && Math.abs(cardInfo.preview.rect.width / cardInfo.preview.rect.height - 0.625) <= 0.01
+      && cardInfo.preview.aspectRatio.replace(/\s+/g, '') === '5/8' && cardInfo.preview.objectFit === 'contain'
+      && cardInfo.frameMinHeight === '288px',
+      { preview: cardInfo.preview && { rect: cardInfo.preview.rect, natural: [cardInfo.preview.naturalWidth, cardInfo.preview.naturalHeight], aspectRatio: cardInfo.preview.aspectRatio, objectFit: cardInfo.preview.objectFit }, frameMinHeight: cardInfo.frameMinHeight });
     await shot('card-390');
 
     const styleSources = { minimal: await page.evaluate('document.querySelector("[data-card-poster-preview]").src') };
+    await installPosterTextHook();
     await page.evaluate(`(() => {
       window.__cardStyleRefs = { shell: document.querySelector('.app-shell'), header: document.querySelector('.home-header'), nav: document.querySelector('.bottom-nav'), posterCard: document.querySelector('.card-poster-card'), frame: document.querySelector('.card-poster-frame'), styles: document.querySelector('.poster-styles'), buttons: [...document.querySelectorAll('[data-poster-style]')], openButton: document.querySelector('[data-action="card-poster-open"]') };
     })()`);
@@ -2334,7 +2476,10 @@ try {
         pressed: Object.fromEntries(buttons.map(button => [button.dataset.posterStyle, button.getAttribute('aria-pressed')])),
       };
     })()`);
+    const firstProductName = (await mobileNode('/products?archived=0&page=1&limit=100')).data?.items?.[0]?.name || '';
+    check('名片海报首款款式名可读取', Boolean(firstProductName), firstProductName);
     for (const style of ['gallery', 'single', 'minimal']) {
+      await resetPosterTextLog();
       const previous = await page.evaluate('document.querySelector("[data-card-poster-preview]").src');
       const styleMark = await apiMark();
       await click(`[data-poster-style="${style}"]`);
@@ -2348,6 +2493,22 @@ try {
       checkEqual(`切换样式 ${style} 发一次 PUT /card`, styleCalls.length, 1);
       checkEqual(`切换样式 ${style} PUT 体为 posterStyle`, styleCalls[0]?.body ? JSON.parse(styleCalls[0].body) : null, { posterStyle: style });
       checkEqual(`切换样式 ${style} 服务端持久化`, (await mobileNode('/card')).data?.posterStyle, style);
+      const stylePixels = await page.evaluate(posterPixelScript('[data-card-poster-preview]', style));
+      assertPosterPixels(`切换样式 ${style}`, stylePixels, style);
+      const styleTexts = await readPosterTextLog();
+      const styleBrandCount = styleTexts.split(brandName).length - 1;
+      check(`切换样式 ${style} 海报品牌名仅出现一次`, styleBrandCount === 1, { styleTexts, styleBrandCount });
+      check(`切换样式 ${style} 海报无旧文案/电话/微信/简介/SKU`, !/扫码查看名片|139\s*0000\s*2222|lin_studio|记录剪裁|SK-00|SKU|款号/.test(styleTexts), styleTexts);
+      check(`切换样式 ${style} 海报英文副标大写 LIN STUDIO`, styleTexts.includes('LIN STUDIO'), styleTexts);
+      if (style === 'gallery') {
+        check('切换样式 gallery 海报页脚包含已保存地址', styleTexts.includes('杭州市西湖区验收路 1 号'), styleTexts);
+        check('切换样式 gallery 海报不渲染款式名，仅地址', !styleTexts.includes(firstProductName) && !styleTexts.includes('挺括白衬衫'), styleTexts);
+      } else if (style === 'single') {
+        check('切换样式 single 海报含「单品推荐」眉标与首款款式名', styleTexts.includes('单品推荐') && styleTexts.includes(firstProductName), { styleTexts, firstProductName });
+        check('切换样式 single 海报不渲染地址', !styleTexts.includes('验收路'), styleTexts);
+      } else {
+        check('切换样式 minimal 海报仅英文眉标与品牌名', !styleTexts.includes('验收路') && !styleTexts.includes(firstProductName) && !styleTexts.includes('挺括白衬衫') && !styleTexts.includes('单品推荐'), styleTexts);
+      }
       if (style === 'gallery' || style === 'single') styleSources[style] = await page.evaluate('document.querySelector("[data-card-poster-preview]").src');
     }
     checkEqual('三种海报样式生成三张不同图片', new Set(Object.values(styleSources)).size, 3);
@@ -2364,21 +2525,24 @@ try {
       canvas.width = 750; canvas.height = 1200;
       const context = canvas.getContext('2d');
       context.drawImage(image, 0, 0);
-      const pixels = context.getImageData(480, 930, 240, 240).data;
+      const pixels = context.getImageData(558, 1008, 144, 144).data;
       let dark = 0, light = 0;
       for (let index = 0; index < pixels.length; index += 4) {
         const sum = pixels[index] + pixels[index + 1] + pixels[index + 2];
         if (sum < 180) dark += 1; else if (sum > 690) light += 1;
       }
+      const pixel = (x, y) => { const data = context.getImageData(x, y, 1, 1).data; return [data[0], data[1], data[2]]; };
       const dialog = document.querySelector('#dialog-root [role="dialog"]');
       const actions = dialog?.querySelector('.poster-modal-actions');
       const actionButtons = actions ? [...actions.querySelectorAll('button')] : [];
       const closeButton = actionButtons[0];
       const closeRect = closeButton?.getBoundingClientRect();
       const imageStyle = getComputedStyle(image);
+      const preview = document.querySelector('[data-card-poster-preview]');
       return {
         width: image.naturalWidth, height: image.naturalHeight,
         isPng: image.src.startsWith('data:image/png;base64,'),
+        sameAsPreview: Boolean(preview && preview.src === image.src),
         alt: image.alt || '',
         hint: dialog?.querySelector('.poster-hint')?.textContent || '',
         dialogText: dialog?.innerText || '',
@@ -2392,17 +2556,22 @@ try {
         closeHeight: closeRect?.height || 0,
         touchCallout: imageStyle.getPropertyValue('-webkit-touch-callout'),
         userSelect: imageStyle.userSelect || imageStyle.webkitUserSelect,
+        gradientTop: pixel(374, 840), gradientBottom: pixel(374, 1199),
         dark, light, total: pixels.length / 4,
       };
     })()`);
     checkEqual('海报弹窗为 750×1200 PNG（5:8）', { width: posterStats.width, height: posterStats.height, isPng: posterStats.isPng }, { width: 750, height: 1200, isPng: true });
+    checkEqual('海报弹窗与名片页微缩预览为同一 PNG dataURL', posterStats.sameAsPreview, true);
     checkIncludes('海报替代文本含品牌名', posterStats.alt, brandName);
     checkEqual('海报弹窗提示文案', posterStats.hint, '长按上方海报保存图片或直接转发');
-    checkEqual('海报弹窗无下载按钮/链接/下载文案', { downloadNodes: posterStats.downloadNodes, hasDownloadText: posterStats.dialogText.includes('下载图片') || posterStats.dialogText.includes('下载海报') }, { downloadNodes: 0, hasDownloadText: false });
+    checkEqual('海报弹窗无下载按钮/链接/下载文案', { downloadNodes: posterStats.downloadNodes, hasDownloadText: posterStats.dialogText.includes('下载图片') || posterStats.dialogText.includes('下载海报') || posterStats.dialogText.includes('下载') }, { downloadNodes: 0, hasDownloadText: false });
     checkEqual('海报弹窗底部仅一个居中的 x 关闭按钮', { buttons: posterStats.actionButtons, text: posterStats.closeText, icon: posterStats.closeIcon.endsWith('/lucide/x.svg'), centered: posterStats.closeCenterDelta <= 1, height: posterStats.closeHeight >= 43 }, { buttons: 1, text: '关闭', icon: true, centered: true, height: true });
     checkEqual('海报弹窗无白色 dialog-head 且保留关闭入口', { hasHead: posterStats.hasHead, hasClose: posterStats.hasClose }, { hasHead: false, hasClose: true });
     check('海报不禁止长按保存/选择', posterStats.touchCallout !== 'none' && posterStats.userSelect !== 'none', `touchCallout=${posterStats.touchCallout} userSelect=${posterStats.userSelect}`);
-    check('海报二维码区域黑白像素统计有效', posterStats.dark > 1500 && posterStats.light > 8000 && posterStats.dark + posterStats.light > posterStats.total * 0.4, `dark=${posterStats.dark} light=${posterStats.light}`);
+    check('海报二维码区域黑白像素统计有效（minimal 558,1008,144,144）', posterStats.dark > 1200 && posterStats.light > 3000 && posterStats.dark + posterStats.light > posterStats.total * 0.4, `dark=${posterStats.dark} light=${posterStats.light}`);
+    const modalGradientTop = posterStats.gradientTop.reduce((sum, value) => sum + value, 0);
+    const modalGradientBottom = posterStats.gradientBottom.reduce((sum, value) => sum + value, 0);
+    check('海报 minimal 底部渐变明显暗于上方', modalGradientBottom < modalGradientTop - 80, { top: modalGradientTop, bottom: modalGradientBottom });
     await shot('card-poster-modal-390');
     await click('#dialog-root [data-dialog-close]');
     await waitFor('!document.querySelector("#dialog-root [role=dialog]")');
@@ -2719,19 +2888,17 @@ try {
     checkEqual('恢复访问后访客 overview 200', (await visitorNode('/api/visitor/cards/' + slug + '/overview')).status, 200);
   });
 
-  await runCase('访客预览四 Tab 打开与关闭', async () => {
+  await runCase('访客预览前三 Tab 打开与关闭', async () => {
     const tabs = [
       ['products', 'products'],
       ['home', 'home'],
       ['contact', 'contact'],
-      ['card', 'home'],
     ];
     for (const [tab, expectedScreen] of tabs) {
       await click(`[data-nav="${tab}"]`);
       if (tab === 'products') await waitFor('document.querySelectorAll(".product-card").length > 0 && !document.querySelector(".loading-state")', 15000);
       else if (tab === 'home') await waitFor('document.querySelectorAll("[data-module-card]").length === 6 && !document.querySelector(".loading-state")', 15000);
-      else if (tab === 'contact') await waitFor('Boolean(document.querySelector("[data-contact-preview]")) && !document.querySelector(".loading-state")', 15000);
-      else await waitFor('Boolean(document.querySelector("[data-card-poster-preview]")) && document.querySelector("[data-card-poster-preview]").complete && document.querySelector("[data-card-poster-preview]").naturalWidth === 750', 25000);
+      else await waitFor('Boolean(document.querySelector("[data-contact-preview]")) && !document.querySelector(".loading-state")', 15000);
       checkEqual(`${tab} 顶栏预览胶囊指向 ${expectedScreen}`, await page.evaluate('document.querySelector("[data-preview-screen]")?.dataset.previewScreen || ""'), expectedScreen);
       const writesBefore = (await apiCalls()).filter(call => call.method !== 'GET').length;
       await focusClick('[data-action="visitor-preview"]');
@@ -2756,7 +2923,7 @@ try {
         check(`${tab} 预览保留英文名与定位`, previewInfo.text.includes('LIN STUDIO') && previewInfo.text.includes('独立女装 · 新版定位'), 'english/slogan');
         checkNotIncludes(`${tab} 预览首页不输出商家简介`, previewInfo.text, heroDescription);
         checkEqual(`${tab} 预览无 hero 简介节点`, previewInfo.heroIntroNodes, 0);
-        if (tab === 'card') { checkEqual('名片 Tab 预览不渲染联系页', previewInfo.contactPage, false); await shot('visitor-preview-390'); }
+        if (tab === 'home') await shot('visitor-preview-390');
       } else if (expectedScreen === 'products') {
         checkEqual(`${tab} 预览渲染款式列表`, previewInfo.products > 0, true);
       } else {
@@ -2777,17 +2944,35 @@ try {
       checkEqual(`${tab} 预览关闭后清理 inert/遮罩/滚动锁`,
         closedState, { inert: false, bodyOverflow: '', htmlOverflow: '', masks: 0, focusAction: 'visitor-preview' });
     }
-    check('四 Tab 预览结束后底部导航可交互且无残留遮罩',
+    await click('[data-nav="card"]');
+    await waitFor('Boolean(document.querySelector("[data-card-poster-preview]")) && document.querySelector("[data-card-poster-preview]").complete && document.querySelector("[data-card-poster-preview]").naturalWidth === 750', 25000);
+    const cardHeaderEntry = await page.evaluate(`(() => ({
+      previewScreens: document.querySelectorAll('#app [data-preview-screen]').length,
+      previewTriggers: document.querySelectorAll('#app [data-action="visitor-preview"]').length,
+      previewPills: document.querySelectorAll('#app .preview-pill').length,
+      accountEntry: Boolean(document.querySelector('#app [data-action="card-account"]')),
+    }))()`);
+    checkEqual('名片 Tab 顶栏无预览胶囊/触发，改为账号入口', cardHeaderEntry, { previewScreens: 0, previewTriggers: 0, previewPills: 0, accountEntry: true });
+    check('前三 Tab 预览与名片顶栏账号入口结束后底部导航可交互且无残留遮罩',
       await page.evaluate('document.querySelectorAll(".sheet-layer, .dialog-mask, .vp-mask").length === 0 && document.querySelectorAll(".bottom-nav [data-nav]").length === 4'), true);
   });
 
-  await runCase('SW 缓存 v8 与离线壳缓存', async () => {
+  await runCase('SW 缓存 v9 与离线壳缓存', async () => {
     const swResponse = await fetch(base + '/m/sw.js');
     const swText = await swResponse.text();
     checkEqual('sw.js 返回 200', swResponse.status, 200);
-    checkIncludes('sw.js 缓存名 card-mobile-public-shell-v8', swText, "const CACHE = 'card-mobile-public-shell-v8'");
+    checkIncludes('sw.js 缓存名 card-mobile-public-shell-v9', swText, "const CACHE = 'card-mobile-public-shell-v9'");
+    checkNotIncludes('sw.js 不再声明 v8 缓存名', swText, 'card-mobile-public-shell-v8');
     checkNotIncludes('sw.js 不再声明 v7 缓存名', swText, 'card-mobile-public-shell-v7');
     checkNotIncludes('sw.js 不再声明 v6 缓存名', swText, 'card-mobile-public-shell-v6');
+    checkIncludes('sw.js 仅按缓存前缀清理旧版本', swText, "key.startsWith('card-mobile-public-shell-') && key !== CACHE");
+    const lucideMatch = /const LUCIDE = \[([\s\S]*?)\];/.exec(swText);
+    const lucideNames = lucideMatch ? [...lucideMatch[1].matchAll(/'([^']+)'/g)].map(match => match[1]) : [];
+    const shellMatch = /const SHELL = \[([\s\S]*?)\];/.exec(swText);
+    const fixedShell = shellMatch ? [...shellMatch[1].matchAll(/'((?:\/m\/|\/admin\/)[^']*)'/g)].map(match => match[1]).filter(path => path !== '/admin/assets/lucide/') : [];
+    const expectedShell = [...fixedShell, ...lucideNames.map(name => '/admin/assets/lucide/' + name + '.svg')];
+    checkEqual('sw.js SHELL 由固定路径 + LUCIDE 图标组成 59 项', { fixed: fixedShell.length, lucide: lucideNames.length, total: expectedShell.length }, { fixed: 15, lucide: 44, total: 59 });
+    checkEqual('sw.js SHELL 59 项互不重复', new Set(expectedShell).size, 59);
     for (const required of ['/m/visitor-preview.js', '/m/visitor-preview.css', '/m/assets/lock.svg']) {
       checkIncludes(`sw.js SHELL 包含 ${required}`, swText, required);
     }
@@ -2833,8 +3018,8 @@ try {
     } else if (!swInfo.ready || !cacheCheck.name) {
       limitation('离线壳缓存未在当前无头环境就绪', JSON.stringify({ swInfo, cacheCheck }));
     } else {
-      checkEqual('CacheStorage 缓存名为 card-mobile-public-shell-v8', cacheCheck.name, 'card-mobile-public-shell-v8');
-      checkEqual('CacheStorage 不再保留 v7/v6 缓存', cacheCheck.keys.includes('card-mobile-public-shell-v7') || cacheCheck.keys.includes('card-mobile-public-shell-v6'), false);
+      checkEqual('CacheStorage 缓存名为 card-mobile-public-shell-v9', cacheCheck.name, 'card-mobile-public-shell-v9');
+      checkEqual('CacheStorage 不再保留 v8/v7/v6 缓存', cacheCheck.keys.some(key => ['card-mobile-public-shell-v8', 'card-mobile-public-shell-v7', 'card-mobile-public-shell-v6'].includes(key)), false);
       check('仅存在 card-mobile-public-shell-* 缓存前缀', cacheCheck.keys.every(key => key.startsWith('card-mobile-public-shell-')), cacheCheck.keys.join(','));
       check('SHELL 缓存不包含 /admin/ui-kit/ 资源', !cacheCheck.urls.some(path => path.startsWith('/admin/ui-kit/')), 'no ui-kit paths');
       check('SHELL 缓存不包含字体文件', !cacheCheck.urls.some(path => /\.woff2?$/i.test(path)), 'no font paths');
@@ -2843,6 +3028,9 @@ try {
       }
       check('SHELL 缓存不包含任何 /api/ 路径', !cacheCheck.urls.some(path => path.startsWith('/api/')), 'no api paths');
       checkEqual('缓存路径数量不少于必需清单', cacheCheck.urls.length >= REQUIRED_SHELL_PATHS.length, true);
+      checkEqual('SHELL 缓存恰为 59 项且互不重复', { count: cacheCheck.urls.length, unique: new Set(cacheCheck.urls).size }, { count: 59, unique: 59 });
+      const cacheMissing = expectedShell.filter(path => !cacheCheck.urls.includes(path));
+      checkEqual('SHELL 缓存完整覆盖 sw.js 声明的 59 项', cacheMissing, []);
     }
     const pageResources = await page.evaluate(`(() => ({
       links: Array.from(document.querySelectorAll('link[href], script[src]')).map(node => node.getAttribute('href') || node.getAttribute('src') || ''),
@@ -2863,7 +3051,8 @@ try {
   await runCase('会话失效 401 清空与受保护接口 401', async () => {
     await click('[data-nav="card"]');
     await waitFor('Boolean(document.querySelector("[data-card-poster-preview]")) && Boolean(document.querySelector("[data-card-access]")) && !document.querySelector(".loading-state")', 15000);
-    checkEqual('名片页无退出登录入口/账号手机号/账号区死 UI', await page.evaluate('document.querySelectorAll(".card-account, [data-account-phone], [data-action=logout]").length'), 0);
+    checkEqual('名片页无旧底部账号/手机号/退出登录入口（新入口在顶栏、抽屉在 dialog-root）', await page.evaluate('document.querySelectorAll(".card-account, [data-account-phone], [data-action=logout]").length'), 0);
+    checkEqual('名片页顶栏存在当前账号入口且无预览胶囊', await page.evaluate('Boolean(document.querySelector("#app [data-action=card-account]")) && document.querySelectorAll("#app .preview-pill").length === 0'), true);
     const preExpire = await page.evaluate(`(() => ({ login: Boolean(document.querySelector('#login-form')), bottomNav: Boolean(document.querySelector('.bottom-nav')), localPhone: localStorage.getItem('card-mobile-phone') }))()`);
     checkEqual('会话失效前处于已登录名片页', { login: preExpire.login, bottomNav: preExpire.bottomNav, phoneStored: preExpire.localPhone === phone }, { login: false, bottomNav: true, phoneStored: true });
 
@@ -2902,6 +3091,98 @@ try {
     checkEqual('刷新后未登录仍回到登录页', await page.evaluate('Boolean(document.querySelector("#login-form")) && !document.querySelector("[data-action=new-product]")'), true);
     checkEqual('刷新后本地手机号仍为空', await page.evaluate('localStorage.getItem("card-mobile-phone")'), null);
     performanceMetrics.push({ case: 'session-expired-401', clearedDom: expiredState.cards === 0 && expiredState.homeContent === false, login: expiredState.login, toast: expiredState.toast });
+  });
+
+  await runCase('当前账号抽屉与真实退出登录', async () => {
+    await fill('#login-form [name="phone"]', phone);
+    await fill('#login-form [name="password"]', password2);
+    await submit('#login-form');
+    await waitFor('document.querySelectorAll(".bottom-nav [data-nav]").length === 4 && Boolean(document.querySelector("[data-action=new-product]")) && document.querySelectorAll(".product-card").length === 4 && !document.querySelector(".loading-state")', 20000);
+    await click('[data-nav="card"]');
+    await waitFor('Boolean(document.querySelector("[data-card-poster-preview]")) && document.querySelector("[data-card-poster-preview]").complete && document.querySelector("[data-card-poster-preview]").naturalWidth === 750 && document.querySelector("[data-card-poster-preview]").naturalHeight === 1200 && Boolean(document.querySelector("[data-card-rule=showcase]"))', 25000);
+    checkEqual('登录后名片页顶栏为账号入口且无预览胶囊', await page.evaluate('Boolean(document.querySelector("#app [data-action=card-account]")) && document.querySelectorAll("#app .preview-pill").length === 0 && document.querySelectorAll("#app [data-preview-screen]").length === 0'), true);
+    const oldCard = await page.evaluate(`(() => ({ poster: document.querySelector('[data-card-poster-preview]')?.src || '', link: document.querySelector('[data-card-link]')?.textContent || '' }))()`);
+    check('退出登录前已生成名片海报与链接', oldCard.poster.startsWith('data:image/png;base64,') && oldCard.link === `${base}/c/${slug}`, { link: oldCard.link });
+
+    await click('[data-action="card-account"]');
+    await waitFor('Boolean(document.querySelector("#dialog-root .account-drawer[role=dialog]")) && Boolean(document.querySelector("#dialog-root .account-drawer .account-card"))');
+    const drawer = await page.evaluate(`(() => {
+      const rect = el => { if (!el) return null; const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height, centerX: (r.left + r.right) / 2, centerY: (r.top + r.bottom) / 2 }; };
+      const dialog = document.querySelector('#dialog-root .account-drawer[role=dialog]');
+      const card = dialog.querySelector('.account-card');
+      const switchBtn = dialog.querySelector('[data-account-action="switch"]');
+      const logoutBtn = dialog.querySelector('[data-account-action="logout"]');
+      const active = document.activeElement;
+      return {
+        title: dialog.querySelector('#dialog-title')?.textContent.trim() || '',
+        box: rect(dialog),
+        style: { backgroundColor: getComputedStyle(dialog).backgroundColor, borderTopLeftRadius: getComputedStyle(dialog).borderTopLeftRadius, borderBottomLeftRadius: getComputedStyle(dialog).borderBottomLeftRadius },
+        viewportHeight: innerHeight, viewportWidth: innerWidth,
+        appInert: Boolean(document.querySelector('#app')?.inert || document.querySelector('#app')?.hasAttribute('inert')),
+        focusInside: Boolean(active && dialog.contains(active)),
+        bodyOverflow: document.body.style.overflow,
+        phone: dialog.querySelector('[data-account-phone]')?.textContent.trim() || '',
+        brand: dialog.querySelector('[data-account-brand]')?.textContent.trim() || '',
+        labels: [...dialog.querySelectorAll('.account-label')].map(el => el.textContent.trim()),
+        cardStyle: card ? { backgroundColor: getComputedStyle(card).backgroundColor, borderTopLeftRadius: getComputedStyle(card).borderTopLeftRadius, padding: getComputedStyle(card).padding } : null,
+        switch: switchBtn ? { text: switchBtn.textContent.trim(), rect: rect(switchBtn), bg: getComputedStyle(switchBtn).backgroundColor, color: getComputedStyle(switchBtn).color, radius: getComputedStyle(switchBtn).borderTopLeftRadius, fontSize: getComputedStyle(switchBtn).fontSize, fontWeight: getComputedStyle(switchBtn).fontWeight } : null,
+        logout: logoutBtn ? { text: logoutBtn.textContent.trim(), rect: rect(logoutBtn), bg: getComputedStyle(logoutBtn).backgroundColor, color: getComputedStyle(logoutBtn).color, radius: getComputedStyle(logoutBtn).borderTopLeftRadius, fontSize: getComputedStyle(logoutBtn).fontSize, fontWeight: getComputedStyle(logoutBtn).fontWeight } : null,
+      };
+    })()`);
+    checkEqual('当前账号抽屉标题/手机号/品牌/标签', { title: drawer.title, phone: drawer.phone, brand: drawer.brand, labels: drawer.labels }, { title: '当前账号', phone, brand: merchantName, labels: ['登录手机号', '当前品牌'] });
+    check('当前账号抽屉为紧凑底部抽屉贴底且高 <= 420', drawer.box && Math.abs(drawer.box.bottom - drawer.viewportHeight) <= 1 && Math.abs(drawer.box.width - drawer.viewportWidth) <= 0.5 && drawer.box.height <= 420 && drawer.box.height > 200, drawer.box);
+    checkEqual('当前账号抽屉底色/圆角', { bg: drawer.style.backgroundColor, top: drawer.style.borderTopLeftRadius, bottom: drawer.style.borderBottomLeftRadius }, { bg: 'rgb(246, 247, 248)', top: '20px', bottom: '0px' });
+    check('当前账号抽屉打开时 app inert、焦点在 dialog、锁定滚动', drawer.appInert === true && drawer.focusInside === true && drawer.bodyOverflow === 'hidden', { inert: drawer.appInert, focusInside: drawer.focusInside, overflow: drawer.bodyOverflow });
+    check('当前账号信息卡白底 r14 padding16', drawer.cardStyle?.backgroundColor === 'rgb(255, 255, 255)' && drawer.cardStyle?.borderTopLeftRadius === '14px' && drawer.cardStyle?.padding === '16px', drawer.cardStyle);
+    check('切换账号按钮 h48 全宽黑底白字 r10', drawer.switch && drawer.switch.text === '切换账号' && Math.abs(drawer.switch.rect.height - 48) <= 0.5 && drawer.switch.rect.width >= drawer.viewportWidth - 41 && drawer.switch.bg === 'rgb(22, 26, 31)' && drawer.switch.color === 'rgb(255, 255, 255)' && drawer.switch.radius === '10px' && drawer.switch.fontSize === '15px' && drawer.switch.fontWeight === '500', drawer.switch);
+    check('退出登录按钮 h48 全宽浅红底红字 r10', drawer.logout && drawer.logout.text === '退出登录' && Math.abs(drawer.logout.rect.height - 48) <= 0.5 && drawer.logout.rect.width >= drawer.viewportWidth - 41 && drawer.logout.bg === 'rgb(251, 239, 237)' && drawer.logout.color === 'rgb(176, 74, 66)' && drawer.logout.radius === '10px' && drawer.logout.fontSize === '15px' && drawer.logout.fontWeight === '500', drawer.logout);
+    await shot('card-account-drawer-390');
+
+    await pressEscape();
+    await waitFor('!document.querySelector("#dialog-root [role=dialog]")');
+    checkEqual('Escape 关闭账号抽屉后焦点回到顶栏账号按钮', await page.evaluate('document.activeElement?.dataset?.action || ""'), 'card-account');
+    checkEqual('关闭账号抽屉后仍保持登录会话', await page.evaluate('fetch("/api/mobile/auth/session", { cache: "no-store" }).then(response => response.status)'), 200);
+
+    await click('[data-action="card-account"]');
+    await waitFor('Boolean(document.querySelector("#dialog-root .account-drawer[role=dialog]"))');
+    await closeDialog();
+    checkEqual('关闭按钮关闭账号抽屉后焦点回到账号按钮', await page.evaluate('document.activeElement?.dataset?.action || ""'), 'card-account');
+
+    await click('[data-action="card-account"]');
+    await waitFor('Boolean(document.querySelector("#dialog-root .account-drawer[role=dialog]"))');
+    await clickAt(4, 4);
+    await waitFor('!document.querySelector("#dialog-root [role=dialog]")');
+    checkEqual('点击遮罩关闭账号抽屉后焦点回到账号按钮', await page.evaluate('document.activeElement?.dataset?.action || ""'), 'card-account');
+
+    await click('[data-action="card-account"]');
+    await waitFor('Boolean(document.querySelector("#dialog-root .account-drawer[role=dialog]"))');
+    const logoutMark = await apiMark();
+    await click('[data-account-action="logout"]');
+    await waitFor('Boolean(document.querySelector("#login-form")) && !document.querySelector(".bottom-nav") && !document.querySelector(".loading-state")', 15000);
+    await pendingWait(120);
+    const logoutCalls = (await callsSince(logoutMark)).filter(call => call.path === '/api/mobile/auth/logout' && call.method === 'POST');
+    checkEqual('真实退出登录发出一次 POST /api/mobile/auth/logout', logoutCalls.length, 1);
+    const logoutResponses = await page.evaluate(`(window.__apiResponses || []).filter(entry => entry.path === '/api/mobile/auth/logout' && entry.method === 'POST').slice(-1)`);
+    checkEqual('退出登录接口返回 204', logoutResponses[0]?.status, 204);
+    const loggedOut = await page.evaluate(`(() => ({
+      login: Boolean(document.querySelector('#login-form')), bottomNav: Boolean(document.querySelector('.bottom-nav')),
+      appShell: Boolean(document.querySelector('.app-shell')), poster: Boolean(document.querySelector('[data-card-poster-preview]')),
+      cardContent: Boolean(document.querySelector('.card-content')), dialogs: document.querySelectorAll('#dialog-root [role=dialog]').length,
+      localPhone: localStorage.getItem('card-mobile-phone'), toast: document.querySelector('#toast')?.textContent || '',
+      loading: Boolean(document.querySelector('#app .loading-state')),
+    }))()`);
+    checkEqual('退出登录后回到登录页并清空私有界面/本地手机号', { login: loggedOut.login, bottomNav: loggedOut.bottomNav, appShell: loggedOut.appShell, poster: loggedOut.poster, cardContent: loggedOut.cardContent, dialogs: loggedOut.dialogs, localPhone: loggedOut.localPhone, loading: loggedOut.loading }, { login: true, bottomNav: false, appShell: false, poster: false, cardContent: false, dialogs: 0, localPhone: null, loading: false });
+    checkIncludes('退出登录 toast 提示已退出登录', loggedOut.toast, '已退出登录');
+    const sessionAfterLogout = await page.evaluate('fetch("/api/mobile/auth/session", { cache: "no-store" }).then(response => response.status)');
+    checkEqual('退出登录后受保护会话接口 401', sessionAfterLogout, 401);
+    const homeAfterLogout = await page.evaluate('fetch("/api/mobile/home", { cache: "no-store" }).then(response => response.status)');
+    checkEqual('退出登录后受保护业务接口 401', homeAfterLogout, 401);
+    const cookiesAfterLogout = await page.call('Network.getAllCookies');
+    check('退出登录后卡片会话 Cookie 已被清除', !(cookiesAfterLogout?.cookies || []).some(cookie => cookie.name === 'card_mobile_session' && cookie.value), (cookiesAfterLogout?.cookies || []).map(cookie => cookie.name));
+    await page.navigate(base + '/m/');
+    await waitFor('Boolean(document.querySelector("#login-form")) && !document.querySelector(".loading-state")', 15000);
+    checkEqual('退出登录后刷新仍停留登录页且无旧海报/手机号', await page.evaluate('Boolean(document.querySelector("#login-form")) && !document.querySelector("[data-card-poster-preview]") && localStorage.getItem("card-mobile-phone") === null'), true);
+    performanceMetrics.push({ case: 'account-logout', logoutStatus: logoutResponses[0]?.status, clearedDom: !loggedOut.poster && !loggedOut.appShell, localPhoneCleared: loggedOut.localPhone === null });
   });
 
   await runCase('裁剪弹层遇 401 会话失效后重登恢复', async () => {
