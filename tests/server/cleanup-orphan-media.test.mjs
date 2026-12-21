@@ -107,6 +107,18 @@ test('classifyOrphanMedia keeps referenced, half-orphan, recent and dependency r
   assert.equal(MIN_AGE_MS, 86_400_000);
 });
 
+test('classifyOrphanMedia accepts jsonb objects returned as strings by some SQL transports', () => {
+  const mediaRows = [mediaRow({ id: '55555555-5555-4555-8555-555555555555', createdAt: OLD, bytes: 2000 })];
+  mediaRows[0].objects = JSON.stringify(mediaRows[0].objects);
+  const result = classifyOrphanMedia({ mediaRows, currentRefs: new Set(), publicationRefs: new Set(), dbNowMs: DB_NOW_MS });
+  assert.deepEqual(result.eligible.map(entry => entry.mediaId), ['55555555-5555-4555-8555-555555555555']);
+  assert.deepEqual(result.totals, { mediaRows: 1, objects: 1, reclaimableBytes: 2000 });
+  mediaRows[0].objects = '{not json';
+  const malformed = classifyOrphanMedia({ mediaRows, currentRefs: new Set(), publicationRefs: new Set(), dbNowMs: DB_NOW_MS });
+  assert.equal(malformed.totals.mediaRows, 0);
+  assert.equal(malformed.skipped.invalid.length, 1);
+});
+
 test('cleanup script dry-run (default) only reads: prints orphan list, count and reclaimable bytes without deleting', async () => {
   const mediaRows = [
     mediaRow({ id: '55555555-5555-4555-8555-555555555555', createdAt: OLD, bytes: 2000, posterBytes: 300 }),

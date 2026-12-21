@@ -97,6 +97,14 @@ function toMs(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+// Some SQL transports return jsonb columns as strings; accept both shapes.
+function toObjects(value) {
+  if (typeof value === 'string') {
+    try { value = JSON.parse(value); } catch { return null; }
+  }
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+}
+
 function normalizeRefs(rows) {
   const ids = new Set();
   for (const row of rows) {
@@ -114,7 +122,7 @@ export function classifyOrphanMedia({ mediaRows, currentRefs, publicationRefs, d
   const rows = mediaRows.map(row => ({
     mediaId: String(row.id ?? ''), merchantId: String(row.merchant_id ?? ''), kind: String(row.kind ?? ''),
     declaredBytes: Number(row.bytes) || 0, sourceId: typeof row.source_id === 'string' && row.source_id ? row.source_id : null,
-    objects: row.objects && typeof row.objects === 'object' ? row.objects : null,
+    objects: toObjects(row.objects),
     createdAtMs: toMs(row.created_at),
   }));
   const skipped = { current: [], halfOrphan: [], recent: [], missingAge: [], dependency: [], invalid: [] };
