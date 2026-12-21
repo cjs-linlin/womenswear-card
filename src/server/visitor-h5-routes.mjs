@@ -1,6 +1,8 @@
-import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { readFile, stat } from 'node:fs/promises';
 import { MerchantStoreError } from './storage/errors.mjs';
-import { sendHttpMedia } from './http-media.mjs';
+import { ifNoneMatchMatches, sendHttpMedia } from './http-media.mjs';
+import { isMediaRefererAllowed, resolveClientAddress } from './client-address.mjs';
 import {
   isValidVisitorSlug, isValidVisitorToken, visitorCardNotFound, visitorRateLimited, invalidVisitorInput,
 } from './storage/domain/visitor-h5.mjs';
@@ -19,10 +21,43 @@ const PLACEHOLDER_HTML = '<!doctype html>\n<html lang="zh-CN">\n<head>\n<meta ch
 const MAX_WINDOWS = 4096;
 const ROUTE_LIMIT = 120;
 const UNLOCK_LIMIT = 10;
+const MEDIA_CACHE_MAX_AGE_SECONDS = 300;
+const ASSET_IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
+const ASSET_REVALIDATE_CACHE = 'public, max-age=0, must-revalidate';
 
 const fail = (code, status, message) => { throw new MerchantStoreError(code, status, message); };
 
-export function createVisitorH5Dispatcher({ store, readJson, sendJson, now = Date.now, mediaControls }) {
+// Content-addressed static assets: index.html references /c/<file>?v=<hash>
+// (long immutable cache) so a deploy changes the URL immediately, while
+// unversioned requests (module imports) revalidate with ETag and a 304.
+const assetEntries = new Map();
+
+async function loadAssetEntry(asset) {
+  const file = new URL(asset.file, VISITOR_WEB_ROOT);
+  const info = await stat(file);
+  const cached = assetEntries.get(asset.file);
+  if (cached && cached.mtimeMs === info.mtimeMs && cached.size === info.size) return cached;
+  const bytes = await readFile(file);
+  const digest = createHash('sha256').update(bytes).digest('hex');
+  const entry = Object.freeze({
+    mtimeMs: info.mtimeMs, size: info.size, bytes,
+    version: digest.slice(0, 12), etag: `"${digest.slice(0, 32)}"`,
+  });
+  assetEntries.set(asset.file, entry);
+  return entry;
+}
+
+async function versionedHtml(html) {
+  let output = html;
+  for (const [path, asset] of VISITOR_STATIC_FILES) {
+    const entry = await loadAssetEntry(asset);
+    const escaped = path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    output = output.replace(new RegExp(`(src|href)="${escaped}"`, 'g'), `$1="${path}?v=${entry.version}"`);
+  }
+  return output;
+}
+
+export function createVisitorH5Dispatcher({ store, readJson, sendJson, now = Date.now, mediaControls, trustProxy = false }) {
   const windows = new Map();
 
   function limit(key, maximum) {
@@ -57,8 +92,8 @@ export function createVisitorH5Dispatcher({ store, readJson, sendJson, now = Dat
   }
 
   async function htmlBody() {
-    try { return await readFile(VISITOR_INDEX); }
-    catch (error) { if (error?.code === 'ENOENT') return PLACEHOLDER_HTML; throw error; }
+    try { return Buffer.from(await versionedHtml(await readFile(VISITOR_INDEX, 'utf8')), 'utf8'); }
+    catch (error) { if (error?.code === 'ENOENT') return Buffer.from(PLACEHOLDER_HTML, 'utf8'); throw error; }
   }
 
   function sendHtml(request, response, body) {
@@ -74,16 +109,27 @@ export function createVisitorH5Dispatcher({ store, readJson, sendJson, now = Dat
     response.end(payload);
   }
 
-  async function sendAsset(request, response, asset) {
-    const payload = await readFile(new URL(asset.file, VISITOR_WEB_ROOT));
+  async function sendAsset(request, response, asset, url) {
+    const entry = await loadAssetEntry(asset);
+    const cacheControl = url.searchParams.get('v') === entry.version ? ASSET_IMMUTABLE_CACHE : ASSET_REVALIDATE_CACHE;
+    if (ifNoneMatchMatches(request.headers?.['if-none-match'], entry.etag)) {
+      response.writeHead(304, {
+        'Cache-Control': cacheControl,
+        ETag: entry.etag,
+        'X-Content-Type-Options': 'nosniff',
+      });
+      response.end();
+      return true;
+    }
     response.writeHead(200, {
       'Content-Type': asset.contentType,
-      'Content-Length': payload.length,
-      'Cache-Control': 'no-store',
+      'Content-Length': entry.bytes.length,
+      'Cache-Control': cacheControl,
+      ETag: entry.etag,
       'X-Content-Type-Options': 'nosniff',
     });
     if (request.method === 'HEAD') { response.end(); return true; }
-    response.end(payload);
+    response.end(entry.bytes);
     return true;
   }
 
@@ -97,11 +143,11 @@ export function createVisitorH5Dispatcher({ store, readJson, sendJson, now = Dat
     const asset = VISITOR_STATIC_FILES.get(path);
     if (asset) {
       if (method !== 'GET' && method !== 'HEAD') fail('method_not_allowed', 405, '请求方法不支持。');
-      return await sendAsset(request, response, asset);
+      return await sendAsset(request, response, asset, url);
     }
     capable();
     response.setHeader('Cache-Control', 'no-store');
-    const address = request.socket?.remoteAddress ?? 'unknown';
+    const address = resolveClientAddress(request, { trustProxy });
 
     if (isPage) {
       const page = /^\/c\/([^/]+)$/.exec(path);
@@ -152,13 +198,15 @@ export function createVisitorH5Dispatcher({ store, readJson, sendJson, now = Dat
     if (action.startsWith('media/')) {
       if (method !== 'GET' && method !== 'HEAD') fail('method_not_allowed', 405, '请求方法不支持。');
       strictQuery(url, []);
+      if (!isMediaRefererAllowed(request)) fail('visitor_media_referer_forbidden', 403, '该媒体资源仅允许在名片页面内访问。');
       limit(`ip:${address}:media`, ROUTE_LIMIT);
       const mediaRoute = /^media\/([^/]+)(\/poster)?$/.exec(action);
       const mediaId = mediaRoute[1], poster = Boolean(mediaRoute[2]);
       const unlock = unlockToken(request);
       await sendHttpMedia(request, response, {
         store, mediaControls, method: poster ? 'getVisitorMediaPoster' : 'getVisitorMedia', args: [slug, mediaId, unlock],
-        cache: unlock ? { mode: 'no-store' } : { mode: 'negotiated', vary: 'X-Visitor-Unlock' },
+        cache: unlock ? { mode: 'no-store' }
+          : { mode: 'negotiated', vary: 'X-Visitor-Unlock', maxAge: MEDIA_CACHE_MAX_AGE_SECONDS },
       });
       return true;
     }

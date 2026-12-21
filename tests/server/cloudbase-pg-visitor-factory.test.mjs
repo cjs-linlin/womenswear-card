@@ -335,7 +335,7 @@ test('production factory HTTP serves visitor page API and mobile settings with p
   assert.equal(media.status, 200);
   assert.deepEqual(media.bytes, PNG);
   assert.equal(media.headers.get('content-type'), 'image/png');
-  assert.equal(media.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(media.headers.get('cache-control'), 'private, max-age=300');
   assert.equal(media.headers.get('vary'), 'X-Visitor-Unlock');
   assert.equal(media.headers.get('etag'), PNG_ETAG);
   assert.equal(media.headers.get('x-content-type-options'), 'nosniff');
@@ -345,7 +345,7 @@ test('production factory HTTP serves visitor page API and mobile settings with p
   assert.equal(head.status, 200);
   assert.equal(head.bytes.length, 0);
   assert.equal(head.headers.get('content-length'), String(PNG.length));
-  assert.equal(head.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(head.headers.get('cache-control'), 'private, max-age=300');
   assert.equal(head.headers.get('vary'), 'X-Visitor-Unlock');
   assert.equal(head.headers.get('etag'), PNG_ETAG);
   assert.equal(storageGets(), beforeHead);
@@ -357,7 +357,7 @@ test('production factory HTTP serves visitor page API and mobile settings with p
     assert.equal(cached304.headers.get('content-length'), null);
     assert.equal(cached304.headers.get('content-range'), null);
     assert.equal(cached304.headers.get('etag'), PNG_ETAG);
-    assert.equal(cached304.headers.get('cache-control'), 'private, no-cache');
+    assert.equal(cached304.headers.get('cache-control'), 'private, max-age=300');
     assert.equal(cached304.headers.get('vary'), 'X-Visitor-Unlock');
     assert.equal(storageGets(), before304);
   }
@@ -369,7 +369,7 @@ test('production factory HTTP serves visitor page API and mobile settings with p
   const range = await f.send(mediaPath, { headers: { Range: 'bytes=0-3' } });
   assert.equal(range.status, 206);
   assert.equal(range.headers.get('content-range'), `bytes 0-3/${PNG.length}`);
-  assert.equal(range.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(range.headers.get('cache-control'), 'private, max-age=300');
   assert.equal(range.headers.get('vary'), 'X-Visitor-Unlock');
   assert.equal(range.headers.get('etag'), PNG_ETAG);
   assert.deepEqual(range.bytes, PNG.subarray(0, 4));
@@ -383,7 +383,7 @@ test('production factory HTTP serves visitor page API and mobile settings with p
   const homeMediaResponse = await f.send(homePath);
   assert.equal(homeMediaResponse.status, 200);
   assert.deepEqual(homeMediaResponse.bytes, PNG);
-  assert.equal(homeMediaResponse.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(homeMediaResponse.headers.get('cache-control'), 'private, max-age=300');
   assert.equal(homeMediaResponse.headers.get('vary'), 'X-Visitor-Unlock');
   assert.equal(homeMediaResponse.headers.get('etag'), PNG_ETAG);
   const qrPath = `/api/visitor/cards/${slug}/media/${uploadedQr.data.id}`;

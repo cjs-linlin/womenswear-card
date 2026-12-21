@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,6 +14,10 @@ const webRoot = join(root, 'src/visitor-web');
 const ADMIN = { username: 'synthetic-static-admin', password: 'Synthetic-static-admin-2026!', sessionFilename: ':memory:' };
 const PASSWORD = 'Synthetic-static-2026!';
 const CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'";
+const versionOf = bytes => createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+const etagOf = bytes => `"${createHash('sha256').update(bytes).digest('hex').slice(0, 32)}"`;
+const REVALIDATE = 'public, max-age=0, must-revalidate';
+const IMMUTABLE = 'public, max-age=31536000, immutable';
 
 async function fixture(t) {
   const directory = await mkdtemp(join(tmpdir(), 'visitor-h5-static-'));
@@ -67,11 +72,16 @@ test('visitor-web static closure matches route allowlist, Dockerfile, dockerigno
       ['/c/' + file, { file, type: 'text/javascript; charset=utf-8' }]),
   ]);
   assert.deepEqual([...assetRoutes.values()].map(item => item.file).sort(), files.filter(name => name !== 'index.html'));
+  const sources = new Map();
   for (const [path, asset] of assetRoutes) {
     const source = await readFile(join(webRoot, asset.file));
+    sources.set(path, source);
+    const version = versionOf(source);
+    const etag = etagOf(source);
     const get = await f.send(path);
     assert.equal(get.status, 200, path);
-    assert.equal(get.headers.get('cache-control'), 'no-store', path);
+    assert.equal(get.headers.get('cache-control'), REVALIDATE, path);
+    assert.equal(get.headers.get('etag'), etag, path);
     assert.equal(get.headers.get('x-content-type-options'), 'nosniff', path);
     assert.equal(get.headers.get('content-type'), asset.type, path);
     assert.equal(get.headers.get('content-length'), String(source.length), path);
@@ -81,23 +91,44 @@ test('visitor-web static closure matches route allowlist, Dockerfile, dockerigno
     assert.equal(head.bytes.length, 0, path);
     assert.equal(head.headers.get('content-length'), String(source.length), path);
     assert.equal(head.headers.get('content-type'), asset.type, path);
-    assert.equal(head.headers.get('cache-control'), 'no-store', path);
+    assert.equal(head.headers.get('cache-control'), REVALIDATE, path);
+    assert.equal(head.headers.get('etag'), etag, path);
+    const versioned = await f.send(`${path}?v=${version}`);
+    assert.equal(versioned.status, 200, path);
+    assert.equal(versioned.headers.get('cache-control'), IMMUTABLE, path);
+    assert.equal(versioned.headers.get('etag'), etag, path);
+    assert.ok(versioned.bytes.equals(source), path);
+    const stale = await f.send(`${path}?v=000000000000`);
+    assert.equal(stale.status, 200, path);
+    assert.equal(stale.headers.get('cache-control'), REVALIDATE, path);
+    for (const query of ['', `?v=${version}`]) {
+      const revalidated = await f.send(`${path}${query}`, { headers: { 'If-None-Match': etag } });
+      assert.equal(revalidated.status, 304, path + query);
+      assert.equal(revalidated.bytes.length, 0, path + query);
+      assert.equal(revalidated.headers.get('etag'), etag, path + query);
+      assert.equal(revalidated.headers.get('cache-control'), query ? IMMUTABLE : REVALIDATE, path + query);
+    }
     assert.equal((await f.send(path, { method: 'POST' })).status, 405, path);
   }
 
   const indexBytes = await readFile(join(webRoot, 'index.html'));
   const indexText = indexBytes.toString('utf8');
+  const expectedPage = indexText
+    .replace('href="/c/visitor.css"', `href="/c/visitor.css?v=${versionOf(sources.get('/c/visitor.css'))}"`)
+    .replace('src="/c/visitor.js"', `src="/c/visitor.js?v=${versionOf(sources.get('/c/visitor.js'))}"`);
+  assert.notEqual(expectedPage, indexText, 'index.html references versioned visitor assets');
   const page = await f.send('/c/' + f.slug);
   assert.equal(page.status, 200);
   assert.equal(page.headers.get('content-type'), 'text/html; charset=utf-8');
   assert.equal(page.headers.get('cache-control'), 'no-store');
   assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(page.headers.get('content-security-policy'), CSP);
-  assert.ok(page.bytes.equals(indexBytes));
+  assert.equal(page.text, expectedPage);
+  assert.equal(page.headers.get('content-length'), String(Buffer.byteLength(expectedPage)));
   const pageHead = await f.send('/c/' + f.slug, { method: 'HEAD' });
   assert.equal(pageHead.status, 200);
   assert.equal(pageHead.bytes.length, 0);
-  assert.equal(pageHead.headers.get('content-length'), String(indexBytes.length));
+  assert.equal(pageHead.headers.get('content-length'), String(Buffer.byteLength(expectedPage)));
   assert.equal((await f.send('/c/' + f.slug, { method: 'POST' })).status, 405);
 
   for (const path of ['/c/foo.js', '/c/visitor.js.map', '/c/README.md', '/c/short', '/c/visitor.js/extra']) {
@@ -110,9 +141,9 @@ test('visitor-web static closure matches route allowlist, Dockerfile, dockerigno
   assert.ok(indexText.includes(`<footer class="visitor-icp">${icpLink}</footer>`), 'visitor page renders the minimal ICP footer');
   assert.doesNotMatch(indexText.replaceAll('https://beian.miit.gov.cn/', ''), /https?:\/\//);
   assert.doesNotMatch(indexText, /<[^>]+\son[a-z]+\s*=/i);
-  const scriptTags = [...indexText.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  const scriptTags = [...expectedPage.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   assert.equal(scriptTags.length, 1);
-  assert.match(scriptTags[0][1], /\bsrc="\/c\/visitor\.js"/);
+  assert.match(scriptTags[0][1], new RegExp(`\\bsrc="/c/visitor\\.js\\?v=${versionOf(sources.get('/c/visitor.js'))}"`));
   assert.equal(scriptTags[0][2].trim(), '');
 
   const localPaths = new Set();
@@ -146,7 +177,7 @@ test('visitor-web static closure matches route allowlist, Dockerfile, dockerigno
   for (const path of localPaths) {
     const response = await f.send(path);
     assert.equal(response.status, 200, path);
-    assert.equal(response.headers.get('cache-control'), 'no-store', path);
+    assert.equal(response.headers.get('cache-control'), path.startsWith('/c/') ? REVALIDATE : 'no-store', path);
     assert.ok((response.headers.get('content-type') || '').length > 0, path);
     assert.ok(response.bytes.length > 0, path);
   }

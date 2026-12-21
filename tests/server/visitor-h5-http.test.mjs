@@ -21,14 +21,14 @@ function assertNoStore(response) {
 }
 
 function assertNegotiatedMedia(response, vary = 'X-Visitor-Unlock') {
-  assert.equal(response.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(response.headers.get('cache-control'), 'private, max-age=300');
   assert.equal(response.headers.get('vary'), vary);
   assert.equal(response.headers.get('etag'), PNG_ETAG);
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(response.headers.get('accept-ranges'), 'bytes');
 }
 
-async function fixture(t, { clockStart = Date.parse('2026-12-15T04:00:00.000Z') } = {}) {
+async function fixture(t, { clockStart = Date.parse('2026-12-15T04:00:00.000Z'), trustProxy = false } = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'visitor-h5-http-'));
   const filename = join(directory, 'isolated.sqlite');
   let raw;
@@ -41,7 +41,7 @@ async function fixture(t, { clockStart = Date.parse('2026-12-15T04:00:00.000Z') 
   const wecomEncryptionKey = randomBytes(32).toString('base64url');
   const service = await startLocalMerchantServer({
     filename, port: 0, now: () => clock, authMode: 'development', adminConfiguration: ADMIN,
-    wecomEncryptionKey, wecomFetch: fetchImpl,
+    wecomEncryptionKey, wecomFetch: fetchImpl, trustProxy,
     storeFactory: async ({ filename, options }) => {
       raw = openLocalMerchantStore(filename, options);
       return createAsyncMerchantStore(raw);
@@ -423,7 +423,7 @@ test('SQLite visitor H5 serves realtime card settings, products, media and stric
       assert.equal(cached.status, 304, `${method} ${validator}`);
       assert.equal(cached.bytes.length, 0);
       assert.equal(cached.headers.get('etag'), PNG_ETAG);
-      assert.equal(cached.headers.get('cache-control'), 'private, no-cache');
+      assert.equal(cached.headers.get('cache-control'), 'private, max-age=300');
       assert.equal(cached.headers.get('vary'), 'X-Visitor-Unlock');
       assert.equal(cached.headers.get('content-length'), null);
     }
@@ -494,7 +494,7 @@ test('SQLite visitor H5 serves realtime card settings, products, media and stric
   const restoredMedia = await f.send(mediaPath, { headers: { 'If-None-Match': PNG_ETAG } });
   assert.equal(restoredMedia.status, 304);
   assert.equal(restoredMedia.headers.get('etag'), PNG_ETAG);
-  assert.equal(restoredMedia.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(restoredMedia.headers.get('cache-control'), 'private, max-age=300');
 
   // Administrator renames take effect immediately only for the configured account.
   const adminLogin = await f.send('/api/admin/auth/login', { method: 'POST', body: { username: ADMIN.username, password: ADMIN.password } });
@@ -986,6 +986,72 @@ test('visitor H5 rejects oversized bodies, enforces IP rate limits and keeps eve
   const products = await f.send(`/api/visitor/cards/${card.slug}/products`);
   assert.equal(products.status, 200);
   assertNoStore(products);
+});
+
+test('visitor media Referer guard allows empty/same-origin referers and blocks external hotlinks', async t => {
+  const f = await fixture(t);
+  const cookie = await f.login('13800000001');
+  const card = await createCard(f, f.a, cookie);
+  const media = f.raw.uploadMedia(f.a.id, { kind: 'image', bytes: PNG });
+  f.raw.saveProduct(f.a.id, null, { name: '防盗链款', sku: 'S1', description: '', tagIds: [], mediaIds: [media.id] });
+  const mediaPath = `/api/visitor/cards/${card.slug}/media/${media.id}`;
+
+  // Absent or empty Referer must stay allowed (WeChat in-app browser, Safari, private mode).
+  for (const headers of [{}, { Referer: '' }]) {
+    const allowed = await f.send(mediaPath, { headers });
+    assert.equal(allowed.status, 200, JSON.stringify(headers));
+    assertNegotiatedMedia(allowed);
+    assert.deepEqual(allowed.bytes, PNG);
+  }
+  const origin = new URL(f.service.url);
+  for (const referer of [`${f.service.url}/c/${card.slug}`, `https://${origin.host}/c/${card.slug}`]) {
+    const allowed = await f.send(mediaPath, { headers: { Referer: referer } });
+    assert.equal(allowed.status, 200, referer);
+    assert.deepEqual(allowed.bytes, PNG);
+  }
+
+  for (const referer of [
+    'https://evil.example/hotlink', 'http://evil.example/', `https://${origin.hostname}.evil.example/c/x`,
+    'not a url', 'javascript:alert(1)', 'file:///etc/passwd',
+  ]) {
+    for (const method of ['GET', 'HEAD']) {
+      const blocked = await f.send(mediaPath, { method, headers: { Referer: referer } });
+      assert.equal(blocked.status, 403, `${method} ${referer}`);
+      if (method === 'GET') assert.equal(blocked.data.error.code, 'visitor_media_referer_forbidden');
+      assertNoStore(blocked);
+      assert.equal(blocked.headers.get('etag'), null);
+      assert.equal(blocked.bytes.length > 0 && blocked.bytes.toString('binary') === PNG.toString('binary'), false);
+    }
+  }
+
+  // Non-media visitor endpoints are unaffected by an external Referer.
+  const overview = await f.send(`/api/visitor/cards/${card.slug}/overview`, { headers: { Referer: 'https://evil.example/page' } });
+  assert.equal(overview.status, 200);
+  // Method validation still runs before the Referer guard.
+  assert.equal((await f.send(mediaPath, { method: 'POST', headers: { Referer: 'https://evil.example/' } })).status, 405);
+});
+
+test('trusted proxy rate limits use the right-most X-Forwarded-For entry per visitor', async t => {
+  const f = await fixture(t, { trustProxy: true });
+  const cookie = await f.login('13800000001');
+  const card = await createCard(f, f.a, cookie);
+  const path = `/api/visitor/cards/${card.slug}/overview`;
+  for (let index = 0; index < 120; index++) {
+    const response = await f.send(path, { headers: { 'X-Forwarded-For': '203.0.113.200, 198.51.100.10' } });
+    assert.equal(response.status, 200, `request ${index + 1}`);
+  }
+  // Rotating client-supplied left entries cannot reset the bucket; the gateway
+  // appended peer (right-most) is the key.
+  for (const spoofed of ['203.0.113.200, 198.51.100.10', '192.0.2.55, 198.51.100.10']) {
+    const limited = await f.send(path, { headers: { 'X-Forwarded-For': spoofed } });
+    assert.equal(limited.status, 429, spoofed);
+    assert.equal(limited.data.error.code, 'visitor_rate_limited');
+  }
+  const otherVisitor = await f.send(path, { headers: { 'X-Forwarded-For': '198.51.100.11' } });
+  assert.equal(otherVisitor.status, 200);
+  // A malformed right-most entry falls back to the socket address (one bucket).
+  const fallback = await f.send(path, { headers: { 'X-Forwarded-For': '198.51.100.10, garbage' } });
+  assert.equal(fallback.status, 200);
 });
 
 test('admin mobile credential reset returns a one-time generated password that logs in once', async t => {

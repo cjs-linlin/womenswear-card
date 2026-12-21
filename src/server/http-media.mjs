@@ -3,8 +3,8 @@ import { MerchantStoreError } from './storage/errors.mjs';
 
 const common = Object.freeze({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes' });
 const SHA256_HEX = /^[0-9a-fA-F]{64}$/;
-const negotiatedHeaders = (vary, etag) => ({
-  'Cache-Control': 'private, no-cache',
+const negotiatedHeaders = (vary, etag, maxAge) => ({
+  'Cache-Control': Number.isSafeInteger(maxAge) && maxAge >= 0 ? `private, max-age=${maxAge}` : 'private, no-cache',
   Vary: vary,
   ETag: etag,
   'X-Content-Type-Options': 'nosniff',
@@ -63,12 +63,16 @@ export async function sendHttpMedia(request, response, { store, mediaControls, m
     throw new MerchantStoreError('storage_backend_unavailable', 503, '所选存储后端暂不可用。');
   }
   const vary = cache?.mode === 'negotiated' && typeof cache.vary === 'string' ? cache.vary.trim() : '';
+  // Optional short private max-age for public visitor media; absent or invalid
+  // keeps the conservative no-cache revalidation contract.
+  const maxAge = cache?.mode === 'negotiated' && Number.isSafeInteger(cache.maxAge) && cache.maxAge >= 0
+    ? cache.maxAge : null;
   const digest = vary ? mediaDigest(metadata, complete) : null;
   const etag = digest ? `"${digest}"` : null;
   // Authorization and metadata resolution have already succeeded. A matching
   // validator wins over Range and never reads media bytes.
   if (etag && ifNoneMatchMatches(request.headers?.['if-none-match'], etag)) {
-    response.writeHead(304, negotiatedHeaders(vary, etag));
+    response.writeHead(304, negotiatedHeaders(vary, etag, maxAge));
     response.end();
     return true;
   }
@@ -79,7 +83,7 @@ export async function sendHttpMedia(request, response, { store, mediaControls, m
     return true;
   }
   const status = range === null ? 200 : 206, length = range === null ? metadata.bytes : range.end - range.start + 1;
-  const headers = { ...(etag ? negotiatedHeaders(vary, etag) : common), 'Content-Type': metadata.contentType, 'Content-Length': length,
+  const headers = { ...(etag ? negotiatedHeaders(vary, etag, maxAge) : common), 'Content-Type': metadata.contentType, 'Content-Length': length,
     ...(range === null ? {} : { 'Content-Range': `bytes ${range.start}-${range.end}/${metadata.bytes}` }) };
   if (request.method === 'HEAD') { response.writeHead(status, headers); response.end(); return true; }
   let media;

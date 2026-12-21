@@ -184,7 +184,7 @@ function validateLocalHost(request) {
 export function createMerchantHttpHandler({
   store, adminAuth, now = Date.now, sessionTtlMs = SESSION_LIFETIME_MS,
   wakeNotifications = () => {}, wechat, storageContext, validateHost = validateLocalHost,
-  mediaControls, publicationControls, mobileEnabled = true, publicOrigin,
+  mediaControls, publicationControls, mobileEnabled = true, publicOrigin, trustProxy = false,
 } = {}) {
   const sessions = new Map();
   const testCards = new Map();
@@ -198,7 +198,7 @@ export function createMerchantHttpHandler({
     return session;
   };
   const dispatchMobileMerchant = createMobileMerchantDispatcher({ store, authorizeAdmin, readJson, sendJson, now, mediaControls, publicOrigin });
-  const dispatchVisitorH5 = createVisitorH5Dispatcher({ store, readJson, sendJson, now, mediaControls });
+  const dispatchVisitorH5 = createVisitorH5Dispatcher({ store, readJson, sendJson, now, mediaControls, trustProxy });
 
   function limit(windows, key, maximum) {
     const time = now();
@@ -497,6 +497,7 @@ export async function startLocalMerchantServer({
   adminAuthFactory = createAdminAuth,
   storageContext,
   mobileEnabled = true,
+  trustProxy = false,
 } = {}) {
   if (process.env.NODE_ENV === 'production') throw new Error('请在开发环境启动本地测试服务。');
   if (storageContext !== undefined && (!storageContext || ['runRequest', 'runWorker', 'httpActor'].some(key => typeof storageContext[key] !== 'function'))) {
@@ -538,7 +539,7 @@ export async function startLocalMerchantServer({
   };
   const server = createServer(createMerchantHttpHandler({ store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat, storageContext,
     mediaControls: storageContext?.mediaControls, publicationControls: storageContext?.publicationControls, mobileEnabled,
-    publicOrigin: administrator.publicOrigin }));
+    publicOrigin: administrator.publicOrigin, trustProxy }));
   try {
     await new Promise((resolveListen, rejectListen) => {
       server.once('error', rejectListen);

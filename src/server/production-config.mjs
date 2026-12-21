@@ -66,6 +66,9 @@ export function parseProductionConfig(environment = process.env, { now = Date.no
     const notificationSendingEnabled = flag(environment.CARD_NOTIFICATION_SEND_ENABLED, 'CARD_NOTIFICATION_SEND_ENABLED');
     if (workerEnabled !== notificationSendingEnabled) throw new ProductionConfigurationError('NOTIFICATION_FLAG_PAIR');
     const mobileEnabled = defaultOnFlag(environment.CARD_MOBILE_ENABLED, 'CARD_MOBILE_ENABLED');
+    // Off by default: only enable after verifying the gateway appends the
+    // real client address as the right-most X-Forwarded-For entry.
+    const trustProxy = flag(environment.CARD_TRUSTED_PROXY, 'CARD_TRUSTED_PROXY');
     rule = 'PRODUCTION_CONFIG_BUILD';
     return Object.freeze({
       port: integer(environment.PORT, 8080, 1, 65535, 'PORT'),
@@ -78,6 +81,7 @@ export function parseProductionConfig(environment = process.env, { now = Date.no
       workerEnabled,
       notificationSendingEnabled,
       mobileEnabled,
+      trustProxy,
       shutdownTimeoutMs: integer(environment.CARD_SHUTDOWN_TIMEOUT_MS, 20_000, 100, 60_000, 'CARD_SHUTDOWN_TIMEOUT_MS'),
     });
   } catch (error) { throw new ProductionConfigurationError(configurationRule(error) ?? rule); }

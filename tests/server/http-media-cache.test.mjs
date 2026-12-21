@@ -127,6 +127,49 @@ test('negotiated mode serves private no-cache headers and strong ETag for GET, H
   assert.deepEqual(calls, { ...beforeHeadRange, resolve: beforeHeadRange.resolve + 1 });
 });
 
+test('negotiated mode with maxAge serves a short private max-age and keeps ETag for 200, HEAD, 206 and 304', async () => {
+  const cache = { mode: 'negotiated', vary: 'X-Visitor-Unlock', maxAge: 300 };
+  const { mediaControls, store } = dependencies();
+  const get = recorder();
+  await sendHttpMedia({ method: 'GET', headers: {} }, get, { store, mediaControls, method: 'getMedia', args: [], cache });
+  assert.equal(get.status, 200);
+  assert.equal(get.headers['Cache-Control'], 'private, max-age=300');
+  assert.equal(get.headers.Vary, 'X-Visitor-Unlock');
+  assert.equal(get.headers.ETag, ETAG);
+  assert.equal(get.headers['X-Content-Type-Options'], 'nosniff');
+  assert.equal(get.headers['Accept-Ranges'], 'bytes');
+
+  const cached = recorder();
+  await sendHttpMedia({ method: 'GET', headers: { 'if-none-match': ETAG } }, cached,
+    { store, mediaControls, method: 'getMedia', args: [], cache });
+  assert.equal(cached.status, 304);
+  assert.equal(cached.headers['Cache-Control'], 'private, max-age=300');
+  assert.equal(cached.headers.ETag, ETAG);
+  assert.equal(cached.headers.Vary, 'X-Visitor-Unlock');
+
+  const range = recorder();
+  await sendHttpMedia({ method: 'GET', headers: { range: 'bytes=0-4' } }, range,
+    { store, mediaControls, method: 'getMedia', args: [], cache });
+  assert.equal(range.status, 206);
+  assert.equal(range.headers['Cache-Control'], 'private, max-age=300');
+  assert.equal(range.headers.ETag, ETAG);
+
+  // Invalid maxAge falls back to the conservative no-cache contract; missing
+  // ETag still falls back to no-store.
+  for (const invalid of [-1, '300', 1.5, null, undefined, Number.NaN]) {
+    const response = recorder();
+    await sendHttpMedia({ method: 'GET', headers: {} }, response,
+      { store, mediaControls, method: 'getMedia', args: [], cache: { ...cache, maxAge: invalid } });
+    assert.equal(response.headers['Cache-Control'], 'private, no-cache', String(invalid));
+  }
+  const missing = dependencies({ metadata: { bytes: CONTENT.length, contentType: CONTENT_TYPE } });
+  const fallback = recorder();
+  await sendHttpMedia({ method: 'GET', headers: {} }, fallback,
+    { store: missing.store, mediaControls: missing.mediaControls, method: 'getMedia', args: [], cache });
+  assert.equal(fallback.headers['Cache-Control'], 'no-store');
+  assert.equal(fallback.headers.ETag, undefined);
+});
+
 test('If-None-Match match validates before Range and returns an empty 304 without reading content', async () => {
   const cache = { mode: 'negotiated', vary: 'Cookie' };
   const { calls, mediaControls, store } = dependencies();

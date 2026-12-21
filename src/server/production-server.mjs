@@ -125,6 +125,7 @@ export async function startProductionMerchantServer({
       storageContext: services, validateHost,
       mediaControls: services.mediaControls, publicationControls: services.publicationControls,
       mobileEnabled: configuration.mobileEnabled, publicOrigin: configuration.publicOrigin,
+      trustProxy: configuration.trustProxy,
     });
     server = createServer((request, response) => {
       try {

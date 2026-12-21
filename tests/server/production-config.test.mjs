@@ -27,6 +27,7 @@ test('production configuration validates the exact root AppID and keeps all noti
   assert.equal(config.workerEnabled, false);
   assert.equal(config.notificationSendingEnabled, false);
   assert.equal(config.mobileEnabled, true);
+  assert.equal(config.trustProxy, false);
   assert.equal(config.shutdownTimeoutMs, 20_000);
   assert.ok(Object.isFrozen(config));
 });
@@ -49,6 +50,7 @@ test('production configuration rejects incomplete, mismatched and malformed cred
     ['CARD_NOTIFICATION_WORKER_ENABLED', 'true'], ['CARD_NOTIFICATION_SEND_ENABLED', 'yes'],
     ['CARD_NOTIFICATION_WORKER_ENABLED', '1'], ['CARD_NOTIFICATION_SEND_ENABLED', '1'],
     ['CARD_MOBILE_ENABLED', 'true'], ['CARD_MOBILE_ENABLED', 'yes'], ['CARD_MOBILE_ENABLED', ''],
+    ['CARD_TRUSTED_PROXY', 'true'], ['CARD_TRUSTED_PROXY', 'yes'], ['CARD_TRUSTED_PROXY', ''],
     ['PORT', '0'], ['PORT', '65536'], ['PORT', '08080'], ['PORT', '1e3'],
     ['CARD_SHUTDOWN_TIMEOUT_MS', '99'], ['CARD_SHUTDOWN_TIMEOUT_MS', '60001'],
   ];
@@ -77,6 +79,12 @@ test('CARD_MOBILE_ENABLED defaults on and only an explicit 0 closes the mobile s
   assert.equal(defaults.mobileEnabled, true);
   assert.equal(parseProductionConfig({ ...environment(), CARD_MOBILE_ENABLED: '1' }).mobileEnabled, true);
   assert.equal(parseProductionConfig({ ...environment(), CARD_MOBILE_ENABLED: '0' }).mobileEnabled, false);
+});
+
+test('CARD_TRUSTED_PROXY stays off by default and only an explicit 1 enables forwarded client addresses', () => {
+  assert.equal(parseProductionConfig(environment()).trustProxy, false);
+  assert.equal(parseProductionConfig({ ...environment(), CARD_TRUSTED_PROXY: '0' }).trustProxy, false);
+  assert.equal(parseProductionConfig({ ...environment(), CARD_TRUSTED_PROXY: '1' }).trustProxy, true);
 });
 
 test('invalid production configuration is rejected before any storage-factory side effect', async () => {
