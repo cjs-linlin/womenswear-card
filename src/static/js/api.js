@@ -1,0 +1,72 @@
+// 与本地 FastAPI 服务通信的最小客户端（同源 + 会话令牌头）。
+const token = () => (typeof window !== 'undefined' && window.__ST_TOKEN__) || '';
+
+export class ApiError extends Error {
+  constructor(message, code = 'REQUEST_FAILED', status = 0) {
+    super(message);
+    this.name = 'ApiError';
+    this.code = code;
+    this.status = status;
+  }
+}
+
+async function request(method, path, { json, form } = {}) {
+  const headers = { 'X-ST-Token': token() };
+  let body;
+  if (json !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(json);
+  } else if (form) {
+    body = form;
+  }
+  let response;
+  try {
+    response = await fetch(path, { method, headers, body });
+  } catch (error) {
+    throw new ApiError('无法连接本地服务，请确认启动器仍在运行', 'NETWORK_ERROR', 0);
+  }
+  let data = null;
+  try { data = await response.json(); } catch { /* 非 JSON 响应 */ }
+  if (!response.ok || (data && data.error)) {
+    const detail = data && data.error ? data.error : {};
+    throw new ApiError(detail.message || `请求失败（${response.status}）`, detail.code || 'REQUEST_FAILED', response.status);
+  }
+  return data;
+}
+
+export const api = {
+  getState: () => request('GET', '/api/state'),
+  updateSettings: (payload) => request('PUT', '/api/settings', { json: payload }),
+  setSecret: (channel, apiKey) => request('PUT', '/api/secrets', { json: { channel, apiKey } }),
+  probeChannel: (payload) => request('POST', '/api/settings/probe', { json: payload }),
+  openDataDirectory: () => request('POST', '/api/data/open-directory'),
+
+  createPreset: (payload) => request('POST', '/api/presets', { json: payload }),
+  updatePreset: (id, payload) => request('PUT', `/api/presets/${encodeURIComponent(id)}`, { json: payload }),
+  deletePreset: (id) => request('DELETE', `/api/presets/${encodeURIComponent(id)}`),
+
+  createCategory: (name) => request('POST', '/api/categories', { json: { name } }),
+  renameCategory: (oldName, newName) => request('POST', '/api/categories/rename', { json: { oldName, newName } }),
+  deleteCategory: (name) => request('POST', '/api/categories/delete', { json: { name } }),
+
+  uploadAsset: (form) => request('POST', '/api/assets', { form }),
+  updateAsset: (id, payload) => request('PATCH', `/api/assets/${encodeURIComponent(id)}`, { json: payload }),
+  deleteAsset: (id) => request('DELETE', `/api/assets/${encodeURIComponent(id)}`),
+
+  uploadRef: (form) => request('POST', '/api/refs', { form }),
+  createSession: () => request('POST', '/api/sessions'),
+  importOriginal: (form) => request('POST', '/api/history/import', { form }),
+  deleteHistory: (id) => request('DELETE', `/api/history/${encodeURIComponent(id)}`),
+  generate: (payload) => request('POST', '/api/generate', { json: payload }),
+  listJobs: () => request('GET', '/api/jobs'),
+  getJob: (id) => request('GET', `/api/jobs/${encodeURIComponent(id)}`),
+  cancelJob: (id) => request('POST', `/api/jobs/${encodeURIComponent(id)}/cancel`),
+  dismissJob: (id) => request('POST', `/api/jobs/${encodeURIComponent(id)}/dismiss`),
+};
+
+export function assetThumbUrl(id) { return `/api/thumbs/assets/${encodeURIComponent(id)}`; }
+export function assetImageUrl(id) { return `/api/images/assets/${encodeURIComponent(id)}`; }
+export function historyThumbUrl(id) { return `/api/thumbs/history/${encodeURIComponent(id)}`; }
+export function historyImageUrl(id) { return `/api/images/history/${encodeURIComponent(id)}`; }
+export function refThumbUrl(id) { return `/api/thumbs/refs/${encodeURIComponent(id)}`; }
+export function refImageUrl(id) { return `/api/images/refs/${encodeURIComponent(id)}`; }

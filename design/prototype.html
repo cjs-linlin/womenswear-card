@@ -1,0 +1,1390 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>生图工作台 · 低保真原型 v2</title>
+<style>
+:root{
+  --bg:#eef0f3; --panel:#ffffff; --ink:#17181c; --muted:#6b7280; --hint:#98a0ab;
+  --line:#e4e7ec; --line-strong:#ccd2da; --soft:#f5f6f8; --soft-2:#fafbfc;
+  --accent:#141416; --accent-ink:#ffffff; --select:#2563eb;
+  --danger:#b42318; --danger-bg:#fef3f2; --danger-line:#f3c7c1;
+  --ok:#1b6b3a; --ok-bg:#eef7f1;
+  --radius-xl:14px; --radius-lg:10px; --radius-md:8px; --radius-sm:6px;
+  --dur:150ms; --ease:cubic-bezier(.2,.7,.2,1);
+  --shadow:0 1px 2px rgba(16,24,40,.04), 0 10px 28px rgba(16,24,40,.07);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 "Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.45}
+h1,h2,h3,p{margin:0}
+img{display:block}
+[hidden]{display:none!important}
+.hidden{display:none!important}
+
+/* 顶栏 */
+#topbar{height:52px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.brand-name{font-weight:650;font-size:14px;letter-spacing:.01em}
+.brand-sub{font-size:11px;color:var(--hint);margin-left:8px}
+.topbar-mid{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar-actions{display:flex;gap:8px}
+
+/* 通用按钮 */
+.btn{height:30px;padding:0 11px;border-radius:var(--radius-md);border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease),color var(--dur) var(--ease);font-size:12px}
+.btn:hover:not(:disabled){background:var(--soft);border-color:#b9c0ca}
+.btn:active:not(:disabled){background:#eceef2}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.ref-slot:focus-visible{outline:2px solid var(--select);outline-offset:1px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);height:36px;padding:0 18px;font-weight:600;font-size:13px}
+.btn.primary:hover:not(:disabled){background:#2a2b30}
+.btn.primary:active:not(:disabled){background:#000}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.ghost:hover:not(:disabled){background:var(--soft);color:var(--ink);border-color:transparent}
+.btn.small{height:26px;padding:0 8px;font-size:11.5px;border-radius:var(--radius-sm)}
+.btn.danger{color:var(--danger);border-color:var(--danger-line);background:var(--danger-bg)}
+.btn.danger:hover:not(:disabled){background:#fde8e6}
+.btn.block{width:100%}
+
+/* 三栏布局 */
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:410px minmax(0,1fr) 330px;gap:12px;padding:12px 16px 16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-xl);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.panel-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line);min-height:52px}
+.panel-head h2{font-size:13.5px;font-weight:650;letter-spacing:.01em}
+.head-actions{display:flex;gap:6px;align-items:center}
+
+/* 左栏 */
+.left-body{flex:1;min-height:0;overflow:auto;padding:12px 14px 6px;display:flex;flex-direction:column;gap:12px}
+.left-body::-webkit-scrollbar,.hist-grid::-webkit-scrollbar,.asset-grid::-webkit-scrollbar,.modal-body::-webkit-scrollbar{width:8px}
+.left-body::-webkit-scrollbar-thumb,.hist-grid::-webkit-scrollbar-thumb,.asset-grid::-webkit-scrollbar-thumb,.modal-body::-webkit-scrollbar-thumb{background:#d8dce3;border-radius:8px;border:2px solid #fff}
+.preset-strip{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--soft);border-radius:var(--radius-md);font-size:12px}
+.preset-strip .pname{font-weight:650}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;background:#eceef2;color:#4b5563;font-size:11px;white-space:nowrap}
+.tag.blue{background:#eaf1fb;color:#274b82}
+.tag.warn{background:#fdf1e3;color:#8a5a1c}
+.tag.danger{background:var(--danger-bg);color:var(--danger)}
+.params-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field.span2{grid-column:span 2}
+.field label{font-size:11px;color:var(--muted);padding-left:2px}
+.input,select.input{height:32px;width:100%;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--panel);padding:0 9px;font-size:12px;min-width:0;transition:border-color var(--dur) var(--ease)}
+.input:hover:not(:disabled){border-color:#b9c0ca}
+select.input{appearance:none;-webkit-appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+.input:disabled{background:var(--soft);color:var(--muted)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.section-head .stitle{font-size:12px;font-weight:650;display:flex;align-items:center;gap:6px}
+.counter{font-weight:500;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.refs-empty{border:1.5px dashed var(--line-strong);border-radius:var(--radius-lg);padding:16px 12px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7;background:var(--soft-2)}
+.refs-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ref-slot{position:relative;display:flex;align-items:center;gap:7px;padding:6px 6px 6px 7px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);cursor:grab;min-width:0;transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+.ref-slot:hover{border-color:#bfc6d0;background:var(--soft-2)}
+.ref-slot.dragging{opacity:.45}
+.ref-slot.drag-over{border-color:var(--select);box-shadow:0 0 0 2px #2563eb22}
+.ref-slot.flash{border-color:var(--select);box-shadow:0 0 0 3px #2563eb33;background:#eff5ff}
+.ref-slot img{width:42px;height:42px;border-radius:6px;object-fit:cover;background:var(--soft);flex:none;pointer-events:none}
+.ref-info{flex:1;min-width:0}
+.ref-num{font-size:10.5px;font-weight:700;color:#274b82;background:#eaf1fb;border-radius:4px;padding:1px 5px;display:inline-block;margin-bottom:2px}
+.ref-label{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
+.ref-source{font-size:10.5px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ref-del{position:absolute;right:4px;bottom:4px;width:20px;height:20px;border-radius:5px;border:none;background:transparent;color:var(--hint);display:grid;place-items:center;font-size:14px;line-height:1;transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
+.ref-del:hover:not(:disabled){background:var(--danger-bg);color:var(--danger)}
+
+.left-foot{flex:none;border-top:1px solid var(--line);padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px;background:var(--panel)}
+.prompt-editor{display:flex;flex-direction:column;gap:6px}
+.prompt-editor textarea{width:100%;min-height:96px;max-height:180px;resize:vertical;border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:8px 10px;font-size:12px;line-height:1.6;background:var(--panel)}
+.prompt-tools{display:flex;gap:6px;flex-wrap:wrap}
+.prompt-hint{font-size:11px;color:var(--hint)}
+.footer-row{display:flex;align-items:center;gap:8px}
+.footer-row .btn.primary{flex:1}
+.gen-error{font-size:11.5px;color:var(--danger);background:var(--danger-bg);border:1px solid var(--danger-line);border-radius:var(--radius-sm);padding:6px 8px;line-height:1.5}
+.progress{height:3px;border-radius:3px;background:#e7e9ee;overflow:hidden}
+.progress span{display:block;height:100%;width:40%;background:var(--accent);border-radius:3px;animation:slide 1.1s var(--ease) infinite}
+@keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
+
+.left-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}
+.dashed-add{width:64px;height:64px;border-radius:16px;border:1.5px dashed var(--line-strong);background:var(--soft-2);color:var(--muted);font-size:28px;font-weight:300;display:grid;place-items:center;transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease),color var(--dur) var(--ease)}
+.dashed-add:hover:not(:disabled){border-color:#9aa3b0;background:var(--soft);color:var(--ink)}
+.left-empty p{font-size:12.5px;color:var(--muted)}
+.muted-sm{font-size:11.5px;color:var(--hint)}
+
+/* 中栏 */
+.seg{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
+.seg button{height:26px;padding:0 10px;border:none;background:transparent;border-radius:6px;font-size:11.5px;color:var(--muted)}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.session-strip{flex:none;padding:8px 14px 0;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.hist-grid{flex:1;min-height:0;overflow:auto;padding:10px 12px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;align-content:start}
+.hist-card{border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),transform var(--dur) var(--ease);min-width:0}
+.hist-card:hover{border-color:#b5bdc8;box-shadow:0 4px 12px rgba(16,24,40,.08);transform:translateY(-1px)}
+.hist-card:active{transform:translateY(0)}
+.hist-card .thumb-wrap{position:relative;height:76px;background:var(--soft);overflow:hidden}
+.hist-card .thumb-wrap img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.thumb-tag{position:absolute;left:4px;top:4px;background:rgba(255,255,255,.9);backdrop-filter:blur(4px);height:16px;padding:0 5px;font-size:9.5px}
+.card-meta{padding:5px 6px 1px;display:flex;flex-direction:column;gap:1px;min-width:0}
+.card-title{font-size:11px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-sub{font-size:9.5px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.card-actions{display:flex;gap:0;padding:1px 3px 4px;flex-wrap:nowrap;overflow:hidden}
+.card-actions .btn{height:20px;padding:0 3px;font-size:9.5px;border-color:transparent;background:transparent;color:var(--muted);border-radius:4px;flex:none}
+.card-actions .btn:hover:not(:disabled){background:var(--soft);color:var(--ink);border-color:transparent}
+.hist-empty,.asset-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:30px 20px;text-align:center;color:var(--muted);font-size:12.5px}
+.empty-icon{width:44px;height:44px;border-radius:12px;background:var(--soft);display:grid;place-items:center;color:var(--hint)}
+.skeleton{animation:pulse 1.3s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+.placeholder-card{border:1px dashed var(--line-strong);border-radius:8px;overflow:hidden;background:var(--soft-2);display:flex;flex-direction:column;min-height:132px;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:11px}
+.placeholder-thumb{width:100%;height:76px;background:var(--soft);border-bottom:1px dashed var(--line)}
+
+/* 右栏 */
+.cat-row{flex:none;display:flex;gap:6px;padding:10px 12px 0;flex-wrap:wrap}
+.cat-chip{height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:11.5px;color:var(--muted);transition:all var(--dur) var(--ease)}
+.cat-chip:hover{border-color:#b9c0ca;color:var(--ink)}
+.cat-chip.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:550}
+.asset-toolbar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 13px 4px}
+.asset-toolbar .cname{font-size:11.5px;color:var(--muted)}
+.asset-grid{flex:1;min-height:0;overflow:auto;padding:8px 12px 12px;display:grid;grid-template-columns:1fr 1fr;gap:9px;align-content:start}
+.asset-card{border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;background:var(--panel);display:flex;flex-direction:column;min-width:0;transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+.asset-card:hover{border-color:#b5bdc8;box-shadow:0 4px 12px rgba(16,24,40,.07)}
+.asset-thumb{height:96px;background:var(--soft);cursor:pointer;overflow:hidden}
+.asset-thumb img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.asset-name{font-size:11.5px;padding:6px 7px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
+.asset-actions{display:flex;gap:2px;padding:2px 3px 4px}
+.asset-actions .btn{height:22px;padding:0 5px;font-size:10.5px;border-color:transparent;background:transparent;color:var(--muted)}
+.asset-actions .btn:hover:not(:disabled){background:var(--soft);color:var(--ink)}
+
+/* 弹窗 */
+.overlay{position:fixed;inset:0;background:rgba(17,19,24,.34);display:flex;align-items:center;justify-content:center;padding:24px;z-index:50;animation:fade var(--dur) var(--ease)}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{background:var(--panel);border-radius:var(--radius-xl);box-shadow:var(--shadow);width:min(560px,100%);max-height:84vh;display:flex;flex-direction:column;overflow:hidden}
+.modal.wide{width:min(680px,100%)}
+.modal.narrow{width:min(420px,100%)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);flex:none}
+.modal-head h3{font-size:14px;font-weight:650}
+.icon-btn{width:28px;height:28px;border-radius:7px;border:none;background:transparent;color:var(--muted);font-size:18px;line-height:1;display:grid;place-items:center}
+.icon-btn:hover{background:var(--soft);color:var(--ink)}
+.modal-body{padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:0}
+.modal-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;border-top:1px solid var(--line);flex:none}
+.modal-foot .spacer{flex:1}
+.modal-text{font-size:12.5px;color:#3c4250;line-height:1.7}
+.form-row{display:flex;flex-direction:column;gap:4px}
+.form-row label{font-size:11.5px;color:var(--muted)}
+.form-row textarea{min-height:84px;resize:vertical;border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:8px 10px;font-size:12px;line-height:1.6}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--soft-2)}
+.opt-row .ot{font-size:12px}
+.opt-row .os{font-size:11px;color:var(--hint);margin-top:1px}
+.switch{width:38px;height:22px;border-radius:999px;border:1px solid var(--line-strong);background:#e7e9ee;position:relative;flex:none;transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform var(--dur) var(--ease)}
+.switch[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.switch[aria-pressed="true"]::after{transform:translateX(16px)}
+.preset-list{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.preset-opt{border:1px solid var(--line);border-radius:var(--radius-md);padding:10px 11px;background:var(--panel);text-align:left;display:flex;flex-direction:column;gap:5px;transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+.preset-opt:hover{border-color:#9aa3b0;background:var(--soft-2);box-shadow:0 4px 12px rgba(16,24,40,.06)}
+.preset-opt .pn{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12.5px;font-weight:650}
+.preset-opt .pp{font-size:11px;color:var(--muted);line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:34px}
+.preset-opt .pm{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.manage-list{display:flex;flex-direction:column;gap:8px}
+.manage-row{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel)}
+.manage-row .mr-main{flex:1;min-width:0}
+.manage-row .mr-name{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.manage-row .mr-sub{font-size:11px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.manage-row .mr-actions{display:flex;gap:5px;flex:none}
+.param-list{display:grid;grid-template-columns:76px 1fr;gap:8px 12px;font-size:12px}
+.param-list dt{color:var(--muted)}
+.param-list dd{margin:0;word-break:break-word;white-space:pre-wrap;line-height:1.6}
+.param-block{border:1px solid var(--line);border-radius:var(--radius-md);padding:10px 11px;background:var(--soft-2);font-size:12px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+.ref-preview-list{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:#3c4250}
+.ref-preview-list .rp{display:flex;align-items:center;gap:6px;min-width:0}
+.ref-preview-list img{width:26px;height:26px;border-radius:4px;object-fit:cover;flex:none}
+.param-thumb{width:100%;max-height:190px;object-fit:contain;background:var(--soft);border-radius:var(--radius-md);border:1px solid var(--line)}
+.cat-manage-row{display:flex;gap:6px;align-items:center}
+.cat-manage-row .input{flex:1}
+.upload-preview{width:100%;height:150px;border:1px dashed var(--line-strong);border-radius:var(--radius-md);background:var(--soft-2);display:grid;place-items:center;color:var(--hint);font-size:12px;overflow:hidden}
+.upload-preview img{width:100%;height:100%;object-fit:contain}
+.divider{height:1px;background:var(--line);margin:2px 0}
+.modal-section-title{font-size:11.5px;font-weight:650;color:var(--muted);letter-spacing:.02em}
+
+/* 灯箱 */
+.overlay.dark{background:rgba(12,13,16,.78)}
+.lightbox{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:min(86vw,980px);max-height:88vh}
+.lightbox-img{max-width:100%;max-height:72vh;object-fit:contain;border-radius:10px;background:#1c1e23;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.lightbox-bar{display:flex;align-items:center;gap:8px;color:#fff;font-size:12px;flex-wrap:wrap;justify-content:center}
+.lightbox-bar .lb-title{font-weight:600;margin-right:4px}
+.lightbox-bar .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff}
+.lightbox-bar .btn:hover:not(:disabled){background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.4)}
+.lightbox-bar .btn.primary{background:#fff;color:#141416;border-color:#fff}
+.lightbox-close{position:fixed;top:18px;right:22px;width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.14);color:#fff;font-size:20px;display:grid;place-items:center}
+.lightbox-close:hover{background:rgba(255,255,255,.25)}
+
+/* Toast */
+.toast-root{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:80;pointer-events:none}
+.toast{background:#1c1e23;color:#fff;padding:8px 14px;border-radius:9px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.22);animation:up .18s var(--ease);max-width:520px;text-align:center}
+@keyframes up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+@media (max-width:1280px){
+  .workspace{grid-template-columns:372px minmax(0,1fr) 290px;gap:10px;padding:10px 12px 12px}
+  .brand-sub{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+<header id="topbar"></header>
+<main class="workspace">
+  <section id="left" class="panel left" aria-label="当前出图区"></section>
+  <section id="middle" class="panel middle" aria-label="历史图池"></section>
+  <aside id="right" class="panel right" aria-label="资产库"></aside>
+</main>
+<div id="modal-root"></div>
+<div id="toast-root" class="toast-root" aria-live="polite"></div>
+<input type="file" id="hidden-ref-file" accept="image/*" multiple hidden>
+<input type="file" id="hidden-import-file" accept="image/*" hidden>
+
+<script type="application/json" id="requirements-baseline">
+{
+  "schema": "requirements-baseline/v1",
+  "project": "生图工作台",
+  "requirementsVersion": "v1",
+  "prototypeVersion": "v2",
+  "stage": "需求定稿",
+  "status": "finalized",
+  "updatedAt": "2026-12-24",
+  "confirmations": {
+    "requirements": { "status": "confirmed", "version": "v1", "confirmedAt": "2026-12-24" },
+    "prototype": { "status": "confirmed", "version": "v2", "confirmedAt": "2026-12-24" }
+  },
+  "product": {
+    "positioning": "Windows 本机单人高频自用的多图参考 AI 生图工作台；一屏三栏卡片流：左栏组装任务、中栏历史成图池、右栏常驻资产库。",
+    "targetUser": "有固定几类日常出图需求、需要反复使用同一批模特/风格参考、希望少配置直接开工的个人用户。",
+    "value": "把预设、参考图、历史链固化下来，高频动作变成点选；全部参数可追溯、可复刻。",
+    "boundaries": [
+      "独立运行，直连外部生图模型 API；不做 Codex 寄生插件、不做无限画布、不做 ComfyUI 式自由连线节点。",
+      "不复用、不改动 Projects/草稿箱、Projects/画布演示工作台及其他已有项目。",
+      "运行形态（本地 Web / 桌面原生）与接口协议留到开发规划阶段确定。",
+      "不做重型多项目管理；预设库与资产库全局共用，中栏用轻量会话/分组区分批次。",
+      "本阶段原型只模拟业务，不连接真实数据库或外部 API。"
+    ]
+  },
+  "modules": [
+    { "name": "出图任务区（左栏）", "responsibility": "承载当前一次出图的完整参数并触发生成" },
+    { "name": "预设管理", "responsibility": "内置 5 个默认预设（平拍图、细节近景拼图、模特上身图、特点讲解长图、自由出图），支持自定义增删改；绑定名称、默认提示词模板、默认比例/尺寸及可选渠道/模型覆盖" },
+    { "name": "参考图槽位", "responsibility": "最多 14 张参考图，按 图1/图2… 编号，支持拖拽调序、删除、本地拖入、剪贴板粘贴；来源为历史图、资产库、本地文件；自动去重" },
+    { "name": "生成执行与渠道配置", "responsibility": "配置自定义 OpenAI 兼容渠道及其他主流生图平台；模型 ID 自由填写透传；支持文生图与多图参考生图；单次固定生成 1 张" },
+    { "name": "历史图池（中栏）", "responsibility": "跨重启持久化保留全部历史；默认展示当前会话并支持一键新建会话分组，可切换查看全部历史；支持导入本地实拍原图；点击即追加为参考图；记录预设、提示词、参考来源与尺寸；支持查看参数与一键复刻参数、放大预览、下载" },
+    { "name": "资产库（右栏）", "responsibility": "默认分类「模特资产」「背景/场景」「风格参考」并支持自定义分类；上传、改名、切换分类、删除；点击即追加为参考图；支持放大预览" },
+    { "name": "提示词辅助", "responsibility": "展开提示词后可修改；提供快捷润色与恢复默认模板入口；使用独立配置的提示词辅助模型（预留）" },
+    { "name": "本地数据与设置", "responsibility": "预设、历史图、资产库、渠道配置本地持久化；生成图不可覆盖；记录参数快照" }
+  ],
+  "confirmedDecisions": [
+    "中栏历史跨重启持久化保留全部历史，默认展示当前会话，支持一键新建会话分组，并可切换查看全部历史。",
+    "左栏点 + 选预设时清空当前左栏开新任务；若当前提示词改过且尚未生成，给出轻量确认提示是否丢弃。",
+    "单次生成固定输出 1 张图。",
+    "点击历史图/资产追加参考图时自动去重；已存在时轻提示并高亮对应槽位；超过 14 张时阻止并提示，不自动丢图。",
+    "渠道与模型采用三层：全局默认 + 预设可选覆盖（留空跟随全局）+ 左栏单次临时切换（不改预设）。",
+    "一键复刻参数只回填左栏（预设、提示词、尺寸、参考图、渠道/模型），不自动触发生成。",
+    "预设被修改或删除不影响历史记录中保存的当时参数快照；历史图与资产图不可被覆盖。",
+    "参考图按序号 图1/图2… 透传给模型，本阶段不做每张参考图的语义角色标注。",
+    "展开提示词修改默认只影响当前任务，不改预设；预设只在预设管理中修改；另存为预设本阶段不做。",
+    "资产记录名称、分类、图片、上传时间与尺寸；删除需二次确认；历史记录保留参数快照，复刻时对缺失素材给出提示。",
+    "本地导入的实拍原图进入中栏历史池并标记为「导入原图」，可作参考图与回看。",
+    "生成图由本地数据目录统一管理，历史默认不自动清理，提供手动清理入口。",
+    "生成期间仅锁定左栏提交与参数编辑以防串台；允许浏览中栏/右栏图片与查看大图。",
+    "中栏历史图与右栏资产支持点击放大预览（Lightbox）；中栏成图支持快捷下载/另存到本地。",
+    "首批支持平台与协议细节在开发规划阶段结合草稿箱已有协议确认；需求阶段锁定「可配置多平台、模型 ID 自由填写透传、最多 14 张参考图、支持文生图与多图参考生图」。"
+  ],
+  "exceptionRules": [
+    "参考图超过 14 张：阻止插入并提示，不自动丢弃已有图。",
+    "渠道未配置或鉴权失败：不发起生成，给出明确提示与配置入口。",
+    "生成失败/超时：保留左栏提示词与参考图，允许重试，不产生伪成功记录。",
+    "被引用的资产被删除：当前槽位标记缺失可移除；历史记录保留快照；复刻时对缺失项明确提示。"
+  ],
+  "prototypeNotes": {
+    "layout": ["顶栏：品牌 / 当前全局默认渠道 / 预设管理 / 设置", "左栏：当前出图区（预设、参数、参考图槽位、折叠提示词、生成）", "中栏：历史图池（当前会话 / 全部历史 / 新建会话 / 导入原图 / 卡片网格）", "右栏：资产库（分类、上传、资产网格）"],
+    "modals": ["预设选择", "预设管理（增删改）", "参数查看", "设置（渠道、模型、提示词辅助预留、模拟失败）", "资产上传", "资产管理（改名、切换分类、删除）", "分类管理", "确认弹窗", "Lightbox 放大预览"],
+    "simulatedStates": ["生成中（左栏锁定 + 中栏占位卡）", "生成成功", "生成失败（保留参数）", "参考图超限", "重复参考图高亮", "空状态"]
+  },
+  "acceptanceCriteria": [
+    "左栏可通过 + 选择 5 个预设之一新建任务并自动带入默认提示词与尺寸。",
+    "参考图可从历史图、资产库、本地拖入或粘贴加入，按序编号，可拖拽调序和删除，上限 14 张，重复自动去重并高亮。",
+    "点击生成后左栏锁定，生成成功追加到中栏当前会话并记录完整参数快照；失败保留参数可重试。",
+    "点击中栏历史图或右栏资产直接追加到左栏参考槽位。",
+    "历史图支持放大预览、查看参数、一键复刻参数（仅回填不生成）、下载到本地。",
+    "资产库支持上传、改名、切换分类、删除，并支持自定义分类管理。",
+    "中栏支持新建会话分组与切换查看全部历史，历史跨刷新保留。",
+    "预设支持新增、编辑、删除，删除或修改不影响历史参数快照。",
+    "设置支持全局默认渠道/模型与提示词辅助模型配置（预留），支持演示失败模拟。"
+  ]
+}
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'shengtu-workbench-prototype-v1';
+  var MAX_REFS = 14;
+
+  var SIZES = [
+    { id: '1:1', label: '1:1 · 2048×2048', w: 400, h: 400 },
+    { id: '4:3', label: '4:3 · 2048×1536', w: 400, h: 300 },
+    { id: '3:4', label: '3:4 · 1536×2048', w: 300, h: 400 },
+    { id: '16:9', label: '16:9 · 2560×1440', w: 480, h: 270 },
+    { id: '9:16', label: '9:16 · 1440×2560', w: 270, h: 480 }
+  ];
+  var CHANNELS = [
+    { id: 'openai', name: '自定义 OpenAI 兼容', model: 'gpt-image-2' },
+    { id: 'ark', name: '火山方舟', model: 'doubao-seedream-4-0' },
+    { id: 'minimax', name: 'MiniMax', model: 'image-01' },
+    { id: 'silicon', name: '硅基流动', model: 'Qwen/Qwen-Image' }
+  ];
+
+  var state = null;
+  var pendingAssetFile = null;
+  var dragIdx = null;
+  var uidSeq = 0;
+
+  /* ---------- 工具 ---------- */
+  function uid(prefix) {
+    uidSeq += 1;
+    return prefix + '-' + Date.now().toString(36) + '-' + uidSeq;
+  }
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function escapeXml(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function svgUri(svg) {
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  function sizeMeta(id) {
+    for (var i = 0; i < SIZES.length; i++) if (SIZES[i].id === id) return SIZES[i];
+    return SIZES[1];
+  }
+  function channelById(id) {
+    for (var i = 0; i < CHANNELS.length; i++) if (CHANNELS[i].id === id) return CHANNELS[i];
+    return CHANNELS[0];
+  }
+  function fmtTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  /* ---------- 占位图生成 ---------- */
+  function makeGeneratedThumb(label, seed, sizeId) {
+    var meta = sizeMeta(sizeId);
+    var w = Math.round(meta.w * 0.55), h = Math.round(meta.h * 0.55);
+    var palettes = [
+      ['#dfe7f1', '#a9bcd3', '#415a78'],
+      ['#f0e3d8', '#d4b196', '#7a543c'],
+      ['#e2ece2', '#a9c4a9', '#45684a'],
+      ['#ece2ef', '#c2a8cc', '#5d4269'],
+      ['#f2e8cf', '#d6bf85', '#6f5c2c']
+    ];
+    var p = palettes[seed % palettes.length];
+    var r = Math.min(w, h) * 0.14;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">'
+      + '<rect width="' + w + '" height="' + h + '" fill="' + p[0] + '"/>'
+      + '<rect x="' + (w * 0.11) + '" y="' + (h * 0.13) + '" width="' + (w * 0.48) + '" height="' + (h * 0.56) + '" rx="' + Math.round(Math.min(w, h) * 0.045) + '" fill="' + p[1] + '"/>'
+      + '<circle cx="' + (w * 0.73) + '" cy="' + (h * 0.38) + '" r="' + r + '" fill="' + p[2] + '" opacity="0.72"/>'
+      + '<rect x="' + (w * 0.11) + '" y="' + (h * 0.76) + '" width="' + (w * 0.46) + '" height="' + Math.max(6, h * 0.026) + '" rx="4" fill="' + p[2] + '" opacity="0.55"/>'
+      + '<rect x="' + (w * 0.11) + '" y="' + (h * 0.84) + '" width="' + (w * 0.3) + '" height="' + Math.max(5, h * 0.02) + '" rx="3" fill="' + p[2] + '" opacity="0.35"/>'
+      + '<text x="' + (w - 10) + '" y="' + (h - 9) + '" text-anchor="end" font-family="system-ui,sans-serif" font-size="' + Math.max(10, Math.round(Math.min(w, h) * 0.045)) + '" fill="' + p[2] + '" opacity="0.72">' + escapeXml(label) + '</text>'
+      + '</svg>';
+    return { url: svgUri(svg), w: w, h: h };
+  }
+  function makeAssetThumb(kind, label, seed) {
+    var w = 300, h = 360;
+    var palettes = [
+      ['#ece9e4', '#cdbfb2', '#6e6053'],
+      ['#e6ebf0', '#b3c2d2', '#52657a'],
+      ['#efe6e0', '#d6b9a6', '#7d5a45'],
+      ['#e8eee9', '#b6cbb9', '#4d6653'],
+      ['#efe9f2', '#c9b6d3', '#5f486b'],
+      ['#f2eee2', '#d6c99c', '#6e6132']
+    ];
+    var p = palettes[seed % palettes.length];
+    var body = '';
+    if (kind === 'model') {
+      body = '<circle cx="150" cy="112" r="52" fill="' + p[1] + '"/>'
+        + '<path d="M62 330 C64 232 106 186 150 186 C194 186 236 232 238 330 Z" fill="' + p[2] + '" opacity="0.72"/>'
+        + '<rect x="118" y="150" width="64" height="34" rx="14" fill="' + p[1] + '"/>';
+    } else if (kind === 'scene') {
+      body = '<rect x="0" y="0" width="300" height="238" fill="' + p[0] + '"/>'
+        + '<rect x="0" y="238" width="300" height="122" fill="' + p[1] + '"/>'
+        + '<circle cx="224" cy="96" r="38" fill="' + p[2] + '" opacity="0.35"/>'
+        + '<rect x="40" y="180" width="120" height="9" rx="4" fill="' + p[2] + '" opacity="0.3"/>';
+    } else {
+      body = '<rect x="38" y="72" width="150" height="190" rx="12" fill="' + p[1] + '"/>'
+        + '<circle cx="196" cy="152" r="70" fill="' + p[2] + '" opacity="0.55"/>'
+        + '<circle cx="128" cy="214" r="62" fill="' + p[0] + '" opacity="0.9"/>'
+        + '<circle cx="128" cy="214" r="34" fill="' + p[2] + '" opacity="0.35"/>';
+    }
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 300 360">'
+      + '<rect width="300" height="360" fill="' + p[0] + '"/>' + body
+      + '<text x="288" y="348" text-anchor="end" font-family="system-ui,sans-serif" font-size="13" fill="' + p[2] + '" opacity="0.65">' + escapeXml(label) + '</text>'
+      + '</svg>';
+    return svgUri(svg);
+  }
+
+  /* ---------- 初始数据 ---------- */
+  function seedData() {
+    var now = new Date().toISOString();
+    var presets = [
+      { id: 'p-flat', name: '平拍图', size: '4:3', channelOverride: '', modelOverride: '',
+        prompt: '电商产品平拍图，产品居中摆放在干净的浅灰/白色背景上，柔和均匀的棚拍光，真实材质与细节清晰，正面微俯拍，画面留白，无文字无水印。' },
+      { id: 'p-detail', name: '细节近景拼图', size: '4:3', channelOverride: 'ark', modelOverride: 'doubao-seedream-4-0',
+        prompt: '产品细节近景拼图，4 格布局展示材质纹理、做工走线、局部放大与使用细节，统一柔和光线，高清锐利，画面干净，无文字无水印。' },
+      { id: 'p-model', name: '模特上身图', size: '3:4', channelOverride: '', modelOverride: '',
+        prompt: '真实模特上身展示，自然站姿，全身或七分身构图，服装贴合身形，光影自然，背景简洁不抢主体，商业摄影质感，无文字无水印。' },
+      { id: 'p-long', name: '特点讲解长图', size: '9:16', channelOverride: '', modelOverride: '',
+        prompt: '竖版产品特点讲解长图，从上到下依次展示核心卖点区域：主图、卖点特写、使用场景与总结，留出清晰标题与短文案位置，排版规整，商业海报质感。' },
+      { id: 'p-free', name: '自由出图', size: '1:1', channelOverride: '', modelOverride: '', prompt: '' }
+    ];
+    var categories = ['模特资产', '背景/场景', '风格参考'];
+    var assets = [
+      { id: 'a-m1', name: '模特 A · 全身', category: '模特资产', thumb: makeAssetThumb('model', '模特 A', 0), w: 300, h: 360 },
+      { id: 'a-m2', name: '模特 B · 半身', category: '模特资产', thumb: makeAssetThumb('model', '模特 B', 1), w: 300, h: 360 },
+      { id: 'a-m3', name: '模特 C · 特写', category: '模特资产', thumb: makeAssetThumb('model', '模特 C', 2), w: 300, h: 360 },
+      { id: 'a-s1', name: '纯白影棚', category: '背景/场景', thumb: makeAssetThumb('scene', '白棚', 3), w: 300, h: 360 },
+      { id: 'a-s2', name: '木质桌面', category: '背景/场景', thumb: makeAssetThumb('scene', '木桌', 4), w: 300, h: 360 },
+      { id: 'a-s3', name: '街拍场景', category: '背景/场景', thumb: makeAssetThumb('scene', '街拍', 5), w: 300, h: 360 },
+      { id: 'a-f1', name: '暖调胶片', category: '风格参考', thumb: makeAssetThumb('style', '暖胶片', 6), w: 300, h: 360 },
+      { id: 'a-f2', name: '冷调商业', category: '风格参考', thumb: makeAssetThumb('style', '冷商业', 7), w: 300, h: 360 },
+      { id: 'a-f3', name: '极简黑白', category: '风格参考', thumb: makeAssetThumb('style', '黑白', 8), w: 300, h: 360 }
+    ];
+    var session = { id: 'sess-1', name: '会话 1', createdAt: now };
+    var settings = { globalChannel: 'openai', globalModel: 'gpt-image-2', helperChannel: 'openai', helperModel: 'gpt-4o-mini', simulateFail: false };
+    return {
+      presets: presets, categories: categories, assets: assets, history: [],
+      sessions: [session], currentSessionId: session.id, settings: settings
+    };
+  }
+
+  function loadState() {
+    var base = seedData();
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (e) { saved = null; }
+    var data = saved && saved.presets && saved.assets && saved.history ? saved : base;
+    state = {
+      presets: data.presets, categories: data.categories, assets: data.assets, history: data.history,
+      sessions: data.sessions && data.sessions.length ? data.sessions : base.sessions,
+      currentSessionId: data.currentSessionId || base.sessions[0].id,
+      settings: Object.assign({}, base.settings, data.settings || {}),
+      view: 'session', selCat: (data.categories && data.categories[0]) || '模特资产',
+      task: null, promptOpen: false, generating: false, genError: '', polishing: false,
+      modal: null, flash: null
+    };
+    if (!state.sessions.some(function (s) { return s.id === state.currentSessionId; })) {
+      state.currentSessionId = state.sessions[0].id;
+    }
+    if (state.categories.indexOf(state.selCat) < 0) state.selCat = state.categories[0] || '';
+  }
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        presets: state.presets, categories: state.categories, assets: state.assets,
+        history: state.history, sessions: state.sessions, currentSessionId: state.currentSessionId,
+        settings: state.settings
+      }));
+    } catch (e) { /* 存储空间不足时仅本次会话保留 */ }
+  }
+  function persistSettings() { save(); }
+
+  /* ---------- 业务辅助 ---------- */
+  function getPreset(id) {
+    for (var i = 0; i < state.presets.length; i++) if (state.presets[i].id === id) return state.presets[i];
+    return null;
+  }
+  function currentSession() {
+    for (var i = 0; i < state.sessions.length; i++) if (state.sessions[i].id === state.currentSessionId) return state.sessions[i];
+    return state.sessions[0] || { id: 'sess-1', name: '会话 1' };
+  }
+  function sessionName(id) {
+    for (var i = 0; i < state.sessions.length; i++) if (state.sessions[i].id === id) return state.sessions[i].name;
+    return '历史会话';
+  }
+  function resolvedChannel(task) {
+    var preset = task.presetId ? getPreset(task.presetId) : null;
+    return task.channelOverride || (preset && preset.channelOverride) || state.settings.globalChannel;
+  }
+  function resolvedModel(task) {
+    var preset = task.presetId ? getPreset(task.presetId) : null;
+    if (task.modelOverride) return task.modelOverride;
+    var chId = resolvedChannel(task);
+    if (task.channelOverride) return channelById(chId).model;
+    if (preset && preset.modelOverride) return preset.modelOverride;
+    if (preset && preset.channelOverride && preset.channelOverride !== state.settings.globalChannel) return channelById(preset.channelOverride).model;
+    return state.settings.globalModel;
+  }
+  function isDirty() {
+    return !!(state.task && state.task.prompt !== state.task.baselinePrompt);
+  }
+  function toast(msg) {
+    var root = document.getElementById('toast-root');
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    root.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2600);
+  }
+  function closeModal() { state.modal = null; render(); }
+
+  /* ---------- 参考图 ---------- */
+  function addRef(ref) {
+    if (state.generating) { toast('正在生成，完成后可添加参考图'); return; }
+    if (!state.task) { toast('请先点击 + 选择出图类型'); return; }
+    var exists = null;
+    for (var i = 0; i < state.task.refs.length; i++) if (state.task.refs[i].id === ref.id) exists = state.task.refs[i];
+    if (exists) {
+      state.flash = exists.id; render();
+      setTimeout(function () { state.flash = null; render(); }, 900);
+      toast('已在参考图中（图' + (state.task.refs.indexOf(exists) + 1) + '）');
+      return;
+    }
+    if (state.task.refs.length >= MAX_REFS) { toast('参考图最多 ' + MAX_REFS + ' 张'); return; }
+    state.task.refs.push(ref);
+    render();
+  }
+  function compressImage(file, max) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          var scale = Math.min(1, max / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+          var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+          c.getContext('2d').drawImage(img, 0, 0, cw, ch);
+          var type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+          var data = c.toDataURL(type, 0.86);
+          URL.revokeObjectURL(url);
+          resolve({ url: data, w: cw, h: ch });
+        } catch (err) { URL.revokeObjectURL(url); reject(err); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('图片读取失败')); };
+      img.src = url;
+    });
+  }
+  function addRefFromFile(file, source) {
+    if (!file || !file.type || file.type.indexOf('image/') !== 0) { toast('仅支持图片文件'); return; }
+    if (state.generating) { toast('正在生成，完成后可添加参考图'); return; }
+    if (!state.task) { toast('请先点击 + 选择出图类型'); return; }
+    compressImage(file, 640).then(function (res) {
+      addRef({
+        id: 'local:' + uid('l'), source: source || '本地图',
+        label: (file.name || '粘贴图片').replace(/\.[^.]+$/, '').slice(0, 16),
+        thumb: res.url, w: res.w, h: res.h
+      });
+    }).catch(function () { toast('图片读取失败，请换一张'); });
+  }
+  function refMissing(ref) {
+    if (ref.source === '资产库' && ref.id.indexOf('asset:') === 0) {
+      var aid = ref.id.slice(6);
+      return !state.assets.some(function (a) { return a.id === aid; });
+    }
+    return false;
+  }
+  function reorderRef(from, to) {
+    if (!state.task || state.generating) return;
+    if (isNaN(from) || isNaN(to) || from === to) return;
+    var refs = state.task.refs;
+    if (from < 0 || from >= refs.length || to < 0 || to >= refs.length) return;
+    var item = refs.splice(from, 1)[0];
+    refs.splice(to, 0, item);
+    render();
+  }
+
+  /* ---------- 预设操作 ---------- */
+  function applyPreset(presetId) {
+    var p = getPreset(presetId);
+    if (!p) { toast('预设不存在'); return; }
+    state.task = {
+      presetId: p.id, presetName: p.name, presetDeleted: false,
+      prompt: p.prompt, baselinePrompt: p.prompt, size: p.size,
+      channelOverride: '', modelOverride: '', refs: []
+    };
+    state.promptOpen = false; state.genError = ''; state.modal = null;
+    render(); toast('已新建「' + p.name + '」出图任务');
+  }
+  function doDeletePreset(id) {
+    state.presets = state.presets.filter(function (p) { return p.id !== id; });
+    if (state.task && state.task.presetId === id) { state.task.presetId = null; state.task.presetDeleted = true; }
+    state.modal = { type: 'presetManage' };
+    save(); render(); toast('预设已删除，历史记录不受影响');
+  }
+  function savePresetFromForm() {
+    var modal = state.modal;
+    if (!modal) return;
+    var name = (document.getElementById('pm-name').value || '').trim();
+    if (!name) { toast('请输入预设名称'); return; }
+    var prompt = document.getElementById('pm-prompt').value || '';
+    var size = document.getElementById('pm-size').value;
+    var ch = document.getElementById('pm-channel').value;
+    var model = (document.getElementById('pm-model').value || '').trim();
+    if (modal.editing === 'new') {
+      state.presets.push({ id: uid('p'), name: name, prompt: prompt, size: size, channelOverride: ch, modelOverride: ch ? model : '' });
+      toast('已新增预设「' + name + '」');
+    } else {
+      var p = getPreset(modal.editing);
+      if (!p) { toast('预设不存在'); return; }
+      p.name = name; p.prompt = prompt; p.size = size; p.channelOverride = ch; p.modelOverride = ch ? model : '';
+      if (state.task && state.task.presetId === p.id) state.task.presetName = name;
+      toast('预设已保存');
+    }
+    state.modal = { type: 'presetManage' };
+    save(); render();
+  }
+
+  /* ---------- 生成 ---------- */
+  function generate() {
+    if (state.generating || !state.task) return;
+    if (!state.task.prompt.trim()) { state.promptOpen = true; render(); toast('请先输入提示词'); return; }
+    var chId = resolvedChannel(state.task);
+    var model = resolvedModel(state.task);
+    if (!chId || !model) { toast('请先在设置中配置生图渠道与模型'); return; }
+    state.generating = true; state.genError = ''; render();
+    sleep(1700).then(function () {
+      if (state.settings.simulateFail) {
+        state.settings.simulateFail = false; state.generating = false;
+        state.genError = '生成失败：渠道返回 429 限流，请稍后重试（当前提示词与参考图已保留）。';
+        save(); render(); toast('生成失败，参数已保留');
+        return;
+      }
+      var seed = state.history.length + 1;
+      var thumb = makeGeneratedThumb(state.task.presetName || '生成图', seed, state.task.size);
+      var item = {
+        id: uid('h'), sessionId: state.currentSessionId, kind: 'generated',
+        presetName: state.task.presetName || '未命名预设', prompt: state.task.prompt,
+        size: state.task.size, channelId: chId, channelName: channelById(chId).name,
+        model: model, explicitChannelOverride: state.task.channelOverride || '',
+        explicitModelOverride: state.task.modelOverride || '',
+        refs: state.task.refs.map(function (r) { return { id: r.id, source: r.source, label: r.label, thumb: r.thumb }; }),
+        thumb: thumb.url, w: thumb.w, h: thumb.h, createdAt: new Date().toISOString()
+      };
+      state.history.unshift(item);
+      state.task.baselinePrompt = state.task.prompt;
+      state.generating = false;
+      if (state.view === 'session') { /* 保持当前会话视图 */ }
+      save(); render(); toast('生成完成，已加入中栏历史图池');
+    });
+  }
+  function polish() {
+    if (!state.task || state.generating || state.polishing) return;
+    if (!state.task.prompt.trim()) { toast('请先输入提示词'); return; }
+    state.polishing = true; render();
+    setTimeout(function () {
+      state.polishing = false;
+      state.task.prompt = state.task.prompt.trim() + ' 画面干净通透，光线柔和，细节清晰，商业摄影质感。';
+      render(); toast('已使用提示词辅助模型润色（原型模拟）');
+    }, 650);
+  }
+  function restorePrompt() {
+    if (!state.task || state.generating) return;
+    var p = state.task.presetId ? getPreset(state.task.presetId) : null;
+    state.task.prompt = p ? p.prompt : state.task.baselinePrompt;
+    render(); toast('已恢复默认提示词模板');
+  }
+
+  /* ---------- 历史图操作 ---------- */
+  function itemById(id) {
+    for (var i = 0; i < state.history.length; i++) if (state.history[i].id === id) return state.history[i];
+    return null;
+  }
+  function replicate(item) {
+    if (state.generating) { toast('正在生成，完成后可复刻参数'); return; }
+    var preset = null;
+    for (var i = 0; i < state.presets.length; i++) if (state.presets[i].name === item.presetName) preset = state.presets[i];
+    state.task = {
+      presetId: preset ? preset.id : null, presetName: item.presetName, presetDeleted: !preset,
+      prompt: item.prompt, baselinePrompt: item.prompt, size: item.size || '1:1',
+      channelOverride: item.explicitChannelOverride || item.channelId || '',
+      modelOverride: item.explicitModelOverride || item.model || '',
+      refs: (item.refs || []).map(function (r) { return { id: r.id, source: r.source, label: r.label, thumb: r.thumb }; })
+    };
+    state.promptOpen = false; state.genError = ''; state.modal = null;
+    render(); toast('已回填历史参数，点击「生成」即可复刻');
+  }
+  function downloadItem(item) {
+    function go(blob) {
+      var a = document.createElement('a');
+      var url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = '生图工作台_' + (item.presetName || '图片') + '_' + fmtTime(item.createdAt).replace(/[ :]/g, '-') + '.png';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      toast('已开始下载到本地');
+    }
+    var img = new Image();
+    img.onload = function () {
+      var c = document.createElement('canvas');
+      c.width = item.w || img.width; c.height = item.h || img.height;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(function (blob) { if (blob) go(blob); else toast('导出失败'); }, 'image/png');
+    };
+    img.onerror = function () { toast('图片加载失败，无法下载'); };
+    img.src = item.thumb;
+  }
+  function importOriginal(file) {
+    if (!file || !file.type || file.type.indexOf('image/') !== 0) { toast('仅支持图片文件'); return; }
+    compressImage(file, 1000).then(function (res) {
+      var item = {
+        id: uid('h'), sessionId: state.currentSessionId, kind: 'imported',
+        presetName: '导入原图', prompt: '', size: res.w + ' × ' + res.h,
+        channelId: '', channelName: '—', model: '—',
+        explicitChannelOverride: '', explicitModelOverride: '',
+        refs: [], thumb: res.url, w: res.w, h: res.h, createdAt: new Date().toISOString()
+      };
+      state.history.unshift(item);
+      state.view = 'session';
+      save(); render(); toast('已导入原图到当前会话');
+    }).catch(function () { toast('图片读取失败'); });
+  }
+
+  /* ---------- 资产操作 ---------- */
+  function assetById(id) {
+    for (var i = 0; i < state.assets.length; i++) if (state.assets[i].id === id) return state.assets[i];
+    return null;
+  }
+  function doDeleteAsset(id) {
+    state.assets = state.assets.filter(function (a) { return a.id !== id; });
+    save(); render(); toast('资产已删除，历史快照仍保留');
+  }
+  function doDeleteCategory(name) {
+    state.categories = state.categories.filter(function (c) { return c !== name; });
+    if (state.selCat === name) state.selCat = state.categories[0] || '';
+    state.modal = { type: 'categoryManage' };
+    save(); render(); toast('分类已删除');
+  }
+  function resetDemo() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignore */ }
+    loadState(); render(); toast('已恢复初始演示数据');
+  }
+
+  /* ---------- 渲染：顶栏 ---------- */
+  function renderTopbar() {
+    var g = channelById(state.settings.globalChannel);
+    document.getElementById('topbar').innerHTML =
+      '<div class="brand"><span class="brand-mark">生</span><span class="brand-name">生图工作台</span><span class="brand-sub">低保真原型 v2</span></div>'
+      + '<div class="topbar-mid">全局默认：' + esc(g.name) + ' · ' + esc(state.settings.globalModel || '未设置模型') + '</div>'
+      + '<div class="topbar-actions">'
+      + '<button class="btn" data-act="open-presets">预设管理</button>'
+      + '<button class="btn" data-act="open-settings">设置</button>'
+      + '</div>';
+  }
+
+  /* ---------- 渲染：左栏 ---------- */
+  function renderLeft() {
+    var el = document.getElementById('left');
+    var task = state.task;
+    var gen = state.generating;
+    if (!task) {
+      el.innerHTML =
+        '<div class="panel-head"><h2>当前出图</h2><button class="btn" data-act="open-preset-picker">+ 新增出图</button></div>'
+        + '<div class="left-empty">'
+        + '<button class="dashed-add" data-act="open-preset-picker" aria-label="选择出图预设">+</button>'
+        + '<p>点击 + 选择出图预设开始</p>'
+        + '<p class="muted-sm">预设会自动带入默认提示词与尺寸</p>'
+        + '</div>';
+      return;
+    }
+    var preset = task.presetId ? getPreset(task.presetId) : null;
+    var chId = resolvedChannel(task);
+    var model = resolvedModel(task);
+    var defaultChLabel = task.channelOverride ? '默认 · 跟随预设/全局' : (preset && preset.channelOverride ? '默认 · 预设覆盖（' + channelById(preset.channelOverride).name + '）' : '默认 · 跟随全局');
+    var chOptions = '<option value="">' + esc(defaultChLabel) + '</option>' + CHANNELS.map(function (c) {
+      return '<option value="' + c.id + '"' + (task.channelOverride === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>';
+    }).join('');
+    var sizeOptions = SIZES.map(function (s) {
+      return '<option value="' + s.id + '"' + (task.size === s.id ? ' selected' : '') + '>' + esc(s.label) + '</option>';
+    }).join('');
+
+    var refsHtml;
+    if (task.refs.length) {
+      refsHtml = '<div class="refs-grid">' + task.refs.map(function (r, i) {
+        var missing = refMissing(r);
+        return '<div class="ref-slot' + (state.flash === r.id ? ' flash' : '') + '" draggable="' + (gen ? 'false' : 'true') + '" data-ref-id="' + esc(r.id) + '" data-idx="' + i + '" tabindex="0">'
+          + '<img src="' + esc(r.thumb) + '" alt="">'
+          + '<div class="ref-info"><span class="ref-num">图' + (i + 1) + '</span>'
+          + '<div class="ref-label">' + esc(r.label || '参考图') + '</div>'
+          + '<div class="ref-source">' + esc(r.source || '本地图') + (missing ? ' · 已删除' : '') + '</div></div>'
+          + '<button class="ref-del" data-act="ref-remove" data-id="' + esc(r.id) + '" ' + (gen ? 'disabled ' : '') + 'aria-label="移除 图' + (i + 1) + '">×</button>'
+          + '</div>';
+      }).join('') + '</div>';
+    } else {
+      refsHtml = '<div class="refs-empty">拖入图片或直接粘贴图片<br>也可点击中栏历史图、右栏资产加入参考</div>';
+    }
+
+    var promptEditor = '';
+    if (state.promptOpen) {
+      promptEditor = '<div class="prompt-editor">'
+        + '<div class="section-head"><span class="stitle">提示词 <span class="tag warn" id="prompt-dirty"' + (isDirty() ? '' : ' hidden') + '>已修改</span></span>'
+        + '<span class="prompt-hint">修改仅影响当前任务</span></div>'
+        + '<textarea id="prompt-input" ' + (gen ? 'disabled ' : '') + 'placeholder="输入本次出图的提示词…">' + esc(task.prompt) + '</textarea>'
+        + '<div class="prompt-tools">'
+        + '<button class="btn small" data-act="polish" ' + (gen || state.polishing || !task.prompt.trim() ? 'disabled ' : '') + '>' + (state.polishing ? '润色中…' : '快捷润色') + '</button>'
+        + '<button class="btn small" data-act="restore-prompt" ' + (gen ? 'disabled ' : '') + '>恢复默认模板</button>'
+        + '<span class="prompt-hint">' + (preset ? '' : '当前预设已删除，恢复将还原为最初内容') + '</span>'
+        + '</div></div>';
+    }
+
+    el.innerHTML =
+      '<div class="panel-head"><h2>当前出图</h2><button class="btn" data-act="open-preset-picker" ' + (gen ? 'disabled ' : '') + '>+ 新增出图</button></div>'
+      + '<div class="left-body">'
+      + '<div class="preset-strip"><span class="pname">' + esc(task.presetName || '未命名') + '</span>'
+      + (task.presetDeleted ? '<span class="tag danger">预设已删除</span>' : '<span class="tag blue">预设</span>')
+      + '<span class="tag">' + esc(task.size) + '</span></div>'
+      + '<div class="params-grid">'
+      + '<div class="field"><label for="size-select">尺寸 / 比例</label><select id="size-select" class="input" ' + (gen ? 'disabled ' : '') + '>' + sizeOptions + '</select></div>'
+      + '<div class="field"><label for="channel-select">渠道</label><select id="channel-select" class="input" ' + (gen ? 'disabled ' : '') + '>' + chOptions + '</select></div>'
+      + '<div class="field span2"><label for="model-input">模型 ID（可自由填写）</label><input id="model-input" class="input" value="' + esc(model) + '" ' + (gen ? 'disabled ' : '') + 'placeholder="输入或透传任意模型 ID"></div>'
+      + '</div>'
+      + '<div><div class="section-head"><span class="stitle">参考图 <span class="counter">' + task.refs.length + ' / ' + MAX_REFS + '</span></span>'
+      + '<button class="btn small" data-act="pick-local-refs" ' + (gen ? 'disabled ' : '') + '>+ 本地图片</button></div>' + refsHtml + '</div>'
+      + '</div>'
+      + '<div class="left-foot">'
+      + (state.genError ? '<div class="gen-error">' + esc(state.genError) + '</div>' : '')
+      + (gen ? '<div class="progress"><span></span></div>' : '')
+      + promptEditor
+      + '<div class="footer-row">'
+      + '<button class="btn ghost" data-act="toggle-prompt">' + (state.promptOpen ? '收起提示词' : '展开提示词') + ' ' + (state.promptOpen ? '▾' : '▴') + '</button>'
+      + '<button class="btn primary" data-act="generate" ' + (gen ? 'disabled ' : '') + '>' + (gen ? '生成中…' : '生成') + '</button>'
+      + '</div>'
+      + '</div>';
+  }
+
+  /* ---------- 渲染：中栏 ---------- */
+  function renderMiddle() {
+    var el = document.getElementById('middle');
+    var current = currentSession();
+    var items = state.history.filter(function (it) {
+      return state.view === 'all' ? true : it.sessionId === state.currentSessionId;
+    });
+    var cards = items.map(function (it) {
+      var refText = it.kind === 'imported' ? '本地原图' : (it.refs.length ? '参考 ' + it.refs.length + ' 张' : '无参考图');
+      return '<article class="hist-card" data-act="hist-use" data-id="' + esc(it.id) + '" tabindex="0">'
+        + '<div class="thumb-wrap"><img src="' + esc(it.thumb) + '" alt="' + esc(it.presetName) + '">'
+        + (it.kind === 'imported' ? '<span class="tag thumb-tag">导入原图</span>' : '')
+        + '</div>'
+        + '<div class="card-meta"><div class="card-title">' + esc(it.presetName) + '</div>'
+        + '<div class="card-sub">' + esc(fmtTime(it.createdAt)) + ' · ' + esc(refText) + '</div>'
+        + (state.view === 'all' ? '<div class="card-sub">' + esc(sessionName(it.sessionId)) + '</div>' : '')
+        + '</div>'
+        + '<div class="card-actions">'
+        + '<button class="btn" data-act="hist-zoom" data-id="' + esc(it.id) + '">放大</button>'
+        + '<button class="btn" data-act="hist-params" data-id="' + esc(it.id) + '">参数</button>'
+        + (it.kind === 'generated' ? '<button class="btn" data-act="hist-replicate" data-id="' + esc(it.id) + '">复刻</button>' : '')
+        + '<button class="btn" data-act="hist-download" data-id="' + esc(it.id) + '">下载</button>'
+        + '</div></article>';
+    }).join('');
+    if (state.generating) {
+      cards = '<div class="placeholder-card skeleton"><div class="placeholder-thumb"></div><span>正在生成…</span></div>' + cards;
+    }
+    var body;
+    if (!items.length && !state.generating) {
+      body = '<div class="hist-empty"><div class="empty-icon">▣</div><p>' + (state.view === 'all' ? '还没有历史图片' : '当前会话还没有图片') + '</p>'
+        + '<p class="muted-sm">点击左侧「生成」，或点击右上角「导入原图」作为起点</p></div>';
+    } else {
+      body = '<div class="hist-grid">' + cards + '</div>';
+    }
+    el.innerHTML =
+      '<div class="panel-head"><h2>历史图</h2>'
+      + '<div class="seg"><button class="' + (state.view === 'session' ? 'on' : '') + '" data-act="view-session">当前会话</button>'
+      + '<button class="' + (state.view === 'all' ? 'on' : '') + '" data-act="view-all">全部历史</button></div>'
+      + '<div class="head-actions"><button class="btn small" data-act="new-session">新建会话</button><button class="btn small" data-act="import-original">导入原图</button></div>'
+      + '</div>'
+      + '<div class="session-strip">' + (state.view === 'all' ? '正在查看全部历史' : '当前会话：' + esc(current.name)) + '</div>'
+      + body;
+  }
+
+  /* ---------- 渲染：右栏 ---------- */
+  function renderRight() {
+    var el = document.getElementById('right');
+    var cats = state.categories.map(function (c) {
+      return '<button class="cat-chip' + (state.selCat === c ? ' on' : '') + '" data-act="sel-cat" data-id="' + esc(c) + '">' + esc(c) + '</button>';
+    }).join('');
+    var assets = state.assets.filter(function (a) { return a.category === state.selCat; });
+    var grid;
+    if (!assets.length) {
+      grid = '<div class="asset-empty"><div class="empty-icon">◫</div><p>「' + esc(state.selCat || '未分类') + '」暂无资产</p><p class="muted-sm">点击上方「上传资产」添加</p></div>';
+    } else {
+      grid = '<div class="asset-grid">' + assets.map(function (a) {
+        return '<div class="asset-card">'
+          + '<div class="asset-thumb" data-act="asset-use" data-id="' + esc(a.id) + '" role="button" tabindex="0" aria-label="作为参考图：' + esc(a.name) + '"><img src="' + esc(a.thumb) + '" alt="' + esc(a.name) + '"></div>'
+          + '<div class="asset-name">' + esc(a.name) + '</div>'
+          + '<div class="asset-actions"><button class="btn" data-act="asset-zoom" data-id="' + esc(a.id) + '">放大</button><button class="btn" data-act="asset-manage" data-id="' + esc(a.id) + '">管理</button></div>'
+          + '</div>';
+      }).join('') + '</div>';
+    }
+    el.innerHTML =
+      '<div class="panel-head"><h2>资产库</h2><button class="btn small" data-act="open-cat-manage">管理分类</button></div>'
+      + '<div class="cat-row">' + cats + '</div>'
+      + '<div class="asset-toolbar"><span class="cname">' + esc(state.selCat || '未分类') + '</span><button class="btn small" data-act="open-asset-upload">上传资产</button></div>'
+      + grid;
+  }
+
+  /* ---------- 渲染：弹窗 ---------- */
+  function modalShell(title, body, footer, cls) {
+    return '<div class="overlay" data-act="backdrop">'
+      + '<div class="modal ' + (cls || '') + '" data-act="noop" role="dialog" aria-modal="true">'
+      + '<div class="modal-head"><h3>' + esc(title) + '</h3><button class="icon-btn" data-act="close-modal" aria-label="关闭">×</button></div>'
+      + '<div class="modal-body">' + body + '</div>'
+      + (footer ? '<div class="modal-foot">' + footer + '</div>' : '')
+      + '</div></div>';
+  }
+  function renderModal() {
+    var root = document.getElementById('modal-root');
+    var m = state.modal;
+    if (!m) { root.innerHTML = ''; return; }
+    var html = '';
+    if (m.type === 'presetPicker') {
+      var opts = state.presets.map(function (p) {
+        var ch = p.channelOverride ? '预设覆盖 · ' + channelById(p.channelOverride).name : '跟随全局';
+        return '<button class="preset-opt" data-act="pick-preset" data-id="' + esc(p.id) + '">'
+          + '<span class="pn"><span>' + esc(p.name) + '</span><span class="tag">' + esc(p.size) + '</span></span>'
+          + '<span class="pp">' + esc(p.prompt || '（空模板，自由输入提示词）') + '</span>'
+          + '<span class="pm">' + (p.channelOverride ? '<span class="tag blue">' + esc(ch) + '</span>' : '<span class="tag">' + esc(ch) + '</span>') + '</span>'
+          + '</button>';
+      }).join('');
+      html = modalShell('选择出图类型（预设）',
+        '<div class="preset-list">' + opts + '</div>',
+        '<span class="muted-sm">选择后将清空左栏当前任务，带入该预设的默认提示词与尺寸</span>'
+        + '<span class="spacer"></span><button class="btn" data-act="open-presets">预设管理</button><button class="btn" data-act="close-modal">取消</button>', 'wide');
+    } else if (m.type === 'confirm') {
+      html = modalShell(m.title || '确认',
+        '<p class="modal-text">' + esc(m.text) + '</p>',
+        '<span></span><div style="display:flex;gap:8px"><button class="btn" data-act="close-modal">取消</button>'
+        + '<button class="btn primary" data-act="confirm-modal">' + esc(m.confirmLabel || '确定') + '</button></div>', 'narrow');
+    } else if (m.type === 'presetManage') {
+      if (m.editing) {
+        var editing = m.editing === 'new' ? null : getPreset(m.editing);
+        var chOptions = '<option value="">跟随全局默认</option>' + CHANNELS.map(function (c) {
+          return '<option value="' + c.id + '"' + (editing && editing.channelOverride === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>';
+        }).join('');
+        var sizeOptions = SIZES.map(function (s) {
+          return '<option value="' + s.id + '"' + (editing && editing.size === s.id ? ' selected' : '') + '>' + esc(s.label) + '</option>';
+        }).join('');
+        html = modalShell(editing ? '编辑预设' : '新增预设',
+          '<div class="form-row"><label for="pm-name">预设名称</label><input id="pm-name" class="input" maxlength="30" value="' + esc(editing ? editing.name : '') + '" placeholder="例如：白底精修图"></div>'
+          + '<div class="form-row"><label for="pm-prompt">默认提示词模板</label><textarea id="pm-prompt" class="input" placeholder="输入该预设默认使用的提示词…">' + esc(editing ? editing.prompt : '') + '</textarea></div>'
+          + '<div class="form-grid">'
+          + '<div class="form-row"><label for="pm-size">默认比例 / 尺寸</label><select id="pm-size" class="input">' + sizeOptions + '</select></div>'
+          + '<div class="form-row"><label for="pm-channel">默认渠道（选填，留空跟随全局）</label><select id="pm-channel" class="input">' + chOptions + '</select></div>'
+          + '</div>'
+          + '<div class="form-row"><label for="pm-model">默认模型 ID（选填，跟随所选渠道）</label><input id="pm-model" class="input" value="' + esc(editing ? editing.modelOverride : '') + '" placeholder="留空使用渠道默认模型"></div>',
+          '<span></span><div style="display:flex;gap:8px"><button class="btn" data-act="pm-cancel">取消</button><button class="btn primary" data-act="pm-save">保存预设</button></div>');
+      } else {
+        var rows = state.presets.map(function (p) {
+          return '<div class="manage-row"><div class="mr-main"><div class="mr-name">' + esc(p.name) + '</div>'
+            + '<div class="mr-sub">' + esc(p.size) + ' · ' + (p.channelOverride ? '覆盖 ' + esc(channelById(p.channelOverride).name) : '跟随全局') + ' · ' + esc(p.prompt ? p.prompt.slice(0, 26) + (p.prompt.length > 26 ? '…' : '') : '空模板') + '</div></div>'
+            + '<div class="mr-actions"><button class="btn small" data-act="pm-edit" data-id="' + esc(p.id) + '">编辑</button>'
+            + '<button class="btn small danger" data-act="pm-delete" data-id="' + esc(p.id) + '">删除</button></div></div>';
+        }).join('');
+        html = modalShell('预设管理',
+          '<div class="manage-list">' + rows + '</div>'
+          + '<p class="prompt-hint">删除或修改预设不影响已有历史记录的参数快照。</p>',
+          '<button class="btn" data-act="pm-add">+ 新增预设</button><span class="spacer"></span><button class="btn primary" data-act="close-modal">完成</button>', 'wide');
+      }
+    } else if (m.type === 'settings') {
+      var globalCh = CHANNELS.map(function (c) {
+        return '<option value="' + c.id + '"' + (state.settings.globalChannel === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>';
+      }).join('');
+      var helperCh = CHANNELS.map(function (c) {
+        return '<option value="' + c.id + '"' + (state.settings.helperChannel === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>';
+      }).join('');
+      html = modalShell('设置',
+        '<div class="modal-section-title">生图渠道（全局默认）</div>'
+        + '<div class="form-grid">'
+        + '<div class="form-row"><label for="set-channel">默认渠道</label><select id="set-channel" class="input">' + globalCh + '</select></div>'
+        + '<div class="form-row"><label for="set-model">默认模型 ID（自由填写）</label><input id="set-model" class="input" value="' + esc(state.settings.globalModel) + '" placeholder="例如：gpt-image-2"></div>'
+        + '</div>'
+        + '<div class="divider"></div>'
+        + '<div class="modal-section-title">提示词辅助模型（预留）</div>'
+        + '<div class="form-grid">'
+        + '<div class="form-row"><label for="set-helper-channel">辅助渠道</label><select id="set-helper-channel" class="input">' + helperCh + '</select></div>'
+        + '<div class="form-row"><label for="set-helper-model">辅助模型 ID</label><input id="set-helper-model" class="input" value="' + esc(state.settings.helperModel) + '" placeholder="用于快捷润色"></div>'
+        + '</div>'
+        + '<div class="divider"></div>'
+        + '<div class="modal-section-title">原型演示选项</div>'
+        + '<div class="opt-row"><div><div class="ot">下一次生成模拟失败</div><div class="os">用于查看失败提示与参数保留状态，触发一次后自动关闭</div></div>'
+        + '<button class="switch" role="switch" aria-pressed="' + (state.settings.simulateFail ? 'true' : 'false') + '" aria-label="切换下一次生成模拟失败" data-act="toggle-simulate-fail"></button></div>',
+        '<button class="btn danger" data-act="reset-demo-confirm">恢复初始演示数据</button><span class="spacer"></span>'
+        + '<button class="btn" data-act="close-modal">取消</button><button class="btn primary" data-act="settings-save">保存设置</button>');
+    } else if (m.type === 'params') {
+      var item = itemById(m.id);
+      if (!item) { root.innerHTML = ''; return; }
+      var refList = item.refs.length
+        ? '<div class="ref-preview-list">' + item.refs.map(function (r, i) {
+            return '<div class="rp"><img src="' + esc(r.thumb) + '" alt=""><span>图' + (i + 1) + ' · ' + esc(r.source || '参考图') + ' · ' + esc(r.label || '') + '</span></div>';
+          }).join('') + '</div>'
+        : '<span class="muted-sm">无参考图</span>';
+      html = modalShell(item.kind === 'imported' ? '导入原图 · 参数' : '历史图 · 参数',
+        '<img class="param-thumb" src="' + esc(item.thumb) + '" alt="">'
+        + '<dl class="param-list">'
+        + '<dt>预设</dt><dd>' + esc(item.presetName) + '</dd>'
+        + '<dt>时间</dt><dd>' + esc(fmtTime(item.createdAt)) + ' · ' + esc(sessionName(item.sessionId)) + '</dd>'
+        + (item.kind === 'imported' ? '' : '<dt>渠道 / 模型</dt><dd>' + esc(item.channelName) + ' · ' + esc(item.model) + '</dd>')
+        + '<dt>尺寸</dt><dd>' + esc(item.size) + '</dd>'
+        + '<dt>参考图</dt><dd>' + refList + '</dd>'
+        + '</dl>'
+        + (item.kind === 'imported' ? '' : '<div class="modal-section-title">提示词</div><div class="param-block">' + esc(item.prompt || '（空）') + '</div>'),
+        '<span class="muted-sm">参数为生成当时的快照，不随预设后续修改而变化</span><span class="spacer"></span>'
+        + (item.kind === 'generated' ? '<button class="btn" data-act="hist-replicate" data-id="' + esc(item.id) + '">复刻参数</button>' : '')
+        + '<button class="btn primary" data-act="close-modal">关闭</button>', 'wide');
+    } else if (m.type === 'assetUpload') {
+      var catOptions = state.categories.map(function (c) {
+        return '<option value="' + esc(c) + '"' + (c === state.selCat ? ' selected' : '') + '>' + esc(c) + '</option>';
+      }).join('');
+      html = modalShell('上传资产',
+        '<div class="opt-row"><div><div class="ot">选择图片</div><div class="os">支持 PNG / JPG / WEBP，本地保存</div></div><button class="btn" data-act="pick-asset-file">选择文件</button><input id="up-file" type="file" accept="image/*" hidden></div>'
+        + '<div class="upload-preview" id="up-preview">尚未选择图片</div>'
+        + '<div class="form-row"><label for="up-name">资产名称</label><input id="up-name" class="input" maxlength="40" placeholder="例如：模特 D · 全身"></div>'
+        + '<div class="form-row"><label for="up-cat">所属分类</label><select id="up-cat" class="input">' + catOptions + '</select></div>',
+        '<span></span><div style="display:flex;gap:8px"><button class="btn" data-act="close-modal">取消</button><button class="btn primary" data-act="asset-upload-save">上传</button></div>');
+    } else if (m.type === 'assetManage') {
+      var asset = assetById(m.id);
+      if (!asset) { root.innerHTML = ''; return; }
+      var aCatOptions = state.categories.map(function (c) {
+        return '<option value="' + esc(c) + '"' + (c === asset.category ? ' selected' : '') + '>' + esc(c) + '</option>';
+      }).join('');
+      html = modalShell('管理资产',
+        '<img class="param-thumb" src="' + esc(asset.thumb) + '" alt="">'
+        + '<div class="form-row"><label for="am-name">资产名称</label><input id="am-name" class="input" maxlength="40" value="' + esc(asset.name) + '"></div>'
+        + '<div class="form-row"><label for="am-cat">所属分类</label><select id="am-cat" class="input">' + aCatOptions + '</select></div>',
+        '<button class="btn danger" data-act="am-delete" data-id="' + esc(asset.id) + '">删除资产</button><span class="spacer"></span>'
+        + '<button class="btn" data-act="close-modal">取消</button><button class="btn primary" data-act="am-save">保存</button>');
+    } else if (m.type === 'categoryManage') {
+      var catRows = state.categories.map(function (c, i) {
+        var count = state.assets.filter(function (a) { return a.category === c; }).length;
+        return '<div class="cat-manage-row"><input class="input" id="cat-name-' + i + '" value="' + esc(c) + '" maxlength="20" aria-label="分类名称">'
+          + '<button class="btn small" data-act="cat-rename" data-idx="' + i + '">保存</button>'
+          + '<button class="btn small danger" data-act="cat-delete" data-id="' + esc(c) + '" data-count="' + count + '" ' + (count ? 'disabled ' : '') + '>删除</button></div>';
+      }).join('');
+      html = modalShell('管理分类',
+        '<div class="manage-list">' + catRows + '</div>'
+        + '<p class="prompt-hint">分类下仍有资产时不能删除，请先在「管理资产」中移动分类。</p>'
+        + '<div class="cat-manage-row"><input class="input" id="cat-new" maxlength="20" placeholder="输入新分类名称"><button class="btn" data-act="cat-add">+ 添加分类</button></div>',
+        '<span></span><button class="btn primary" data-act="close-modal">完成</button>');
+    } else if (m.type === 'lightbox') {
+      if (m.kind === 'history') {
+        var hi = itemById(m.id);
+        if (!hi) { root.innerHTML = ''; return; }
+        html = '<div class="overlay dark" data-act="backdrop"><div class="lightbox" data-act="noop">'
+          + '<button class="lightbox-close" data-act="close-modal" aria-label="关闭大图">×</button>'
+          + '<img class="lightbox-img" src="' + esc(hi.thumb) + '" alt="' + esc(hi.presetName) + '">'
+          + '<div class="lightbox-bar"><span class="lb-title">' + esc(hi.presetName) + '</span><span>' + esc(fmtTime(hi.createdAt)) + ' · ' + esc(hi.size) + ' · ' + esc(hi.refs.length ? '参考 ' + hi.refs.length + ' 张' : '无参考图') + '</span>'
+          + '<button class="btn primary" data-act="lightbox-use" data-kind="history" data-id="' + esc(hi.id) + '">作为参考图</button>'
+          + '<button class="btn" data-act="hist-download" data-id="' + esc(hi.id) + '">下载</button>'
+          + '</div></div></div>';
+      } else {
+        var ai = assetById(m.id);
+        if (!ai) { root.innerHTML = ''; return; }
+        html = '<div class="overlay dark" data-act="backdrop"><div class="lightbox" data-act="noop">'
+          + '<button class="lightbox-close" data-act="close-modal" aria-label="关闭大图">×</button>'
+          + '<img class="lightbox-img" src="' + esc(ai.thumb) + '" alt="' + esc(ai.name) + '">'
+          + '<div class="lightbox-bar"><span class="lb-title">' + esc(ai.name) + '</span><span>' + esc(ai.category) + '</span>'
+          + '<button class="btn primary" data-act="lightbox-use" data-kind="asset" data-id="' + esc(ai.id) + '">作为参考图</button>'
+          + '</div></div></div>';
+      }
+    }
+    root.innerHTML = html;
+  }
+
+  function render() {
+    if (!state) return;
+    renderTopbar(); renderLeft(); renderMiddle(); renderRight(); renderModal();
+  }
+
+  /* ---------- 事件 ---------- */
+  function openPresetPicker() {
+    if (state.generating) { toast('正在生成，完成后可切换出图类型'); return; }
+    state.modal = { type: 'presetPicker' }; render();
+  }
+  function pickPreset(id) {
+    if (state.generating) { toast('正在生成，完成后可切换出图类型'); return; }
+    if (isDirty()) {
+      state.modal = {
+        type: 'confirm', title: '切换出图类型',
+        text: '当前提示词已修改但尚未生成，选择新预设会丢弃这些修改。',
+        confirmLabel: '丢弃并新建', action: 'applyPreset', payload: id
+      };
+      render(); return;
+    }
+    applyPreset(id);
+  }
+  function confirmModal() {
+    var m = state.modal; if (!m) return;
+    state.modal = null;
+    if (m.action === 'applyPreset') applyPreset(m.payload);
+    else if (m.action === 'deletePreset') doDeletePreset(m.payload);
+    else if (m.action === 'deleteAsset') doDeleteAsset(m.payload);
+    else if (m.action === 'deleteCategory') doDeleteCategory(m.payload);
+    else if (m.action === 'resetDemo') resetDemo();
+  }
+  function saveSettings() {
+    state.settings.globalChannel = document.getElementById('set-channel').value;
+    state.settings.globalModel = (document.getElementById('set-model').value || '').trim();
+    state.settings.helperChannel = document.getElementById('set-helper-channel').value;
+    state.settings.helperModel = (document.getElementById('set-helper-model').value || '').trim();
+    persistSettings(); closeModal(); toast('设置已保存');
+  }
+  function assetUploadSave() {
+    var name = (document.getElementById('up-name').value || '').trim();
+    var cat = document.getElementById('up-cat').value;
+    if (!pendingAssetFile) { toast('请先选择图片'); return; }
+    if (!name) { toast('请输入资产名称'); return; }
+    compressImage(pendingAssetFile, 700).then(function (res) {
+      state.assets.unshift({ id: uid('a'), name: name, category: cat, thumb: res.url, w: res.w, h: res.h });
+      state.selCat = cat; pendingAssetFile = null;
+      save(); state.modal = null; render(); toast('已上传到「' + cat + '」');
+    }).catch(function () { toast('图片读取失败'); });
+  }
+  function manageAssetSave() {
+    var m = state.modal; if (!m) return;
+    var a = assetById(m.id); if (!a) return;
+    var name = (document.getElementById('am-name').value || '').trim();
+    if (!name) { toast('请输入资产名称'); return; }
+    a.name = name; a.category = document.getElementById('am-cat').value;
+    save(); state.modal = null; render(); toast('资产已保存');
+  }
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    var id = el.getAttribute('data-id');
+    switch (act) {
+      case 'noop': return;
+      case 'backdrop': if (state.modal) closeModal(); return;
+      case 'close-modal': closeModal(); return;
+      case 'open-preset-picker': openPresetPicker(); return;
+      case 'pick-preset': pickPreset(id); return;
+      case 'confirm-modal': confirmModal(); return;
+      case 'open-presets': state.modal = { type: 'presetManage' }; render(); return;
+      case 'pm-add': state.modal = { type: 'presetManage', editing: 'new' }; render(); return;
+      case 'pm-edit': state.modal = { type: 'presetManage', editing: id }; render(); return;
+      case 'pm-cancel': state.modal = { type: 'presetManage' }; render(); return;
+      case 'pm-save': savePresetFromForm(); return;
+      case 'pm-delete': {
+        var pp = getPreset(id);
+        state.modal = { type: 'confirm', title: '删除预设', text: '删除预设「' + (pp ? pp.name : '') + '」？已有历史记录不受影响。', confirmLabel: '删除', action: 'deletePreset', payload: id };
+        render(); return;
+      }
+      case 'open-settings': state.modal = { type: 'settings' }; render(); return;
+      case 'settings-save': saveSettings(); return;
+      case 'toggle-simulate-fail': state.settings.simulateFail = !state.settings.simulateFail; render(); return;
+      case 'reset-demo-confirm':
+        state.modal = { type: 'confirm', title: '恢复初始演示数据', text: '将清空本机原型中保存的预设、历史图、资产与设置，并恢复初始演示数据。', confirmLabel: '恢复', action: 'resetDemo' };
+        render(); return;
+      case 'toggle-prompt':
+        if (!state.task) return;
+        state.promptOpen = !state.promptOpen; render(); return;
+      case 'generate': generate(); return;
+      case 'polish': polish(); return;
+      case 'restore-prompt': restorePrompt(); return;
+      case 'pick-local-refs':
+        if (state.generating) { toast('正在生成，完成后可添加参考图'); return; }
+        if (!state.task) { toast('请先点击 + 选择出图类型'); return; }
+        document.getElementById('hidden-ref-file').click(); return;
+      case 'ref-remove': {
+        if (state.generating || !state.task) return;
+        state.task.refs = state.task.refs.filter(function (r) { return r.id !== id; });
+        render(); return;
+      }
+      case 'view-session': state.view = 'session'; render(); return;
+      case 'view-all': state.view = 'all'; render(); return;
+      case 'new-session': {
+        var n = state.sessions.length + 1;
+        var s = { id: uid('sess'), name: '会话 ' + n, createdAt: new Date().toISOString() };
+        state.sessions.unshift(s); state.currentSessionId = s.id; state.view = 'session';
+        save(); render(); toast('已新建「' + s.name + '」');
+        return;
+      }
+      case 'import-original': document.getElementById('hidden-import-file').click(); return;
+      case 'hist-use': {
+        var hi = itemById(id); if (!hi) return;
+        addRef({ id: 'hist:' + hi.id, source: '历史图', label: hi.presetName, thumb: hi.thumb });
+        return;
+      }
+      case 'hist-zoom': state.modal = { type: 'lightbox', kind: 'history', id: id }; render(); return;
+      case 'hist-params': state.modal = { type: 'params', id: id }; render(); return;
+      case 'hist-replicate': {
+        var hr = itemById(id); if (!hr) return;
+        replicate(hr); return;
+      }
+      case 'hist-download': {
+        var hd = itemById(id); if (!hd) return;
+        downloadItem(hd); return;
+      }
+      case 'lightbox-use': {
+        var kind = el.getAttribute('data-kind');
+        state.modal = null;
+        if (kind === 'history') {
+          var lh = itemById(id);
+          if (lh) addRef({ id: 'hist:' + lh.id, source: '历史图', label: lh.presetName, thumb: lh.thumb });
+        } else {
+          var la = assetById(id);
+          if (la) addRef({ id: 'asset:' + la.id, source: '资产库', label: la.name, thumb: la.thumb });
+        }
+        render(); return;
+      }
+      case 'sel-cat': state.selCat = id; render(); return;
+      case 'open-cat-manage': state.modal = { type: 'categoryManage' }; render(); return;
+      case 'asset-use': {
+        var au = assetById(id); if (!au) return;
+        addRef({ id: 'asset:' + au.id, source: '资产库', label: au.name, thumb: au.thumb });
+        return;
+      }
+      case 'asset-zoom': state.modal = { type: 'lightbox', kind: 'asset', id: id }; render(); return;
+      case 'asset-manage': state.modal = { type: 'assetManage', id: id }; render(); return;
+      case 'am-save': manageAssetSave(); return;
+      case 'am-delete': {
+        var ad = assetById(id);
+        state.modal = { type: 'confirm', title: '删除资产', text: '删除资产「' + (ad ? ad.name : '') + '」？历史记录中的参数快照仍保留，但无法再从资产库插入。', confirmLabel: '删除资产', action: 'deleteAsset', payload: id };
+        render(); return;
+      }
+      case 'open-asset-upload':
+        pendingAssetFile = null;
+        state.modal = { type: 'assetUpload' }; render(); return;
+      case 'pick-asset-file': document.getElementById('up-file').click(); return;
+      case 'asset-upload-save': assetUploadSave(); return;
+      case 'cat-rename': {
+        var idx = Number(el.getAttribute('data-idx'));
+        var oldName = state.categories[idx];
+        var newName = (document.getElementById('cat-name-' + idx).value || '').trim();
+        if (!newName) { toast('分类名称不能为空'); return; }
+        if (newName !== oldName && state.categories.indexOf(newName) >= 0) { toast('已存在同名分类'); return; }
+        state.categories[idx] = newName;
+        state.assets.forEach(function (a) { if (a.category === oldName) a.category = newName; });
+        if (state.selCat === oldName) state.selCat = newName;
+        save(); render(); toast('分类已重命名');
+        return;
+      }
+      case 'cat-delete': {
+        if (Number(el.getAttribute('data-count')) > 0) { toast('该分类下还有资产，请先移动或删除'); return; }
+        state.modal = { type: 'confirm', title: '删除分类', text: '删除空分类「' + id + '」？', confirmLabel: '删除', action: 'deleteCategory', payload: id };
+        render(); return;
+      }
+      case 'cat-add': {
+        var cn = (document.getElementById('cat-new').value || '').trim();
+        if (!cn) { toast('请输入分类名称'); return; }
+        if (state.categories.indexOf(cn) >= 0) { toast('已存在同名分类'); return; }
+        state.categories.push(cn); state.selCat = cn;
+        save(); render(); toast('已添加分类「' + cn + '」');
+        return;
+      }
+      default: return;
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.id) return;
+    if (t.id === 'prompt-input' && state.task) {
+      state.task.prompt = t.value;
+      var badge = document.getElementById('prompt-dirty');
+      if (badge) badge.hidden = !isDirty();
+    } else if (t.id === 'model-input' && state.task) {
+      state.task.modelOverride = t.value.trim();
+    }
+  });
+
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t || !t.id) return;
+    if (t.id === 'size-select' && state.task) { state.task.size = t.value; render(); }
+    else if (t.id === 'channel-select' && state.task) { state.task.channelOverride = t.value; state.task.modelOverride = ''; render(); }
+    else if (t.id === 'up-file') {
+      var f = t.files && t.files[0];
+      if (!f) return;
+      pendingAssetFile = f;
+      var nameInput = document.getElementById('up-name');
+      if (nameInput && !nameInput.value.trim()) nameInput.value = f.name.replace(/\.[^.]+$/, '').slice(0, 30);
+      var preview = document.getElementById('up-preview');
+      if (preview) {
+        var reader = new FileReader();
+        reader.onload = function () { preview.innerHTML = '<img src="' + reader.result + '" alt="预览">'; };
+        reader.readAsDataURL(f);
+      }
+    }
+  });
+
+  document.getElementById('hidden-ref-file').addEventListener('change', function (e) {
+    var files = [].slice.call(e.target.files || []);
+    files.forEach(function (f) { addRefFromFile(f, '本地图'); });
+    e.target.value = '';
+  });
+  document.getElementById('hidden-import-file').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (f) importOriginal(f);
+    e.target.value = '';
+  });
+
+  /* 拖拽：参考图调序 + 左侧拖入图片 */
+  document.addEventListener('dragstart', function (e) {
+    var slot = e.target.closest && e.target.closest('.ref-slot');
+    if (!slot || state.generating) return;
+    dragIdx = Number(slot.getAttribute('data-idx'));
+    try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'ref:' + dragIdx); } catch (err) { /* ignore */ }
+    slot.classList.add('dragging');
+  });
+  document.addEventListener('dragend', function (e) {
+    var slot = e.target.closest && e.target.closest('.ref-slot');
+    if (slot) slot.classList.remove('dragging');
+    document.querySelectorAll('.ref-slot.drag-over').forEach(function (n) { n.classList.remove('drag-over'); });
+    dragIdx = null;
+  });
+  document.addEventListener('dragover', function (e) {
+    var left = e.target.closest && e.target.closest('#left');
+    if (!left) return;
+    e.preventDefault();
+    var slot = e.target.closest('.ref-slot');
+    document.querySelectorAll('.ref-slot.drag-over').forEach(function (n) { if (n !== slot) n.classList.remove('drag-over'); });
+    if (slot && dragIdx !== null) slot.classList.add('drag-over');
+  });
+  document.addEventListener('drop', function (e) {
+    var left = e.target.closest && e.target.closest('#left');
+    if (!left) return;
+    e.preventDefault();
+    document.querySelectorAll('.ref-slot.drag-over').forEach(function (n) { n.classList.remove('drag-over'); });
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      [].slice.call(e.dataTransfer.files).forEach(function (f) { addRefFromFile(f, '本地图'); });
+      return;
+    }
+    var slot = e.target.closest && e.target.closest('.ref-slot');
+    if (slot && dragIdx !== null) {
+      var to = Number(slot.getAttribute('data-idx'));
+      var from = dragIdx; dragIdx = null;
+      reorderRef(from, to);
+    }
+  });
+
+  /* 剪贴板粘贴图片 */
+  window.addEventListener('paste', function (e) {
+    var files = [].slice.call((e.clipboardData && e.clipboardData.files) || []).filter(function (f) { return f.type && f.type.indexOf('image/') === 0; });
+    if (!files.length) return;
+    e.preventDefault();
+    files.forEach(function (f) { addRefFromFile(f, '粘贴'); });
+  });
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && state.modal) { e.preventDefault(); closeModal(); }
+  });
+
+  /* 启动 */
+  loadState();
+  render();
+})();
+</script>
+</body>
+</html>

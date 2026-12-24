@@ -1,0 +1,31 @@
+# 本地数据、图片与密钥（绝不入库）
+data/
+images/
+secrets.json
+settings.json
+history.json
+library.json
+presets.json
+*.sqlite
+backups/
+trash/
+logs/
+
+# 环境变量与部署本地密钥
+.env
+.env.*
+!.env.example
+deploy/cloud/.env
+deploy/cloud/.admin_initial_password
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# 本地工具与临时文件
+*.tmp
+.startup.lock
+.playwright-mcp/

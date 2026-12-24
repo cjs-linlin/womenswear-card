@@ -1,0 +1,444 @@
+"""FastAPI 应用：本地静态工作台 + /api/* 业务接口。"""
+from __future__ import annotations
+
+import os
+import secrets as pysecrets
+import subprocess
+import sys
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+
+from .config import (
+    APP_NAME,
+    APP_VERSION,
+    CHANNEL_DEFAULTS,
+    CHANNEL_IDS,
+    CHANNEL_NAMES,
+    MAX_IMAGE_BYTES,
+    STATIC_DIR,
+    default_data_dir,
+)
+from .errors import AppError
+from .history import HistoryService
+from .jobs import JobManager
+from .library import LibraryService
+from .presets import PresetService
+from .providers import ProviderClient
+from .settings import SecretsService, SettingsService, default_settings, is_dpapi_available, validate_settings
+from .store import JsonStore, is_valid_id, new_id, validate_image_bytes
+
+
+def _default_open_directory(path: str) -> None:
+    """用系统文件管理器打开目录（Windows 优先 os.startfile）。"""
+    if os.name == "nt":
+        os.startfile(path)  # type: ignore[attr-defined]
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", path])
+    else:
+        subprocess.Popen(["xdg-open", path])
+
+
+def _new_token() -> str:
+    return os.environ.get("ST_TOKEN") or pysecrets.token_urlsafe(24)
+
+
+def create_app(
+    data_dir: str | Path | None = None,
+    token: str | None = None,
+    open_directory=None,
+    provider_client: ProviderClient | None = None,
+) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(application: FastAPI):
+        yield
+        manager = getattr(application.state, "job_manager", None)
+        if manager is not None:
+            await manager.shutdown()
+
+    app = FastAPI(
+        title=APP_NAME, version=APP_VERSION, docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
+    )
+    resolved_dir = Path(data_dir).expanduser().resolve() if data_dir else default_data_dir()
+    app.state.data_dir = resolved_dir
+    app.state.token = token or _new_token()
+    app.state.open_directory = open_directory or _default_open_directory
+    app.state.store = JsonStore(resolved_dir)
+    app.state.settings_service = SettingsService(app.state.store)
+    app.state.secrets_service = SecretsService(app.state.store)
+    app.state.preset_service = PresetService(app.state.store)
+    app.state.library_service = LibraryService(app.state.store)
+    app.state.history_service = HistoryService(app.state.store, app.state.library_service)
+    app.state.provider = provider_client or ProviderClient()
+    app.state.job_manager = JobManager(
+        store=app.state.store,
+        settings_service=app.state.settings_service,
+        secrets_service=app.state.secrets_service,
+        preset_service=app.state.preset_service,
+        library_service=app.state.library_service,
+        history_service=app.state.history_service,
+        provider_client=app.state.provider,
+    )
+
+    # ---------- 错误处理 ----------
+    @app.exception_handler(AppError)
+    async def handle_app_error(_request: Request, exc: AppError):
+        return JSONResponse(status_code=exc.status, content=exc.to_dict())
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation(_request: Request, exc: RequestValidationError):
+        return JSONResponse(
+            status_code=422,
+            content={"error": {"code": "VALIDATION_ERROR", "message": "请求参数无效", "details": {"errors": len(exc.errors())}}},
+        )
+
+    # ---------- 鉴权中间件 ----------
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        path = request.url.path
+        if path.startswith("/api/") and path != "/api/health":
+            origin = request.headers.get("origin")
+            if origin:
+                host = urlparse(origin).hostname or ""
+                if host not in ("127.0.0.1", "localhost", "::1"):
+                    return JSONResponse(status_code=403, content={"error": {"code": "FORBIDDEN_ORIGIN", "message": "仅允许本机来源"}})
+            if request.headers.get("sec-fetch-site") == "cross-site":
+                return JSONResponse(status_code=403, content={"error": {"code": "FORBIDDEN_ORIGIN", "message": "禁止跨站请求"}})
+            supplied = request.headers.get("x-st-token")
+            if not supplied:
+                supplied = request.cookies.get("st_session")
+            if not supplied or not pysecrets.compare_digest(str(supplied), str(app.state.token)):
+                return JSONResponse(status_code=401, content={"error": {"code": "UNAUTHORIZED", "message": "会话令牌无效，请从启动器重新打开工作台"}})
+        return await call_next(request)
+
+    # ---------- 状态 ----------
+    def public_settings() -> dict:
+        settings = app.state.settings_service.get()
+        return {
+            "globalChannel": settings["globalChannel"],
+            "globalModel": settings["globalModel"],
+            "helperChannel": settings["helperChannel"],
+            "helperModel": settings["helperModel"],
+            "maxConcurrentJobs": settings["maxConcurrentJobs"],
+            "openaiTimeoutSeconds": settings["openaiTimeoutSeconds"],
+            "channels": settings["channels"],
+            "hasKey": app.state.secrets_service.has_keys(),
+        }
+
+    def build_state() -> dict:
+        store: JsonStore = app.state.store
+        presets = app.state.preset_service.list()
+        library = app.state.library_service
+        history_state = app.state.history_service.snapshot_state()
+        return {
+            "dataDir": str(store.data_dir),
+            "presets": presets,
+            "categories": library.list_categories(),
+            "assets": library.list_assets(),
+            "settings": public_settings(),
+            "history": history_state["history"],
+            "sessions": history_state["sessions"],
+            "currentSessionId": history_state["currentSessionId"],
+            "issues": list(store.issues),
+            "channelMeta": [{"id": cid, "name": CHANNEL_NAMES[cid]} for cid in CHANNEL_IDS],
+            "channelDefaults": {cid: dict(CHANNEL_DEFAULTS[cid]) for cid in CHANNEL_IDS},
+            "dpapiAvailable": is_dpapi_available(),
+            "version": APP_VERSION,
+        }
+
+    @app.get("/api/health")
+    async def health():
+        return {"ok": True, "name": APP_NAME, "version": APP_VERSION}
+
+    @app.get("/api/state")
+    async def state():
+        return build_state()
+
+    # ---------- 设置与密钥 ----------
+    @app.get("/api/settings")
+    async def get_settings():
+        return public_settings()
+
+    @app.put("/api/settings")
+    async def put_settings(request: Request):
+        payload = await _json_body(request)
+        app.state.settings_service.update(payload)
+        return {"settings": public_settings()}
+
+    @app.put("/api/secrets")
+    async def put_secret(request: Request):
+        payload = await _json_body(request)
+        channel = payload.get("channel")
+        api_key = payload.get("apiKey")
+        has_keys = app.state.secrets_service.set_key(channel, api_key)
+        app.state.store.append_log(f"secret updated for channel={channel} configured={bool(str(api_key or '').strip())}")
+        return {"hasKey": has_keys}
+
+    @app.post("/api/data/open-directory")
+    async def open_data_directory():
+        path = str(app.state.data_dir)
+        try:
+            app.state.open_directory(path)
+        except Exception as exc:  # noqa: BLE001
+            raise AppError("OPEN_DIRECTORY_FAILED", "无法打开数据目录：" + str(exc)[:120], 500)
+        return {"opened": True, "path": path}
+
+    @app.post("/api/settings/probe")
+    async def probe_channel(request: Request):
+        payload = await _json_body(request)
+        channel = payload.get("channel")
+        if channel not in CHANNEL_IDS:
+            raise AppError("INVALID_CHANNEL", "未知渠道", 400)
+        settings = app.state.settings_service.get()
+        endpoint = payload.get("endpoint")
+        if endpoint is None:
+            endpoint = settings["channels"].get(channel, {}).get("endpoint", "")
+        if not isinstance(endpoint, str) or not endpoint.strip():
+            raise AppError("ENDPOINT_MISSING", "请先填写接口地址再测试连接", 400)
+        api_key = payload.get("apiKey")
+        if not isinstance(api_key, str) or not api_key.strip():
+            api_key = app.state.secrets_service.get_key(channel)
+        if not api_key:
+            raise AppError("KEY_MISSING", "请先填写或保存该渠道的 API Key 再测试连接", 400)
+        result = await app.state.provider.probe(channel=channel, endpoint=endpoint.strip(), api_key=api_key.strip())
+        app.state.store.append_log(f"probe channel={channel} status={result.get('status')}")
+        return {"result": result}
+
+    # ---------- 预设 ----------
+    @app.get("/api/presets")
+    async def list_presets():
+        return {"presets": app.state.preset_service.list()}
+
+    @app.post("/api/presets")
+    async def create_preset(request: Request):
+        payload = await _json_body(request)
+        return {"preset": app.state.preset_service.create(payload)}
+
+    @app.put("/api/presets/{preset_id}")
+    async def update_preset(preset_id: str, request: Request):
+        payload = await _json_body(request)
+        return {"preset": app.state.preset_service.update(preset_id, payload)}
+
+    @app.delete("/api/presets/{preset_id}")
+    async def delete_preset(preset_id: str):
+        return app.state.preset_service.delete(preset_id)
+
+    # ---------- 分类 ----------
+    @app.post("/api/categories")
+    async def create_category(request: Request):
+        payload = await _json_body(request)
+        categories = app.state.library_service.create_category(payload.get("name"))
+        return {"categories": categories}
+
+    @app.post("/api/categories/rename")
+    async def rename_category(request: Request):
+        payload = await _json_body(request)
+        categories = app.state.library_service.rename_category(payload.get("oldName", ""), payload.get("newName"))
+        return {"categories": categories, "assets": app.state.library_service.list_assets()}
+
+    @app.post("/api/categories/delete")
+    async def delete_category(request: Request):
+        payload = await _json_body(request)
+        categories = app.state.library_service.delete_category(payload.get("name", ""))
+        return {"categories": categories}
+
+    # ---------- 资产 ----------
+    @app.get("/api/assets")
+    async def list_assets():
+        return {"assets": app.state.library_service.list_assets()}
+
+    @app.post("/api/assets")
+    async def upload_asset(file: UploadFile = File(...), name: str = Form(""), category: str = Form(...)):
+        data = await file.read(MAX_IMAGE_BYTES + 1)
+        if len(data) > MAX_IMAGE_BYTES:
+            raise AppError("IMAGE_TOO_LARGE", "图片文件不能超过 30 MiB", 413)
+        asset = app.state.library_service.upload_asset(
+            filename=file.filename or "未命名素材", name=name, category=category, data=data
+        )
+        app.state.store.append_log(f"asset uploaded id={asset['id']} category={asset['category']} bytes={asset['byteLength']}")
+        return {"asset": asset}
+
+    @app.patch("/api/assets/{asset_id}")
+    async def update_asset(asset_id: str, request: Request):
+        payload = await _json_body(request)
+        return {"asset": app.state.library_service.update_asset(asset_id, payload)}
+
+    @app.delete("/api/assets/{asset_id}")
+    async def delete_asset(asset_id: str):
+        result = app.state.library_service.delete_asset(asset_id)
+        app.state.store.append_log(f"asset deleted id={asset_id}")
+        return result
+
+    @app.get("/api/images/assets/{asset_id}")
+    async def asset_image(asset_id: str):
+        return _file_response(app, asset_id, thumb=False)
+
+    @app.get("/api/thumbs/assets/{asset_id}")
+    async def asset_thumb(asset_id: str):
+        return _file_response(app, asset_id, thumb=True)
+
+    # ---------- 本地参考图（拖入/粘贴/本地选择） ----------
+    @app.post("/api/refs")
+    async def upload_local_ref(file: UploadFile = File(...)):
+        data = await _read_upload(file)
+        ref_id = new_id("r")
+        image_meta = app.state.store.save_image(ref_id, data)
+        app.state.store.append_log(f"local ref uploaded id={ref_id} bytes={len(data)}")
+        return {"ref": {"id": ref_id, **image_meta}}
+
+    @app.get("/api/images/refs/{ref_id}")
+    async def local_ref_image(ref_id: str):
+        return _local_ref_response(app, ref_id, thumb=False)
+
+    @app.get("/api/thumbs/refs/{ref_id}")
+    async def local_ref_thumb(ref_id: str):
+        return _local_ref_response(app, ref_id, thumb=True)
+
+    # ---------- 会话 / 历史 ----------
+    @app.post("/api/sessions")
+    async def create_session():
+        session = app.state.history_service.create_session()
+        return {"session": session}
+
+    @app.post("/api/history/import")
+    async def import_history(file: UploadFile = File(...)):
+        data = await _read_upload(file)
+        item = app.state.history_service.create_imported(data)
+        app.state.store.append_log(f"history imported id={item['id']} bytes={len(data)}")
+        return {"item": item}
+
+    @app.delete("/api/history/{history_id}")
+    async def delete_history(history_id: str):
+        result = app.state.history_service.delete_item(history_id)
+        app.state.store.append_log(f"history deleted id={history_id}")
+        return result
+
+    @app.get("/api/images/history/{history_id}")
+    async def history_image(history_id: str):
+        return _history_file_response(app, history_id, thumb=False)
+
+    @app.get("/api/thumbs/history/{history_id}")
+    async def history_thumb(history_id: str):
+        return _history_file_response(app, history_id, thumb=True)
+
+    @app.get("/api/history-refs/{history_id}/{index}")
+    async def history_ref_snapshot(history_id: str, index: int):
+        path, media_type = app.state.history_service.ref_response_info(history_id, index)
+        return FileResponse(
+            path=path, media_type=media_type, headers={"Cache-Control": "public, max-age=31536000, immutable"}
+        )
+
+    # ---------- 生成任务 ----------
+    @app.post("/api/generate")
+    async def generate(request: Request):
+        payload = await _json_body(request)
+        job = app.state.job_manager.submit(payload)
+        app.state.store.append_log(f"generate submitted job={job['id']}")
+        return {"job": job}
+
+    @app.get("/api/jobs")
+    async def list_jobs():
+        return {"jobs": app.state.job_manager.list_jobs()}
+
+    @app.get("/api/jobs/{job_id}")
+    async def get_job(job_id: str):
+        return {"job": app.state.job_manager.get(job_id)}
+
+    @app.post("/api/jobs/{job_id}/cancel")
+    async def cancel_job(job_id: str):
+        job = app.state.job_manager.cancel(job_id)
+        app.state.store.append_log(f"generate cancel requested job={job_id} status={job['status']}")
+        return {"job": job}
+
+    @app.post("/api/jobs/{job_id}/dismiss")
+    async def dismiss_job(job_id: str):
+        job = app.state.job_manager.dismiss(job_id)
+        app.state.store.append_log(f"generate dismissed job={job_id} status={job['status']}")
+        return {"job": job}
+
+    # ---------- 静态页面 ----------
+    static_path = STATIC_DIR
+    if static_path.is_dir():
+        app.mount("/static", StaticFiles(directory=str(static_path)), name="static")
+
+    @app.get("/", response_class=HTMLResponse)
+    async def index():
+        html_path = static_path / "index.html"
+        if not html_path.is_file():
+            return HTMLResponse("<h1>生图工作台</h1><p>静态资源尚未构建。</p>", status_code=200)
+        html = html_path.read_text(encoding="utf-8").replace("__ST_TOKEN_VALUE__", str(app.state.token))
+        response = HTMLResponse(html, headers={"Cache-Control": "no-store"})
+        response.set_cookie("st_session", str(app.state.token), httponly=True, samesite="strict", path="/")
+        return response
+
+    @app.get("/favicon.ico")
+    async def favicon():
+        # 204 不能带响应体，空 Response 避免 uvicorn 报 Content-Length 不一致
+        return Response(status_code=204)
+
+    return app
+
+
+async def _json_body(request: Request) -> dict:
+    try:
+        payload = await request.json()
+    except Exception:  # noqa: BLE001
+        raise AppError("INVALID_JSON", "请求体不是有效 JSON", 400)
+    if not isinstance(payload, dict):
+        raise AppError("INVALID_JSON", "请求体必须是 JSON 对象", 400)
+    return payload
+
+
+async def _read_upload(file: UploadFile) -> bytes:
+    data = await file.read(MAX_IMAGE_BYTES + 1)
+    if len(data) > MAX_IMAGE_BYTES:
+        raise AppError("IMAGE_TOO_LARGE", "图片文件不能超过 30 MiB", 413)
+    validate_image_bytes(data)
+    return data
+
+
+def _local_ref_response(app: FastAPI, ref_id: str, *, thumb: bool) -> FileResponse:
+    if not ref_id.startswith("r-") or not is_valid_id(ref_id):
+        raise AppError("REF_NOT_FOUND", "参考图不存在", 404)
+    name = f"{ref_id}.jpg" if thumb else None
+    if thumb:
+        path = app.state.store.thumbs_dir / name
+    else:
+        candidates = [app.state.store.originals_dir / f"{ref_id}.{ext}" for ext in ("png", "jpg", "webp")]
+        path = next((candidate for candidate in candidates if candidate.is_file()), None)
+        if path is None:
+            raise AppError("REF_NOT_FOUND", "参考图不存在", 404)
+    if not path.is_file():
+        raise AppError("REF_NOT_FOUND", "参考图不存在", 404)
+    media_type = "image/jpeg" if thumb else _media_type_from_suffix(path.suffix)
+    return FileResponse(
+        path=path, media_type=media_type, headers={"Cache-Control": "public, max-age=31536000, immutable"}
+    )
+
+
+def _media_type_from_suffix(suffix: str) -> str:
+    return {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}.get(
+        suffix.lower(), "application/octet-stream"
+    )
+
+
+def _history_file_response(app: FastAPI, history_id: str, *, thumb: bool) -> FileResponse:
+    path, media_type = app.state.history_service.image_response_info(history_id, thumb)
+    return FileResponse(
+        path=path, media_type=media_type, headers={"Cache-Control": "public, max-age=31536000, immutable"}
+    )
+
+
+def _file_response(app: FastAPI, asset_id: str, thumb: bool) -> FileResponse:
+    path, media_type = app.state.library_service.image_response_info(asset_id, thumb)
+    return FileResponse(
+        path=path,
+        media_type=media_type,
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
