@@ -38,3 +38,31 @@ apt-get install -y rsync   # 首次
 ```
 
 保留最近 14 份（`KEEP=14` 可覆盖）。
+
+## 从 CloudBase 迁移数据（一次性）
+
+前置：`card-serve` 容器已起、`/readyz` 返回 200（37 迁移 / 88 RPC / 31 表），宿主已装 Node.js ≥ 22（`sudo apt-get install -y nodejs`）。
+
+1. `node` 导入业务数据（27 张非空业务表，`operation_requests` 为运行时租约流水、无外键依赖，整表跳过）。导出文件放 `/opt/apps/card/transfer/data/<schema>.<table>.json`（每表一个 JSON 数组，含生产数据，勿入库）。脚本用单事务 `ON CONFLICT DO NOTHING`，可重复执行，并逐表打印 `table|export|before|after|inserted|status`：
+
+   ```bash
+   node /opt/apps/card/repo/deploy/selfhost/migrate/import-business-data.mjs
+   ```
+
+2. 私有桶 `card-business-private` 对象同步到 `/opt/apps/card/media`（每个对象写 `<key>` + `<key>.meta.json` 边车，与 `local-blob-store.mjs` 布局一致）并镜像 `storage.objects` 元数据。仅对 CloudBase 做 list + GET 只读调用。API Key 只放临时文件，不进命令行参数、不打印：
+
+   ```bash
+   install -m 600 /dev/null /opt/apps/card/.transfer.env
+   # 编辑 /opt/apps/card/.transfer.env 写入一行：
+   #   CLOUDBASE_APIKEY=<CloudBase 环境 API Key>
+   node /opt/apps/card/repo/deploy/selfhost/migrate/sync-media.mjs
+   ```
+
+   脚本结束时校验：对象数 = 磁盘文件数 = `storage.objects` 行数，`ui2_media_objects` / `merchant_media` 的全部 `objectKey/bytes/contentType` 引用均命中。
+
+3. 验收完成后删除临时文件与导出数据：
+
+   ```bash
+   shred -u /opt/apps/card/.transfer.env
+   rm -rf /opt/apps/card/transfer
+   ```
