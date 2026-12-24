@@ -130,3 +130,9 @@
 **/.env*
 **/wechat-login*.json
 src/server/local-data/**
+
+# Self-host pg-gateway image build inputs (build context = repo root)
+!deploy/
+!deploy/selfhost/
+!deploy/selfhost/gateway/
+!deploy/selfhost/gateway/package.json

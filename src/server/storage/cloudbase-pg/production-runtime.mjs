@@ -16,6 +16,7 @@ import { createProductionCardExtension } from './production-card-adapter.mjs';
 import { createProductionContentExtension } from './production-content-adapter.mjs';
 import { createProductionMediaExtension } from './production-media-adapter.mjs';
 import { createCloudbasePgBlobStore } from './blob-store.mjs';
+import { createLocalBlobStore } from './local-blob-store.mjs';
 import { ENGAGEMENT_OPERATIONS } from './engagement-registry.mjs';
 import { createStartupDiagnostics } from '../../startup-diagnostics.mjs';
 import { UI3_RPC_DESCRIPTORS, UI3_MIGRATION_VERSIONS, createUi3OwnerExtension } from './ui3-owner-bridge.mjs';
@@ -71,7 +72,12 @@ export async function createCloudbasePgProductionRuntime({ environment = process
   const client = createCloudbasePgProductionClient({ environment, fetchImpl: startup.wrapFetch(options.fetchImpl || globalThis.fetch),
     ...(options.rpcTimeoutMs ? { timeoutMs: options.rpcTimeoutMs } : {}) });
   const blobFetch = options.blobFetchImpl || options.fetchImpl ? options.blobFetchImpl ?? options.fetchImpl : globalThis.fetch;
-  const blobStore = createCloudbasePgBlobStore({ environment, fetchImpl: startup.wrapFetch(blobFetch) });
+  // Explicit switch only: set CARD_SELFHOST_MEDIA_DIR to a host directory to
+  // replace the CloudBase private bucket with local persistent storage.
+  // Undefined keeps the original CloudBase bucket behavior untouched.
+  const blobStore = environment.CARD_SELFHOST_MEDIA_DIR !== undefined
+    ? createLocalBlobStore({ environment, fetchImpl: options.fetchImpl })
+    : createCloudbasePgBlobStore({ environment, fetchImpl: startup.wrapFetch(blobFetch) });
   const preflight = createBusinessBus({ client, descriptors: BUS_DESCRIPTORS, blobStore });
   let runtime, bus, claimsStopped = false;
   const guardedClient = Object.freeze({

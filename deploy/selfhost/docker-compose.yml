@@ -1,0 +1,95 @@
+# Card self-host stack (tencent-ti8h, /opt/apps/card layout):
+#   repo checkout : /opt/apps/card/repo  (this file lives at /opt/apps/card/repo/deploy/selfhost/)
+#   runtime data  : /opt/apps/card/pg-data, /opt/apps/card/media
+#   env file      : /opt/apps/card/.env  (from .env.selfhost.example)
+#   run           : docker compose --env-file /opt/apps/card/.env \
+#                     -f /opt/apps/card/repo/deploy/selfhost/docker-compose.yml up -d --build
+#
+# Port policy (hard rule): postgres and pg-gateway publish NO host ports; they
+# are reachable only on the Docker network. card-serve binds 127.0.0.1 only,
+# for Caddy to reverse-proxy. Never add a bare "ports:" entry to postgres or
+# pg-gateway — Docker iptables rules would bypass ufw.
+name: card-selfhost
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-card}
+    volumes:
+      - /opt/apps/card/pg-data:/var/lib/postgresql/data
+      - /opt/apps/card/repo/deploy/selfhost/pg-init:/docker-entrypoint-initdb.d:ro
+      - /opt/apps/card/repo/cloudbase/migrations:/migrations:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+    expose:
+      - "5432"
+    networks:
+      - cardnet
+
+  pg-gateway:
+    build:
+      context: ../..
+      dockerfile: deploy/selfhost/gateway/Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+    image: card-pg-gateway:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      GATEWAY_TOKEN: ${GATEWAY_TOKEN:?GATEWAY_TOKEN is required}
+      GATEWAY_PORT: "8080"
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      PGDATABASE: ${POSTGRES_DB:-card}
+    expose:
+      - "8080"
+    networks:
+      - cardnet
+
+  card-serve:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: card-serve-selfhost:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      pg-gateway:
+        condition: service_started
+    env_file:
+      - /opt/apps/card/.env
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+      CARD_STORAGE_BACKEND: cloudbase-pg
+      CARD_CLOUDBASE_PG_ENABLED: "1"
+      CARD_CLOUDBASE_ENV_ID: ${CARD_CLOUDBASE_ENV_ID:-ethnic-takin-d0ggi8k3n6caca438}
+      CARD_CLOUDBASE_REGION: ${CARD_CLOUDBASE_REGION:-ap-shanghai}
+      CARD_SELFHOST_MODE: "1"
+      CARD_CLOUDBASE_BASE_URL: ${CARD_CLOUDBASE_BASE_URL:-http://pg-gateway:8080}
+      CARD_CLOUDBASE_STORAGE_BUCKET: card-business-private
+      CARD_CLOUDBASE_APIKEY: ${GATEWAY_TOKEN:?GATEWAY_TOKEN is required}
+      CARD_SELFHOST_MEDIA_DIR: /data/media
+    volumes:
+      - /opt/apps/card/media:/data/media
+    ports:
+      - "127.0.0.1:${CARD_BIND_PORT:-18080}:8080"
+    networks:
+      - cardnet
+
+networks:
+  cardnet:
+    driver: bridge

@@ -1,3 +1,6 @@
 # Versioned SQL bytes must remain stable for CloudBase migration checksums.
 cloudbase/migrations/*.sql text eol=lf
 cloudbase/verify/*.sql text eol=lf
+
+# Self-host deployment scripts/SQL must stay LF on every host.
+deploy/selfhost/** text eol=lf
