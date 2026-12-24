@@ -70,7 +70,10 @@ services:
       pg-gateway:
         condition: service_started
     env_file:
-      - /opt/apps/card/.env
+      # raw: values such as ADMIN_PASSWORD_HASH (scrypt$...) must reach the
+      # container verbatim; format: raw disables compose $ interpolation.
+      - path: /opt/apps/card/.env
+        format: raw
     environment:
       NODE_ENV: production
       PORT: "8080"

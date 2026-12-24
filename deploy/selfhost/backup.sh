@@ -19,12 +19,21 @@ KEEP=${KEEP:-14}
 [ -d "$MEDIA_DIR" ] || { echo "media dir missing: $MEDIA_DIR" >&2; exit 1; }
 command -v rsync >/dev/null 2>&1 || { echo "rsync is required (apt-get install -y rsync)" >&2; exit 1; }
 
-set -a
-# shellcheck disable=SC1090
-. "$ENV_FILE"
-set +a
-POSTGRES_USER=${POSTGRES_USER:-postgres}
-POSTGRES_DB=${POSTGRES_DB:-card}
+# Read only the two non-secret values we need; never `source` .env — values
+# such as ADMIN_PASSWORD_HASH (scrypt$...) contain `$` and would be expanded.
+read_env() {
+  local key="$1" default="$2" line
+  line=$(grep -E "^${key}=" "$ENV_FILE" | tail -n 1 || true)
+  if [ -n "$line" ]; then
+    line=${line#*=}
+    line=${line%\"}; line=${line#\"}
+    printf '%s' "${line:-$default}"
+  else
+    printf '%s' "$default"
+  fi
+}
+POSTGRES_USER=$(read_env POSTGRES_USER postgres)
+POSTGRES_DB=$(read_env POSTGRES_DB card)
 TS=$(date +%Y%m%d-%H%M%S)
 
 mkdir -p "$BACKUP_ROOT/db" "$BACKUP_ROOT/media"
