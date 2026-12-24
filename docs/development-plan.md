@@ -386,3 +386,19 @@ flowchart LR
 - **账本**：pytest 86→86；公开路由 34→34；前端文件 6→6；CSS 新增 `.thumb-add` 3 条；字面色值 0→0。
 - **有意变更**：无。
 - **遗留**：无。
+
+### 2026-12-24 · 云端内嵌改造（`feat/admin-embed`）
+
+- **范围**：生图工作台侧子路径 `/admin/studio`、云端内部令牌鉴权、iframe 安全头、跨平台密钥（Windows DPAPI / Linux Fernet）、AI 识图写名称接口、历史成片只读列表与原图读取接口、容器编排；`card-serve` 代理与名片后台弹窗留待下一轮。
+- **改动**：
+  - `src/server/config.py`：新增 `normalize_base_path` / `env_base_path` / `env_cloud_mode` / `env_internal_token` 与默认 `helperEndpoint`。
+  - `src/server/app.py`：全部路由迁到 `APIRouter(prefix=ST_BASE_PATH)`，静态挂载与页面按前缀；云模式除 `{base}/healthz` 外全部校验 `X-Studio-Internal-Token`，不注入页面令牌/不下发 Cookie、跳过本机 Origin 限制；统一响应头 `Content-Security-Policy: frame-ancestors 'self'` 与 `X-Content-Type-Options: nosniff`；新增 `/api/ai/garment-name`、`/api/internal/outputs`、`/api/internal/outputs/{id}/image`；云端禁用打开数据目录、隐藏数据目录路径。
+  - `src/server/settings.py` + `src/server/store.py`：新增 `helperEndpoint` 设置；`secrets.json` 改为 v2 条目 `{scheme,value}`（兼容读取 v1 DPAPI），Windows 用 DPAPI、Linux 用 Fernet（`ST_SECRET_KEY`），写入权限 `600`；`state` 增加 `secretBackend` / `secretsAvailable`。
+  - `src/server/prompt_ai.py`（新增）：OpenAI 兼容 `/chat/completions` 识图写名称客户端（Pillow 压到长边 1024 JPEG，JSON 输出解析）。
+  - `src/server/outputs.py`（新增）与 `src/server/history.py`：历史成片列表接口（过滤/分页/URL 带前缀）与原图读取信息；`HistoryService` 注入 `base_path` 修正 `snapshotUrl`。
+  - 前端：`index.html` 静态资源改相对路径并注入 `window.__ST_BASE_PATH__`；`api.js` 所有请求与图片 URL 经 `withBase`；`app.js` 设置页新增辅助接口地址、云模式/密钥后端文案与隐藏打开数据目录。
+  - 部署：新增 `deploy/cloud/{Dockerfile,docker-compose.yml,.env.example}` 与 `.dockerignore`；`requirements.txt` 增加 `cryptography`、`pywin32` 仅 Windows 安装。
+- **验证**：`python -m pytest -q` → **97 passed**（原 86 + 新增 11：子路径/云鉴权/iframe 头、本地模式兼容、helperEndpoint、Fernet 往返与权限、DPAPI v1 兼容、AI 写名称本地+云端、prompt_ai 校验、历史成片列表与原图读取、前端相对资源契约）；`node --check` 通过；隔离 `ST_DATA_DIR` 以 `ST_CLOUD_MODE=1 / ST_BASE_PATH=/admin/studio / ST_INTERNAL_TOKEN` 启动 `uvicorn --factory server.app:create_app`，Playwright 无头 1440×900 走查：无令牌 `/admin/studio/api/state` 401、带令牌页面加载且所有请求均走 `/admin/studio/` 子路径、设置页显示云端持久化卷/辅助接口地址并可保存回显、无「打开数据目录」按钮，console error 0 / page error 0 / 越界请求 0；截图 `docs/evidence/admin-embed/01-cloud-workbench.png`、`02-cloud-settings.png`。
+- **账本**：pytest 86→97；后端模块 11→13（+`prompt_ai.py`、`outputs.py`）；前端文件 6→6；公开路由新增 4（`/healthz`、`/api/ai/garment-name`、`/api/internal/outputs`、`/api/internal/outputs/{id}/image`）；新增设置项 1（`helperEndpoint`）。
+- **有意变更**：云端模式必须配置 `ST_INTERNAL_TOKEN`，否则拒绝启动；云端数据目录不回显、打开数据目录返回 403；`secrets.json` 新写入格式为 v2（兼容 v1 读取）；本地模式保持原有令牌与 Cookie 行为。
+- **遗留**：`card-serve` 反代与名片后台「从生图库选图」弹窗下一轮在 `womenswear-card` 仓库实现；Docker 镜像实机构建待部署验证。

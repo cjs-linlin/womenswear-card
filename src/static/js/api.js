@@ -1,5 +1,13 @@
-// 与本地 FastAPI 服务通信的最小客户端（同源 + 会话令牌头）。
+// 与本地 / 云端 FastAPI 服务通信的最小客户端（同源；本地带会话令牌头，云端由前置代理注入内部令牌）。
 const token = () => (typeof window !== 'undefined' && window.__ST_TOKEN__) || '';
+const basePath = () => {
+  const raw = (typeof window !== 'undefined' && window.__ST_BASE_PATH__) || '';
+  return String(raw).replace(/\/+$/, '');
+};
+
+export function withBase(path) {
+  return basePath() + path;
+}
 
 export class ApiError extends Error {
   constructor(message, code = 'REQUEST_FAILED', status = 0) {
@@ -11,7 +19,8 @@ export class ApiError extends Error {
 }
 
 async function request(method, path, { json, form } = {}) {
-  const headers = { 'X-ST-Token': token() };
+  const headers = {};
+  if (token()) headers['X-ST-Token'] = token();
   let body;
   if (json !== undefined) {
     headers['Content-Type'] = 'application/json';
@@ -21,9 +30,9 @@ async function request(method, path, { json, form } = {}) {
   }
   let response;
   try {
-    response = await fetch(path, { method, headers, body });
+    response = await fetch(withBase(path), { method, headers, body });
   } catch (error) {
-    throw new ApiError('无法连接本地服务，请确认启动器仍在运行', 'NETWORK_ERROR', 0);
+    throw new ApiError('无法连接生图工作台服务，请确认启动器或容器仍在运行', 'NETWORK_ERROR', 0);
   }
   let data = null;
   try { data = await response.json(); } catch { /* 非 JSON 响应 */ }
@@ -64,9 +73,9 @@ export const api = {
   dismissJob: (id) => request('POST', `/api/jobs/${encodeURIComponent(id)}/dismiss`),
 };
 
-export function assetThumbUrl(id) { return `/api/thumbs/assets/${encodeURIComponent(id)}`; }
-export function assetImageUrl(id) { return `/api/images/assets/${encodeURIComponent(id)}`; }
-export function historyThumbUrl(id) { return `/api/thumbs/history/${encodeURIComponent(id)}`; }
-export function historyImageUrl(id) { return `/api/images/history/${encodeURIComponent(id)}`; }
-export function refThumbUrl(id) { return `/api/thumbs/refs/${encodeURIComponent(id)}`; }
-export function refImageUrl(id) { return `/api/images/refs/${encodeURIComponent(id)}`; }
+export function assetThumbUrl(id) { return withBase(`/api/thumbs/assets/${encodeURIComponent(id)}`); }
+export function assetImageUrl(id) { return withBase(`/api/images/assets/${encodeURIComponent(id)}`); }
+export function historyThumbUrl(id) { return withBase(`/api/thumbs/history/${encodeURIComponent(id)}`); }
+export function historyImageUrl(id) { return withBase(`/api/images/history/${encodeURIComponent(id)}`); }
+export function refThumbUrl(id) { return withBase(`/api/thumbs/refs/${encodeURIComponent(id)}`); }
+export function refImageUrl(id) { return withBase(`/api/images/refs/${encodeURIComponent(id)}`); }

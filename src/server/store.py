@@ -65,7 +65,7 @@ def replace_with_retry(source: Path, target: Path) -> None:
             time.sleep(REPLACE_BASE_DELAY * (attempt + 1))
 
 
-def atomic_write_bytes(path: Path, data: bytes) -> None:
+def atomic_write_bytes(path: Path, data: bytes, mode: int | None = None) -> None:
     """tmp + flush + fsync + replace 原子写；失败清理临时文件。"""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -75,7 +75,17 @@ def atomic_write_bytes(path: Path, data: bytes) -> None:
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
+        if mode is not None:
+            try:
+                os.chmod(tmp, mode)
+            except OSError:
+                pass
         replace_with_retry(tmp, path)
+        if mode is not None:
+            try:
+                os.chmod(path, mode)
+            except OSError:
+                pass
     finally:
         if tmp.exists():
             try:
@@ -219,6 +229,7 @@ class JsonStore:
         name: str,
         data: Any,
         validator: Callable[[Any], None] | None = None,
+        mode: int | None = None,
     ) -> Any:
         """校验后原子写入；写入前备份上一版本。损坏文件不会被静默覆盖。"""
         path = self._document_path(name)
@@ -237,7 +248,7 @@ class JsonStore:
                     self._corrupt.add(name)
                     self._record_issue(name, "文件损坏，写入已暂停")
                     raise AppError("FILE_CORRUPT", f"{name} 损坏，写入已暂停", 409)
-            atomic_write_bytes(path, json_bytes(data))
+            atomic_write_bytes(path, json_bytes(data), mode=mode)
             return data
 
     # ---------- 图片文件 ----------

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>生图工作台</title>
-<link rel="stylesheet" href="/static/tokens.css">
-<link rel="stylesheet" href="/static/styles.css">
+<link rel="stylesheet" href="./static/tokens.css">
+<link rel="stylesheet" href="./static/styles.css">
 </head>
 <body>
 <header id="topbar"></header>
@@ -19,7 +19,8 @@
 <div id="toast-root" class="toast-root" aria-live="polite"></div>
 <input type="file" id="hidden-ref-file" accept="image/*" multiple hidden>
 <input type="file" id="hidden-import-file" accept="image/*" hidden>
+<script>window.__ST_BASE_PATH__ = "__ST_BASE_PATH_VALUE__";</script>
 <script>window.__ST_TOKEN__ = "__ST_TOKEN_VALUE__";</script>
-<script type="module" src="/static/js/app.js"></script>
+<script type="module" src="./static/js/app.js"></script>
 </body>
 </html>

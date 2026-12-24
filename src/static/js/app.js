@@ -179,7 +179,7 @@ function jobsSignature(active, failed) {
 function renderTopbar() {
   const settings = state.settings;
   document.getElementById('topbar').innerHTML =
-    '<div class="brand"><span class="brand-mark">生</span><span class="brand-name">生图工作台</span><span class="brand-sub">本地工作台</span></div>'
+    '<div class="brand"><span class="brand-mark">生</span><span class="brand-name">生图工作台</span><span class="brand-sub">' + (state.cloudMode ? '云端工作台' : '本地工作台') + '</span></div>'
     + '<div class="topbar-mid">全局默认：' + esc(channelName(settings.globalChannel)) + ' · ' + esc(settings.globalModel || '未设置模型') + '</div>'
     + '<div class="topbar-actions">'
     + '<button class="btn" data-act="open-presets">预设管理</button>'
@@ -481,9 +481,18 @@ function renderSettingsModal() {
       + '<div class="probe-row"><button class="btn small" data-act="probe-channel" data-id="' + c.id + '">测试连接</button><span class="probe-result" data-probe-result="' + c.id + '"></span></div>'
       + '</div>';
   }).join('');
+  const dataDirRow = state.cloudMode
+    ? '<div class="data-dir-row"><input id="settings-data-dir" class="input" readonly value="云端持久化卷（服务端数据目录）" aria-label="数据目录"><span class="tag">云端模式</span></div>'
+    : '<div class="data-dir-row"><input id="settings-data-dir" class="input" readonly value="' + esc(state.dataDir) + '" aria-label="数据目录路径"><button class="btn" data-act="open-data-dir">打开数据目录</button></div>';
+  const secretLabel = state.secretBackend === 'dpapi'
+    ? 'Windows DPAPI 加密保存'
+    : (state.secretBackend === 'fernet' ? '服务端 Fernet 加密保存（主密钥来自 ST_SECRET_KEY）' : '服务端加密保存');
+  const secretNote = state.secretsAvailable === false
+    ? ' 当前环境不支持可用的密钥加密后端，无法保存密钥。'
+    : '';
   const body =
     '<div class="modal-section-title">数据目录</div>'
-    + '<div class="data-dir-row"><input id="settings-data-dir" class="input" readonly value="' + esc(state.dataDir) + '" aria-label="数据目录路径"><button class="btn" data-act="open-data-dir">打开数据目录</button></div>'
+    + dataDirRow
     + '<div class="divider"></div>'
     + '<div class="modal-section-title">生图渠道（全局默认）</div>'
     + '<div class="form-grid">'
@@ -497,12 +506,13 @@ function renderSettingsModal() {
     + '<p class="form-hint">超出并发生成上限的新任务会自动排队（显示「排队中」），有空位即自动开始；超时仅作用于自定义 OpenAI 兼容渠道的生图请求。</p>'
     + '<div class="form-grid">'
     + '<div class="form-row"><label for="set-helper-channel">提示词辅助渠道（预留）</label><select id="set-helper-channel" class="input">' + channelOptions(settings.helperChannel) + '</select></div>'
-    + '<div class="form-row"><label for="set-helper-model">辅助模型 ID</label><input id="set-helper-model" class="input" maxlength="256" value="' + esc(settings.helperModel) + '" placeholder="用于快捷润色"></div>'
+    + '<div class="form-row"><label for="set-helper-model">辅助模型 ID</label><input id="set-helper-model" class="input" maxlength="256" value="' + esc(settings.helperModel) + '" placeholder="用于快捷润色 / AI 写名称"></div>'
     + '</div>'
+    + '<div class="form-row"><label for="set-helper-endpoint">辅助接口地址（OpenAI 兼容，自动拼接 /chat/completions）</label><input id="set-helper-endpoint" class="input" maxlength="2048" value="' + esc(settings.helperEndpoint || '') + '" placeholder="https://api.openai.com/v1"></div>'
     + '<div class="divider"></div>'
     + '<div class="modal-section-title">渠道配置与密钥</div>'
     + channelBlocks
-    + '<p class="security-note">API Key 使用当前 Windows 用户的 DPAPI 加密保存，页面不回显明文，不写入日志、导出或版本库。测试连接只调用 /models 探针，不会触发生成或计费。' + (state.dpapiAvailable ? '' : ' 当前环境不支持 DPAPI，无法保存密钥。') + '</p>';
+    + '<p class="security-note">API Key 使用' + esc(secretLabel) + '，文件权限 600，页面不回显明文，不写入日志、导出或版本库。' + secretNote + '测试连接只调用 /models 探针，不会触发生成或计费。</p>';
   return modalShell('设置', body,
     '<span></span><div class="inline-row"><button class="btn" data-act="close-modal">取消</button><button class="btn primary" data-act="settings-save">保存设置</button></div>', 'wide');
 }
@@ -1140,6 +1150,7 @@ async function saveSettings() {
     globalModel: (document.getElementById('set-global-model').value || '').trim(),
     helperChannel: document.getElementById('set-helper-channel').value,
     helperModel: (document.getElementById('set-helper-model').value || '').trim(),
+    helperEndpoint: (document.getElementById('set-helper-endpoint')?.value || '').trim(),
     maxConcurrentJobs,
     openaiTimeoutSeconds,
     channels: endpointUpdates,

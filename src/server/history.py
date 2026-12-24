@@ -72,9 +72,10 @@ def validate_history_document(data: Any) -> None:
 
 
 class HistoryService:
-    def __init__(self, store: JsonStore, library: LibraryService):
+    def __init__(self, store: JsonStore, library: LibraryService, base_path: str = ""):
         self.store = store
         self.library = library
+        self.base_path = base_path.rstrip("/")
 
     def _load(self) -> dict:
         document = self.store.read_document(HISTORY_FILE, _default_document, validate_history_document)
@@ -100,7 +101,9 @@ class HistoryService:
             missing = not self._local_ref_exists(source_id)
         decorated["missing"] = bool(missing)
         snapshot = ref.get("snapshot")
-        decorated["snapshotUrl"] = f"/api/history-refs/{item_id}/{index}" if snapshot else ""
+        decorated["snapshotUrl"] = (
+            f"{self.base_path}/api/history-refs/{item_id}/{index}" if snapshot else ""
+        )
         return decorated
 
     def _local_ref_exists(self, ref_id: str) -> bool:
@@ -221,6 +224,18 @@ class HistoryService:
         return {"deleted": item_id}
 
     # ---------- 文件响应 ----------
+    def original_response_info(self, item_id: str) -> tuple[object, str]:
+        """历史成片原图路径（供 AI 识图与内部只读接口使用）。"""
+        document = self._load()
+        target = next((item for item in document["items"] if item["id"] == item_id), None)
+        if target is None:
+            raise AppError("HISTORY_NOT_FOUND", "历史记录不存在", 404)
+        path = self.store.image_path(target["file"])
+        if not path.is_file():
+            raise AppError("HISTORY_FILE_MISSING", "历史图片文件不存在", 404)
+        media_type = target.get("mediaType") or "image/png"
+        return path, media_type
+
     def image_response_info(self, item_id: str, thumb: bool) -> tuple[object, str]:
         document = self._load()
         target = next((item for item in document["items"] if item["id"] == item_id), None)

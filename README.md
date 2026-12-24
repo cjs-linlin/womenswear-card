@@ -38,7 +38,23 @@ python src/run.py
 - 默认：`%LOCALAPPDATA%\ShengTuWorkbench`，可用环境变量 `ST_DATA_DIR` 或 `--data-dir` 覆盖。
 - 结构：`data/{presets,library,history,settings,secrets}.json`、`images/originals`（历史图/资产/本地参考图原图）、`images/thumbs`、`images/refs/<historyId>/`（生成时参考图缩略快照）、`backups/<name>/`（保留最近 6 份）、`trash/`（被删除的资产与历史原图）、`logs/app.log`。
 - 设置页提供「打开数据目录」按钮，可直接取原图或手动备份。
-- API Key 使用当前 Windows 用户的 DPAPI 加密保存在 `secrets.json`，页面不回显明文，不写入日志。
+- API Key 使用 Windows DPAPI 加密保存在 `secrets.json`（Linux 容器使用 `cryptography` Fernet 加密，主密钥来自环境变量 `ST_SECRET_KEY`），文件权限 `600`，页面不回显明文，不写入日志。
+
+### 云端内嵌与容器部署（`/admin/studio`）
+
+- 子路径：环境变量 `ST_BASE_PATH=/admin/studio` 时，页面、静态资源与 `/api/*` 全部挂载到 `/admin/studio/` 下；前端 `api.js` 与后端返回的图片 URL 自动带前缀。
+- 鉴权：`ST_CLOUD_MODE=1` + `ST_INTERNAL_TOKEN`（≥16 字符）时，除 `GET {BASE_PATH}/healthz` 外所有入口都要求请求头 `X-Studio-Internal-Token`；登录态由前置 `card-serve` 统一校验，代理必须剥离客户端传入的该请求头后再注入服务端令牌。云端不再注入页面令牌、不下发 `st_session` Cookie，也不限制 Origin 为本机。
+- iframe：响应头 `Content-Security-Policy: frame-ancestors 'self'`，不设置 `X-Frame-Options: DENY`，可被同源 `https://card.zisen.work/admin/` 嵌入。
+- 云端模式禁用「打开数据目录」；数据统一落 `/data`（`ST_DATA_DIR=/data`）。
+- 部署文件：`deploy/cloud/Dockerfile`（`ARG PIP_INDEX_URL`、非 root uid 1000、healthcheck）、`deploy/cloud/docker-compose.yml`（`env_file` 使用 `format: raw`、仅绑定 `127.0.0.1:18090`、`mem_limit: 1536m`）、`deploy/cloud/.env.example`。
+
+#### 预留内部接口（均需 `X-Studio-Internal-Token`）
+
+- `POST /admin/studio/api/ai/garment-name`：AI 识图写名称。支持 JSON `{"historyId":"h-..."}` 读取历史成片原图，或 multipart 上传 `file`；使用设置中的辅助渠道 Key、`helperModel` 与 `helperEndpoint`（OpenAI 兼容，自动拼接 `/chat/completions`），返回 `{ok,name,sellingPoint,elapsedMs}`。
+- `GET /admin/studio/api/internal/outputs?kind=generated|imported|all&limit=50&offset=0`：历史成片只读列表（含 `id/kind/presetName/prompt/size/width/height/channelName/model/createdAt/sha256/byteLength/imageUrl/thumbUrl`，倒序分页，`limit` 上限 200）。
+- `GET /admin/studio/api/internal/outputs/{historyId}/image?variant=original|thumb`：读取历史成片原图或缩略图（只读，防路径穿越）。
+
+测试：`python -m pytest -q`（当前 97 passed）。
 
 ### 使用流程
 
@@ -55,7 +71,7 @@ python src/run.py
 python -m pytest -q
 ```
 
-当前 86 个用例全部通过。自动化测试全部使用临时 `ST_DATA_DIR` 隔离目录与 `MockTransport` / 本地 loopback mock 服务，不触碰真实数据目录，不调用任何真实付费外部 API。
+当前 97 个用例全部通过。自动化测试全部使用临时 `ST_DATA_DIR` 隔离目录与 `MockTransport` / 本地 loopback mock 服务，不触碰真实数据目录，不调用任何真实付费外部 API。
 
 ## 目录说明
 

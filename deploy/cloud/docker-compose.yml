@@ -1,0 +1,34 @@
+# 生图工作台云端编排（部署目录 /opt/apps/studio，子路径 /admin/studio）
+# card-serve 校验管理员登录后注入 X-Studio-Internal-Token 反代到 127.0.0.1:18090
+services:
+  studio:
+    build:
+      context: ../..
+      dockerfile: deploy/cloud/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    image: shengtu-workbench:latest
+    container_name: shengtu-workbench
+    init: true
+    restart: unless-stopped
+    user: "1000:1000"
+    env_file:
+      - path: /opt/apps/studio/.env
+        format: raw
+    environment:
+      ST_DATA_DIR: /data
+      TMPDIR: /data/tmp
+      ST_BASE_PATH: /admin/studio
+      ST_CLOUD_MODE: "1"
+    ports:
+      - "127.0.0.1:18090:8000"
+    volumes:
+      - /opt/apps/studio/data:/data
+    mem_limit: 1536m
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

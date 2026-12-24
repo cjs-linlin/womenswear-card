@@ -32,6 +32,7 @@ CHANNEL_DEFAULTS = {
     },
 }
 
+DEFAULT_HELPER_ENDPOINT = "https://api.openai.com/v1"
 DEFAULT_GLOBAL_CHANNEL = "openai_compat"
 DEFAULT_GLOBAL_MODEL = "gpt-image-2"
 DEFAULT_HELPER_CHANNEL = "openai_compat"
@@ -82,3 +83,28 @@ def default_data_dir() -> Path:
         return Path(override).expanduser().resolve()
     base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
     return (Path(base) / "ShengTuWorkbench").resolve()
+
+
+def normalize_base_path(value: str | None) -> str:
+    """规范化子路径前缀：空为根路径；否则以 / 开头、无末尾 /（如 /admin/studio）。"""
+    raw = (value or "").strip()
+    if not raw or raw == "/":
+        return ""
+    if "://" in raw or "?" in raw or "#" in raw or "\\" in raw:
+        raise ValueError("ST_BASE_PATH 格式无效")
+    segments = [segment for segment in raw.split("/") if segment]
+    if not segments or any(segment in (".", "..") for segment in segments):
+        raise ValueError("ST_BASE_PATH 格式无效")
+    return "/" + "/".join(segments)
+
+
+def env_base_path() -> str:
+    return normalize_base_path(os.environ.get("ST_BASE_PATH", ""))
+
+
+def env_cloud_mode() -> bool:
+    return os.environ.get("ST_CLOUD_MODE", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def env_internal_token() -> str:
+    return os.environ.get("ST_INTERNAL_TOKEN", "").strip()

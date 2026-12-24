@@ -10,9 +10,9 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi import APIRouter, FastAPI, File, Form, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from .config import (
@@ -24,14 +24,28 @@ from .config import (
     MAX_IMAGE_BYTES,
     STATIC_DIR,
     default_data_dir,
+    env_base_path,
+    env_cloud_mode,
+    env_internal_token,
+    normalize_base_path,
 )
 from .errors import AppError
 from .history import HistoryService
 from .jobs import JobManager
 from .library import LibraryService
+from .outputs import list_history_outputs
 from .presets import PresetService
+from .prompt_ai import PromptAiClient
 from .providers import ProviderClient
-from .settings import SecretsService, SettingsService, default_settings, is_dpapi_available, validate_settings
+from .settings import (
+    SecretsService,
+    SettingsService,
+    default_settings,
+    is_dpapi_available,
+    is_secret_storage_available,
+    secret_backend,
+    validate_settings,
+)
 from .store import JsonStore, is_valid_id, new_id, validate_image_bytes
 
 
@@ -54,6 +68,11 @@ def create_app(
     token: str | None = None,
     open_directory=None,
     provider_client: ProviderClient | None = None,
+    *,
+    base_path: str | None = None,
+    cloud_mode: bool | None = None,
+    internal_token: str | None = None,
+    prompt_ai_client: PromptAiClient | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI):
@@ -65,8 +84,16 @@ def create_app(
     app = FastAPI(
         title=APP_NAME, version=APP_VERSION, docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
     )
+    resolved_base = normalize_base_path(base_path if base_path is not None else env_base_path())
+    resolved_cloud = env_cloud_mode() if cloud_mode is None else bool(cloud_mode)
+    resolved_internal = (internal_token if internal_token is not None else env_internal_token()).strip()
+    if resolved_cloud and len(resolved_internal) < 16:
+        raise RuntimeError("ST_CLOUD_MODE=1 时必须配置至少 16 字符的 ST_INTERNAL_TOKEN")
     resolved_dir = Path(data_dir).expanduser().resolve() if data_dir else default_data_dir()
     app.state.data_dir = resolved_dir
+    app.state.base_path = resolved_base
+    app.state.cloud_mode = resolved_cloud
+    app.state.internal_token = resolved_internal
     app.state.token = token or _new_token()
     app.state.open_directory = open_directory or _default_open_directory
     app.state.store = JsonStore(resolved_dir)
@@ -74,8 +101,9 @@ def create_app(
     app.state.secrets_service = SecretsService(app.state.store)
     app.state.preset_service = PresetService(app.state.store)
     app.state.library_service = LibraryService(app.state.store)
-    app.state.history_service = HistoryService(app.state.store, app.state.library_service)
+    app.state.history_service = HistoryService(app.state.store, app.state.library_service, base_path=resolved_base)
     app.state.provider = provider_client or ProviderClient()
+    app.state.prompt_ai = prompt_ai_client or PromptAiClient()
     app.state.job_manager = JobManager(
         store=app.state.store,
         settings_service=app.state.settings_service,
@@ -99,23 +127,44 @@ def create_app(
         )
 
     # ---------- 鉴权中间件 ----------
+    def _relative_path(full_path: str) -> str:
+        if resolved_base and (full_path == resolved_base or full_path.startswith(resolved_base + "/")):
+            return full_path[len(resolved_base):] or "/"
+        return full_path
+
     @app.middleware("http")
     async def guard(request: Request, call_next):
-        path = request.url.path
-        if path.startswith("/api/") and path != "/api/health":
-            origin = request.headers.get("origin")
-            if origin:
-                host = urlparse(origin).hostname or ""
-                if host not in ("127.0.0.1", "localhost", "::1"):
-                    return JSONResponse(status_code=403, content={"error": {"code": "FORBIDDEN_ORIGIN", "message": "仅允许本机来源"}})
-            if request.headers.get("sec-fetch-site") == "cross-site":
-                return JSONResponse(status_code=403, content={"error": {"code": "FORBIDDEN_ORIGIN", "message": "禁止跨站请求"}})
-            supplied = request.headers.get("x-st-token")
-            if not supplied:
-                supplied = request.cookies.get("st_session")
-            if not supplied or not pysecrets.compare_digest(str(supplied), str(app.state.token)):
-                return JSONResponse(status_code=401, content={"error": {"code": "UNAUTHORIZED", "message": "会话令牌无效，请从启动器重新打开工作台"}})
-        return await call_next(request)
+        rel = _relative_path(request.url.path)
+        if resolved_cloud:
+            health_path = resolved_base + "/healthz"
+            if request.url.path != health_path:
+                supplied = request.headers.get("x-studio-internal-token", "")
+                if not supplied or not pysecrets.compare_digest(supplied, resolved_internal):
+                    return JSONResponse(
+                        status_code=401,
+                        content={"error": {"code": "UNAUTHORIZED", "message": "内部令牌无效或缺失"}},
+                    )
+            response = await call_next(request)
+        else:
+            if rel.startswith("/api/") and rel != "/api/health":
+                origin = request.headers.get("origin")
+                if origin:
+                    host = urlparse(origin).hostname or ""
+                    if host not in ("127.0.0.1", "localhost", "::1"):
+                        return JSONResponse(status_code=403, content={"error": {"code": "FORBIDDEN_ORIGIN", "message": "仅允许本机来源"}})
+                if request.headers.get("sec-fetch-site") == "cross-site":
+                    return JSONResponse(status_code=403, content={"error": {"code": "FORBIDDEN_ORIGIN", "message": "禁止跨站请求"}})
+                supplied = request.headers.get("x-st-token")
+                if not supplied:
+                    supplied = request.cookies.get("st_session")
+                if not supplied or not pysecrets.compare_digest(str(supplied), str(app.state.token)):
+                    return JSONResponse(status_code=401, content={"error": {"code": "UNAUTHORIZED", "message": "会话令牌无效，请从启动器重新打开工作台"}})
+            response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'self'")
+        return response
+
+    router = APIRouter(prefix=resolved_base)
 
     # ---------- 状态 ----------
     def public_settings() -> dict:
@@ -125,6 +174,7 @@ def create_app(
             "globalModel": settings["globalModel"],
             "helperChannel": settings["helperChannel"],
             "helperModel": settings["helperModel"],
+            "helperEndpoint": settings["helperEndpoint"],
             "maxConcurrentJobs": settings["maxConcurrentJobs"],
             "openaiTimeoutSeconds": settings["openaiTimeoutSeconds"],
             "channels": settings["channels"],
@@ -137,7 +187,9 @@ def create_app(
         library = app.state.library_service
         history_state = app.state.history_service.snapshot_state()
         return {
-            "dataDir": str(store.data_dir),
+            "dataDir": "" if resolved_cloud else str(store.data_dir),
+            "basePath": resolved_base,
+            "cloudMode": resolved_cloud,
             "presets": presets,
             "categories": library.list_categories(),
             "assets": library.list_assets(),
@@ -149,29 +201,35 @@ def create_app(
             "channelMeta": [{"id": cid, "name": CHANNEL_NAMES[cid]} for cid in CHANNEL_IDS],
             "channelDefaults": {cid: dict(CHANNEL_DEFAULTS[cid]) for cid in CHANNEL_IDS},
             "dpapiAvailable": is_dpapi_available(),
+            "secretBackend": secret_backend(),
+            "secretsAvailable": is_secret_storage_available(),
             "version": APP_VERSION,
         }
 
-    @app.get("/api/health")
+    @router.get("/healthz")
+    async def healthz():
+        return {"ok": True, "name": APP_NAME, "version": APP_VERSION}
+
+    @router.get("/api/health")
     async def health():
         return {"ok": True, "name": APP_NAME, "version": APP_VERSION}
 
-    @app.get("/api/state")
+    @router.get("/api/state")
     async def state():
         return build_state()
 
     # ---------- 设置与密钥 ----------
-    @app.get("/api/settings")
+    @router.get("/api/settings")
     async def get_settings():
         return public_settings()
 
-    @app.put("/api/settings")
+    @router.put("/api/settings")
     async def put_settings(request: Request):
         payload = await _json_body(request)
         app.state.settings_service.update(payload)
         return {"settings": public_settings()}
 
-    @app.put("/api/secrets")
+    @router.put("/api/secrets")
     async def put_secret(request: Request):
         payload = await _json_body(request)
         channel = payload.get("channel")
@@ -180,8 +238,10 @@ def create_app(
         app.state.store.append_log(f"secret updated for channel={channel} configured={bool(str(api_key or '').strip())}")
         return {"hasKey": has_keys}
 
-    @app.post("/api/data/open-directory")
+    @router.post("/api/data/open-directory")
     async def open_data_directory():
+        if resolved_cloud:
+            raise AppError("CLOUD_MODE_UNSUPPORTED", "云端模式不支持打开服务器数据目录", 403)
         path = str(app.state.data_dir)
         try:
             app.state.open_directory(path)
@@ -189,7 +249,7 @@ def create_app(
             raise AppError("OPEN_DIRECTORY_FAILED", "无法打开数据目录：" + str(exc)[:120], 500)
         return {"opened": True, "path": path}
 
-    @app.post("/api/settings/probe")
+    @router.post("/api/settings/probe")
     async def probe_channel(request: Request):
         payload = await _json_body(request)
         channel = payload.get("channel")
@@ -211,49 +271,49 @@ def create_app(
         return {"result": result}
 
     # ---------- 预设 ----------
-    @app.get("/api/presets")
+    @router.get("/api/presets")
     async def list_presets():
         return {"presets": app.state.preset_service.list()}
 
-    @app.post("/api/presets")
+    @router.post("/api/presets")
     async def create_preset(request: Request):
         payload = await _json_body(request)
         return {"preset": app.state.preset_service.create(payload)}
 
-    @app.put("/api/presets/{preset_id}")
+    @router.put("/api/presets/{preset_id}")
     async def update_preset(preset_id: str, request: Request):
         payload = await _json_body(request)
         return {"preset": app.state.preset_service.update(preset_id, payload)}
 
-    @app.delete("/api/presets/{preset_id}")
+    @router.delete("/api/presets/{preset_id}")
     async def delete_preset(preset_id: str):
         return app.state.preset_service.delete(preset_id)
 
     # ---------- 分类 ----------
-    @app.post("/api/categories")
+    @router.post("/api/categories")
     async def create_category(request: Request):
         payload = await _json_body(request)
         categories = app.state.library_service.create_category(payload.get("name"))
         return {"categories": categories}
 
-    @app.post("/api/categories/rename")
+    @router.post("/api/categories/rename")
     async def rename_category(request: Request):
         payload = await _json_body(request)
         categories = app.state.library_service.rename_category(payload.get("oldName", ""), payload.get("newName"))
         return {"categories": categories, "assets": app.state.library_service.list_assets()}
 
-    @app.post("/api/categories/delete")
+    @router.post("/api/categories/delete")
     async def delete_category(request: Request):
         payload = await _json_body(request)
         categories = app.state.library_service.delete_category(payload.get("name", ""))
         return {"categories": categories}
 
     # ---------- 资产 ----------
-    @app.get("/api/assets")
+    @router.get("/api/assets")
     async def list_assets():
         return {"assets": app.state.library_service.list_assets()}
 
-    @app.post("/api/assets")
+    @router.post("/api/assets")
     async def upload_asset(file: UploadFile = File(...), name: str = Form(""), category: str = Form(...)):
         data = await file.read(MAX_IMAGE_BYTES + 1)
         if len(data) > MAX_IMAGE_BYTES:
@@ -264,27 +324,27 @@ def create_app(
         app.state.store.append_log(f"asset uploaded id={asset['id']} category={asset['category']} bytes={asset['byteLength']}")
         return {"asset": asset}
 
-    @app.patch("/api/assets/{asset_id}")
+    @router.patch("/api/assets/{asset_id}")
     async def update_asset(asset_id: str, request: Request):
         payload = await _json_body(request)
         return {"asset": app.state.library_service.update_asset(asset_id, payload)}
 
-    @app.delete("/api/assets/{asset_id}")
+    @router.delete("/api/assets/{asset_id}")
     async def delete_asset(asset_id: str):
         result = app.state.library_service.delete_asset(asset_id)
         app.state.store.append_log(f"asset deleted id={asset_id}")
         return result
 
-    @app.get("/api/images/assets/{asset_id}")
+    @router.get("/api/images/assets/{asset_id}")
     async def asset_image(asset_id: str):
         return _file_response(app, asset_id, thumb=False)
 
-    @app.get("/api/thumbs/assets/{asset_id}")
+    @router.get("/api/thumbs/assets/{asset_id}")
     async def asset_thumb(asset_id: str):
         return _file_response(app, asset_id, thumb=True)
 
     # ---------- 本地参考图（拖入/粘贴/本地选择） ----------
-    @app.post("/api/refs")
+    @router.post("/api/refs")
     async def upload_local_ref(file: UploadFile = File(...)):
         data = await _read_upload(file)
         ref_id = new_id("r")
@@ -292,42 +352,42 @@ def create_app(
         app.state.store.append_log(f"local ref uploaded id={ref_id} bytes={len(data)}")
         return {"ref": {"id": ref_id, **image_meta}}
 
-    @app.get("/api/images/refs/{ref_id}")
+    @router.get("/api/images/refs/{ref_id}")
     async def local_ref_image(ref_id: str):
         return _local_ref_response(app, ref_id, thumb=False)
 
-    @app.get("/api/thumbs/refs/{ref_id}")
+    @router.get("/api/thumbs/refs/{ref_id}")
     async def local_ref_thumb(ref_id: str):
         return _local_ref_response(app, ref_id, thumb=True)
 
     # ---------- 会话 / 历史 ----------
-    @app.post("/api/sessions")
+    @router.post("/api/sessions")
     async def create_session():
         session = app.state.history_service.create_session()
         return {"session": session}
 
-    @app.post("/api/history/import")
+    @router.post("/api/history/import")
     async def import_history(file: UploadFile = File(...)):
         data = await _read_upload(file)
         item = app.state.history_service.create_imported(data)
         app.state.store.append_log(f"history imported id={item['id']} bytes={len(data)}")
         return {"item": item}
 
-    @app.delete("/api/history/{history_id}")
+    @router.delete("/api/history/{history_id}")
     async def delete_history(history_id: str):
         result = app.state.history_service.delete_item(history_id)
         app.state.store.append_log(f"history deleted id={history_id}")
         return result
 
-    @app.get("/api/images/history/{history_id}")
+    @router.get("/api/images/history/{history_id}")
     async def history_image(history_id: str):
         return _history_file_response(app, history_id, thumb=False)
 
-    @app.get("/api/thumbs/history/{history_id}")
+    @router.get("/api/thumbs/history/{history_id}")
     async def history_thumb(history_id: str):
         return _history_file_response(app, history_id, thumb=True)
 
-    @app.get("/api/history-refs/{history_id}/{index}")
+    @router.get("/api/history-refs/{history_id}/{index}")
     async def history_ref_snapshot(history_id: str, index: int):
         path, media_type = app.state.history_service.ref_response_info(history_id, index)
         return FileResponse(
@@ -335,52 +395,132 @@ def create_app(
         )
 
     # ---------- 生成任务 ----------
-    @app.post("/api/generate")
+    @router.post("/api/generate")
     async def generate(request: Request):
         payload = await _json_body(request)
         job = app.state.job_manager.submit(payload)
         app.state.store.append_log(f"generate submitted job={job['id']}")
         return {"job": job}
 
-    @app.get("/api/jobs")
+    @router.get("/api/jobs")
     async def list_jobs():
         return {"jobs": app.state.job_manager.list_jobs()}
 
-    @app.get("/api/jobs/{job_id}")
+    @router.get("/api/jobs/{job_id}")
     async def get_job(job_id: str):
         return {"job": app.state.job_manager.get(job_id)}
 
-    @app.post("/api/jobs/{job_id}/cancel")
+    @router.post("/api/jobs/{job_id}/cancel")
     async def cancel_job(job_id: str):
         job = app.state.job_manager.cancel(job_id)
         app.state.store.append_log(f"generate cancel requested job={job_id} status={job['status']}")
         return {"job": job}
 
-    @app.post("/api/jobs/{job_id}/dismiss")
+    @router.post("/api/jobs/{job_id}/dismiss")
     async def dismiss_job(job_id: str):
         job = app.state.job_manager.dismiss(job_id)
         app.state.store.append_log(f"generate dismissed job={job_id} status={job['status']}")
         return {"job": job}
 
+    # ---------- AI 识图写名称 / 内部只读成片接口 ----------
+    @router.post("/api/ai/garment-name")
+    async def ai_garment_name(request: Request):
+        content_type = (request.headers.get("content-type") or "").lower()
+        image_bytes: bytes | None = None
+        if content_type.startswith("multipart/form-data"):
+            form = await request.form()
+            upload = form.get("file")
+            if upload is None or not hasattr(upload, "read"):
+                raise AppError("INVALID_IMAGE", "请上传图片文件（字段名 file）", 400)
+            data = await upload.read(MAX_IMAGE_BYTES + 1)
+            if len(data) > MAX_IMAGE_BYTES:
+                raise AppError("IMAGE_TOO_LARGE", "图片文件不能超过 30 MiB", 413)
+            image_bytes = bytes(data)
+        elif content_type.startswith("application/json"):
+            payload = await _json_body(request)
+            history_id = payload.get("historyId")
+            if not isinstance(history_id, str) or not history_id.strip():
+                raise AppError("INVALID_ARGUMENT", "缺少 historyId 或 file", 400)
+            history_id = history_id.strip()
+            if not is_valid_id(history_id):
+                raise AppError("INVALID_ARGUMENT", "historyId 无效", 400)
+            path, _media_type = app.state.history_service.original_response_info(history_id)
+            image_bytes = path.read_bytes()
+        else:
+            raise AppError("INVALID_ARGUMENT", "仅支持 multipart 上传 file 或 JSON {historyId}", 400)
+        settings = app.state.settings_service.get()
+        helper_channel = settings["helperChannel"]
+        api_key = app.state.secrets_service.get_key(helper_channel)
+        try:
+            result = await app.state.prompt_ai.garment_name(
+                endpoint=settings["helperEndpoint"],
+                api_key=api_key,
+                model=settings["helperModel"],
+                image_bytes=image_bytes,
+            )
+        except AppError as exc:
+            app.state.store.append_log(
+                f"ai garment-name failed channel={helper_channel} code={exc.code}"
+            )
+            raise
+        app.state.store.append_log(
+            f"ai garment-name ok channel={helper_channel} elapsed_ms={result['elapsedMs']}"
+        )
+        return {"ok": True, **result}
+
+    @router.get("/api/internal/outputs")
+    async def internal_outputs(kind: str = "generated", limit: int = 50, offset: int = 0):
+        return list_history_outputs(
+            app.state.history_service,
+            base_path=resolved_base,
+            kind=kind,
+            limit=limit,
+            offset=offset,
+        )
+
+    @router.get("/api/internal/outputs/{history_id}/image")
+    async def internal_output_image(history_id: str, variant: str = "original"):
+        if variant not in ("original", "thumb"):
+            raise AppError("INVALID_ARGUMENT", "variant 仅支持 original 或 thumb", 400)
+        path, media_type = app.state.history_service.image_response_info(history_id, thumb=(variant == "thumb"))
+        return FileResponse(
+            path=path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
+        )
+
     # ---------- 静态页面 ----------
     static_path = STATIC_DIR
-    if static_path.is_dir():
-        app.mount("/static", StaticFiles(directory=str(static_path)), name="static")
 
-    @app.get("/", response_class=HTMLResponse)
+    @router.get("/", response_class=HTMLResponse)
     async def index():
         html_path = static_path / "index.html"
         if not html_path.is_file():
             return HTMLResponse("<h1>生图工作台</h1><p>静态资源尚未构建。</p>", status_code=200)
-        html = html_path.read_text(encoding="utf-8").replace("__ST_TOKEN_VALUE__", str(app.state.token))
+        injected_token = "" if resolved_cloud else str(app.state.token)
+        html = (
+            html_path.read_text(encoding="utf-8")
+            .replace("__ST_BASE_PATH_VALUE__", resolved_base)
+            .replace("__ST_TOKEN_VALUE__", injected_token)
+        )
         response = HTMLResponse(html, headers={"Cache-Control": "no-store"})
-        response.set_cookie("st_session", str(app.state.token), httponly=True, samesite="strict", path="/")
+        if not resolved_cloud:
+            response.set_cookie("st_session", str(app.state.token), httponly=True, samesite="strict", path="/")
         return response
 
-    @app.get("/favicon.ico")
+    @router.get("/favicon.ico")
     async def favicon():
         # 204 不能带响应体，空 Response 避免 uvicorn 报 Content-Length 不一致
         return Response(status_code=204)
+
+    app.include_router(router)
+    if static_path.is_dir():
+        mount_path = resolved_base + "/static" if resolved_base else "/static"
+        app.mount(mount_path, StaticFiles(directory=str(static_path)), name="static")
+    if resolved_base:
+        @app.get(resolved_base, include_in_schema=False)
+        async def base_path_redirect():
+            return RedirectResponse(url=resolved_base + "/", status_code=307)
+
+        app.add_api_route("/favicon.ico", lambda: Response(status_code=204), methods=["GET"], include_in_schema=False)
 
     return app
 

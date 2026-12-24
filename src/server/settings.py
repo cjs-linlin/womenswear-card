@@ -1,8 +1,9 @@
-"""设置与密钥：settings.json（无明文密钥）与 secrets.json（Windows DPAPI 密文）。"""
+"""设置与密钥：settings.json（无明文密钥）与 secrets.json（DPAPI / Fernet 密文，权限 600）。"""
 from __future__ import annotations
 
 import base64
 import copy
+import os
 from typing import Any
 
 from .config import (
@@ -12,6 +13,7 @@ from .config import (
     DEFAULT_GLOBAL_CHANNEL,
     DEFAULT_GLOBAL_MODEL,
     DEFAULT_HELPER_CHANNEL,
+    DEFAULT_HELPER_ENDPOINT,
     DEFAULT_HELPER_MODEL,
     DEFAULT_MAX_CONCURRENT_JOBS,
     MAX_CONCURRENT_JOBS,
@@ -34,6 +36,7 @@ def default_settings() -> dict:
         "globalModel": DEFAULT_GLOBAL_MODEL,
         "helperChannel": DEFAULT_HELPER_CHANNEL,
         "helperModel": DEFAULT_HELPER_MODEL,
+        "helperEndpoint": DEFAULT_HELPER_ENDPOINT,
         "maxConcurrentJobs": DEFAULT_MAX_CONCURRENT_JOBS,
         "openaiTimeoutSeconds": OPENAI_COMPAT_TIMEOUT_SECONDS,
         "channels": {cid: copy.deepcopy(CHANNEL_DEFAULTS[cid]) for cid in CHANNEL_IDS},
@@ -72,6 +75,8 @@ def validate_settings(data: Any) -> None:
     _require_channel(data.get("helperChannel"), "辅助渠道")
     _require_text(data.get("globalModel"), "默认模型", 256, allow_empty=True)
     _require_text(data.get("helperModel"), "辅助模型", 256, allow_empty=True)
+    if "helperEndpoint" in data:
+        _require_text(data["helperEndpoint"], "辅助接口地址", 2048, allow_empty=True)
     # 兼容旧版 settings.json：字段缺失时由 _normalize_settings 补默认值；存在时必须在合法范围内
     if "maxConcurrentJobs" in data:
         _require_int_range(data["maxConcurrentJobs"], "并发生成上限", MIN_CONCURRENT_JOBS, MAX_CONCURRENT_JOBS)
@@ -99,6 +104,7 @@ def _normalize_settings(data: dict) -> dict:
         "globalModel": data.get("globalModel", base["globalModel"]),
         "helperChannel": data.get("helperChannel", base["helperChannel"]),
         "helperModel": data.get("helperModel", base["helperModel"]),
+        "helperEndpoint": data.get("helperEndpoint", base["helperEndpoint"]),
         "maxConcurrentJobs": data.get("maxConcurrentJobs", base["maxConcurrentJobs"]),
         "openaiTimeoutSeconds": data.get("openaiTimeoutSeconds", base["openaiTimeoutSeconds"]),
         "channels": {},
@@ -137,6 +143,10 @@ class SettingsService:
             candidate["globalModel"] = _require_text(payload["globalModel"], "默认模型", 256, allow_empty=True)
         if "helperModel" in payload:
             candidate["helperModel"] = _require_text(payload["helperModel"], "辅助模型", 256, allow_empty=True)
+        if "helperEndpoint" in payload:
+            candidate["helperEndpoint"] = _require_text(
+                payload["helperEndpoint"], "辅助接口地址", 2048, allow_empty=True
+            )
         if "maxConcurrentJobs" in payload:
             candidate["maxConcurrentJobs"] = _require_int_range(
                 payload["maxConcurrentJobs"], "并发生成上限", MIN_CONCURRENT_JOBS, MAX_CONCURRENT_JOBS
@@ -170,7 +180,10 @@ class SettingsService:
         return candidate
 
 
-# ---------- Windows DPAPI ----------
+# ---------- 跨平台密钥加密：Windows DPAPI / Linux Fernet ----------
+SECRET_SCHEMES = ("dpapi", "fernet")
+
+
 def _dpapi():
     try:
         import win32crypt  # type: ignore
@@ -179,46 +192,120 @@ def _dpapi():
     return win32crypt
 
 
-def _entropy(channel: str) -> bytes:
-    return ("ShengTuWorkbench:" + channel).encode("utf-8")
+def _fernet_module():
+    try:
+        from cryptography.fernet import Fernet, InvalidToken  # type: ignore
+    except Exception:  # pragma: no cover - 未安装 cryptography
+        return None, None
+    return Fernet, InvalidToken
+
+
+def secret_backend() -> str | None:
+    """当前环境可用的密钥加密后端：Windows 优先 DPAPI，其他平台用 Fernet。"""
+    if _dpapi() is not None:
+        return "dpapi"
+    fernet_cls, _invalid = _fernet_module()
+    if fernet_cls is not None:
+        return "fernet"
+    return None
 
 
 def is_dpapi_available() -> bool:
     return _dpapi() is not None
 
 
-def protect_secret(plaintext: str, channel: str) -> str:
-    win32crypt = _dpapi()
-    if win32crypt is None:
-        raise AppError("DPAPI_UNAVAILABLE", "当前环境不支持 Windows DPAPI，无法安全保存密钥", 500)
-    encrypted = win32crypt.CryptProtectData(
-        plaintext.encode("utf-8"), "ShengTuWorkbench", _entropy(channel), None, None, 0
-    )
-    return base64.b64encode(encrypted).decode("ascii")
+def is_secret_storage_available() -> bool:
+    return secret_backend() is not None
 
 
-def unprotect_secret(ciphertext: str, channel: str) -> str:
-    win32crypt = _dpapi()
-    if win32crypt is None:
-        raise AppError("DPAPI_UNAVAILABLE", "当前环境不支持 Windows DPAPI，无法读取密钥", 500)
+def _entropy(channel: str) -> bytes:
+    return ("ShengTuWorkbench:" + channel).encode("utf-8")
+
+
+def _fernet():
+    fernet_cls, _invalid = _fernet_module()
+    if fernet_cls is None:
+        raise AppError("SECRET_BACKEND_UNAVAILABLE", "当前环境缺少 cryptography，无法加密保存密钥", 500)
+    key = os.environ.get("ST_SECRET_KEY", "").strip()
+    if not key:
+        raise AppError("SECRET_KEY_MISSING", "未配置 ST_SECRET_KEY，无法加密保存或读取密钥", 500)
     try:
-        _description, raw = win32crypt.CryptUnprotectData(
-            base64.b64decode(ciphertext), _entropy(channel), None, None, 0
-        )
+        return fernet_cls(key.encode("ascii"))
     except Exception:
-        raise AppError("SECRET_DECRYPT_FAILED", "密钥解密失败（可能由其他用户保存或密文损坏）", 500)
-    return raw.decode("utf-8")
+        raise AppError("SECRET_KEY_INVALID", "ST_SECRET_KEY 格式无效（需 Fernet 密钥：32 字节 urlsafe base64）", 500)
+
+
+def protect_secret(plaintext: str, channel: str, *, backend: str | None = None) -> str:
+    chosen = backend or secret_backend()
+    if chosen == "dpapi":
+        win32crypt = _dpapi()
+        if win32crypt is None:
+            raise AppError("DPAPI_UNAVAILABLE", "当前环境不支持 Windows DPAPI，无法安全保存密钥", 500)
+        encrypted = win32crypt.CryptProtectData(
+            plaintext.encode("utf-8"), "ShengTuWorkbench", _entropy(channel), None, None, 0
+        )
+        return base64.b64encode(encrypted).decode("ascii")
+    if chosen == "fernet":
+        # Fernet 令牌自带随机 IV 与完整性校验；按渠道派生不同上下文前缀，防止跨渠道混用。
+        token = _fernet().encrypt((channel + "\0" + plaintext).encode("utf-8"))
+        return token.decode("ascii")
+    raise AppError("SECRET_BACKEND_UNAVAILABLE", "当前环境不支持可用的密钥加密后端", 500)
+
+
+def unprotect_secret(ciphertext: str, channel: str, *, scheme: str = "dpapi") -> str:
+    if scheme == "dpapi":
+        win32crypt = _dpapi()
+        if win32crypt is None:
+            raise AppError("DPAPI_UNAVAILABLE", "当前环境不支持 Windows DPAPI，无法读取密钥", 500)
+        try:
+            _description, raw = win32crypt.CryptUnprotectData(
+                base64.b64decode(ciphertext), _entropy(channel), None, None, 0
+            )
+            return raw.decode("utf-8")
+        except Exception:
+            raise AppError("SECRET_DECRYPT_FAILED", "密钥解密失败（可能由其他用户保存或密文损坏）", 500)
+    if scheme == "fernet":
+        fernet_cls, invalid_token = _fernet_module()
+        if fernet_cls is None:
+            raise AppError("SECRET_BACKEND_UNAVAILABLE", "当前环境缺少 cryptography，无法读取密钥", 500)
+        try:
+            raw = _fernet().decrypt(ciphertext.encode("ascii")).decode("utf-8")
+        except Exception as exc:
+            if invalid_token is not None and isinstance(exc, invalid_token):
+                raise AppError("SECRET_DECRYPT_FAILED", "密钥解密失败（ST_SECRET_KEY 不匹配或密文损坏）", 500)
+            raise AppError("SECRET_DECRYPT_FAILED", "密钥解密失败（密文损坏）", 500)
+        prefix = channel + "\0"
+        if not raw.startswith(prefix):
+            raise AppError("SECRET_DECRYPT_FAILED", "密钥解密失败（渠道不匹配）", 500)
+        return raw[len(prefix):]
+    raise AppError("SECRET_DECRYPT_FAILED", "密钥加密方案不受支持", 500)
+
+
+def _entry_scheme(entry: Any, version: int) -> str:
+    if isinstance(entry, dict):
+        return str(entry.get("scheme") or "")
+    return "dpapi" if version == 1 else ""
 
 
 def validate_secrets(data: Any) -> None:
-    if not isinstance(data, dict) or data.get("version") != 1:
+    if not isinstance(data, dict) or data.get("version") not in (1, 2):
         raise AppError("INVALID_SECRETS", "密钥文件结构无效", 400)
+    version = int(data["version"])
     protected = data.get("protected")
     if not isinstance(protected, dict):
         raise AppError("INVALID_SECRETS", "密钥文件结构无效", 400)
     for cid, value in protected.items():
-        if cid not in CHANNEL_IDS or not isinstance(value, str):
+        if cid not in CHANNEL_IDS:
             raise AppError("INVALID_SECRETS", "密钥文件包含无效条目", 400)
+        if version == 1:
+            if not isinstance(value, str):
+                raise AppError("INVALID_SECRETS", "密钥文件条目无效", 400)
+        else:
+            # v2 新条目为 {scheme,value}；兼容旧版遗留的 DPAPI 明文字符串条目
+            if isinstance(value, str):
+                continue
+            if not isinstance(value, dict) or value.get("scheme") not in SECRET_SCHEMES or not isinstance(value.get("value"), str):
+                raise AppError("INVALID_SECRETS", "密钥文件条目无效", 400)
 
 
 class SecretsService:
@@ -227,8 +314,14 @@ class SecretsService:
 
     def _load(self) -> dict:
         return self.store.read_document(
-            SECRETS_FILE, lambda: {"version": 1, "protected": {}}, validate_secrets
+            SECRETS_FILE, lambda: {"version": 2, "protected": {}}, validate_secrets
         )
+
+    def _read_entry(self, channel: str, value: Any) -> str:
+        if isinstance(value, dict):
+            return unprotect_secret(str(value.get("value") or ""), channel, scheme=str(value.get("scheme") or ""))
+        # 旧版 secrets.json（v1 或 v2 中遗留的字符串条目）均为 DPAPI 密文
+        return unprotect_secret(str(value), channel, scheme="dpapi")
 
     def has_key(self, channel: str) -> bool:
         if channel not in CHANNEL_IDS:
@@ -250,17 +343,23 @@ class SecretsService:
         data = self._load()
         protected = dict(data.get("protected") or {})
         if key:
-            protected[channel] = protect_secret(key, channel)
+            backend = secret_backend()
+            if backend is None:
+                raise AppError("SECRET_BACKEND_UNAVAILABLE", "当前环境不支持可用的密钥加密后端", 500)
+            protected[channel] = {"scheme": backend, "value": protect_secret(key, channel, backend=backend)}
         else:
             protected.pop(channel, None)
-        self.store.write_document(SECRETS_FILE, {"version": 1, "protected": protected}, validate_secrets)
+        self.store.write_document(
+            SECRETS_FILE, {"version": 2, "protected": protected}, validate_secrets, mode=0o600
+        )
         return self.has_keys()
 
     def get_key(self, channel: str) -> str:
         """仅内部使用（后续渠道适配器）；绝不通过 API 返回明文。"""
         if channel not in CHANNEL_IDS:
             raise AppError("INVALID_CHANNEL", "未知渠道", 400)
-        ciphertext = self._load()["protected"].get(channel)
-        if not ciphertext:
+        data = self._load()
+        value = data["protected"].get(channel)
+        if not value:
             return ""
-        return unprotect_secret(ciphertext, channel)
+        return self._read_entry(channel, value)
