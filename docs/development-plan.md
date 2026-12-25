@@ -423,3 +423,29 @@ flowchart LR
 - **账本**：pytest 97→105；后端模块 13→15（+`frames.py`、`frame_packs.py`）；前端文件 6→6；新增 API 接口 10 个；新增设置项 2 个（`visionEndpoint`、`visionModel`）+ 独立密钥条目 1 个；CSS 新增 `.vf-*`/`.frame-lightbox` 约 20 条，字面色值 0→0；依赖新增 2 项（opencv-python-headless、numpy）。
 - **有意变更**：AI 写名称响应在原有 `name` / `sellingPoint` 基础上新增 `tags`；识图 / 文案 AI 未配置时继续使用旧 helper 配置（存量兼容），部分配置时显式报错不静默回退；上传原视频仅作临时抽帧，处理完成即删除；未保存抽帧会话 24 小时后自动清理。
 - **遗留**：本机无 Docker 守护进程，未做镜像实机构建验证（已确认 PyPI 提供 cp314/abi3 轮子与 Debian trixie 系统包名；随下次授权部署在服务器验证）。未部署到 `tencent-ti8h`，未触碰线上。
+
+
+### 2026-12-25 · 商家端黑盒平拍接口（`feat/merchant-flat-api`）
+
+- **范围**：为手机商家端（`/m/`，由同机 `card-serve` 通过内网令牌代理调用）提供「AI 一键出平拍图 + 自动写文案」所需的 Studio 侧内部接口；所有商家任务与临时数据隔离于管理员历史图池之外，并增加视频抽帧全局并发上限。
+- **改动**：
+  - `src/server/config.py`：新增 `VIDEO_EXTRACT_CONCURRENCY=2`、`MAX_MERCHANT_REFS=3`、`MAX_MERCHANT_ID_LENGTH=64`、`MERCHANT_JOB_TTL_SECONDS=24h`。
+  - `src/server/settings.py`：`settings.json` 新增可选 `merchantFlatPresetId`（默认空；未配置时自动匹配名称含「平拍」的第一个预设）；公开设置回传该字段但不下发任何提示词/密钥。
+  - `src/server/merchant_jobs.py`（新增）：`MerchantJobService` 独立任务队列与落盘目录 `ST_DATA_DIR/tmp/merchant-jobs/<merchantId>/<jobId>/`；`submit_flat_lay` 校验 1~3 张图片并强制解析服务端平拍预设（提示词/尺寸/渠道/模型全部来自预设与全局设置，不接受调用方覆盖）；任务状态 `queued/running/succeeded/failed`，`job.json` 不保存提示词/模型/渠道/API Key；成功后保存 `original.*` 与 `thumb.jpg`；失败错误经脱敏并截断；所有查询按 `merchantId` 校验归属（跨商家统一 404）；`cleanup_expired()` 与周期清理删除 24 小时前任务，`recover_on_startup()` 把重启遗留的 queued/running 任务标记 failed。
+  - `src/server/jobs.py`：`_resolve_request` 支持服务端临时参考图路径 `ref_paths`（跳过资产/历史图池校验）；新增 `resolve_merchant_request()` 固定套用预设。
+  - `src/server/app.py`：
+    - 新增内部接口（全部校验 `X-Studio-Internal-Token`）：`POST /api/internal/merchant/flat-lay`（multipart 1~3 张 `files`，或 JSON/multipart `sessionId + frameIndices` 复用抽帧会话原帧）；`GET /api/internal/merchant/jobs/{jobId}?merchantId=...`（仅返回 `jobId/status/error?` 白名单字段）；`GET /api/internal/merchant/jobs/{jobId}/image?merchantId=...&variant=original|thumb`。
+    - 拒绝请求中携带 `prompt/model/channel/channelId/channelOverride/modelOverride/channelName/size`（400 `UNSUPPORTED_FIELD`）。
+    - `POST /api/ai/garment-name` 新增支持 `{merchantId, jobId}` 直接读取商家任务成片并返回 `{name, sellingPoint, tags}`，不经管理员历史图池。
+    - `PUT /api/settings` 保存 `merchantFlatPresetId` 时校验预设存在。
+    - 视频抽帧 `POST /api/video-frames/extract` 用锁限制全局最多 2 路并发（超出 429 `VIDEO_EXTRACT_BUSY`），抽帧工作放线程池并确保槽位在 finally 释放；启动清理抽帧临时会话，退出取消清理任务并安全关闭商家任务。
+  - 前端：`app.js` 设置页新增「商家端平拍预设」下拉（空 = 自动匹配名称含「平拍」的预设）与当前生效/缺失提示，保存提交 `merchantFlatPresetId`；不新增字面色值。
+  - 测试与文档：新增 `tests/test_merchant_flat.py` 7 项；本记录。
+- **验证**：
+  - `python -m pytest -q tests/test_merchant_flat.py` → **7 passed**；覆盖预设设置校验与公开字段、显式/自动/删除/空提示词预设、参数覆盖拒绝、1~3 张与损坏图片校验、视频会话 `sessionId + frameIndices` 与 AI 挑图复用、任务目录与 `history.json` 隔离、状态/错误/图片白名单与脱敏、跨 `merchantId` 404、缺失/错误内部令牌 401、成片 `{merchantId, jobId}` 写文案、24h 清理与重启恢复、视频抽帧第 3 路 429 与释放后恢复、前端设置接线。
+  - `python -m pytest -q` → **112 passed, 1 warning**（105 + 7；warning 仍为 starlette TestClient 弃用提示）；`node --check src/static/js/app.js src/static/js/api.js src/static/js/ui.js` 通过；`tests/test_frontend_assets.py` 字面色值/Token 契约通过。
+  - 本地浏览器冒烟（uvicorn 127.0.0.1:8798 + 隔离 `ST_DATA_DIR` + Playwright Chromium 1440×900）：设置页出现「商家端平拍预设」下拉，默认空值提示「自动匹配：平拍图 · 4:3」，选择「模特上身图」后提示「当前绑定：模特上身图 · 3:4 · 跟随全局默认渠道」，保存后重开设置回显一致且 `/api/settings.merchantFlatPresetId` 落盘，再清空保存恢复自动匹配；console/page errors = 0。
+  - 本机未调用任何真实外部 API，未部署到 `tencent-ti8h`。
+- **账本**：pytest 105→112；后端模块 15→16（+`merchant_jobs.py`）；前端文件 6→6；新增内部 API 路由 3 个（`flat-lay`、任务状态、任务图片）+ `garment-name` 扩展分支；新增设置项 1 个（`merchantFlatPresetId`）；CSS 0 条新增，字面色值 0→0。
+- **有意变更**：视频抽帧由无并发限制改为全局最多 2 路，超出返回 429；商家任务图片接口默认 `variant=original`，任务未完成/失败分别返回 409 `MERCHANT_JOB_NOT_READY` / `MERCHANT_JOB_FAILED`；`PUT /api/settings` 拒绝不存在的 `merchantFlatPresetId`（400 `PRESET_NOT_FOUND`）。无功能移除。
+- **遗留**：未部署 `tencent-ti8h:/opt/apps/studio`，未在 `womenswear-card` 接入 `card-serve` 代理与 `/m/` 前端；待用户确认后部署并进入下一仓库联调。

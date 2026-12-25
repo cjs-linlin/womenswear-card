@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import time
+from pathlib import Path
 from typing import Any
 
 from .config import (
@@ -162,7 +163,7 @@ class JobManager:
                 return candidate
         return None
 
-    def _resolve_request(self, payload: dict) -> dict:
+    def _resolve_request(self, payload: dict, *, ref_paths: list[Path] | None = None) -> dict:
         if not isinstance(payload, dict):
             raise AppError("INVALID_ARGUMENT", "生成请求无效", 400)
         settings = self.settings_service.get()
@@ -237,42 +238,60 @@ class JobManager:
         if len(raw_refs) > MAX_REFS:
             raise AppError("TOO_MANY_REFS", f"参考图最多 {MAX_REFS} 张", 400)
         refs: list[dict] = []
-        asset_ids = {asset["id"] for asset in self.library_service.list_assets()}
-        history_ids = {item["id"] for item in self.history_service.list_items()}
-        for raw in raw_refs:
-            if not isinstance(raw, dict):
-                raise AppError("INVALID_ARGUMENT", "参考图条目无效", 400)
-            kind = raw.get("kind")
-            if kind not in REF_KIND_PREFIX:
-                raise AppError("INVALID_ARGUMENT", "参考图来源无效", 400)
-            source_id = raw.get("sourceId")
-            if not isinstance(source_id, str) or not is_valid_id(source_id) or not source_id.startswith(REF_KIND_PREFIX[kind]):
-                raise AppError("INVALID_ARGUMENT", "参考图 ID 无效", 400)
-            label = _clean_text(raw.get("label") or "参考图", "参考图名称", MAX_LABEL_LENGTH)
-            source = _clean_text(raw.get("source") or "", "参考图来源", MAX_SOURCE_LENGTH, allow_empty=True)
-            missing_message = f"参考图「{label}」的源素材已删除，请移除后再生成"
-            if kind == "asset":
-                if source_id not in asset_ids:
+        if ref_paths is not None:
+            # 商家端等内部调用：参考图来自服务端临时文件，不经过资产库/历史图池校验
+            if len(ref_paths) > MAX_REFS:
+                raise AppError("TOO_MANY_REFS", f"参考图最多 {MAX_REFS} 张", 400)
+            for index, raw_path in enumerate(ref_paths, 1):
+                path = Path(raw_path)
+                if not path.is_file():
+                    raise AppError("REF_MISSING", f"参考图 {index} 文件不存在", 400)
+                refs.append(
+                    {
+                        "kind": "local",
+                        "sourceId": f"merchant-ref-{index}",
+                        "label": f"参考图 {index}",
+                        "source": "商家端",
+                        "path": path,
+                    }
+                )
+        else:
+            asset_ids = {asset["id"] for asset in self.library_service.list_assets()}
+            history_ids = {item["id"] for item in self.history_service.list_items()}
+            for raw in raw_refs:
+                if not isinstance(raw, dict):
+                    raise AppError("INVALID_ARGUMENT", "参考图条目无效", 400)
+                kind = raw.get("kind")
+                if kind not in REF_KIND_PREFIX:
+                    raise AppError("INVALID_ARGUMENT", "参考图来源无效", 400)
+                source_id = raw.get("sourceId")
+                if not isinstance(source_id, str) or not is_valid_id(source_id) or not source_id.startswith(REF_KIND_PREFIX[kind]):
+                    raise AppError("INVALID_ARGUMENT", "参考图 ID 无效", 400)
+                label = _clean_text(raw.get("label") or "参考图", "参考图名称", MAX_LABEL_LENGTH)
+                source = _clean_text(raw.get("source") or "", "参考图来源", MAX_SOURCE_LENGTH, allow_empty=True)
+                missing_message = f"参考图「{label}」的源素材已删除，请移除后再生成"
+                if kind == "asset":
+                    if source_id not in asset_ids:
+                        raise AppError("REF_MISSING", missing_message, 400)
+                    asset = self.library_service.get_asset(source_id)
+                    path = self.store.image_path(asset["file"])
+                elif kind == "history":
+                    if source_id not in history_ids:
+                        raise AppError("REF_MISSING", missing_message, 400)
+                    try:
+                        item = self.history_service.get_item(source_id)
+                        path = self.store.image_path(item["file"])
+                    except AppError:
+                        raise AppError("REF_MISSING", missing_message, 400)
+                else:
+                    path = self._local_ref_path(source_id)
+                    if path is None:
+                        raise AppError("REF_MISSING", missing_message, 400)
+                if not path.is_file():
                     raise AppError("REF_MISSING", missing_message, 400)
-                asset = self.library_service.get_asset(source_id)
-                path = self.store.image_path(asset["file"])
-            elif kind == "history":
-                if source_id not in history_ids:
-                    raise AppError("REF_MISSING", missing_message, 400)
-                try:
-                    item = self.history_service.get_item(source_id)
-                    path = self.store.image_path(item["file"])
-                except AppError:
-                    raise AppError("REF_MISSING", missing_message, 400)
-            else:
-                path = self._local_ref_path(source_id)
-                if path is None:
-                    raise AppError("REF_MISSING", missing_message, 400)
-            if not path.is_file():
-                raise AppError("REF_MISSING", missing_message, 400)
-            refs.append(
-                {"kind": kind, "sourceId": source_id, "label": label, "source": source or ("本地图" if kind == "local" else ""), "path": path}
-            )
+                refs.append(
+                    {"kind": kind, "sourceId": source_id, "label": label, "source": source or ("本地图" if kind == "local" else ""), "path": path}
+                )
 
         timeout_seconds = settings.get("openaiTimeoutSeconds", OPENAI_COMPAT_TIMEOUT_SECONDS)
         if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)):
@@ -293,6 +312,21 @@ class JobManager:
             "explicitModelOverride": model_override,
             "refs": refs,
         }
+
+    def resolve_merchant_request(self, *, preset: dict, ref_paths: list[Path]) -> dict:
+        """商家端固定走服务端预设：提示词/尺寸/渠道/模型全部来自预设与服务端设置，不接受调用方覆盖。"""
+        if not isinstance(preset, dict):
+            raise AppError("INVALID_ARGUMENT", "商家端平拍预设无效", 400)
+        payload = {
+            "presetId": preset.get("id"),
+            "presetName": preset.get("name"),
+            "prompt": preset.get("prompt"),
+            "size": preset.get("size"),
+            "channelOverride": "",
+            "modelOverride": "",
+            "refs": [],
+        }
+        return self._resolve_request(payload, ref_paths=ref_paths)
 
     # ---------- 提交与调度 ----------
     def submit(self, payload: dict):

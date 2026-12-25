@@ -1,10 +1,14 @@
 """FastAPI 应用：本地静态工作台 + /api/* 业务接口。"""
 from __future__ import annotations
 
+import asyncio
+import json
 import os
+import re
 import secrets as pysecrets
 import subprocess
 import sys
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -24,10 +28,12 @@ from .config import (
     DEFAULT_FRAME_COUNT,
     MAX_FRAME_COUNT,
     MAX_IMAGE_BYTES,
+    MAX_MERCHANT_REFS,
     MAX_VIDEO_BYTES,
     MIN_FRAME_COUNT,
     STATIC_DIR,
     VIDEO_EXTENSIONS,
+    VIDEO_EXTRACT_CONCURRENCY,
     VISION_TIMEOUT_SECONDS,
     default_data_dir,
     env_base_path,
@@ -40,6 +46,7 @@ from .frame_packs import FramePackService
 from .history import HistoryService
 from .jobs import JobManager
 from .library import LibraryService
+from .merchant_jobs import MerchantJobService, validate_merchant_id
 from .outputs import list_history_outputs
 from .presets import PresetService
 from .prompt_ai import PromptAiClient
@@ -87,7 +94,20 @@ def create_app(
         frame_service = getattr(application.state, "frame_pack_service", None)
         if frame_service is not None:
             frame_service.cleanup_expired()
+        merchant_service = getattr(application.state, "merchant_job_service", None)
+        cleanup_task = None
+        if merchant_service is not None:
+            merchant_service.recover_on_startup()
+            cleanup_task = asyncio.create_task(merchant_service.cleanup_loop())
         yield
+        if cleanup_task is not None:
+            cleanup_task.cancel()
+            try:
+                await cleanup_task
+            except asyncio.CancelledError:
+                pass
+        if merchant_service is not None:
+            await merchant_service.shutdown()
         manager = getattr(application.state, "job_manager", None)
         if manager is not None:
             await manager.shutdown()
@@ -114,6 +134,8 @@ def create_app(
     app.state.library_service = LibraryService(app.state.store)
     app.state.history_service = HistoryService(app.state.store, app.state.library_service, base_path=resolved_base)
     app.state.frame_pack_service = FramePackService(app.state.store, base_path=resolved_base)
+    app.state.video_extract_active = 0
+    app.state.video_extract_lock = threading.Lock()
     app.state.provider = provider_client or ProviderClient()
     app.state.prompt_ai = prompt_ai_client or PromptAiClient()
     app.state.job_manager = JobManager(
@@ -124,6 +146,12 @@ def create_app(
         library_service=app.state.library_service,
         history_service=app.state.history_service,
         provider_client=app.state.provider,
+    )
+    app.state.merchant_job_service = MerchantJobService(
+        store=app.state.store,
+        settings_service=app.state.settings_service,
+        preset_service=app.state.preset_service,
+        job_manager=app.state.job_manager,
     )
 
     # ---------- 错误处理 ----------
@@ -190,6 +218,7 @@ def create_app(
             "visionEndpoint": settings.get("visionEndpoint", ""),
             "visionModel": settings.get("visionModel", ""),
             "hasVisionApiKey": app.state.secrets_service.has_key(VISION_SECRET_KEY),
+            "merchantFlatPresetId": settings.get("merchantFlatPresetId", ""),
             "maxConcurrentJobs": settings["maxConcurrentJobs"],
             "openaiTimeoutSeconds": settings["openaiTimeoutSeconds"],
             "channels": settings["channels"],
@@ -246,6 +275,80 @@ def create_app(
             "helper:" + helper_channel,
         )
 
+    def require_internal_token(request: Request) -> None:
+        expected = resolved_internal
+        if not expected:
+            raise AppError("INTERNAL_TOKEN_UNAVAILABLE", "服务未配置内部令牌", 403)
+        supplied = request.headers.get("x-studio-internal-token", "")
+        if not supplied or not pysecrets.compare_digest(supplied, expected):
+            raise AppError("UNAUTHORIZED", "内部令牌无效或缺失", 401)
+
+    merchant_forbidden_fields = frozenset(
+        {
+            "prompt",
+            "model",
+            "channel",
+            "channelId",
+            "channelOverride",
+            "modelOverride",
+            "channelName",
+            "size",
+        }
+    )
+
+    def reject_merchant_fields(fields) -> None:
+        found = sorted({str(field) for field in fields if str(field) in merchant_forbidden_fields})
+        if found:
+            raise AppError(
+                "UNSUPPORTED_FIELD",
+                "商家端接口不接受提示词/模型/渠道/尺寸参数，请使用服务端平拍预设",
+                400,
+            )
+
+    def parse_frame_indices(value: Any) -> list[int]:
+        parsed: Any
+        if isinstance(value, str):
+            text = value.strip()
+            if not text:
+                raise AppError("INVALID_ARGUMENT", "frameIndices 不能为空", 400)
+            if text.startswith("["):
+                try:
+                    parsed = json.loads(text)
+                except Exception:
+                    raise AppError("INVALID_ARGUMENT", "frameIndices 格式无效", 400)
+            else:
+                parts = [part for part in re.split(r"[,\s]+", text) if part]
+                try:
+                    parsed = [int(part) for part in parts]
+                except ValueError:
+                    raise AppError("INVALID_ARGUMENT", "frameIndices 需为整数数组", 400)
+        elif isinstance(value, list):
+            parsed = value
+        else:
+            raise AppError("INVALID_ARGUMENT", "frameIndices 需为整数数组", 400)
+        if not isinstance(parsed, list) or not (1 <= len(parsed) <= MAX_MERCHANT_REFS):
+            raise AppError("INVALID_ARGUMENT", f"frameIndices 需为 1~{MAX_MERCHANT_REFS} 个帧编号", 400)
+        indices: list[int] = []
+        for item in parsed:
+            if isinstance(item, bool) or not isinstance(item, int):
+                raise AppError("INVALID_ARGUMENT", "frameIndices 需为整数数组", 400)
+            if item in indices:
+                raise AppError("INVALID_ARGUMENT", "frameIndices 不能重复", 400)
+            indices.append(item)
+        return indices
+
+    def load_session_images(session_id: str, indices: list[int]) -> list[bytes]:
+        service = app.state.frame_pack_service
+        session = service.get_session(session_id)
+        frames = session.get("frames") or []
+        images: list[bytes] = []
+        for index in indices:
+            if index < 0 or index >= len(frames):
+                raise AppError("INVALID_ARGUMENT", "frameIndices 超出抽帧范围", 400)
+            path = service.session_frame_path(session_id, index, "original")
+            images.append(path.read_bytes())
+        return images
+
     @router.get("/healthz")
     async def healthz():
         return {"ok": True, "name": APP_NAME, "version": APP_VERSION}
@@ -266,6 +369,12 @@ def create_app(
     @router.put("/api/settings")
     async def put_settings(request: Request):
         payload = await _json_body(request)
+        if "merchantFlatPresetId" in payload:
+            preset_ref = payload.get("merchantFlatPresetId")
+            if isinstance(preset_ref, str) and preset_ref.strip():
+                existing_ids = {item.get("id") for item in app.state.preset_service.list()}
+                if preset_ref.strip() not in existing_ids:
+                    raise AppError("PRESET_NOT_FOUND", "商家端平拍预设不存在，请重新选择", 400)
         app.state.settings_service.update(payload)
         return {"settings": public_settings()}
 
@@ -491,16 +600,23 @@ def create_app(
             image_bytes = bytes(data)
         elif content_type.startswith("application/json"):
             payload = await _json_body(request)
-            history_id = payload.get("historyId")
-            if not isinstance(history_id, str) or not history_id.strip():
-                raise AppError("INVALID_ARGUMENT", "缺少 historyId 或 file", 400)
-            history_id = history_id.strip()
-            if not is_valid_id(history_id):
-                raise AppError("INVALID_ARGUMENT", "historyId 无效", 400)
-            path, _media_type = app.state.history_service.original_response_info(history_id)
-            image_bytes = path.read_bytes()
+            if "merchantId" in payload or "jobId" in payload:
+                require_internal_token(request)
+                path, _media_type = app.state.merchant_job_service.get_image_path(
+                    payload.get("merchantId"), payload.get("jobId"), "original"
+                )
+                image_bytes = path.read_bytes()
+            else:
+                history_id = payload.get("historyId")
+                if not isinstance(history_id, str) or not history_id.strip():
+                    raise AppError("INVALID_ARGUMENT", "缺少 historyId、file 或 merchantId + jobId", 400)
+                history_id = history_id.strip()
+                if not is_valid_id(history_id):
+                    raise AppError("INVALID_ARGUMENT", "historyId 无效", 400)
+                path, _media_type = app.state.history_service.original_response_info(history_id)
+                image_bytes = path.read_bytes()
         else:
-            raise AppError("INVALID_ARGUMENT", "仅支持 multipart 上传 file 或 JSON {historyId}", 400)
+            raise AppError("INVALID_ARGUMENT", "仅支持 multipart 上传 file 或 JSON {historyId} / {merchantId, jobId}", 400)
         try:
             endpoint, model, api_key, config_source = resolve_vision_ai()
             result = await app.state.prompt_ai.garment_name(
@@ -538,11 +654,17 @@ def create_app(
             content_type.startswith("video/") or content_type.startswith("application/octet-stream")
         ):
             raise AppError("UNSUPPORTED_VIDEO_FORMAT", "仅支持上传视频文件", 400)
+        lock = app.state.video_extract_lock
+        with lock:
+            if app.state.video_extract_active >= VIDEO_EXTRACT_CONCURRENCY:
+                raise AppError("VIDEO_EXTRACT_BUSY", "视频抽帧任务繁忙，请稍后重试", 429)
+            app.state.video_extract_active += 1
         service = app.state.frame_pack_service
-        service.cleanup_expired()
-        tmp_path = service.create_upload_path(extension)
+        tmp_path: Path | None = None
         total = 0
         try:
+            service.cleanup_expired()
+            tmp_path = service.create_upload_path(extension)
             with open(tmp_path, "wb") as stream:
                 async for chunk in request.stream():
                     if not chunk:
@@ -559,17 +681,21 @@ def create_app(
                 os.fsync(stream.fileno())
             if total <= 0:
                 raise AppError("INVALID_VIDEO", "视频文件为空", 400)
-            session = service.extract_session(tmp_path, filename=filename, target_frames=targetFrames)
+            session = await asyncio.to_thread(
+                service.extract_session, tmp_path, filename=filename, target_frames=targetFrames
+            )
             app.state.store.append_log(
                 f"video frames extracted session={session['id']} frames={len(session['frames'])} bytes={total}"
             )
             return {"session": session}
         finally:
             try:
-                if tmp_path.exists():
+                if tmp_path is not None and tmp_path.exists():
                     tmp_path.unlink()
             except OSError:
                 pass
+            with lock:
+                app.state.video_extract_active = max(0, app.state.video_extract_active - 1)
 
     @router.post("/api/video-frames/sessions/{session_id}/ai-pick")
     async def ai_pick_video_frames(session_id: str):
@@ -655,6 +781,82 @@ def create_app(
         refs = app.state.frame_pack_service.to_refs(pack_id, payload.get("indices"))
         app.state.store.append_log(f"frame pack to-refs id={pack_id} refs={len(refs)}")
         return {"refs": refs}
+
+    # ---------- 商家端（card-serve）黑盒内部接口 ----------
+    @router.post("/api/internal/merchant/flat-lay")
+    async def merchant_flat_lay(request: Request):
+        require_internal_token(request)
+        content_type = (request.headers.get("content-type") or "").lower()
+        merchant_id_raw: Any = None
+        images: list[bytes] = []
+        if content_type.startswith("multipart/form-data"):
+            form = await request.form()
+            reject_merchant_fields(form.keys())
+            merchant_id_raw = form.get("merchantId")
+            uploads = [item for item in form.getlist("files") if hasattr(item, "read")]
+            if not uploads:
+                single = form.get("file")
+                if single is not None and hasattr(single, "read"):
+                    uploads = [single]
+            session_id_raw = form.get("sessionId")
+            session_id = str(session_id_raw).strip() if isinstance(session_id_raw, str) else ""
+            frame_indices_raw = form.get("frameIndices")
+            frame_indices = None
+            if isinstance(frame_indices_raw, str) and frame_indices_raw.strip():
+                frame_indices = parse_frame_indices(frame_indices_raw)
+            if uploads and session_id:
+                raise AppError("INVALID_ARGUMENT", "上传图片与 sessionId 只能二选一", 400)
+            if uploads:
+                if len(uploads) > MAX_MERCHANT_REFS:
+                    raise AppError("TOO_MANY_REFS", f"参考图最多 {MAX_MERCHANT_REFS} 张", 400)
+                for upload in uploads:
+                    data = await upload.read(MAX_IMAGE_BYTES + 1)
+                    if len(data) > MAX_IMAGE_BYTES:
+                        raise AppError("IMAGE_TOO_LARGE", "参考图不能超过 30 MiB", 413)
+                    images.append(bytes(data))
+            elif session_id:
+                if frame_indices is None:
+                    raise AppError("INVALID_ARGUMENT", "传入 sessionId 时需提供 frameIndices", 400)
+                images = load_session_images(session_id, frame_indices)
+            else:
+                raise AppError("INVALID_ARGUMENT", "请上传 1~3 张参考图，或提供 sessionId + frameIndices", 400)
+        elif content_type.startswith("application/json"):
+            payload = await _json_body(request)
+            reject_merchant_fields(payload.keys())
+            merchant_id_raw = payload.get("merchantId")
+            session_id_raw = payload.get("sessionId")
+            if not isinstance(session_id_raw, str) or not session_id_raw.strip():
+                raise AppError("INVALID_ARGUMENT", "请提供 sessionId + frameIndices，或使用 multipart 上传参考图", 400)
+            if "frameIndices" not in payload:
+                raise AppError("INVALID_ARGUMENT", "缺少 frameIndices", 400)
+            frame_indices = parse_frame_indices(payload.get("frameIndices"))
+            images = load_session_images(session_id_raw.strip(), frame_indices)
+        else:
+            raise AppError("INVALID_ARGUMENT", "仅支持 multipart/form-data 或 application/json", 400)
+        merchant_id = validate_merchant_id(merchant_id_raw)
+        result = app.state.merchant_job_service.submit_flat_lay(merchant_id, images)
+        app.state.store.append_log(
+            f"merchant flat-lay submitted merchant={merchant_id} job={result['jobId']} refs={len(images)}"
+        )
+        return result
+
+    @router.get("/api/internal/merchant/jobs/{job_id}")
+    async def merchant_job_status(job_id: str, request: Request, merchantId: str | None = None):
+        require_internal_token(request)
+        return app.state.merchant_job_service.get_status(merchantId, job_id)
+
+    @router.get("/api/internal/merchant/jobs/{job_id}/image")
+    async def merchant_job_image(
+        job_id: str,
+        request: Request,
+        merchantId: str | None = None,
+        variant: str = "original",
+    ):
+        require_internal_token(request)
+        path, media_type = app.state.merchant_job_service.get_image_path(merchantId, job_id, variant)
+        return FileResponse(
+            path=path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
+        )
 
     @router.get("/api/internal/outputs")
     async def internal_outputs(kind: str = "generated", limit: int = 50, offset: int = 0):

@@ -513,6 +513,18 @@ function renderPresetModal(modal) {
 }
 
 /* ---------- 弹窗：设置 ---------- */
+function merchantFlatPresetInfo(selectedId) {
+  const presets = state.presets || [];
+  if (selectedId) {
+    const found = presets.find((p) => p.id === selectedId);
+    if (!found) return { ok: false, text: '已选预设不存在或已被删除，请重新选择。' };
+    return { ok: true, text: '当前绑定：' + found.name + ' · ' + found.size + (found.channelOverride ? ' · 覆盖 ' + channelName(found.channelOverride) : ' · 跟随全局默认渠道') };
+  }
+  const auto = presets.find((p) => String(p.name || '').includes('平拍'));
+  if (!auto) return { ok: false, text: '未显式指定，且没有名称含「平拍」的预设，商家端提交会失败。' };
+  return { ok: true, text: '未显式指定，当前自动匹配：' + auto.name + ' · ' + auto.size };
+}
+
 function renderSettingsModal() {
   const settings = state.settings;
   const channelOptions = (selected) => (state.channelMeta || []).map((c) =>
@@ -553,6 +565,17 @@ function renderSettingsModal() {
     + '<div class="form-row"><label for="set-openai-timeout">自定义 OpenAI 兼容生图超时（秒，60–600）</label><input id="set-openai-timeout" class="input" type="number" min="60" max="600" step="10" value="' + esc(String(settings.openaiTimeoutSeconds ?? 360)) + '"></div>'
     + '</div>'
     + '<p class="form-hint">超出并发生成上限的新任务会自动排队（显示「排队中」），有空位即自动开始；超时仅作用于自定义 OpenAI 兼容渠道的生图请求。</p>'
+    + '<div class="divider"></div>'
+    + '<div class="modal-section-title">商家端平拍预设</div>'
+    + (() => {
+      const selectedId = settings.merchantFlatPresetId || '';
+      const info = merchantFlatPresetInfo(selectedId);
+      const options = '<option value="">自动匹配名称含「平拍」的预设</option>'
+        + (state.presets || []).map((p) => '<option value="' + esc(p.id) + '"' + (p.id === selectedId ? ' selected' : '') + '>' + esc(p.name) + ' · ' + esc(p.size) + '</option>').join('');
+      return '<div class="form-row"><label for="set-merchant-flat-preset">商家端一键平拍使用的预设</label><select id="set-merchant-flat-preset" class="input">' + options + '</select></div>'
+        + '<p class="form-hint" id="set-merchant-flat-hint"><span class="tag ' + (info.ok ? 'ok' : 'warn') + '">' + (info.ok ? '已生效' : '需配置') + '</span> ' + esc(info.text) + '</p>'
+        + '<p class="form-hint">手机商家端只能使用该预设的提示词、尺寸与渠道，服务端不接受前端覆盖参数。</p>';
+    })()
     + '<div class="divider"></div>'
     + '<div class="modal-section-title">识图 / 文案 AI（独立配置）</div>'
     + '<p class="form-hint">用于 AI 写名称（返回名称、卖点与 2~4 个标签）以及视频抽帧 AI 挑图；接口地址/模型/Key 留空时回退下方旧辅助配置。</p>'
@@ -1359,6 +1382,7 @@ async function saveSettings() {
     helperChannel: document.getElementById('set-helper-channel').value,
     helperModel: (document.getElementById('set-helper-model').value || '').trim(),
     helperEndpoint: (document.getElementById('set-helper-endpoint')?.value || '').trim(),
+    merchantFlatPresetId: (document.getElementById('set-merchant-flat-preset')?.value || ''),
     visionEndpoint: (document.getElementById('set-vision-endpoint')?.value || '').trim(),
     visionModel: (document.getElementById('set-vision-model')?.value || '').trim(),
     maxConcurrentJobs,
@@ -2071,6 +2095,12 @@ document.addEventListener('change', (event) => {
   } else if (target.id === 'model-input' && ui.task) {
     ui.task.modelOverride = target.value.trim();
     render();
+  } else if (target.id === 'set-merchant-flat-preset') {
+    const wrap = document.getElementById('set-merchant-flat-hint');
+    if (wrap) {
+      const info = merchantFlatPresetInfo(target.value || '');
+      wrap.innerHTML = '<span class="tag ' + (info.ok ? 'ok' : 'warn') + '">' + (info.ok ? '已生效' : '需配置') + '</span> ' + esc(info.text);
+    }
   } else if (target.id === 'pm-size') {
     const wrap = document.getElementById('pm-size-custom-wrap');
     if (wrap) wrap.hidden = target.value !== CUSTOM_SIZE;
