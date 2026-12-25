@@ -51,7 +51,7 @@ try {
   const first = await ok('/api/mobile/auth/login', post(loginA));
   const cookieA = first.cookie, cookieB = (await ok('/api/mobile/auth/login', post(loginB))).cookie;
   assert.equal(first.data.merchant.id, a.id); assert.equal(first.data.token, undefined);
-  for (const attribute of ['HttpOnly', 'SameSite=Strict', 'Path=/api/mobile', 'Max-Age=2592000']) assert.ok(first.headers.get('set-cookie').includes(attribute), attribute);
+  for (const attribute of ['HttpOnly', 'SameSite=Strict', 'Path=/api', 'Max-Age=2592000']) assert.ok(first.headers.get('set-cookie').includes(attribute), attribute);
   assert.equal(Date.parse(first.data.expiresAt) - clock, 30 * 24 * 60 * 60 * 1000);
   assert.equal((await ok('/api/mobile/auth/session', { cookie: cookieA })).data.merchant.id, a.id);
   record('手机号密码登录、统一失败响应、HttpOnly独立Token及固定30天');

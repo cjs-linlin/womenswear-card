@@ -840,6 +840,7 @@ async function loadMerchantConfig() {
     byId('config-scene-type').value = sceneType;
     byId('config-expire-at').value = expireAtDate(detail.expireAt);
     byId('config-expire-at').setCustomValidity('');
+    byId('config-ai-flat-daily-limit').value = Number.isInteger(detail.aiFlatDailyLimit) ? detail.aiFlatDailyLimit : 0;
     writeConfigForm(sceneUiConfig(sceneType, detail.uiConfig));
     let loaded;
     try { loaded = await accountConfig.load(id, request); }
@@ -949,7 +950,8 @@ byId('merchant-config-form').addEventListener('submit', async event => {
   for (const input of configTextInputs) {
     if (validateConfigText(input) && byId('config-code-fields').contains(input)) byId('config-code-details').open = true;
   }
-  const body = { sceneType: state.config.sceneType, uiConfig: uiConfigOverrides(state.config.sceneType, readConfigForm()) };
+  const body = { sceneType: state.config.sceneType, uiConfig: uiConfigOverrides(state.config.sceneType, readConfigForm()),
+    aiFlatDailyLimit: Number(byId('config-ai-flat-daily-limit').value) };
   if (state.config.expiryDirty) {
     try { body.expireAt = dateToExpireAt(byId('config-expire-at').value); } catch (error) {
       byId('config-expire-at').setCustomValidity(error.message);

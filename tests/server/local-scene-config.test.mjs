@@ -103,7 +103,7 @@ test('old and partly migrated databases acquire account columns idempotently wit
         assert.deepEqual(store.getMerchant('legacy'), account);
         database = new DatabaseSync(filename);
         const columns = database.prepare('PRAGMA table_info(merchants)').all();
-        assert.deepEqual(columns.map(row => row.name).sort(), ['id', 'name', 'enabled', 'scene_type', 'expire_at', 'ui_config', 'data_version', 'internal_note', 'media_limit_bytes'].sort());
+        assert.deepEqual(columns.map(row => row.name).sort(), ['id', 'name', 'enabled', 'scene_type', 'expire_at', 'ui_config', 'data_version', 'internal_note', 'media_limit_bytes', 'ai_flat_daily_limit'].sort());
         if (existing !== 'scene_type') {
           assert.equal(columns.find(row => row.name === 'scene_type').notnull, 1);
           assert.equal(columns.find(row => row.name === 'scene_type').dflt_value, "'merchant'");
@@ -119,6 +119,7 @@ test('old and partly migrated databases acquire account columns idempotently wit
         assert.equal(raw.data_version, 0, 'initialization does not mark existing content as edited');
         assert.equal(raw.internal_note, '');
         assert.equal(raw.media_limit_bytes, 500 * 1024 ** 2);
+        assert.equal(raw.ai_flat_daily_limit, 0);
         assert.equal(columns.find(row => row.name === 'data_version').notnull, 1);
         assert.equal(columns.find(row => row.name === 'media_limit_bytes').notnull, 1);
         assert.deepEqual(store.getCompany('legacy'), {merchantId:'legacy',name:'旧资料名称',description:'既有资料保留'});

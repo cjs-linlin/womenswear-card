@@ -36,7 +36,7 @@ export function readStudioConfiguration(environment = process.env) {
   return Object.freeze({ enabled: true, upstreamUrl: upstream.origin, internalToken });
 }
 
-function usableConfiguration(configuration) {
+export function resolveStudioConnection(configuration) {
   if (!configuration || configuration.enabled !== true) return null;
   if (typeof configuration.upstreamUrl !== 'string' || typeof configuration.internalToken !== 'string') return null;
   if (!configuration.internalToken.trim() || !/^[\x21-\x7e]{1,1024}$/.test(configuration.internalToken)) return null;
@@ -127,7 +127,7 @@ export async function dispatchStudioProxy({ request, response, pathname, url, au
     throw error;
   }
 
-  const configuration = usableConfiguration(studioConfiguration);
+  const configuration = resolveStudioConnection(studioConfiguration);
   if (!configuration) {
     request.resume();
     sendJson(response, 503, { error: { code: 'studio_not_configured', message: '生图工作台暂未配置。' } }, method);

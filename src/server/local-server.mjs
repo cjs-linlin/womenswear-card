@@ -17,6 +17,7 @@ import { dispatchAdminContent } from './admin-content-routes.mjs';
 import { dispatchStudioProxy, isStudioPath, readStudioConfiguration } from './studio-proxy.mjs';
 import { dispatchContentPreview } from './content-preview-routes.mjs';
 import { createMobileMerchantDispatcher } from './mobile-merchant-routes.mjs';
+import { createMobileAiDispatcher, isMobileAiPath } from './mobile-ai-routes.mjs';
 import { createVisitorH5Dispatcher } from './visitor-h5-routes.mjs';
 
 const LOOPBACK = '127.0.0.1';
@@ -66,6 +67,7 @@ const ADMIN_MOBILE_CREDENTIALS_PATH = /^\/api\/admin\/merchants\/[\w-]+\/mobile-
 function isMobileSurface(pathname) {
   return pathname === '/m' || pathname.startsWith('/m/')
     || pathname === '/api/mobile' || pathname.startsWith('/api/mobile/')
+    || isMobileAiPath(pathname)
     || ADMIN_MOBILE_CREDENTIALS_PATH.test(pathname);
 }
 
@@ -186,7 +188,7 @@ export function createMerchantHttpHandler({
   store, adminAuth, now = Date.now, sessionTtlMs = SESSION_LIFETIME_MS,
   wakeNotifications = () => {}, wechat, storageContext, validateHost = validateLocalHost,
   mediaControls, publicationControls, mobileEnabled = true, publicOrigin, trustProxy = false,
-  studioConfiguration,
+  studioConfiguration, studioFetch,
 } = {}) {
   const sessions = new Map();
   const testCards = new Map();
@@ -200,6 +202,7 @@ export function createMerchantHttpHandler({
     return session;
   };
   const dispatchMobileMerchant = createMobileMerchantDispatcher({ store, authorizeAdmin, readJson, sendJson, now, mediaControls, publicOrigin });
+  const dispatchMobileAi = createMobileAiDispatcher({ store, sendJson, now, publicOrigin, studioConfiguration, fetchImpl: studioFetch });
   const dispatchVisitorH5 = createVisitorH5Dispatcher({ store, readJson, sendJson, now, mediaControls, trustProxy });
 
   function limit(windows, key, maximum) {
@@ -272,6 +275,7 @@ export function createMerchantHttpHandler({
     let adminSession;
     if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) adminSession = await authorizeAdmin(request);
     if (await dispatchMobileMerchant(request, response, url)) return;
+    if (await dispatchMobileAi(request, response, url)) return;
     if (await dispatchAdminContent({ request, response, pathname, url, store, authorizeAdmin, readJson, sendJson, mediaControls })) return;
     if (await dispatchContentPreview({ request, response, pathname, store, sendJson })) return;
     if (await dispatchPlatformContact({ request, response, pathname, store, readJson, sendJson, authorizeAdmin, mediaControls })) return;

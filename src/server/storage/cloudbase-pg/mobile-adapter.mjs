@@ -19,6 +19,7 @@ import { createUi2ContentRules } from './ui2-content-rules.mjs';
 const AUTH_RPC = 'card_mobile_v1_auth';
 const READ_RPC = 'card_mobile_v1_read';
 const COMMAND_RPC = 'card_mobile_v1_command';
+const AI_RPC = 'card_mobile_v1_ai';
 const AUTH_READ_OPERATIONS = new Set(['credentials.summary', 'login.prepare', 'session.get']);
 const AUTH_WRITE_OPERATIONS = new Set(['credentials.set', 'login.commit', 'session.logout']);
 const ACTOR_DIGEST = /^[0-9a-f]{64}$/;
@@ -97,6 +98,10 @@ export function createMobileExtension(bus, { blobStore, runRequest, engagement, 
 
   async function commandInvoke(operation, input) {
     return unwrap(operation, await bus.write(COMMAND_RPC, { operation, input }));
+  }
+
+  async function aiInvoke(operation, input) {
+    return unwrap(operation, await bus.write(AI_RPC, { operation, input }));
   }
 
   const handle = value => ({ operationId: value.operationId, issuedAtMs: value.issuedAtMs, stageHash: value.stageHash });
@@ -415,6 +420,35 @@ export function createMobileExtension(bus, { blobStore, runRequest, engagement, 
         if (session === null) throw mobileSessionRequired();
         return await notifications.testNotification(session.merchant.id, revision);
       });
+    },
+
+    mobileGetAiQuota(token) {
+      return runMobile(token, () => aiInvoke('quota.get', {}));
+    },
+
+    mobileReserveAiFlatJob(token) {
+      return runMobile(token, () => aiInvoke('job.reserve', {}));
+    },
+
+    mobileAttachAiFlatJob(token, reservationId, jobId) {
+      const safeReservation = typeof reservationId === 'string' ? reservationId : '';
+      const safeJob = typeof jobId === 'string' ? jobId : '';
+      return runMobile(token, () => aiInvoke('job.attach', { reservationId: safeReservation, jobId: safeJob }));
+    },
+
+    mobileReleaseAiFlatJob(token, reservationId) {
+      const safeReservation = typeof reservationId === 'string' ? reservationId : '';
+      return runMobile(token, () => aiInvoke('job.release', { reservationId: safeReservation }));
+    },
+
+    mobileGetAiFlatJob(token, jobId) {
+      const safeJob = typeof jobId === 'string' ? jobId : '';
+      return runMobile(token, () => aiInvoke('job.get', { jobId: safeJob }));
+    },
+
+    mobileRefundAiFlatJob(token, jobId) {
+      const safeJob = typeof jobId === 'string' ? jobId : '';
+      return runMobile(token, () => aiInvoke('job.refund', { jobId: safeJob }));
     },
   };
 

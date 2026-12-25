@@ -9,13 +9,14 @@ export const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261217010000_card_visitor_merchant_columns.sql',
   '20261217020000_card_mobile_video.sql',
   '20261218010000_card_media_limit_and_featured_map.sql',
+  '20261225010000_card_mobile_ai_quota.sql',
 ]);
 export const MOBILE_MIGRATION_VERSIONS = Object.freeze([
   ...UI4_MIGRATION_VERSIONS,
   ...MOBILE_MIGRATION_FILES.map(name => name.slice(0, 14)),
 ]);
-export const MOBILE_READINESS_RPC_COUNT = 88;
-export const MOBILE_READINESS_TABLE_COUNT = 31;
+export const MOBILE_READINESS_RPC_COUNT = 89;
+export const MOBILE_READINESS_TABLE_COUNT = 32;
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
   && [Object.prototype, null].includes(Object.getPrototypeOf(value));

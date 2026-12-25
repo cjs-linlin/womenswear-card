@@ -249,7 +249,7 @@ test('mobile APIs trust the validated HTTPS public origin behind the TLS proxy',
     headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
     body: JSON.stringify({ phone: '13800000001', password: 'Synthetic-mobile-2026!' }) });
   assert.equal(login.status, 200);
-  assert.match(login.headers['set-cookie'][0], /^card_mobile_session=.*; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Secure/);
+  assert.match(login.headers['set-cookie'][0], /^card_mobile_session=.*; Path=\/api; HttpOnly; SameSite=Strict; Secure/);
 });
 
 test('close is idempotent, marks readiness false and waits for accepted request work before closing the bundle', async t => {

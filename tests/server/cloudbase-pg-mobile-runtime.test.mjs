@@ -30,6 +30,7 @@ const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261217010000_card_visitor_merchant_columns.sql',
   '20261217020000_card_mobile_video.sql',
   '20261218010000_card_media_limit_and_featured_map.sql',
+  '20261225010000_card_mobile_ai_quota.sql',
 ]);
 const ADMIN = Object.freeze({ username: 'synthetic-mobile-runtime-admin',
   password: 'Synthetic-mobile-runtime-password-2026!' });
@@ -234,7 +235,7 @@ test('mobile runtime composition, dual contexts, fetch envelopes and legacy reje
     assert.equal(typeof store[name], 'function', name);
     assert.ok(runtime.capabilities.implemented.includes(name), name);
   }
-  assert.equal(MOBILE_STORE_METHODS.length, 22);
+  assert.equal(MOBILE_STORE_METHODS.length, 28);
 
   let merchant;
   await f.admin(async () => {
@@ -453,7 +454,7 @@ test('mobile runtime composition, dual contexts, fetch envelopes and legacy reje
   assert.equal(f.requests.length, constructionStart);
 });
 
-test('mobile 22 methods keep SQLite DTO/error parity, hero, featured and 300 KiB policy', async t => {
+test('mobile 28 methods keep SQLite DTO/error parity, hero, featured and 300 KiB policy', async t => {
   let dropCommit = false;
   const f = await createMobileRuntime(t, {
     afterSql: async ({ name }) => {
@@ -515,7 +516,7 @@ test('mobile 22 methods keep SQLite DTO/error parity, hero, featured and 300 KiB
   assert.equal(loginA.expiresAt, new Date(BASE_NOW + MOBILE_SESSION_TTL_MS).toISOString());
   assert.deepEqual(sortedKeys(loginA), ['expiresAt', 'merchant', 'token']);
   assert.deepEqual(sortedKeys(loginA.merchant),
-    ['enabled', 'expireAt', 'id', 'isExpired', 'name', 'sceneType', 'uiConfig']);
+    ['aiFlatDailyLimit', 'enabled', 'expireAt', 'id', 'isExpired', 'name', 'sceneType', 'uiConfig']);
   assert.equal(loginA.merchant.id, a.id);
   const tokenA = loginA.token;
   const digestA = createHash('sha256').update(tokenA).digest('hex');
@@ -1318,7 +1319,7 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
   assert.equal(login.status, 200);
   const mobileSetCookie = login.headers.get('set-cookie');
   assert.match(mobileSetCookie,
-    /^card_mobile_session=[A-Za-z0-9_-]{43}; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=2592000; Expires=[^;]+$/);
+    /^card_mobile_session=[A-Za-z0-9_-]{43}; Path=\/api; HttpOnly; SameSite=Strict; Max-Age=2592000; Expires=[^;]+$/);
   assert.equal(mobileSetCookie.includes('; Secure'), false);
   const mobileToken = /^card_mobile_session=([A-Za-z0-9_-]{43});/.exec(mobileSetCookie)[1];
   const mobileCookie = `${MOBILE_COOKIE_NAME}=${mobileToken}`;
@@ -1339,7 +1340,7 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
     assert.equal(refused.status, 401);
     assert.equal(refused.data.error.code, 'mobile_session_required');
     assert.match(refused.headers.get('set-cookie') ?? '',
-      /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/);
+      /^card_mobile_session=; Path=\/api; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/);
   }
 
   const homeRes = await sendHttp(service, '/api/mobile/home', { cookie: mobileCookie });
@@ -1645,7 +1646,7 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
   assert.equal(resetA.status, 200);
   assert.equal(resetA.data.configured, true);
   const beforeInvalid = blobCounts();
-  const clearCookie = /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/;
+  const clearCookie = /^card_mobile_session=; Path=\/api; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/;
   const oldGet = await sendHttp(service, mediaPath, { cookie: mobileCookie, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(oldGet.status, 401);
   assert.equal(oldGet.data.error.code, 'mobile_session_required');
@@ -1973,3 +1974,94 @@ test('admin visitor showcase RPCs, frozen tag writes and v2 settings through the
   assert.equal(products.total, 1);
   assert.deepEqual(products.items.map(item => item.id), [product.product.id]);
 });
+
+test('PG AI quota reserves atomically, refunds idempotently, isolates tenants and resets at Shanghai midnight', async t => {
+  const f = await createMobileRuntime(t);
+  const { store } = f;
+  const jobA = 'mj-' + 'a'.repeat(32);
+  const jobB = 'mj-' + 'b'.repeat(32);
+  const jobC = 'mj-' + 'c'.repeat(32);
+  const a = await f.admin(() => store.createMerchant('合成AI额度商家A'));
+  const b = await f.admin(() => store.createMerchant('合成AI额度商家B'));
+  await f.admin(() => store.setMobileCredentials(a.id, { phone: '13800000011', password: PW_A }));
+  await f.admin(() => store.setMobileCredentials(b.id, { phone: '13900000012', password: PW_B }));
+  assert.equal((await f.admin(() => store.getMerchant(a.id))).aiFlatDailyLimit, 0);
+  for (const bad of [-1, 1000, 1.5, '5', true, null]) {
+    let caught;
+    try { await f.admin(() => store.updateMerchantConfig(a.id, { aiFlatDailyLimit: bad })); }
+    catch (error) { caught = error; }
+    assert.equal(caught?.code, 'invalid_input', String(bad));
+  }
+  assert.equal((await f.admin(() => store.getMerchant(a.id))).aiFlatDailyLimit, 0);
+  assert.equal((await f.admin(() => store.updateMerchantConfig(a.id, { aiFlatDailyLimit: 2 }))).aiFlatDailyLimit, 2);
+  assert.equal((await f.admin(() => store.getMerchant(a.id))).aiFlatDailyLimit, 2);
+  f.advance(Date.parse('2026-12-24T15:59:59.000Z') - f.clock);
+  const tokenA = (await store.mobileLogin({ phone: '13800000011', password: PW_A })).token;
+  const tokenB = (await store.mobileLogin({ phone: '13900000012', password: PW_B })).token;
+  assert.equal((await store.mobileGetSession(tokenA)).merchant.aiFlatDailyLimit, 2);
+  assert.deepEqual(await store.mobileGetAiQuota(tokenA),
+    { enabled: true, dailyLimit: 2, usedToday: 0, remainingToday: 2 });
+  assert.deepEqual(await store.mobileGetAiQuota(tokenB),
+    { enabled: false, dailyLimit: 0, usedToday: 0, remainingToday: 0 });
+  await expectError(() => store.mobileReserveAiFlatJob(tokenB), 'ai_quota_not_enabled', 403);
+
+  const first = await store.mobileReserveAiFlatJob(tokenA);
+  assert.match(first.reservationId, UUID_RE);
+  assert.equal(first.quotaDate, '2026-12-24');
+  assert.deepEqual(first.quota, { enabled: true, dailyLimit: 2, usedToday: 1, remainingToday: 1 });
+  const second = await store.mobileReserveAiFlatJob(tokenA);
+  assert.deepEqual(second.quota, { enabled: true, dailyLimit: 2, usedToday: 2, remainingToday: 0 });
+  await expectError(() => store.mobileReserveAiFlatJob(tokenA), 'ai_quota_exhausted', 429);
+
+  const attached = await store.mobileAttachAiFlatJob(tokenA, first.reservationId, jobA);
+  assert.equal(attached.jobId, jobA);
+  assert.equal(attached.state, 'reserved');
+  assert.deepEqual(attached.quota, { enabled: true, dailyLimit: 2, usedToday: 2, remainingToday: 0 });
+  assert.deepEqual(await store.mobileAttachAiFlatJob(tokenA, first.reservationId, jobA), attached);
+  await expectError(() => store.mobileAttachAiFlatJob(tokenA, second.reservationId, jobA), 'ai_job_conflict', 409);
+  await expectError(() => store.mobileAttachAiFlatJob(tokenA, first.reservationId, jobB), 'ai_job_conflict', 409);
+  assert.equal((await store.mobileReleaseAiFlatJob(tokenA, first.reservationId)).refunded, false);
+
+  const released = await store.mobileReleaseAiFlatJob(tokenA, second.reservationId);
+  assert.equal(released.refunded, true);
+  assert.deepEqual(released.quota, { enabled: true, dailyLimit: 2, usedToday: 1, remainingToday: 1 });
+  assert.equal((await store.mobileReleaseAiFlatJob(tokenA, second.reservationId)).refunded, false);
+  await expectError(() => store.mobileAttachAiFlatJob(tokenA, second.reservationId, jobB), 'ai_job_conflict', 409);
+
+  assert.deepEqual(await store.mobileGetAiFlatJob(tokenA, jobA),
+    { jobId: jobA, reservationId: first.reservationId, quotaDate: '2026-12-24', state: 'reserved' });
+  const refunded = await store.mobileRefundAiFlatJob(tokenA, jobA);
+  assert.equal(refunded.refunded, true);
+  assert.deepEqual(refunded.quota, { enabled: true, dailyLimit: 2, usedToday: 0, remainingToday: 2 });
+  assert.equal((await store.mobileRefundAiFlatJob(tokenA, jobA)).refunded, false);
+  assert.equal((await store.mobileGetAiFlatJob(tokenA, jobA)).state, 'refunded');
+  assert.equal((await store.mobileReleaseAiFlatJob(tokenA, first.reservationId)).refunded, false);
+
+  await expectError(() => store.mobileGetAiFlatJob(tokenB, jobA), 'ai_job_not_found', 404);
+  await expectError(() => store.mobileRefundAiFlatJob(tokenB, jobA), 'ai_job_not_found', 404);
+  await expectError(() => store.mobileReleaseAiFlatJob(tokenB, first.reservationId), 'ai_reservation_not_found', 404);
+  await expectError(() => store.mobileAttachAiFlatJob(tokenB, first.reservationId, jobC), 'ai_reservation_not_found', 404);
+  assert.equal((await dbRow(f, 'SELECT state FROM card_app.merchant_ai_flat_jobs WHERE reservation_id=$1',
+    [first.reservationId])).state, 'refunded');
+
+  // Midnight in Asia/Shanghai (16:00 UTC) starts a fresh quota day.
+  f.advance(1000);
+  assert.deepEqual(await store.mobileGetAiQuota(tokenA),
+    { enabled: true, dailyLimit: 2, usedToday: 0, remainingToday: 2 });
+  const nextDay = await store.mobileReserveAiFlatJob(tokenA);
+  assert.equal(nextDay.quotaDate, '2026-12-25');
+  assert.deepEqual(nextDay.quota, { enabled: true, dailyLimit: 2, usedToday: 1, remainingToday: 1 });
+
+  const aiRequests = f.requests.filter(request => request.name === 'card_mobile_v1_ai');
+  assert.ok(aiRequests.length > 0);
+  for (const request of aiRequests) {
+    assert.deepEqual(sortedKeys(request.parameters), ['p_args', 'p_context', 'p_request']);
+    assert.deepEqual(sortedKeys(request.parameters.p_args), ['input', 'operation']);
+    assert.equal(Object.hasOwn(request.parameters.p_args.input, 'merchantId'), false);
+    assert.equal(Object.hasOwn(request.parameters.p_args.input, 'quotaDate'), false);
+  }
+});
+
+async function dbRow(f, sql, params) {
+  return (await f.db.query(sql, params)).rows[0];
+}

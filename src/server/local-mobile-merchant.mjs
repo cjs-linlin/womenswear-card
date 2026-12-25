@@ -7,6 +7,10 @@ import {
   mobileSessionRequired as sessionRequired, mobileLoginFailed as loginFailed,
   mobileFeaturedUnavailable, mobileFeaturedFull,
 } from './storage/domain/mobile-auth.mjs';
+import {
+  aiQuotaDate, aiQuotaSummary, aiQuotaNotEnabled, aiQuotaExhausted, aiJobNotFound,
+  aiReservationNotFound, aiJobConflict,
+} from './storage/domain/mobile-ai.mjs';
 
 export { MOBILE_SESSION_TTL_MS, MOBILE_TOKEN_PATTERN, mobileShape, mobileLoginInput };
 
@@ -37,6 +41,17 @@ export function initializeLocalMobileMerchant(database) {
       UNIQUE(merchant_id,item_id),
       FOREIGN KEY(merchant_id,product_id) REFERENCES catalog_products(merchant_id,id)
     );
+    CREATE TABLE IF NOT EXISTS merchant_ai_flat_jobs (
+      reservation_id TEXT PRIMARY KEY NOT NULL,
+      merchant_id TEXT NOT NULL REFERENCES merchants(id),
+      quota_date TEXT NOT NULL,
+      studio_job_id TEXT,
+      state TEXT NOT NULL CHECK (state IN ('reserved', 'refunded')),
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      UNIQUE(merchant_id, studio_job_id)
+    );
+    CREATE INDEX IF NOT EXISTS mobile_ai_jobs_quota_date ON merchant_ai_flat_jobs(merchant_id, quota_date, state);
   `);
 }
 
@@ -92,6 +107,26 @@ export function localMobileMerchant(database, { store, transaction, now = Date.n
     });
     if (result.error) throw result.error;
     return result.value;
+  }
+
+  const aiJobIdPattern = /^[\w-]{1,128}$/;
+  const aiReservationIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  function aiQuotaFor(merchantId, timeMs = now()) {
+    const merchant = store.getMerchant(merchantId);
+    const dailyLimit = Number(merchant.aiFlatDailyLimit ?? 0);
+    const quotaDate = aiQuotaDate(timeMs);
+    const usedToday = Number(database.prepare(
+      `SELECT count(*) AS total FROM merchant_ai_flat_jobs WHERE merchant_id=? AND quota_date=? AND state='reserved'`,
+    ).get(merchantId, quotaDate).total);
+    return { quotaDate, summary: aiQuotaSummary(dailyLimit, usedToday) };
+  }
+  function requireAiReservationId(value) {
+    if (typeof value !== 'string' || !aiReservationIdPattern.test(value)) throw aiReservationNotFound();
+    return value;
+  }
+  function requireAiJobId(value) {
+    if (typeof value !== 'string' || !aiJobIdPattern.test(value)) throw aiJobNotFound();
+    return value;
   }
 
   function shortenedDescription(value) {
@@ -244,5 +279,69 @@ export function localMobileMerchant(database, { store, transaction, now = Date.n
     mobileGetMedia: (token, mediaId) => withSession(token, id => store.getMedia(id, mediaId)),
     mobileGetMediaPoster: (token, mediaId) => withSession(token, id => store.getMediaPoster(id, mediaId)),
     mobileGetMediaUsage: token => withSession(token, id => store.getMediaUsage(id)),
+    mobileGetAiQuota: token => withSession(token, id => aiQuotaFor(id, now()).summary),
+    mobileReserveAiFlatJob(token) {
+      return withSession(token, id => {
+        const at = now();
+        const { quotaDate, summary } = aiQuotaFor(id, at);
+        if (!summary.enabled) throw aiQuotaNotEnabled();
+        if (summary.remainingToday <= 0) throw aiQuotaExhausted();
+        const reservationId = randomUUID();
+        database.prepare(`INSERT INTO merchant_ai_flat_jobs(reservation_id,merchant_id,quota_date,studio_job_id,state,created_at,updated_at)
+          VALUES(?,?,?,NULL,'reserved',?,?)`).run(reservationId, id, quotaDate, at, at);
+        return { reservationId, quotaDate, quota: aiQuotaFor(id, at).summary };
+      });
+    },
+    mobileAttachAiFlatJob(token, reservationId, jobId) {
+      const reservation = requireAiReservationId(reservationId);
+      const job = requireAiJobId(jobId);
+      return withSession(token, id => {
+        const existing = database.prepare('SELECT reservation_id FROM merchant_ai_flat_jobs WHERE merchant_id=? AND studio_job_id=?').get(id, job);
+        if (existing && existing.reservation_id !== reservation) throw aiJobConflict();
+        const row = database.prepare('SELECT * FROM merchant_ai_flat_jobs WHERE reservation_id=? AND merchant_id=?').get(reservation, id);
+        if (!row) throw aiReservationNotFound();
+        if (row.state !== 'reserved') throw aiJobConflict();
+        if (row.studio_job_id && row.studio_job_id !== job) throw aiJobConflict();
+        if (!row.studio_job_id) {
+          database.prepare('UPDATE merchant_ai_flat_jobs SET studio_job_id=?, updated_at=? WHERE reservation_id=? AND merchant_id=?')
+            .run(job, now(), reservation, id);
+        }
+        return { reservationId: reservation, jobId: job, quotaDate: row.quota_date, state: 'reserved', quota: aiQuotaFor(id, now()).summary };
+      });
+    },
+    mobileReleaseAiFlatJob(token, reservationId) {
+      const reservation = requireAiReservationId(reservationId);
+      return withSession(token, id => {
+        const result = database.prepare(`UPDATE merchant_ai_flat_jobs SET state='refunded', updated_at=?
+          WHERE reservation_id=? AND merchant_id=? AND studio_job_id IS NULL AND state='reserved'`).run(now(), reservation, id);
+        const refunded = Number(result.changes) > 0;
+        if (!refunded && !database.prepare('SELECT 1 FROM merchant_ai_flat_jobs WHERE reservation_id=? AND merchant_id=?').get(reservation, id)) {
+          throw aiReservationNotFound();
+        }
+        return { refunded, quota: aiQuotaFor(id, now()).summary };
+      });
+    },
+    mobileGetAiFlatJob(token, jobId) {
+      const job = requireAiJobId(jobId);
+      return withSession(token, id => {
+        const row = database.prepare('SELECT * FROM merchant_ai_flat_jobs WHERE merchant_id=? AND studio_job_id=?').get(id, job);
+        if (!row) throw aiJobNotFound();
+        return { jobId: job, reservationId: row.reservation_id, quotaDate: row.quota_date, state: row.state };
+      });
+    },
+    mobileRefundAiFlatJob(token, jobId) {
+      const job = requireAiJobId(jobId);
+      return withSession(token, id => {
+        const row = database.prepare('SELECT * FROM merchant_ai_flat_jobs WHERE merchant_id=? AND studio_job_id=?').get(id, job);
+        if (!row) throw aiJobNotFound();
+        let refunded = false;
+        if (row.state === 'reserved') {
+          const result = database.prepare(`UPDATE merchant_ai_flat_jobs SET state='refunded', updated_at=?
+            WHERE merchant_id=? AND studio_job_id=? AND state='reserved'`).run(now(), id, job);
+          refunded = Number(result.changes) > 0;
+        }
+        return { reservationId: row.reservation_id, quotaDate: row.quota_date, refunded, quota: aiQuotaFor(id, now()).summary };
+      });
+    },
   };
 }

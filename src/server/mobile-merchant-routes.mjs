@@ -45,7 +45,7 @@ export function checkMobileOrigin(request, publicOrigin) {
 export function mobileCookie(request, token, expiresAt, publicOrigin) {
   const origin = originFor(request, publicOrigin);
   const secure = origin.startsWith('https://') ? '; Secure' : '';
-  const common = `Path=/api/mobile; HttpOnly; SameSite=Strict${secure}`;
+  const common = `Path=/api; HttpOnly; SameSite=Strict${secure}`;
   return token ? `${COOKIE_NAME}=${token}; ${common}; Max-Age=${MOBILE_SESSION_TTL_MS / 1000}; Expires=${new Date(expiresAt).toUTCString()}`
     : `${COOKIE_NAME}=; ${common}; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
 }

@@ -1,0 +1,154 @@
+{
+  "checks": [
+    "额度为 0 时手机端不显示 AI 入口",
+    "总控账号配置显示每日 AI 平拍额度初始值 0",
+    "总控额度输入范围 0–999",
+    "总控保存后 SQLite 持久化 AI 额度为 2",
+    "管理员设置额度后入口显示剩余次数",
+    "向导第 1 步展示步骤条与额度",
+    "图片平拍成功后显示成片并更新剩余额度",
+    "AI 文案回填名称与简介",
+    "AI 标签只读展示，不提供编辑输入",
+    "标签区只读",
+    "分类候选中包含已有分类衬衫",
+    "第 3 步无价格输入与标签编辑控件",
+    "保存后产品列表出现新款式",
+    "AI 保存字段：简介/分类/款号/成片",
+    "AI 保存不写入 tagIds 且无 price 字段",
+    "成片已入库为私有媒体",
+    "生成失败展示失败原因与退额提示",
+    "视频抽帧展示 3 帧与 AI 推荐标注",
+    "Studio 收到两次图片提交与一次视频提交",
+    "浏览器未泄漏 Studio 内部字段",
+    "浏览器页面无未捕获异常",
+    "前端未请求 Studio 直连路径"
+  ],
+  "screenshots": [
+    "00-admin-ai-quota.png",
+    "01-products-ai-entry.png",
+    "02-step1-reference-image.png",
+    "03-step2-result.png",
+    "04-step3-copy-and-publish.png",
+    "04b-step3-tags-category.png",
+    "05-saved-products.png",
+    "06-step2-failed-refund.png",
+    "07-step1-video-frames.png",
+    "08-step2-video-result.png"
+  ],
+  "studioCalls": [
+    {
+      "method": "POST",
+      "path": "/admin/studio/api/internal/merchant/flat-lay",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-013378500706",
+      "bytes": 12151
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/internal/merchant/jobs/mj-00000000000000000000000000000001",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/internal/merchant/jobs/mj-00000000000000000000000000000001",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/internal/merchant/jobs/mj-00000000000000000000000000000001/image",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/internal/merchant/jobs/mj-00000000000000000000000000000001/image",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "POST",
+      "path": "/admin/studio/api/ai/garment-name",
+      "contentType": "application/json",
+      "bytes": 99
+    },
+    {
+      "method": "POST",
+      "path": "/admin/studio/api/internal/merchant/flat-lay",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-048347803760",
+      "bytes": 12151
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/internal/merchant/jobs/mj-00000000000000000000000000000002",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "POST",
+      "path": "/admin/studio/api/video-frames/extract",
+      "contentType": "video/mp4",
+      "bytes": 33,
+      "targetFrames": "20",
+      "filename": "clip.mp4"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/ai-pick",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/0",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/1",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/2",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "POST",
+      "path": "/admin/studio/api/internal/merchant/flat-lay",
+      "contentType": "application/json",
+      "bytes": 122
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/internal/merchant/jobs/mj-00000000000000000000000000000003",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/internal/merchant/jobs/mj-00000000000000000000000000000003",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/internal/merchant/jobs/mj-00000000000000000000000000000003/image",
+      "contentType": "",
+      "bytes": 0
+    }
+  ],
+  "savedProduct": {
+    "name": "法式白衬衫",
+    "sku": "SH-001",
+    "categoryId": "a810a599-3f22-4170-801f-bbcb39fdd287",
+    "tagIds": [],
+    "mediaIds": [
+      "a363f708-f392-47df-bfad-4b780df53380"
+    ]
+  },
+  "exceptions": []
+}

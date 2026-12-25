@@ -4,6 +4,7 @@ import { createWechatCodeExchange } from './wechat-login.mjs';
 import { parseProductionConfig, ProductionConfigurationError } from './production-config.mjs';
 import { markStartupFailure, describeStartupFailure } from './startup-diagnostics.mjs';
 import { isStudioPath, STUDIO_UPSTREAM_TIMEOUT_MS } from './studio-proxy.mjs';
+import { isMobileAiPath } from './mobile-ai-routes.mjs';
 
 const NOTIFICATION_RECHECK_MS = 3000;
 const HTTP_REQUEST_TIMEOUT_MS = 55_000;
@@ -151,7 +152,7 @@ export async function startProductionMerchantServer({
         const abort = new AbortController();
         requestAborts.add(abort);
         let responseDone = false, workDone = false;
-        const deadlineMs = isStudioPath(pathname)
+        const deadlineMs = isStudioPath(pathname) || isMobileAiPath(pathname)
           ? Math.max(requestTimeoutMs, STUDIO_UPSTREAM_TIMEOUT_MS) : requestTimeoutMs;
         const deadline = setTimeout(() => {
           abort.abort();

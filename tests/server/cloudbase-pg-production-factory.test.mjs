@@ -247,15 +247,15 @@ test('official PG opening refuses the 31-migration schema missing mobile runtime
   assert.equal(h.requests.some(r => r.path.endsWith('/card_identity_v1_admin_credentials_configure')), false);
 });
 
-test('37-migration production factory serves mobile media over real HTTP with controls and an independent mobile principal domain', async t => {
-  assert.equal(MOBILE_MIGRATION_VERSIONS.length, 37);
+test('38-migration production factory serves mobile media over real HTTP with controls and an independent mobile principal domain', async t => {
+  assert.equal(MOBILE_MIGRATION_VERSIONS.length, 38);
   assert.deepEqual(MOBILE_MIGRATION_VERSIONS.slice(0, 29), [...UI4_MIGRATION_VERSIONS]);
-  assert.deepEqual(MOBILE_MIGRATION_VERSIONS.slice(-8), [
+  assert.deepEqual(MOBILE_MIGRATION_VERSIONS.slice(-9), [
     '20261214010000', '20261214011000', '20261214012000', '20261215010000', '20261216010000',
-    '20261217010000', '20261217020000', '20261218010000',
+    '20261217010000', '20261217020000', '20261218010000', '20261225010000',
   ]);
-  assert.equal(MOBILE_READINESS_RPC_COUNT, 88);
-  assert.equal(MOBILE_READINESS_TABLE_COUNT, 31);
+  assert.equal(MOBILE_READINESS_RPC_COUNT, 89);
+  assert.equal(MOBILE_READINESS_TABLE_COUNT, 32);
   const readDescriptor = MOBILE_BRIDGE_RPC_DESCRIPTORS.find(d => d.name === 'card_ui2_v1_read');
   const commandDescriptor = MOBILE_BRIDGE_RPC_DESCRIPTORS.find(d => d.name === 'card_ui2_v1_command');
   const ui4Read = UI4_RPC_DESCRIPTORS.find(d => d.name === 'card_ui2_v1_read');
@@ -271,8 +271,8 @@ test('37-migration production factory serves mobile media over real HTTP with co
     readiness([...MOBILE_MIGRATION_VERSIONS.slice(0, 33), MOBILE_MIGRATION_VERSIONS[32]]),
     readiness([...MOBILE_MIGRATION_VERSIONS].reverse()),
     readiness([...MOBILE_MIGRATION_VERSIONS, '20261216011000']),
-    readiness(MOBILE_MIGRATION_VERSIONS, 87, 31),
-    readiness(MOBILE_MIGRATION_VERSIONS, 88, 30),
+    readiness(MOBILE_MIGRATION_VERSIONS, 88, 32),
+    readiness(MOBILE_MIGRATION_VERSIONS, 89, 31),
     readiness(MOBILE_MIGRATION_VERSIONS, 86, 30),
     { ...readiness(), schemaVersion: 1 },
     { ...readiness(), extra: true },
@@ -429,7 +429,7 @@ test('32-migration production factory HTTP rejects cross-tenant, stale session a
   const before = await snapshot();
   const storageGets = () => f.h.requests.filter(r => r.method === 'GET'
     && r.path.startsWith('/v1/storages/object/card-business-private/')).length;
-  const clearCookie = /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/;
+  const clearCookie = /^card_mobile_session=; Path=\/api; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/;
 
   const beforeCross = storageGets();
   const bGet = await f.send(mediaPath, { cookie: loginB.cookie, headers: { 'If-None-Match': mediaEtag } });

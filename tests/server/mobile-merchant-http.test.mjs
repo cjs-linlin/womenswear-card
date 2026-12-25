@@ -57,7 +57,7 @@ test('mobile Cookie is exact, rejects duplicate tokens and cross-site/missing Or
   assert.equal(readMobileToken({ headers: { cookie: `card_mobile_session=${token}; card_mobile_session=${token}` } }), '');
   assert.equal(readMobileToken({ headers: { cookie: 'card_mobile_session=bad' } }), '');
   const cookie = mobileCookie(request, token, '2027-01-11T04:00:00.000Z');
-  assert.match(cookie, /Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=2592000; Expires=Mon, 11 Jan 2027 04:00:00 GMT/);
+  assert.match(cookie, /Path=\/api; HttpOnly; SameSite=Strict; Max-Age=2592000; Expires=Mon, 11 Jan 2027 04:00:00 GMT/);
   assert.equal(cookie.includes('; Secure'), false);
   assert.doesNotThrow(() => checkMobileOrigin(request));
   for (const headers of [{ origin: undefined }, { origin: 'https://evil.invalid' }, { 'sec-fetch-site': 'same-site' }, { 'sec-fetch-site': 'cross-site' }, { 'sec-fetch-site': 'forged' }]) {
@@ -65,7 +65,7 @@ test('mobile Cookie is exact, rejects duplicate tokens and cross-site/missing Or
   }
   assert.match(mobileCookie({ socket: { encrypted: true }, headers: { host: 'example.invalid' } }, token, '2027-01-11T04:00:00Z'), /; Secure;/);
   assert.throws(() => mobileCookie({ socket: {}, headers: { host: 'example.invalid' } }, token, '2027-01-11T04:00:00Z'), { code: 'mobile_origin_denied' });
-  assert.match(mobileCookie(request, ''), /Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0;/);
+  assert.match(mobileCookie(request, ''), /Path=\/api; HttpOnly; SameSite=Strict; Max-Age=0;/);
   const proxy = { socket: {}, headers: { host: 'card.zisen.work', origin: 'https://card.zisen.work' } };
   assert.throws(() => checkMobileOrigin(proxy), { code: 'mobile_origin_denied' });
   assert.throws(() => mobileCookie(proxy, token, '2027-01-11T04:00:00.000Z'), { code: 'mobile_origin_denied' });
@@ -74,7 +74,7 @@ test('mobile Cookie is exact, rejects duplicate tokens and cross-site/missing Or
   for (const badOrigin of ['http://card.zisen.work', 'https://card.zisen.work/', 'not-a-url']) {
     assert.throws(() => checkMobileOrigin(proxy, badOrigin), { code: 'mobile_origin_denied' });
   }
-  assert.match(mobileCookie(proxy, token, '2027-01-11T04:00:00.000Z', 'https://card.zisen.work'), /Path=\/api\/mobile; HttpOnly; SameSite=Strict; Secure;/);
+  assert.match(mobileCookie(proxy, token, '2027-01-11T04:00:00.000Z', 'https://card.zisen.work'), /Path=\/api; HttpOnly; SameSite=Strict; Secure;/);
 });
 
 test('trusted HTTPS public origin supports proxied mobile login, cookie clearing and logout', async t => {

@@ -22,10 +22,13 @@ const ui = value => {
 };
 
 export function isIdentityMerchantResult(value, withBound = false) {
-  return keys(value, ['id', 'name', 'enabled', 'sceneType', 'expireAtMs', 'uiConfig', ...(withBound ? ['bound'] : [])])
+  return keys(value, ['id', 'name', 'enabled', 'sceneType', 'expireAtMs', 'uiConfig'],
+    ['aiFlatDailyLimit', ...(withBound ? ['bound'] : [])])
     && identityId(value.id) && text(value.name, 100) && value.name.length > 0 && typeof value.enabled === 'boolean'
     && ['merchant', 'personal'].includes(value.sceneType)
     && (value.expireAtMs === null || time(value.expireAtMs)) && ui(value.uiConfig)
+    && (!Object.hasOwn(value, 'aiFlatDailyLimit')
+      || Number.isSafeInteger(value.aiFlatDailyLimit) && value.aiFlatDailyLimit >= 0 && value.aiFlatDailyLimit <= 999)
     && (!withBound || typeof value.bound === 'boolean');
 }
 
