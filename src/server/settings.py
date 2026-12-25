@@ -16,6 +16,8 @@ from .config import (
     DEFAULT_HELPER_ENDPOINT,
     DEFAULT_HELPER_MODEL,
     DEFAULT_MAX_CONCURRENT_JOBS,
+    DEFAULT_VISION_ENDPOINT,
+    DEFAULT_VISION_MODEL,
     MAX_CONCURRENT_JOBS,
     MIN_CONCURRENT_JOBS,
     OPENAI_COMPAT_TIMEOUT_SECONDS,
@@ -27,6 +29,8 @@ from .store import JsonStore
 
 SETTINGS_FILE = "settings.json"
 SECRETS_FILE = "secrets.json"
+VISION_SECRET_KEY = "vision"
+SECRET_SCOPES = (*CHANNEL_IDS, VISION_SECRET_KEY)
 
 
 def default_settings() -> dict:
@@ -37,6 +41,8 @@ def default_settings() -> dict:
         "helperChannel": DEFAULT_HELPER_CHANNEL,
         "helperModel": DEFAULT_HELPER_MODEL,
         "helperEndpoint": DEFAULT_HELPER_ENDPOINT,
+        "visionEndpoint": DEFAULT_VISION_ENDPOINT,
+        "visionModel": DEFAULT_VISION_MODEL,
         "maxConcurrentJobs": DEFAULT_MAX_CONCURRENT_JOBS,
         "openaiTimeoutSeconds": OPENAI_COMPAT_TIMEOUT_SECONDS,
         "channels": {cid: copy.deepcopy(CHANNEL_DEFAULTS[cid]) for cid in CHANNEL_IDS},
@@ -77,6 +83,10 @@ def validate_settings(data: Any) -> None:
     _require_text(data.get("helperModel"), "辅助模型", 256, allow_empty=True)
     if "helperEndpoint" in data:
         _require_text(data["helperEndpoint"], "辅助接口地址", 2048, allow_empty=True)
+    if "visionEndpoint" in data:
+        _require_text(data["visionEndpoint"], "识图 AI 接口地址", 2048, allow_empty=True)
+    if "visionModel" in data:
+        _require_text(data["visionModel"], "识图 AI 模型", 256, allow_empty=True)
     # 兼容旧版 settings.json：字段缺失时由 _normalize_settings 补默认值；存在时必须在合法范围内
     if "maxConcurrentJobs" in data:
         _require_int_range(data["maxConcurrentJobs"], "并发生成上限", MIN_CONCURRENT_JOBS, MAX_CONCURRENT_JOBS)
@@ -105,6 +115,8 @@ def _normalize_settings(data: dict) -> dict:
         "helperChannel": data.get("helperChannel", base["helperChannel"]),
         "helperModel": data.get("helperModel", base["helperModel"]),
         "helperEndpoint": data.get("helperEndpoint", base["helperEndpoint"]),
+        "visionEndpoint": data.get("visionEndpoint", base["visionEndpoint"]),
+        "visionModel": data.get("visionModel", base["visionModel"]),
         "maxConcurrentJobs": data.get("maxConcurrentJobs", base["maxConcurrentJobs"]),
         "openaiTimeoutSeconds": data.get("openaiTimeoutSeconds", base["openaiTimeoutSeconds"]),
         "channels": {},
@@ -146,6 +158,14 @@ class SettingsService:
         if "helperEndpoint" in payload:
             candidate["helperEndpoint"] = _require_text(
                 payload["helperEndpoint"], "辅助接口地址", 2048, allow_empty=True
+            )
+        if "visionEndpoint" in payload:
+            candidate["visionEndpoint"] = _require_text(
+                payload["visionEndpoint"], "识图 AI 接口地址", 2048, allow_empty=True
+            )
+        if "visionModel" in payload:
+            candidate["visionModel"] = _require_text(
+                payload["visionModel"], "识图 AI 模型", 256, allow_empty=True
             )
         if "maxConcurrentJobs" in payload:
             candidate["maxConcurrentJobs"] = _require_int_range(
@@ -295,7 +315,7 @@ def validate_secrets(data: Any) -> None:
     if not isinstance(protected, dict):
         raise AppError("INVALID_SECRETS", "密钥文件结构无效", 400)
     for cid, value in protected.items():
-        if cid not in CHANNEL_IDS:
+        if cid not in SECRET_SCOPES:
             raise AppError("INVALID_SECRETS", "密钥文件包含无效条目", 400)
         if version == 1:
             if not isinstance(value, str):
@@ -324,7 +344,7 @@ class SecretsService:
         return unprotect_secret(str(value), channel, scheme="dpapi")
 
     def has_key(self, channel: str) -> bool:
-        if channel not in CHANNEL_IDS:
+        if channel not in SECRET_SCOPES:
             return False
         return bool(self._load()["protected"].get(channel))
 
@@ -333,8 +353,8 @@ class SecretsService:
         return {cid: bool(protected.get(cid)) for cid in CHANNEL_IDS}
 
     def set_key(self, channel: str, api_key: str | None) -> dict[str, bool]:
-        if channel not in CHANNEL_IDS:
-            raise AppError("INVALID_CHANNEL", "未知渠道", 400)
+        if channel not in SECRET_SCOPES:
+            raise AppError("INVALID_CHANNEL", "未知密钥范围", 400)
         if api_key is not None and not isinstance(api_key, str):
             raise AppError("INVALID_ARGUMENT", "密钥格式无效", 400)
         key = (api_key or "").strip()
@@ -356,8 +376,8 @@ class SecretsService:
 
     def get_key(self, channel: str) -> str:
         """仅内部使用（后续渠道适配器）；绝不通过 API 返回明文。"""
-        if channel not in CHANNEL_IDS:
-            raise AppError("INVALID_CHANNEL", "未知渠道", 400)
+        if channel not in SECRET_SCOPES:
+            raise AppError("INVALID_CHANNEL", "未知密钥范围", 400)
         data = self._load()
         value = data["protected"].get(channel)
         if not value:

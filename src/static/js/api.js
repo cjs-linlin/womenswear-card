@@ -47,6 +47,7 @@ export const api = {
   getState: () => request('GET', '/api/state'),
   updateSettings: (payload) => request('PUT', '/api/settings', { json: payload }),
   setSecret: (channel, apiKey) => request('PUT', '/api/secrets', { json: { channel, apiKey } }),
+  setVisionKey: (apiKey) => request('PUT', '/api/vision/key', { json: { apiKey } }),
   probeChannel: (payload) => request('POST', '/api/settings/probe', { json: payload }),
   openDataDirectory: () => request('POST', '/api/data/open-directory'),
 
@@ -71,7 +72,42 @@ export const api = {
   getJob: (id) => request('GET', `/api/jobs/${encodeURIComponent(id)}`),
   cancelJob: (id) => request('POST', `/api/jobs/${encodeURIComponent(id)}/cancel`),
   dismissJob: (id) => request('POST', `/api/jobs/${encodeURIComponent(id)}/dismiss`),
+
+  pickVideoFrames: (sessionId) => request('POST', `/api/video-frames/sessions/${encodeURIComponent(sessionId)}/ai-pick`, { json: {} }),
+  saveFramePack: (payload) => request('POST', '/api/frame-packs', { json: payload }),
+  getFramePack: (id) => request('GET', `/api/frame-packs/${encodeURIComponent(id)}`),
+  deleteFramePack: (id) => request('DELETE', `/api/frame-packs/${encodeURIComponent(id)}`),
+  fillRefsFromFramePack: (id, indices) => request('POST', `/api/frame-packs/${encodeURIComponent(id)}/to-refs`, { json: { indices } }),
 };
+
+export function uploadVideoFile(file, targetFrames, { onProgress } = {}) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const query = 'targetFrames=' + encodeURIComponent(targetFrames)
+      + '&filename=' + encodeURIComponent(file.name || 'video.mp4');
+    xhr.open('POST', withBase('/api/video-frames/extract?' + query));
+    if (token()) xhr.setRequestHeader('X-ST-Token', token());
+    xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+    xhr.upload.onprogress = (event) => {
+      if (!event.lengthComputable || !onProgress) return;
+      const percent = Math.min(100, Math.round((event.loaded / event.total) * 100));
+      onProgress(percent);
+    };
+    xhr.onload = () => {
+      let data = null;
+      try { data = JSON.parse(xhr.responseText); } catch { /* 非 JSON 响应 */ }
+      if (xhr.status >= 200 && xhr.status < 300 && data && !data.error) {
+        resolve(data);
+        return;
+      }
+      const detail = data && data.error ? data.error : {};
+      reject(new ApiError(detail.message || `视频处理失败（${xhr.status}）`, detail.code || 'REQUEST_FAILED', xhr.status));
+    };
+    xhr.onerror = () => reject(new ApiError('无法连接生图工作台服务，视频上传失败', 'NETWORK_ERROR', 0));
+    xhr.onabort = () => reject(new ApiError('已取消视频上传', 'ABORTED', 0));
+    xhr.send(file);
+  });
+}
 
 export function assetThumbUrl(id) { return withBase(`/api/thumbs/assets/${encodeURIComponent(id)}`); }
 export function assetImageUrl(id) { return withBase(`/api/images/assets/${encodeURIComponent(id)}`); }

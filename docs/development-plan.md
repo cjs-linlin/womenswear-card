@@ -402,3 +402,24 @@ flowchart LR
 - **账本**：pytest 86→97；后端模块 11→13（+`prompt_ai.py`、`outputs.py`）；前端文件 6→6；公开路由新增 4（`/healthz`、`/api/ai/garment-name`、`/api/internal/outputs`、`/api/internal/outputs/{id}/image`）；新增设置项 1（`helperEndpoint`）。
 - **有意变更**：云端模式必须配置 `ST_INTERNAL_TOKEN`，否则拒绝启动；云端数据目录不回显、打开数据目录返回 403；`secrets.json` 新写入格式为 v2（兼容 v1 读取）；本地模式保持原有令牌与 Cookie 行为。
 - **遗留**：`card-serve` 反代与名片后台「从生图库选图」弹窗下一轮在 `womenswear-card` 仓库实现；Docker 镜像实机构建待部署验证。
+
+### 2026-12-25 · 视频抽帧 → AI 挑图 → 抽帧包（`feat/video-frame-pack`）
+
+- **范围**：独立识图 / 文案 AI 配置（`visionEndpoint` / `visionModel` / 独立加密 Key，服务 AI 写名称与视频抽帧挑图）；工作台新增「视频抽帧」全流程（上传/拖拽/粘贴 → 均匀分段清晰帧抽取 → AI 挑 5~6 张标类别与理由 → 人工勾选 → 保存抽帧包 → 一键填入左栏参考图）；抽帧包在资产库持久化与复用；容器新增 OpenCV 依赖。
+- **改动**：
+  - `src/server/config.py`：新增 `MAX_VIDEO_BYTES=300MiB`、抽帧数量 12–30（默认 20）、`FRAME_THUMB_EDGE=768`、`FRAME_THUMB_QUALITY=78`、`VISION_TIMEOUT_SECONDS=120`、会话/临时视频清理 TTL 等常量。
+  - `src/server/frames.py`（新增）：OpenCV `VideoCapture` 解码，按帧数均匀分段（默认每段最多 5 个候选位置）计算灰度拉普拉斯方差取最清晰 1 帧；输出高清原帧 JPEG（质量 95）与长边 768px 压缩帧 JPEG（质量 78）。
+  - `src/server/frame_packs.py`（新增）：临时抽帧会话落盘 `ST_DATA_DIR/tmp/frame-sessions/<vf-id>/`，上传视频处理后立即删除；抽帧包持久化 `ST_DATA_DIR/frame-packs/<fp-id>/frames/` + `data/frame-packs.json`，支持列表、详情、删除进 trash、过期清理、按选中帧顺序复制为本地参考图（`r-*`）。
+  - `src/server/settings.py`：`settings.json` 新增 `visionEndpoint` / `visionModel`（默认空，旧配置兼容）；`secrets.json` 支持 `vision` 独立加密条目（沿用 DPAPI / Fernet、权限 600），`has_keys()` 仍只返回生图渠道布尔集合；`PUT /api/secrets` 仍仅接受生图渠道，视觉 Key 走专用接口。
+  - `src/server/prompt_ai.py`：AI 写名称提示词增加 2~4 个中文 `tags`（缺省兜底生成，旧 `parse_name_content()` 默认返回保持兼容）；新增 `pick_frames()` / `parse_pick_content()` / `build_pick_payload()`：强制 JSON 并兼容剥离 Markdown 代码块，按 1 起图号解析为 0 起索引，类别归一化为「正面全景 / 背面全景 / 面料纹理 / 工艺细节」，最多 6 张，提取 `garmentPrompt`，超时 120s。
+  - `src/server/app.py`：新增 `PUT /api/vision/key`、`POST /api/video-frames/extract`（`request.stream()` 严格分块写入 `ST_DATA_DIR/tmp`，超 300MiB 即时 413 并清理临时文件）、`POST /api/video-frames/sessions/{id}/ai-pick`、会话帧读取、`POST/GET/DELETE /api/frame-packs*`、`POST /api/frame-packs/{id}/to-refs`；`/api/ai/garment-name` 改用识图 AI 配置（独立配置为空时回退旧 helper 配置）并返回 `tags`；`/api/state` 增加 `framePacks` 与 `hasVisionApiKey`；所有新路由位于 `ST_BASE_PATH` 下并受云模式内部令牌保护。
+  - 前端：`api.js` 新增识图密钥、视频流式上传（XHR 进度）、AI 挑图、抽帧包 CRUD 与填入参考图请求；`app.js` 顶栏「视频抽帧」、设置页「识图 / 文案 AI（独立配置）」、上传/拖拽/Ctrl+V 粘贴、进度条、12~30 抽帧数、抽帧网格（AI 置顶高亮/类别/理由/勾选/原图灯箱）、`garmentPrompt` 编辑、「AI 挑图 / 重新 AI 挑图」「保存抽帧包」「保存并填入参考图」、右栏资产库「抽帧包」分区（打开/填入/删除）；`styles.css` 新增 `.vf-*` 与 `.frame-lightbox` 样式，全部引用 Token；`tokens.css` 无改动。
+  - 依赖与容器：`requirements.txt` 增加 `opencv-python-headless==4.11.0.86`（cp37-abi3 轮子兼容 Python 3.14）、`numpy==2.4.3`；`deploy/cloud/Dockerfile` 增加 `libglib2.0-0`、`libgomp1` 最小系统库。
+  - 文档与证据：`docs/evidence/video-frame-pack/` 12 张 1440×900 走查截图；本记录。
+- **验证**：
+  - `python -m pytest -q` → **105 passed**（原 97 + 新增 `tests/test_video_frames.py` 8 项：识图配置与 Key 不回显/不进日志、garment-name tags 与独立配置路由、tags/pick 解析单元、视频流式上传校验/清晰度选帧/768 缩略图/临时视频删除/过期清理、AI 挑图 mock 请求与错误/helper 回退、抽帧包持久化/图片读取/to-refs/删除/重启恢复、`/admin/studio` 子路径鉴权与 URL、前端接线契约）。
+  - `node --check src/static/js/app.js src/static/js/api.js` 通过；`tests/test_frontend_assets.py` 字面色值/Token 契约通过。
+  - 隔离 `ST_DATA_DIR` + 本地 loopback mock 识图服务（非真实 Key、非付费 API）Playwright 无头 1440×900 全链路走查：预设建任务 → 视频抽帧（文件选择 + 粘贴 + 拖拽均已验证）→ 12 帧均匀抽取（960×540 原图 / 768×432 缩略图）→ AI 挑 6 帧置顶并自动勾选（类别/理由/garmentPrompt 正确显示）→ 手动取消/补选、原图灯箱 → 「保存并填入参考图」保存抽帧包并填入 6 张参考图 → 资产库抽帧包打开、减去 1 帧后「填入当前参考图」追加 5 张（6→11）→ 单独「保存抽帧包」保留弹窗且右栏新增第 2 个包 → 设置页回显识图接口/模型与「Key 已配置」；console errors = 0，page errors = 0。截图 `docs/evidence/video-frame-pack/01-home.png` … `12-settings-vision.png`。
+- **账本**：pytest 97→105；后端模块 13→15（+`frames.py`、`frame_packs.py`）；前端文件 6→6；新增 API 接口 10 个；新增设置项 2 个（`visionEndpoint`、`visionModel`）+ 独立密钥条目 1 个；CSS 新增 `.vf-*`/`.frame-lightbox` 约 20 条，字面色值 0→0；依赖新增 2 项（opencv-python-headless、numpy）。
+- **有意变更**：AI 写名称响应在原有 `name` / `sellingPoint` 基础上新增 `tags`；识图 / 文案 AI 未配置时继续使用旧 helper 配置（存量兼容），部分配置时显式报错不静默回退；上传原视频仅作临时抽帧，处理完成即删除；未保存抽帧会话 24 小时后自动清理。
+- **遗留**：本机无 Docker 守护进程，未做镜像实机构建验证（已确认 PyPI 提供 cp314/abi3 轮子与 Debian trixie 系统包名；随下次授权部署在服务器验证）。未部署到 `tencent-ti8h`，未触碰线上。

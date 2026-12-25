@@ -12,6 +12,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libglib2.0-0 libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN useradd --uid 1000 --create-home --shell /usr/sbin/nologin studio \
     && mkdir -p /data/tmp \
     && chown -R 1000:1000 /data

@@ -6,6 +6,7 @@ import {
   historyThumbUrl,
   refImageUrl,
   refThumbUrl,
+  uploadVideoFile,
 } from './api.js';
 import { esc, modalShell, toast } from './ui.js';
 
@@ -18,6 +19,11 @@ const STANDARD_SIZES = [
 ];
 const CUSTOM_SIZE = 'custom';
 const MAX_REFS = 14;
+const MAX_VIDEO_BYTES = 300 * 1024 * 1024;
+const VIDEO_EXTENSIONS = ['mp4', 'mov', 'webm'];
+const FRAME_COUNT_MIN = 12;
+const FRAME_COUNT_MAX = 30;
+const FRAME_COUNT_DEFAULT = 20;
 
 const SUBMIT_COOLDOWN_MS = 800;
 const POLL_INTERVAL_MS = 700;
@@ -39,10 +45,29 @@ const ui = {
   tickTimer: null,
   modal: null,
   flashRef: null,
+  rightMode: 'assets',
 };
 let pendingAssetFile = null;
 let uploadPreviewUrl = null;
 let dragIdx = null;
+
+const frameUi = {
+  session: null,
+  pack: null,
+  selected: new Set(),
+  packSelected: new Set(),
+  pendingFile: null,
+  targetFrames: FRAME_COUNT_DEFAULT,
+  stage: '',
+  uploadProgress: 0,
+  busy: false,
+  aiRunning: false,
+  aiError: '',
+  error: '',
+  packName: '',
+  garmentPrompt: '',
+  lightbox: null,
+};
 
 /* ---------- 工具 ---------- */
 function channelName(id) {
@@ -182,6 +207,7 @@ function renderTopbar() {
     '<div class="brand"><span class="brand-mark">生</span><span class="brand-name">生图工作台</span><span class="brand-sub">' + (state.cloudMode ? '云端工作台' : '本地工作台') + '</span></div>'
     + '<div class="topbar-mid">全局默认：' + esc(channelName(settings.globalChannel)) + ' · ' + esc(settings.globalModel || '未设置模型') + '</div>'
     + '<div class="topbar-actions">'
+    + '<button class="btn" data-act="open-video-frames">视频抽帧</button>'
     + '<button class="btn" data-act="open-presets">预设管理</button>'
     + '<button class="btn" data-act="open-settings">设置</button>'
     + '</div>';
@@ -382,27 +408,50 @@ function renderMiddle() {
 /* ---------- 渲染：右栏 ---------- */
 function renderRight() {
   const categories = state.categories || [];
+  const packs = state.framePacks || [];
+  const packMode = ui.rightMode === 'framePacks';
   const chips = categories.map((c) =>
-    '<button class="cat-chip' + (ui.selCat === c ? ' on' : '') + '" data-act="sel-cat" data-id="' + esc(c) + '">' + esc(c) + '</button>'
-  ).join('');
-  const assets = (state.assets || []).filter((a) => a.category === ui.selCat);
+    '<button class="cat-chip' + (!packMode && ui.selCat === c ? ' on' : '') + '" data-act="sel-cat" data-id="' + esc(c) + '">' + esc(c) + '</button>'
+  ).join('') + '<button class="cat-chip vf-pack-chip' + (packMode ? ' on' : '') + '" data-act="open-frame-packs">抽帧包<span class="chip-count">' + packs.length + '</span></button>';
+  let toolbar;
   let grid;
-  if (!assets.length) {
-    grid = '<div class="empty-state"><div class="empty-icon">◫</div><p>「' + esc(ui.selCat || '未分类') + '」暂无资产</p><p class="muted-sm">点击上方「上传资产」添加常用模特、背景或风格参考</p></div>';
+  if (packMode) {
+    toolbar = '<span class="cname">抽帧包 · ' + packs.length + ' 个</span><button class="btn small" data-act="open-video-frames">+ 视频抽帧</button>';
+    if (!packs.length) {
+      grid = '<div class="empty-state"><div class="empty-icon">▤</div><p>还没有抽帧包</p><p class="muted-sm">点击上方「+ 视频抽帧」上传视频，AI 挑图后保存即可在这里复用</p><button class="btn small" data-act="open-video-frames">+ 视频抽帧</button></div>';
+    } else {
+      grid = '<div class="asset-grid">' + packs.map((pack) =>
+        '<div class="asset-card vf-pack-card">'
+        + '<button class="asset-thumb" data-act="open-pack-detail" data-id="' + esc(pack.id) + '" aria-label="打开抽帧包：' + esc(pack.name) + '" title="打开抽帧包"><img src="' + esc(pack.coverThumbUrl || '') + '" alt="' + esc(pack.name) + '" loading="lazy"></button>'
+        + '<div class="asset-name">' + esc(pack.name) + '</div>'
+        + '<div class="vf-pack-meta">' + pack.frameCount + ' 帧' + (pack.video && pack.video.durationSec ? ' · ' + esc(String(pack.video.durationSec)) + 's' : '') + '</div>'
+        + '<div class="asset-actions">'
+        + '<button class="btn" data-act="open-pack-detail" data-id="' + esc(pack.id) + '">打开</button>'
+        + '<button class="btn" data-act="pack-add-refs" data-id="' + esc(pack.id) + '">填入</button>'
+        + '<button class="btn" data-act="pack-delete" data-id="' + esc(pack.id) + '">删除</button>'
+        + '</div></div>'
+      ).join('') + '</div>';
+    }
   } else {
-    grid = '<div class="asset-grid">' + assets.map((a) =>
-      '<div class="asset-card">'
-      + '<button class="asset-thumb" data-act="asset-zoom" data-id="' + esc(a.id) + '" aria-label="放大查看：' + esc(a.name) + '" title="点击放大"><img src="' + esc(assetThumbUrl(a.id)) + '" alt="' + esc(a.name) + '" loading="lazy"></button>'
-      + '<button class="thumb-add" data-act="asset-add" data-id="' + esc(a.id) + '" aria-label="添加为参考图：' + esc(a.name) + '" title="添加为参考图">+</button>'
-      + '<div class="asset-name">' + esc(a.name) + '</div>'
-      + '<div class="asset-actions"><button class="btn" data-act="asset-add" data-id="' + esc(a.id) + '">添加</button><button class="btn" data-act="asset-manage" data-id="' + esc(a.id) + '">管理</button></div>'
-      + '</div>'
-    ).join('') + '</div>';
+    const assets = (state.assets || []).filter((a) => a.category === ui.selCat);
+    toolbar = '<span class="cname">' + esc(ui.selCat || '未分类') + '</span><button class="btn small" data-act="open-asset-upload">上传资产</button>';
+    if (!assets.length) {
+      grid = '<div class="empty-state"><div class="empty-icon">◫</div><p>「' + esc(ui.selCat || '未分类') + '」暂无资产</p><p class="muted-sm">点击上方「上传资产」添加常用模特、背景或风格参考</p></div>';
+    } else {
+      grid = '<div class="asset-grid">' + assets.map((a) =>
+        '<div class="asset-card">'
+        + '<button class="asset-thumb" data-act="asset-zoom" data-id="' + esc(a.id) + '" aria-label="放大查看：' + esc(a.name) + '" title="点击放大"><img src="' + esc(assetThumbUrl(a.id)) + '" alt="' + esc(a.name) + '" loading="lazy"></button>'
+        + '<button class="thumb-add" data-act="asset-add" data-id="' + esc(a.id) + '" aria-label="添加为参考图：' + esc(a.name) + '" title="添加为参考图">+</button>'
+        + '<div class="asset-name">' + esc(a.name) + '</div>'
+        + '<div class="asset-actions"><button class="btn" data-act="asset-add" data-id="' + esc(a.id) + '">添加</button><button class="btn" data-act="asset-manage" data-id="' + esc(a.id) + '">管理</button></div>'
+        + '</div>'
+      ).join('') + '</div>';
+    }
   }
   document.getElementById('right').innerHTML =
     '<div class="panel-head"><h2>资产库</h2><button class="btn small" data-act="open-cat-manage">管理分类</button></div>'
     + '<div class="cat-row">' + chips + '</div>'
-    + '<div class="asset-toolbar"><span class="cname">' + esc(ui.selCat || '未分类') + '</span><button class="btn small" data-act="open-asset-upload">上传资产</button></div>'
+    + '<div class="asset-toolbar">' + toolbar + '</div>'
     + grid;
 }
 
@@ -504,9 +553,21 @@ function renderSettingsModal() {
     + '<div class="form-row"><label for="set-openai-timeout">自定义 OpenAI 兼容生图超时（秒，60–600）</label><input id="set-openai-timeout" class="input" type="number" min="60" max="600" step="10" value="' + esc(String(settings.openaiTimeoutSeconds ?? 360)) + '"></div>'
     + '</div>'
     + '<p class="form-hint">超出并发生成上限的新任务会自动排队（显示「排队中」），有空位即自动开始；超时仅作用于自定义 OpenAI 兼容渠道的生图请求。</p>'
+    + '<div class="divider"></div>'
+    + '<div class="modal-section-title">识图 / 文案 AI（独立配置）</div>'
+    + '<p class="form-hint">用于 AI 写名称（返回名称、卖点与 2~4 个标签）以及视频抽帧 AI 挑图；接口地址/模型/Key 留空时回退下方旧辅助配置。</p>'
     + '<div class="form-grid">'
-    + '<div class="form-row"><label for="set-helper-channel">提示词辅助渠道（预留）</label><select id="set-helper-channel" class="input">' + channelOptions(settings.helperChannel) + '</select></div>'
-    + '<div class="form-row"><label for="set-helper-model">辅助模型 ID</label><input id="set-helper-model" class="input" maxlength="256" value="' + esc(settings.helperModel) + '" placeholder="用于快捷润色 / AI 写名称"></div>'
+    + '<div class="form-row"><label for="set-vision-endpoint">接口地址（OpenAI 兼容，自动拼接 /chat/completions）</label><input id="set-vision-endpoint" class="input" maxlength="2048" value="' + esc(settings.visionEndpoint || '') + '" placeholder="https://api.openai.com/v1"></div>'
+    + '<div class="form-row"><label for="set-vision-model">识图模型 ID</label><input id="set-vision-model" class="input" maxlength="256" value="' + esc(settings.visionModel || '') + '" placeholder="例如：gpt-4o-mini / qwen-vl-max"></div>'
+    + '</div>'
+    + '<div class="form-row"><label for="set-vision-key">识图 AI API Key（' + (settings.hasVisionApiKey ? '已保存，留空保持不变' : '可选，保存后加密存储') + '）</label><input id="set-vision-key" class="input" type="password" autocomplete="new-password" placeholder="' + (settings.hasVisionApiKey ? '留空不修改' : '输入识图 AI 的 API Key') + '"></div>'
+    + '<div class="probe-row"><span class="key-status">' + (settings.hasVisionApiKey ? '<span class="tag ok">Key 已配置</span><button class="btn small" data-act="clear-vision-key">清除</button>' : '<span class="tag">Key 未配置</span>') + '</span>'
+    + '<span class="probe-row">独立保存，与生图渠道 Key 互不影响，页面不回显明文。</span></div>'
+    + '<div class="divider"></div>'
+    + '<div class="modal-section-title">兼容旧配置（可选）</div>'
+    + '<div class="form-grid">'
+    + '<div class="form-row"><label for="set-helper-channel">提示词辅助渠道（备用）</label><select id="set-helper-channel" class="input">' + channelOptions(settings.helperChannel) + '</select></div>'
+    + '<div class="form-row"><label for="set-helper-model">辅助模型 ID</label><input id="set-helper-model" class="input" maxlength="256" value="' + esc(settings.helperModel) + '" placeholder="未配置识图 AI 时回退使用"></div>'
     + '</div>'
     + '<div class="form-row"><label for="set-helper-endpoint">辅助接口地址（OpenAI 兼容，自动拼接 /chat/completions）</label><input id="set-helper-endpoint" class="input" maxlength="2048" value="' + esc(settings.helperEndpoint || '') + '" placeholder="https://api.openai.com/v1"></div>'
     + '<div class="divider"></div>'
@@ -631,6 +692,150 @@ function renderConfirm(modal) {
     '<span></span><div class="inline-row"><button class="btn" data-act="close-modal">取消</button><button class="btn primary" data-act="confirm-modal">' + esc(modal.confirmLabel || '确定') + '</button></div>', 'narrow');
 }
 
+/* ---------- 弹窗：视频抽帧 / 抽帧包 ---------- */
+function vfCurrentFrames() {
+  if (frameUi.pack) return frameUi.pack.frames || [];
+  if (frameUi.session) return frameUi.session.frames || [];
+  return [];
+}
+
+function vfCurrentSelection() {
+  return frameUi.pack ? frameUi.packSelected : frameUi.selected;
+}
+
+function vfPickFor(frame) {
+  if (frameUi.pack) {
+    return frame.category ? { category: frame.category, reason: frame.reason || '' } : null;
+  }
+  const picks = (frameUi.session && frameUi.session.aiPick && frameUi.session.aiPick.picks) || [];
+  return picks.find((item) => item.index === frame.index) || null;
+}
+
+function vfOrderedFrames() {
+  const frames = vfCurrentFrames();
+  if (frameUi.pack) return frames;
+  const picks = (frameUi.session && frameUi.session.aiPick && frameUi.session.aiPick.picks) || [];
+  const order = new Map(picks.map((item, i) => [item.index, i]));
+  return [...frames].sort((a, b) => {
+    const oa = order.has(a.index) ? order.get(a.index) : 9999;
+    const ob = order.has(b.index) ? order.get(b.index) : 9999;
+    return oa === ob ? a.index - b.index : oa - ob;
+  });
+}
+
+function vfCardHtml(frame, selection) {
+  const pick = vfPickFor(frame);
+  const selected = selection.has(frame.index);
+  const num = frame.index + 1;
+  const time = Number(frame.timeSec || 0).toFixed(1);
+  const toggleAct = frameUi.pack ? 'vf-pack-toggle' : 'vf-toggle';
+  return '<div class="vf-card' + (selected ? ' on' : '') + (pick ? ' picked' : '') + '" data-frame-index="' + frame.index + '">'
+    + '<button class="vf-check" data-act="' + toggleAct + '" data-idx="' + frame.index + '" aria-pressed="' + selected + '" aria-label="' + (selected ? '取消选择' : '选择') + '第 ' + num + ' 帧">' + (selected ? '✓' : '') + '</button>'
+    + '<button class="vf-thumb-btn" data-act="vf-zoom" data-idx="' + frame.index + '" title="点击放大"><img src="' + esc(frame.thumbUrl) + '" alt="第 ' + num + ' 帧" loading="lazy"></button>'
+    + '<div class="vf-card-meta"><div class="vf-frame-no">帧 ' + num + ' · ' + time + 's</div>'
+    + (pick ? '<div class="vf-pick-row"><span class="tag blue">' + esc(pick.category || '已选') + '</span>'
+      + (pick.reason ? '<span class="vf-reason" title="' + esc(pick.reason) + '">' + esc(pick.reason) + '</span>' : '') + '</div>' : '')
+    + '</div></div>';
+}
+
+function vfUploadHtml() {
+  const busy = frameUi.busy;
+  let dropContent;
+  if (frameUi.pendingFile) {
+    const file = frameUi.pendingFile;
+    const mb = (file.size / (1024 * 1024)).toFixed(1);
+    dropContent = '<div class="vf-file"><span class="vf-file-icon">▶</span><div><div class="vf-file-name">' + esc(file.name) + '</div>'
+      + '<div class="muted-sm">' + mb + ' MB · 点击可重新选择视频</div></div></div>';
+  } else {
+    dropContent = '<div class="vf-drop-icon">▶</div>'
+      + '<p>点击选择视频，或将视频拖拽到此处 / 直接 Ctrl+V 粘贴</p>'
+      + '<p class="muted-sm">支持 MP4 / MOV / WebM，单文件不超过 300 MiB</p>';
+  }
+  let stageHtml = '';
+  if (frameUi.stage) {
+    const stageText = frameUi.stage === 'uploading' ? '正在上传视频… ' + frameUi.uploadProgress + '%' : '上传完成，正在解码并均匀抽帧…';
+    const progressAttrs = frameUi.stage === 'uploading' ? ' max="100" value="' + frameUi.uploadProgress + '"' : '';
+    stageHtml = '<div class="vf-progress"><progress id="vf-progress"' + progressAttrs + '></progress>'
+      + '<span id="vf-progress-text" class="vf-progress-text">' + esc(stageText) + '</span></div>';
+  }
+  return '<div class="vf-dropzone' + (busy ? ' busy' : '') + '" id="vf-dropzone" data-act="pick-video-file" tabindex="0" role="button" aria-label="选择视频文件">' + dropContent + '</div>'
+    + '<input id="hidden-video-file" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden>'
+    + '<div class="vf-options"><div class="form-row"><label for="vf-target">抽帧数量（' + FRAME_COUNT_MIN + '–' + FRAME_COUNT_MAX + '，默认 ' + FRAME_COUNT_DEFAULT + '）</label>'
+    + '<input id="vf-target" class="input" type="number" min="' + FRAME_COUNT_MIN + '" max="' + FRAME_COUNT_MAX + '" step="1" value="' + esc(String(frameUi.targetFrames)) + '"' + (busy ? ' disabled' : '') + '></div>'
+    + '<p class="form-hint">按视频时长均匀分段，每段自动选取拉普拉斯方差最清晰的 1 帧；高清原帧留作生图参考，长边 768px 压缩帧用于 AI 识图。</p></div>'
+    + stageHtml
+    + (frameUi.error ? '<div class="vf-error" role="alert">' + esc(frameUi.error) + '</div>' : '');
+}
+
+function vfSessionHtml() {
+  const session = frameUi.session;
+  const frames = vfOrderedFrames();
+  const picks = (session.aiPick && session.aiPick.picks) || [];
+  const video = session.video || {};
+  const summary = [String(video.durationSec ?? 0) + 's', String(video.width ?? 0) + '×' + String(video.height ?? 0), '共 ' + session.frames.length + ' 帧'].join(' · ');
+  return '<div class="vf-summary"><div class="vf-summary-main"><strong>' + esc(session.filename || '视频') + '</strong>'
+    + '<span class="muted-sm">' + esc(summary) + '</span></div>'
+    + '<span class="vf-count">已选 ' + frameUi.selected.size + ' 帧</span></div>'
+    + (picks.length
+      ? '<div class="vf-note">AI 已挑选 ' + picks.length + ' 帧，已自动置顶并勾选（' + esc(picks.map((p) => p.category).join(' / ')) + '）；可继续手动勾选或取消。</div>'
+      : '<div class="vf-note">可点击「AI 挑图」自动挑选 5~6 张，也可直接在下方手动勾选任意帧。</div>')
+    + (frameUi.aiError ? '<div class="vf-error" role="alert">' + esc(frameUi.aiError) + '</div>' : '')
+    + (frameUi.aiRunning ? '<div class="vf-note vf-ai-running">AI 正在识别全部压缩帧并挑选最佳画面，请稍候…</div>' : '')
+    + '<div class="vf-toolbar"><input id="vf-pack-name" class="input" maxlength="60" placeholder="抽帧包名称（可选，默认按视频名自动生成）" value="' + esc(frameUi.packName) + '"' + (frameUi.busy ? ' disabled' : '') + '></div>'
+    + '<div class="vf-grid">' + frames.map((frame) => vfCardHtml(frame, frameUi.selected)).join('') + '</div>'
+    + '<div class="vf-prompt-box"><label for="vf-garment-prompt">服装客观描述（garmentPrompt）</label>'
+    + '<textarea id="vf-garment-prompt" class="input" rows="3" placeholder="AI 挑图后自动提取，可手动补充或修改"' + (frameUi.busy ? ' disabled' : '') + '>' + esc(frameUi.garmentPrompt) + '</textarea></div>';
+}
+
+function vfPackHtml() {
+  const pack = frameUi.pack;
+  const video = pack.video || {};
+  const summary = ['保存于 ' + fmtTime(pack.createdAt), pack.frames.length + ' 帧' + (video.durationSec ? ' · ' + video.durationSec + 's' : '')].join(' · ');
+  return '<div class="vf-summary"><div class="vf-summary-main"><strong>' + esc(pack.name) + '</strong>'
+    + '<span class="muted-sm">' + esc(summary) + '</span></div>'
+    + '<span class="vf-count">已选 ' + frameUi.packSelected.size + ' 帧</span></div>'
+    + '<div class="vf-note">抽帧包已持久化保存，可反复复用；勾选后点击「填入当前参考图」把高清原帧送入左栏参考图槽位。</div>'
+    + '<div class="vf-grid">' + pack.frames.map((frame) => vfCardHtml(frame, frameUi.packSelected)).join('') + '</div>'
+    + (pack.garmentPrompt ? '<div class="vf-prompt-box"><label>服装客观描述（garmentPrompt）</label><div class="param-block">' + esc(pack.garmentPrompt) + '</div></div>' : '');
+}
+
+function renderVideoFramesModal() {
+  if (frameUi.pack) {
+    return modalShell('抽帧包 · ' + (frameUi.pack.name || ''), vfPackHtml(),
+      '<button class="btn danger" data-act="pack-delete" data-id="' + esc(frameUi.pack.id) + '">删除抽帧包</button><span class="spacer"></span>'
+      + '<button class="btn" data-act="close-modal">关闭</button>'
+      + '<button class="btn primary" data-act="vf-pack-fill"' + (frameUi.packSelected.size ? '' : ' disabled') + '>填入当前参考图</button>', 'wide vf-modal');
+  }
+  if (frameUi.session) {
+    const picks = (frameUi.session.aiPick && frameUi.session.aiPick.picks) || [];
+    const aiLabel = frameUi.aiRunning ? 'AI 挑图中…' : (picks.length ? '重新 AI 挑图' : 'AI 挑图');
+    const disabled = frameUi.busy || frameUi.aiRunning;
+    return modalShell('视频抽帧 → AI 挑图', vfSessionHtml(),
+      '<button class="btn" data-act="vf-ai-pick"' + (disabled ? ' disabled' : '') + '>' + esc(aiLabel) + '</button>'
+      + '<button class="btn" data-act="vf-save-pack"' + (disabled || !frameUi.selected.size ? ' disabled' : '') + '>保存抽帧包</button>'
+      + '<span class="spacer"></span>'
+      + '<button class="btn" data-act="close-modal">关闭</button>'
+      + '<button class="btn primary" data-act="vf-save-fill"' + (disabled || !frameUi.selected.size ? ' disabled' : '') + '>保存并填入参考图</button>', 'wide vf-modal');
+  }
+  return modalShell('视频抽帧 → AI 挑图', vfUploadHtml(),
+    '<span class="muted-sm">视频仅用于抽帧，处理完成后立即删除原视频</span><span class="spacer"></span>'
+    + '<button class="btn" data-act="close-modal">取消</button>'
+    + '<button class="btn primary" data-act="vf-start-extract"' + (frameUi.busy || !frameUi.pendingFile ? ' disabled' : '') + '>'
+    + esc(frameUi.busy ? '处理中…' : '开始抽帧') + '</button>', 'wide vf-modal');
+}
+
+function renderFrameLightbox() {
+  if (!frameUi.lightbox) return '';
+  const frame = frameUi.lightbox.frame;
+  const num = frame.index + 1;
+  return '<div class="overlay dark frame-lightbox" data-act="vf-lightbox-backdrop"><div class="lightbox" data-act="noop">'
+    + '<button class="lightbox-close" data-act="vf-lightbox-close" aria-label="关闭大图">×</button>'
+    + '<img class="lightbox-img" src="' + esc(frame.originalUrl) + '" alt="第 ' + num + ' 帧">'
+    + '<div class="lightbox-bar"><span class="lb-title">帧 ' + num + '</span><span>'
+    + Number(frame.timeSec || 0).toFixed(1) + 's · ' + esc(String(frame.width || 0)) + ' × ' + esc(String(frame.height || 0)) + '</span>'
+    + '<button class="btn" data-act="vf-lightbox-close">关闭</button></div></div></div>';
+}
+
 function renderModal() {
   const root = document.getElementById('modal-root');
   const modal = ui.modal;
@@ -641,6 +846,7 @@ function renderModal() {
   else if (modal.type === 'settings') html = renderSettingsModal();
   else if (modal.type === 'categoryManage') html = renderCategoryModal();
   else if (modal.type === 'assetUpload') html = renderAssetUploadModal();
+  else if (modal.type === 'videoFrames') html = renderVideoFramesModal();
   else if (modal.type === 'assetManage') {
     const asset = assetById(modal.id);
     html = asset ? renderAssetManageModal(asset) : '';
@@ -649,6 +855,7 @@ function renderModal() {
     html = item ? renderParamsModal(item) : '';
   } else if (modal.type === 'lightbox') html = renderLightbox(modal);
   else if (modal.type === 'confirm') html = renderConfirm(modal);
+  if (modal.type === 'videoFrames') html += renderFrameLightbox();
   root.innerHTML = html;
 }
 
@@ -671,6 +878,7 @@ function cleanupUploadPreview() {
 
 function closeModal() {
   cleanupUploadPreview();
+  frameUi.lightbox = null;
   ui.modal = null;
   render();
 }
@@ -1151,10 +1359,13 @@ async function saveSettings() {
     helperChannel: document.getElementById('set-helper-channel').value,
     helperModel: (document.getElementById('set-helper-model').value || '').trim(),
     helperEndpoint: (document.getElementById('set-helper-endpoint')?.value || '').trim(),
+    visionEndpoint: (document.getElementById('set-vision-endpoint')?.value || '').trim(),
+    visionModel: (document.getElementById('set-vision-model')?.value || '').trim(),
     maxConcurrentJobs,
     openaiTimeoutSeconds,
     channels: endpointUpdates,
   };
+  const visionKey = (document.getElementById('set-vision-key')?.value || '').trim();
   const keys = state.channelMeta.map((channel) => ({
     channel: channel.id,
     key: (document.getElementById('set-key-' + channel.id)?.value || '').trim(),
@@ -1162,12 +1373,13 @@ async function saveSettings() {
   const saved = await run(async () => {
     await api.updateSettings(payload);
     for (const item of keys) await api.setSecret(item.channel, item.key);
+    if (visionKey) await api.setVisionKey(visionKey);
     await refresh();
   });
   if (saved) {
     ui.modal = null;
     render();
-    toast(keys.length ? '设置与密钥已保存' : '设置已保存');
+    toast((keys.length || visionKey) ? '设置与密钥已保存' : '设置已保存');
   }
 }
 
@@ -1227,6 +1439,286 @@ async function importOriginalFile(file) {
   }, '已导入原图到当前会话');
 }
 
+/* ---------- 视频抽帧 / 抽帧包操作 ---------- */
+function resetFrameUi() {
+  frameUi.session = null;
+  frameUi.pack = null;
+  frameUi.selected = new Set();
+  frameUi.packSelected = new Set();
+  frameUi.pendingFile = null;
+  frameUi.targetFrames = FRAME_COUNT_DEFAULT;
+  frameUi.stage = '';
+  frameUi.uploadProgress = 0;
+  frameUi.busy = false;
+  frameUi.aiRunning = false;
+  frameUi.aiError = '';
+  frameUi.error = '';
+  frameUi.packName = '';
+  frameUi.garmentPrompt = '';
+  frameUi.lightbox = null;
+}
+
+function openVideoFrames() {
+  resetFrameUi();
+  ui.modal = { type: 'videoFrames' };
+  render();
+}
+
+async function openFramePackDetail(packId) {
+  try {
+    const { pack } = await api.getFramePack(packId);
+    resetFrameUi();
+    frameUi.pack = pack;
+    frameUi.packSelected = new Set((pack.frames || []).map((frame) => frame.index));
+    ui.modal = { type: 'videoFrames' };
+    render();
+  } catch (error) {
+    toast(error instanceof Error ? error.message : '打开抽帧包失败');
+  }
+}
+
+function vfSelectFile(file) {
+  if (!file || frameUi.busy) return;
+  const rawName = String(file.name || '');
+  const ext = rawName.includes('.') ? rawName.split('.').pop().toLowerCase() : '';
+  const type = String(file.type || '').toLowerCase();
+  const typeExt = type === 'video/quicktime' ? 'mov' : (type === 'video/webm' ? 'webm' : (type === 'video/mp4' ? 'mp4' : ''));
+  let normalized = file;
+  if (!VIDEO_EXTENSIONS.includes(ext)) {
+    if (!typeExt) { toast('仅支持 MP4 / MOV / WebM 视频'); return; }
+    normalized = new File([file], 'pasted.' + typeExt, { type: file.type || 'video/' + typeExt });
+  }
+  if (normalized.size > MAX_VIDEO_BYTES) { toast('视频文件不能超过 300 MiB'); return; }
+  frameUi.pendingFile = normalized;
+  frameUi.error = '';
+  frameUi.stage = '';
+  frameUi.uploadProgress = 0;
+  renderModal();
+}
+
+function vfUpdateProgressDom() {
+  const progress = document.getElementById('vf-progress');
+  const text = document.getElementById('vf-progress-text');
+  if (text) {
+    text.textContent = frameUi.stage === 'uploading'
+      ? '正在上传视频… ' + frameUi.uploadProgress + '%'
+      : '上传完成，正在解码并均匀抽帧…';
+  }
+  if (!progress) return;
+  if (frameUi.stage === 'uploading') {
+    progress.setAttribute('max', '100');
+    progress.value = frameUi.uploadProgress;
+  } else {
+    progress.removeAttribute('value');
+  }
+}
+
+async function vfStartExtract() {
+  if (frameUi.busy || !frameUi.pendingFile) {
+    if (!frameUi.pendingFile) toast('请先选择视频文件');
+    return;
+  }
+  const targetInput = document.getElementById('vf-target');
+  const targetFrames = Number(targetInput ? targetInput.value : frameUi.targetFrames);
+  if (!Number.isInteger(targetFrames) || targetFrames < FRAME_COUNT_MIN || targetFrames > FRAME_COUNT_MAX) {
+    toast('抽帧数量需为 ' + FRAME_COUNT_MIN + '–' + FRAME_COUNT_MAX + ' 的整数');
+    return;
+  }
+  frameUi.targetFrames = targetFrames;
+  const file = frameUi.pendingFile;
+  frameUi.busy = true;
+  frameUi.stage = 'uploading';
+  frameUi.uploadProgress = 0;
+  frameUi.error = '';
+  frameUi.aiError = '';
+  renderModal();
+  try {
+    const data = await uploadVideoFile(file, targetFrames, {
+      onProgress: (percent) => {
+        frameUi.uploadProgress = percent;
+        if (percent >= 100 && frameUi.stage === 'uploading') frameUi.stage = 'extracting';
+        vfUpdateProgressDom();
+      },
+    });
+    frameUi.session = data.session;
+    frameUi.selected = new Set();
+    frameUi.garmentPrompt = (data.session.aiPick && data.session.aiPick.garmentPrompt) || '';
+    frameUi.packName = '';
+    frameUi.pendingFile = null;
+    frameUi.busy = false;
+    frameUi.stage = '';
+    frameUi.uploadProgress = 0;
+    renderModal();
+    toast('已抽取 ' + data.session.frames.length + ' 帧，可点击「AI 挑图」或手动勾选');
+  } catch (error) {
+    frameUi.busy = false;
+    frameUi.stage = '';
+    frameUi.uploadProgress = 0;
+    frameUi.error = error instanceof Error ? error.message : String(error);
+    renderModal();
+    toast(frameUi.error);
+  }
+}
+
+function vfToggle(index) {
+  if (!frameUi.session) return;
+  if (frameUi.selected.has(index)) frameUi.selected.delete(index);
+  else frameUi.selected.add(index);
+  renderModal();
+}
+
+function vfPackToggle(index) {
+  if (!frameUi.pack) return;
+  if (frameUi.packSelected.has(index)) frameUi.packSelected.delete(index);
+  else frameUi.packSelected.add(index);
+  renderModal();
+}
+
+function vfZoom(index) {
+  const frame = vfCurrentFrames().find((item) => item.index === index);
+  if (!frame) return;
+  frameUi.lightbox = { frame };
+  renderModal();
+}
+
+async function vfAiPick() {
+  if (!frameUi.session || frameUi.busy || frameUi.aiRunning) return;
+  frameUi.aiRunning = true;
+  frameUi.aiError = '';
+  renderModal();
+  try {
+    const data = await api.pickVideoFrames(frameUi.session.id);
+    const nextSession = data.session || frameUi.session;
+    const picks = data.picks || (nextSession.aiPick && nextSession.aiPick.picks) || [];
+    frameUi.session = nextSession;
+    frameUi.selected = new Set(picks.map((item) => item.index));
+    frameUi.garmentPrompt = data.garmentPrompt || (nextSession.aiPick && nextSession.aiPick.garmentPrompt) || '';
+    frameUi.aiRunning = false;
+    renderModal();
+    toast('AI 已挑选 ' + picks.length + ' 帧并置顶，可手动调整');
+  } catch (error) {
+    frameUi.aiRunning = false;
+    frameUi.aiError = error instanceof Error ? error.message : String(error);
+    renderModal();
+    toast(frameUi.aiError);
+  }
+}
+
+function appendLocalRefs(refs) {
+  let added = 0;
+  let skipped = 0;
+  for (const ref of refs || []) {
+    if (!ref || !ref.id) continue;
+    if (!ui.task) break;
+    if (ui.task.refs.length >= MAX_REFS) break;
+    const key = refKey('local', ref.id);
+    if (ui.task.refs.some((item) => item.key === key)) { skipped += 1; continue; }
+    ui.task.refs.push({
+      key,
+      kind: 'local',
+      sourceId: ref.id,
+      label: ref.label || '抽帧包帧',
+      source: ref.source || '抽帧包',
+      thumb: ref.thumbUrl || refThumbUrl(ref.id),
+    });
+    added += 1;
+  }
+  return { added, skipped };
+}
+
+async function fillRefsFromSavedPack(pack, indices, { fromModal = false } = {}) {
+  if (!ui.task) { toast('请先在左栏点击 + 选择出图类型，再填入参考图'); return { added: 0, skipped: 0 }; }
+  const slots = MAX_REFS - ui.task.refs.length;
+  if (slots <= 0) { toast('参考图已达上限（' + MAX_REFS + ' 张），请先移除部分参考图'); return { added: 0, skipped: 0 }; }
+  const source = Array.isArray(indices) ? indices : (pack.frames || []).map((frame) => frame.index);
+  if (!source.length) { toast('请至少勾选 1 帧'); return { added: 0, skipped: 0 }; }
+  const chosen = source.slice(0, slots);
+  const truncated = source.length > chosen.length;
+  try {
+    const { refs } = await api.fillRefsFromFramePack(pack.id, chosen);
+    const { added, skipped } = appendLocalRefs(refs);
+    if (fromModal) ui.modal = null;
+    await refresh();
+    if (added) {
+      flashRefSlot(ui.task.refs[ui.task.refs.length - 1].key);
+      toast('已填入 ' + added + ' 张参考图' + (truncated ? '（已取前 ' + chosen.length + ' 帧，上限 ' + MAX_REFS + ' 张）' : ''));
+    } else {
+      toast(skipped ? '所选帧已在参考图中' : '未填入参考图');
+    }
+    return { added, skipped };
+  } catch (error) {
+    toast(error instanceof Error ? error.message : '填入参考图失败');
+    return { added: 0, skipped: 0 };
+  }
+}
+
+async function vfFillFromPack() {
+  if (!frameUi.pack) return;
+  const indices = [...frameUi.packSelected].sort((a, b) => a - b);
+  if (!indices.length) { toast('请至少勾选 1 帧'); return; }
+  await fillRefsFromSavedPack(frameUi.pack, indices, { fromModal: true });
+}
+
+async function vfSavePack({ fill = false } = {}) {
+  if (!frameUi.session || frameUi.busy || frameUi.aiRunning) return;
+  if (!frameUi.selected.size) { toast('请至少勾选 1 帧'); return; }
+  if (fill) {
+    if (!ui.task) { toast('请先在左栏点击 + 选择出图类型，再使用「保存并填入参考图」'); return; }
+    if (ui.task.refs.length >= MAX_REFS) { toast('参考图已达上限（' + MAX_REFS + ' 张），请先移除部分参考图'); return; }
+  }
+  const allIndices = [...frameUi.selected].sort((a, b) => a - b);
+  const garmentPrompt = String(document.getElementById('vf-garment-prompt')?.value ?? frameUi.garmentPrompt).trim();
+  const name = String(document.getElementById('vf-pack-name')?.value ?? frameUi.packName).trim();
+  frameUi.garmentPrompt = garmentPrompt;
+  frameUi.packName = name;
+  frameUi.busy = true;
+  renderModal();
+  let pack = null;
+  try {
+    const saved = await api.saveFramePack({
+      sessionId: frameUi.session.id,
+      name,
+      selectedIndices: allIndices,
+      garmentPrompt,
+    });
+    pack = saved.pack;
+  } catch (error) {
+    frameUi.busy = false;
+    renderModal();
+    toast(error instanceof Error ? error.message : '保存抽帧包失败');
+    return;
+  }
+  if (!fill) {
+    frameUi.busy = false;
+    await refresh();
+    renderModal();
+    toast('抽帧包已保存到资产库');
+    return;
+  }
+  const slots = Math.max(0, MAX_REFS - ui.task.refs.length);
+  // 保存时按 allIndices 顺序写入抽帧包，包内帧编号即 0..N-1；按剩余槽位取前 N 个包内帧。
+  const fillIndices = Array.from({ length: Math.min(slots, allIndices.length) }, (_, i) => i);
+  try {
+    const { refs } = await api.fillRefsFromFramePack(pack.id, fillIndices);
+    const { added, skipped } = appendLocalRefs(refs);
+    frameUi.busy = false;
+    ui.modal = null;
+    await refresh();
+    if (added) {
+      flashRefSlot(ui.task.refs[ui.task.refs.length - 1].key);
+      const truncated = fillIndices.length < allIndices.length;
+      toast('已保存抽帧包并填入 ' + added + ' 张参考图' + (truncated ? '（已取前 ' + fillIndices.length + ' 帧，上限 ' + MAX_REFS + ' 张）' : ''));
+    } else {
+      toast('抽帧包已保存' + (skipped ? '，所选帧已在参考图中' : ''));
+    }
+  } catch (error) {
+    frameUi.busy = false;
+    await refreshStateSilent();
+    renderModal();
+    toast('抽帧包已保存，但填入参考图失败：' + (error instanceof Error ? error.message : String(error)));
+  }
+}
+
 /* ---------- 事件处理 ---------- */
 async function handleAction(act, el) {
   const id = el.getAttribute('data-id');
@@ -1236,6 +1728,57 @@ async function handleAction(act, el) {
     case 'close-modal': closeModal(); return;
     case 'open-presets': ui.modal = { type: 'presetManage' }; render(); return;
     case 'open-settings': ui.modal = { type: 'settings' }; render(); return;
+    case 'open-video-frames': openVideoFrames(); return;
+    case 'pick-video-file': {
+      const input = document.getElementById('hidden-video-file');
+      if (input && !frameUi.busy) input.click();
+      return;
+    }
+    case 'vf-start-extract': await vfStartExtract(); return;
+    case 'vf-toggle': vfToggle(Number(el.getAttribute('data-idx'))); return;
+    case 'vf-pack-toggle': vfPackToggle(Number(el.getAttribute('data-idx'))); return;
+    case 'vf-zoom': vfZoom(Number(el.getAttribute('data-idx'))); return;
+    case 'vf-lightbox-close':
+    case 'vf-lightbox-backdrop':
+      frameUi.lightbox = null;
+      renderModal();
+      return;
+    case 'vf-ai-pick': await vfAiPick(); return;
+    case 'vf-save-pack': await vfSavePack({ fill: false }); return;
+    case 'vf-save-fill': await vfSavePack({ fill: true }); return;
+    case 'vf-pack-fill': await vfFillFromPack(); return;
+    case 'open-frame-packs': ui.rightMode = 'framePacks'; render(); return;
+    case 'open-pack-detail': await openFramePackDetail(id); return;
+    case 'pack-add-refs': {
+      const pack = (state.framePacks || []).find((item) => item.id === id);
+      if (pack) await fillRefsFromSavedPack(pack);
+      return;
+    }
+    case 'pack-delete': {
+      const pack = frameUi.pack && frameUi.pack.id === id
+        ? frameUi.pack
+        : (state.framePacks || []).find((item) => item.id === id);
+      ui.modal = {
+        type: 'confirm',
+        title: '删除抽帧包',
+        text: '删除抽帧包「' + (pack ? pack.name : '') + '」？抽帧文件会移入数据目录的 trash 子目录，删除后无法再从资产库复用。',
+        confirmLabel: '删除',
+        action: 'deleteFramePack',
+        payload: id,
+      };
+      render();
+      return;
+    }
+    case 'clear-vision-key':
+      ui.modal = {
+        type: 'confirm',
+        title: '清除识图 AI 密钥',
+        text: '清除识图 / 文案 AI 已保存的 API Key？清除后 AI 写名称与视频抽帧挑图将无法调用该配置。',
+        confirmLabel: '清除',
+        action: 'clearVisionKey',
+      };
+      render();
+      return;
     case 'open-preset-picker': openPresetPicker(); return;
     case 'pick-preset': pickPreset(id); return;
     case 'pm-add': ui.modal = { type: 'presetManage', editing: 'new' }; render(); return;
@@ -1270,6 +1813,15 @@ async function handleAction(act, el) {
         }, '历史记录已删除');
       } else if (modal.action === 'clearKey') {
         await run(async () => { await api.setSecret(modal.payload, ''); ui.modal = { type: 'settings' }; await refresh(); }, '已清除该渠道密钥');
+      } else if (modal.action === 'clearVisionKey') {
+        await run(async () => { await api.setVisionKey(''); ui.modal = { type: 'settings' }; await refresh(); }, '已清除识图 AI 密钥');
+      } else if (modal.action === 'deleteFramePack') {
+        await run(async () => {
+          await api.deleteFramePack(modal.payload);
+          frameUi.pack = null;
+          ui.modal = null;
+          await refresh();
+        }, '抽帧包已删除');
       }
       return;
     }
@@ -1374,7 +1926,7 @@ async function handleAction(act, el) {
       }
       render(); return;
     }
-    case 'sel-cat': ui.selCat = id; render(); return;
+    case 'sel-cat': ui.selCat = id; ui.rightMode = 'assets'; render(); return;
     case 'open-cat-manage': ui.modal = { type: 'categoryManage' }; render(); return;
     case 'cat-rename': {
       const index = Number(el.getAttribute('data-idx'));
@@ -1467,7 +2019,21 @@ document.addEventListener('click', (event) => {
 
 document.addEventListener('input', (event) => {
   const target = event.target;
-  if (!target || !target.id || !ui.task) return;
+  if (!target || !target.id) return;
+  if (target.id === 'vf-target') {
+    const value = Number(target.value);
+    if (Number.isInteger(value)) frameUi.targetFrames = value;
+    return;
+  }
+  if (target.id === 'vf-pack-name') {
+    frameUi.packName = target.value;
+    return;
+  }
+  if (target.id === 'vf-garment-prompt') {
+    frameUi.garmentPrompt = target.value;
+    return;
+  }
+  if (!ui.task) return;
   if (target.id === 'prompt-input') {
     ui.task.prompt = target.value;
     const badge = document.getElementById('prompt-dirty');
@@ -1528,6 +2094,10 @@ document.addEventListener('change', (event) => {
     const file = target.files && target.files[0];
     target.value = '';
     if (file) void importOriginalFile(file);
+  } else if (target.id === 'hidden-video-file') {
+    const file = target.files && target.files[0];
+    target.value = '';
+    if (file) vfSelectFile(file);
   }
 });
 
@@ -1577,20 +2147,63 @@ document.addEventListener('drop', (event) => {
   }
 });
 
-/* 剪贴板粘贴图片 */
+/* 剪贴板粘贴：视频抽帧弹窗内粘贴视频；其他场景粘贴图片作为参考图 */
 window.addEventListener('paste', (event) => {
-  const files = Array.from((event.clipboardData && event.clipboardData.files) || []).filter(
-    (file) => file.type && file.type.startsWith('image/')
-  );
-  if (!files.length) return;
+  const files = Array.from((event.clipboardData && event.clipboardData.files) || []);
+  const videoFiles = files.filter((file) => {
+    const type = String(file.type || '').toLowerCase();
+    const name = String(file.name || '').toLowerCase();
+    return type.startsWith('video/') || /\.(mp4|mov|webm)$/.test(name);
+  });
+  if (videoFiles.length && ui.modal && ui.modal.type === 'videoFrames' && !frameUi.session && !frameUi.pack && !frameUi.busy) {
+    event.preventDefault();
+    vfSelectFile(videoFiles[0]);
+    return;
+  }
+  const images = files.filter((file) => file.type && file.type.startsWith('image/'));
+  if (!images.length) return;
   event.preventDefault();
-  void addRefFromFiles(files, '粘贴');
+  void addRefFromFiles(images, '粘贴');
+});
+
+/* 视频抽帧弹窗：拖拽视频到上传区 */
+document.addEventListener('dragover', (event) => {
+  const zone = event.target.closest && event.target.closest('#vf-dropzone');
+  if (!zone || frameUi.busy) return;
+  event.preventDefault();
+  zone.classList.add('dragover');
+});
+
+document.addEventListener('dragleave', (event) => {
+  const zone = event.target.closest && event.target.closest('#vf-dropzone');
+  if (!zone) return;
+  if (!zone.contains(event.relatedTarget)) zone.classList.remove('dragover');
+});
+
+document.addEventListener('drop', (event) => {
+  const zone = event.target.closest && event.target.closest('#vf-dropzone');
+  if (!zone) return;
+  event.preventDefault();
+  zone.classList.remove('dragover');
+  const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+  if (file && !frameUi.busy) vfSelectFile(file);
 });
 
 window.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && frameUi.lightbox) {
+    event.preventDefault();
+    frameUi.lightbox = null;
+    renderModal();
+    return;
+  }
   if (event.key === 'Escape' && ui.modal) {
     event.preventDefault();
     closeModal();
+    return;
+  }
+  if ((event.key === 'Enter' || event.key === ' ') && event.target && event.target.matches && event.target.matches('#vf-dropzone')) {
+    event.preventDefault();
+    event.target.click();
     return;
   }
   if ((event.key === 'Enter' || event.key === ' ') && event.target && event.target.matches && event.target.matches('.hist-card')) {

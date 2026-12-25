@@ -21,8 +21,14 @@ from .config import (
     CHANNEL_DEFAULTS,
     CHANNEL_IDS,
     CHANNEL_NAMES,
+    DEFAULT_FRAME_COUNT,
+    MAX_FRAME_COUNT,
     MAX_IMAGE_BYTES,
+    MAX_VIDEO_BYTES,
+    MIN_FRAME_COUNT,
     STATIC_DIR,
+    VIDEO_EXTENSIONS,
+    VISION_TIMEOUT_SECONDS,
     default_data_dir,
     env_base_path,
     env_cloud_mode,
@@ -30,6 +36,7 @@ from .config import (
     normalize_base_path,
 )
 from .errors import AppError
+from .frame_packs import FramePackService
 from .history import HistoryService
 from .jobs import JobManager
 from .library import LibraryService
@@ -38,6 +45,7 @@ from .presets import PresetService
 from .prompt_ai import PromptAiClient
 from .providers import ProviderClient
 from .settings import (
+    VISION_SECRET_KEY,
     SecretsService,
     SettingsService,
     default_settings,
@@ -76,6 +84,9 @@ def create_app(
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI):
+        frame_service = getattr(application.state, "frame_pack_service", None)
+        if frame_service is not None:
+            frame_service.cleanup_expired()
         yield
         manager = getattr(application.state, "job_manager", None)
         if manager is not None:
@@ -102,6 +113,7 @@ def create_app(
     app.state.preset_service = PresetService(app.state.store)
     app.state.library_service = LibraryService(app.state.store)
     app.state.history_service = HistoryService(app.state.store, app.state.library_service, base_path=resolved_base)
+    app.state.frame_pack_service = FramePackService(app.state.store, base_path=resolved_base)
     app.state.provider = provider_client or ProviderClient()
     app.state.prompt_ai = prompt_ai_client or PromptAiClient()
     app.state.job_manager = JobManager(
@@ -175,6 +187,9 @@ def create_app(
             "helperChannel": settings["helperChannel"],
             "helperModel": settings["helperModel"],
             "helperEndpoint": settings["helperEndpoint"],
+            "visionEndpoint": settings.get("visionEndpoint", ""),
+            "visionModel": settings.get("visionModel", ""),
+            "hasVisionApiKey": app.state.secrets_service.has_key(VISION_SECRET_KEY),
             "maxConcurrentJobs": settings["maxConcurrentJobs"],
             "openaiTimeoutSeconds": settings["openaiTimeoutSeconds"],
             "channels": settings["channels"],
@@ -195,6 +210,7 @@ def create_app(
             "assets": library.list_assets(),
             "settings": public_settings(),
             "history": history_state["history"],
+            "framePacks": app.state.frame_pack_service.list_packs(),
             "sessions": history_state["sessions"],
             "currentSessionId": history_state["currentSessionId"],
             "issues": list(store.issues),
@@ -205,6 +221,30 @@ def create_app(
             "secretsAvailable": is_secret_storage_available(),
             "version": APP_VERSION,
         }
+
+    def resolve_vision_ai() -> tuple[str, str, str, str]:
+        """解析识图 / 文案 AI 配置；独立配置为空时回退旧 helper 配置以兼容存量安装。"""
+        settings = app.state.settings_service.get()
+        endpoint = (settings.get("visionEndpoint") or "").strip()
+        model = (settings.get("visionModel") or "").strip()
+        secrets_service = app.state.secrets_service
+        has_vision_key = secrets_service.has_key(VISION_SECRET_KEY)
+        if endpoint or model or has_vision_key:
+            if not endpoint:
+                raise AppError("VISION_ENDPOINT_MISSING", "请先在设置中填写识图 / 文案 AI 的接口地址", 400)
+            if not model:
+                raise AppError("VISION_MODEL_MISSING", "请先在设置中填写识图 / 文案 AI 的模型 ID", 400)
+            api_key = secrets_service.get_key(VISION_SECRET_KEY)
+            if not api_key.strip():
+                raise AppError("KEY_MISSING", "请先配置识图 / 文案 AI 的 API Key", 400)
+            return endpoint, model, api_key, "vision"
+        helper_channel = settings["helperChannel"]
+        return (
+            settings["helperEndpoint"],
+            settings["helperModel"],
+            secrets_service.get_key(helper_channel),
+            "helper:" + helper_channel,
+        )
 
     @router.get("/healthz")
     async def healthz():
@@ -233,10 +273,23 @@ def create_app(
     async def put_secret(request: Request):
         payload = await _json_body(request)
         channel = payload.get("channel")
+        if channel not in CHANNEL_IDS:
+            raise AppError("INVALID_CHANNEL", "未知渠道", 400)
         api_key = payload.get("apiKey")
         has_keys = app.state.secrets_service.set_key(channel, api_key)
         app.state.store.append_log(f"secret updated for channel={channel} configured={bool(str(api_key or '').strip())}")
         return {"hasKey": has_keys}
+
+    @router.put("/api/vision/key")
+    async def put_vision_key(request: Request):
+        payload = await _json_body(request)
+        api_key = payload.get("apiKey")
+        if api_key is not None and not isinstance(api_key, str):
+            raise AppError("INVALID_ARGUMENT", "密钥格式无效", 400)
+        app.state.secrets_service.set_key(VISION_SECRET_KEY, api_key)
+        configured = app.state.secrets_service.has_key(VISION_SECRET_KEY)
+        app.state.store.append_log(f"vision secret updated configured={configured}")
+        return {"hasVisionApiKey": configured}
 
     @router.post("/api/data/open-directory")
     async def open_data_directory():
@@ -448,25 +501,160 @@ def create_app(
             image_bytes = path.read_bytes()
         else:
             raise AppError("INVALID_ARGUMENT", "仅支持 multipart 上传 file 或 JSON {historyId}", 400)
-        settings = app.state.settings_service.get()
-        helper_channel = settings["helperChannel"]
-        api_key = app.state.secrets_service.get_key(helper_channel)
         try:
+            endpoint, model, api_key, config_source = resolve_vision_ai()
             result = await app.state.prompt_ai.garment_name(
-                endpoint=settings["helperEndpoint"],
+                endpoint=endpoint,
                 api_key=api_key,
-                model=settings["helperModel"],
+                model=model,
                 image_bytes=image_bytes,
             )
         except AppError as exc:
-            app.state.store.append_log(
-                f"ai garment-name failed channel={helper_channel} code={exc.code}"
-            )
+            app.state.store.append_log(f"ai garment-name failed code={exc.code}")
             raise
         app.state.store.append_log(
-            f"ai garment-name ok channel={helper_channel} elapsed_ms={result['elapsedMs']}"
+            f"ai garment-name ok source={config_source} elapsed_ms={result['elapsedMs']}"
         )
         return {"ok": True, **result}
+
+    # ---------- 视频抽帧 / AI 挑图 / 抽帧包 ----------
+    @router.post("/api/video-frames/extract")
+    async def extract_video_frames(
+        request: Request,
+        targetFrames: int = DEFAULT_FRAME_COUNT,
+        filename: str = "video.mp4",
+    ):
+        if targetFrames < MIN_FRAME_COUNT or targetFrames > MAX_FRAME_COUNT:
+            raise AppError(
+                "INVALID_ARGUMENT",
+                f"抽帧数量需为 {MIN_FRAME_COUNT}–{MAX_FRAME_COUNT} 的整数",
+                400,
+            )
+        extension = Path(filename or "").suffix.lower()
+        if extension not in VIDEO_EXTENSIONS:
+            raise AppError("UNSUPPORTED_VIDEO_FORMAT", "仅支持 MP4 / MOV / WebM 视频", 400)
+        content_type = (request.headers.get("content-type") or "").lower()
+        if content_type and not (
+            content_type.startswith("video/") or content_type.startswith("application/octet-stream")
+        ):
+            raise AppError("UNSUPPORTED_VIDEO_FORMAT", "仅支持上传视频文件", 400)
+        service = app.state.frame_pack_service
+        service.cleanup_expired()
+        tmp_path = service.create_upload_path(extension)
+        total = 0
+        try:
+            with open(tmp_path, "wb") as stream:
+                async for chunk in request.stream():
+                    if not chunk:
+                        continue
+                    total += len(chunk)
+                    if total > MAX_VIDEO_BYTES:
+                        raise AppError(
+                            "VIDEO_TOO_LARGE",
+                            f"视频文件不能超过 {MAX_VIDEO_BYTES // (1024 * 1024)} MiB",
+                            413,
+                        )
+                    stream.write(chunk)
+                stream.flush()
+                os.fsync(stream.fileno())
+            if total <= 0:
+                raise AppError("INVALID_VIDEO", "视频文件为空", 400)
+            session = service.extract_session(tmp_path, filename=filename, target_frames=targetFrames)
+            app.state.store.append_log(
+                f"video frames extracted session={session['id']} frames={len(session['frames'])} bytes={total}"
+            )
+            return {"session": session}
+        finally:
+            try:
+                if tmp_path.exists():
+                    tmp_path.unlink()
+            except OSError:
+                pass
+
+    @router.post("/api/video-frames/sessions/{session_id}/ai-pick")
+    async def ai_pick_video_frames(session_id: str):
+        service = app.state.frame_pack_service
+        session = service.get_session(session_id)
+        try:
+            endpoint, model, api_key, config_source = resolve_vision_ai()
+            frames_payload = [
+                {
+                    "index": frame["index"],
+                    "timeSec": frame.get("timeSec", 0),
+                    "image": service.session_thumb_bytes(session_id, frame["index"]),
+                }
+                for frame in session["frames"]
+            ]
+            result = await app.state.prompt_ai.pick_frames(
+                endpoint=endpoint,
+                api_key=api_key,
+                model=model,
+                frames=frames_payload,
+                timeout=VISION_TIMEOUT_SECONDS,
+            )
+        except AppError as exc:
+            app.state.store.append_log(f"ai frame-pick failed session={session_id} code={exc.code}")
+            raise
+        updated = service.record_ai_pick(
+            session_id,
+            picks=result["picks"],
+            garment_prompt=result["garmentPrompt"],
+            elapsed_ms=result["elapsedMs"],
+            model=model,
+        )
+        app.state.store.append_log(
+            f"ai frame-pick ok session={session_id} source={config_source} picks={len(result['picks'])}"
+            f" elapsed_ms={result['elapsedMs']}"
+        )
+        return {
+            "ok": True,
+            "session": updated,
+            "picks": result["picks"],
+            "garmentPrompt": result["garmentPrompt"],
+            "elapsedMs": result["elapsedMs"],
+        }
+
+    @router.get("/api/video-frames/sessions/{session_id}/frames/{frame_index}")
+    async def session_frame_image(session_id: str, frame_index: int, variant: str = "thumb"):
+        path = app.state.frame_pack_service.session_frame_path(session_id, frame_index, variant)
+        return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
+
+    @router.get("/api/frame-packs")
+    async def list_frame_packs():
+        return {"packs": app.state.frame_pack_service.list_packs()}
+
+    @router.post("/api/frame-packs")
+    async def save_frame_pack(request: Request):
+        payload = await _json_body(request)
+        pack = app.state.frame_pack_service.save_pack(payload)
+        app.state.store.append_log(f"frame pack saved id={pack['id']} frames={len(pack['frames'])}")
+        return {"pack": pack}
+
+    @router.get("/api/frame-packs/{pack_id}")
+    async def get_frame_pack(pack_id: str):
+        return {"pack": app.state.frame_pack_service.get_pack(pack_id)}
+
+    @router.delete("/api/frame-packs/{pack_id}")
+    async def delete_frame_pack(pack_id: str):
+        result = app.state.frame_pack_service.delete_pack(pack_id)
+        app.state.store.append_log(f"frame pack deleted id={pack_id}")
+        return result
+
+    @router.get("/api/frame-packs/{pack_id}/frames/{frame_index}")
+    async def frame_pack_image(pack_id: str, frame_index: int, variant: str = "thumb"):
+        path = app.state.frame_pack_service.pack_frame_path(pack_id, frame_index, variant)
+        return FileResponse(
+            path=path,
+            media_type="image/jpeg",
+            headers={"Cache-Control": "private, max-age=31536000, immutable"},
+        )
+
+    @router.post("/api/frame-packs/{pack_id}/to-refs")
+    async def frame_pack_to_refs(pack_id: str, request: Request):
+        payload = await _json_body(request)
+        refs = app.state.frame_pack_service.to_refs(pack_id, payload.get("indices"))
+        app.state.store.append_log(f"frame pack to-refs id={pack_id} refs={len(refs)}")
+        return {"refs": refs}
 
     @router.get("/api/internal/outputs")
     async def internal_outputs(kind: str = "generated", limit: int = 50, offset: int = 0):

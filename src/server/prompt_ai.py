@@ -1,4 +1,4 @@
-"""提示词/识图辅助模型客户端：OpenAI 兼容 /chat/completions（供 AI 写名称等能力复用）。"""
+"""提示词/识图辅助模型客户端：OpenAI 兼容 /chat/completions（AI 写名称、视频抽帧挑图）。"""
 from __future__ import annotations
 
 import base64
@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 import httpx
 from PIL import Image
 
+from .config import VISION_TIMEOUT_SECONDS
 from .errors import AppError
 
 NAME_PROMPT = (
@@ -20,11 +21,39 @@ NAME_PROMPT = (
     "1. name：简洁款式名称，不超过 12 个汉字，直接说品类与核心特征（如「V 领绞花针织开衫」），"
     "不要包含品牌名、尺码、价格、促销词、标点或多余形容词。\n"
     "2. sellingPoint：一句话卖点，不超过 30 个汉字，客观描述版型、面料或设计细节，不夸大、不使用绝对化用语。\n"
-    "仅返回一个 JSON 对象，包含 name 与 sellingPoint 两个字符串字段（严格 json 输出）。"
+    "3. tags：2~4 个简短中文标签，每个 2~8 个汉字，概括品类、版型、面料或风格（如「针织」「V领」「温柔风」）。\n"
+    "仅返回一个 JSON 对象，包含 name 与 sellingPoint 两个字符串字段和 tags 字符串数组（严格 json 输出）。"
 )
+
+FRAME_CATEGORIES = ("正面全景", "背面全景", "面料纹理", "工艺细节")
+_CATEGORY_ALIASES = (
+    ("正面", "正面全景"),
+    ("背面", "背面全景"),
+    ("面料", "面料纹理"),
+    ("材质", "面料纹理"),
+    ("纹理", "面料纹理"),
+    ("细节", "工艺细节"),
+    ("工艺", "工艺细节"),
+    ("做工", "工艺细节"),
+)
+
+VISION_PICK_PROMPT = (
+    "你是服装视频抽帧选图助手。下面按顺序给出同一段服装视频的若干编号抽帧（图1…图N），"
+    "请挑选最适合作为服装商品生图参考的 5~6 张，优先兼顾正面、背面、面料与工艺细节，画面需清晰、完整、少遮挡。\n"
+    "要求：\n"
+    "1. picks：数组，每项包含 index（1 起的图编号，必须对应给出的帧）、category（只能是以下四类之一："
+    + " / ".join(FRAME_CATEGORIES)
+    + "）、reason（不超过 30 个汉字的简短理由）。\n"
+    "2. garmentPrompt：基于画面客观描述视频中的服装（品类、版型、领型/袖型、颜色、面料质感、图案或工艺细节），"
+    "用于后续生图提示词；不要包含品牌名、尺码、价格、促销词，不要编造画面中看不到的元素，不超过 200 字。\n"
+    "仅返回一个 JSON 对象，结构为 {\"picks\": [...], \"garmentPrompt\": \"...\"}（严格 json 输出）。"
+)
+
 MAX_NAME_IMAGE_BYTES = 30 * 1024 * 1024
 MAX_NAME_EDGE = 1024
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+MAX_PICK_FRAMES = 30
+MAX_PICK_RESULTS = 6
 _FENCE_RE = re.compile(r"```(?:json)?\s*(.+?)\s*```", re.S | re.I)
 
 
@@ -41,7 +70,7 @@ def build_chat_endpoint(endpoint: str) -> str:
     return raw.rstrip("/") + "/chat/completions"
 
 
-def prepare_image_data_url(image_bytes: bytes, *, max_edge: int = MAX_NAME_EDGE) -> str:
+def prepare_image_data_url(image_bytes: bytes, *, max_edge: int = MAX_NAME_EDGE, quality: int = 85) -> str:
     if not image_bytes:
         raise AppError("INVALID_IMAGE", "图片不能为空", 400)
     if len(image_bytes) > MAX_NAME_IMAGE_BYTES:
@@ -56,10 +85,19 @@ def prepare_image_data_url(image_bytes: bytes, *, max_edge: int = MAX_NAME_EDGE)
             if scale < 1.0:
                 image = image.resize((max(1, round(width * scale)), max(1, round(height * scale))), Image.LANCZOS)
             buffer = io.BytesIO()
-            image.save(buffer, format="JPEG", quality=85)
+            image.save(buffer, format="JPEG", quality=int(quality))
     except Exception:
         raise AppError("INVALID_IMAGE", "不是有效的图片文件", 400)
     return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
+def _thumb_data_url(image_bytes: bytes) -> str:
+    """视频抽帧压缩图已是长边 768px 的 JPEG（质量 78），直接编码避免二次压缩。"""
+    if not image_bytes:
+        raise AppError("INVALID_IMAGE", "抽帧图片不能为空", 400)
+    if len(image_bytes) > MAX_NAME_IMAGE_BYTES:
+        raise AppError("IMAGE_TOO_LARGE", "抽帧图片过大", 413)
+    return "data:image/jpeg;base64," + base64.b64encode(image_bytes).decode("ascii")
 
 
 def build_name_payload(model: str, data_url: str) -> dict[str, Any]:
@@ -81,6 +119,25 @@ def build_name_payload(model: str, data_url: str) -> dict[str, Any]:
     }
 
 
+def build_pick_payload(model: str, frames: list[dict[str, Any]]) -> dict[str, Any]:
+    content: list[dict[str, Any]] = [{"type": "text", "text": VISION_PICK_PROMPT}]
+    for frame in frames:
+        number = int(frame["index"]) + 1
+        time_sec = float(frame.get("timeSec") or 0.0)
+        content.append({"type": "text", "text": f"图{number}（时间 {time_sec:.1f} 秒）"})
+        content.append(
+            {"type": "image_url", "image_url": {"url": _thumb_data_url(bytes(frame.get("image") or b""))}}
+        )
+    return {
+        "model": model,
+        "messages": [{"role": "user", "content": content}],
+        "response_format": {"type": "json_object"},
+        "max_tokens": 1600,
+        "temperature": 0.2,
+        "stream": False,
+    }
+
+
 def _extract_json_text(content: str) -> str:
     text = (content or "").strip()
     match = _FENCE_RE.search(text)
@@ -92,7 +149,44 @@ def _extract_json_text(content: str) -> str:
     return text
 
 
-def parse_name_content(content: str) -> dict[str, str]:
+def _normalize_tags(value: Any, name: str, selling_point: str) -> list[str]:
+    tags: list[str] = []
+    raw_items: list[Any]
+    if isinstance(value, list):
+        raw_items = value
+    elif isinstance(value, str):
+        raw_items = re.split(r"[,，、;；\s]+", value)
+    else:
+        raw_items = []
+    for item in raw_items:
+        if not isinstance(item, str):
+            continue
+        tag = item.strip().lstrip("#").strip()
+        if not tag:
+            continue
+        tag = tag[:12]
+        if tag not in tags:
+            tags.append(tag)
+        if len(tags) >= 4:
+            break
+    if len(tags) < 2:
+        candidates = []
+        if name:
+            candidates.append(name.strip()[:6])
+        if selling_point:
+            candidates.extend(
+                clause[:8] for clause in re.split(r"[，,。；;、\s]+", selling_point) if 2 <= len(clause) <= 8
+            )
+        candidates.extend(["服装", "款式"])
+        for candidate in candidates:
+            if candidate and candidate not in tags:
+                tags.append(candidate)
+            if len(tags) >= 2:
+                break
+    return tags[:4]
+
+
+def parse_name_content(content: str, *, include_tags: bool = False) -> dict[str, Any]:
     try:
         data = json.loads(_extract_json_text(content))
     except Exception:
@@ -113,7 +207,95 @@ def parse_name_content(content: str) -> dict[str, str]:
         raise AppError("PROMPT_AI_PARSE_FAILED", "辅助模型未返回款式名称（name）", 502)
     if not selling_point:
         raise AppError("PROMPT_AI_PARSE_FAILED", "辅助模型未返回一句话卖点（sellingPoint）", 502)
-    return {"name": name[:60], "sellingPoint": selling_point[:200]}
+    result: dict[str, Any] = {"name": name[:60], "sellingPoint": selling_point[:200]}
+    if include_tags:
+        tags_value = None
+        for key in ("tags", "tag", "labels", "labels_cn", "标签"):
+            if key in data:
+                tags_value = data[key]
+                break
+        result["tags"] = _normalize_tags(tags_value, result["name"], result["sellingPoint"])
+    return result
+
+
+def _normalize_category(value: Any) -> str:
+    raw = value.strip() if isinstance(value, str) else ""
+    if not raw:
+        return "工艺细节"
+    for target in FRAME_CATEGORIES:
+        if raw == target or target in raw:
+            return target
+    for alias, target in _CATEGORY_ALIASES:
+        if alias in raw:
+            return target
+    return raw[:12]
+
+
+def _parse_index(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, str):
+        digits = re.findall(r"\d+", value)
+        if len(digits) == 1:
+            return int(digits[0])
+    return None
+
+
+def parse_pick_content(content: str, frame_count: int) -> dict[str, Any]:
+    try:
+        data = json.loads(_extract_json_text(content))
+    except Exception:
+        raise AppError("PROMPT_AI_PARSE_FAILED", "识图模型返回内容无法解析为 JSON", 502)
+    if not isinstance(data, dict):
+        raise AppError("PROMPT_AI_PARSE_FAILED", "识图模型返回的 JSON 不是对象", 502)
+    raw_picks = None
+    for key in ("picks", "selected", "selections", "frames", "选择", "选中"):
+        if isinstance(data.get(key), list):
+            raw_picks = data[key]
+            break
+    if not isinstance(raw_picks, list):
+        raise AppError("PROMPT_AI_PARSE_FAILED", "识图模型未返回 picks 数组", 502)
+    picks: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    for item in raw_picks:
+        if not isinstance(item, dict):
+            continue
+        raw_index = None
+        for key in ("index", "frame", "frameIndex", "number", "id", "编号", "序号"):
+            if key in item:
+                raw_index = item[key]
+                break
+        number = _parse_index(raw_index)
+        if number is None:
+            continue
+        # 约定模型使用 1 起编号
+        if number < 1 or number > frame_count:
+            continue
+        index = number - 1
+        if index in seen:
+            continue
+        seen.add(index)
+        category = _normalize_category(item.get("category") or item.get("type") or item.get("类别"))
+        reason = item.get("reason") or item.get("why") or item.get("理由") or ""
+        reason = reason.strip() if isinstance(reason, str) else ""
+        picks.append({"index": index, "category": category, "reason": reason[:200]})
+        if len(picks) >= MAX_PICK_RESULTS:
+            break
+    if not picks:
+        raise AppError("PROMPT_AI_PARSE_FAILED", "识图模型未返回有效的帧编号（1–" + str(frame_count) + "）", 502)
+    garment_prompt = ""
+    for key in ("garmentPrompt", "garment_prompt", "garmentDescription", "garment_description", "prompt", "服装描述"):
+        value = data.get(key)
+        if isinstance(value, str) and value.strip():
+            garment_prompt = value.strip()
+            break
+    if not garment_prompt:
+        raise AppError("PROMPT_AI_PARSE_FAILED", "识图模型未返回服装描述（garmentPrompt）", 502)
+    return {"picks": picks, "garmentPrompt": garment_prompt[:2000]}
 
 
 def _upstream_message(response: httpx.Response) -> str:
@@ -136,22 +318,16 @@ class PromptAiClient:
     def __init__(self, transport: httpx.AsyncBaseTransport | None = None):
         self.transport = transport
 
-    async def garment_name(
+    async def _post_chat(
         self,
         *,
         endpoint: str,
         api_key: str,
         model: str,
-        image_bytes: bytes,
-        timeout: float = 90.0,
-    ) -> dict[str, Any]:
-        if not isinstance(model, str) or not model.strip():
-            raise AppError("HELPER_MODEL_MISSING", "请先在设置中填写辅助模型 ID", 400)
-        if not isinstance(api_key, str) or not api_key.strip():
-            raise AppError("KEY_MISSING", "请先配置辅助渠道的 API Key", 400)
+        payload: dict[str, Any],
+        timeout: float,
+    ) -> tuple[str, int]:
         url = build_chat_endpoint(endpoint)
-        data_url = prepare_image_data_url(image_bytes)
-        payload = build_name_payload(model.strip(), data_url)
         headers = {"Authorization": "Bearer " + api_key.strip(), "Content-Type": "application/json"}
         started = time.perf_counter()
         try:
@@ -183,5 +359,54 @@ class PromptAiClient:
         content = message.get("content") if isinstance(message, dict) else None
         if not isinstance(content, str) or not content.strip():
             raise AppError("PROMPT_AI_FAILED", "辅助模型返回内容为空", 502)
-        parsed = parse_name_content(content)
-        return {"name": parsed["name"], "sellingPoint": parsed["sellingPoint"], "elapsedMs": elapsed_ms}
+        return content, elapsed_ms
+
+    async def garment_name(
+        self,
+        *,
+        endpoint: str,
+        api_key: str,
+        model: str,
+        image_bytes: bytes,
+        timeout: float = 90.0,
+    ) -> dict[str, Any]:
+        if not isinstance(model, str) or not model.strip():
+            raise AppError("HELPER_MODEL_MISSING", "请先在设置中填写辅助模型 ID", 400)
+        if not isinstance(api_key, str) or not api_key.strip():
+            raise AppError("KEY_MISSING", "请先配置辅助渠道的 API Key", 400)
+        data_url = prepare_image_data_url(image_bytes)
+        payload = build_name_payload(model.strip(), data_url)
+        content, elapsed_ms = await self._post_chat(
+            endpoint=endpoint, api_key=api_key, model=model, payload=payload, timeout=timeout
+        )
+        parsed = parse_name_content(content, include_tags=True)
+        return {
+            "name": parsed["name"],
+            "sellingPoint": parsed["sellingPoint"],
+            "tags": parsed["tags"],
+            "elapsedMs": elapsed_ms,
+        }
+
+    async def pick_frames(
+        self,
+        *,
+        endpoint: str,
+        api_key: str,
+        model: str,
+        frames: list[dict[str, Any]],
+        timeout: float = VISION_TIMEOUT_SECONDS,
+    ) -> dict[str, Any]:
+        if not frames:
+            raise AppError("NO_FRAMES", "没有可用的抽帧", 400)
+        if len(frames) > MAX_PICK_FRAMES:
+            raise AppError("INVALID_ARGUMENT", f"一次最多发送 {MAX_PICK_FRAMES} 帧", 400)
+        if not isinstance(model, str) or not model.strip():
+            raise AppError("HELPER_MODEL_MISSING", "请先在设置中填写识图 / 文案 AI 的模型 ID", 400)
+        if not isinstance(api_key, str) or not api_key.strip():
+            raise AppError("KEY_MISSING", "请先配置识图 / 文案 AI 的 API Key", 400)
+        payload = build_pick_payload(model.strip(), frames)
+        content, elapsed_ms = await self._post_chat(
+            endpoint=endpoint, api_key=api_key, model=model, payload=payload, timeout=timeout
+        )
+        parsed = parse_pick_content(content, len(frames))
+        return {**parsed, "elapsedMs": elapsed_ms}
