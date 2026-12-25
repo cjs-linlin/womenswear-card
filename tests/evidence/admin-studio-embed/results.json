@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "checks": [
+    "top navigation exposes 生图工作台 beside 账号管理",
+    "same-origin iframe loads without second login and fills the admin frame",
+    "library picker loads feed, filters presets, multi-selects and imports compressed images into rows",
+    "AI 写名称 fills garment name and selling point using the studio history id",
+    "saved products keep the AI selling point and uploaded media",
+    "去生图 closes the builder and switches to the embedded studio",
+    "home module media editor can pick from the studio library and upload the compressed image"
+  ],
+  "method": "fresh temporary SQLite, synthetic local studio upstream and fresh headless profile; real DOM controls and card admin APIs",
+  "screenshots": [
+    "01-studio-embed-1680",
+    "02-library-picker-1440",
+    "03-batch-ai-name-1440",
+    "04-go-studio-1440"
+  ]
+}

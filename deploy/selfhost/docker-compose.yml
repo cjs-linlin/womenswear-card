@@ -74,6 +74,8 @@ services:
       # container verbatim; format: raw disables compose $ interpolation.
       - path: /opt/apps/card/.env
         format: raw
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       NODE_ENV: production
       PORT: "8080"

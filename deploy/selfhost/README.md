@@ -9,13 +9,13 @@ Server layout: `/opt/apps/card/`
 | `/opt/apps/card/pg-data/` | PostgreSQL 17 数据目录 |
 | `/opt/apps/card/media/` | 本地媒体持久化目录（挂到 `card-serve` 的 `/data/media`） |
 | `/opt/backups/card/` | 每日备份（`db/` 为 pg_dump 压缩，`media/` 为硬链接增量快照） |
-| `/opt/apps/studio/` | 生图工作台（后续） |
+| `/opt/apps/studio/` | 生图工作台（同机独立容器，仅监听 127.0.0.1:18090；`card-serve` 经 `http://host.docker.internal:18090` 反代 `/admin/studio/`） |
 
 ## 组件
 
 - `postgres`（`postgres:17`）：不映射宿主端口。首次初始化（空 `pg-data`）时按顺序执行 `pg-init/00-auth.sql`（`anon`/`authenticated`/`service_role BYPASSRLS` 角色 + `auth.*` 函数，与 CloudBase PG 17.11 一致）和 `pg-init/10-apply-migrations.sh`（按文件名顺序应用 37 份迁移）。
 - `pg-gateway`（`card-pg-gateway:local`）：不映射宿主端口。仅提供 `POST /v1/rdb/rest/rpc/<fn>`；Bearer 令牌常量时间校验；`^card_[a-z0-9_]+$` 白名单（启动时从 `pg_proc` 读取，未知函数 404）；每次 RPC 在单事务内 `set_config('request.jwt.claims','{"role":"service_role"}',true)` + `SET LOCAL ROLE service_role`，PTxxx 业务错误原样映射为 HTTP 状态码。
-- `card-serve`：仅绑定 `127.0.0.1:${CARD_BIND_PORT:-18080}`，由 Caddy 反代到 `card.zisen.work`。
+- `card-serve`：仅绑定 `127.0.0.1:${CARD_BIND_PORT:-18080}`，由 Caddy 反代到 `card.zisen.work`。已配置 `extra_hosts: host.docker.internal:host-gateway`；在 `/opt/apps/card/.env` 同时填写 `STUDIO_UPSTREAM_URL=http://host.docker.internal:18090` 与 `STUDIO_INTERNAL_TOKEN`（取自 `/opt/apps/studio/.env` 的 `ST_INTERNAL_TOKEN`）后，经管理员会话鉴权反代 `/admin/studio/*`。任一缺失时 `/admin/studio/*` 返回 503，不影响核心名片服务。
 
 ## 启动 / 更新
 

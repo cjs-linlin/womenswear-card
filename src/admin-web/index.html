@@ -16,6 +16,7 @@
     <div class="admin-logo brand">名片工具 <small>管理后台</small></div>
     <nav id="admin-nav" class="topnav" aria-label="后台导航" hidden>
       <button type="button" class="nav-item" id="toggle-merchants" data-workspace="merchants" aria-controls="merchants" aria-current="page">账号管理</button>
+      <button type="button" class="nav-item" id="toggle-studio" data-workspace="studio" aria-controls="studio">生图工作台</button>
       <button type="button" class="nav-item" id="toggle-operations" data-workspace="operations" aria-controls="operations">运行状态</button>
       <button type="button" class="nav-item" id="open-platform-contact" aria-controls="platform-contact-dialog">开通联系方式</button>
     </nav>
@@ -132,6 +133,10 @@
         </section>
       </div>
     </div>
+  </section>
+
+  <section id="studio" class="workspace-panel studio-workspace" hidden tabindex="-1" aria-label="生图工作台">
+    <iframe id="studio-frame" class="studio-frame" title="生图工作台" referrerpolicy="same-origin"></iframe>
   </section>
 
   </main>

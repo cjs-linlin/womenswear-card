@@ -22,6 +22,7 @@
 !src/admin-web/account-config.js
 !src/admin-web/content-builder.js
 !src/admin-web/catalog-batch.js
+!src/admin-web/studio-library.js
 !src/admin-web/home-preview.js
 !src/admin-web/qr-code.js
 !src/admin-web/readonly-preview.js
