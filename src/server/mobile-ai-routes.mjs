@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { MerchantStoreError } from './storage/errors.mjs';
-import { readMobileToken, checkMobileOrigin, mobileCookie } from './mobile-merchant-routes.mjs';
+import { readMobileToken, checkMobileOrigin, mobileCookieHeaders } from './mobile-merchant-routes.mjs';
 import { resolveStudioConnection } from './studio-proxy.mjs';
 import { aiQuotaNotEnabled } from './storage/domain/mobile-ai.mjs';
 
@@ -514,7 +514,7 @@ export function createMobileAiDispatcher({
       return await dispatch(request, response, url);
     } catch (error) {
       if (error?.code === 'mobile_session_required') {
-        response.setHeader('Set-Cookie', mobileCookie(request, '', undefined, publicOrigin));
+        response.setHeader('Set-Cookie', mobileCookieHeaders(request, '', undefined, publicOrigin));
       }
       throw error;
     }

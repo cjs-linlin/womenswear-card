@@ -1317,10 +1317,14 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
     method: 'POST', origin: service.url, body: { phone: '13800000001', password: PW_A },
   });
   assert.equal(login.status, 200);
-  const mobileSetCookie = login.headers.get('set-cookie');
+  const loginCookies = login.headers.getSetCookie();
+  assert.equal(loginCookies.length, 2);
+  const mobileSetCookie = loginCookies[0];
   assert.match(mobileSetCookie,
     /^card_mobile_session=[A-Za-z0-9_-]{43}; Path=\/api; HttpOnly; SameSite=Strict; Max-Age=2592000; Expires=[^;]+$/);
   assert.equal(mobileSetCookie.includes('; Secure'), false);
+  assert.match(loginCookies[1],
+    /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/);
   const mobileToken = /^card_mobile_session=([A-Za-z0-9_-]{43});/.exec(mobileSetCookie)[1];
   const mobileCookie = `${MOBILE_COOKIE_NAME}=${mobileToken}`;
   assert.deepEqual(sortedKeys(login.data), ['expiresAt', 'merchant']);
@@ -1339,8 +1343,12 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
     const refused = await sendHttp(service, '/api/mobile/home', { cookie: badCookie });
     assert.equal(refused.status, 401);
     assert.equal(refused.data.error.code, 'mobile_session_required');
-    assert.match(refused.headers.get('set-cookie') ?? '',
+    const clearedCookies = refused.headers.getSetCookie();
+    assert.equal(clearedCookies.length, 2);
+    assert.match(clearedCookies[0],
       /^card_mobile_session=; Path=\/api; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/);
+    assert.match(clearedCookies[1],
+      /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/);
   }
 
   const homeRes = await sendHttp(service, '/api/mobile/home', { cookie: mobileCookie });
@@ -1647,23 +1655,30 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
   assert.equal(resetA.data.configured, true);
   const beforeInvalid = blobCounts();
   const clearCookie = /^card_mobile_session=; Path=\/api; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/;
+  const clearLegacyCookie = /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/;
+  const assertClearedCookie = headers => {
+    const cookies = headers.getSetCookie();
+    assert.equal(cookies.length, 2);
+    assert.match(cookies[0], clearCookie);
+    assert.match(cookies[1], clearLegacyCookie);
+  };
   const oldGet = await sendHttp(service, mediaPath, { cookie: mobileCookie, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(oldGet.status, 401);
   assert.equal(oldGet.data.error.code, 'mobile_session_required');
-  assert.match(oldGet.headers.get('set-cookie') ?? '', clearCookie);
+  assertClearedCookie(oldGet.headers);
   assert.equal(oldGet.headers.get('cache-control'), 'no-store');
   assert.equal(oldGet.headers.get('etag'), null);
   assert.equal(oldGet.bytes.subarray(0, 4).equals(bigPng.subarray(0, 4)), false);
   const oldHead = await fetch(service.url + mediaPath, { method: 'HEAD', headers: { Cookie: mobileCookie, 'If-None-Match': mediaEtag } });
   assert.equal(oldHead.status, 401);
-  assert.match(oldHead.headers.get('set-cookie') ?? '', clearCookie);
+  assertClearedCookie(oldHead.headers);
   assert.equal(oldHead.headers.get('cache-control'), 'no-store');
   assert.equal(oldHead.headers.get('etag'), null);
   assert.equal((await oldHead.arrayBuffer()).byteLength, 0);
   const oldRange = await sendHttp(service, mediaPath, { cookie: mobileCookie, headers: { Range: 'bytes=0-2', 'If-None-Match': mediaEtag } });
   assert.equal(oldRange.status, 401);
   assert.equal(oldRange.data.error.code, 'mobile_session_required');
-  assert.match(oldRange.headers.get('set-cookie') ?? '', clearCookie);
+  assertClearedCookie(oldRange.headers);
   assert.equal(oldRange.headers.get('cache-control'), 'no-store');
   assert.equal(oldRange.headers.get('etag'), null);
   assert.equal(oldRange.headers.get('content-type'), 'application/json; charset=utf-8');
@@ -1683,12 +1698,12 @@ test('mobile HTTP bridge keeps cookie, admin, production media controls and lega
   const loggedOutGet = await sendHttp(service, mediaPath, { cookie: resetCookie, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(loggedOutGet.status, 401);
   assert.equal(loggedOutGet.data.error.code, 'mobile_session_required');
-  assert.match(loggedOutGet.headers.get('set-cookie') ?? '', clearCookie);
+  assertClearedCookie(loggedOutGet.headers);
   assert.equal(loggedOutGet.headers.get('cache-control'), 'no-store');
   assert.equal(loggedOutGet.headers.get('etag'), null);
   const loggedOutHead = await fetch(service.url + mediaPath, { method: 'HEAD', headers: { Cookie: resetCookie, 'If-None-Match': mediaEtag } });
   assert.equal(loggedOutHead.status, 401);
-  assert.match(loggedOutHead.headers.get('set-cookie') ?? '', clearCookie);
+  assertClearedCookie(loggedOutHead.headers);
   assert.equal(loggedOutHead.headers.get('cache-control'), 'no-store');
   assert.equal(loggedOutHead.headers.get('etag'), null);
   assert.equal((await loggedOutHead.arrayBuffer()).byteLength, 0);

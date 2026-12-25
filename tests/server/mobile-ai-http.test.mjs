@@ -197,7 +197,10 @@ test('AI BFF enforces session binding, origin, input whitelist and studio failur
   const noCookie = await f.send('/api/m/ai/quota');
   assert.equal(noCookie.status, 401);
   assert.equal(noCookie.data.error.code, 'mobile_session_required');
-  assert.match(noCookie.headers.get('set-cookie') || '', /Max-Age=0/);
+  const noCookieHeaders = noCookie.headers.getSetCookie();
+  assert.equal(noCookieHeaders.length, 2);
+  assert.match(noCookieHeaders[0], /Path=\/api; HttpOnly; SameSite=Strict; Max-Age=0;/);
+  assert.match(noCookieHeaders[1], /Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0;/);
   const crossOrigin = await f.send('/api/m/ai/flat-lay', { method: 'POST', cookie: f.cookieA, origin: 'https://evil.invalid', body: {} });
   assert.equal(crossOrigin.status, 403);
   const injected = await f.send('/api/m/ai/flat-lay', { method: 'POST', cookie: f.cookieA, body: { sessionId: 'ai1.x.y', frameIndices: [0], merchantId: f.b.id } });

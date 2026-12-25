@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { openLocalMerchantStore } from '../../src/server/local-merchant-store.mjs';
 import { startLocalMerchantServer, createMerchantHttpHandler } from '../../src/server/local-server.mjs';
 import { createAsyncMerchantStore } from '../../src/server/storage/contracts.mjs';
-import { readMobileToken, mobileCookie, checkMobileOrigin } from '../../src/server/mobile-merchant-routes.mjs';
+import { readMobileToken, mobileCookie, mobileCookieHeaders, checkMobileOrigin } from '../../src/server/mobile-merchant-routes.mjs';
 
 const password = 'Synthetic-http-mobile-2026!';
 const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII=', 'base64');
@@ -43,7 +43,7 @@ async function fixture(t, { publicOrigin } = {}) {
     body: rawBody !== undefined ? rawBody : body === undefined ? undefined : JSON.stringify(body) });
     const bytes = await response.arrayBuffer();
     let data; try { data = JSON.parse(Buffer.from(bytes).toString()); } catch {}
-    return { status: response.status, data, bytes, headers: response.headers, cookie: response.headers.get('set-cookie')?.split(';')[0] };
+    return { status: response.status, data, bytes, headers: response.headers, setCookies: response.headers.getSetCookie(), cookie: response.headers.get('set-cookie')?.split(';')[0] };
   }
   const authA = await send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000001', password } });
   assert.equal(authA.status, 200, JSON.stringify(authA.data));
@@ -75,16 +75,44 @@ test('mobile Cookie is exact, rejects duplicate tokens and cross-site/missing Or
     assert.throws(() => checkMobileOrigin(proxy, badOrigin), { code: 'mobile_origin_denied' });
   }
   assert.match(mobileCookie(proxy, token, '2027-01-11T04:00:00.000Z', 'https://card.zisen.work'), /Path=\/api; HttpOnly; SameSite=Strict; Secure;/);
+  const headers = mobileCookieHeaders(request, token, '2027-01-11T04:00:00.000Z');
+  assert.equal(headers.length, 2);
+  assert.match(headers[0], /^card_mobile_session=[A-Za-z0-9_-]{43}; Path=\/api; HttpOnly; SameSite=Strict;/);
+  assert.match(headers[1], /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/);
+  const cleared = mobileCookieHeaders(request, '', undefined);
+  assert.match(cleared[0], /^card_mobile_session=; Path=\/api; HttpOnly; SameSite=Strict; Max-Age=0;/);
+  assert.match(cleared[1], /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0;/);
+  const secureHeaders = mobileCookieHeaders(proxy, token, '2027-01-11T04:00:00.000Z', 'https://card.zisen.work');
+  assert.ok(secureHeaders.every(header => header.includes('; Secure;')));
+  assert.match(secureHeaders[1], /Path=\/api\/mobile; HttpOnly; SameSite=Strict; Secure; Max-Age=0;/);
+});
+
+test('login and session clearing expire the legacy /api/mobile cookie so it cannot shadow /api', async t => {
+  const origin = 'https://card.zisen.work';
+  const f = await fixture(t, { publicOrigin: origin });
+  assert.equal(f.authA.setCookies.length, 2);
+  assert.match(f.authA.setCookies[0], /^card_mobile_session=[A-Za-z0-9_-]{43}; Path=\/api; HttpOnly; SameSite=Strict; Secure; Max-Age=2592000;/);
+  assert.match(f.authA.setCookies[1], /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Secure; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/);
+  const refused = await f.send('/api/mobile/auth/session');
+  assert.equal(refused.status, 401);
+  assert.equal(refused.setCookies.length, 2);
+  assert.match(refused.setCookies[0], /^card_mobile_session=; Path=\/api; HttpOnly; SameSite=Strict; Secure; Max-Age=0;/);
+  assert.match(refused.setCookies[1], /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Secure; Max-Age=0;/);
+  const logout = await f.send('/api/mobile/auth/logout', { method: 'POST', cookie: f.authA.cookie });
+  assert.equal(logout.status, 204);
+  assert.equal(logout.setCookies.length, 2);
+  assert.match(logout.setCookies[1], /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Secure; Max-Age=0;/);
 });
 
 test('trusted HTTPS public origin supports proxied mobile login, cookie clearing and logout', async t => {
   const origin = 'https://card.zisen.work';
   const f = await fixture(t, { publicOrigin: origin });
-  assert.match(f.authA.headers.get('set-cookie'), /; Secure/);
+  assert.ok(f.authA.setCookies.every(header => header.includes('; Secure;')));
   const missing = await f.send('/api/mobile/auth/session');
   assert.equal(missing.status, 401);
   assert.equal(missing.data.error.code, 'mobile_session_required');
-  assert.match(missing.headers.get('set-cookie'), /^card_mobile_session=; .*; Secure; Max-Age=0;/);
+  assert.equal(missing.setCookies.length, 2);
+  assert.ok(missing.setCookies.every(header => /^card_mobile_session=; .*; Secure; Max-Age=0;/.test(header)));
   const rejected = await f.send('/api/mobile/auth/login', { method: 'POST', origin: 'https://evil.invalid',
     body: { phone: '13800000001', password } });
   assert.equal(rejected.status, 403);
@@ -93,7 +121,8 @@ test('trusted HTTPS public origin supports proxied mobile login, cookie clearing
   assert.equal(session.status, 200);
   const logout = await f.send('/api/mobile/auth/logout', { method: 'POST', cookie: f.authA.cookie });
   assert.equal(logout.status, 204);
-  assert.match(logout.headers.get('set-cookie'), /^card_mobile_session=; .*; Secure; Max-Age=0;/);
+  assert.equal(logout.setCookies.length, 2);
+  assert.ok(logout.setCookies.every(header => /^card_mobile_session=; .*; Secure; Max-Age=0;/.test(header)));
 });
 
 test('real HTTP keeps role/tenant/whitelist boundaries and private media HEAD/Range non-oracular', async t => {
@@ -274,6 +303,8 @@ test('admin PUT mobile credentials accepts custom 6–128 passwords, rejects inv
   const login6 = await send('/api/mobile/auth/login', { method: 'POST', body: { phone: '13800000001', password: six } });
   assert.equal(login6.status, 200);
   assert.ok(login6.cookie);
+  assert.equal(login6.setCookies.length, 2);
+  assert.match(login6.setCookies[1], /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0;/);
 
   const eleven = 'Eleven-pass';
   const saved11 = await send(path, { method: 'PUT', cookie: admin.cookie, body: { phone: '13800000001', password: eleven } });

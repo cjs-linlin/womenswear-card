@@ -214,7 +214,10 @@ async function factoryHttp(t, harnessOptions = {}) {
     const res = await send('/api/mobile/auth/login', { method: 'POST', origin, body: { phone, password } });
     assert.equal(res.status, 200, JSON.stringify(res.data));
     assert.equal(JSON.stringify(res.data).includes(password), false);
-    const token = /^card_mobile_session=([A-Za-z0-9_-]{43});/.exec(res.headers.get('set-cookie'))[1];
+    const cookies = res.headers.getSetCookie();
+    assert.equal(cookies.length, 2);
+    assert.match(cookies[1], /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0;/);
+    const token = /^card_mobile_session=([A-Za-z0-9_-]{43});/.exec(cookies[0])[1];
     assert.equal(JSON.stringify(res.data).includes(token), false);
     return { token, cookie: `${MOBILE_COOKIE_NAME}=${token}`, expiresAt: res.data.expiresAt };
   };
@@ -430,6 +433,7 @@ test('32-migration production factory HTTP rejects cross-tenant, stale session a
   const storageGets = () => f.h.requests.filter(r => r.method === 'GET'
     && r.path.startsWith('/v1/storages/object/card-business-private/')).length;
   const clearCookie = /^card_mobile_session=; Path=\/api; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/;
+  const clearLegacyCookie = /^card_mobile_session=; Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT$/;
 
   const beforeCross = storageGets();
   const bGet = await f.send(mediaPath, { cookie: loginB.cookie, headers: { 'If-None-Match': mediaEtag } });
@@ -466,13 +470,17 @@ test('32-migration production factory HTTP rejects cross-tenant, stale session a
   const staleGet = await f.send(mediaPath, { cookie: loginA.cookie, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(staleGet.status, 401);
   assert.equal(staleGet.data.error.code, 'mobile_session_required');
-  assert.match(staleGet.headers.get('set-cookie') ?? '', clearCookie);
+  assert.equal(staleGet.headers.getSetCookie().length, 2);
+  assert.match(staleGet.headers.getSetCookie()[0], clearCookie);
+  assert.match(staleGet.headers.getSetCookie()[1], clearLegacyCookie);
   assert.equal(staleGet.headers.get('cache-control'), 'no-store');
   assert.equal(staleGet.headers.get('etag'), null);
   assert.equal(staleGet.bytes.subarray(0, 4).equals(bigPng.subarray(0, 4)), false);
   const staleHead = await f.send(mediaPath, { method: 'HEAD', cookie: loginA.cookie, headers: { 'If-None-Match': mediaEtag } });
   assert.equal(staleHead.status, 401);
-  assert.match(staleHead.headers.get('set-cookie') ?? '', clearCookie);
+  assert.equal(staleHead.headers.getSetCookie().length, 2);
+  assert.match(staleHead.headers.getSetCookie()[0], clearCookie);
+  assert.match(staleHead.headers.getSetCookie()[1], clearLegacyCookie);
   assert.equal(staleHead.headers.get('cache-control'), 'no-store');
   assert.equal(staleHead.headers.get('etag'), null);
   assert.equal(staleHead.bytes.length, 0);
