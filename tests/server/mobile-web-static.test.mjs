@@ -191,10 +191,10 @@ test('wechat site verification file is served at the site root exactly and allow
   assert.match(dockerfile, /^COPY --chown=node:node src\/server\/ \.\/src\/server\/$/m);
 });
 
-test('mobile service worker v23 caches only public shell paths and every entry responds 200', async t => {
+test('mobile service worker v24 caches only public shell paths and every entry responds 200', async t => {
   const source = await readFile(join(mobileRoot, 'sw.js'), 'utf8');
   const { cache, shell } = readServiceWorker(source);
-  assert.equal(cache, 'card-mobile-public-shell-v23');
+  assert.equal(cache, 'card-mobile-public-shell-v24');
   assert.match(source, /key\.startsWith\('card-mobile-public-shell-'\) && key !== CACHE/);
   assert.equal(new Set(shell).size, shell.length, 'shell entries must be unique');
   assert.equal(shell.length, 61, 'shell entry count');
@@ -389,7 +389,7 @@ test('AI 视频抽帧上传卡片、紧凑工具栏与 AI 推荐默认勾选已�
     'function defaultAiFrameSelection(session)',
     'class="ai-video-upload"',
     '上传短视频自动抽帧',
-    '支持 MP4 / MOV，不超过 20 MB',
+    '支持 MP4 / MOV，不超过 18 MB',
     'class="ai-video-toolbar"',
     '重新选择视频',
     '已选 ${material.picked.length} / ${AI_MAX_FRAME_REFS} 张',

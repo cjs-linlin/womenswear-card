@@ -20,9 +20,12 @@ const POSTER_STYLE_LABELS = [['minimal', '极简封面'], ['gallery', '画册多
 const PHONE_STORAGE_KEY = 'card-mobile-phone';
 const UPLOAD_STATES = { queued: '等待上传', preparing: '处理中', compressing: '压缩中', uploading: '上传中', done: '已完成', error: '上传失败', cancelled: '已取消' };
 const AI_JOB_STORAGE_KEY = 'card-mobile-ai-job';
+const AI_PIPELINE_SELECTION_KEY = 'card-mobile-ai-pipeline-selection';
+const AI_PIPELINE_ACTIVE_STATUSES = ['queued', 'extracting', 'flat_running', 'copy_running', 'model_running'];
 const AI_JOB_ID = /^mj-[0-9a-f]{32}$/;
 const AI_MAX_REFS = 3;
 const AI_MAX_FRAME_REFS = 5;
+const emptyPipelineOptions = () => ({ status: 'idle', error: '', models: [], scenes: [], defaultModelId: '', defaultSceneId: '' });
 const state = {
   merchant: null, phone: '', loginPhone: null, screen: 'loading', active: 'products', dirty: false, saving: false, error: '',
   products: [], categories: [], total: 0, page: 1, limit: 20, query: '', categoryId: '', archived: false,
@@ -36,6 +39,9 @@ const state = {
   homeSignature: '', productsLoaded: false, productsKey: '', productsSignature: '', categoriesSignature: '',
   contactSignature: '', cardSignature: '', cardPosterInputSignature: '',
   aiQuota: null, ai: null, aiCopy: null, aiResumeDismissed: false,
+  aiPipelines: [], aiPipelinesLoaded: false, pipelineSequence: 0,
+  aiPipeline: null, aiPipelineDetailId: '', aiPipelineDetail: null,
+  pipelineOptions: emptyPipelineOptions(), pipelinePollTimer: null, pipelinePolling: false,
 };
 let dialog = null, toastTimer, visitorPreview = null, cropAbort = null, panelFocusBeforeBusy = null;
 
@@ -169,6 +175,7 @@ function textDialog(title, value, action, { label = '名称', max = 40 } = {}) {
 function disposeQueues() { for (const queue of state.queues.values()) queue.dispose(); state.queues.clear(); }
 function clearPrivate() {
   api.reset(); state.listSequence++; state.navigationSequence++; state.cardSequence++; state.cardPosterSeq++; abortCrop(); disposeQueues(); closeDialog();
+  stopPipelinePolling();
   if (visitorPreview) { try { visitorPreview.close?.(); } catch { /* preview may already be closed */ } visitorPreview = null; }
   clearStoredPhone();
   const layer = app.querySelector?.('.sheet-layer');
@@ -190,6 +197,9 @@ function clearPrivate() {
     homeSignature: '', productsLoaded: false, productsKey: '', productsSignature: '', categoriesSignature: '',
     contactSignature: '', cardSignature: '', cardPosterInputSignature: '',
     aiQuota: null, ai: null, aiCopy: null, aiResumeDismissed: false,
+    aiPipelines: [], aiPipelinesLoaded: false, pipelineSequence: state.pipelineSequence + 1,
+    aiPipeline: null, aiPipelineDetailId: '', aiPipelineDetail: null,
+    pipelineOptions: emptyPipelineOptions(), pipelinePollTimer: null, pipelinePolling: false,
   });
   resetAiWizard();
   clearAiPending();
@@ -337,9 +347,10 @@ function queueHtml(queue, key) {
     </div>`;
   }).join('');
   const canAdd = items.length < limit && !state.saving;
-  const addLabel = queue.allowVideo ? '添加图片或视频' : '添加图片';
+  const pipelineVideo = key === 'pipeline';
+  const addLabel = pipelineVideo ? '上传视频' : queue.allowVideo ? '添加图片或视频' : '添加图片';
   const add = canAdd ? `<button type="button" class="upload-add" data-queue-add="${esc(key)}" aria-label="${addLabel}">${icon('plus')}<span>${addLabel}</span></button>` : '';
-  const accept = queue.allowVideo ? 'image/*,video/mp4,video/quicktime' : 'image/*';
+  const accept = pipelineVideo ? 'video/mp4,video/quicktime' : queue.allowVideo ? 'image/*,video/mp4,video/quicktime' : 'image/*';
   return `<div class="upload-tiles" data-upload-grid="${esc(key)}">${tiles}${add}</div><input type="file" data-file-add="${esc(key)}" accept="${accept}" multiple hidden><input type="file" data-file-replace="${esc(key)}" accept="image/*" hidden>`;
 }
 function syncSheetSaveButtons() {
@@ -394,15 +405,21 @@ function patchModuleConflict() {
 function renderQueue(key) {
   const queue = state.queues.get(key);
   const target = app.querySelector(`[data-upload-target="${key}"]`);
-  if (!queue || !target) { if (key === 'product') patchProductAiControls(); syncSheetSaveButtons(); return; }
+  if (!queue || !target) {
+    if (key === 'product') patchProductAiControls();
+    if (key === 'pipeline') patchAiPipelineSheetControls();
+    syncSheetSaveButtons();
+    return;
+  }
   target.innerHTML = queueHtml(queue, key);
   const counter = app.querySelector(`[data-upload-count="${key}"]`);
   if (counter) counter.textContent = `${queue.items.length} / ${queue.limit}`;
   if (key === 'product') patchProductAiControls();
+  if (key === 'pipeline') patchAiPipelineSheetControls();
   syncSheetSaveButtons();
 }
-function createQueue(key, mediaIds, assets, limit) {
-  if (!state.queues.has(key)) state.queues.set(key, new UploadQueue({ mediaIds: mediaIds || [], assets: assets || [], limit, allowVideo: key === 'module-root' && state.homeKey === 'factory', onChange: () => { if (!state.saving) state.dirty = true; if (state.sheet === 'module') state.moduleUploaded = true; renderQueue(key); }, onUnauthorized: unauthorized }));
+function createQueue(key, mediaIds, assets, limit, { allowVideo = key === 'module-root' && state.homeKey === 'factory', markDirty = true } = {}) {
+  if (!state.queues.has(key)) state.queues.set(key, new UploadQueue({ mediaIds: mediaIds || [], assets: assets || [], limit, allowVideo, onChange: () => { if (markDirty && !state.saving) state.dirty = true; if (state.sheet === 'module') state.moduleUploaded = true; renderQueue(key); }, onUnauthorized: unauthorized }));
   return state.queues.get(key);
 }
 function queueSection(key, { label = '图片', required = false, action = '' } = {}) {
@@ -436,6 +453,8 @@ function sheetKey() {
   if (state.sheet === 'product') return 'product:' + (state.draft?.id || 'new');
   if (state.sheet === 'product-menu') return 'product-menu:' + state.productMenuId;
   if (state.sheet === 'ai-flat') return 'ai-flat';
+  if (state.sheet === 'ai-pipeline') return 'ai-pipeline';
+  if (state.sheet === 'ai-pipeline-detail') return 'ai-pipeline-detail:' + state.aiPipelineDetailId;
   if (state.sheet === 'contact') return 'contact';
   return '';
 }
@@ -445,6 +464,8 @@ function sheetHtml() {
   if (state.sheet === 'product') return productSheet();
   if (state.sheet === 'product-menu') return productMenuSheet();
   if (state.sheet === 'ai-flat') return aiFlatSheet();
+  if (state.sheet === 'ai-pipeline') return aiPipelineSheet();
+  if (state.sheet === 'ai-pipeline-detail') return aiPipelineDetailSheet();
   if (state.sheet === 'contact') return contactSheet();
   return '';
 }
@@ -510,6 +531,7 @@ function closeSheet({ dispose = true, patch = true, restoreFocus = true } = {}) 
   state.expectedVersion = undefined; state.error = ''; state.dirty = false; state.saving = false;
   state.moduleBaseline = ''; state.moduleUploaded = false;
   state.productMenuId = ''; state.sheetReturnFocus = ''; state.aiCopy = null;
+  state.aiPipeline = null; state.aiPipelineDetailId = ''; state.aiPipelineDetail = null;
   const layer = app.querySelector?.('.sheet-layer');
   if (layer) layer.remove?.();
   initialAppShellInert();
@@ -543,7 +565,7 @@ function patchCurrentScreenAfterSheetClosed() {
   }
 }
 function requestCloseSheet() {
-  if (state.saving) return;
+  if (state.saving || state.aiPipeline?.submitting) return;
   if (state.sheet === 'ai-flat' && state.draft) { closeAiSubsheet(); return; }
   if (state.dirty) {
     confirmAction('放弃未保存修改？', '本次修改和未关联的上传结果将离开当前编辑。', () => { forceCloseSheet(); }, { primary: '放弃修改' });
@@ -995,6 +1017,9 @@ function applyAiQuota(quota) {
   if (!quota || typeof quota !== 'object' || !Number.isInteger(quota.dailyLimit)) return;
   state.aiQuota = { enabled: Boolean(quota.enabled), dailyLimit: quota.dailyLimit, usedToday: Number(quota.usedToday) || 0, remainingToday: Number(quota.remainingToday) || 0 };
   patchProductAiControls();
+  patchAiPipelineEntry();
+  patchAiPipelineSheetControls();
+  redrawAiPipelineDetail();
 }
 function applyAiRemaining(remaining) {
   if (!state.aiQuota || !Number.isFinite(Number(remaining))) return;
@@ -1314,8 +1339,8 @@ function aiVideoPanelBody(ai) {
   if (!material.session) {
     const cardBody = material.videoBusy
       ? '<span class="spinner"></span><span class="ai-video-upload-title">正在抽帧并挑选…</span>'
-      : `${icon('video')}<span class="ai-video-upload-title">上传短视频自动抽帧</span><span class="ai-video-upload-sub">支持 MP4 / MOV，不超过 20 MB</span>`;
-    return `<p class="ai-hint">选择不超过 20 MB 的 MP4 / MOV 短视频，AI 抽取画面并推荐，请勾选 1–${AI_MAX_FRAME_REFS} 张。</p>
+      : `${icon('video')}<span class="ai-video-upload-title">上传短视频自动抽帧</span><span class="ai-video-upload-sub">支持 MP4 / MOV，不超过 18 MB</span>`;
+    return `<p class="ai-hint">选择不超过 18 MB 的 MP4 / MOV 短视频，AI 抽取画面并推荐，请勾选 1–${AI_MAX_FRAME_REFS} 张。</p>
       <button type="button" class="ai-video-upload" data-ai-open-video ${material.videoBusy ? 'disabled' : ''}>${cardBody}</button>
       ${videoInput}
       ${material.videoError ? `<p class="error-text" role="alert">${esc(material.videoError)}</p>` : ''}`;
@@ -1418,7 +1443,7 @@ async function handleAiVideo(file) {
   const type = String(file.type || '').toLowerCase();
   const name = file.name || 'video.mp4';
   if (!['video/mp4', 'video/quicktime'].includes(type) && !/\.(mp4|mov)$/i.test(name)) { toast('请选择 MP4 或 MOV 视频', 'error'); return; }
-  if (file.size > 20 * 1024 * 1024) { toast('视频不能超过 20 MB，请更换视频', 'error'); return; }
+  if (file.size > 18 * 1024 * 1024) { toast('视频不能超过 18 MB，请更换视频。', 'error'); return; }
   material.videoBusy = true; material.videoError = ''; material.session = null; material.picked = [];
   patchAiPanel('video');
   try {
@@ -1632,6 +1657,593 @@ function cleanupAiOnSheetClose() {
   resetAiWizard();
 }
 
+/* ---------- AI one-click pipeline ---------- */
+function readPipelineSelection() {
+  try {
+    const raw = localStorage.getItem(AI_PIPELINE_SELECTION_KEY);
+    const value = raw ? JSON.parse(raw) : null;
+    return {
+      modelId: typeof value?.modelId === 'string' ? value.modelId : '',
+      sceneId: typeof value?.sceneId === 'string' ? value.sceneId : '',
+    };
+  } catch { return { modelId: '', sceneId: '' }; }
+}
+function storePipelineSelection(modelId, sceneId) {
+  try {
+    if (typeof modelId === 'string' && modelId && typeof sceneId === 'string' && sceneId) {
+      localStorage.setItem(AI_PIPELINE_SELECTION_KEY, JSON.stringify({ modelId, sceneId }));
+    }
+  } catch { /* storage can be unavailable */ }
+}
+function stopPipelinePolling() {
+  if (state.pipelinePollTimer != null) { clearTimeout(state.pipelinePollTimer); state.pipelinePollTimer = null; }
+}
+function pipelineNeedsPolling() {
+  return state.aiPipelines.some(pipeline => AI_PIPELINE_ACTIVE_STATUSES.includes(pipeline?.status) || pipeline?.activeOpStatus === 'running');
+}
+async function pollAiPipelinesNow() {
+  if (state.pipelinePolling) return;
+  state.pipelinePolling = true;
+  try { await loadAiPipelines(); }
+  finally { state.pipelinePolling = false; }
+}
+function schedulePipelinePolling(delay = 1500) {
+  stopPipelinePolling();
+  if (!state.merchant || !pipelineNeedsPolling()) return;
+  state.pipelinePollTimer = setTimeout(() => {
+    state.pipelinePollTimer = null;
+    void pollAiPipelinesNow();
+  }, delay);
+}
+function pipelineDetailPipeline() {
+  return state.aiPipelines.find(pipeline => pipeline.id === state.aiPipelineDetailId) || null;
+}
+function categoryLabel(id) {
+  if (!id) return '未分类';
+  return categoryItems().find(item => item.id === id)?.name || '未分类';
+}
+function pipelineOptionsReady() {
+  const options = state.pipelineOptions;
+  return options?.status === 'ready' && options.models.length > 0 && options.scenes.length > 0;
+}
+function pipelineQuotaText(required) {
+  if (!state.aiQuota) return '';
+  if (!state.aiQuota.enabled) return '当前账号尚未开通 AI 额度。';
+  if (state.aiQuota.remainingToday < required) return `今日剩余 ${state.aiQuota.remainingToday}/${state.aiQuota.dailyLimit} 次，额度不足（需要 ${required} 次）。`;
+  return `今日剩余 ${state.aiQuota.remainingToday}/${state.aiQuota.dailyLimit} 次。`;
+}
+function pipelineStatusLabel(pipeline) {
+  if (pipeline.activeOpStatus === 'running') return '重绘中';
+  if (pipeline.activeOpStatus === 'failed') return '重绘失败';
+  if (pipeline.status === 'queued') return '排队中';
+  if (pipeline.status === 'extracting') return '抽帧中';
+  if (pipeline.status === 'flat_running') return '生成平拍图';
+  if (pipeline.status === 'copy_running') return '生成文案';
+  if (pipeline.status === 'model_running') return '生成模特图';
+  if (pipeline.status === 'pending_confirm') return '待确认上架';
+  if (pipeline.status === 'partial_failed') return '模特图待重绘';
+  if (pipeline.status === 'failed') return '生成失败';
+  return 'AI 上新';
+}
+function pipelineStatusMessage(pipeline) {
+  if (pipeline.activeOpStatus === 'running') return `正在重绘${pipeline.activeOp === 'flat' ? '平拍图' : '模特图'}…`;
+  if (pipeline.activeOpStatus === 'failed') return pipeline.activeError || '重绘失败，已保留原图并退还 1 次额度。';
+  if (pipeline.status === 'queued') return '排队中，即将开始抽取关键帧。';
+  if (pipeline.status === 'extracting') return '正在抽取并挑选关键帧…';
+  if (pipeline.status === 'flat_running') return '正在生成平拍图…';
+  if (pipeline.status === 'copy_running') return '正在生成文案并创建草稿…';
+  if (pipeline.status === 'model_running') return '正在生成模特图…';
+  if (pipeline.status === 'pending_confirm') return '平拍图与模特图已生成，请确认后上架。';
+  if (pipeline.status === 'partial_failed') return pipeline.errorMessage || '模特图生成失败，已退还 1 次额度，可重绘模特图。';
+  if (pipeline.status === 'failed') return pipeline.errorMessage || 'AI 上新失败，已退还额度，请重试。';
+  return '';
+}
+function pipelineIsErrorState(pipeline) {
+  return pipeline.status === 'failed' || pipeline.status === 'partial_failed' || pipeline.activeOpStatus === 'failed';
+}
+function aiPipelineEntryButtonHtml() {
+  let meta = '每套 2 次额度';
+  let warn = false;
+  if (state.aiQuota) {
+    if (!state.aiQuota.enabled) { meta = '暂未开通'; warn = true; }
+    else {
+      meta = `今日剩 ${state.aiQuota.remainingToday}/${state.aiQuota.dailyLimit} 次`;
+      warn = state.aiQuota.remainingToday < 2;
+    }
+  }
+  return `<button type="button" class="ai-pipeline-entry${warn ? ' is-warn' : ''}" data-action="ai-pipeline-open" aria-label="AI 一键上新">
+    <span class="ai-pipeline-entry-icon">${icon('sparkles')}</span>
+    <span class="ai-pipeline-entry-copy"><strong>AI 一键上新</strong><small>上传视频，自动生成平拍图、文案和模特图</small></span>
+    <span class="ai-pipeline-entry-meta">${esc(meta)}</span>
+  </button>`;
+}
+function patchAiPipelineEntry() {
+  const slot = app.querySelector?.('[data-ai-pipeline-entry]');
+  if (slot) slot.innerHTML = aiPipelineEntryButtonHtml();
+}
+function pipelineTopSectionsHtml() {
+  if (state.archived) return '';
+  const visible = state.aiPipelines.filter(pipeline => pipeline && (
+    pipeline.awaitingConfirm || AI_PIPELINE_ACTIVE_STATUSES.includes(pipeline.status) || pipeline.status === 'failed'));
+  const active = visible.filter(pipeline => !pipeline.awaitingConfirm);
+  const awaiting = visible.filter(pipeline => pipeline.awaitingConfirm);
+  let html = '';
+  if (active.length) {
+    html += `<section class="ai-pipeline-section" data-ai-pipeline-section="active" aria-label="AI 上新任务">
+      <div class="ai-pipeline-section-head"><h2>AI 上新任务</h2><span>${active.length} 项</span></div>
+      <div class="ai-pipeline-cards">${active.map(pipeline => aiPipelineCardHtml(pipeline, 'active')).join('')}</div>
+    </section>`;
+  }
+  if (awaiting.length) {
+    html += `<section class="ai-pipeline-section ai-pipeline-awaiting" data-ai-pipeline-section="awaiting" aria-label="待确认上架">
+      <div class="ai-pipeline-section-head"><h2>待确认上架</h2><span>${awaiting.length} 项</span></div>
+      <div class="ai-pipeline-cards">${awaiting.map(pipeline => aiPipelineCardHtml(pipeline, 'awaiting')).join('')}</div>
+    </section>`;
+  }
+  return html;
+}
+function aiPipelineCardHtml(pipeline, variant) {
+  const product = pipeline.product || {};
+  const name = String(product.name || pipeline.generatedName || (variant === 'awaiting' ? 'AI 上新款' : 'AI 上新')).trim() || 'AI 上新';
+  const coverId = product.mediaIds?.[0] || pipeline.modelMediaId || pipeline.flatMediaId || '';
+  const preview = coverId
+    ? `<img class="ai-pipeline-cover-image" src="${mediaUrl(coverId)}" alt="${esc(name)}" loading="lazy" decoding="async">`
+    : `<span class="ai-pipeline-cover-empty">${icon(variant === 'awaiting' ? 'image' : 'video')}</span>`;
+  const running = AI_PIPELINE_ACTIVE_STATUSES.includes(pipeline.status) || pipeline.activeOpStatus === 'running';
+  const cover = variant === 'awaiting'
+    ? `<button type="button" class="ai-pipeline-cover" data-pipeline-open="${esc(pipeline.id)}" aria-label="查看${esc(name)}">${preview}${running ? '<span class="ai-pipeline-cover-status" role="status"><span class="spinner"></span></span>' : ''}</button>`
+    : `<div class="ai-pipeline-cover">${preview}${running ? '<span class="ai-pipeline-cover-status" role="status"><span class="spinner"></span></span>' : ''}</div>`;
+  const badgeTone = pipelineIsErrorState(pipeline) ? ' is-error' : running ? ' is-running' : ' is-ready';
+  const statusMessage = pipelineStatusMessage(pipeline);
+  const statusTone = pipelineIsErrorState(pipeline) ? ' is-error' : '';
+  const meta = variant === 'awaiting' ? `<p class="ai-pipeline-meta">${esc(categoryLabel(product.categoryId || pipeline.categoryId))} · 草稿未上架</p>` : '';
+  let actions = '';
+  if (variant === 'awaiting') {
+    const busy = pipeline.activeOpStatus === 'running';
+    const productId = pipeline.draftProductId || product.id || '';
+    actions = `<div class="ai-pipeline-actions">
+      <button type="button" class="btn ai-pipeline-action" data-pipeline-open="${esc(pipeline.id)}">${busy ? '进度' : '查看'}</button>
+      <button type="button" class="btn ai-pipeline-action" data-pipeline-edit-product="${esc(pipeline.id)}" ${busy || !productId ? 'disabled' : ''}>编辑</button>
+      <button type="button" class="btn btn-primary ai-pipeline-action" data-pipeline-publish="${esc(pipeline.id)}" ${busy || !productId ? 'disabled' : ''}>上架</button>
+    </div>`;
+  } else if (pipeline.status === 'failed') {
+    actions = `<div class="ai-pipeline-actions"><button type="button" class="btn btn-primary ai-pipeline-action" data-pipeline-retry="${esc(pipeline.id)}">重试</button></div>`;
+  }
+  return `<article class="ai-pipeline-card" data-ai-pipeline-card="${esc(pipeline.id)}" data-status="${esc(pipeline.status)}" data-awaiting="${Boolean(pipeline.awaitingConfirm)}">
+    ${cover}
+    <div class="ai-pipeline-card-body">
+      <div class="ai-pipeline-card-head"><h3 class="ai-pipeline-name">${esc(name)}</h3><span class="ai-pipeline-badge${badgeTone}">${esc(pipelineStatusLabel(pipeline))}</span></div>
+      <p class="ai-pipeline-status${statusTone}" ${pipelineIsErrorState(pipeline) ? 'role="alert"' : 'role="status"'}>${esc(statusMessage)}</p>
+      ${meta}
+      ${actions}
+    </div>
+  </article>`;
+}
+function patchAiPipelineTop() {
+  const top = app.querySelector?.('[data-ai-pipeline-top]');
+  if (top) top.innerHTML = pipelineTopSectionsHtml();
+}
+function pipelineModelPickerHtml(kind, selection) {
+  const options = state.pipelineOptions;
+  const modelAttr = kind === 'detail' ? 'data-pipeline-detail-model' : 'data-ai-pipeline-model';
+  const sceneAttr = kind === 'detail' ? 'data-pipeline-detail-scene' : 'data-ai-pipeline-scene';
+  if (!options || options.status !== 'ready') {
+    if (options?.status === 'error') {
+      return `<div class="ai-model-block">
+        <span class="field-label">选择模特与场景</span>
+        <p class="error-text" role="alert">${esc(options.error || '模特选项加载失败，请稍后再试。')}</p>
+        <button type="button" class="ai-video-reselect" data-pipeline-options-retry>重新加载</button>
+      </div>`;
+    }
+    return `<div class="ai-model-block">
+      <span class="field-label">选择模特与场景</span>
+      <p class="ai-status" role="status"><span class="spinner"></span>正在加载模特与场景…</p>
+    </div>`;
+  }
+  const modelId = selection?.modelId || '';
+  const sceneId = selection?.sceneId || '';
+  return `<div class="ai-model-block">
+      <span class="field-label">选择模特</span>
+      <div class="ai-model-list" role="group" aria-label="选择模特">
+        ${options.models.map(model => `<button type="button" class="ai-model-card" ${modelAttr}="${esc(model.id)}" aria-pressed="${modelId === model.id}" aria-label="${esc(model.name)}">
+          <span class="ai-model-thumb"><img src="${esc(model.imageUrl)}" alt="${esc(model.name)}" loading="lazy" decoding="async"><span class="ai-model-check">${icon('check')}</span></span>
+          <span class="ai-model-name">${esc(model.name)}</span>
+        </button>`).join('')}
+      </div>
+    </div>
+    <div class="ai-model-block">
+      <span class="field-label">场景</span>
+      <div class="ai-scene-list" role="group" aria-label="选择场景">
+        ${options.scenes.map(scene => `<button type="button" class="choice-pill ai-scene-pill" ${sceneAttr}="${esc(scene.id)}" aria-pressed="${sceneId === scene.id}"><span class="choice-pill-inner">${esc(scene.name)}</span></button>`).join('')}
+      </div>
+    </div>`;
+}
+async function ensurePipelineOptions({ force = false } = {}) {
+  if (!state.merchant || typeof api.requestAi !== 'function') return;
+  if (!force && ['loading', 'ready'].includes(state.pipelineOptions.status)) return;
+  state.pipelineOptions = { ...state.pipelineOptions, status: 'loading', error: '' };
+  patchAiPipelinePicker();
+  patchAiPipelineSheetControls();
+  const merchant = state.merchant;
+  try {
+    const value = await api.requestAi('/model-options');
+    if (state.merchant !== merchant) return;
+    const models = (Array.isArray(value?.models) ? value.models : [])
+      .filter(item => item && typeof item.id === 'string' && item.id && typeof item.name === 'string' && item.name.trim())
+      .map(item => ({ id: item.id, name: item.name.trim().slice(0, 20), imageUrl: typeof item.imageUrl === 'string' ? item.imageUrl : '' }))
+      .filter(item => item.imageUrl.startsWith('/api/m/ai/model-options/models/'));
+    const scenes = (Array.isArray(value?.scenes) ? value.scenes : [])
+      .filter(item => item && typeof item.id === 'string' && item.id && typeof item.name === 'string' && item.name.trim())
+      .map(item => ({ id: item.id, name: item.name.trim().slice(0, 20) }));
+    if (!models.length || !scenes.length) throw new Error('模特选项暂不可用，请稍后再试。');
+    const defaultModelId = models.some(item => item.id === value.defaultModelId) ? value.defaultModelId : models[0].id;
+    const defaultSceneId = scenes.some(item => item.id === value.defaultSceneId) ? value.defaultSceneId : scenes[0].id;
+    state.pipelineOptions = { status: 'ready', error: '', models, scenes, defaultModelId, defaultSceneId };
+    const saved = readPipelineSelection();
+    const validModel = id => models.some(item => item.id === id);
+    const validScene = id => scenes.some(item => item.id === id);
+    const preferredModel = validModel(saved.modelId) ? saved.modelId : defaultModelId;
+    const preferredScene = validScene(saved.sceneId) ? saved.sceneId : defaultSceneId;
+    if (state.aiPipeline) {
+      if (!validModel(state.aiPipeline.modelId)) state.aiPipeline.modelId = preferredModel;
+      if (!validScene(state.aiPipeline.sceneId)) state.aiPipeline.sceneId = preferredScene;
+    }
+    if (state.aiPipelineDetail) {
+      if (!validModel(state.aiPipelineDetail.modelId)) state.aiPipelineDetail.modelId = preferredModel;
+      if (!validScene(state.aiPipelineDetail.sceneId)) state.aiPipelineDetail.sceneId = preferredScene;
+    }
+    patchAiPipelinePicker();
+    patchAiPipelineSheetControls();
+  } catch (error) {
+    if (error.name === 'AbortError' || state.merchant !== merchant) return;
+    state.pipelineOptions = { ...state.pipelineOptions, status: 'error', error: error.message || '模特选项加载失败，请稍后再试。' };
+    patchAiPipelinePicker();
+    patchAiPipelineSheetControls();
+  }
+}
+function patchAiPipelinePicker() {
+  const createPicker = app.querySelector?.('[data-ai-pipeline-model-picker]');
+  if (createPicker && state.aiPipeline) createPicker.innerHTML = pipelineModelPickerHtml('create', state.aiPipeline);
+  const detailPicker = app.querySelector?.('[data-pipeline-detail-picker]');
+  if (detailPicker && state.aiPipelineDetail) detailPicker.innerHTML = pipelineModelPickerHtml('detail', state.aiPipelineDetail);
+}
+function patchAiPipelineSelection(kind) {
+  const selection = kind === 'detail' ? state.aiPipelineDetail : state.aiPipeline;
+  if (!selection) return;
+  const root = app.querySelector?.(kind === 'detail' ? '.sheet-ai-pipeline-detail' : '.sheet-ai-pipeline');
+  if (!root) return;
+  const modelAttr = kind === 'detail' ? '[data-pipeline-detail-model]' : '[data-ai-pipeline-model]';
+  const sceneAttr = kind === 'detail' ? '[data-pipeline-detail-scene]' : '[data-ai-pipeline-scene]';
+  for (const card of [...(root.querySelectorAll?.(modelAttr) || [])]) {
+    const id = kind === 'detail' ? card.dataset?.pipelineDetailModel : card.dataset?.aiPipelineModel;
+    card.setAttribute?.('aria-pressed', String(id === selection.modelId));
+  }
+  for (const pill of [...(root.querySelectorAll?.(sceneAttr) || [])]) {
+    const id = kind === 'detail' ? pill.dataset?.pipelineDetailScene : pill.dataset?.aiPipelineScene;
+    pill.setAttribute?.('aria-pressed', String(id === selection.sceneId));
+  }
+}
+function aiPipelineFormReady() {
+  const pipeline = state.aiPipeline;
+  if (!pipeline || pipeline.submitting) return false;
+  const queue = state.queues.get('pipeline');
+  const video = queue?.items?.find(item => item.kind === 'video' && item.state === 'done' && item.mediaId);
+  if (!queue || !queue.ready || !video) return false;
+  if (!pipelineOptionsReady()) return false;
+  if (state.aiQuota && (!state.aiQuota.enabled || state.aiQuota.remainingToday < 2)) return false;
+  return true;
+}
+function patchAiPipelineSheetControls() {
+  if (state.sheet !== 'ai-pipeline' || !state.aiPipeline) return;
+  const sheet = app.querySelector?.('.sheet-ai-pipeline');
+  if (!sheet) return;
+  const submit = sheet.querySelector?.('[data-ai-pipeline-submit]');
+  if (submit) {
+    submit.disabled = !aiPipelineFormReady();
+    submit.innerHTML = state.aiPipeline.submitting ? '<span class="spinner"></span>提交中' : '开始生成（消耗 2 次）';
+  }
+  const quota = sheet.querySelector?.('[data-ai-pipeline-quota-text]');
+  if (quota) {
+    const text = pipelineQuotaText(2);
+    quota.textContent = text;
+    quota.hidden = !text;
+    quota.classList?.toggle?.('is-warn', Boolean(state.aiQuota && (!state.aiQuota.enabled || state.aiQuota.remainingToday < 2)));
+  }
+}
+function patchAiPipelineSheetError() {
+  const node = app.querySelector?.('[data-ai-pipeline-error]');
+  if (!node) return;
+  const message = state.aiPipeline?.error || '';
+  node.textContent = message;
+  node.hidden = !message;
+}
+function openAiPipelineSheet() {
+  if (state.saving || state.screen !== 'products') return;
+  const saved = readPipelineSelection();
+  state.aiPipeline = { modelId: saved.modelId || '', sceneId: saved.sceneId || '', submitting: false, error: '' };
+  state.pipelineOptions = emptyPipelineOptions();
+  state.sheet = 'ai-pipeline';
+  state.sheetReturnFocus = '[data-action="ai-pipeline-open"]';
+  state.dirty = false; state.error = '';
+  state.queues.get('pipeline')?.dispose(); state.queues.delete('pipeline');
+  createQueue('pipeline', [], [], 1, { allowVideo: true, markDirty: false });
+  syncSheet();
+  ensurePipelineOptions();
+  loadAiQuota();
+}
+function aiPipelineSheetParts() {
+  const pipeline = state.aiPipeline;
+  if (!pipeline) return { subtitle: '', body: '', foot: '' };
+  const queue = state.queues.get('pipeline');
+  const subtitle = state.aiQuota && state.aiQuota.enabled ? `上传视频自动生成 · ${aiRemainingText()}` : '上传视频自动生成平拍图、文案与模特图';
+  const quota = pipelineQuotaText(2);
+  const warn = Boolean(state.aiQuota && (!state.aiQuota.enabled || state.aiQuota.remainingToday < 2));
+  const body = `<section class="ai-pipeline-form-section">
+      <div class="upload-heading"><span class="field-label">服装视频 *</span><span class="upload-count" data-upload-count="pipeline">${queue?.items?.length || 0} / 1</span></div>
+      <div data-upload-target="pipeline">${queueHtml(queue, 'pipeline')}</div>
+    </section>
+    <div class="ai-pipeline-picker" data-ai-pipeline-model-picker>${pipelineModelPickerHtml('create', pipeline)}</div>
+    <p class="ai-hint">支持 MP4 / MOV，不超过 18 MB。AI 会自动抽取并挑选 3–5 张关键帧。</p>
+    <p class="ai-hint">整套生成消耗 2 次额度（平拍图 + 模特图），任一步失败会自动退还对应额度。</p>
+    <p class="ai-hint ai-pipeline-quota${warn ? ' is-warn' : ''}" data-ai-pipeline-quota-text ${quota ? '' : 'hidden'}>${esc(quota)}</p>
+    <p class="error-text" data-ai-pipeline-error role="alert" ${pipeline.error ? '' : 'hidden'}>${esc(pipeline.error || '')}</p>`;
+  const foot = `<button type="button" class="sheet-save" data-ai-pipeline-submit ${aiPipelineFormReady() ? '' : 'disabled'}>${pipeline.submitting ? '<span class="spinner"></span>提交中' : '开始生成（消耗 2 次）'}</button>`;
+  return { subtitle, body, foot };
+}
+function aiPipelineSheet() {
+  const { subtitle, body, foot } = aiPipelineSheetParts();
+  return sheetFrame({ type: 'ai-pipeline', title: 'AI 一键上新', subtitle, body: `<div class="ai-wizard ai-pipeline-wizard">${body}</div>`, foot });
+}
+async function submitAiPipeline() {
+  const pipeline = state.aiPipeline;
+  if (!pipeline || pipeline.submitting) return;
+  const queue = state.queues.get('pipeline');
+  const video = queue?.items?.find(item => item.kind === 'video' && item.state === 'done' && item.mediaId);
+  if (!queue || !queue.ready || !video) { toast('请先上传服装视频', 'error'); return; }
+  if (!pipelineOptionsReady()) { toast('模特选项尚未加载完成，请稍候。', 'error'); return; }
+  if (state.aiQuota && (!state.aiQuota.enabled || state.aiQuota.remainingToday < 2)) {
+    toast(!state.aiQuota.enabled ? '当前账号尚未开通 AI 额度' : '今日剩余额度不足 2 次，无法开始。', 'error');
+    return;
+  }
+  const merchant = state.merchant;
+  pipeline.submitting = true; pipeline.error = '';
+  patchAiPipelineSheetControls(); patchAiPipelineSheetError();
+  try {
+    const value = await api.requestAi('/pipelines', {
+      method: 'POST',
+      body: { sourceVideoMediaId: video.mediaId, modelId: pipeline.modelId, sceneId: pipeline.sceneId },
+    });
+    if (state.merchant !== merchant || state.aiPipeline !== pipeline) return;
+    if (!value?.pipeline?.id) throw new Error('提交失败，请重试。');
+    if (value.quota) applyAiQuota(value.quota);
+    storePipelineSelection(pipeline.modelId, pipeline.sceneId);
+    pipeline.submitting = false;
+    updatePipelineLocal(value.pipeline);
+    closeSheet({ dispose: true, patch: false, restoreFocus: true });
+    toast('已提交，AI 正在后台生成');
+    schedulePipelinePolling(0);
+  } catch (error) {
+    if (error.name === 'AbortError' || state.merchant !== merchant || state.aiPipeline !== pipeline) return;
+    pipeline.submitting = false;
+    pipeline.error = error.message || '提交失败，请重试。';
+    patchAiPipelineSheetControls(); patchAiPipelineSheetError();
+    loadAiQuota();
+  }
+}
+function updatePipelineLocal(pipeline) {
+  if (!pipeline || typeof pipeline.id !== 'string') return;
+  const exists = state.aiPipelines.some(item => item.id === pipeline.id);
+  state.aiPipelines = exists
+    ? state.aiPipelines.map(item => item.id === pipeline.id ? pipeline : item)
+    : [pipeline, ...state.aiPipelines];
+  state.aiPipelinesLoaded = true;
+  patchAiPipelineTop();
+  redrawAiPipelineDetail();
+  schedulePipelinePolling();
+}
+async function loadAiPipelines() {
+  if (!state.merchant || typeof api.requestAi !== 'function') return;
+  const merchant = state.merchant;
+  const sequence = ++state.pipelineSequence;
+  try {
+    const value = await api.requestAi('/pipelines');
+    if (sequence !== state.pipelineSequence || state.merchant !== merchant) return;
+    const items = Array.isArray(value?.items) ? value.items.filter(item => item && typeof item.id === 'string') : [];
+    state.aiPipelines = items;
+    state.aiPipelinesLoaded = true;
+    if (value.quota) applyAiQuota(value.quota);
+    else patchAiPipelineEntry();
+    patchAiPipelineTop();
+    redrawAiPipelineDetail();
+    schedulePipelinePolling();
+  } catch (error) {
+    if (error.name === 'AbortError' || state.merchant !== merchant) return;
+    if (error.status === 401) return;
+    schedulePipelinePolling();
+  }
+}
+function openAiPipelineDetail(id) {
+  const pipeline = state.aiPipelines.find(item => item.id === id);
+  if (!pipeline) { toast('AI 上新任务不存在。', 'error'); return; }
+  if (state.saving) return;
+  state.aiPipelineDetailId = id;
+  state.aiPipelineDetail = { modelId: pipeline.activeModelId || pipeline.modelId || '', sceneId: pipeline.activeSceneId || pipeline.sceneId || '', busyOp: '', error: '' };
+  state.sheet = 'ai-pipeline-detail';
+  state.sheetReturnFocus = `[data-pipeline-open="${id}"]`;
+  state.dirty = false; state.error = '';
+  syncSheet();
+  ensurePipelineOptions();
+  loadAiPipelines();
+}
+function aiPipelineDetailParts(pipeline, detail) {
+  const product = pipeline.product || {};
+  const name = String(product.name || pipeline.generatedName || 'AI 上新款').trim() || 'AI 上新款';
+  const category = categoryLabel(product.categoryId || pipeline.categoryId);
+  const description = String(product.description ?? pipeline.generatedDescription ?? '').trim();
+  const awaiting = Boolean(pipeline.awaitingConfirm);
+  const redrawing = pipeline.activeOpStatus === 'running';
+  const busy = Boolean(detail?.busyOp);
+  const quotaOk = !state.aiQuota || (state.aiQuota.enabled && state.aiQuota.remainingToday >= 1);
+  const canRedrawFlat = awaiting && !redrawing && !busy && quotaOk && Array.isArray(pipeline.keyframeMediaIds) && pipeline.keyframeMediaIds.length > 0;
+  const canRedrawModel = awaiting && !redrawing && !busy && quotaOk && Boolean(pipeline.flatMediaId);
+  const subtitle = `${pipelineStatusLabel(pipeline)}${state.aiQuota && state.aiQuota.enabled ? ` · 今日剩余 ${state.aiQuota.remainingToday}/${state.aiQuota.dailyLimit} 次` : ''}`;
+  let banner = '';
+  if (redrawing) {
+    banner = `<div class="ai-pipeline-banner is-running" role="status"><span class="spinner"></span><span>正在重绘${pipeline.activeOp === 'flat' ? '平拍图' : '模特图'}…可以关闭页面，后台会继续完成。</span></div>`;
+  } else if (pipeline.activeOpStatus === 'failed') {
+    banner = `<div class="ai-pipeline-banner is-error" role="alert">${esc(pipeline.activeError || '重绘失败，已保留原图并退还 1 次额度。')}</div>`;
+  } else if (pipeline.status === 'partial_failed') {
+    banner = `<div class="ai-pipeline-banner is-error" role="alert">${esc(pipeline.errorMessage || '模特图生成失败，已退还 1 次额度，可重绘模特图。')}</div>`;
+  } else if (awaiting) {
+    banner = `<div class="ai-pipeline-banner is-success">${icon('check')}<span>草稿已生成并保持下架，请确认后上架。</span></div>`;
+  } else {
+    banner = `<div class="ai-pipeline-banner"><span>${esc(pipelineStatusMessage(pipeline))}</span></div>`;
+  }
+  const previews = [
+    pipeline.modelMediaId ? { id: pipeline.modelMediaId, label: '模特图（封面）', alt: `${name} 模特图` } : null,
+    pipeline.flatMediaId ? { id: pipeline.flatMediaId, label: '平拍图', alt: `${name} 平拍图` } : null,
+  ].filter(Boolean);
+  const previewsHtml = previews.length
+    ? `<div class="ai-pipeline-previews">${previews.map(item => `<figure class="ai-pipeline-preview"><img src="${mediaUrl(item.id)}" alt="${esc(item.alt)}" loading="eager" decoding="async"><figcaption>${esc(item.label)}</figcaption></figure>`).join('')}</div>`
+    : `<div class="ai-pipeline-preview-empty">${icon('image')}<span>图片生成后会显示在这里</span></div>`;
+  const productHtml = `<section class="ai-pipeline-product-card">
+    <div class="ai-pipeline-detail-row"><span class="field-label">款式名称</span><p class="ai-pipeline-detail-value">${esc(name)}</p></div>
+    <div class="ai-pipeline-detail-row"><span class="field-label">分类</span><p class="ai-pipeline-detail-value">${esc(category)}</p></div>
+    <div class="ai-pipeline-detail-row"><span class="field-label">款式简介</span><p class="ai-pipeline-detail-description">${esc(description || '暂无描述')}</p></div>
+  </section>`;
+  const redrawHtml = awaiting ? `<section class="ai-pipeline-redraw">
+    <div class="ai-pipeline-detail-head"><span class="field-label">重绘图片</span><span class="ai-hint">每次消耗 1 次额度</span></div>
+    <div class="ai-pipeline-redraw-block">
+      <button type="button" class="btn ai-pipeline-redraw-btn" data-pipeline-redraw="flat" data-pipeline-id="${esc(pipeline.id)}" ${canRedrawFlat ? '' : 'disabled'}>重绘平拍图</button>
+      <p class="ai-hint">只替换平拍图，保留现有模特图；失败会保留旧图并退还 1 次额度。</p>
+    </div>
+    <div class="ai-pipeline-redraw-block">
+      <div class="ai-pipeline-picker" data-pipeline-detail-picker>${pipelineModelPickerHtml('detail', detail)}</div>
+      <button type="button" class="btn ai-pipeline-redraw-btn" data-pipeline-redraw="model" data-pipeline-id="${esc(pipeline.id)}" ${canRedrawModel ? '' : 'disabled'}>重绘模特图</button>
+      <p class="ai-hint">可切换模特或场景；失败会保留旧图并退还 1 次额度。</p>
+    </div>
+    <p class="error-text" data-pipeline-detail-error role="alert" ${detail?.error ? '' : 'hidden'}>${esc(detail?.error || '')}</p>
+    ${!quotaOk ? '<p class="ai-hint is-warn">今日剩余额度不足 1 次，暂无法重绘。</p>' : ''}
+  </section>` : '';
+  const foot = awaiting
+    ? `<button type="button" class="btn" data-pipeline-edit-product="${esc(pipeline.id)}" ${redrawing || busy ? 'disabled' : ''}>${icon('pencil')}<span>编辑款式</span></button><button type="button" class="sheet-save" data-pipeline-publish="${esc(pipeline.id)}" ${redrawing || busy ? 'disabled' : ''}>确认上架</button>`
+    : '';
+  return { subtitle, body: `${banner}${previewsHtml}${productHtml}${redrawHtml}`, foot };
+}
+function aiPipelineDetailSheet() {
+  const pipeline = pipelineDetailPipeline();
+  if (!pipeline) {
+    return sheetFrame({ type: 'ai-pipeline-detail', title: 'AI 上新草稿', body: `<div class="ai-wizard ai-pipeline-detail">${fallback('AI 上新任务不存在或已更新', { iconName: 'sparkles' })}</div>` });
+  }
+  const detail = state.aiPipelineDetail || { modelId: pipeline.modelId, sceneId: pipeline.sceneId, busyOp: '', error: '' };
+  const { subtitle, body, foot } = aiPipelineDetailParts(pipeline, detail);
+  return sheetFrame({ type: 'ai-pipeline-detail', title: 'AI 上新草稿', subtitle, body: `<div class="ai-wizard ai-pipeline-detail">${body}</div>`, foot });
+}
+function redrawAiPipelineDetail({ focus = false } = {}) {
+  if (state.screen === 'categories' || state.sheet !== 'ai-pipeline-detail') return;
+  const layer = app.querySelector?.('.sheet-layer');
+  const sheet = layer?.querySelector?.('.sheet-ai-pipeline-detail');
+  if (!layer || !sheet || layer.dataset?.sheetKey !== sheetKey()) {
+    if (layer) layer.remove?.();
+    syncSheet({ focus: false });
+    if (focus) app.querySelector?.('.sheet-layer .sheet')?.focus?.({ preventScroll: true });
+    return;
+  }
+  const pipeline = pipelineDetailPipeline();
+  const detail = state.aiPipelineDetail || { modelId: pipeline?.modelId || '', sceneId: pipeline?.sceneId || '', busyOp: '', error: '' };
+  if (!pipeline) {
+    const bodyEl = sheet.querySelector?.('.sheet-body');
+    if (bodyEl) bodyEl.innerHTML = `<div class="ai-wizard ai-pipeline-detail">${fallback('AI 上新任务不存在或已更新', { iconName: 'sparkles' })}</div>`;
+    return;
+  }
+  const { subtitle, body, foot } = aiPipelineDetailParts(pipeline, detail);
+  const subtitleEl = sheet.querySelector?.('.sheet-subtitle');
+  if (subtitleEl) subtitleEl.textContent = subtitle;
+  const bodyEl = sheet.querySelector?.('.sheet-body');
+  const scrollTop = bodyEl?.scrollTop || 0;
+  if (bodyEl) { bodyEl.innerHTML = `<div class="ai-wizard ai-pipeline-detail">${body}</div>`; bodyEl.scrollTop = scrollTop; }
+  const footEl = sheet.querySelector?.('.sheet-foot');
+  if (footEl) footEl.innerHTML = foot;
+  if (focus) sheet.focus?.({ preventScroll: true });
+}
+async function retryAiPipeline(id) {
+  if (state.saving) return;
+  const pipeline = state.aiPipelines.find(item => item.id === id);
+  if (!pipeline) return;
+  if (state.aiQuota && (!state.aiQuota.enabled || state.aiQuota.remainingToday < 2)) {
+    toast(!state.aiQuota.enabled ? '当前账号尚未开通 AI 额度' : '今日剩余额度不足 2 次，无法重试。', 'error');
+    return;
+  }
+  confirmAction('重试 AI 上新？', '重试会重新消耗 2 次今日额度，确定继续？', async () => {
+    const merchant = state.merchant;
+    const value = await api.requestAi('/pipelines/' + encodeURIComponent(id) + '/retry', { method: 'POST' });
+    if (state.merchant !== merchant) return;
+    if (!value?.pipeline?.id) throw new Error('重试失败，请稍后再试。');
+    if (value.quota) applyAiQuota(value.quota);
+    updatePipelineLocal(value.pipeline);
+    schedulePipelinePolling(0);
+    toast('已重新提交 AI 上新');
+  }, { primary: '重试' });
+}
+function redrawAiPipeline(id, op) {
+  const pipeline = state.aiPipelines.find(item => item.id === id);
+  const detail = state.aiPipelineDetail;
+  if (!pipeline || !detail || detail.busyOp) return;
+  if (pipeline.activeOpStatus === 'running') return;
+  if (op === 'flat' && !(Array.isArray(pipeline.keyframeMediaIds) && pipeline.keyframeMediaIds.length)) {
+    toast('缺少关键帧，无法重绘平拍图', 'error'); return;
+  }
+  if (state.aiQuota && (!state.aiQuota.enabled || state.aiQuota.remainingToday < 1)) {
+    toast(!state.aiQuota.enabled ? '当前账号尚未开通 AI 额度' : '今日剩余额度不足 1 次，无法重绘。', 'error'); return;
+  }
+  const label = op === 'flat' ? '平拍图' : '模特图';
+  confirmAction(`重绘${label}？`, `重绘会消耗 1 次今日额度，旧的${label}会被替换${op === 'model' ? '，可使用当前选择的模特和场景' : ''}。`, async () => {
+    const merchant = state.merchant;
+    detail.busyOp = op; detail.error = '';
+    redrawAiPipelineDetail();
+    try {
+      const body = op === 'flat' ? { op: 'flat' } : { op: 'model', modelId: detail.modelId, sceneId: detail.sceneId };
+      const value = await api.requestAi('/pipelines/' + encodeURIComponent(id) + '/redraw', { method: 'POST', body });
+      if (state.merchant !== merchant) return;
+      if (!value?.pipeline?.id) throw new Error('重绘提交失败，请稍后再试。');
+      if (value.quota) applyAiQuota(value.quota);
+      if (op === 'model') storePipelineSelection(detail.modelId, detail.sceneId);
+      detail.busyOp = ''; detail.error = '';
+      updatePipelineLocal(value.pipeline);
+      schedulePipelinePolling(0);
+      toast(`已提交重绘${label}`);
+    } catch (error) {
+      detail.busyOp = '';
+      detail.error = error.message || '重绘失败，请稍后再试。';
+      redrawAiPipelineDetail();
+      if (error.status === 409) void loadAiPipelines();
+      throw error;
+    }
+  }, { primary: `重绘${label}` });
+}
+async function editPipelineProduct(id) {
+  const pipeline = state.aiPipelines.find(item => item.id === id);
+  const productId = pipeline?.draftProductId || pipeline?.product?.id;
+  if (!productId) { toast('草稿商品尚未生成。', 'error'); return; }
+  if (state.saving) return;
+  await editProduct(productId);
+}
+async function publishAiPipeline(id) {
+  const pipeline = state.aiPipelines.find(item => item.id === id);
+  if (!pipeline) return;
+  const productId = pipeline.draftProductId || pipeline.product?.id;
+  if (!productId) { toast('草稿商品尚未生成。', 'error'); return; }
+  if (pipeline.activeOpStatus === 'running') return;
+  confirmAction('上架款式？', '上架后款式将显示在款式列表和访客端。', async () => {
+    const merchant = state.merchant;
+    await api.request('/products/' + encodeURIComponent(productId) + '/status', { method: 'PATCH', body: { archived: false } });
+    if (state.merchant !== merchant) return;
+    if (state.sheet === 'ai-pipeline-detail') closeSheet({ dispose: true, patch: false, restoreFocus: false });
+    await Promise.all([loadAiPipelines(), loadProducts()]);
+    toast('款式已上架');
+  }, { primary: '上架' });
+}
+
 /* ---------- Products ---------- */
 function categoryPillsHtml() {
   const cats = categoryItems();
@@ -1648,6 +2260,7 @@ function productsToolbarHtml() {
       <div class="category-pills" role="group" aria-label="款式分类" data-pill-signature="${esc(state.categoriesSignature)}">${categoryPillsHtml()}</div>
       <button type="button" class="icon-box-btn manage-categories-btn" data-action="manage-categories" aria-label="管理分类"><span class="icon-box-visual">${icon('tags')}</span></button>
     </div>
+    <div data-ai-pipeline-entry>${aiPipelineEntryButtonHtml()}</div>
   </div>`;
 }
 function productsListBodyHtml() {
@@ -1693,7 +2306,7 @@ function syncRenderedProductsSignatures() {
 }
 function renderProducts() {
   syncRenderedProductsSignatures();
-  mountApp(shell(productsHeader(), `${productsToolbarHtml()}${productsListHtml()}`, 'products-content'));
+  mountApp(shell(productsHeader(), `${productsToolbarHtml()}<div data-ai-pipeline-top>${pipelineTopSectionsHtml()}</div>${productsListHtml()}`, 'products-content'));
 }
 function patchProductsList() {
   const list = app.querySelector?.('[data-products-list]');
@@ -1840,6 +2453,7 @@ async function saveProduct() {
     disposeQueues();
     closeSheet({ dispose: false, patch: false, restoreFocus: false });
     await loadProducts();
+    await loadAiPipelines();
     toast('款式已保存');
   } catch (error) {
     if (error.name === 'AbortError' || !state.merchant) return;
@@ -1917,7 +2531,7 @@ function productMenuStatus(id) {
   confirmAction(product.archived ? '上架款式？' : '下架款式？', product.archived ? '上架后款式将重新显示。' : '下架后将从主打款式中移除。', async () => {
     await api.request('/products/' + encodeURIComponent(product.id) + '/status', { method: 'PATCH', body: { archived: nextArchived } });
     closeDialog();
-    await loadProducts();
+    await Promise.all([loadProducts(), loadAiPipelines()]);
   }, { primary: product.archived ? '上架' : '下架' });
 }
 function productMenuDelete(id) {
@@ -1927,7 +2541,7 @@ function productMenuDelete(id) {
   confirmAction('删除款式？', `“${product.name}”将从当前款式中移除。`, async () => {
     await api.request('/products/' + encodeURIComponent(product.id), { method: 'DELETE' });
     closeDialog();
-    await loadProducts();
+    await Promise.all([loadProducts(), loadAiPipelines()]);
   }, { primary: '删除', danger: true });
 }
 
@@ -3321,8 +3935,9 @@ function enter(screen) {
   if (layer) layer.remove?.();
   initialAppShellInert();
   state.screen = screen; state.active = screen; state.draft = null; state.aiCopy = null;
+  state.aiPipeline = null; state.aiPipelineDetailId = ''; state.aiPipelineDetail = null;
   window.scrollTo(0, 0);
-  if (screen === 'products') { loadProducts(); loadAiQuota(); }
+  if (screen === 'products') { loadProducts(); loadAiQuota(); loadAiPipelines(); }
   else if (screen === 'home') loadHome();
   else if (screen === 'contact') loadContact();
   else if (screen === 'card') loadCard();
@@ -3453,6 +4068,15 @@ async function handleFileChange(event) {
     target.value = '';
     const queue = state.queues.get(key);
     if (!queue || !files.length || cropInFlight) return;
+    if (key === 'pipeline') {
+      const file = files[0];
+      if (!isVideoFile(file)) { toast('请选择 MP4 或 MOV 视频', 'error'); return; }
+      const problem = videoFileError(file);
+      if (problem) { toast(problem, 'error'); return; }
+      for (const item of [...queue.items]) queue.remove(item.key);
+      queue.add([file]);
+      return;
+    }
     const limitText = queue.allowVideo ? `最多选择 ${queue.limit} 项媒体，请移除后再添加。` : `最多选择 ${queue.limit} 张，请移除后再添加。`;
     const available = Math.max(0, queue.limit - queue.items.length);
     if (available <= 0) { toast(limitText, 'error'); return; }
@@ -3513,7 +4137,7 @@ async function handleClick(event) {
   const target = event.target;
   if (!target || typeof target.closest !== 'function') return;
   if (target.closest('[data-sheet-dismiss]') || target.closest('[data-sheet-close]')) { requestCloseSheet(); return; }
-  if (state.saving) return;
+  if (state.saving || state.aiPipeline?.submitting) return;
   const toggle = target.closest('[data-home-toggle]');
   if (toggle) { if (!toggle.disabled) await toggleHomeModule(toggle.dataset.homeToggle); return; }
   const moduleCard = target.closest('[data-module-card]');
@@ -3522,6 +4146,47 @@ async function handleClick(event) {
   const button = target.closest('button');
   if (!button || button.disabled) return;
   const data = button.dataset;
+  if (data.aiPipelineSubmit !== undefined) { await submitAiPipeline(); return; }
+  if (data.pipelineOptionsRetry !== undefined) { ensurePipelineOptions({ force: true }); return; }
+  if (data.aiPipelineModel !== undefined) {
+    const pipeline = state.aiPipeline;
+    if (pipeline && pipelineOptionsReady() && state.pipelineOptions.models.some(item => item.id === data.aiPipelineModel)) {
+      pipeline.modelId = data.aiPipelineModel;
+      patchAiPipelineSelection('create');
+      patchAiPipelineSheetControls();
+    }
+    return;
+  }
+  if (data.aiPipelineScene !== undefined) {
+    const pipeline = state.aiPipeline;
+    if (pipeline && pipelineOptionsReady() && state.pipelineOptions.scenes.some(item => item.id === data.aiPipelineScene)) {
+      pipeline.sceneId = data.aiPipelineScene;
+      patchAiPipelineSelection('create');
+      patchAiPipelineSheetControls();
+    }
+    return;
+  }
+  if (data.pipelineDetailModel !== undefined) {
+    const detail = state.aiPipelineDetail;
+    if (detail && pipelineOptionsReady() && state.pipelineOptions.models.some(item => item.id === data.pipelineDetailModel)) {
+      detail.modelId = data.pipelineDetailModel;
+      patchAiPipelineSelection('detail');
+    }
+    return;
+  }
+  if (data.pipelineDetailScene !== undefined) {
+    const detail = state.aiPipelineDetail;
+    if (detail && pipelineOptionsReady() && state.pipelineOptions.scenes.some(item => item.id === data.pipelineDetailScene)) {
+      detail.sceneId = data.pipelineDetailScene;
+      patchAiPipelineSelection('detail');
+    }
+    return;
+  }
+  if (data.pipelineOpen !== undefined) { openAiPipelineDetail(data.pipelineOpen); return; }
+  if (data.pipelineEditProduct !== undefined) { await editPipelineProduct(data.pipelineEditProduct); return; }
+  if (data.pipelinePublish !== undefined) { publishAiPipeline(data.pipelinePublish); return; }
+  if (data.pipelineRedraw !== undefined) { redrawAiPipeline(data.pipelineId || '', data.pipelineRedraw); return; }
+  if (data.pipelineRetry !== undefined) { retryAiPipeline(data.pipelineRetry); return; }
   if (data.aiType) { setAiType(data.aiType); return; }
   if (data.aiMode) {
     const ai = state.ai;
@@ -3594,7 +4259,7 @@ async function handleClick(event) {
   if (data.productMenuFeatured) { await productMenuFeatured(data.productMenuFeatured); return; }
   if (data.productMenuStatus) { productMenuStatus(data.productMenuStatus); return; }
   if (data.productMenuDelete) { productMenuDelete(data.productMenuDelete); return; }
-  if (data.archived !== undefined) { state.archived = data.archived === '1'; state.page = 1; patchProductsChrome(); loadProducts(); return; }
+  if (data.archived !== undefined) { state.archived = data.archived === '1'; state.page = 1; patchProductsChrome(); patchAiPipelineTop(); loadProducts(); return; }
   if (data.page) {
     const nextPage = Number(data.page), pages = Math.max(1, Math.ceil(state.total / state.limit));
     if (!Number.isFinite(nextPage) || nextPage < 1 || nextPage > pages) return;
@@ -3655,6 +4320,7 @@ async function handleClick(event) {
   }
   const action = data.action;
   if (!action) return;
+  if (action === 'ai-pipeline-open') { openAiPipelineSheet(); return; }
   if (action === 'ai-flat-open') { openAiFlatWizard(); return; }
   if (action === 'ai-copy-write') { await writeProductCopy(); return; }
   if (action === 'card-account') { openAccountPanel(); return; }
@@ -3794,6 +4460,10 @@ function updateOffline() { document.querySelector('#offline-bar').hidden = navig
 window.addEventListener('online', updateOffline); window.addEventListener('offline', updateOffline); updateOffline();
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
+  if (state.merchant && pipelineNeedsPolling()) {
+    stopPipelinePolling();
+    void pollAiPipelinesNow();
+  }
   const ai = state.ai;
   if (!ai || ai.step !== 2 || !ai.jobId || !['queued', 'running'].includes(ai.jobStatus)) return;
   stopAiPolling();
