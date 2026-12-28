@@ -132,7 +132,9 @@ def small_video_bytes(frames: int = 12) -> bytes:
 
 def test_model_options_and_assets_are_public_safe_and_3_4(tmp_path):
     with cloud_client(tmp_path) as (_app, client, _data_dir):
-        assert len(MODEL_OPTIONS) == 4 and len(SCENES) == 3
+        assert len(MODEL_OPTIONS) == 2 and len(SCENES) == 3
+        assert [item["name"] for item in MODEL_OPTIONS] == ["法式温柔", "极简高冷"]
+        assert {path.name for path in MODEL_PRESETS_DIR.glob("*.jpg")} == {item["imageFile"] for item in MODEL_OPTIONS}
         resp = client.get(BASE + "/api/internal/merchant/model-options")
         assert resp.status_code == 200, resp.text
         data = resp.json()
@@ -188,7 +190,7 @@ def test_model_shot_uses_prerendered_persona_prompt_and_3_4(tmp_path):
             client,
             "m-model",
             [png_bytes(90, 120), png_bytes(80, 100, color=(10, 20, 30))],
-            modelId="m-commute",
+            modelId="m-french",
             sceneId="interior",
         )
         assert resp.status_code == 200, resp.text
@@ -206,14 +208,14 @@ def test_model_shot_uses_prerendered_persona_prompt_and_3_4(tmp_path):
         assert call["model"] == "gpt-image-model-test"
         assert call["api_key"] == MERCHANT_SECRET
         assert len(call["images"]) == 3
-        persona = (MODEL_PRESETS_DIR / "commute.jpg").read_bytes()
+        persona = (MODEL_PRESETS_DIR / "french.jpg").read_bytes()
         assert call["images"][-1].data == persona
         assert call["images"][0].data == png_bytes(90, 120)
         assert call["images"][1].data == png_bytes(80, 100, color=(10, 20, 30))
         prompt = call["prompt"]
         assert prompt.startswith(preset["prompt"])
-        assert "m-commute" not in prompt
-        assert "25–30 岁自然气质女模特" in prompt
+        assert "m-french" not in prompt
+        assert "法式温柔气质女模特" in prompt
         assert "极简现代室内空间" in prompt
         assert "前 2 张为服装参考图，最后 1 张为模特人设图" in prompt
         assert "3:4 竖版单张图片" in prompt
@@ -221,7 +223,7 @@ def test_model_shot_uses_prerendered_persona_prompt_and_3_4(tmp_path):
         job_dir = data_dir / "tmp" / "merchant-jobs" / "m-model" / job_id
         meta = json.loads((job_dir / "job.json").read_text(encoding="utf-8"))
         assert meta["merchantId"] == "m-model" and meta["status"] == "succeeded"
-        assert meta["kind"] == "model" and meta["modelId"] == "m-commute" and meta["sceneId"] == "interior"
+        assert meta["kind"] == "model" and meta["modelId"] == "m-french" and meta["sceneId"] == "interior"
         assert len(list((job_dir / "refs").iterdir())) == 3
         assert (job_dir / "refs" / "persona.jpg").is_file()
         meta_text = (job_dir / "job.json").read_text(encoding="utf-8")
@@ -242,12 +244,12 @@ def test_model_shot_uses_prerendered_persona_prompt_and_3_4(tmp_path):
         assert created.status_code == 200, created.text
         custom_id = created.json()["preset"]["id"]
         assert client.put(BASE + "/api/settings", json={"merchantModelPresetId": custom_id}).status_code == 200
-        second = submit_model_files(client, "m-model", [png_bytes(64, 64)], modelId="m-sweet", sceneId="street")
+        second = submit_model_files(client, "m-model", [png_bytes(64, 64)], modelId="m-minimal", sceneId="street")
         assert second.status_code == 200, second.text
         assert wait_job(client, "m-model", second.json()["jobId"])["status"] == "succeeded"
         assert provider.calls[-1]["prompt"].startswith("自定义商家模特提示词")
-        assert "m-sweet" not in provider.calls[-1]["prompt"]
-        assert "20–25 岁清新甜美风女模特" in provider.calls[-1]["prompt"]
+        assert "m-minimal" not in provider.calls[-1]["prompt"]
+        assert "极简高冷气质女模特" in provider.calls[-1]["prompt"]
         assert "自然户外街拍环境" in provider.calls[-1]["prompt"]
         assert provider.calls[-1]["size"] == "3:4"
 
@@ -267,7 +269,7 @@ def test_model_shot_validation_whitelist_and_video_session(tmp_path):
         # 非法模特/场景
         bad_model = submit_model_files(client, "m-val", [png_bytes(64, 64)], modelId="bad", sceneId="studio")
         assert bad_model.status_code == 400 and bad_model.json()["error"]["code"] == "INVALID_MODEL_OPTION"
-        bad_scene = submit_model_files(client, "m-val", [png_bytes(64, 64)], modelId="m-commute", sceneId="bad")
+        bad_scene = submit_model_files(client, "m-val", [png_bytes(64, 64)], modelId="m-french", sceneId="bad")
         assert bad_scene.status_code == 400 and bad_scene.json()["error"]["code"] == "INVALID_SCENE"
         # 数量 / 空值 / 未知字段 / 禁止覆盖字段
         too_many = submit_model_files(client, "m-val", [png_bytes(32, 32) for _ in range(MAX_MERCHANT_REFS + 1)])
@@ -292,7 +294,7 @@ def test_model_shot_validation_whitelist_and_video_session(tmp_path):
         session_id = extracted.json()["session"]["id"]
         five = client.post(
             BASE + "/api/internal/merchant/model-shot",
-            json={"merchantId": "m-video-model", "sessionId": session_id, "frameIndices": [0, 1, 2, 3, 4], "modelId": "m-casual", "sceneId": "studio"},
+            json={"merchantId": "m-video-model", "sessionId": session_id, "frameIndices": [0, 1, 2, 3, 4], "modelId": "m-minimal", "sceneId": "studio"},
         )
         assert five.status_code == 200, five.text
         job_id = five.json()["jobId"]
@@ -301,12 +303,12 @@ def test_model_shot_validation_whitelist_and_video_session(tmp_path):
         assert provider.calls[-1]["size"] == "3:4"
         too_many_frames = client.post(
             BASE + "/api/internal/merchant/model-shot",
-            json={"merchantId": "m-video-model", "sessionId": session_id, "frameIndices": [0, 1, 2, 3, 4, 5], "modelId": "m-casual", "sceneId": "studio"},
+            json={"merchantId": "m-video-model", "sessionId": session_id, "frameIndices": [0, 1, 2, 3, 4, 5], "modelId": "m-minimal", "sceneId": "studio"},
         )
         assert too_many_frames.status_code == 400
         bad_json_field = client.post(
             BASE + "/api/internal/merchant/model-shot",
-            json={"merchantId": "m-video-model", "sessionId": session_id, "frameIndices": [0], "modelId": "m-casual", "sceneId": "studio", "files": "x"},
+            json={"merchantId": "m-video-model", "sessionId": session_id, "frameIndices": [0], "modelId": "m-minimal", "sceneId": "studio", "files": "x"},
         )
         assert bad_json_field.status_code == 400 and bad_json_field.json()["error"]["code"] == "INVALID_ARGUMENT"
         # 默认模特/场景
@@ -316,7 +318,7 @@ def test_model_shot_validation_whitelist_and_video_session(tmp_path):
         )
         assert defaulted.status_code == 200, defaulted.text
         assert wait_job(client, "m-default", defaulted.json()["jobId"])["status"] == "succeeded"
-        assert "25–30 岁自然气质女模特" in provider.calls[-1]["prompt"]
+        assert "法式温柔气质女模特" in provider.calls[-1]["prompt"]
         assert "纯色无缝棚拍背景" in provider.calls[-1]["prompt"]
 
 
@@ -324,7 +326,7 @@ def test_model_shot_failure_is_sanitized_and_failed_image_rejected(tmp_path):
     provider = RecordingProvider(error=ProviderError(f"上游拒绝，密钥 {MERCHANT_SECRET}", "UPSTREAM_ERROR", 502))
     with cloud_client(tmp_path, provider) as (_app, client, _data_dir):
         configure_basic(client)
-        resp = submit_model_files(client, "m-fail", [png_bytes(64, 64)], modelId="m-commute", sceneId="studio")
+        resp = submit_model_files(client, "m-fail", [png_bytes(64, 64)], modelId="m-french", sceneId="studio")
         assert resp.status_code == 200, resp.text
         final = wait_job(client, "m-fail", resp.json()["jobId"])
         assert set(final.keys()) == {"jobId", "status", "error"}

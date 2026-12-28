@@ -517,3 +517,15 @@ flowchart LR
 - **账本**：pytest 113→118；后端模块 16→17（+`model_options.py`）；前端文件 6→6；新增内部 API 路由 3 个；新增设置项 1 个（`merchantModelPresetId`）；CSS 新增 0 条，字面色值 0→0；素材新增 4 张 JPEG。
 - **有意变更**：商家端新增模特图任务类型，复用现有任务队列/状态/图片/TTL 与预设机制；模特图固定 3:4 输出；既有平拍接口行为不变（仅 job.json 增加 `kind` 字段）。
 - **遗留**：4 张预设模特图为占位图，部署前需替换为最终 3:4 定稿图；`womenswear-card` BFF 与 `/m/` 前端接入见批次 2/3；本批仅本地提交，未部署、未 push。
+
+### 2026-12-28 · 正式模特底图替换（v1 首批 2 个模特）
+
+- **范围**：从两张多视图人设图中裁出左下角「单人正面全身站姿」区域，替换占位图为 v1 首批 2 个正式预设模特。
+- **改动**：
+  - `src/server/assets/model-presets/`：删除 `commute.jpg` / `sweet.jpg` / `casual.jpg` 占位图；写入正式底图 `french.jpg`（来自微卷盘发人设图左下角单人正面全身，裁切 429×572 后规整为 960×1280 3:4 JPEG，去除白边分隔线并保留纯灰背景）与 `minimal.jpg`（来自长直发人设图左下角单人正面全身，裁切 429×572 后规整为 960×1280 3:4 JPEG，去除白边分隔线并保留纯灰背景）。
+  - `src/server/model_options.py`：内置模特由 4 个占位选项调整为 2 个正式选项：`m-french` 法式温柔（`french.jpg`）、`m-minimal` 极简高冷（`minimal.jpg`）；默认模特保持 `m-french`；同步更新人设 Prompt 描述。
+  - `tests/test_merchant_model.py`：断言 `MODEL_OPTIONS` 数量为 2、名称为「法式温柔 / 极简高冷」、素材目录仅包含被引用的 JPEG；相关 modelId、人设文件名与 Prompt 断言同步更新。
+- **验证**：`python -m pytest -q tests/test_merchant_model.py tests/test_merchant_flat.py tests/test_frontend_assets.py` → **18 passed, 1 warning**；`python -m pytest -q` → **118 passed, 1 warning**。
+- **账本**：模特预设 4→2；素材文件 4→2；其他模块/路由/设置项不变；字面色值 0→0。
+- **有意变更**：预设模特列表由 4 个占位项收敛为 2 个正式项，默认模特 ID 由 `m-commute` 改为 `m-french`；前端横向卡片兼容任意数量（2 个正常展示），3 个场景与 3:4 输出不变。
+- **遗留**：需与 `womenswear-card` 单测/E2E mock 更新同步本地提交后，按先 Studio 后 card-serve 顺序部署上线并做 1 次真实上游冒烟。

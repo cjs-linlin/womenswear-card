@@ -11,28 +11,16 @@ MODEL_PRESETS_DIR = Path(__file__).resolve().parent / "assets" / "model-presets"
 
 MODEL_OPTIONS: tuple[dict[str, str], ...] = (
     {
-        "id": "m-commute",
-        "name": "通勤简约",
-        "imageFile": "commute.jpg",
-        "promptHint": "25–30 岁自然气质女模特，利落低马尾或齐肩短发，身形匀称，神态自信放松，站姿自然，干净淡妆，真实肤质与五官。",
-    },
-    {
         "id": "m-french",
-        "name": "法式知性",
+        "name": "法式温柔",
         "imageFile": "french.jpg",
-        "promptHint": "30 岁左右法式知性女模特，自然微卷长发，体态修长，神态松弛优雅，轻微侧身站姿，自然淡妆，真实商业摄影质感。",
+        "promptHint": "25–30 岁法式温柔气质女模特，自然微卷低盘发，体态修长匀称，神态柔和亲切，正面自然站姿，干净淡妆，真实肤质与五官，真实商业服装摄影质感。",
     },
     {
-        "id": "m-sweet",
-        "name": "清新甜美",
-        "imageFile": "sweet.jpg",
-        "promptHint": "20–25 岁清新甜美风女模特，柔顺长发，身形纤细匀称，微笑自然有亲和力，站姿轻盈端正，干净淡妆。",
-    },
-    {
-        "id": "m-casual",
-        "name": "休闲街头",
-        "imageFile": "casual.jpg",
-        "promptHint": "25 岁左右休闲街头风女模特，随性中短发，身形匀称，松弛自信，自然站姿，真实生活感淡妆。",
+        "id": "m-minimal",
+        "name": "极简高冷",
+        "imageFile": "minimal.jpg",
+        "promptHint": "25 岁左右极简高冷气质女模特，中分长直发，身形高挑匀称，神态冷静克制，正面自然站姿，干净淡妆，真实肤质与五官，极简商业摄影质感。",
     },
 )
 
