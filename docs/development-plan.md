@@ -547,3 +547,25 @@ flowchart LR
   - 备份线上 Studio `src` 到 `/opt/backups/studio/src-20261228-164935.tar.gz`，同步本地提交 `f8f23a9` 的 `src`（archive SHA-256 `be68d0ae...`）并以 `PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/` 重建 `shengtu-workbench`，容器 `Up (healthy)`；仅部署 Studio，未触碰 card-serve、PG、`.env`、Caddy 或 `AGENTS.md`，未 push。
   - 线上核验：`/admin/studio/healthz` 200；内部 `model-options` 200（2 模特 / 3 场景 / `size=3:4`）；`m-french` / `m-minimal` 底图均 200 JPEG，分别 106,877 / 118,398 字节，SHA-256 `0a29b4e2...` / `d04b04b2...` 与本地一致；容器内文件哈希一致且仅含 2 张 JPEG。
   - 真实冒烟（仅 1 次，`openai_compat` / `gpt-image-2.6`）：提交 1 张纯上衣参考图（砖红色长袖排扣上衣）+ `m-french` + `studio`，任务 `mj-dde7be9bf30443618ad0927473d603df` 成功，耗时 26.05s；输出 PNG 1536×2048（4,424,740 字节，完整解码无截断）。目视：单人 3:4 上半身棚拍、人脸/发型/微卷盘发与自然插兜气质保留，主款砖红颜色、排扣与方圆领口还原准确，画面自然无拼图串台；因参考图本身为长款上衣/外套版型，成片呈长款上衣/连衣短裙观感、未露出高腰裤下装，下装搭配规则本次未直接体现。
+
+### 2026-12-28 · 视频一键后台上新（批次 1 · Studio）
+
+- **范围**：为 card-serve 视频一键后台上新流水线准备 Studio 侧能力：底图版本哈希与防缓存、平拍→模特串行 Prompt、文案分类匹配、平拍最多 5 关键帧、`card` 优化图变体、`requestId` 幂等键与 18 MiB 视频上限。
+- **改动**：
+  - `src/server/model_options.py`：新增 `file_version()` / `model_image_version()`，`list_model_options()` 每个模特返回 `imageVersion`（图片内容 SHA-256 前 16 位）；`build_model_prompt()` 增加平拍图→上身效果串行约束（保持领口/门襟/扣子/图案/颜色/面料一致，不虚构装饰，不保留平拍桌面/衣架/摆拍痕迹）。
+  - `src/server/app.py`：模型底图接口支持 `?v=`，当前版本命中时返回 `private, max-age=31536000, immutable`，未命中/无版本保持 `private, max-age=3600`；`/api/ai/garment-name` multipart/JSON 支持可选 `categories`（JSON 字符串或数组），把分类列表送入识图模型并返回 `categoryId/categoryName/categoryConfidence`；`POST /api/internal/merchant/flat-lay` 支持 `requestId` 与 `pipelineKeyframes`（为真时 multipart 允许 1–5 张，默认为 1–3 张；session 模式仍最多 5 张）；`model-shot` 支持 `requestId` 并加入字段白名单。
+  - `src/server/prompt_ai.py`：`NAME_PROMPT` 拆分为 `NAME_PROMPT_RULES` + 动态 `build_name_prompt(categories)`；新增 `parse_garment_categories()`（格式/数量/重复校验）；新增 `NAME_CATEGORY_MIN_CONFIDENCE = 0.6`，`parse_name_content(..., categories=...)` 校验分类 ID 必须属于传入列表（也支持唯一分类名），低于阈值返回 `categoryId=null`；`garment_name()` 仅在传入 `categories` 时返回分类字段，旧调用保持兼容。
+  - `src/server/card_images.py`（新增）：`make_card_jpeg()` 生成最长边 ≤1600px、体积 ≤300 KiB 的 JPEG（自适应质量/尺寸，透明图白底合成），对齐 card-serve PG 手机媒体策略。
+  - `src/server/frame_packs.py`：抽帧会话图片接口新增 `variant=card`，首次请求时由原图惰性生成并缓存 `frames/<index>-card.jpg`，非法 variant 文案同步更新。
+  - `src/server/merchant_jobs.py`：新增 `validate_request_id()`；`submit_flat_lay()` / `submit_model_shot()` 支持 `requestId`，同商家相同 requestId 返回已有任务（不重复生成，磁盘元数据可跨重启识别），`job.json` 记录 requestId 但状态响应白名单不暴露；任务图片接口新增 `variant=card`，成功后惰性生成并缓存 `card.jpg`；非法 variant 文案同步更新。
+  - `src/server/config.py`：`MAX_VIDEO_BYTES` 由 300 MiB 收口为 18 MiB；新增 `CARD_IMAGE_MAX_EDGE = 1600` / `CARD_IMAGE_MAX_BYTES = 300 * 1024`。
+  - `src/static/js/app.js`：视频上传前端限制同步改为 18 MiB、提示文案改为「视频文件不能超过 18 MiB」。
+  - `tests/test_merchant_model.py` / `tests/test_merchant_flat.py` / `tests/test_video_frames.py`：新增/补充 `imageVersion` 与 `?v=` 缓存头、平拍 Prompt 条款、`requestId` 幂等与非法值、`card` 变体（JPEG/≤1600/≤300KiB）、平拍 5 关键帧与超限拒绝、分类匹配/低置信度/非法分类 ID/旧返回兼容、18 MiB 常量断言。
+  - 文档：本记录；`README.md` 更新测试数 118→122。
+- **验证**：
+  - 定向：`python -m pytest -q tests/test_merchant_model.py tests/test_merchant_flat.py tests/test_video_frames.py` → **25 passed, 1 warning**。
+  - 全量：`python -m pytest -q` → **122 passed, 1 warning**（首次全量出现 1 次 `tests/test_launcher.py::test_main_health_cold_start` 冷启动 15 秒超时，单跑 `test_launcher.py` 6 passed，重跑全量 122 passed；warning 仍为 starlette TestClient 弃用提示）。
+  - 全程使用 mock provider / `httpx.MockTransport`，未调用真实上游，未部署。
+- **账本**：pytest 119→122；后端模块新增 1 个（`card_images.py`）；前端文件 6→6；新增内部 API 路由 0 个（均为既有接口扩展）；配置常量 +2；字面色值 0→0。
+- **有意变更**：视频上限 300 MiB→18 MiB（前后端/接口统一）；模型底图接口新增可选 `variant=card` 与 `?v=` 缓存命中策略；`flat-lay` multipart 在 `pipelineKeyframes=1` 时上限 3→5（默认仍 3）；`garment-name` 传入 `categories` 时响应增加分类字段；商家任务接口接受可选 `requestId` 幂等键与 `pipelineKeyframes`，未传时行为不变。
+- **遗留**：需在 `womenswear-card` 批次 2–5 接入分类字段、`card` 变体、`pipelineKeyframes` 与 `requestId`；本轮仅本地提交，未迁移、未部署、未 push。

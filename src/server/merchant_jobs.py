@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from .card_images import make_card_jpeg
 from .config import (
     DEFAULT_MAX_CONCURRENT_JOBS,
     MAX_CONCURRENT_JOBS,
@@ -46,6 +47,7 @@ from .store import (
 )
 
 _MERCHANT_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 TERMINAL_STATUSES = ("succeeded", "failed", "cancelled")
 PUBLIC_STATUSES = ("queued", "running", "succeeded", "failed")
 
@@ -60,6 +62,20 @@ def validate_merchant_id(value: Any) -> str:
         or not _MERCHANT_ID_RE.match(cleaned)
     ):
         raise AppError("INVALID_MERCHANT_ID", "merchantId 无效", 400)
+    return cleaned
+
+
+def validate_request_id(value: Any) -> str:
+    """可选的内部提交幂等键；未传或空字符串返回空串。"""
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise AppError("INVALID_ARGUMENT", "requestId 无效", 400)
+    cleaned = value.strip()
+    if not cleaned:
+        return ""
+    if not _REQUEST_ID_RE.match(cleaned):
+        raise AppError("INVALID_ARGUMENT", "requestId 无效", 400)
     return cleaned
 
 
@@ -283,20 +299,51 @@ class MerchantJobService:
         self._dispatch()
         return {"jobId": job_id, "status": "queued"}
 
-    def submit_flat_lay(self, merchant_id: Any, images: list[bytes], *, max_refs: int = MAX_MERCHANT_REFS) -> dict:
+    def _find_existing_request_id(self, merchant_id: str, request_id: str) -> str | None:
+        if not request_id:
+            return None
+        with self._lock:
+            for job_id, entry in self._jobs.items():
+                meta = entry["meta"]
+                if meta.get("merchantId") == merchant_id and meta.get("requestId") == request_id:
+                    return job_id
+        merchant_dir = self.root / merchant_id
+        if not merchant_dir.is_dir():
+            return None
+        for job_dir in list(merchant_dir.iterdir()):
+            if not job_dir.is_dir():
+                continue
+            meta = self._load_meta_from_disk(merchant_id, job_dir.name)
+            if meta is not None and meta.get("requestId") == request_id:
+                return job_dir.name
+        return None
+
+    def submit_flat_lay(
+        self,
+        merchant_id: Any,
+        images: list[bytes],
+        *,
+        max_refs: int = MAX_MERCHANT_REFS,
+        request_id: Any = None,
+    ) -> dict:
         merchant = validate_merchant_id(merchant_id)
-        prepared = self._prepare_ref_images(images, max_refs)
-        settings = self.settings_service.get()
-        preset = resolve_merchant_flat_preset(self.preset_service, settings)
-        return self._enqueue_job(
-            merchant,
-            preset,
-            prepared,
-            request_builder=lambda ref_paths: self.job_manager.resolve_merchant_request(
-                preset=preset, ref_paths=ref_paths
-            ),
-            meta_extra={"kind": "flat"},
-        )
+        request_key = validate_request_id(request_id)
+        with self._lock:
+            existing = self._find_existing_request_id(merchant, request_key)
+            if existing is not None:
+                return self.get_status(merchant, existing)
+            prepared = self._prepare_ref_images(images, max_refs)
+            settings = self.settings_service.get()
+            preset = resolve_merchant_flat_preset(self.preset_service, settings)
+            return self._enqueue_job(
+                merchant,
+                preset,
+                prepared,
+                request_builder=lambda ref_paths: self.job_manager.resolve_merchant_request(
+                    preset=preset, ref_paths=ref_paths
+                ),
+                meta_extra={"kind": "flat", **({"requestId": request_key} if request_key else {})},
+            )
 
     def submit_model_shot(
         self,
@@ -306,34 +353,45 @@ class MerchantJobService:
         model_id: Any = None,
         scene_id: Any = None,
         max_refs: int = MAX_MERCHANT_REFS,
+        request_id: Any = None,
     ) -> dict:
         merchant = validate_merchant_id(merchant_id)
-        prepared = self._prepare_ref_images(images, max_refs, noun="服装参考图")
-        settings = self.settings_service.get()
-        preset = resolve_merchant_model_preset(self.preset_service, settings)
-        model = resolve_model_option(model_id)
-        scene = resolve_scene(scene_id)
-        persona_raw = model_image_path(model["id"]).read_bytes()
-        if len(persona_raw) > MAX_IMAGE_BYTES:
-            raise AppError("IMAGE_TOO_LARGE", "预设模特图片超过 30 MiB", 413)
-        persona_meta = validate_image_bytes(persona_raw)
-        total = sum(len(data) for data, _meta in prepared) + len(persona_raw)
-        if total > MAX_INPUT_TOTAL_BYTES:
-            raise AppError("REFS_TOO_LARGE", "参考图片总大小超过 96 MiB 限制", 413)
-        prompt = build_model_prompt(str(preset.get("prompt") or ""), model, scene, len(prepared))
-        return self._enqueue_job(
-            merchant,
-            preset,
-            prepared,
-            request_builder=lambda ref_paths: self.job_manager.resolve_merchant_model_request(
-                preset=preset,
-                ref_paths=ref_paths,
-                prompt=prompt,
-                size=MODEL_OUTPUT_SIZE,
-            ),
-            extra_refs=((f"persona.{persona_meta['ext']}", persona_raw),),
-            meta_extra={"kind": "model", "modelId": model["id"], "sceneId": scene["id"]},
-        )
+        request_key = validate_request_id(request_id)
+        with self._lock:
+            existing = self._find_existing_request_id(merchant, request_key)
+            if existing is not None:
+                return self.get_status(merchant, existing)
+            prepared = self._prepare_ref_images(images, max_refs, noun="服装参考图")
+            settings = self.settings_service.get()
+            preset = resolve_merchant_model_preset(self.preset_service, settings)
+            model = resolve_model_option(model_id)
+            scene = resolve_scene(scene_id)
+            persona_raw = model_image_path(model["id"]).read_bytes()
+            if len(persona_raw) > MAX_IMAGE_BYTES:
+                raise AppError("IMAGE_TOO_LARGE", "预设模特图片超过 30 MiB", 413)
+            persona_meta = validate_image_bytes(persona_raw)
+            total = sum(len(data) for data, _meta in prepared) + len(persona_raw)
+            if total > MAX_INPUT_TOTAL_BYTES:
+                raise AppError("REFS_TOO_LARGE", "参考图片总大小超过 96 MiB 限制", 413)
+            prompt = build_model_prompt(str(preset.get("prompt") or ""), model, scene, len(prepared))
+            return self._enqueue_job(
+                merchant,
+                preset,
+                prepared,
+                request_builder=lambda ref_paths: self.job_manager.resolve_merchant_model_request(
+                    preset=preset,
+                    ref_paths=ref_paths,
+                    prompt=prompt,
+                    size=MODEL_OUTPUT_SIZE,
+                ),
+                extra_refs=((f"persona.{persona_meta['ext']}", persona_raw),),
+                meta_extra={
+                    "kind": "model",
+                    "modelId": model["id"],
+                    "sceneId": scene["id"],
+                    **({"requestId": request_key} if request_key else {}),
+                },
+            )
 
     def _dispatch(self) -> None:
         if not self._queue:
@@ -463,8 +521,8 @@ class MerchantJobService:
         return result
 
     def get_image_path(self, merchant_id: Any, job_id: Any, variant: str) -> tuple[Path, str]:
-        if variant not in ("original", "thumb"):
-            raise AppError("INVALID_ARGUMENT", "variant 仅支持 original 或 thumb", 400)
+        if variant not in ("original", "thumb", "card"):
+            raise AppError("INVALID_ARGUMENT", "variant 仅支持 original、thumb 或 card", 400)
         meta, job_dir = self._lookup_owned(merchant_id, job_id)
         status = meta.get("status")
         if status != "succeeded":
@@ -472,6 +530,17 @@ class MerchantJobService:
                 raise AppError("MERCHANT_JOB_NOT_READY", "商家任务尚未完成", 409)
             raise AppError("MERCHANT_JOB_FAILED", "商家任务未成功，暂无图片", 409)
         files = meta.get("files") if isinstance(meta.get("files"), dict) else {}
+        if variant == "card":
+            card_path = job_dir / "card.jpg"
+            if not card_path.is_file():
+                filename = files.get("original")
+                if not isinstance(filename, str) or not filename or Path(filename).name != filename:
+                    raise AppError("MERCHANT_JOB_IMAGE_MISSING", "商家任务图片不存在", 404)
+                original_path = job_dir / filename
+                if not original_path.is_file():
+                    raise AppError("MERCHANT_JOB_IMAGE_MISSING", "商家任务图片不存在", 404)
+                atomic_write_bytes(card_path, make_card_jpeg(original_path.read_bytes()))
+            return card_path, "image/jpeg"
         filename = files.get("original") if variant == "original" else files.get("thumb")
         if not isinstance(filename, str) or not filename or Path(filename).name != filename:
             raise AppError("MERCHANT_JOB_IMAGE_MISSING", "商家任务图片不存在", 404)

@@ -394,6 +394,48 @@ def test_merchant_failure_sanitized_and_not_ready_or_failed_image(tmp_path):
         assert wait_job(client, "m-slow", job_id)["status"] == "succeeded"
 
 
+def test_merchant_flat_pipeline_keyframes_and_request_id(tmp_path):
+    provider = RecordingProvider()
+    with cloud_client(tmp_path, provider) as (_app, client, _data_dir):
+        configure_basic(client)
+
+        def submit(images, **extra):
+            files = [
+                ("files", (f"keyframe{i}.png", data, "image/png"))
+                for i, data in enumerate(images, 1)
+            ]
+            return client.post(
+                BASE + "/api/internal/merchant/flat-lay",
+                data={"merchantId": "m-pipe", **extra},
+                files=files,
+            )
+
+        five = [png_bytes(32 + i * 2, 32) for i in range(MAX_MERCHANT_FRAME_REFS)]
+        resp = submit(five, pipelineKeyframes="1", requestId="req-flat-1")
+        assert resp.status_code == 200, resp.text
+        job_id = resp.json()["jobId"]
+        final = wait_job(client, "m-pipe", job_id)
+        assert final["status"] == "succeeded"
+        assert len(provider.calls[-1]["images"]) == MAX_MERCHANT_FRAME_REFS
+
+        # 相同 requestId 幂等返回同一个任务，不重复生成
+        duplicate = submit(five, pipelineKeyframes="true", requestId="req-flat-1")
+        assert duplicate.status_code == 200, duplicate.text
+        assert duplicate.json()["jobId"] == job_id
+        assert duplicate.json()["status"] == "succeeded"
+        assert len(provider.calls) == 1
+
+        too_many_flagged = submit(
+            [png_bytes(32, 32) for _ in range(MAX_MERCHANT_FRAME_REFS + 1)],
+            pipelineKeyframes="1",
+        )
+        assert too_many_flagged.status_code == 400
+        assert too_many_flagged.json()["error"]["code"] == "TOO_MANY_REFS"
+        too_many_plain = submit([png_bytes(32, 32) for _ in range(MAX_MERCHANT_REFS + 1)])
+        assert too_many_plain.status_code == 400
+        assert too_many_plain.json()["error"]["code"] == "TOO_MANY_REFS"
+
+
 def test_merchant_flat_lay_from_video_session_and_ttl_cleanup(tmp_path):
     provider = RecordingProvider()
     pick_content = json.dumps(

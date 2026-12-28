@@ -18,12 +18,14 @@ from PIL import Image
 from conftest import TEST_TOKEN, png_bytes
 from server import settings as settings_mod
 from server.app import create_app
-from server.config import FRAME_THUMB_EDGE, FRAME_THUMB_QUALITY, VISION_TIMEOUT_SECONDS
+from server.config import FRAME_THUMB_EDGE, FRAME_THUMB_QUALITY, MAX_VIDEO_BYTES, VISION_TIMEOUT_SECONDS
 from server.prompt_ai import (
     FRAME_CATEGORIES,
+    NAME_CATEGORY_MIN_CONFIDENCE,
     PICK_MAX_TOKENS,
     PromptAiClient,
     build_models_endpoint,
+    parse_garment_categories,
     parse_name_content,
     parse_pick_content,
 )
@@ -196,6 +198,105 @@ def test_garment_name_uses_vision_config_and_returns_tags(tmp_path):
         assert VISION_KEY not in (tmp_path / "local-data" / "logs" / "app.log").read_text(encoding="utf-8")
 
 
+def test_garment_name_categories_match_and_low_confidence_fallback(tmp_path):
+    captured: list[dict] = []
+    state = {
+        "content": json.dumps(
+            {
+                "name": "撞色包边针织开衫",
+                "sellingPoint": "撞色包边，细腻针织",
+                "tags": ["针织", "开衫", "撞色包边", "温柔风"],
+                "categoryId": "cat-knit",
+                "categoryConfidence": 0.88,
+            },
+            ensure_ascii=False,
+        )
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        captured.append({"body": body})
+        return httpx.Response(200, json={"choices": [{"message": {"content": state["content"]}}]})
+
+    _app, client = make_client(tmp_path, transport=httpx.MockTransport(handler))
+    with client:
+        assert client.put(
+            "/api/settings",
+            json={
+                "visionEndpoint": "https://vision.example.com/v1",
+                "visionModel": "vision-v1",
+                "helperEndpoint": "https://helper.example.com/v1",
+                "helperModel": "helper-v1",
+            },
+        ).status_code == 200
+        assert client.put("/api/vision/key", json={"apiKey": VISION_KEY}).status_code == 200
+        categories = [
+            {"id": "cat-knit", "name": "针织开衫"},
+            {"id": "cat-dress", "name": "连衣裙"},
+        ]
+        resp = client.post(
+            "/api/ai/garment-name",
+            files={"file": ("garment.png", png_bytes(), "image/png")},
+            data={"categories": json.dumps(categories, ensure_ascii=False)},
+        )
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["categoryId"] == "cat-knit"
+        assert body["categoryName"] == "针织开衫"
+        assert body["categoryConfidence"] == 0.88
+        prompt = captured[-1]["body"]["messages"][0]["content"][0]["text"]
+        assert "cat-knit" in prompt and "针织开衫" in prompt and "categoryId" in prompt
+
+        # 低于阈值归为未分类（置信度仍保留）
+        state["content"] = json.dumps(
+            {
+                "name": "撞色包边针织开衫",
+                "sellingPoint": "撞色包边，细腻针织",
+                "tags": ["针织", "开衫"],
+                "categoryId": "cat-knit",
+                "categoryConfidence": 0.59,
+            },
+            ensure_ascii=False,
+        )
+        low = client.post(
+            "/api/ai/garment-name",
+            files={"file": ("garment.png", png_bytes(), "image/png")},
+            data={"categories": json.dumps(categories, ensure_ascii=False)},
+        ).json()
+        assert low["categoryId"] is None and low["categoryName"] == ""
+        assert low["categoryConfidence"] == 0.59
+
+        # 模型编造的类别 ID 不接受；没有分类时仍保持旧返回字段
+        state["content"] = json.dumps(
+            {
+                "name": "撞色包边针织开衫",
+                "sellingPoint": "撞色包边，细腻针织",
+                "tags": ["针织", "开衫"],
+                "categoryId": "cat-unknown",
+                "categoryConfidence": 0.99,
+            },
+            ensure_ascii=False,
+        )
+        invalid = client.post(
+            "/api/ai/garment-name",
+            files={"file": ("garment.png", png_bytes(), "image/png")},
+            data={"categories": json.dumps(categories, ensure_ascii=False)},
+        ).json()
+        assert invalid["categoryId"] is None and invalid["categoryConfidence"] == 0.99
+
+        legacy = client.post("/api/ai/garment-name", files={"file": ("garment.png", png_bytes(), "image/png")}).json()
+        assert "categoryId" not in legacy and "categoryConfidence" not in legacy
+
+        bad = client.post(
+            "/api/ai/garment-name",
+            files={"file": ("garment.png", png_bytes(), "image/png")},
+            data={"categories": "not-json"},
+        )
+        assert bad.status_code == 400 and bad.json()["error"]["code"] == "INVALID_ARGUMENT"
+        assert parse_garment_categories("[]") == []
+        assert parse_garment_categories(None) is None
+
+
 def test_parse_tags_and_pick_content_units():
     # 默认旧签名保持兼容，不返回 tags
     old = parse_name_content('{"name":"百褶半裙","sellingPoint":"垂坠显瘦"}')
@@ -206,6 +307,29 @@ def test_parse_tags_and_pick_content_units():
     assert many["tags"] == ["a", "b", "c", "d"]
     fallback = parse_name_content('{"name":"针织开衫","sellingPoint":"柔软亲肤"}', include_tags=True)
     assert 2 <= len(fallback["tags"]) <= 4
+
+    categories = [{"id": "cat-knit", "name": "针织开衫"}, {"id": "cat-dress", "name": "连衣裙"}]
+    categorized = parse_name_content(
+        '{"name":"针织开衫","sellingPoint":"柔软亲肤","tags":["针织","开衫"],"categoryId":"cat-knit","categoryConfidence":0.86}',
+        include_tags=True,
+        categories=categories,
+    )
+    assert categorized["categoryId"] == "cat-knit"
+    assert categorized["categoryName"] == "针织开衫"
+    assert categorized["categoryConfidence"] == 0.86
+    by_name = parse_name_content(
+        '{"name":"针织开衫","sellingPoint":"柔软亲肤","tags":["针织"],"categoryId":"针织开衫","categoryConfidence":"80%"}',
+        include_tags=True,
+        categories=categories,
+    )
+    assert by_name["categoryId"] == "cat-knit" and by_name["categoryConfidence"] == 0.8
+    low_conf = parse_name_content(
+        '{"name":"针织开衫","sellingPoint":"柔软亲肤","tags":["针织"],"categoryId":"cat-knit","categoryConfidence":0.2}',
+        include_tags=True,
+        categories=categories,
+    )
+    assert low_conf["categoryId"] is None and low_conf["categoryName"] == ""
+    assert NAME_CATEGORY_MIN_CONFIDENCE == 0.6
 
     content = '```json\n{"picks":[{"index":1,"category":"正面","reason":"清晰"},{"index":"图3","category":"背面","reason":"完整"},{"index":3,"category":"重复","reason":"重复"},{"index":99,"category":"越界","reason":"x"},{"index":5,"category":"面料","reason":"纹理"},{"index":7,"category":"工艺","reason":"细节"},{"index":9,"category":"正面全景","reason":"a"},{"index":11,"category":"背面全景","reason":"b"}],"garmentPrompt":"白色连衣裙"}\n```'
     parsed = parse_pick_content(content, 12)
@@ -276,6 +400,14 @@ def test_extract_video_validation_and_cleanup(tmp_path, test_video_bytes, monkey
         assert original.status_code == 200 and original.headers["content-type"] == "image/jpeg"
         with Image.open(io.BytesIO(original.content)) as image:
             assert image.size == (960, 540) and image.format == "JPEG"
+        # card 变体：供 card-serve 持久化关键帧，JPEG / <=1600px / <=300KiB
+        card = client.get(first["thumbUrl"].split("?")[0] + "?variant=card")
+        assert card.status_code == 200 and card.headers["content-type"] == "image/jpeg"
+        assert len(card.content) <= 300 * 1024
+        with Image.open(io.BytesIO(card.content)) as image:
+            assert image.format == "JPEG" and max(image.size) <= 1600
+        assert (session_dir / "frames" / "0-card.jpg").is_file()
+        assert MAX_VIDEO_BYTES == 18 * 1024 * 1024
         assert client.get(f"/api/video-frames/sessions/{session['id']}/frames/99?variant=thumb").status_code == 404
         assert client.get(first["thumbUrl"].split("?")[0] + "?variant=big").status_code == 400
         # 鉴权：无令牌不可读取

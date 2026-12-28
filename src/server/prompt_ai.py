@@ -15,15 +15,20 @@ from PIL import Image
 from .config import MAX_PROBE_BYTES, PROBE_TIMEOUT_SECONDS, VISION_TIMEOUT_SECONDS
 from .errors import AppError
 
-NAME_PROMPT = (
+NAME_PROMPT_RULES = (
     "你是服装商品文案助手。请观察这张服装成片，提炼最适合上架/名片展示的款式信息。\n"
     "要求：\n"
     "1. name：简洁款式名称，不超过 12 个汉字，直接说品类与核心特征（如「V 领绞花针织开衫」），"
     "不要包含品牌名、尺码、价格、促销词、标点或多余形容词。\n"
     "2. sellingPoint：一句话卖点，不超过 30 个汉字，客观描述版型、面料或设计细节，不夸大、不使用绝对化用语。\n"
     "3. tags：2~4 个简短中文标签，每个 2~8 个汉字，概括品类、版型、面料或风格（如「针织」「V领」「温柔风」）。\n"
-    "仅返回一个 JSON 对象，包含 name 与 sellingPoint 两个字符串字段和 tags 字符串数组（严格 json 输出）。"
 )
+NAME_PROMPT_JSON_SUFFIX = "仅返回一个 JSON 对象，包含 name 与 sellingPoint 两个字符串字段和 tags 字符串数组（严格 json 输出）。"
+NAME_PROMPT = NAME_PROMPT_RULES + NAME_PROMPT_JSON_SUFFIX
+NAME_CATEGORY_MIN_CONFIDENCE = 0.6
+MAX_NAME_CATEGORIES = 100
+MAX_CATEGORY_ID_LENGTH = 128
+MAX_CATEGORY_NAME_LENGTH = 60
 
 FRAME_CATEGORIES = ("正面全景", "背面全景", "面料纹理", "工艺细节")
 _CATEGORY_ALIASES = (
@@ -143,14 +148,73 @@ def _thumb_data_url(image_bytes: bytes) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(image_bytes).decode("ascii")
 
 
-def build_name_payload(model: str, data_url: str) -> dict[str, Any]:
+def parse_garment_categories(value: Any) -> list[dict[str, str]] | None:
+    """解析商家现有分类列表（JSON 字符串或数组）；未提供返回 None。"""
+    if value is None:
+        return None
+    parsed: Any = value
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return []
+        try:
+            parsed = json.loads(text)
+        except Exception:
+            raise AppError("INVALID_ARGUMENT", "categories 格式无效，需为 JSON 数组", 400)
+    if not isinstance(parsed, list):
+        raise AppError("INVALID_ARGUMENT", "categories 需为数组", 400)
+    if len(parsed) > MAX_NAME_CATEGORIES:
+        raise AppError("INVALID_ARGUMENT", f"categories 最多 {MAX_NAME_CATEGORIES} 个", 400)
+    categories: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for item in parsed:
+        if not isinstance(item, dict):
+            raise AppError("INVALID_ARGUMENT", "categories 条目需包含 id 和 name", 400)
+        raw_id = item.get("id")
+        raw_name = item.get("name")
+        if not isinstance(raw_id, str) or not isinstance(raw_name, str):
+            raise AppError("INVALID_ARGUMENT", "categories 条目需包含 id 和 name", 400)
+        category_id = raw_id.strip()
+        category_name = raw_name.strip()
+        if (
+            not category_id
+            or len(category_id) > MAX_CATEGORY_ID_LENGTH
+            or not category_name
+            or len(category_name) > MAX_CATEGORY_NAME_LENGTH
+            or category_id in seen
+        ):
+            raise AppError("INVALID_ARGUMENT", "categories 条目无效或重复", 400)
+        seen.add(category_id)
+        categories.append({"id": category_id, "name": category_name})
+    return categories
+
+
+def build_name_prompt(categories: list[dict[str, str]] | None = None) -> str:
+    if categories is None:
+        return NAME_PROMPT
+    listing = json.dumps(categories, ensure_ascii=False, separators=(",", ":"))
+    return (
+        NAME_PROMPT_RULES
+        + "4. categoryId：从下方现有分类列表中选择最匹配的分类 id；若无法确定或无合适分类，返回 null，不要编造新分类。\n"
+        + f"5. categoryConfidence：0~1 之间的小数，表示分类匹配置信度；低于 {NAME_CATEGORY_MIN_CONFIDENCE} 时 categoryId 必须返回 null。\n"
+        + f"现有分类列表（JSON）：{listing}\n"
+        + "仅返回一个 JSON 对象，包含 name、sellingPoint、tags、categoryId、categoryConfidence 字段（严格 json 输出）。"
+    )
+
+
+def build_name_payload(
+    model: str,
+    data_url: str,
+    *,
+    categories: list[dict[str, str]] | None = None,
+) -> dict[str, Any]:
     return {
         "model": model,
         "messages": [
             {
                 "role": "user",
                 "content": [
-                    {"type": "text", "text": NAME_PROMPT},
+                    {"type": "text", "text": build_name_prompt(categories)},
                     {"type": "image_url", "image_url": {"url": data_url}},
                 ],
             }
@@ -229,7 +293,29 @@ def _normalize_tags(value: Any, name: str, selling_point: str) -> list[str]:
     return tags[:4]
 
 
-def parse_name_content(content: str, *, include_tags: bool = False) -> dict[str, Any]:
+def _parse_confidence(value: Any) -> float:
+    if isinstance(value, bool):
+        return 0.0
+    if isinstance(value, (int, float)):
+        number = float(value)
+    elif isinstance(value, str):
+        try:
+            number = float(value.strip().rstrip("%")) / (100.0 if value.strip().endswith("%") else 1.0)
+        except ValueError:
+            return 0.0
+    else:
+        return 0.0
+    if number != number:  # NaN
+        return 0.0
+    return max(0.0, min(1.0, round(number, 4)))
+
+
+def parse_name_content(
+    content: str,
+    *,
+    include_tags: bool = False,
+    categories: list[dict[str, str]] | None = None,
+) -> dict[str, Any]:
     try:
         data = json.loads(_extract_json_text(content))
     except Exception:
@@ -258,6 +344,27 @@ def parse_name_content(content: str, *, include_tags: bool = False) -> dict[str,
                 tags_value = data[key]
                 break
         result["tags"] = _normalize_tags(tags_value, result["name"], result["sellingPoint"])
+    if categories is not None:
+        allowed = {item["id"]: item["name"] for item in categories}
+        raw_category = _pick("categoryId", "category_id", "category", "分类id", "分类")
+        raw_confidence = data.get("categoryConfidence")
+        if raw_confidence is None:
+            raw_confidence = data.get("category_confidence")
+        confidence = _parse_confidence(raw_confidence)
+        category_id: str | None = None
+        if raw_category:
+            candidate = raw_category.strip().lstrip("#").strip()
+            if candidate in allowed:
+                category_id = candidate
+            else:
+                matching = [cid for cid, cname in allowed.items() if cname == candidate]
+                if len(matching) == 1:
+                    category_id = matching[0]
+        if category_id is not None and confidence < NAME_CATEGORY_MIN_CONFIDENCE:
+            category_id = None
+        result["categoryId"] = category_id
+        result["categoryName"] = allowed.get(category_id, "") if category_id else ""
+        result["categoryConfidence"] = confidence
     return result
 
 
@@ -453,23 +560,29 @@ class PromptAiClient:
         model: str,
         image_bytes: bytes,
         timeout: float = 90.0,
+        categories: list[dict[str, str]] | None = None,
     ) -> dict[str, Any]:
         if not isinstance(model, str) or not model.strip():
             raise AppError("HELPER_MODEL_MISSING", "请先在设置中填写辅助模型 ID", 400)
         if not isinstance(api_key, str) or not api_key.strip():
             raise AppError("KEY_MISSING", "请先配置辅助渠道的 API Key", 400)
         data_url = prepare_image_data_url(image_bytes)
-        payload = build_name_payload(model.strip(), data_url)
+        payload = build_name_payload(model.strip(), data_url, categories=categories)
         content, elapsed_ms = await self._post_chat(
             endpoint=endpoint, api_key=api_key, model=model, payload=payload, timeout=timeout
         )
-        parsed = parse_name_content(content, include_tags=True)
-        return {
+        parsed = parse_name_content(content, include_tags=True, categories=categories)
+        result: dict[str, Any] = {
             "name": parsed["name"],
             "sellingPoint": parsed["sellingPoint"],
             "tags": parsed["tags"],
             "elapsedMs": elapsed_ms,
         }
+        if categories is not None:
+            result["categoryId"] = parsed["categoryId"]
+            result["categoryName"] = parsed["categoryName"]
+            result["categoryConfidence"] = parsed["categoryConfidence"]
+        return result
 
     async def pick_frames(
         self,

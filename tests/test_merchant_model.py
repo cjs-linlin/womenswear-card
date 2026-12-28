@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import io
 import json
 import tempfile
@@ -147,7 +148,7 @@ def test_model_options_and_assets_are_public_safe_and_3_4(tmp_path):
         for leaked in ("promptHint", "无缝棚拍", "参考图顺序", "gpt-image-model-test", MERCHANT_SECRET):
             assert leaked not in text
 
-        # 每张预设模特底图都是可读的 3:4 JPEG
+        # 每张预设模特底图都是可读的 3:4 JPEG，并返回可用于 URL 防缓存的图片版本哈希
         for option in MODEL_OPTIONS:
             path = MODEL_PRESETS_DIR / option["imageFile"]
             assert path.is_file()
@@ -155,10 +156,27 @@ def test_model_options_and_assets_are_public_safe_and_3_4(tmp_path):
                 assert image.format == "JPEG"
                 assert image.size == (960, 1280)
                 assert image.width * 4 == image.height * 3
+            response_model = next(item for item in data["models"] if item["id"] == option["id"])
+            expected_version = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+            assert response_model["imageVersion"] == expected_version
             image_resp = client.get(BASE + f"/api/internal/merchant/model-options/models/{option['id']}/image")
             assert image_resp.status_code == 200
             assert image_resp.headers["content-type"].startswith("image/jpeg")
+            assert image_resp.headers["cache-control"] == "private, max-age=3600"
             assert image_resp.content == path.read_bytes()
+            versioned = client.get(
+                BASE + f"/api/internal/merchant/model-options/models/{option['id']}/image",
+                params={"v": expected_version},
+            )
+            assert versioned.status_code == 200
+            assert versioned.headers["cache-control"] == "private, max-age=31536000, immutable"
+            assert versioned.content == path.read_bytes()
+            stale = client.get(
+                BASE + f"/api/internal/merchant/model-options/models/{option['id']}/image",
+                params={"v": "0000000000000000"},
+            )
+            assert stale.status_code == 200
+            assert stale.headers["cache-control"] == "private, max-age=3600"
 
         assert client.get(BASE + "/api/internal/merchant/model-options/models/bad-model/image").status_code == 400
         assert client.get(BASE + "/api/internal/merchant/model-options/models/bad-model/image").json()["error"]["code"] == "INVALID_MODEL_OPTION"
@@ -189,6 +207,9 @@ def test_build_model_prompt_adapts_garment_categories_and_keeps_lookbook_pose():
     assert "前 1 张为服装参考图，最后 1 张为模特人设图" in prompt
     assert "保留最后一张模特底图的人脸特征、发型、气质与自然松弛的商业 Lookbook 站姿" in prompt
     assert "主款必须严格还原颜色、版型、领口与面料细节" in prompt
+    assert "第一张服装参考图可能是平铺平拍图" in prompt
+    assert "不要虚构平拍图中不存在的装饰或设计" in prompt
+    assert "不要保留平拍桌面、衣架或摆拍痕迹" in prompt
     assert "若服装参考图为上衣或外套，自然替换上装，下半身保持或搭配风格协调、简约不抢主款风头的基础款高腰裤或半裙" in prompt
     assert "若服装参考图为裤装或半裙，自然替换下装并搭配简约纯色基础款上衣" in prompt
     assert "若服装参考图为连衣裙或套装，整体自然上身并呈现完整协调的商业穿搭" in prompt
@@ -340,6 +361,67 @@ def test_model_shot_validation_whitelist_and_video_session(tmp_path):
         assert wait_job(client, "m-default", defaulted.json()["jobId"])["status"] == "succeeded"
         assert "法式温柔气质女模特" in provider.calls[-1]["prompt"]
         assert "纯色无缝棚拍背景" in provider.calls[-1]["prompt"]
+
+
+def test_model_shot_request_id_idempotency_and_card_variant(tmp_path):
+    noise = np.random.default_rng(7).integers(0, 256, (1600, 1200, 3), dtype=np.uint8)
+    buffer = io.BytesIO()
+    Image.fromarray(noise, mode="RGB").save(buffer, format="PNG")
+    large_png = buffer.getvalue()
+    assert len(large_png) > 300 * 1024
+    provider = RecordingProvider(result=large_png)
+    with cloud_client(tmp_path, provider) as (_app, client, data_dir):
+        configure_basic(client)
+        first = submit_model_files(
+            client, "m-idem", [png_bytes(64, 64)], modelId="m-french", sceneId="studio", requestId="req-idem-1"
+        )
+        assert first.status_code == 200, first.text
+        job_id = first.json()["jobId"]
+        assert wait_job(client, "m-idem", job_id)["status"] == "succeeded"
+
+        # 相同 requestId 返回同一任务，不重复生成
+        duplicate = submit_model_files(
+            client, "m-idem", [png_bytes(64, 64)], modelId="m-french", sceneId="studio", requestId="req-idem-1"
+        )
+        assert duplicate.status_code == 200, duplicate.text
+        assert duplicate.json()["jobId"] == job_id
+        assert duplicate.json()["status"] == "succeeded"
+        assert len(provider.calls) == 1
+
+        # 不同 requestId 创建新任务；非法 requestId 拒绝
+        second = submit_model_files(
+            client, "m-idem", [png_bytes(64, 64)], modelId="m-french", sceneId="studio", requestId="req-idem-2"
+        )
+        assert second.status_code == 200 and second.json()["jobId"] != job_id
+        assert wait_job(client, "m-idem", second.json()["jobId"])["status"] == "succeeded"
+        assert len(provider.calls) == 2
+        bad = submit_model_files(
+            client, "m-idem", [png_bytes(64, 64)], modelId="m-french", sceneId="studio", requestId="bad id!"
+        )
+        assert bad.status_code == 400 and bad.json()["error"]["code"] == "INVALID_ARGUMENT"
+
+        job_dir = data_dir / "tmp" / "merchant-jobs" / "m-idem" / job_id
+        meta = json.loads((job_dir / "job.json").read_text(encoding="utf-8"))
+        assert meta["requestId"] == "req-idem-1"
+        assert "requestId" not in json.dumps(get_status(client, "m-idem", job_id).json(), ensure_ascii=False)
+
+        # card 变体：JPEG、最长边 <=1600、体积 <=300 KiB，供 card-serve 直接入库
+        card = client.get(
+            BASE + f"/api/internal/merchant/jobs/{job_id}/image",
+            params={"merchantId": "m-idem", "variant": "card"},
+        )
+        assert card.status_code == 200, card.text
+        assert card.headers["content-type"].startswith("image/jpeg")
+        assert len(card.content) <= 300 * 1024
+        with Image.open(io.BytesIO(card.content)) as image:
+            assert image.format == "JPEG"
+            assert max(image.size) <= 1600
+        assert (job_dir / "card.jpg").is_file()
+        bad_variant = client.get(
+            BASE + f"/api/internal/merchant/jobs/{job_id}/image",
+            params={"merchantId": "m-idem", "variant": "raw"},
+        )
+        assert bad_variant.status_code == 400
 
 
 def test_model_shot_failure_is_sanitized_and_failed_image_rejected(tmp_path):

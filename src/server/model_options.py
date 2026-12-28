@@ -1,6 +1,7 @@
 """商家端模特图预设：内置模特人设与场景、Prompt 组装与素材读取。"""
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 from typing import Any
 
@@ -49,10 +50,26 @@ _MODEL_BY_ID = {item["id"]: item for item in MODEL_OPTIONS}
 _SCENE_BY_ID = {item["id"]: item for item in SCENES}
 
 
+def file_version(path: Path) -> str:
+    """预设图片内容哈希（短版），用于手机端缩略图 URL 防缓存。"""
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+
+
+def model_image_version(model_id: Any) -> str:
+    return file_version(model_image_path(model_id))
+
+
 def list_model_options() -> dict[str, Any]:
     """公开给商家端的选项：只含展示字段，不含 Prompt/渠道/密钥。"""
     return {
-        "models": [{"id": item["id"], "name": item["name"]} for item in MODEL_OPTIONS],
+        "models": [
+            {
+                "id": item["id"],
+                "name": item["name"],
+                "imageVersion": model_image_version(item["id"]),
+            }
+            for item in MODEL_OPTIONS
+        ],
         "scenes": [{"id": item["id"], "name": item["name"]} for item in SCENES],
         "defaultModelId": DEFAULT_MODEL_ID,
         "defaultSceneId": DEFAULT_SCENE_ID,
@@ -95,6 +112,8 @@ def build_model_prompt(base_prompt: str, model: dict[str, str], scene: dict[str,
     instruction = (
         f"参考图顺序：前 {count} 张为服装参考图，最后 1 张为模特人设图。"
         "服装参考图中的主款必须严格还原颜色、版型、领口与面料细节，不要改款或混搭参考图中的其他单品。"
+        "第一张服装参考图可能是平铺平拍图，请把主款自然呈现为合身上身效果，保持领口、门襟、扣子、图案、颜色与面料纹理一致，"
+        "不要虚构平拍图中不存在的装饰或设计，成片中不要保留平拍桌面、衣架或摆拍痕迹。"
         "保留最后一张模特底图的人脸特征、发型、气质与自然松弛的商业 Lookbook 站姿，不要照搬人设图中的原始服装。"
         "根据主款自动协调搭配："
         "若服装参考图为上衣或外套，自然替换上装，下半身保持或搭配风格协调、简约不抢主款风头的基础款高腰裤或半裙；"

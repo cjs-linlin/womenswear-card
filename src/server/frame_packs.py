@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from . import frames as frames_mod
+from .card_images import make_card_jpeg
 from .config import (
     FRAME_SESSION_TTL_SECONDS,
     MAX_FRAME_PACK_NAME_LENGTH,
@@ -177,13 +178,19 @@ class FramePackService:
         return self._public_session(self._load_session(session_id))
 
     def session_frame_path(self, session_id: str, frame_index: int, variant: str) -> Path:
-        if variant not in ("original", "thumb"):
-            raise AppError("INVALID_ARGUMENT", "variant 仅支持 original 或 thumb", 400)
+        if variant not in ("original", "thumb", "card"):
+            raise AppError("INVALID_ARGUMENT", "variant 仅支持 original、thumb 或 card", 400)
         document = self._load_session(session_id)
         if not isinstance(frame_index, int) or frame_index < 0 or frame_index >= len(document["frames"]):
             raise AppError("FRAME_NOT_FOUND", "抽帧不存在", 404)
-        suffix = "original" if variant == "original" else "thumb"
-        path = self._session_dir(session_id) / "frames" / f"{frame_index}-{suffix}.jpg"
+        frames_dir = self._session_dir(session_id) / "frames"
+        suffix = "card" if variant == "card" else ("original" if variant == "original" else "thumb")
+        path = frames_dir / f"{frame_index}-{suffix}.jpg"
+        if not path.is_file() and variant == "card":
+            original = frames_dir / f"{frame_index}-original.jpg"
+            if not original.is_file():
+                raise AppError("FRAME_NOT_FOUND", "抽帧文件不存在", 404)
+            atomic_write_bytes(path, make_card_jpeg(original.read_bytes()))
         if not path.is_file():
             raise AppError("FRAME_NOT_FOUND", "抽帧文件不存在", 404)
         return path

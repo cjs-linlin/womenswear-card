@@ -19,7 +19,7 @@ const STANDARD_SIZES = [
 ];
 const CUSTOM_SIZE = 'custom';
 const MAX_REFS = 14;
-const MAX_VIDEO_BYTES = 300 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 18 * 1024 * 1024;
 const VIDEO_EXTENSIONS = ['mp4', 'mov', 'webm'];
 const FRAME_COUNT_MIN = 12;
 const FRAME_COUNT_MAX = 30;
@@ -1535,7 +1535,7 @@ function vfSelectFile(file) {
     if (!typeExt) { toast('仅支持 MP4 / MOV / WebM 视频'); return; }
     normalized = new File([file], 'pasted.' + typeExt, { type: file.type || 'video/' + typeExt });
   }
-  if (normalized.size > MAX_VIDEO_BYTES) { toast('视频文件不能超过 300 MiB'); return; }
+  if (normalized.size > MAX_VIDEO_BYTES) { toast('视频文件不能超过 18 MiB'); return; }
   frameUi.pendingFile = normalized;
   frameUi.error = '';
   frameUi.stage = '';

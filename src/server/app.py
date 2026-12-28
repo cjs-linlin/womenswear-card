@@ -48,10 +48,10 @@ from .history import HistoryService
 from .jobs import JobManager
 from .library import LibraryService
 from .merchant_jobs import MerchantJobService, validate_merchant_id
-from .model_options import list_model_options, model_image_path
+from .model_options import file_version, list_model_options, model_image_path
 from .outputs import list_history_outputs
 from .presets import PresetService
-from .prompt_ai import PromptAiClient
+from .prompt_ai import PromptAiClient, parse_garment_categories
 from .providers import ProviderClient
 from .settings import (
     VISION_SECRET_KEY,
@@ -623,6 +623,7 @@ def create_app(
     async def ai_garment_name(request: Request):
         content_type = (request.headers.get("content-type") or "").lower()
         image_bytes: bytes | None = None
+        categories: list[dict[str, str]] | None = None
         if content_type.startswith("multipart/form-data"):
             form = await request.form()
             upload = form.get("file")
@@ -632,8 +633,12 @@ def create_app(
             if len(data) > MAX_IMAGE_BYTES:
                 raise AppError("IMAGE_TOO_LARGE", "图片文件不能超过 30 MiB", 413)
             image_bytes = bytes(data)
+            if "categories" in form:
+                categories = parse_garment_categories(form.get("categories"))
         elif content_type.startswith("application/json"):
             payload = await _json_body(request)
+            if "categories" in payload:
+                categories = parse_garment_categories(payload.get("categories"))
             if "merchantId" in payload or "jobId" in payload:
                 require_internal_token(request)
                 path, _media_type = app.state.merchant_job_service.get_image_path(
@@ -658,6 +663,7 @@ def create_app(
                 api_key=api_key,
                 model=model,
                 image_bytes=image_bytes,
+                categories=categories,
             )
         except AppError as exc:
             app.state.store.append_log(f"ai garment-name failed code={exc.code}")
@@ -822,12 +828,21 @@ def create_app(
         require_internal_token(request)
         content_type = (request.headers.get("content-type") or "").lower()
         merchant_id_raw: Any = None
+        request_id_raw: Any = None
         images: list[bytes] = []
         max_refs = MAX_MERCHANT_REFS
         if content_type.startswith("multipart/form-data"):
             form = await request.form()
             reject_merchant_fields(form.keys())
             merchant_id_raw = form.get("merchantId")
+            request_id_raw = form.get("requestId")
+            pipeline_keyframes = str(form.get("pipelineKeyframes") or "").strip().lower() in (
+                "1",
+                "true",
+                "yes",
+            )
+            if pipeline_keyframes:
+                max_refs = MAX_MERCHANT_FRAME_REFS
             uploads = [item for item in form.getlist("files") if hasattr(item, "read")]
             if not uploads:
                 single = form.get("file")
@@ -842,8 +857,8 @@ def create_app(
             if uploads and session_id:
                 raise AppError("INVALID_ARGUMENT", "上传图片与 sessionId 只能二选一", 400)
             if uploads:
-                if len(uploads) > MAX_MERCHANT_REFS:
-                    raise AppError("TOO_MANY_REFS", f"参考图最多 {MAX_MERCHANT_REFS} 张", 400)
+                if len(uploads) > max_refs:
+                    raise AppError("TOO_MANY_REFS", f"参考图最多 {max_refs} 张", 400)
                 for upload in uploads:
                     data = await upload.read(MAX_IMAGE_BYTES + 1)
                     if len(data) > MAX_IMAGE_BYTES:
@@ -860,6 +875,7 @@ def create_app(
             payload = await _json_body(request)
             reject_merchant_fields(payload.keys())
             merchant_id_raw = payload.get("merchantId")
+            request_id_raw = payload.get("requestId")
             session_id_raw = payload.get("sessionId")
             if not isinstance(session_id_raw, str) or not session_id_raw.strip():
                 raise AppError("INVALID_ARGUMENT", "请提供 sessionId + frameIndices，或使用 multipart 上传参考图", 400)
@@ -871,7 +887,12 @@ def create_app(
         else:
             raise AppError("INVALID_ARGUMENT", "仅支持 multipart/form-data 或 application/json", 400)
         merchant_id = validate_merchant_id(merchant_id_raw)
-        result = app.state.merchant_job_service.submit_flat_lay(merchant_id, images, max_refs=max_refs)
+        result = app.state.merchant_job_service.submit_flat_lay(
+            merchant_id,
+            images,
+            max_refs=max_refs,
+            request_id=request_id_raw,
+        )
         app.state.store.append_log(
             f"merchant flat-lay submitted merchant={merchant_id} job={result['jobId']} refs={len(images)}"
         )
@@ -883,22 +904,29 @@ def create_app(
         return list_model_options()
 
     @router.get("/api/internal/merchant/model-options/models/{model_id}/image")
-    async def merchant_model_option_image(model_id: str, request: Request):
+    async def merchant_model_option_image(model_id: str, request: Request, v: str | None = None):
         require_internal_token(request)
         path = model_image_path(model_id)
+        version = file_version(path)
+        cache_control = (
+            "private, max-age=31536000, immutable"
+            if isinstance(v, str) and v.strip() == version
+            else "private, max-age=3600"
+        )
         media_type = {
             ".jpg": "image/jpeg",
             ".jpeg": "image/jpeg",
             ".png": "image/png",
             ".webp": "image/webp",
         }.get(path.suffix.lower(), "application/octet-stream")
-        return FileResponse(path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"})
+        return FileResponse(path, media_type=media_type, headers={"Cache-Control": cache_control})
 
     @router.post("/api/internal/merchant/model-shot")
     async def merchant_model_shot(request: Request):
         require_internal_token(request)
         content_type = (request.headers.get("content-type") or "").lower()
         merchant_id_raw: Any = None
+        request_id_raw: Any = None
         model_id_raw: Any = None
         scene_id_raw: Any = None
         images: list[bytes] = []
@@ -906,11 +934,12 @@ def create_app(
         if content_type.startswith("multipart/form-data"):
             form = await request.form()
             reject_merchant_fields(form.keys())
-            allowed = {"merchantId", "modelId", "sceneId", "files", "file"}
+            allowed = {"merchantId", "modelId", "sceneId", "files", "file", "requestId"}
             unknown = sorted({str(key) for key in form.keys() if str(key) not in allowed})
             if unknown:
                 raise AppError("INVALID_ARGUMENT", "请求包含不支持的字段", 400)
             merchant_id_raw = form.get("merchantId")
+            request_id_raw = form.get("requestId")
             model_id_raw = form.get("modelId")
             scene_id_raw = form.get("sceneId")
             uploads = [item for item in form.getlist("files") if hasattr(item, "read")]
@@ -928,11 +957,12 @@ def create_app(
         elif content_type.startswith("application/json"):
             payload = await _json_body(request)
             reject_merchant_fields(payload.keys())
-            allowed = {"merchantId", "modelId", "sceneId", "sessionId", "frameIndices"}
+            allowed = {"merchantId", "modelId", "sceneId", "sessionId", "frameIndices", "requestId"}
             unknown = sorted({str(key) for key in payload.keys() if str(key) not in allowed})
             if unknown:
                 raise AppError("INVALID_ARGUMENT", "请求包含不支持的字段", 400)
             merchant_id_raw = payload.get("merchantId")
+            request_id_raw = payload.get("requestId")
             model_id_raw = payload.get("modelId")
             scene_id_raw = payload.get("sceneId")
             session_id_raw = payload.get("sessionId")
@@ -952,6 +982,7 @@ def create_app(
             model_id=model_id_raw,
             scene_id=scene_id_raw,
             max_refs=max_refs,
+            request_id=request_id_raw,
         )
         app.state.store.append_log(
             f"merchant model-shot submitted merchant={merchant_id} job={result['jobId']} refs={len(images)}"
