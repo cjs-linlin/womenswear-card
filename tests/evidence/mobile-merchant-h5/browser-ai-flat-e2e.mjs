@@ -1,10 +1,10 @@
-// Isolated headless acceptance for /m/ AI flat-lay wizard.
+// Isolated headless acceptance for /m/ AI interactions decoupled into the product form.
 // Temporary SQLite, synthetic local Studio mock and a fresh hidden Chromium profile only.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdir, mkdtemp, rm, rmdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchHeadlessBrowser } from '../plain-card-20261128/visual-headless-helper.mjs';
 import { garmentPng } from './fixture-image.mjs';
@@ -85,7 +85,20 @@ const studio = createServer(async (request, response) => {
     return response.end(request.method === 'HEAD' ? undefined : imageBytes);
   }
   if (url.pathname === '/admin/studio/api/ai/garment-name' && request.method === 'POST') {
-    record.json = JSON.parse(body.toString('utf8') || '{}');
+    if (record.contentType.startsWith('multipart/form-data')) {
+      const form = await new Request('http://localhost/garment-name', { method: 'POST', headers: { 'content-type': record.contentType }, body }).formData();
+      const file = form.get('file');
+      record.garment = {
+        kind: 'multipart',
+        keys: [...form.keys()],
+        file: file && typeof file === 'object'
+          ? { name: file.name, type: file.type, size: file.size, bytes: Buffer.from(await file.arrayBuffer()).length }
+          : null,
+      };
+    } else {
+      record.json = JSON.parse(body.toString('utf8') || '{}');
+      record.garment = { kind: 'json', body: record.json };
+    }
     return send(200, {
       name: '法式白衬衫', sellingPoint: '柔软棉质，挺括有型，通勤约会都合适。',
       tags: ['法式', '通勤', '显瘦', '百搭'], model: 'secret-model', prompt: 'secret-prompt', garmentPrompt: 'secret-garment',
@@ -170,6 +183,11 @@ try {
     if (!nodeId) throw new Error('Missing file input: ' + selector);
     await page.call('DOM.setFileInputFiles', { nodeId, files: paths });
   };
+  const confirmCrop = async () => {
+    await waitFor('Boolean(document.querySelector(".crop-confirm")) && !document.querySelector(".crop-confirm").disabled', 15000);
+    await page.evaluate('document.querySelector(".crop-confirm").click()');
+    await waitFor('!document.querySelector(".crop-dialog")', 15000);
+  };
   const screenshot = async name => {
     await page.call('Page.bringToFront');
     await page.waitFor("document.visibilityState === 'visible' && document.getAnimations().every(animation => animation.playState !== 'running')");
@@ -183,8 +201,10 @@ try {
   await fill('#login-form [name="password"]', password);
   await page.evaluate('document.querySelector("#login-form").requestSubmit()');
   await waitFor('Boolean(document.querySelector("[data-action=new-product]")) && !document.querySelector(".loading-state")', 20000);
-  await waitFor('document.querySelector("[data-ai-entry-slot]") !== null');
-  check('额度为 0 时手机端不显示 AI 入口', await page.evaluate('document.querySelector("[data-action=ai-flat-open]") === null'));
+  await pause(300);
+  check('额度为 0 时列表页无 AI 入口与独立横幅', await page.evaluate(`document.querySelector('[data-action=ai-flat-open]') === null
+    && !document.body.textContent.includes('AI 出平拍上新')
+    && !document.querySelector('[data-ai-entry-slot]')`));
 
   // Configure the quota through the real admin account-config drawer.
   const adminPage = await browser.newPage();
@@ -228,103 +248,169 @@ try {
   await adminPage.close();
 
   await page.navigate(base + '/m/');
-  await waitFor('Boolean(document.querySelector("[data-action=ai-flat-open]"))', 15000);
-  check('管理员设置额度后入口显示剩余次数',
-    (await page.evaluate('document.querySelector("[data-action=ai-flat-open]").textContent')).includes('今日剩余 2/2 次'));
-  await screenshot('01-products-ai-entry');
+  await waitFor('Boolean(document.querySelector("[data-action=new-product]")) && !document.querySelector(".loading-state")', 15000);
+  await pause(300);
+  check('列表页移除「AI 出平拍上新」独立横幅且不展示 AI 按钮', await page.evaluate(`document.querySelector('[data-action=ai-flat-open]') === null
+    && !document.body.textContent.includes('AI 出平拍上新')
+    && !document.querySelector('[data-ai-entry-slot]')`));
+  await screenshot('01-products-no-banner');
 
-  await click('[data-action="ai-flat-open"]');
+  await click('[data-action="new-product"]');
+  await waitFor('Boolean(document.querySelector("#product-form")) && document.querySelector(".sheet[data-sheet=product]")?.querySelector("#sheet-title")?.textContent === "新增款式"');
+  await waitFor('Boolean(document.querySelector("[data-ai-flat-slot] [data-action=ai-flat-open]"))', 15000);
+  const entryState = await page.evaluate(`(() => {
+    const flat = document.querySelector('[data-ai-flat-slot] [data-action=ai-flat-open]');
+    const copy = document.querySelector('[data-ai-copy-slot] [data-action=ai-copy-write]');
+    const heading = flat?.closest('.upload-heading');
+    return {
+      flatText: flat?.textContent.trim() || '',
+      inUploadHeading: Boolean(heading) && heading.querySelector('.field-label')?.textContent.trim() === '款式图片 *',
+      flatCountText: heading?.querySelector('[data-upload-count]')?.textContent.trim() || '',
+      copyText: copy?.textContent.trim() || '',
+      copyDisabled: copy?.disabled ?? null,
+      copyInNameField: Boolean(copy?.closest('.ai-name-field')) && copy.closest('.ai-name-field').querySelector('.field-label')?.textContent.trim() === '款式名称 *',
+    };
+  })()`);
+  check('AI 生图按钮展示在款式图片标题栏右侧并带剩余次数',
+    entryState.flatText.includes('AI 生图（剩 2/2）') && entryState.inUploadHeading && entryState.flatCountText === '0 / 9', entryState);
+  check('AI 写文案按钮展示在款式名称标题右侧，未上传图片时禁用',
+    entryState.copyText.includes('AI 写文案') && entryState.copyInNameField && entryState.copyDisabled === true, entryState);
+  await screenshot('02-product-form-ai-entries');
+
+  // Upload the first product image through the existing crop + upload queue.
+  await setFiles('[data-file-add="product"]', [imageFile]);
+  await confirmCrop();
+  await waitFor(`document.querySelectorAll('.upload-tile').length === 1 && document.querySelector('.upload-tile').dataset.state === 'done'`, 30000);
+  await waitFor('document.querySelector("[data-upload-count=product]").textContent.trim() === "1 / 9"');
+  await waitFor('!document.querySelector("[data-ai-copy-slot] [data-action=ai-copy-write]").disabled');
+  check('上传 1 张款式图后 AI 写文案按钮可点', true);
+
+  // Use AI flat-lay to add a second image without overwriting the first.
+  await click('[data-ai-flat-slot] [data-action="ai-flat-open"]');
   await waitFor('Boolean(document.querySelector(".sheet-ai-flat")) && Boolean(document.querySelector("[data-ai-files]"))');
-  check('向导第 1 步展示步骤条与额度',
-    (await page.evaluate('document.querySelector(".sheet-subtitle").textContent')).includes('第 1 步 / 共 3 步 · 今日剩余 2/2 次'));
+  const step1 = await page.evaluate(`(() => {
+    const subtitle = document.querySelector('.sheet-ai-flat .sheet-subtitle')?.textContent || '';
+    const cards = [...document.querySelectorAll('.ai-type-card')].map(card => ({
+      type: card.dataset.aiType || '', selected: card.getAttribute('aria-pressed') === 'true', disabled: card.disabled, text: card.textContent.trim(),
+    }));
+    return {
+      subtitle,
+      title: document.querySelector('.sheet-ai-flat #sheet-title')?.textContent.trim() || '',
+      steps: document.querySelectorAll('.ai-steps .ai-step').length,
+      cards,
+    };
+  })()`);
+  check('AI 生图子抽屉第 1 步标题与步骤条为 2 步',
+    step1.title === 'AI 生图' && step1.subtitle.includes('第 1 步 / 共 2 步') && step1.subtitle.includes('今日剩余 2/2 次') && step1.steps === 2, step1);
+  check('预留平拍图/模特图/套图类型卡片，默认选中平拍图',
+    step1.cards.length === 3 && step1.cards[0].type === 'flat' && step1.cards[0].selected && !step1.cards[0].disabled
+      && step1.cards[1].type === 'model' && step1.cards[1].disabled && step1.cards[2].type === 'set' && step1.cards[2].disabled, step1.cards);
   await setFiles('[data-ai-files]', [imageFile]);
-  try {
-    await waitFor('document.querySelectorAll(".ai-ref-tile > img").length === 1 && !document.querySelector(".ai-ref-status") && !document.querySelector("[data-ai-generate]").disabled');
-  } catch (error) {
-    console.log('DEBUG', JSON.stringify(await page.evaluate(`({
-      toast: document.querySelector('#toast')?.textContent || '',
-      tiles: document.querySelectorAll('.ai-ref-tile').length,
-      body: document.querySelector('.sheet-body')?.innerText || '',
-      inputFiles: document.querySelector('[data-ai-files]')?.files?.length || 0,
-      generateDisabled: document.querySelector('[data-ai-generate]')?.disabled,
-      imgCount: document.querySelectorAll('.ai-ref-tile > img').length,
-      imgSrc: document.querySelector('.ai-ref-tile > img')?.getAttribute('src') || '',
-      statusCount: document.querySelectorAll('.ai-ref-status').length,
-      tileHtml: document.querySelector('.ai-ref-tile')?.outerHTML.slice(0, 500) || '',
-    })`)));
-    console.log('EXCEPTIONS', page.exceptions);
-    throw error;
-  }
-  await screenshot('02-step1-reference-image');
-  await click('[data-ai-generate]');
-  await waitFor('Boolean(document.querySelector(".sheet-ai-flat")) && document.querySelector(".sheet-subtitle").textContent.includes("第 2 步")', 15000);
-  await waitFor('Boolean(document.querySelector(".ai-result-image")) && document.querySelector(".ai-result-image").complete && document.querySelector(".ai-result-image").naturalWidth > 0', 20000);
-  check('图片平拍成功后显示成片并更新剩余额度',
-    (await page.evaluate('document.querySelector(".sheet-subtitle").textContent')).includes('今日剩余 1/2 次'));
-  await screenshot('03-step2-result');
+  await waitFor('document.querySelectorAll(".ai-ref-tile > img").length === 1 && !document.querySelector(".ai-ref-status") && !document.querySelector("[data-ai-generate]").disabled');
+  await screenshot('03-ai-step1');
 
-  await click('[data-ai-next]');
-  await waitFor('Boolean(document.querySelector("[data-ai-field=name]")) && document.querySelector("[data-ai-field=name]").value === "法式白衬衫"', 15000);
-  await waitFor('document.querySelectorAll(".ai-tag").length === 4 && document.querySelectorAll("[data-ai-category]").length >= 2 && !document.querySelector(".ai-status .spinner") && !document.querySelector("[data-ai-save]").disabled', 20000);
-  const copyState = await page.evaluate(`(() => ({
-    name: document.querySelector('[data-ai-field=name]').value,
-    sellingPoint: document.querySelector('[data-ai-field=sellingPoint]').value,
-    tags: [...document.querySelectorAll('.ai-tag')].map(node => node.textContent.trim()),
-    tagInputs: document.querySelectorAll('[data-ai-field=tags], input[name=tags], [data-ai-category] input').length,
-    categories: [...document.querySelectorAll('[data-ai-category]')].map(node => node.textContent.trim()),
+  await click('[data-ai-generate]');
+  await waitFor('Boolean(document.querySelector(".sheet-ai-flat")) && document.querySelector(".sheet-ai-flat .sheet-subtitle").textContent.includes("第 2 步")', 15000);
+  await waitFor('Boolean(document.querySelector(".ai-result-image")) && document.querySelector(".ai-result-image").complete && document.querySelector(".ai-result-image").naturalWidth > 0', 20000);
+  const step2 = await page.evaluate(`(() => ({
+    subtitle: document.querySelector('.sheet-ai-flat .sheet-subtitle')?.textContent || '',
+    legacyFields: document.querySelectorAll('[data-ai-field], [data-ai-category], [data-ai-save], [data-ai-next], [data-ai-edit-tags]').length,
+    addText: document.querySelector('[data-ai-add]')?.textContent.trim() || '',
   }))()`);
-  checkEqual('AI 文案回填名称与简介', { name: copyState.name, sellingPoint: copyState.sellingPoint },
-    { name: '法式白衬衫', sellingPoint: '柔软棉质，挺括有型，通勤约会都合适。' });
-  checkEqual('AI 标签只读展示，不提供编辑输入', copyState.tags, ['法式', '通勤', '显瘦', '百搭']);
-  check('标签区只读', copyState.tagInputs === 0);
-  check('分类候选中包含已有分类衬衫', copyState.categories.includes('衬衫'));
+  check('平拍图成功后停留在第 2 步预览并显示剩余额度', step2.subtitle.includes('第 2 步 / 共 2 步') && step2.subtitle.includes('今日剩余 1/2 次'), step2);
+  check('AI 子抽屉已移除原第 3 步商品字段与保存按钮', step2.legacyFields === 0, step2);
+  check('成片预览提供「添加到款式图片」', step2.addText.includes('添加到款式图片'), step2.addText);
+  await screenshot('04-ai-step2-result');
+
+  await click('[data-ai-add]');
+  await waitFor('!document.querySelector(".sheet-ai-flat") && Boolean(document.querySelector(".sheet[data-sheet=product]"))', 20000);
+  await waitFor(`document.querySelectorAll('.upload-tile').length === 2 && [...document.querySelectorAll('.upload-tile')].every(tile => tile.dataset.state === 'done')`, 30000);
+  await waitFor('document.querySelector("#toast").textContent.includes("已添加到款式图片")', 15000);
+  const afterAdd = await page.evaluate(`(() => {
+    const tiles = [...document.querySelectorAll('.upload-tile')];
+    const flat = document.querySelector('[data-ai-flat-slot] [data-action=ai-flat-open]');
+    return {
+      count: document.querySelector('[data-upload-count=product]')?.textContent.trim() || '',
+      firstCover: Boolean(tiles[0]?.querySelector('.cover-tag')),
+      secondCover: Boolean(tiles[1]?.querySelector('.cover-tag')),
+      flatText: flat?.textContent.trim() || '',
+      copyDisabled: document.querySelector('[data-ai-copy-slot] [data-action=ai-copy-write]')?.disabled ?? null,
+    };
+  })()`);
+  checkEqual('AI 成片追加为第 2 张，保留原有首图', { count: afterAdd.count, firstCover: afterAdd.firstCover, secondCover: afterAdd.secondCover }, { count: '2 / 9', firstCover: true, secondCover: false });
+  check('添加成片后回到表单并更新剩余额度', afterAdd.flatText.includes('AI 生图（剩 1/2）') && afterAdd.copyDisabled === false, afterAdd);
+  await screenshot('05-product-after-ai-add');
+
+  await click('[data-ai-copy-slot] [data-action="ai-copy-write"]');
+  await waitFor(`document.querySelector('[data-bind=name]').value === '法式白衬衫' && document.querySelector('[data-bind=description]').value === '柔软棉质，挺括有型，通勤约会都合适。' && document.querySelectorAll('.ai-copy-tags .ai-tag').length === 4`, 20000);
+  const copyState = await page.evaluate(`(() => ({
+    name: document.querySelector('[data-bind=name]').value,
+    description: document.querySelector('[data-bind=description]').value,
+    tags: [...document.querySelectorAll('.ai-copy-tags .ai-tag')].map(node => node.textContent.trim()),
+    tagInputs: document.querySelectorAll('.ai-copy-tags input, .ai-copy-tags textarea, input[name=tags], [data-ai-edit-tags]').length,
+    error: document.querySelector('[data-ai-copy-error]')?.textContent || '',
+    toast: document.querySelector('#toast')?.textContent || '',
+  }))()`);
+  checkEqual('AI 写文案回填名称与简介', { name: copyState.name, description: copyState.description },
+    { name: '法式白衬衫', description: '柔软棉质，挺括有型，通勤约会都合适。' });
+  checkEqual('AI 推荐标签展示在表单下方且只读', { tags: copyState.tags, tagInputs: copyState.tagInputs }, { tags: ['法式', '通勤', '显瘦', '百搭'], tagInputs: 0 });
+  check('AI 写文案成功后给出可手动修改提示且无错误', copyState.toast.includes('AI 文案已填入，可手动修改') && copyState.error === '', copyState);
+  await screenshot('06-product-ai-copy-filled');
+
+  await fill('[data-bind=sku]', 'SH-001');
   await page.evaluate(`(() => {
-    const node = [...document.querySelectorAll('[data-ai-category]')].find(item => item.textContent.trim() === '衬衫');
+    const node = [...document.querySelectorAll('[data-product-category-choice]')].find(item => item.textContent.trim() === '衬衫');
+    if (!node) throw new Error('Missing category 衬衫');
     node.click();
   })()`);
-  await waitFor(`[...document.querySelectorAll('[data-ai-category]')].some(item => item.textContent.trim() === '衬衫' && item.getAttribute('aria-pressed') === 'true')`);
-  await fill('[data-ai-field=sku]', 'SH-001');
-  await screenshot('04-step3-copy-and-publish');
-  await page.evaluate('(() => { const body = document.querySelector(".sheet-ai-flat .sheet-body"); body.scrollTop = body.scrollHeight; })()');
-  await pause(120);
-  await screenshot('04b-step3-tags-category');
-  check('第 3 步无价格输入与标签编辑控件', await page.evaluate(`document.querySelectorAll('[data-ai-field=price], input[name=price], [data-ai-edit-tags]').length === 0`));
-  await click('[data-ai-save]');
-  await waitFor('!document.querySelector(".sheet-layer") && document.querySelector("#toast").textContent.includes("已保存并上架")', 20000);
-  await waitFor('document.querySelector("[data-action=ai-flat-open]") && document.querySelector("[data-action=ai-flat-open]").textContent.includes("今日剩余 1/2 次")', 15000);
-  await waitFor('document.querySelector("#toast").hidden === true', 6000);
-  await screenshot('05-saved-products');
+  await waitFor(`[...document.querySelectorAll('[data-product-category-choice]')].some(item => item.textContent.trim() === '衬衫' && item.getAttribute('aria-pressed') === 'true')`);
+  await screenshot('07-product-filled');
+  await click('[data-action="save-product"]');
+  await waitFor('!document.querySelector(".sheet-layer") && document.querySelector("#toast").textContent.includes("款式已保存")', 20000);
 
   const productsResponse = await fetch(base + '/api/mobile/products?q=' + encodeURIComponent('法式白衬衫'), { headers: { Cookie: cookie } });
   assert.equal(productsResponse.status, 200);
   const productList = await productsResponse.json();
   check('保存后产品列表出现新款式', productList.items.length === 1 && productList.items[0].name === '法式白衬衫');
   const savedProduct = productList.items[0];
-  checkEqual('AI 保存字段：简介/分类/款号/成片', {
+  checkEqual('保存字段：简介/分类/款号/追加后的 2 张图片', {
     description: savedProduct.description, categoryId: savedProduct.categoryId, sku: savedProduct.sku,
     mediaCount: savedProduct.mediaIds.length,
-  }, { description: '柔软棉质，挺括有型，通勤约会都合适。', categoryId: category.id, sku: 'SH-001', mediaCount: 1 });
-  checkEqual('AI 保存不写入 tagIds 且无 price 字段', { tags: savedProduct.tagIds, hasPrice: Object.hasOwn(savedProduct, 'price') },
+  }, { description: '柔软棉质，挺括有型，通勤约会都合适。', categoryId: category.id, sku: 'SH-001', mediaCount: 2 });
+  checkEqual('AI 写文案不写入 tagIds 且无 price 字段', { tags: savedProduct.tagIds, hasPrice: Object.hasOwn(savedProduct, 'price') },
     { tags: [], hasPrice: false });
-  check('成片已入库为私有媒体', /^[\w-]+$/.test(savedProduct.mediaIds[0]));
+  check('两张图片均有私有媒体编号', savedProduct.mediaIds.every(id => /^[\w-]+$/.test(id)));
 
-  // Failed generation refunds quota and shows a retry action.
+  const garmentCalls = studioCalls.filter(call => call.path === '/admin/studio/api/ai/garment-name');
+  checkEqual('AI 写文案以 multipart 文件转发首张款式图片', {
+    calls: garmentCalls.length,
+    kind: garmentCalls[0]?.garment?.kind,
+    keys: garmentCalls[0]?.garment?.keys,
+    fileType: /^image\//.test(garmentCalls[0]?.garment?.file?.type || ''),
+    fileName: /^garment\.(png|jpe?g|webp|gif|avif)$/.test(garmentCalls[0]?.garment?.file?.name || ''),
+    bytesMatch: garmentCalls[0]?.garment?.file?.size === garmentCalls[0]?.garment?.file?.bytes,
+  }, { calls: 1, kind: 'multipart', keys: ['file'], fileType: true, fileName: true, bytesMatch: true });
+
+  // Failed generation refunds quota and shows a retry action inside the same product form.
   studioState.failNextJob = true;
-  await click('[data-action="ai-flat-open"]');
+  await click('[data-action="new-product"]');
+  await waitFor('Boolean(document.querySelector("#product-form")) && Boolean(document.querySelector("[data-ai-flat-slot] [data-action=ai-flat-open]"))', 15000);
+  await waitFor('document.querySelector("[data-ai-flat-slot] [data-action=ai-flat-open]").textContent.includes("AI 生图（剩 1/2）")', 15000);
+  await click('[data-ai-flat-slot] [data-action="ai-flat-open"]');
   await waitFor('Boolean(document.querySelector(".sheet-ai-flat")) && Boolean(document.querySelector("[data-ai-files]"))');
   await setFiles('[data-ai-files]', [imageFile]);
   await waitFor('document.querySelectorAll(".ai-ref-tile > img").length === 1 && !document.querySelector(".ai-ref-status") && !document.querySelector("[data-ai-generate]").disabled');
   await click('[data-ai-generate]');
-  await waitFor('document.querySelector(".sheet-subtitle").textContent.includes("第 2 步") && document.querySelector(".ai-result .error-text") && document.body.textContent.includes("本次未消耗额度，已自动退回")', 20000);
+  await waitFor('document.querySelector(".sheet-ai-flat .sheet-subtitle").textContent.includes("第 2 步") && document.querySelector(".ai-result .error-text") && document.body.textContent.includes("本次未消耗额度，已自动退回")', 20000);
   check('生成失败展示失败原因与退额提示', (await page.evaluate('document.querySelector(".sheet-ai-flat").textContent')).includes('合成生成失败'));
   await waitFor('document.querySelector("[data-ai-regenerate]") && !document.querySelector("[data-ai-regenerate]").disabled');
-  await waitFor('document.querySelector(".sheet-subtitle").textContent.includes("今日剩余 1/2 次")', 15000);
-  await screenshot('06-step2-failed-refund');
+  await waitFor('document.querySelector(".sheet-ai-flat .sheet-subtitle").textContent.includes("今日剩余 1/2 次")', 15000);
+  await screenshot('08-ai-failed-refund');
   await click('[data-sheet-close]');
-  await waitFor('!document.querySelector(".sheet-layer")');
+  await waitFor('!document.querySelector(".sheet-ai-flat") && Boolean(document.querySelector(".sheet[data-sheet=product]"))');
 
-  // Video extraction + AI pick + generated flat-lay.
-  await click('[data-action="ai-flat-open"]');
+  // Video extraction + AI pick + generated flat-lay, still inside the product form subsheet.
+  await click('[data-ai-flat-slot] [data-action="ai-flat-open"]');
   await waitFor('Boolean(document.querySelector(".sheet-ai-flat"))');
   await click('[data-ai-mode="video"]');
   await waitFor('Boolean(document.querySelector("[data-ai-video]"))');
@@ -334,11 +420,13 @@ try {
     (await page.evaluate('document.body.textContent')).includes('第2帧（正面清晰）'));
   await click('[data-ai-frame="1"]');
   await waitFor('document.querySelector("[data-ai-frame=\\"1\\"]").getAttribute("aria-pressed") === "true" && !document.querySelector("[data-ai-generate]").disabled');
-  await screenshot('07-step1-video-frames');
+  await screenshot('09-ai-step1-video');
   await click('[data-ai-generate]');
-  await waitFor('document.querySelector(".sheet-subtitle").textContent.includes("第 2 步") && Boolean(document.querySelector(".ai-result-image")) && document.querySelector(".ai-result-image").complete && document.querySelector(".ai-result-image").naturalWidth > 0', 20000);
-  await waitFor('document.querySelector(".sheet-subtitle").textContent.includes("今日剩余 0/2 次")', 15000);
-  await screenshot('08-step2-video-result');
+  await waitFor('document.querySelector(".sheet-ai-flat .sheet-subtitle").textContent.includes("第 2 步") && Boolean(document.querySelector(".ai-result-image")) && document.querySelector(".ai-result-image").complete && document.querySelector(".ai-result-image").naturalWidth > 0', 20000);
+  await waitFor('document.querySelector(".sheet-ai-flat .sheet-subtitle").textContent.includes("今日剩余 0/2 次")', 15000);
+  await screenshot('10-ai-step2-video');
+  await click('[data-sheet-close]');
+  await waitFor('!document.querySelector(".sheet-ai-flat") && Boolean(document.querySelector(".sheet[data-sheet=product]"))');
   await click('[data-sheet-close]');
   await waitFor('!document.querySelector(".sheet-layer")');
 
@@ -352,12 +440,12 @@ try {
   check('前端未请求 Studio 直连路径', page.requests.every(request => !request.path.startsWith('/admin/studio/api')));
 
   await writeFile(join(outputDir, 'results.json'), JSON.stringify({
-    checks, screenshots, studioCalls: studioCalls.map(({ method, path, contentType, bytes, targetFrames, filename }) =>
-      ({ method, path, contentType, bytes, targetFrames, filename })),
+    checks, screenshots, studioCalls: studioCalls.map(({ method, path, contentType, bytes, targetFrames, filename, garment }) =>
+      ({ method, path, contentType, bytes, targetFrames, filename, garment })),
     savedProduct: { name: savedProduct.name, sku: savedProduct.sku, categoryId: savedProduct.categoryId, tagIds: savedProduct.tagIds, mediaIds: savedProduct.mediaIds },
     exceptions: page.exceptions,
   }, null, 2));
-  console.log(`AI flat-lay browser E2E passed: ${checks.length} checks, ${screenshots.length} screenshots`);
+  console.log(`AI flat-lay product-form E2E passed: ${checks.length} checks, ${screenshots.length} screenshots`);
 } finally {
   await browser?.close();
   await service?.close();

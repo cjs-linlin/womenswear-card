@@ -88,7 +88,18 @@ async function startStudio(t) {
       return res.end(image);
     }
     if (url.pathname === '/admin/studio/api/ai/garment-name' && req.method === 'POST') {
-      record.json = JSON.parse(body.toString('utf8'));
+      const contentType = req.headers['content-type'] || '';
+      if (contentType.startsWith('multipart/form-data')) {
+        const form = await new Request('http://localhost/garment-name', { method: 'POST', headers: { 'content-type': contentType }, body }).formData();
+        const file = form.get('file');
+        record.formKeys = [...form.keys()];
+        record.formValues = [...form.entries()].filter(([key]) => key !== 'file').map(([key, value]) => [key, String(value)]);
+        record.formFile = file && typeof file === 'object'
+          ? { name: file.name, type: file.type, size: file.size, matches: Buffer.from(await file.arrayBuffer()).equals(image) }
+          : null;
+      } else {
+        record.json = JSON.parse(body.toString('utf8'));
+      }
       return send(200, { name: '法式收腰连衣裙', sellingPoint: '轻盈垂感，通勤约会都合适。', tags: ['法式', '连衣裙', '通勤', '温柔'], model: 'secret-model', prompt: 'secret-prompt' });
     }
     return send(404, { error: { code: 'NOT_FOUND' } });
@@ -159,7 +170,17 @@ async function fixture(t, { studioEnabled = true } = {}) {
     const data = await response.json().catch(() => null);
     return { status: response.status, data };
   };
-  return { service, raw, a, b, studio, send, cookieA, cookieB, adminCookie, setLimit, upload, advance(ms) { clock += ms; } };
+  const uploadMedia = async (cookie, bytes, name = 'ref.png') => {
+    const form = new FormData();
+    form.set('kind', 'image');
+    form.set('file', new Blob([bytes], { type: 'image/png' }), name);
+    const response = await fetch(service.url + '/api/mobile/media/upload', {
+      method: 'POST', headers: { Cookie: cookie, Origin: service.url }, body: form,
+    });
+    const data = await response.json().catch(() => null);
+    return { status: response.status, data };
+  };
+  return { service, raw, a, b, studio, send, cookieA, cookieB, adminCookie, setLimit, upload, uploadMedia, advance(ms) { clock += ms; } };
 }
 
 test('AI quota defaults to zero, admin config persists and invalid limits are rejected', async t => {
@@ -326,6 +347,48 @@ test('AI video frame session is opaque, tenant-bound, stripped and accepted by f
   assert.equal(invalidVideo.status, 400);
   const badFrames = await f.send('/api/m/ai/video-frames/extract?targetFrames=31&filename=clip.mp4', { method: 'POST', cookie: f.cookieA, rawBody: Buffer.from('x'), headers: { 'Content-Type': 'video/mp4' } });
   assert.equal(badFrames.status, 400);
+});
+
+test('AI garment-name accepts a merchant-owned mediaId and forwards it as multipart file', async t => {
+  const f = await fixture(t);
+  await f.setLimit(f.a.id, 5);
+  await f.setLimit(f.b.id, 5);
+
+  const uploaded = await f.uploadMedia(f.cookieA, image);
+  assert.equal(uploaded.status, 201, JSON.stringify(uploaded.data));
+  const mediaId = uploaded.data.id;
+
+  const named = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieA, body: { mediaId } });
+  assert.equal(named.status, 200, JSON.stringify(named.data));
+  assert.deepEqual(named.data, { name: '法式收腰连衣裙', sellingPoint: '轻盈垂感，通勤约会都合适。', tags: ['法式', '连衣裙', '通勤', '温柔'] });
+  assert.equal(JSON.stringify(named.data).includes('secret'), false);
+  const call = f.studio.calls.filter(item => item.path === '/admin/studio/api/ai/garment-name').at(-1);
+  assert.equal(call.headers['content-type'].startsWith('multipart/form-data; boundary='), true);
+  assert.deepEqual(call.formKeys, ['file']);
+  assert.deepEqual(call.formValues, []);
+  assert.deepEqual(call.formFile, { name: 'garment.png', type: 'image/png', size: image.length, matches: true });
+
+  const both = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieA, body: { mediaId, jobId: jobIdA } });
+  assert.equal(both.status, 400);
+  const injected = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieA, body: { mediaId, prompt: 'x' } });
+  assert.equal(injected.status, 400);
+  const blank = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieA, body: { mediaId: '   ' } });
+  assert.equal(blank.status, 400);
+  const otherTenant = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieB, body: { mediaId } });
+  assert.equal(otherTenant.status, 404, JSON.stringify(otherTenant.data));
+  const missing = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieA, body: { mediaId: 'missing-media' } });
+  assert.equal(missing.status, 404, JSON.stringify(missing.data));
+  assert.equal(f.studio.calls.filter(item => item.path === '/admin/studio/api/ai/garment-name').length, 1);
+});
+
+test('AI garment-name by mediaId requires enabled quota before reading media or calling studio', async t => {
+  const f = await fixture(t);
+  const uploaded = await f.uploadMedia(f.cookieA, image);
+  assert.equal(uploaded.status, 201, JSON.stringify(uploaded.data));
+  const denied = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieA, body: { mediaId: uploaded.data.id } });
+  assert.equal(denied.status, 403, JSON.stringify(denied.data));
+  assert.equal(denied.data.error.code, 'ai_quota_not_enabled');
+  assert.equal(f.studio.calls.length, 0);
 });
 
 test('AI endpoints report unavailable when studio is not configured but keep quota readable', async t => {

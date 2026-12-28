@@ -493,12 +493,34 @@ export function createMobileAiDispatcher({
       if (method !== 'POST') throw fail('mobile_method_not_allowed', 405, '请求方法不支持。');
       noQuery(url);
       const payload = await readJson(request);
-      if (Object.keys(payload).length !== 1 || typeof payload.jobId !== 'string') throw invalidInput('请选择要写文案的平拍图。');
-      await store.mobileGetAiFlatJob(token, payload.jobId);
-      const result = await studio.request({
-        method: 'POST', path: '/api/ai/garment-name', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ merchantId, jobId: payload.jobId }), timeoutMs: STUDIO_TIMEOUT_MS, context: 'garment',
-      });
+      const keys = Object.keys(payload);
+      const hasJob = keys.length === 1 && keys[0] === 'jobId' && typeof payload.jobId === 'string' && payload.jobId.trim();
+      const hasMedia = keys.length === 1 && keys[0] === 'mediaId' && typeof payload.mediaId === 'string' && payload.mediaId.trim();
+      if (!hasJob && !hasMedia) throw invalidInput('请选择要写文案的款式图片。');
+      let result;
+      if (hasJob) {
+        await store.mobileGetAiFlatJob(token, payload.jobId);
+        result = await studio.request({
+          method: 'POST', path: '/api/ai/garment-name', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ merchantId, jobId: payload.jobId }), timeoutMs: STUDIO_TIMEOUT_MS, context: 'garment',
+        });
+      } else {
+        await requireEnabled(token);
+        const media = await store.mobileGetMedia(token, payload.mediaId.trim());
+        const contentType = typeof media?.contentType === 'string' ? media.contentType.toLowerCase() : '';
+        const bytes = media?.content instanceof Uint8Array ? Buffer.from(media.content) : null;
+        if (!bytes || !bytes.length || !/^image\/(jpeg|png|webp|gif|avif)$/.test(contentType)) {
+          throw invalidInput('仅支持对图片生成文案。');
+        }
+        if (bytes.length > 30 * 1024 * 1024) throw fail('media_too_large', 413, '图片不能超过 30 MB。');
+        const extension = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp'
+          : contentType === 'image/gif' ? 'gif' : contentType === 'image/avif' ? 'avif' : 'jpg';
+        const form = new FormData();
+        form.append('file', new Blob([bytes], { type: contentType }), `garment.${extension}`);
+        result = await studio.request({
+          method: 'POST', path: '/api/ai/garment-name', body: form, timeoutMs: STUDIO_TIMEOUT_MS, context: 'garment',
+        });
+      }
       const name = typeof result.name === 'string' ? result.name.trim().slice(0, 100) : '';
       const sellingPoint = typeof result.sellingPoint === 'string' ? result.sellingPoint.trim().slice(0, 1000) : '';
       const tags = Array.isArray(result.tags) ? result.tags.filter(tag => typeof tag === 'string' && tag.trim()).map(tag => tag.trim().slice(0, 20)).slice(0, 4) : [];

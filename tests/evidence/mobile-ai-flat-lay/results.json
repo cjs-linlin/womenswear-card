@@ -1,21 +1,28 @@
 {
   "checks": [
-    "额度为 0 时手机端不显示 AI 入口",
+    "额度为 0 时列表页无 AI 入口与独立横幅",
     "总控账号配置显示每日 AI 平拍额度初始值 0",
     "总控额度输入范围 0–999",
     "总控保存后 SQLite 持久化 AI 额度为 2",
-    "管理员设置额度后入口显示剩余次数",
-    "向导第 1 步展示步骤条与额度",
-    "图片平拍成功后显示成片并更新剩余额度",
-    "AI 文案回填名称与简介",
-    "AI 标签只读展示，不提供编辑输入",
-    "标签区只读",
-    "分类候选中包含已有分类衬衫",
-    "第 3 步无价格输入与标签编辑控件",
+    "列表页移除「AI 出平拍上新」独立横幅且不展示 AI 按钮",
+    "AI 生图按钮展示在款式图片标题栏右侧并带剩余次数",
+    "AI 写文案按钮展示在款式名称标题右侧，未上传图片时禁用",
+    "上传 1 张款式图后 AI 写文案按钮可点",
+    "AI 生图子抽屉第 1 步标题与步骤条为 2 步",
+    "预留平拍图/模特图/套图类型卡片，默认选中平拍图",
+    "平拍图成功后停留在第 2 步预览并显示剩余额度",
+    "AI 子抽屉已移除原第 3 步商品字段与保存按钮",
+    "成片预览提供「添加到款式图片」",
+    "AI 成片追加为第 2 张，保留原有首图",
+    "添加成片后回到表单并更新剩余额度",
+    "AI 写文案回填名称与简介",
+    "AI 推荐标签展示在表单下方且只读",
+    "AI 写文案成功后给出可手动修改提示且无错误",
     "保存后产品列表出现新款式",
-    "AI 保存字段：简介/分类/款号/成片",
-    "AI 保存不写入 tagIds 且无 price 字段",
-    "成片已入库为私有媒体",
+    "保存字段：简介/分类/款号/追加后的 2 张图片",
+    "AI 写文案不写入 tagIds 且无 price 字段",
+    "两张图片均有私有媒体编号",
+    "AI 写文案以 multipart 文件转发首张款式图片",
     "生成失败展示失败原因与退额提示",
     "视频抽帧展示 3 帧与 AI 推荐标注",
     "Studio 收到两次图片提交与一次视频提交",
@@ -25,21 +32,22 @@
   ],
   "screenshots": [
     "00-admin-ai-quota.png",
-    "01-products-ai-entry.png",
-    "02-step1-reference-image.png",
-    "03-step2-result.png",
-    "04-step3-copy-and-publish.png",
-    "04b-step3-tags-category.png",
-    "05-saved-products.png",
-    "06-step2-failed-refund.png",
-    "07-step1-video-frames.png",
-    "08-step2-video-result.png"
+    "01-products-no-banner.png",
+    "02-product-form-ai-entries.png",
+    "03-ai-step1.png",
+    "04-ai-step2-result.png",
+    "05-product-after-ai-add.png",
+    "06-product-ai-copy-filled.png",
+    "07-product-filled.png",
+    "08-ai-failed-refund.png",
+    "09-ai-step1-video.png",
+    "10-ai-step2-video.png"
   ],
   "studioCalls": [
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-013378500706",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-000362203992",
       "bytes": 12151
     },
     {
@@ -69,13 +77,25 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/ai/garment-name",
-      "contentType": "application/json",
-      "bytes": 99
+      "contentType": "multipart/form-data; boundary=----formdata-undici-090848528780",
+      "bytes": 2960,
+      "garment": {
+        "kind": "multipart",
+        "keys": [
+          "file"
+        ],
+        "file": {
+          "name": "garment.webp",
+          "type": "image/webp",
+          "size": 2786,
+          "bytes": 2786
+        }
+      }
     },
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-048347803760",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-033057774139",
       "bytes": 12151
     },
     {
@@ -144,10 +164,11 @@
   "savedProduct": {
     "name": "法式白衬衫",
     "sku": "SH-001",
-    "categoryId": "a810a599-3f22-4170-801f-bbcb39fdd287",
+    "categoryId": "2dc8a9ad-3dd6-48a1-905c-0a5ab398dae6",
     "tagIds": [],
     "mediaIds": [
-      "a363f708-f392-47df-bfad-4b780df53380"
+      "cea3686d-61b3-41bf-9b3f-214e161506c1",
+      "c170272c-9917-41a5-9e3b-f54060f8ebd1"
     ]
   },
   "exceptions": []
