@@ -48,6 +48,7 @@ from .history import HistoryService
 from .jobs import JobManager
 from .library import LibraryService
 from .merchant_jobs import MerchantJobService, validate_merchant_id
+from .model_options import list_model_options, model_image_path
 from .outputs import list_history_outputs
 from .presets import PresetService
 from .prompt_ai import PromptAiClient
@@ -220,6 +221,7 @@ def create_app(
             "visionModel": settings.get("visionModel", ""),
             "hasVisionApiKey": app.state.secrets_service.has_key(VISION_SECRET_KEY),
             "merchantFlatPresetId": settings.get("merchantFlatPresetId", ""),
+            "merchantModelPresetId": settings.get("merchantModelPresetId", ""),
             "maxConcurrentJobs": settings["maxConcurrentJobs"],
             "openaiTimeoutSeconds": settings["openaiTimeoutSeconds"],
             "channels": settings["channels"],
@@ -376,6 +378,12 @@ def create_app(
                 existing_ids = {item.get("id") for item in app.state.preset_service.list()}
                 if preset_ref.strip() not in existing_ids:
                     raise AppError("PRESET_NOT_FOUND", "商家端平拍预设不存在，请重新选择", 400)
+        if "merchantModelPresetId" in payload:
+            preset_ref = payload.get("merchantModelPresetId")
+            if isinstance(preset_ref, str) and preset_ref.strip():
+                existing_ids = {item.get("id") for item in app.state.preset_service.list()}
+                if preset_ref.strip() not in existing_ids:
+                    raise AppError("PRESET_NOT_FOUND", "商家端模特预设不存在，请重新选择", 400)
         app.state.settings_service.update(payload)
         return {"settings": public_settings()}
 
@@ -866,6 +874,87 @@ def create_app(
         result = app.state.merchant_job_service.submit_flat_lay(merchant_id, images, max_refs=max_refs)
         app.state.store.append_log(
             f"merchant flat-lay submitted merchant={merchant_id} job={result['jobId']} refs={len(images)}"
+        )
+        return result
+
+    @router.get("/api/internal/merchant/model-options")
+    async def merchant_model_options(request: Request):
+        require_internal_token(request)
+        return list_model_options()
+
+    @router.get("/api/internal/merchant/model-options/models/{model_id}/image")
+    async def merchant_model_option_image(model_id: str, request: Request):
+        require_internal_token(request)
+        path = model_image_path(model_id)
+        media_type = {
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".png": "image/png",
+            ".webp": "image/webp",
+        }.get(path.suffix.lower(), "application/octet-stream")
+        return FileResponse(path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"})
+
+    @router.post("/api/internal/merchant/model-shot")
+    async def merchant_model_shot(request: Request):
+        require_internal_token(request)
+        content_type = (request.headers.get("content-type") or "").lower()
+        merchant_id_raw: Any = None
+        model_id_raw: Any = None
+        scene_id_raw: Any = None
+        images: list[bytes] = []
+        max_refs = MAX_MERCHANT_REFS
+        if content_type.startswith("multipart/form-data"):
+            form = await request.form()
+            reject_merchant_fields(form.keys())
+            allowed = {"merchantId", "modelId", "sceneId", "files", "file"}
+            unknown = sorted({str(key) for key in form.keys() if str(key) not in allowed})
+            if unknown:
+                raise AppError("INVALID_ARGUMENT", "请求包含不支持的字段", 400)
+            merchant_id_raw = form.get("merchantId")
+            model_id_raw = form.get("modelId")
+            scene_id_raw = form.get("sceneId")
+            uploads = [item for item in form.getlist("files") if hasattr(item, "read")]
+            if not uploads:
+                single = form.get("file")
+                if single is not None and hasattr(single, "read"):
+                    uploads = [single]
+            if len(uploads) > MAX_MERCHANT_REFS:
+                raise AppError("TOO_MANY_REFS", f"服装参考图最多 {MAX_MERCHANT_REFS} 张", 400)
+            for upload in uploads:
+                data = await upload.read(MAX_IMAGE_BYTES + 1)
+                if len(data) > MAX_IMAGE_BYTES:
+                    raise AppError("IMAGE_TOO_LARGE", "服装参考图不能超过 30 MiB", 413)
+                images.append(bytes(data))
+        elif content_type.startswith("application/json"):
+            payload = await _json_body(request)
+            reject_merchant_fields(payload.keys())
+            allowed = {"merchantId", "modelId", "sceneId", "sessionId", "frameIndices"}
+            unknown = sorted({str(key) for key in payload.keys() if str(key) not in allowed})
+            if unknown:
+                raise AppError("INVALID_ARGUMENT", "请求包含不支持的字段", 400)
+            merchant_id_raw = payload.get("merchantId")
+            model_id_raw = payload.get("modelId")
+            scene_id_raw = payload.get("sceneId")
+            session_id_raw = payload.get("sessionId")
+            if not isinstance(session_id_raw, str) or not session_id_raw.strip():
+                raise AppError("INVALID_ARGUMENT", "请提供 sessionId + frameIndices，或使用 multipart 上传服装参考图", 400)
+            if "frameIndices" not in payload:
+                raise AppError("INVALID_ARGUMENT", "缺少 frameIndices", 400)
+            frame_indices = parse_frame_indices(payload.get("frameIndices"))
+            images = load_session_images(session_id_raw.strip(), frame_indices)
+            max_refs = MAX_MERCHANT_FRAME_REFS
+        else:
+            raise AppError("INVALID_ARGUMENT", "仅支持 multipart/form-data 或 application/json", 400)
+        merchant_id = validate_merchant_id(merchant_id_raw)
+        result = app.state.merchant_job_service.submit_model_shot(
+            merchant_id,
+            images,
+            model_id=model_id_raw,
+            scene_id=scene_id_raw,
+            max_refs=max_refs,
+        )
+        app.state.store.append_log(
+            f"merchant model-shot submitted merchant={merchant_id} job={result['jobId']} refs={len(images)}"
         )
         return result
 

@@ -44,6 +44,7 @@ def default_settings() -> dict:
         "visionEndpoint": DEFAULT_VISION_ENDPOINT,
         "visionModel": DEFAULT_VISION_MODEL,
         "merchantFlatPresetId": "",
+        "merchantModelPresetId": "",
         "maxConcurrentJobs": DEFAULT_MAX_CONCURRENT_JOBS,
         "openaiTimeoutSeconds": OPENAI_COMPAT_TIMEOUT_SECONDS,
         "channels": {cid: copy.deepcopy(CHANNEL_DEFAULTS[cid]) for cid in CHANNEL_IDS},
@@ -90,6 +91,8 @@ def validate_settings(data: Any) -> None:
         _require_text(data["visionModel"], "识图 AI 模型", 256, allow_empty=True)
     if "merchantFlatPresetId" in data:
         _require_text(data["merchantFlatPresetId"], "商家端平拍预设", 128, allow_empty=True)
+    if "merchantModelPresetId" in data:
+        _require_text(data["merchantModelPresetId"], "商家端模特预设", 128, allow_empty=True)
     # 兼容旧版 settings.json：字段缺失时由 _normalize_settings 补默认值；存在时必须在合法范围内
     if "maxConcurrentJobs" in data:
         _require_int_range(data["maxConcurrentJobs"], "并发生成上限", MIN_CONCURRENT_JOBS, MAX_CONCURRENT_JOBS)
@@ -121,6 +124,7 @@ def _normalize_settings(data: dict) -> dict:
         "visionEndpoint": data.get("visionEndpoint", base["visionEndpoint"]),
         "visionModel": data.get("visionModel", base["visionModel"]),
         "merchantFlatPresetId": data.get("merchantFlatPresetId", base["merchantFlatPresetId"]),
+        "merchantModelPresetId": data.get("merchantModelPresetId", base["merchantModelPresetId"]),
         "maxConcurrentJobs": data.get("maxConcurrentJobs", base["maxConcurrentJobs"]),
         "openaiTimeoutSeconds": data.get("openaiTimeoutSeconds", base["openaiTimeoutSeconds"]),
         "channels": {},
@@ -174,6 +178,10 @@ class SettingsService:
         if "merchantFlatPresetId" in payload:
             candidate["merchantFlatPresetId"] = _require_text(
                 payload["merchantFlatPresetId"], "商家端平拍预设", 128, allow_empty=True
+            )
+        if "merchantModelPresetId" in payload:
+            candidate["merchantModelPresetId"] = _require_text(
+                payload["merchantModelPresetId"], "商家端模特预设", 128, allow_empty=True
             )
         if "maxConcurrentJobs" in payload:
             candidate["maxConcurrentJobs"] = _require_int_range(

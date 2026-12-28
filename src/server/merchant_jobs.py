@@ -25,6 +25,13 @@ from .config import (
 )
 from .errors import AppError
 from .jobs import JobManager
+from .model_options import (
+    MODEL_OUTPUT_SIZE,
+    build_model_prompt,
+    model_image_path,
+    resolve_model_option,
+    resolve_scene,
+)
 from .presets import PresetService
 from .providers import ProviderError, inspect_image, public_error
 from .settings import SettingsService
@@ -82,6 +89,35 @@ def resolve_merchant_flat_preset(preset_service: PresetService, settings: dict) 
         raise AppError("MERCHANT_FLAT_PRESET_INVALID", "商家端平拍预设缺少提示词，请先在预设管理中补充", 400)
     if not str(preset.get("size") or "").strip():
         raise AppError("MERCHANT_FLAT_PRESET_INVALID", "商家端平拍预设缺少尺寸，请先在预设管理中补充", 400)
+    return preset
+
+
+def resolve_merchant_model_preset(preset_service: PresetService, settings: dict) -> dict:
+    """解析商家端专用模特预设：显式配置优先，未配置匹配名称含「模特」的第一个预设。"""
+    configured = settings.get("merchantModelPresetId") or ""
+    configured = configured.strip() if isinstance(configured, str) else ""
+    presets = preset_service.list()
+    preset = None
+    if configured:
+        preset = next((item for item in presets if item.get("id") == configured), None)
+        if preset is None:
+            raise AppError(
+                "MERCHANT_MODEL_PRESET_MISSING",
+                "设置中的商家端模特预设不存在，请在设置中重新选择",
+                400,
+            )
+    else:
+        preset = next((item for item in presets if "模特" in (item.get("name") or "")), None)
+        if preset is None:
+            raise AppError(
+                "MERCHANT_MODEL_PRESET_MISSING",
+                "未找到名称含「模特」的预设，请在设置中选择商家端模特预设",
+                400,
+            )
+    if not str(preset.get("prompt") or "").strip():
+        raise AppError("MERCHANT_MODEL_PRESET_INVALID", "商家端模特预设缺少提示词，请先在预设管理中补充", 400)
+    if not str(preset.get("size") or "").strip():
+        raise AppError("MERCHANT_MODEL_PRESET_INVALID", "商家端模特预设缺少尺寸，请先在预设管理中补充", 400)
     return preset
 
 
@@ -170,28 +206,38 @@ class MerchantJobService:
             value = DEFAULT_MAX_CONCURRENT_JOBS
         return max(MIN_CONCURRENT_JOBS, min(MAX_CONCURRENT_JOBS, value))
 
-    def submit_flat_lay(self, merchant_id: Any, images: list[bytes], *, max_refs: int = MAX_MERCHANT_REFS) -> dict:
-        merchant = validate_merchant_id(merchant_id)
+    def _prepare_ref_images(
+        self, images: list[bytes], max_refs: int, *, noun: str = "参考图"
+    ) -> list[tuple[bytes, dict]]:
         if not isinstance(images, list) or not images:
-            raise AppError("INVALID_ARGUMENT", f"请提供 1~{max_refs} 张参考图", 400)
+            raise AppError("INVALID_ARGUMENT", f"请提供 1~{max_refs} 张{noun}", 400)
         if len(images) > max_refs:
-            raise AppError("TOO_MANY_REFS", f"参考图最多 {max_refs} 张", 400)
+            raise AppError("TOO_MANY_REFS", f"{noun}最多 {max_refs} 张", 400)
         prepared: list[tuple[bytes, dict]] = []
         total = 0
         for index, raw in enumerate(images, 1):
             if not isinstance(raw, (bytes, bytearray)) or not raw:
-                raise AppError("INVALID_IMAGE", f"参考图 {index} 为空", 400)
+                raise AppError("INVALID_IMAGE", f"{noun} {index} 为空", 400)
             data = bytes(raw)
             if len(data) > MAX_IMAGE_BYTES:
-                raise AppError("IMAGE_TOO_LARGE", f"参考图 {index} 不能超过 30 MiB", 413)
+                raise AppError("IMAGE_TOO_LARGE", f"{noun} {index} 不能超过 30 MiB", 413)
             total += len(data)
             if total > MAX_INPUT_TOTAL_BYTES:
                 raise AppError("REFS_TOO_LARGE", "参考图片总大小超过 96 MiB 限制", 413)
             meta = validate_image_bytes(data)
             prepared.append((data, meta))
+        return prepared
 
-        settings = self.settings_service.get()
-        preset = resolve_merchant_flat_preset(self.preset_service, settings)
+    def _enqueue_job(
+        self,
+        merchant: str,
+        preset: dict,
+        prepared: list[tuple[bytes, dict]],
+        *,
+        request_builder,
+        extra_refs: tuple[tuple[str, bytes], ...] = (),
+        meta_extra: dict | None = None,
+    ) -> dict:
         job_id = new_id("mj")
         job_dir = self._job_dir(merchant, job_id)
         refs_dir = job_dir / "refs"
@@ -202,7 +248,11 @@ class MerchantJobService:
                 path = refs_dir / f"{index}.{meta['ext']}"
                 atomic_write_bytes(path, data)
                 ref_paths.append(path)
-            request = self.job_manager.resolve_merchant_request(preset=preset, ref_paths=ref_paths)
+            for name, data in extra_refs:
+                path = refs_dir / name
+                atomic_write_bytes(path, data)
+                ref_paths.append(path)
+            request = request_builder(ref_paths)
             now = utc_now()
             job_meta = {
                 "version": 1,
@@ -214,6 +264,7 @@ class MerchantJobService:
                 "updatedAt": now,
                 "presetId": preset["id"],
                 "files": {},
+                **(meta_extra or {}),
             }
             entry = {
                 "meta": job_meta,
@@ -231,6 +282,58 @@ class MerchantJobService:
             self._queue.append(job_id)
         self._dispatch()
         return {"jobId": job_id, "status": "queued"}
+
+    def submit_flat_lay(self, merchant_id: Any, images: list[bytes], *, max_refs: int = MAX_MERCHANT_REFS) -> dict:
+        merchant = validate_merchant_id(merchant_id)
+        prepared = self._prepare_ref_images(images, max_refs)
+        settings = self.settings_service.get()
+        preset = resolve_merchant_flat_preset(self.preset_service, settings)
+        return self._enqueue_job(
+            merchant,
+            preset,
+            prepared,
+            request_builder=lambda ref_paths: self.job_manager.resolve_merchant_request(
+                preset=preset, ref_paths=ref_paths
+            ),
+            meta_extra={"kind": "flat"},
+        )
+
+    def submit_model_shot(
+        self,
+        merchant_id: Any,
+        images: list[bytes],
+        *,
+        model_id: Any = None,
+        scene_id: Any = None,
+        max_refs: int = MAX_MERCHANT_REFS,
+    ) -> dict:
+        merchant = validate_merchant_id(merchant_id)
+        prepared = self._prepare_ref_images(images, max_refs, noun="服装参考图")
+        settings = self.settings_service.get()
+        preset = resolve_merchant_model_preset(self.preset_service, settings)
+        model = resolve_model_option(model_id)
+        scene = resolve_scene(scene_id)
+        persona_raw = model_image_path(model["id"]).read_bytes()
+        if len(persona_raw) > MAX_IMAGE_BYTES:
+            raise AppError("IMAGE_TOO_LARGE", "预设模特图片超过 30 MiB", 413)
+        persona_meta = validate_image_bytes(persona_raw)
+        total = sum(len(data) for data, _meta in prepared) + len(persona_raw)
+        if total > MAX_INPUT_TOTAL_BYTES:
+            raise AppError("REFS_TOO_LARGE", "参考图片总大小超过 96 MiB 限制", 413)
+        prompt = build_model_prompt(str(preset.get("prompt") or ""), model, scene, len(prepared))
+        return self._enqueue_job(
+            merchant,
+            preset,
+            prepared,
+            request_builder=lambda ref_paths: self.job_manager.resolve_merchant_model_request(
+                preset=preset,
+                ref_paths=ref_paths,
+                prompt=prompt,
+                size=MODEL_OUTPUT_SIZE,
+            ),
+            extra_refs=((f"persona.{persona_meta['ext']}", persona_raw),),
+            meta_extra={"kind": "model", "modelId": model["id"], "sceneId": scene["id"]},
+        )
 
     def _dispatch(self) -> None:
         if not self._queue:

@@ -328,6 +328,21 @@ class JobManager:
         }
         return self._resolve_request(payload, ref_paths=ref_paths)
 
+    def resolve_merchant_model_request(self, *, preset: dict, ref_paths: list[Path], prompt: str, size: str) -> dict:
+        """商家端模特图固定使用服务端预设渠道/模型，Prompt 与 3:4 尺寸由服务端组装。"""
+        if not isinstance(preset, dict):
+            raise AppError("INVALID_ARGUMENT", "商家端模特预设无效", 400)
+        payload = {
+            "presetId": preset.get("id"),
+            "presetName": preset.get("name"),
+            "prompt": prompt,
+            "size": size,
+            "channelOverride": "",
+            "modelOverride": "",
+            "refs": [],
+        }
+        return self._resolve_request(payload, ref_paths=ref_paths)
+
     # ---------- 提交与调度 ----------
     def submit(self, payload: dict):
         """校验并入队；有空闲并发槽位时立即执行，否则保持 queued 等待自动调度。"""

@@ -54,7 +54,7 @@ python src/run.py
 - `GET /admin/studio/api/internal/outputs?kind=generated|imported|all&limit=50&offset=0`：历史成片只读列表（含 `id/kind/presetName/prompt/size/width/height/channelName/model/createdAt/sha256/byteLength/imageUrl/thumbUrl`，倒序分页，`limit` 上限 200）。
 - `GET /admin/studio/api/internal/outputs/{historyId}/image?variant=original|thumb`：读取历史成片原图或缩略图（只读，防路径穿越）。
 
-测试：`python -m pytest -q`（当前 113 passed）。
+测试：`python -m pytest -q`（当前 118 passed）。
 
 ### 使用流程
 
@@ -71,7 +71,7 @@ python src/run.py
 python -m pytest -q
 ```
 
-当前 113 个用例全部通过。自动化测试全部使用临时 `ST_DATA_DIR` 隔离目录与 `MockTransport` / 本地 loopback mock 服务，不触碰真实数据目录，不调用任何真实付费外部 API。
+当前 118 个用例全部通过。自动化测试全部使用临时 `ST_DATA_DIR` 隔离目录与 `MockTransport` / 本地 loopback mock 服务，不触碰真实数据目录，不调用任何真实付费外部 API。
 
 ## 目录说明
 

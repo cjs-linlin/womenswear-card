@@ -495,3 +495,25 @@ flowchart LR
 - **账本**：pytest 113→113；后端模块 16→16；前端文件 6→6；API 路由 0 新增；配置常量 +1（`PICK_MAX_TOKENS`）；字面色值 0→0。
 - **有意变更**：视频抽帧 AI 挑图单次请求输出预算 `max_tokens` 1600→4096；提示词、返回结构、超时与解析逻辑不变。
 - **遗留**：需本地提交并部署 `tencent-ti8h:/opt/apps/studio` 后线上生效；本轮未部署、未 push。
+
+### 2026-12-28 · 商家端「AI 生图 → 模特图」Studio 侧能力（批次 1）
+
+- **范围**：为手机商家端 `/m/` 模特图提供 Studio 内置预设模特/场景选项、模特图黑盒任务接口与 3:4 输出；v1 固定 4 个预设模特 + 3 个场景，不做后台增删改管理界面。
+- **改动**：
+  - `src/server/model_options.py`（新增）：内置 4 个模特人设（通勤简约 / 法式知性 / 清新甜美 / 休闲街头，对应 3:4 占位底图 `commute.jpg` / `french.jpg` / `sweet.jpg` / `casual.jpg`）与 3 个场景（纯色棚拍 / 极简室内 / 自然街拍）；`list_model_options()` 仅返回展示字段与默认项；`resolve_model_option()` / `resolve_scene()` / `model_image_path()` 校验；`build_model_prompt()` 组合基础预设、模特人设、场景与「服装参考图在前、模特人设图最后」的多图顺序说明，并固定要求 3:4 竖版全身/七分身。
+  - `src/server/assets/model-presets/`（新增）：4 张 960×1280（3:4）JPEG 占位底图（当前为 `PLACEHOLDER` 示意人形图，部署前替换为最终定稿图，保持同名同规格即可）。
+  - `src/server/settings.py`：新增 `merchantModelPresetId`（默认空，校验/更新/归一化）；`app.py` 的 `PUT /api/settings` 校验绑定预设存在，公开设置增加该字段。
+  - `src/server/config.py`：新增 `MODEL_OUTPUT_SIZE = "3:4"`。
+  - `src/server/jobs.py`：新增 `resolve_merchant_model_request()`，复用服务端预设渠道/模型解析，Prompt 与尺寸由服务端传入。
+  - `src/server/merchant_jobs.py`：抽出参考图校验/任务入队公共逻辑；新增 `resolve_merchant_model_preset()`（显式 `merchantModelPresetId` 优先，空时匹配名称含「模特」的预设，默认 `p-model`）与 `submit_model_shot()`；将模特人设图复制进任务 `refs/` 并固定排在服装参考图之后；任务元数据记录 `kind=model/modelId/sceneId`，响应白名单不变。
+  - `src/server/app.py`：新增内部接口 `GET /api/internal/merchant/model-options`、`GET /api/internal/merchant/model-options/models/{modelId}/image`、`POST /api/internal/merchant/model-shot`（multipart 1–3 张服装图，或 JSON `sessionId + frameIndices` 1–5 帧；拒绝未知字段与 `prompt/model/channel/size` 覆盖）；复用现有任务状态/图片/清理/重启恢复链路。
+  - `src/static/js/app.js`：设置页新增「商家端模特图使用的预设」下拉与生效提示（`set-merchant-model-preset` / `merchantModelPresetId` / `merchantModelPresetInfo`），无新增字面色值。
+  - `tests/test_merchant_model.py`（新增 5 项）：选项与 3:4 素材校验、设置绑定校验、模特图 multipart 成功与 Prompt/参考图顺序/强制 3:4、自定义预设与预设缺失/无效、输入白名单/数量/非法选项/视频抽帧 5 帧 + 人设图、失败脱敏与不写管理员历史。
+  - `README.md`：测试数 113→118。
+- **验证**：
+  - `python -m pytest -q tests/test_merchant_model.py tests/test_merchant_flat.py tests/test_frontend_assets.py` → **18 passed, 1 warning**。
+  - `python -m pytest -q` → **118 passed, 1 warning**（warning 仍为 starlette TestClient 弃用提示）。
+  - 本批全部使用 mock provider，不调用真实付费外部 API。
+- **账本**：pytest 113→118；后端模块 16→17（+`model_options.py`）；前端文件 6→6；新增内部 API 路由 3 个；新增设置项 1 个（`merchantModelPresetId`）；CSS 新增 0 条，字面色值 0→0；素材新增 4 张 JPEG。
+- **有意变更**：商家端新增模特图任务类型，复用现有任务队列/状态/图片/TTL 与预设机制；模特图固定 3:4 输出；既有平拍接口行为不变（仅 job.json 增加 `kind` 字段）。
+- **遗留**：4 张预设模特图为占位图，部署前需替换为最终 3:4 定稿图；`womenswear-card` BFF 与 `/m/` 前端接入见批次 2/3；本批仅本地提交，未部署、未 push。
