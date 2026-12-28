@@ -18,6 +18,7 @@ import { dispatchStudioProxy, isStudioPath, readStudioConfiguration } from './st
 import { dispatchContentPreview } from './content-preview-routes.mjs';
 import { createMobileMerchantDispatcher } from './mobile-merchant-routes.mjs';
 import { createMobileAiDispatcher, isMobileAiPath } from './mobile-ai-routes.mjs';
+import { createMobileAiPipelineWorker } from './mobile-ai-pipeline-worker.mjs';
 import { createVisitorH5Dispatcher } from './visitor-h5-routes.mjs';
 
 const LOOPBACK = '127.0.0.1';
@@ -188,7 +189,7 @@ export function createMerchantHttpHandler({
   store, adminAuth, now = Date.now, sessionTtlMs = SESSION_LIFETIME_MS,
   wakeNotifications = () => {}, wechat, storageContext, validateHost = validateLocalHost,
   mediaControls, publicationControls, mobileEnabled = true, publicOrigin, trustProxy = false,
-  studioConfiguration, studioFetch,
+  studioConfiguration, studioFetch, wakePipeline = () => {},
 } = {}) {
   const sessions = new Map();
   const testCards = new Map();
@@ -202,7 +203,9 @@ export function createMerchantHttpHandler({
     return session;
   };
   const dispatchMobileMerchant = createMobileMerchantDispatcher({ store, authorizeAdmin, readJson, sendJson, now, mediaControls, publicOrigin });
-  const dispatchMobileAi = createMobileAiDispatcher({ store, sendJson, now, publicOrigin, studioConfiguration, fetchImpl: studioFetch });
+  const dispatchMobileAi = createMobileAiDispatcher({
+    store, sendJson, now, publicOrigin, studioConfiguration, fetchImpl: studioFetch, wakePipeline,
+  });
   const dispatchVisitorH5 = createVisitorH5Dispatcher({ store, readJson, sendJson, now, mediaControls, trustProxy });
 
   function limit(windows, key, maximum) {
@@ -519,6 +522,7 @@ export async function startLocalMerchantServer({
   mobileEnabled = true,
   trustProxy = false,
   studioConfiguration,
+  pipelineWorkerOptions,
 } = {}) {
   if (process.env.NODE_ENV === 'production') throw new Error('请在开发环境启动本地测试服务。');
   if (storageContext !== undefined && (!storageContext || ['runRequest', 'runWorker', 'httpActor'].some(key => typeof storageContext[key] !== 'function'))) {
@@ -558,10 +562,15 @@ export async function startLocalMerchantServer({
       console.warn('本地通知队列暂时无法处理，将重新检查。');
     }).finally(() => { notificationWork = undefined; });
   };
+  const resolvedStudioConfiguration = studioConfiguration === undefined
+    ? readStudioConfiguration(process.env) : studioConfiguration;
+  const pipelineWorker = createMobileAiPipelineWorker({
+    store, storageContext, now, studioConfiguration: resolvedStudioConfiguration, ...(pipelineWorkerOptions || {}),
+  });
   const server = createServer(createMerchantHttpHandler({ store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat, storageContext,
     mediaControls: storageContext?.mediaControls, publicationControls: storageContext?.publicationControls, mobileEnabled,
-    publicOrigin: administrator.publicOrigin, trustProxy,
-    studioConfiguration: studioConfiguration === undefined ? readStudioConfiguration(process.env) : studioConfiguration }));
+    publicOrigin: administrator.publicOrigin, trustProxy, wakePipeline: () => pipelineWorker.wake(),
+    studioConfiguration: resolvedStudioConfiguration }));
   try {
     await new Promise((resolveListen, rejectListen) => {
       server.once('error', rejectListen);
@@ -575,15 +584,18 @@ export async function startLocalMerchantServer({
   const notificationTimer = setInterval(wakeNotifications, NOTIFICATION_RECHECK_MS);
   notificationTimer.unref();
   wakeNotifications();
+  pipelineWorker.start();
   let closePromise;
   return {
     url: `http://${LOOPBACK}:${server.address().port}`,
     close: () => closePromise ??= new Promise((resolveClose, rejectClose) => {
       stopping = true;
       clearInterval(notificationTimer);
+      const pipelineClosed = pipelineWorker.close();
       server.close(async (error) => {
         try {
           await notificationWork;
+          await pipelineClosed;
           try { await adminAuth.close(); } finally { await store.close(); }
           if (error) throw error;
           resolveClose();

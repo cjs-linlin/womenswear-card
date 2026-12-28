@@ -1,24 +1,28 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { MerchantStoreError } from './storage/errors.mjs';
 import { readMobileToken, checkMobileOrigin, mobileCookieHeaders } from './mobile-merchant-routes.mjs';
-import { resolveStudioConnection } from './studio-proxy.mjs';
+import {
+  createStudioClient, MOBILE_JOB_ID, MODEL_IMAGE_VERSION, MODEL_OPTION_ID,
+  STUDIO_SHORT_TIMEOUT_MS, STUDIO_TIMEOUT_MS,
+} from './mobile-ai-studio.mjs';
 import { aiQuotaNotEnabled } from './storage/domain/mobile-ai.mjs';
 
 const MAX_JSON_BYTES = 16 * 1024;
-const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 18 * 1024 * 1024;
 const MAX_FLAT_BODY_BYTES = 40 * 1024 * 1024;
 const MAX_FLAT_FILE_BYTES = 15 * 1024 * 1024;
 const MAX_REFS = 3;
 const MAX_FRAME_REFS = 5;
 const MIN_FRAMES = 12;
 const MAX_FRAMES = 30;
-const STUDIO_TIMEOUT_MS = 300_000;
-const STUDIO_SHORT_TIMEOUT_MS = 60_000;
-const MOBILE_JOB_ID = /^mj-[0-9a-f]{32}$/;
 const STUDIO_SESSION_ID = /^vf-[A-Za-z0-9_-]{1,64}$/;
 const IMAGE_TYPE = /^image\/(jpeg|png|webp|gif|avif)$/;
-const MODEL_OPTION_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MODEL_MEDIA_TYPE = /^image\/(jpeg|png|webp)$/;
+const PIPELINE_METHODS = Object.freeze([
+  'mobileCreateAiPipeline', 'mobileListAiPipelines', 'mobileGetAiPipeline',
+  'mobileRedrawAiPipeline', 'mobileRetryAiPipeline',
+]);
+const PIPELINE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 const fail = (code, status, message) => new MerchantStoreError(code, status, message);
 const invalidInput = (message = '请检查填写内容。') => fail('invalid_mobile_input', 400, message);
@@ -178,98 +182,20 @@ async function readJson(request, limit = MAX_JSON_BYTES) {
   }
 }
 
-function mapStudioError(status, payload, context = 'generic') {
-  const code = payload?.error?.code;
-  if (status === 429 || code === 'VIDEO_EXTRACT_BUSY') {
-    return fail('video_extract_busy', 429, '视频处理较忙，请稍后重试。');
-  }
-  if (code === 'FRAME_SESSION_NOT_FOUND') {
-    return fail('ai_session_expired', 404, '素材已过期，请重新选择视频。');
-  }
-  if (code === 'MERCHANT_JOB_NOT_READY') {
-    return fail('ai_job_not_ready', 409, 'AI 任务还在生成中，请稍候。');
-  }
-  if (code === 'MERCHANT_JOB_FAILED') {
-    return fail('ai_job_failed', 409, 'AI 任务生成失败，请重新生成。');
-  }
-  if (code === 'MERCHANT_JOB_NOT_FOUND') {
-    return fail('ai_job_not_found', 404, 'AI 生成任务不存在。');
-  }
-  if (context === 'model-submit') {
-    if (['INVALID_MODEL_OPTION', 'INVALID_SCENE', 'INVALID_IMAGE', 'TOO_MANY_REFS', 'UNSUPPORTED_FIELD', 'INVALID_ARGUMENT'].includes(code)
-      && !String(code).startsWith('MERCHANT_MODEL_PRESET')) {
-      return invalidInput('素材或选项无效，请重新选择。');
-    }
-    return fail('ai_model_unavailable', 503, 'AI 模特图服务暂不可用，请稍后再试。');
-  }
-  if (context === 'submit') {
-    if (['INVALID_IMAGE', 'TOO_MANY_REFS', 'UNSUPPORTED_FIELD', 'INVALID_ARGUMENT'].includes(code)
-      && !String(code).startsWith('MERCHANT_FLAT_PRESET')) {
-      return invalidInput('素材无效，请重新选择。');
-    }
-    return fail('ai_flat_unavailable', 503, 'AI 平拍服务暂不可用，请稍后再试。');
-  }
-  if (context === 'options') return fail('ai_service_unavailable', 503, 'AI 模特图选项暂不可用，请稍后再试。');
-  if (context === 'pick') return fail('ai_service_unavailable', 503, 'AI 挑图暂不可用，请稍后再试。');
-  if (context === 'garment') return fail('ai_service_unavailable', 503, 'AI 写文案暂不可用，请稍后再试。');
-  if ([400, 413, 415].includes(status)) return invalidInput('素材无效，请重新选择。');
-  if (status === 404 && context === 'job') return fail('ai_job_not_found', 404, 'AI 生成任务不存在。');
-  if (status === 404 && context === 'session') return fail('ai_session_expired', 404, '素材已过期，请重新选择视频。');
-  return fail('ai_service_unavailable', 503, 'AI 平拍服务暂不可用，请稍后再试。');
-}
-
-function createStudioClient(studioConfiguration, fetchImpl = globalThis.fetch) {
-  function connection() {
-    const configuration = resolveStudioConnection(studioConfiguration);
-    if (!configuration) throw fail('ai_service_unavailable', 503, 'AI 平拍服务暂不可用，请稍后再试。');
-    return configuration;
-  }
-
-  async function request({ method = 'GET', path, headers = {}, body, timeoutMs = STUDIO_SHORT_TIMEOUT_MS, binary = false, context = 'generic' }) {
-    const configuration = connection();
-    let response;
-    try {
-      response = await fetchImpl(configuration.upstream.origin + '/admin/studio' + path, {
-        method,
-        headers: { ...headers, 'X-Studio-Internal-Token': configuration.internalToken },
-        body,
-        redirect: 'error',
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-    } catch (error) {
-      if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
-        throw fail('ai_service_unavailable', 504, 'AI 平拍服务响应超时，请稍后再试。');
-      }
-      throw fail('ai_service_unavailable', 503, 'AI 平拍服务暂不可用，请稍后再试。');
-    }
-    const contentType = String(response.headers.get('content-type') || '');
-    if (binary && response.ok) {
-      return { contentType, bytes: Buffer.from(await response.arrayBuffer()) };
-    }
-    let payload = null;
-    const raw = Buffer.from(await response.arrayBuffer());
-    if (raw.length) {
-      try { payload = JSON.parse(raw.toString('utf8')); } catch { payload = null; }
-    }
-    if (!response.ok) throw mapStudioError(response.status, payload, context);
-    if (binary) throw fail('ai_service_unavailable', 503, 'AI 平拍服务暂不可用，请稍后再试。');
-    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-      throw fail('ai_service_unavailable', 503, 'AI 平拍服务暂不可用，请稍后再试。');
-    }
-    return payload;
-  }
-
-  return { connection, request };
-}
-
 export function createMobileAiDispatcher({
-  store, sendJson, now = Date.now, publicOrigin, studioConfiguration, fetchImpl,
+  store, sendJson, now = Date.now, publicOrigin, studioConfiguration, fetchImpl, wakePipeline = () => {},
 } = {}) {
   const studio = createStudioClient(studioConfiguration, fetchImpl);
 
   function requireCapable() {
     if (typeof store?.mobileGetAiQuota !== 'function' || typeof store?.mobileReserveAiFlatJob !== 'function') {
       throw fail('mobile_backend_unsupported', 503, '当前存储暂不支持 AI 平拍。');
+    }
+  }
+
+  function requirePipelineCapable() {
+    if (!PIPELINE_METHODS.every(name => typeof store?.[name] === 'function')) {
+      throw fail('mobile_backend_unsupported', 503, '当前存储暂不支持 AI 一键上新。');
     }
   }
 
@@ -384,11 +310,15 @@ export function createMobileAiDispatcher({
     }
     const models = (Array.isArray(payload.models) ? payload.models : [])
       .filter(item => item && typeof item.id === 'string' && MODEL_OPTION_ID.test(item.id) && typeof item.name === 'string' && item.name.trim())
-      .map(item => ({
-        id: item.id,
-        name: item.name.trim().slice(0, 20),
-        imageUrl: `/api/m/ai/model-options/models/${encodeURIComponent(item.id)}/image`,
-      }));
+      .map(item => {
+        const version = typeof item.imageVersion === 'string' && MODEL_IMAGE_VERSION.test(item.imageVersion)
+          ? item.imageVersion : '';
+        return {
+          id: item.id,
+          name: item.name.trim().slice(0, 20),
+          imageUrl: `/api/m/ai/model-options/models/${encodeURIComponent(item.id)}/image${version ? `?v=${version}` : ''}`,
+        };
+      });
     const scenes = (Array.isArray(payload.scenes) ? payload.scenes : [])
       .filter(item => item && typeof item.id === 'string' && MODEL_OPTION_ID.test(item.id) && typeof item.name === 'string' && item.name.trim())
       .map(item => ({ id: item.id, name: item.name.trim().slice(0, 20) }));
@@ -531,12 +461,18 @@ export function createMobileAiDispatcher({
     const modelOptionImage = /^\/api\/m\/ai\/model-options\/models\/([^/]+)\/image$/.exec(path);
     if (modelOptionImage) {
       if (!['GET', 'HEAD'].includes(method)) throw fail('mobile_method_not_allowed', 405, '请求方法不支持。');
-      noQuery(url);
+      const query = parseQuery(url, ['v']);
+      let version = '';
+      if (query.v !== undefined) {
+        if (!MODEL_IMAGE_VERSION.test(query.v)) throw invalidInput('图片版本无效。');
+        version = query.v;
+      }
       let modelId;
       try { modelId = decodeURIComponent(modelOptionImage[1]); } catch { throw invalidInput('模特选项无效。'); }
       if (!MODEL_OPTION_ID.test(modelId)) throw invalidInput('模特选项无效。');
       const result = await studio.request({
-        method: 'GET', path: `/api/internal/merchant/model-options/models/${encodeURIComponent(modelId)}/image`,
+        method: 'GET',
+        path: `/api/internal/merchant/model-options/models/${encodeURIComponent(modelId)}/image${version ? `?v=${version}` : ''}`,
         binary: true, timeoutMs: STUDIO_SHORT_TIMEOUT_MS, context: 'options',
       });
       if (!/^image\//.test(result.contentType)) {
@@ -544,7 +480,8 @@ export function createMobileAiDispatcher({
       }
       response.writeHead(200, {
         'Content-Type': result.contentType, 'Content-Length': result.bytes.length,
-        'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': version ? 'private, max-age=31536000, immutable' : 'private, max-age=3600',
+        'X-Content-Type-Options': 'nosniff',
       });
       response.end(method === 'HEAD' ? undefined : result.bytes);
       return true;
@@ -564,7 +501,7 @@ export function createMobileAiDispatcher({
       if (contentType && !contentType.startsWith('video/') && !contentType.startsWith('application/octet-stream')) {
         throw invalidInput('仅支持上传视频文件。');
       }
-      const body = await readBody(request, MAX_VIDEO_BYTES, '视频不能超过 20 MB，请更换视频。');
+      const body = await readBody(request, MAX_VIDEO_BYTES, '视频不能超过 18 MB，请更换视频。');
       if (!body.length) throw invalidInput('视频文件为空。');
       const result = await studio.request({
         method: 'POST', path: `/api/video-frames/extract?targetFrames=${targetFrames}&filename=${encodeURIComponent(filename)}`,
@@ -616,6 +553,89 @@ export function createMobileAiDispatcher({
       });
       response.end(method === 'HEAD' ? undefined : result.bytes);
       return true;
+    }
+
+    if (path === '/api/m/ai/pipelines') {
+      requirePipelineCapable();
+      if (method === 'GET') {
+        noQuery(url);
+        return respond(200, await store.mobileListAiPipelines(token));
+      }
+      if (method !== 'POST') throw fail('mobile_method_not_allowed', 405, '请求方法不支持。');
+      noQuery(url);
+      const payload = await readJson(request);
+      if (Object.keys(payload).some(key => !['sourceVideoMediaId', 'modelId', 'sceneId'].includes(key))) {
+        throw invalidInput('请求包含不支持的字段。');
+      }
+      if (typeof payload.sourceVideoMediaId !== 'string' || !PIPELINE_ID.test(payload.sourceVideoMediaId)) {
+        throw invalidInput('请选择有效的视频素材。');
+      }
+      const modelId = parseModelOptionId(payload.modelId, '模特选项');
+      const sceneId = parseModelOptionId(payload.sceneId, '场景选项');
+      if (!modelId) throw invalidInput('模特选项无效。');
+      if (!sceneId) throw invalidInput('场景选项无效。');
+      const result = await store.mobileCreateAiPipeline(token, {
+        sourceVideoMediaId: payload.sourceVideoMediaId, modelId, sceneId,
+      });
+      wakePipeline();
+      return respond(201, result);
+    }
+
+    const pipelineRedraw = /^\/api\/m\/ai\/pipelines\/([^/]+)\/redraw$/.exec(path);
+    if (pipelineRedraw) {
+      requirePipelineCapable();
+      if (method !== 'POST') throw fail('mobile_method_not_allowed', 405, '请求方法不支持。');
+      noQuery(url);
+      let pipelineId;
+      try { pipelineId = decodeURIComponent(pipelineRedraw[1]); } catch { throw invalidInput('请求参数不正确。'); }
+      const payload = await readJson(request);
+      if (Object.keys(payload).some(key => !['op', 'modelId', 'sceneId'].includes(key))) {
+        throw invalidInput('请求包含不支持的字段。');
+      }
+      if (!['flat', 'model'].includes(payload.op)) throw invalidInput('请选择有效的重绘类型。');
+      const input = { op: payload.op };
+      if (Object.hasOwn(payload, 'modelId')) {
+        const modelId = parseModelOptionId(payload.modelId, '模特选项');
+        if (!modelId) throw invalidInput('模特选项无效。');
+        input.modelId = modelId;
+      }
+      if (Object.hasOwn(payload, 'sceneId')) {
+        const sceneId = parseModelOptionId(payload.sceneId, '场景选项');
+        if (!sceneId) throw invalidInput('场景选项无效。');
+        input.sceneId = sceneId;
+      }
+      if (payload.op === 'flat' && (Object.hasOwn(input, 'modelId') || Object.hasOwn(input, 'sceneId'))) {
+        throw invalidInput('平拍图重绘不支持切换模特或场景。');
+      }
+      const result = await store.mobileRedrawAiPipeline(token, pipelineId, input);
+      wakePipeline();
+      return respond(200, result);
+    }
+
+    const pipelineRetry = /^\/api\/m\/ai\/pipelines\/([^/]+)\/retry$/.exec(path);
+    if (pipelineRetry) {
+      requirePipelineCapable();
+      if (method !== 'POST') throw fail('mobile_method_not_allowed', 405, '请求方法不支持。');
+      noQuery(url);
+      if (request.headers['transfer-encoding'] || Number(request.headers['content-length'] ?? 0) > 0) {
+        request.resume();
+        throw invalidInput('此操作不接受请求内容。');
+      }
+      let pipelineId;
+      try { pipelineId = decodeURIComponent(pipelineRetry[1]); } catch { throw invalidInput('请求参数不正确。'); }
+      const result = await store.mobileRetryAiPipeline(token, pipelineId);
+      wakePipeline();
+      return respond(200, result);
+    }
+
+    const pipelineGet = /^\/api\/m\/ai\/pipelines\/([^/]+)$/.exec(path);
+    if (pipelineGet) {
+      requirePipelineCapable();
+      if (method !== 'GET') throw fail('mobile_method_not_allowed', 405, '请求方法不支持。');
+      noQuery(url);
+      let pipelineId;
+      try { pipelineId = decodeURIComponent(pipelineGet[1]); } catch { throw invalidInput('请求参数不正确。'); }
+      return respond(200, await store.mobileGetAiPipeline(token, pipelineId));
     }
 
     if (path === '/api/m/ai/flat-lay') {

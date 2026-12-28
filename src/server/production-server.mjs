@@ -5,6 +5,7 @@ import { parseProductionConfig, ProductionConfigurationError } from './productio
 import { markStartupFailure, describeStartupFailure } from './startup-diagnostics.mjs';
 import { isStudioPath, STUDIO_UPSTREAM_TIMEOUT_MS } from './studio-proxy.mjs';
 import { isMobileAiPath } from './mobile-ai-routes.mjs';
+import { createMobileAiPipelineWorker } from './mobile-ai-pipeline-worker.mjs';
 
 const NOTIFICATION_RECHECK_MS = 3000;
 const HTTP_REQUEST_TIMEOUT_MS = 55_000;
@@ -64,7 +65,7 @@ export async function startProductionMerchantServer({
     };
   } catch (error) { throw markStartupFailure(error, 'wechat-client'); }
   let startupStage = 'storage-factory';
-  let services, server, notificationWork, notificationTimer, closePromise, servicesClosePromise;
+  let services, server, notificationWork, notificationTimer, pipelineWorker, closePromise, servicesClosePromise;
   let stopping = false;
   const requests = new Set(), sockets = new Set(), requestAborts = new Set();
   const closeServices = () => servicesClosePromise ??= Promise.resolve().then(() => services?.close());
@@ -84,6 +85,7 @@ export async function startProductionMerchantServer({
       stopping = true;
       clearInterval(notificationTimer);
       services?.stopNotificationClaims?.();
+      const pipelineClosed = pipelineWorker ? pipelineWorker.close() : Promise.resolve();
       let timer;
       const deadline = new Promise((_, reject) => {
         timer = setTimeout(() => {
@@ -104,6 +106,7 @@ export async function startProductionMerchantServer({
         }
         while (requests.size) await Promise.allSettled([...requests]);
         await notificationWork;
+        await pipelineClosed;
         await closeServices();
       })();
       try { await Promise.race([drain, deadline]); }
@@ -122,6 +125,9 @@ export async function startProductionMerchantServer({
     startupStage = 'runtime-contract';
     checkServices(services);
     startupStage = 'http-handler';
+    pipelineWorker = createMobileAiPipelineWorker({
+      store: services.store, storageContext: services, now, studioConfiguration: configuration.studioConfiguration,
+    });
     const application = createMerchantHttpHandler({
       store: services.store, adminAuth: services.adminAuth, now, wakeNotifications, wechat,
       storageContext: services, validateHost,
@@ -129,6 +135,7 @@ export async function startProductionMerchantServer({
       mobileEnabled: configuration.mobileEnabled, publicOrigin: configuration.publicOrigin,
       trustProxy: configuration.trustProxy,
       studioConfiguration: configuration.studioConfiguration,
+      wakePipeline: () => pipelineWorker?.wake(),
     });
     server = createServer((request, response) => {
       try {
@@ -213,6 +220,7 @@ export async function startProductionMerchantServer({
       notificationTimer.unref();
       wakeNotifications();
     }
+    if (configuration.workerEnabled && configuration.mobileEnabled) pipelineWorker?.start();
     return Object.freeze({
       url: configuration.publicOrigin, port: server.address().port, host: configuration.host,
       isReady, close,
