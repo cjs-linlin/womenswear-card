@@ -1135,22 +1135,47 @@ function aiImagesPanelBody(ai) {
       <input type="file" data-ai-files accept="image/*" multiple hidden>
       ${processing ? '<p class="ai-status" role="status"><span class="spinner"></span>正在处理参考图…</p>' : ''}`;
 }
+function defaultAiFrameSelection(session) {
+  const frames = Array.isArray(session?.frames) ? session.frames : [];
+  if (!frames.length) return [];
+  const valid = new Set(frames.map(frame => frame.index).filter(index => Number.isInteger(index)));
+  const recommended = new Set();
+  for (const pick of Array.isArray(session?.aiPick?.picks) ? session.aiPick.picks : []) {
+    const index = Number(pick?.index);
+    if (Number.isInteger(index) && valid.has(index)) recommended.add(index);
+  }
+  const selected = frames.map(frame => frame.index).filter(index => recommended.has(index)).slice(0, AI_MAX_FRAME_REFS);
+  return selected.length ? selected : [frames[0].index];
+}
 function aiVideoPanelBody(ai) {
   const pickReasons = new Map((ai.session?.aiPick?.picks || []).map(pick => [pick.index, pick.reason || pick.category || '推荐']));
-  return `<p class="ai-hint">选择不超过 20 MB 的 MP4 / MOV 短视频，AI 抽取画面并推荐，请勾选 1–${AI_MAX_FRAME_REFS} 张。</p>
-      <button type="button" class="btn" data-ai-open-video ${ai.videoBusy ? 'disabled' : ''}>${ai.videoBusy ? '<span class="spinner"></span>正在抽帧并挑选…' : ai.session ? '重新选择短视频' : '选择短视频'}</button>
-      <input type="file" data-ai-video accept="video/mp4,video/quicktime" hidden>
-      ${ai.videoError ? `<p class="error-text" role="alert">${esc(ai.videoError)}</p>` : ''}
-      ${ai.session ? `<div class="ai-frame-grid">${ai.session.frames.map(frame => {
-        const selected = ai.picked.includes(frame.index);
-        const reason = pickReasons.get(frame.index);
-        return `<button type="button" class="ai-frame-tile" data-ai-frame="${frame.index}" aria-pressed="${selected}" aria-label="选择第${frame.index + 1}帧${reason ? '，AI推荐：' + esc(reason) : ''}">
-          <img src="${esc(frame.thumbUrl)}" alt="第${frame.index + 1}帧" loading="lazy" decoding="async">
-          ${reason ? '<span class="ai-frame-badge">AI 推荐</span>' : ''}
-          ${selected ? `<span class="ai-frame-check">${icon('check')}</span>` : ''}
-        </button>`;
-      }).join('')}</div>
-      <p class="ai-hint"><span data-ai-picked-count>已选 ${ai.picked.length} / ${AI_MAX_FRAME_REFS} 张</span>${[...pickReasons.values()].length ? ` · AI 推荐：${[...pickReasons.entries()].map(([index, reason]) => `第${index + 1}帧（${esc(reason)}）`).join('，')}` : ''}</p>` : ''}`;
+  const videoInput = '<input type="file" data-ai-video accept="video/mp4,video/quicktime" hidden>';
+  if (!ai.session) {
+    const cardBody = ai.videoBusy
+      ? '<span class="spinner"></span><span class="ai-video-upload-title">正在抽帧并挑选…</span>'
+      : `${icon('video')}<span class="ai-video-upload-title">上传短视频自动抽帧</span><span class="ai-video-upload-sub">支持 MP4 / MOV，不超过 20 MB</span>`;
+    return `<p class="ai-hint">选择不超过 20 MB 的 MP4 / MOV 短视频，AI 抽取画面并推荐，请勾选 1–${AI_MAX_FRAME_REFS} 张。</p>
+      <button type="button" class="ai-video-upload" data-ai-open-video ${ai.videoBusy ? 'disabled' : ''}>${cardBody}</button>
+      ${videoInput}
+      ${ai.videoError ? `<p class="error-text" role="alert">${esc(ai.videoError)}</p>` : ''}`;
+  }
+  const reasonText = [...pickReasons.entries()].map(([index, reason]) => `第${index + 1}帧（${esc(reason)}）`).join('，');
+  return `<div class="ai-video-toolbar">
+      <span class="ai-video-count" data-ai-picked-count>已选 ${ai.picked.length} / ${AI_MAX_FRAME_REFS} 张</span>
+      <button type="button" class="ai-video-reselect" data-ai-open-video ${ai.videoBusy ? 'disabled' : ''}>${ai.videoBusy ? '<span class="spinner"></span>正在抽帧并挑选…' : '重新选择视频'}</button>
+    </div>
+    ${videoInput}
+    ${ai.videoError ? `<p class="error-text" role="alert">${esc(ai.videoError)}</p>` : ''}
+    <div class="ai-frame-grid">${ai.session.frames.map(frame => {
+      const selected = ai.picked.includes(frame.index);
+      const reason = pickReasons.get(frame.index);
+      return `<button type="button" class="ai-frame-tile" data-ai-frame="${frame.index}" aria-pressed="${selected}" aria-label="选择第${frame.index + 1}帧${reason ? '，AI推荐：' + esc(reason) : ''}">
+        <img src="${esc(frame.thumbUrl)}" alt="第${frame.index + 1}帧" loading="lazy" decoding="async">
+        ${reason ? '<span class="ai-frame-badge">AI 推荐</span>' : ''}
+        ${selected ? `<span class="ai-frame-check">${icon('check')}</span>` : ''}
+      </button>`;
+    }).join('')}</div>
+    <p class="ai-hint">${reasonText ? `AI 推荐：${reasonText} · ` : ''}可自由取消或增选 1–${AI_MAX_FRAME_REFS} 张画面。</p>`;
 }
 function aiFlatSheetParts(ai) {
   const quotaText = aiQuotaEnabled() ? ` · ${aiRemainingText()}` : '';
@@ -1244,6 +1269,7 @@ async function handleAiVideo(file) {
       if (!ai.session.aiPick) ai.videoError = `AI 推荐暂不可用，请手动勾选 1–${AI_MAX_FRAME_REFS} 张画面。`;
     }
     if (state.ai !== ai) return;
+    ai.picked = defaultAiFrameSelection(ai.session);
     ai.videoBusy = false; patchAiPanel('video');
   } catch (error) {
     if (error.name === 'AbortError' || state.ai !== ai) return;

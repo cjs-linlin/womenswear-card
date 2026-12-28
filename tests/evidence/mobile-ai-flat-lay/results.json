@@ -28,9 +28,14 @@
     "两张图片均有私有媒体编号",
     "AI 写文案以 multipart 文件转发首张款式图片",
     "生成失败展示失败原因与退额提示",
-    "视频抽帧展示 6 帧与 AI 推荐标注，文案为最多 5 张",
-    "视频抽帧可勾选至上限 5 张且不重挂抽屉节点",
+    "未选视频时展示通栏虚线上传卡片（替代旧小按钮）",
+    "抽帧完成后展示紧凑工具栏、6 帧与 AI 推荐标注",
+    "AI 推荐帧自动勾选 1 张并立即启用生成按钮",
+    "用户可取消 AI 推荐帧：计数归零且生成按钮禁用",
+    "视频抽帧可取消后改选至上限 5 张且不重挂抽屉节点",
     "第 6 张抽帧被拦截：不新增勾选、不重挂抽屉节点",
+    "无 AI 推荐时默认勾选第 1 张并重建可生成状态",
+    "fallback 默认勾选后仍可增选至 5 张",
     "视频抽帧提交进入第 2 步时原地更新，不重挂抽屉节点",
     "Studio 收到两次图片提交与一次视频提交",
     "视频提交向 Studio 转发 5 张抽帧编号",
@@ -48,6 +53,8 @@
     "06-product-ai-copy-filled.png",
     "07-product-filled.png",
     "08-ai-failed-refund.png",
+    "09a-ai-step1-video-upload.png",
+    "09b-ai-step1-video-auto-pick.png",
     "09-ai-step1-video.png",
     "10-ai-step2-video.png"
   ],
@@ -55,7 +62,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-054998173406",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-048580521665",
       "bytes": 12151
     },
     {
@@ -85,7 +92,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/ai/garment-name",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-098387716497",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-035741357177",
       "bytes": 2960,
       "garment": {
         "kind": "multipart",
@@ -103,7 +110,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-079995164926",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-094903659134",
       "bytes": 12151
     },
     {
@@ -164,6 +171,20 @@
     },
     {
       "method": "POST",
+      "path": "/admin/studio/api/video-frames/extract",
+      "contentType": "video/mp4",
+      "bytes": 33,
+      "targetFrames": "20",
+      "filename": "clip.mp4"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/ai-pick",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
       "contentType": "application/json",
       "bytes": 130,
@@ -197,11 +218,11 @@
   "savedProduct": {
     "name": "法式白衬衫",
     "sku": "SH-001",
-    "categoryId": "ece8b27b-68ed-4651-a99c-7da2d9f44932",
+    "categoryId": "ce7c8824-9182-49fa-8013-b24d96ea2e6a",
     "tagIds": [],
     "mediaIds": [
-      "4214cc22-1857-49d3-b580-65b75aa23026",
-      "1d6edf68-2a2e-4aaf-be5d-e91d8667f356"
+      "2bd39f82-b2e3-40a9-b9ce-ba1da17b073c",
+      "c6766e19-1656-49d2-9fbe-bd870ec142e7"
     ]
   },
   "exceptions": []

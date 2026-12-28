@@ -191,19 +191,19 @@ test('wechat site verification file is served at the site root exactly and allow
   assert.match(dockerfile, /^COPY --chown=node:node src\/server\/ \.\/src\/server\/$/m);
 });
 
-test('mobile service worker v21 caches only public shell paths and every entry responds 200', async t => {
+test('mobile service worker v22 caches only public shell paths and every entry responds 200', async t => {
   const source = await readFile(join(mobileRoot, 'sw.js'), 'utf8');
   const { cache, shell } = readServiceWorker(source);
-  assert.equal(cache, 'card-mobile-public-shell-v21');
+  assert.equal(cache, 'card-mobile-public-shell-v22');
   assert.match(source, /key\.startsWith\('card-mobile-public-shell-'\) && key !== CACHE/);
   assert.equal(new Set(shell).size, shell.length, 'shell entries must be unique');
-  assert.equal(shell.length, 60, 'shell entry count');
+  assert.equal(shell.length, 61, 'shell entry count');
   const mobileFiles = (await walk(mobileRoot)).map(file => '/m/' + relative(mobileRoot, file).replaceAll('\\', '/')).filter(entry => entry !== '/m/sw.js').sort();
   const shellMobileFiles = shell.filter(entry => entry.startsWith('/m/') && !entry.endsWith('/')).sort();
   assert.deepEqual(shellMobileFiles, mobileFiles, 'shell covers exactly the existing mobile static files');
   const lucideFiles = (await readdir(lucideRoot)).filter(name => name.endsWith('.svg')).sort();
   const shellLucide = shell.filter(entry => entry.startsWith('/admin/assets/lucide/')).map(entry => entry.split('/').pop());
-  assert.equal(shellLucide.length, 44, 'shell caches no additional lucide icons');
+  assert.equal(shellLucide.length, 45, 'shell caches no additional lucide icons');
   assert.ok(shellLucide.every(name => lucideFiles.includes(name)), 'shell lucide icons must exist in assets');
   assert.ok(shell.every(entry => !entry.startsWith('/admin/ui-kit/')), 'admin ui-kit assets must not be cached by /m shell');
   assert.ok(shell.every(entry => !/\.woff2?$/i.test(entry)), 'font assets must not be cached by /m shell');
@@ -214,7 +214,7 @@ test('mobile service worker v21 caches only public shell paths and every entry r
     '/admin/media-policy.js', '/admin/qr-code.js',
     ...NEW_ICONS.map(name => '/admin/assets/lucide/' + name + '.svg'),
     ...['archive', 'check', 'copy', 'eye', 'pencil', 'plus', 'search', 'tags', 'trash-2', 'x',
-      'image', 'grip-vertical', 'lock', 'scissors', 'layers', 'gem', 'factory', 'handshake',
+      'image', 'video', 'grip-vertical', 'lock', 'scissors', 'layers', 'gem', 'factory', 'handshake',
       'shirt', 'phone', 'sliders-horizontal', 'send'].map(name => '/admin/assets/lucide/' + name + '.svg'),
   ]) assert.ok(shell.includes(required), 'shell missing ' + required);
   const f = await fixture(t);
@@ -380,6 +380,29 @@ test('qr-code.js keeps the default #18181B foreground and accepts a poster dark 
   assert.ok(posterSvg.includes('<path fill="#0C0C0C"'));
   assert.ok(!posterSvg.includes('#18181B'));
   assert.equal(posterSvg.replace('#0C0C0C', '#18181B'), defaultSvg, 'only the dark fill changes');
+});
+
+test('AI 视频抽帧上传卡片、紧凑工具栏与 AI 推荐默认勾选已接线', async () => {
+  const appSource = await readFile(join(mobileRoot, 'app.js'), 'utf8');
+  const css = await readFile(join(mobileRoot, 'styles.css'), 'utf8');
+  for (const token of [
+    'function defaultAiFrameSelection(session)',
+    'class="ai-video-upload"',
+    '上传短视频自动抽帧',
+    '支持 MP4 / MOV，不超过 20 MB',
+    'class="ai-video-toolbar"',
+    '重新选择视频',
+    '已选 ${ai.picked.length} / ${AI_MAX_FRAME_REFS} 张',
+    'ai.picked = defaultAiFrameSelection(ai.session);',
+    'return selected.length ? selected : [frames[0].index];',
+  ]) assert.ok(appSource.includes(token), 'app.js missing ' + token);
+  assert.ok(!appSource.includes('选择短视频</button>'), 'legacy small video button must be removed');
+  assert.match(css, /\.ai-video-upload\s*\{[^}]*border:\s*1px dashed var\(--m-line-strong\)/);
+  assert.match(css, /\.ai-video-upload\s*\{[^}]*background:\s*var\(--m-fill\)/);
+  assert.match(css, /\.ai-video-upload-title\s*\{[^}]*font-size:\s*var\(--m-fs-13\)/);
+  assert.match(css, /\.ai-video-upload-sub\s*\{[^}]*color:\s*var\(--m-muted\)/);
+  assert.match(css, /\.ai-video-toolbar\s*\{[^}]*justify-content:\s*space-between/);
+  assert.match(css, /\.ai-video-reselect\s*\{[^}]*min-height:\s*32px/);
 });
 
 test('mobile card account entry, compact drawer and 180x288 preview are wired without legacy logout rows', async () => {

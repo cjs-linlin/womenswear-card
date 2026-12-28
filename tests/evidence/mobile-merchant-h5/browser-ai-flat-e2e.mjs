@@ -39,7 +39,7 @@ const videoFile = join(tempDir, 'clip.mp4');
 await writeFile(imageFile, imageBytes);
 await writeFile(videoFile, Buffer.from('000000186674797069736f6d0000020069736f6d6d703432000000086d61646174', 'hex'));
 
-const studioState = { nextJob: 0, jobs: new Map(), failNextJob: false };
+const studioState = { nextJob: 0, jobs: new Map(), failNextJob: false, emptyPick: false };
 const studioSessionId = 'vf-0123456789abcdef0123456789abcdef';
 const studioSession = id => ({
   id, createdAt: '2026-12-25T00:00:00.000Z', filename: 'clip.mp4', targetFrames: 6,
@@ -117,7 +117,7 @@ const studio = createServer(async (request, response) => {
       ok: true, session: {
         ...studioSession(studioSessionId),
         aiPick: { model: 'secret-model', garmentPrompt: 'secret-garment', elapsedMs: 9,
-          picks: [{ index: 1, category: 'best', reason: '正面清晰', model: 'secret-model', garmentPrompt: 'secret-prompt' }] },
+          picks: studioState.emptyPick ? [] : [{ index: 1, category: 'best', reason: '正面清晰', model: 'secret-model', garmentPrompt: 'secret-prompt' }] },
       },
       picks: [], garmentPrompt: 'secret-prompt',
     });
@@ -451,6 +451,7 @@ try {
   await waitFor('!document.querySelector(".sheet-ai-flat") && Boolean(document.querySelector(".sheet[data-sheet=product]"))');
 
   // Video extraction + AI pick + generated flat-lay, still inside the product form subsheet.
+  await waitFor('document.querySelector("#toast").hidden === true', 6000);
   await click('[data-ai-flat-slot] [data-action="ai-flat-open"]');
   await waitFor('Boolean(document.querySelector(".sheet-ai-flat"))');
   await page.evaluate(`(() => {
@@ -459,11 +460,67 @@ try {
   })()`);
   await click('[data-ai-mode="video"]');
   await waitFor('document.querySelector(\'[data-ai-mode="video"]\').getAttribute("aria-pressed") === "true" && !document.querySelector(\'[data-ai-panel="video"]\').hidden');
+  const uploadCard = await page.evaluate(`(() => {
+    const panel = document.querySelector('[data-ai-panel="video"]');
+    const card = panel.querySelector('.ai-video-upload');
+    const style = card ? getComputedStyle(card) : null;
+    const panelRect = panel.getBoundingClientRect();
+    const cardRect = card ? card.getBoundingClientRect() : null;
+    return {
+      tag: card?.tagName || '',
+      text: (card?.textContent || '').replace(/\\s+/g, ' ').trim(),
+      hasLegacyButton: Boolean(panel.querySelector('.btn[data-ai-open-video]')),
+      icon: card?.querySelector('img.icon')?.getAttribute('src') || '',
+      borderStyle: style?.borderTopStyle || '',
+      background: style?.backgroundColor || '',
+      width: Math.round(cardRect?.width || 0),
+      panelWidth: Math.round(panelRect.width),
+      hasGrid: Boolean(panel.querySelector('.ai-frame-grid')),
+      generateDisabled: document.querySelector('[data-ai-generate]').disabled,
+    };
+  })()`);
+  check('未选视频时展示通栏虚线上传卡片（替代旧小按钮）',
+    uploadCard.tag === 'BUTTON' && !uploadCard.hasLegacyButton
+      && uploadCard.text.includes('上传短视频自动抽帧') && uploadCard.text.includes('支持 MP4 / MOV，不超过 20 MB')
+      && uploadCard.icon.endsWith('/video.svg') && uploadCard.borderStyle === 'dashed' && uploadCard.background === 'rgb(241, 243, 245)'
+      && uploadCard.width === uploadCard.panelWidth && uploadCard.width > 200 && !uploadCard.hasGrid && uploadCard.generateDisabled === true,
+    uploadCard);
+  await screenshot('09a-ai-step1-video-upload');
+
   await setFiles('[data-ai-video]', [videoFile]);
-  await waitFor('document.querySelectorAll(".ai-frame-tile").length === 6 && document.querySelectorAll(".ai-frame-badge").length === 1 && !document.querySelector("[data-ai-open-video]").disabled', 20000);
+  await waitFor('document.querySelectorAll(".ai-frame-tile").length === 6 && document.querySelectorAll(".ai-frame-badge").length === 1 && Boolean(document.querySelector(".ai-video-toolbar")) && document.querySelector("[data-ai-open-video]").textContent.trim() === "重新选择视频" && document.querySelector("[data-ai-picked-count]").textContent.trim() === "已选 1 / 5 张"', 20000);
   const videoHint = await page.evaluate('document.querySelector("[data-ai-panel=video]").textContent');
-  check('视频抽帧展示 6 帧与 AI 推荐标注，文案为最多 5 张',
-    videoHint.includes('第2帧（正面清晰）') && videoHint.includes('请勾选 1–5 张') && videoHint.includes('已选 0 / 5 张'), videoHint);
+  const autoState = await page.evaluate(`(() => {
+    const panel = document.querySelector('[data-ai-panel="video"]');
+    const toolbar = panel.querySelector('.ai-video-toolbar');
+    const grid = panel.querySelector('.ai-frame-grid');
+    const tiles = [...panel.querySelectorAll('.ai-frame-tile')];
+    return {
+      layerSame: document.querySelector('.sheet-layer') === window.__aiLayer,
+      sheetSame: document.querySelector('.sheet-ai-flat') === window.__aiSheet,
+      cardGone: !panel.querySelector('.ai-video-upload'),
+      toolbarBeforeGrid: Boolean(toolbar && grid && (toolbar.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING)),
+      count: document.querySelector('[data-ai-picked-count]').textContent.trim(),
+      reselectText: toolbar?.querySelector('[data-ai-open-video]')?.textContent.trim() || '',
+      pressed: tiles.map(tile => tile.getAttribute('aria-pressed')),
+      checks: panel.querySelectorAll('.ai-frame-check').length,
+      generateDisabled: document.querySelector('[data-ai-generate]').disabled,
+      toolbarHeight: Math.round(toolbar.getBoundingClientRect().height),
+    };
+  })()`);
+  check('抽帧完成后展示紧凑工具栏、6 帧与 AI 推荐标注',
+    videoHint.includes('第2帧（正面清晰）') && autoState.cardGone && autoState.toolbarBeforeGrid
+      && autoState.reselectText === '重新选择视频' && autoState.toolbarHeight <= 44, autoState);
+  check('AI 推荐帧自动勾选 1 张并立即启用生成按钮',
+    autoState.layerSame && autoState.sheetSame && autoState.count === '已选 1 / 5 张'
+      && autoState.pressed.join(',') === 'false,true,false,false,false,false'
+      && autoState.checks === 1 && autoState.generateDisabled === false, autoState);
+  await screenshot('09b-ai-step1-video-auto-pick');
+
+  await click('[data-ai-frame="1"]');
+  await waitFor('document.querySelector(\'[data-ai-frame="1"]\').getAttribute("aria-pressed") === "false" && document.querySelector("[data-ai-picked-count]").textContent.trim() === "已选 0 / 5 张" && document.querySelector("[data-ai-generate]").disabled === true');
+  check('用户可取消 AI 推荐帧：计数归零且生成按钮禁用', true);
+
   for (const index of [0, 1, 2, 3, 4]) {
     await click(`[data-ai-frame="${index}"]`);
     await waitFor(`document.querySelector('[data-ai-frame="${index}"]').getAttribute("aria-pressed") === "true"`);
@@ -476,7 +533,7 @@ try {
     checks: document.querySelectorAll('.ai-frame-check').length,
     generateDisabled: document.querySelector('[data-ai-generate]').disabled,
   }))()`);
-  check('视频抽帧可勾选至上限 5 张且不重挂抽屉节点',
+  check('视频抽帧可取消后改选至上限 5 张且不重挂抽屉节点',
     fiveState.layerSame && fiveState.sheetSame && fiveState.count === '已选 5 / 5 张' && fiveState.checks === 5 && fiveState.generateDisabled === false, fiveState);
   await click('[data-ai-frame="5"]');
   await waitFor('document.querySelector("#toast").textContent.includes("最多选择 5 张抽帧")');
@@ -491,6 +548,30 @@ try {
   check('第 6 张抽帧被拦截：不新增勾选、不重挂抽屉节点',
     sixState.layerSame && sixState.sheetSame && sixState.sixthPressed === 'false' && sixState.checks === 5
       && sixState.count === '已选 5 / 5 张' && sixState.generateDisabled === false, sixState);
+
+  // Re-select video when AI pick returns no recommendation: fallback selects frame 1.
+  studioState.emptyPick = true;
+  await setFiles('[data-ai-video]', [videoFile]);
+  await waitFor('document.querySelectorAll(".ai-frame-tile").length === 6 && document.querySelectorAll(".ai-frame-badge").length === 0 && document.querySelector("[data-ai-picked-count]").textContent.trim() === "已选 1 / 5 张" && document.querySelector(\'[data-ai-frame="0"]\').getAttribute("aria-pressed") === "true" && document.querySelector(\'[data-ai-frame="1"]\').getAttribute("aria-pressed") === "false"', 20000);
+  studioState.emptyPick = false;
+  const fallbackState = await page.evaluate(`(() => ({
+    layerSame: document.querySelector('.sheet-layer') === window.__aiLayer,
+    sheetSame: document.querySelector('.sheet-ai-flat') === window.__aiSheet,
+    cardGone: !document.querySelector('[data-ai-panel="video"] .ai-video-upload'),
+    count: document.querySelector('[data-ai-picked-count]').textContent.trim(),
+    checks: document.querySelectorAll('.ai-frame-check').length,
+    generateDisabled: document.querySelector('[data-ai-generate]').disabled,
+    firstPressed: document.querySelector('[data-ai-frame="0"]').getAttribute('aria-pressed'),
+  }))()`);
+  check('无 AI 推荐时默认勾选第 1 张并重建可生成状态',
+    fallbackState.layerSame && fallbackState.sheetSame && fallbackState.cardGone && fallbackState.firstPressed === 'true'
+      && fallbackState.count === '已选 1 / 5 张' && fallbackState.checks === 1 && fallbackState.generateDisabled === false, fallbackState);
+  for (const index of [1, 2, 3, 4]) {
+    await click(`[data-ai-frame="${index}"]`);
+    await waitFor(`document.querySelector('[data-ai-frame="${index}"]').getAttribute("aria-pressed") === "true"`);
+  }
+  await waitFor('!document.querySelector("[data-ai-generate]").disabled && document.querySelector("[data-ai-picked-count]").textContent.trim() === "已选 5 / 5 张"');
+  check('fallback 默认勾选后仍可增选至 5 张', true);
   await screenshot('09-ai-step1-video');
   await click('[data-ai-generate]');
   await waitFor('document.querySelector(".sheet-ai-flat .sheet-subtitle").textContent.includes("第 2 步") && Boolean(document.querySelector(".ai-result-image")) && document.querySelector(".ai-result-image").complete && document.querySelector(".ai-result-image").naturalWidth > 0', 20000);
