@@ -24,6 +24,9 @@ function studioSession(id) {
       { index: 0, timeSec: 0.5, frameNumber: 1, width: 640, height: 480, segment: 0, originalUrl: '/admin/studio/raw/0.jpg', thumbUrl: '/admin/studio/raw/0-thumb.jpg' },
       { index: 1, timeSec: 1, frameNumber: 2, width: 640, height: 480, segment: 1, originalUrl: '/admin/studio/raw/1.jpg', thumbUrl: '/admin/studio/raw/1-thumb.jpg' },
       { index: 2, timeSec: 1.5, frameNumber: 3, width: 640, height: 480, segment: 2, originalUrl: '/admin/studio/raw/2.jpg', thumbUrl: '/admin/studio/raw/2-thumb.jpg' },
+      { index: 3, timeSec: 2, frameNumber: 4, width: 640, height: 480, segment: 3, originalUrl: '/admin/studio/raw/3.jpg', thumbUrl: '/admin/studio/raw/3-thumb.jpg' },
+      { index: 4, timeSec: 2.5, frameNumber: 5, width: 640, height: 480, segment: 4, originalUrl: '/admin/studio/raw/4.jpg', thumbUrl: '/admin/studio/raw/4-thumb.jpg' },
+      { index: 5, timeSec: 3, frameNumber: 6, width: 640, height: 480, segment: 5, originalUrl: '/admin/studio/raw/5.jpg', thumbUrl: '/admin/studio/raw/5-thumb.jpg' },
     ],
     aiPick: {
       model: 'secret-model', garmentPrompt: 'secret-prompt', elapsedMs: 99,
@@ -293,7 +296,7 @@ test('AI video frame session is opaque, tenant-bound, stripped and accepted by f
   const session = extracted.data.session;
   assert.match(session.id, /^ai1\./);
   assert.equal(session.id.includes('vf-'), false);
-  assert.equal(session.frames.length, 3);
+  assert.equal(session.frames.length, 6);
   assert.equal(session.frames[0].thumbUrl.startsWith('/api/m/ai/video-frames/sessions/'), true);
   assert.equal(session.aiPick.picks.length, 1);
   assert.equal(session.aiPick.picks[0].model, undefined);
@@ -329,8 +332,29 @@ test('AI video frame session is opaque, tenant-bound, stripped and accepted by f
   assert.equal(flat.data.remainingToday, 4);
   const flatCall = f.studio.calls.filter(call => call.path === '/admin/studio/api/internal/merchant/flat-lay').at(-1);
   assert.deepEqual(flatCall.json, { merchantId: f.a.id, sessionId: 'vf-0123456789abcdef0123456789abcdef', frameIndices: [0, 2] });
-  const tooMany = await f.send('/api/m/ai/flat-lay', { method: 'POST', cookie: f.cookieA, body: { sessionId: session.id, frameIndices: [0, 1, 2, 3] } });
+
+  // 视频抽帧最多 5 张，第 6 张在 BFF 被拦截且不消耗额度、不调用 Studio
+  const fiveFrames = await f.send('/api/m/ai/flat-lay', { method: 'POST', cookie: f.cookieA, body: { sessionId: session.id, frameIndices: [0, 1, 2, 3, 4] } });
+  assert.equal(fiveFrames.status, 200, JSON.stringify(fiveFrames.data));
+  assert.equal(fiveFrames.data.remainingToday, 3);
+  const fiveCall = f.studio.calls.filter(call => call.path === '/admin/studio/api/internal/merchant/flat-lay').at(-1);
+  assert.deepEqual(fiveCall.json, { merchantId: f.a.id, sessionId: 'vf-0123456789abcdef0123456789abcdef', frameIndices: [0, 1, 2, 3, 4] });
+  const studioCallsBeforeTooMany = f.studio.calls.length;
+  const tooMany = await f.send('/api/m/ai/flat-lay', { method: 'POST', cookie: f.cookieA, body: { sessionId: session.id, frameIndices: [0, 1, 2, 3, 4, 5] } });
   assert.equal(tooMany.status, 400);
+  assert.equal(tooMany.data.error.message.includes('1–5'), true);
+  assert.equal(f.studio.calls.length, studioCallsBeforeTooMany);
+  const quotaAfterFrames = await f.send('/api/m/ai/quota', { cookie: f.cookieA });
+  assert.equal(quotaAfterFrames.data.remainingToday, 3);
+  // 图片上传仍保持 1~3 张上限
+  const imageForm = new FormData();
+  for (let index = 0; index < 4; index += 1) imageForm.append('files', new Blob([image], { type: 'image/png' }), `ref-${index}.png`);
+  const tooManyImages = await fetch(f.service.url + '/api/m/ai/flat-lay', {
+    method: 'POST', headers: { Cookie: f.cookieA, Origin: f.service.url }, body: imageForm,
+  });
+  assert.equal(tooManyImages.status, 400);
+  assert.equal((await tooManyImages.json()).error.message.includes('最多 3 张'), true);
+  assert.equal(f.studio.calls.length, studioCallsBeforeTooMany);
 
   const garmented = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieA, body: { jobId: jobIdA } });
   assert.equal(garmented.status, 200, JSON.stringify(garmented.data));

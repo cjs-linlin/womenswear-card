@@ -22,6 +22,7 @@ const UPLOAD_STATES = { queued: '等待上传', preparing: '处理中', compress
 const AI_JOB_STORAGE_KEY = 'card-mobile-ai-job';
 const AI_JOB_ID = /^mj-[0-9a-f]{32}$/;
 const AI_MAX_REFS = 3;
+const AI_MAX_FRAME_REFS = 5;
 const state = {
   merchant: null, phone: '', loginPhone: null, screen: 'loading', active: 'products', dirty: false, saving: false, error: '',
   products: [], categories: [], total: 0, page: 1, limit: 20, query: '', categoryId: '', archived: false,
@@ -434,7 +435,7 @@ function sheetKey() {
   if (state.sheet === 'module') return 'module:' + state.homeKey;
   if (state.sheet === 'product') return 'product:' + (state.draft?.id || 'new');
   if (state.sheet === 'product-menu') return 'product-menu:' + state.productMenuId;
-  if (state.sheet === 'ai-flat') return 'ai-flat:' + (state.ai?.step || 1);
+  if (state.sheet === 'ai-flat') return 'ai-flat';
   if (state.sheet === 'contact') return 'contact';
   return '';
 }
@@ -952,12 +953,28 @@ function aiCopyTagsHtml() {
   if (!tags.length) return '';
   return `<div class="ai-copy-tags" data-ai-copy-tags><span class="field-label">AI 推荐标签</span><div class="ai-tag-list">${tags.map(tag => `<span class="ai-tag">${esc(tag)}</span>`).join('')}</div><span class="ai-hint">仅供参考展示，不会自动写入标签。</span></div>`;
 }
+function patchAiEntryButton(slot, selector, html) {
+  if (!slot) return;
+  const existing = slot.querySelector?.(selector);
+  if (!existing || typeof document?.createElement !== 'function') { slot.innerHTML = html; return; }
+  const holder = document.createElement('span');
+  holder.innerHTML = html;
+  const next = holder.firstElementChild;
+  if (!next) { slot.innerHTML = html; return; }
+  existing.disabled = Boolean(next.disabled);
+  existing.className = next.className;
+  const ariaLabel = next.getAttribute('aria-label');
+  if (ariaLabel === null) existing.removeAttribute('aria-label'); else existing.setAttribute('aria-label', ariaLabel);
+  const label = existing.querySelector('span');
+  const nextLabel = next.querySelector('span');
+  if (label && nextLabel) label.textContent = nextLabel.textContent;
+}
 function patchProductAiControls() {
   if (state.sheet !== 'product') return;
   const flatSlot = app.querySelector?.('[data-ai-flat-slot]');
-  if (flatSlot) flatSlot.innerHTML = aiFlatButtonHtml();
+  if (flatSlot) patchAiEntryButton(flatSlot, '[data-action="ai-flat-open"]', aiFlatButtonHtml());
   const copySlot = app.querySelector?.('[data-ai-copy-slot]');
-  if (copySlot) copySlot.innerHTML = aiCopyButtonHtml();
+  if (copySlot) patchAiEntryButton(copySlot, '[data-action="ai-copy-write"]', aiCopyButtonHtml());
   const tagsSlot = app.querySelector?.('[data-ai-copy-tags-slot]');
   if (tagsSlot) tagsSlot.innerHTML = aiCopyTagsHtml();
   const errorSlot = app.querySelector?.('[data-ai-copy-error]');
@@ -994,14 +1011,72 @@ function maybeResumeAiPending() {
   openAiFlatWizard();
 }
 function redrawAiSheet({ focus = false } = {}) {
-  if (state.screen === 'categories' || state.sheet !== 'ai-flat') return;
+  if (state.screen === 'categories' || state.sheet !== 'ai-flat' || !state.ai) return;
   const layer = app.querySelector?.('.sheet-layer');
-  const scrollTop = layer?.querySelector?.('.sheet-body')?.scrollTop || 0;
-  if (layer) layer.remove?.();
-  syncSheet({ focus: false });
-  const body = app.querySelector?.('.sheet-layer .sheet-body');
-  if (body && scrollTop) body.scrollTop = scrollTop;
-  if (focus) app.querySelector?.('.sheet-layer .sheet')?.focus?.({ preventScroll: true });
+  const sheet = layer?.querySelector?.('.sheet-ai-flat');
+  if (!layer || !sheet || layer.dataset?.sheetKey !== sheetKey()) {
+    if (layer) layer.remove?.();
+    syncSheet({ focus: false });
+    if (focus) app.querySelector?.('.sheet-layer .sheet')?.focus?.({ preventScroll: true });
+    return;
+  }
+  // 原地更新内容与底栏，不重建 .sheet-layer，也不重播抽屉入场动画。
+  const { subtitle, body, foot } = aiFlatSheetParts(state.ai);
+  const subtitleEl = sheet.querySelector?.('.sheet-subtitle');
+  if (subtitleEl) subtitleEl.textContent = subtitle;
+  const bodyEl = sheet.querySelector?.('.sheet-body');
+  const scrollTop = bodyEl?.scrollTop || 0;
+  if (bodyEl) { bodyEl.innerHTML = `<div class="ai-wizard">${body}</div>`; bodyEl.scrollTop = scrollTop; }
+  const footEl = sheet.querySelector?.('.sheet-foot');
+  if (footEl) footEl.innerHTML = foot;
+  if (focus) sheet.focus?.({ preventScroll: true });
+}
+function aiStep1Ready(ai) {
+  if (ai.mode === 'images') {
+    const processing = ai.files.some(item => item.processing);
+    return ai.files.length >= 1 && ai.files.length <= AI_MAX_REFS && !processing;
+  }
+  return Boolean(ai.session) && ai.picked.length >= 1 && ai.picked.length <= AI_MAX_FRAME_REFS && !ai.videoBusy;
+}
+function patchAiStep1Controls() {
+  const ai = state.ai;
+  const sheet = app.querySelector?.('.sheet-ai-flat');
+  if (!ai || !sheet || ai.step !== 1) return;
+  for (const btn of [...(sheet.querySelectorAll?.('[data-ai-mode]') || [])]) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.aiMode === ai.mode));
+  }
+  const imagesPanel = sheet.querySelector?.('[data-ai-panel="images"]');
+  const videoPanel = sheet.querySelector?.('[data-ai-panel="video"]');
+  if (imagesPanel) imagesPanel.hidden = ai.mode !== 'images';
+  if (videoPanel) videoPanel.hidden = ai.mode !== 'video';
+  const generate = sheet.querySelector?.('[data-ai-generate]');
+  if (generate) generate.disabled = !aiStep1Ready(ai);
+}
+function patchAiPanel(mode) {
+  const ai = state.ai;
+  const sheet = app.querySelector?.('.sheet-ai-flat');
+  if (!ai || !sheet || ai.step !== 1) return;
+  const panel = sheet.querySelector?.(`[data-ai-panel="${mode}"]`);
+  if (panel) panel.innerHTML = mode === 'images' ? aiImagesPanelBody(ai) : aiVideoPanelBody(ai);
+  patchAiStep1Controls();
+}
+function patchAiFrameSelection() {
+  const ai = state.ai;
+  const sheet = app.querySelector?.('.sheet-ai-flat');
+  if (!ai || !sheet) return;
+  const picked = new Set(ai.picked);
+  for (const tile of [...(sheet.querySelectorAll?.('[data-ai-frame]') || [])]) {
+    const index = Number(tile.dataset.aiFrame);
+    const selected = picked.has(index);
+    tile.setAttribute('aria-pressed', String(selected));
+    const check = tile.querySelector?.('.ai-frame-check');
+    if (selected && !check) tile.insertAdjacentHTML?.('beforeend', `<span class="ai-frame-check">${icon('check')}</span>`);
+    if (!selected && check) check.remove?.();
+  }
+  const count = sheet.querySelector?.('[data-ai-picked-count]');
+  if (count) count.textContent = `已选 ${ai.picked.length} / ${AI_MAX_FRAME_REFS} 张`;
+  const generate = sheet.querySelector?.('[data-ai-generate]');
+  if (generate) generate.disabled = !aiStep1Ready(ai);
 }
 function openAiFlatWizard() {
   if (state.saving || state.sheet !== 'product' || !state.draft) return;
@@ -1042,19 +1117,13 @@ function aiStepsHtml(step) {
 function aiTypeCardsHtml() {
   return `<div class="ai-type-section" role="group" aria-label="生成类型">
     <button type="button" class="ai-type-card is-selected" data-ai-type="flat" aria-pressed="true">${icon('sparkles')}<span>平拍图</span><small>当前可用</small></button>
-    <button type="button" class="ai-type-card" data-ai-type="model" aria-pressed="false" disabled>${icon('user')}<span>模特图</span><small>敬请期待</small></button>
-    <button type="button" class="ai-type-card" data-ai-type="set" aria-pressed="false" disabled>${icon('layers')}<span>套图</span><small>敬请期待</small></button>
+    <button type="button" class="ai-type-card" data-ai-type="model" aria-pressed="false" aria-disabled="true">${icon('user')}<span>模特图</span><small>敬请期待</small></button>
+    <button type="button" class="ai-type-card" data-ai-type="set" aria-pressed="false" aria-disabled="true">${icon('layers')}<span>套图</span><small>敬请期待</small></button>
   </div>`;
 }
-function aiFlatSheet() {
-  const ai = state.ai;
-  if (!ai) return '';
-  const quotaText = aiQuotaEnabled() ? ` · ${aiRemainingText()}` : '';
-  const subtitle = `第 ${ai.step} 步 / 共 2 步${quotaText}`;
-  let body = aiStepsHtml(ai.step), foot = '';
-  if (ai.step === 1) {
-    const processing = ai.files.some(item => item.processing);
-    const imagesPanel = `<p class="ai-hint">上传 1–3 张清晰平铺图或挂拍图，AI 会生成平拍上新主图。</p>
+function aiImagesPanelBody(ai) {
+  const processing = ai.files.some(item => item.processing);
+  return `<p class="ai-hint">上传 1–3 张清晰平铺图或挂拍图，AI 会生成平拍上新主图。</p>
       <div class="ai-ref-grid">
         ${ai.files.map((item, index) => `<div class="ai-ref-tile">
           <img src="${esc(item.url)}" alt="参考图 ${index + 1}" loading="lazy" decoding="async">
@@ -1065,8 +1134,10 @@ function aiFlatSheet() {
       </div>
       <input type="file" data-ai-files accept="image/*" multiple hidden>
       ${processing ? '<p class="ai-status" role="status"><span class="spinner"></span>正在处理参考图…</p>' : ''}`;
-    const pickReasons = new Map((ai.session?.aiPick?.picks || []).map(pick => [pick.index, pick.reason || pick.category || '推荐']));
-    const videoPanel = `<p class="ai-hint">选择不超过 20 MB 的 MP4 / MOV 短视频，AI 抽取画面并推荐，请勾选 1–3 张。</p>
+}
+function aiVideoPanelBody(ai) {
+  const pickReasons = new Map((ai.session?.aiPick?.picks || []).map(pick => [pick.index, pick.reason || pick.category || '推荐']));
+  return `<p class="ai-hint">选择不超过 20 MB 的 MP4 / MOV 短视频，AI 抽取画面并推荐，请勾选 1–${AI_MAX_FRAME_REFS} 张。</p>
       <button type="button" class="btn" data-ai-open-video ${ai.videoBusy ? 'disabled' : ''}>${ai.videoBusy ? '<span class="spinner"></span>正在抽帧并挑选…' : ai.session ? '重新选择短视频' : '选择短视频'}</button>
       <input type="file" data-ai-video accept="video/mp4,video/quicktime" hidden>
       ${ai.videoError ? `<p class="error-text" role="alert">${esc(ai.videoError)}</p>` : ''}
@@ -1079,17 +1150,21 @@ function aiFlatSheet() {
           ${selected ? `<span class="ai-frame-check">${icon('check')}</span>` : ''}
         </button>`;
       }).join('')}</div>
-      <p class="ai-hint">已选 ${ai.picked.length} / 3 张${[...pickReasons.values()].length ? ` · AI 推荐：${[...pickReasons.entries()].map(([index, reason]) => `第${index + 1}帧（${esc(reason)}）`).join('，')}` : ''}</p>` : ''}`;
+      <p class="ai-hint"><span data-ai-picked-count>已选 ${ai.picked.length} / ${AI_MAX_FRAME_REFS} 张</span>${[...pickReasons.values()].length ? ` · AI 推荐：${[...pickReasons.entries()].map(([index, reason]) => `第${index + 1}帧（${esc(reason)}）`).join('，')}` : ''}</p>` : ''}`;
+}
+function aiFlatSheetParts(ai) {
+  const quotaText = aiQuotaEnabled() ? ` · ${aiRemainingText()}` : '';
+  const subtitle = `第 ${ai.step} 步 / 共 2 步${quotaText}`;
+  let body = aiStepsHtml(ai.step), foot = '';
+  if (ai.step === 1) {
     body += `${aiTypeCardsHtml()}
       <div class="ai-mode-switch" role="group" aria-label="素材类型">
         <button type="button" class="choice-pill" data-ai-mode="images" aria-pressed="${ai.mode === 'images'}"><span class="choice-pill-inner">图片（1–3 张）</span></button>
         <button type="button" class="choice-pill" data-ai-mode="video" aria-pressed="${ai.mode === 'video'}"><span class="choice-pill-inner">视频抽帧</span></button>
       </div>
-      ${ai.mode === 'images' ? imagesPanel : videoPanel}`;
-    const ready = ai.mode === 'images'
-      ? ai.files.length >= 1 && ai.files.length <= AI_MAX_REFS && !processing
-      : Boolean(ai.session) && ai.picked.length >= 1 && ai.picked.length <= AI_MAX_REFS && !ai.videoBusy;
-    foot = `<button type="button" class="sheet-save" data-ai-generate ${ready ? '' : 'disabled'}>生成平拍图（消耗 1 次）</button>`;
+      <div data-ai-panel="images"${ai.mode === 'images' ? '' : ' hidden'}>${aiImagesPanelBody(ai)}</div>
+      <div data-ai-panel="video"${ai.mode === 'video' ? '' : ' hidden'}>${aiVideoPanelBody(ai)}</div>`;
+    foot = `<button type="button" class="sheet-save" data-ai-generate ${aiStep1Ready(ai) ? '' : 'disabled'}>生成平拍图（消耗 1 次）</button>`;
   } else {
     if (ai.submitting) {
       body += '<div class="ai-generating" role="status"><span class="spinner"></span><p>正在提交生成任务…</p></div>';
@@ -1110,6 +1185,12 @@ function aiFlatSheet() {
       foot = `<button type="button" class="sheet-save" data-ai-regenerate disabled>${ai.submitting ? '<span class="spinner"></span>提交中' : '<span class="spinner"></span>生成中'}</button>`;
     }
   }
+  return { subtitle, body, foot };
+}
+function aiFlatSheet() {
+  const ai = state.ai;
+  if (!ai) return '';
+  const { subtitle, body, foot } = aiFlatSheetParts(ai);
   return sheetFrame({ type: 'ai-flat', title: 'AI 生图', subtitle, body: `<div class="ai-wizard">${body}</div>`, foot });
 }
 async function handleAiFiles(files) {
@@ -1123,7 +1204,7 @@ async function handleAiFiles(files) {
     if (!String(file?.type || '').startsWith('image/')) { toast('仅支持图片文件', 'error'); continue; }
     const item = { key: newId(), file, name: file.name || 'image.jpg', url: URL.createObjectURL(file), processing: true };
     ai.files.push(item);
-    redrawAiSheet();
+    patchAiPanel('images');
     try {
       const compressed = await compressImage(file);
       if (state.ai !== ai || !ai.files.includes(item)) { URL.revokeObjectURL(item.url); continue; }
@@ -1137,7 +1218,7 @@ async function handleAiFiles(files) {
       URL.revokeObjectURL(item.url);
       toast(error.message || '图片处理失败，请换一张。', 'error');
     }
-    if (state.ai === ai) redrawAiSheet();
+    if (state.ai === ai) patchAiPanel('images');
   }
 }
 async function handleAiVideo(file) {
@@ -1148,7 +1229,7 @@ async function handleAiVideo(file) {
   if (!['video/mp4', 'video/quicktime'].includes(type) && !/\.(mp4|mov)$/i.test(name)) { toast('请选择 MP4 或 MOV 视频', 'error'); return; }
   if (file.size > 20 * 1024 * 1024) { toast('视频不能超过 20 MB，请更换视频', 'error'); return; }
   ai.videoBusy = true; ai.videoError = ''; ai.session = null; ai.picked = [];
-  redrawAiSheet();
+  patchAiPanel('video');
   try {
     const query = new URLSearchParams({ targetFrames: '20', filename: name }).toString();
     const extracted = await api.requestAi('/video-frames/extract?' + query, { method: 'POST', body: file, headers: { 'Content-Type': type || 'video/mp4' } });
@@ -1160,14 +1241,14 @@ async function handleAiVideo(file) {
       if (state.ai === ai && picked?.session?.id) ai.session = picked.session;
     } catch (error) {
       if (error.name === 'AbortError' || state.ai !== ai) return;
-      if (!ai.session.aiPick) ai.videoError = 'AI 推荐暂不可用，请手动勾选 1–3 张画面。';
+      if (!ai.session.aiPick) ai.videoError = `AI 推荐暂不可用，请手动勾选 1–${AI_MAX_FRAME_REFS} 张画面。`;
     }
     if (state.ai !== ai) return;
-    ai.videoBusy = false; redrawAiSheet();
+    ai.videoBusy = false; patchAiPanel('video');
   } catch (error) {
     if (error.name === 'AbortError' || state.ai !== ai) return;
     ai.videoBusy = false; ai.videoError = error.message || '视频抽帧失败，请重试。';
-    redrawAiSheet();
+    patchAiPanel('video');
   }
 }
 function toggleAiFrame(value) {
@@ -1176,9 +1257,9 @@ function toggleAiFrame(value) {
   const index = Number(value);
   if (!Number.isInteger(index)) return;
   if (ai.picked.includes(index)) ai.picked = ai.picked.filter(item => item !== index);
-  else if (ai.picked.length >= AI_MAX_REFS) { toast('最多选择 3 张抽帧', 'error'); return; }
+  else if (ai.picked.length >= AI_MAX_FRAME_REFS) { toast(`最多选择 ${AI_MAX_FRAME_REFS} 张抽帧`, 'error'); return; }
   else ai.picked.push(index);
-  redrawAiSheet();
+  patchAiFrameSelection();
 }
 async function submitAiFlatLay() {
   const ai = state.ai;
@@ -1187,7 +1268,7 @@ async function submitAiFlatLay() {
   if (ai.mode === 'images') {
     if (ai.files.some(item => item.processing)) { toast('参考图正在处理，请稍候。'); return; }
     if (!ai.files.length || ai.files.length > AI_MAX_REFS) { toast('请选择 1–3 张参考图', 'error'); return; }
-  } else if (!ai.session || !ai.picked.length || ai.picked.length > AI_MAX_REFS) { toast('请选择 1–3 张抽帧', 'error'); return; }
+  } else if (!ai.session || !ai.picked.length || ai.picked.length > AI_MAX_FRAME_REFS) { toast(`请选择 1–${AI_MAX_FRAME_REFS} 张抽帧`, 'error'); return; }
   ai.step = 2; ai.submitting = true; ai.jobId = ''; ai.jobStatus = 'queued'; ai.jobError = ''; ai.pollError = '';
   ai.resultUrl = ''; ai.resultMediaId = ''; ai.adding = false; ai.addingError = '';
   stopAiPolling();
@@ -3230,14 +3311,18 @@ async function handleClick(event) {
   const button = target.closest('button');
   if (!button || button.disabled) return;
   const data = button.dataset;
-  if (data.aiMode) { if (state.ai && state.ai.step === 1 && !state.ai.videoBusy) { state.ai.mode = data.aiMode === 'video' ? 'video' : 'images'; redrawAiSheet(); } return; }
+  if (data.aiType) {
+    // 当前仅平拍图可用；点击模特图 / 套图「敬请期待」保持原地静止，不重绘抽屉。
+    return;
+  }
+  if (data.aiMode) { if (state.ai && state.ai.step === 1 && !state.ai.videoBusy) { const next = data.aiMode === 'video' ? 'video' : 'images'; if (state.ai.mode !== next) { state.ai.mode = next; patchAiStep1Controls(); } } return; }
   if (data.aiOpenImages !== undefined) { app.querySelector?.('[data-ai-files]')?.click(); return; }
   if (data.aiOpenVideo !== undefined) { app.querySelector?.('[data-ai-video]')?.click(); return; }
   if (data.aiRemoveImage !== undefined) {
     const ai = state.ai;
     if (ai) {
       const item = ai.files.find(entry => entry.key === data.aiRemoveImage);
-      if (item) { ai.files = ai.files.filter(entry => entry !== item); if (item.url?.startsWith('blob:')) URL.revokeObjectURL(item.url); redrawAiSheet(); }
+      if (item) { ai.files = ai.files.filter(entry => entry !== item); if (item.url?.startsWith('blob:')) URL.revokeObjectURL(item.url); patchAiPanel('images'); }
     }
     return;
   }

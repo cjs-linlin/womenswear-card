@@ -9,6 +9,7 @@ const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 const MAX_FLAT_BODY_BYTES = 40 * 1024 * 1024;
 const MAX_FLAT_FILE_BYTES = 15 * 1024 * 1024;
 const MAX_REFS = 3;
+const MAX_FRAME_REFS = 5;
 const MIN_FRAMES = 12;
 const MAX_FRAMES = 30;
 const STUDIO_TIMEOUT_MS = 300_000;
@@ -46,14 +47,14 @@ function parseFrameIndices(value) {
   let parsed;
   if (typeof value === 'string') {
     const text = value.trim();
-    if (!text) throw invalidInput('请选择 1–3 张抽帧。');
+    if (!text) throw invalidInput(`请选择 1–${MAX_FRAME_REFS} 张抽帧。`);
     if (text.startsWith('[')) {
       try { parsed = JSON.parse(text); } catch { throw invalidInput('抽帧编号格式不正确。'); }
     } else {
       parsed = text.split(/[,\s]+/).filter(Boolean).map(part => Number(part));
     }
   } else parsed = value;
-  if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > MAX_REFS) throw invalidInput('请选择 1–3 张抽帧。');
+  if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > MAX_FRAME_REFS) throw invalidInput(`请选择 1–${MAX_FRAME_REFS} 张抽帧。`);
   const indices = [];
   for (const item of parsed) {
     if (typeof item !== 'number' || !Number.isInteger(item) || item < 0 || item > 10_000 || indices.includes(item)) {
@@ -281,7 +282,7 @@ export function createMobileAiDispatcher({
       return { kind: 'files', files };
     }
     if (typeof sessionRaw !== 'string' || !sessionRaw.trim()) throw invalidInput('请选择 1–3 张参考图，或选择抽帧画面。');
-    if (indicesRaw === null) throw invalidInput('请选择 1–3 张抽帧。');
+    if (indicesRaw === null) throw invalidInput(`请选择 1–${MAX_FRAME_REFS} 张抽帧。`);
     return { kind: 'session', sessionId: sessionRaw.trim(), frameIndices: parseFrameIndices(indicesRaw) };
   }
 
@@ -425,7 +426,7 @@ export function createMobileAiDispatcher({
           throw invalidInput('请求包含不支持的字段。');
         }
         if (typeof payload.sessionId !== 'string' || !payload.sessionId.trim() || !Array.isArray(payload.frameIndices)) {
-          throw invalidInput('请选择 1–3 张抽帧，或上传参考图。');
+          throw invalidInput(`请选择 1–${MAX_FRAME_REFS} 张抽帧，或上传参考图。`);
         }
         input = { kind: 'session', sessionId: payload.sessionId.trim(), frameIndices: parseFrameIndices(payload.frameIndices) };
       } else {

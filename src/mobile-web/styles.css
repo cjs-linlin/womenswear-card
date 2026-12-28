@@ -78,6 +78,7 @@ body {
 h1, h2, h3, p { margin: 0; }
 a { color: inherit; text-decoration: none; }
 button, input, textarea { font: inherit; color: inherit; }
+html { -webkit-tap-highlight-color: transparent; }
 button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
 button { border: 0; background: transparent; padding: 0; touch-action: manipulation; cursor: pointer; }
 button:disabled { opacity: .45; cursor: default; }
@@ -881,14 +882,17 @@ textarea.coop-textarea { height: 54px; min-height: 54px; padding: 7px 12px; bord
 .ai-copy-tags { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ai-type-section { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .ai-type-card {
-  min-height: 76px; padding: 10px 6px; border-radius: var(--m-r-10); background: var(--m-fill);
+  min-height: 76px; padding: 10px 6px; border: 1.5px solid transparent; border-radius: var(--m-r-10); background: var(--m-fill);
   color: var(--m-text-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   font-size: var(--m-fs-12); line-height: 1.2;
 }
 .ai-type-card .icon { width: 18px; height: 18px; }
 .ai-type-card small { font-size: var(--m-fs-10); color: var(--m-muted); }
-.ai-type-card.is-selected, .ai-type-card[aria-pressed=true] { background: var(--m-card); color: var(--m-text); font-weight: 600; box-shadow: 0 0 0 1.5px var(--m-accent); }
-.ai-type-card:disabled { opacity: .55; }
+.ai-type-card.is-selected, .ai-type-card[aria-pressed=true] { background: var(--m-card); color: var(--m-text); font-weight: 600; border-color: var(--m-accent); }
+.ai-type-card:disabled, .ai-type-card[aria-disabled=true] { opacity: .55; cursor: default; }
+.ai-inline-entry, .ai-type-card, .ai-mode-switch .choice-pill, .ai-frame-tile, .ai-ref-add, .ai-ref-remove, .sheet-ai-flat .sheet-save, .sheet-ai-flat .btn { -webkit-tap-highlight-color: transparent; }
+.ai-inline-entry:active, .ai-type-card:not([aria-disabled=true]):active, .ai-mode-switch .choice-pill:active, .ai-frame-tile:active, .ai-ref-add:active, .ai-ref-remove:active, .sheet-ai-flat .sheet-save:active:not(:disabled), .sheet-ai-flat .btn:active:not(:disabled) { opacity: 1; transform: none; }
+.ai-type-card[aria-disabled=true]:active { opacity: .55; transform: none; }
 .sheet-ai-flat .sheet-body { padding-top: 4px; }
 .sheet-ai-flat .sheet-foot .btn { flex: none; padding: 0 12px; }
 .ai-wizard { display: flex; flex-direction: column; gap: 12px; min-width: 0; }

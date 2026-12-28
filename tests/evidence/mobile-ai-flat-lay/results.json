@@ -10,11 +10,15 @@
     "上传 1 张款式图后 AI 写文案按钮可点",
     "AI 生图子抽屉第 1 步标题与步骤条为 2 步",
     "预留平拍图/模特图/套图类型卡片，默认选中平拍图",
+    "点击「敬请期待」类型卡片不重绘抽屉且不改变选中态",
+    "切换图片/视频抽帧只更新状态与显隐，不重挂抽屉节点，图片文案仍为 1–3 张",
+    "点击生成进入第 2 步时原地更新，不重挂抽屉节点",
     "平拍图成功后停留在第 2 步预览并显示剩余额度",
     "AI 子抽屉已移除原第 3 步商品字段与保存按钮",
     "成片预览提供「添加到款式图片」",
     "AI 成片追加为第 2 张，保留原有首图",
     "添加成片后回到表单并更新剩余额度",
+    "AI 写文案点击期间原地更新按钮文本/禁用态，不替换按钮节点",
     "AI 写文案回填名称与简介",
     "AI 推荐标签展示在表单下方且只读",
     "AI 写文案成功后给出可手动修改提示且无错误",
@@ -24,8 +28,12 @@
     "两张图片均有私有媒体编号",
     "AI 写文案以 multipart 文件转发首张款式图片",
     "生成失败展示失败原因与退额提示",
-    "视频抽帧展示 3 帧与 AI 推荐标注",
+    "视频抽帧展示 6 帧与 AI 推荐标注，文案为最多 5 张",
+    "视频抽帧可勾选至上限 5 张且不重挂抽屉节点",
+    "第 6 张抽帧被拦截：不新增勾选、不重挂抽屉节点",
+    "视频抽帧提交进入第 2 步时原地更新，不重挂抽屉节点",
     "Studio 收到两次图片提交与一次视频提交",
+    "视频提交向 Studio 转发 5 张抽帧编号",
     "浏览器未泄漏 Studio 内部字段",
     "浏览器页面无未捕获异常",
     "前端未请求 Studio 直连路径"
@@ -47,7 +55,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-000362203992",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-054998173406",
       "bytes": 12151
     },
     {
@@ -77,7 +85,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/ai/garment-name",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-090848528780",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-098387716497",
       "bytes": 2960,
       "garment": {
         "kind": "multipart",
@@ -95,7 +103,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-033057774139",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-079995164926",
       "bytes": 12151
     },
     {
@@ -137,10 +145,35 @@
       "bytes": 0
     },
     {
+      "method": "GET",
+      "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/3",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/4",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/5",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
       "contentType": "application/json",
-      "bytes": 122
+      "bytes": 130,
+      "frameIndices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
     },
     {
       "method": "GET",
@@ -164,11 +197,11 @@
   "savedProduct": {
     "name": "法式白衬衫",
     "sku": "SH-001",
-    "categoryId": "2dc8a9ad-3dd6-48a1-905c-0a5ab398dae6",
+    "categoryId": "ece8b27b-68ed-4651-a99c-7da2d9f44932",
     "tagIds": [],
     "mediaIds": [
-      "cea3686d-61b3-41bf-9b3f-214e161506c1",
-      "c170272c-9917-41a5-9e3b-f54060f8ebd1"
+      "4214cc22-1857-49d3-b580-65b75aa23026",
+      "1d6edf68-2a2e-4aaf-be5d-e91d8667f356"
     ]
   },
   "exceptions": []

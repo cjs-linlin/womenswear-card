@@ -42,9 +42,9 @@ await writeFile(videoFile, Buffer.from('000000186674797069736f6d0000020069736f6d
 const studioState = { nextJob: 0, jobs: new Map(), failNextJob: false };
 const studioSessionId = 'vf-0123456789abcdef0123456789abcdef';
 const studioSession = id => ({
-  id, createdAt: '2026-12-25T00:00:00.000Z', filename: 'clip.mp4', targetFrames: 3,
+  id, createdAt: '2026-12-25T00:00:00.000Z', filename: 'clip.mp4', targetFrames: 6,
   model: 'secret-model', garmentPrompt: 'secret-prompt', elapsedMs: 12,
-  frames: [0, 1, 2].map(index => ({
+  frames: [0, 1, 2, 3, 4, 5].map(index => ({
     index, timeSec: 0.5 + index * 0.5, frameNumber: index + 1, width: 640, height: 480, segment: index,
     originalUrl: `/admin/studio/raw/${index}.png`, thumbUrl: `/admin/studio/raw/${index}-thumb.png`,
   })),
@@ -62,6 +62,9 @@ const studio = createServer(async (request, response) => {
   };
   if (request.headers['x-studio-internal-token'] !== STUDIO_TOKEN) return send(401, { error: { code: 'UNAUTHORIZED' } });
   if (url.pathname === '/admin/studio/api/internal/merchant/flat-lay' && request.method === 'POST') {
+    if (record.contentType.startsWith('application/json')) {
+      try { record.json = JSON.parse(body.toString('utf8') || '{}'); } catch { record.json = null; }
+    }
     studioState.nextJob += 1;
     const jobId = 'mj-' + studioState.nextJob.toString(16).padStart(32, '0');
     studioState.jobs.set(jobId, { fail: studioState.failNextJob, polls: 0, input: record.contentType });
@@ -291,7 +294,8 @@ try {
   const step1 = await page.evaluate(`(() => {
     const subtitle = document.querySelector('.sheet-ai-flat .sheet-subtitle')?.textContent || '';
     const cards = [...document.querySelectorAll('.ai-type-card')].map(card => ({
-      type: card.dataset.aiType || '', selected: card.getAttribute('aria-pressed') === 'true', disabled: card.disabled, text: card.textContent.trim(),
+      type: card.dataset.aiType || '', selected: card.getAttribute('aria-pressed') === 'true', disabled: card.disabled,
+      ariaDisabled: card.getAttribute('aria-disabled') === 'true', text: card.textContent.trim(),
     }));
     return {
       subtitle,
@@ -303,14 +307,45 @@ try {
   check('AI 生图子抽屉第 1 步标题与步骤条为 2 步',
     step1.title === 'AI 生图' && step1.subtitle.includes('第 1 步 / 共 2 步') && step1.subtitle.includes('今日剩余 2/2 次') && step1.steps === 2, step1);
   check('预留平拍图/模特图/套图类型卡片，默认选中平拍图',
-    step1.cards.length === 3 && step1.cards[0].type === 'flat' && step1.cards[0].selected && !step1.cards[0].disabled
-      && step1.cards[1].type === 'model' && step1.cards[1].disabled && step1.cards[2].type === 'set' && step1.cards[2].disabled, step1.cards);
+    step1.cards.length === 3 && step1.cards[0].type === 'flat' && step1.cards[0].selected && !step1.cards[0].disabled && !step1.cards[0].ariaDisabled
+      && step1.cards[1].type === 'model' && step1.cards[1].ariaDisabled && !step1.cards[1].disabled
+      && step1.cards[2].type === 'set' && step1.cards[2].ariaDisabled && !step1.cards[2].disabled, step1.cards);
+  await page.evaluate(`(() => {
+    window.__aiLayer = document.querySelector('.sheet-layer');
+    window.__aiSheet = document.querySelector('.sheet-ai-flat');
+    window.__aiFlatCard = document.querySelector('.ai-type-card[data-ai-type="flat"]');
+  })()`);
+  await click('.ai-type-card[data-ai-type="model"]');
+  await click('.ai-type-card[data-ai-type="set"]');
+  const cardClick = await page.evaluate(`(() => ({
+    layerSame: document.querySelector('.sheet-layer') === window.__aiLayer,
+    sheetSame: document.querySelector('.sheet-ai-flat') === window.__aiSheet,
+    flatCardSame: document.querySelector('.ai-type-card[data-ai-type="flat"]') === window.__aiFlatCard,
+    pressed: [...document.querySelectorAll('.ai-type-card')].map(card => card.getAttribute('aria-pressed')),
+    sheetOpen: Boolean(document.querySelector('.sheet-ai-flat')),
+  }))()`);
+  check('点击「敬请期待」类型卡片不重绘抽屉且不改变选中态',
+    cardClick.layerSame && cardClick.sheetSame && cardClick.flatCardSame && cardClick.sheetOpen
+      && cardClick.pressed.join(',') === 'true,false,false', cardClick);
+  await click('[data-ai-mode="video"]');
+  await waitFor(`document.querySelector('[data-ai-mode="video"]').getAttribute('aria-pressed') === 'true' && !document.querySelector('[data-ai-panel="video"]').hidden && document.querySelector('[data-ai-panel="images"]').hidden`);
+  await click('[data-ai-mode="images"]');
+  await waitFor(`document.querySelector('[data-ai-mode="images"]').getAttribute('aria-pressed') === 'true' && !document.querySelector('[data-ai-panel="images"]').hidden && document.querySelector('[data-ai-panel="video"]').hidden`);
+  const modeSwitch = await page.evaluate(`(() => ({
+    layerSame: document.querySelector('.sheet-layer') === window.__aiLayer,
+    sheetSame: document.querySelector('.sheet-ai-flat') === window.__aiSheet,
+    imagesText: document.querySelector('[data-ai-mode="images"]').textContent.trim(),
+  }))()`);
+  check('切换图片/视频抽帧只更新状态与显隐，不重挂抽屉节点，图片文案仍为 1–3 张',
+    modeSwitch.layerSame && modeSwitch.sheetSame && modeSwitch.imagesText.includes('图片（1–3 张）'), modeSwitch);
   await setFiles('[data-ai-files]', [imageFile]);
   await waitFor('document.querySelectorAll(".ai-ref-tile > img").length === 1 && !document.querySelector(".ai-ref-status") && !document.querySelector("[data-ai-generate]").disabled');
   await screenshot('03-ai-step1');
 
   await click('[data-ai-generate]');
   await waitFor('Boolean(document.querySelector(".sheet-ai-flat")) && document.querySelector(".sheet-ai-flat .sheet-subtitle").textContent.includes("第 2 步")', 15000);
+  const step2Same = await page.evaluate(`document.querySelector('.sheet-layer') === window.__aiLayer && document.querySelector('.sheet-ai-flat') === window.__aiSheet`);
+  check('点击生成进入第 2 步时原地更新，不重挂抽屉节点', step2Same);
   await waitFor('Boolean(document.querySelector(".ai-result-image")) && document.querySelector(".ai-result-image").complete && document.querySelector(".ai-result-image").naturalWidth > 0', 20000);
   const step2 = await page.evaluate(`(() => ({
     subtitle: document.querySelector('.sheet-ai-flat .sheet-subtitle')?.textContent || '',
@@ -341,6 +376,7 @@ try {
   check('添加成片后回到表单并更新剩余额度', afterAdd.flatText.includes('AI 生图（剩 1/2）') && afterAdd.copyDisabled === false, afterAdd);
   await screenshot('05-product-after-ai-add');
 
+  await page.evaluate(`window.__copyBtn = document.querySelector('[data-ai-copy-slot] [data-action="ai-copy-write"]')`);
   await click('[data-ai-copy-slot] [data-action="ai-copy-write"]');
   await waitFor(`document.querySelector('[data-bind=name]').value === '法式白衬衫' && document.querySelector('[data-bind=description]').value === '柔软棉质，挺括有型，通勤约会都合适。' && document.querySelectorAll('.ai-copy-tags .ai-tag').length === 4`, 20000);
   const copyState = await page.evaluate(`(() => ({
@@ -350,7 +386,12 @@ try {
     tagInputs: document.querySelectorAll('.ai-copy-tags input, .ai-copy-tags textarea, input[name=tags], [data-ai-edit-tags]').length,
     error: document.querySelector('[data-ai-copy-error]')?.textContent || '',
     toast: document.querySelector('#toast')?.textContent || '',
+    copyBtnSame: document.querySelector('[data-ai-copy-slot] [data-action=ai-copy-write]') === window.__copyBtn,
+    copyBtnDisabled: document.querySelector('[data-ai-copy-slot] [data-action=ai-copy-write]')?.disabled ?? null,
+    copyBtnText: document.querySelector('[data-ai-copy-slot] [data-action=ai-copy-write]')?.textContent.trim() || '',
   }))()`);
+  check('AI 写文案点击期间原地更新按钮文本/禁用态，不替换按钮节点',
+    copyState.copyBtnSame && copyState.copyBtnDisabled === false && copyState.copyBtnText.includes('AI 写文案'), copyState);
   checkEqual('AI 写文案回填名称与简介', { name: copyState.name, description: copyState.description },
     { name: '法式白衬衫', description: '柔软棉质，挺括有型，通勤约会都合适。' });
   checkEqual('AI 推荐标签展示在表单下方且只读', { tags: copyState.tags, tagInputs: copyState.tagInputs }, { tags: ['法式', '通勤', '显瘦', '百搭'], tagInputs: 0 });
@@ -412,17 +453,49 @@ try {
   // Video extraction + AI pick + generated flat-lay, still inside the product form subsheet.
   await click('[data-ai-flat-slot] [data-action="ai-flat-open"]');
   await waitFor('Boolean(document.querySelector(".sheet-ai-flat"))');
+  await page.evaluate(`(() => {
+    window.__aiLayer = document.querySelector('.sheet-layer');
+    window.__aiSheet = document.querySelector('.sheet-ai-flat');
+  })()`);
   await click('[data-ai-mode="video"]');
-  await waitFor('Boolean(document.querySelector("[data-ai-video]"))');
+  await waitFor('document.querySelector(\'[data-ai-mode="video"]\').getAttribute("aria-pressed") === "true" && !document.querySelector(\'[data-ai-panel="video"]\').hidden');
   await setFiles('[data-ai-video]', [videoFile]);
-  await waitFor('document.querySelectorAll(".ai-frame-tile").length === 3 && document.querySelectorAll(".ai-frame-badge").length === 1 && !document.querySelector("[data-ai-open-video]").disabled', 20000);
-  check('视频抽帧展示 3 帧与 AI 推荐标注',
-    (await page.evaluate('document.body.textContent')).includes('第2帧（正面清晰）'));
-  await click('[data-ai-frame="1"]');
-  await waitFor('document.querySelector("[data-ai-frame=\\"1\\"]").getAttribute("aria-pressed") === "true" && !document.querySelector("[data-ai-generate]").disabled');
+  await waitFor('document.querySelectorAll(".ai-frame-tile").length === 6 && document.querySelectorAll(".ai-frame-badge").length === 1 && !document.querySelector("[data-ai-open-video]").disabled', 20000);
+  const videoHint = await page.evaluate('document.querySelector("[data-ai-panel=video]").textContent');
+  check('视频抽帧展示 6 帧与 AI 推荐标注，文案为最多 5 张',
+    videoHint.includes('第2帧（正面清晰）') && videoHint.includes('请勾选 1–5 张') && videoHint.includes('已选 0 / 5 张'), videoHint);
+  for (const index of [0, 1, 2, 3, 4]) {
+    await click(`[data-ai-frame="${index}"]`);
+    await waitFor(`document.querySelector('[data-ai-frame="${index}"]').getAttribute("aria-pressed") === "true"`);
+  }
+  await waitFor('!document.querySelector("[data-ai-generate]").disabled && document.querySelector("[data-ai-picked-count]").textContent.trim() === "已选 5 / 5 张"');
+  const fiveState = await page.evaluate(`(() => ({
+    layerSame: document.querySelector('.sheet-layer') === window.__aiLayer,
+    sheetSame: document.querySelector('.sheet-ai-flat') === window.__aiSheet,
+    count: document.querySelector('[data-ai-picked-count]').textContent.trim(),
+    checks: document.querySelectorAll('.ai-frame-check').length,
+    generateDisabled: document.querySelector('[data-ai-generate]').disabled,
+  }))()`);
+  check('视频抽帧可勾选至上限 5 张且不重挂抽屉节点',
+    fiveState.layerSame && fiveState.sheetSame && fiveState.count === '已选 5 / 5 张' && fiveState.checks === 5 && fiveState.generateDisabled === false, fiveState);
+  await click('[data-ai-frame="5"]');
+  await waitFor('document.querySelector("#toast").textContent.includes("最多选择 5 张抽帧")');
+  const sixState = await page.evaluate(`(() => ({
+    layerSame: document.querySelector('.sheet-layer') === window.__aiLayer,
+    sheetSame: document.querySelector('.sheet-ai-flat') === window.__aiSheet,
+    sixthPressed: document.querySelector('[data-ai-frame="5"]').getAttribute('aria-pressed'),
+    checks: document.querySelectorAll('.ai-frame-check').length,
+    count: document.querySelector('[data-ai-picked-count]').textContent.trim(),
+    generateDisabled: document.querySelector('[data-ai-generate]').disabled,
+  }))()`);
+  check('第 6 张抽帧被拦截：不新增勾选、不重挂抽屉节点',
+    sixState.layerSame && sixState.sheetSame && sixState.sixthPressed === 'false' && sixState.checks === 5
+      && sixState.count === '已选 5 / 5 张' && sixState.generateDisabled === false, sixState);
   await screenshot('09-ai-step1-video');
   await click('[data-ai-generate]');
   await waitFor('document.querySelector(".sheet-ai-flat .sheet-subtitle").textContent.includes("第 2 步") && Boolean(document.querySelector(".ai-result-image")) && document.querySelector(".ai-result-image").complete && document.querySelector(".ai-result-image").naturalWidth > 0', 20000);
+  const videoStep2Same = await page.evaluate(`document.querySelector('.sheet-layer') === window.__aiLayer && document.querySelector('.sheet-ai-flat') === window.__aiSheet`);
+  check('视频抽帧提交进入第 2 步时原地更新，不重挂抽屉节点', videoStep2Same);
   await waitFor('document.querySelector(".sheet-ai-flat .sheet-subtitle").textContent.includes("今日剩余 0/2 次")', 15000);
   await screenshot('10-ai-step2-video');
   await click('[data-sheet-close]');
@@ -432,6 +505,10 @@ try {
 
   const submitCalls = studioCalls.filter(call => call.path === '/admin/studio/api/internal/merchant/flat-lay');
   checkEqual('Studio 收到两次图片提交与一次视频提交', submitCalls.map(call => call.bytes > 0), [true, true, true]);
+  const videoSubmit = submitCalls[2];
+  check('视频提交向 Studio 转发 5 张抽帧编号',
+    Array.isArray(videoSubmit?.json?.frameIndices) && videoSubmit.json.frameIndices.join(',') === '0,1,2,3,4'
+      && videoSubmit.json.sessionId === studioSessionId, videoSubmit?.json);
   check('浏览器未泄漏 Studio 内部字段', await page.evaluate(`!document.documentElement.innerHTML.includes('secret-model')
     && !document.documentElement.innerHTML.includes('secret-prompt')
     && !document.documentElement.innerHTML.includes(${JSON.stringify(STUDIO_TOKEN)})
@@ -440,8 +517,8 @@ try {
   check('前端未请求 Studio 直连路径', page.requests.every(request => !request.path.startsWith('/admin/studio/api')));
 
   await writeFile(join(outputDir, 'results.json'), JSON.stringify({
-    checks, screenshots, studioCalls: studioCalls.map(({ method, path, contentType, bytes, targetFrames, filename, garment }) =>
-      ({ method, path, contentType, bytes, targetFrames, filename, garment })),
+    checks, screenshots, studioCalls: studioCalls.map(({ method, path, contentType, bytes, targetFrames, filename, garment, json }) =>
+      ({ method, path, contentType, bytes, targetFrames, filename, garment, frameIndices: json?.frameIndices })),
     savedProduct: { name: savedProduct.name, sku: savedProduct.sku, categoryId: savedProduct.categoryId, tagIds: savedProduct.tagIds, mediaIds: savedProduct.mediaIds },
     exceptions: page.exceptions,
   }, null, 2));
