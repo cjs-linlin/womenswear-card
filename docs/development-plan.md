@@ -482,3 +482,16 @@ flowchart LR
 - **账本**：pytest 113→113；后端模块 16→16；前端文件 6→6；API 路由 0 新增；配置常量 +1（`MAX_MERCHANT_FRAME_REFS`）；字面色值 0→0。
 - **有意变更**：商家端 `sessionId + frameIndices` 抽帧提交上限由 3 张放宽到 5 张；multipart 图片上传上限维持 3 张；任务 `job.json`、响应字段与隔离逻辑不变。
 - **遗留**：需与 `womenswear-card` 同步部署后生效；本轮仅本地提交，未部署。
+
+### 2026-12-28 · 修复视频抽帧 AI 挑图在上游返回空内容 / 解析失败
+
+- **现状根因**：`/m/` 线上真实视频（20 帧）触发 AI 推荐失败，卡片端显示「AI 推荐暂不可用，请手动勾选 1–5 张画面」；Studio 日志为 `ai frame-pick failed ... code=PROMPT_AI_FAILED` / `PROMPT_AI_PARSE_FAILED`。容器内复现与上游响应检查确认：识图模型 `deepseek-flash` 为推理型模型，`completion_tokens` 同时计入 `reasoning_content`（20 帧挑图思考内容实测约 1.5k–2.3k tokens），而 `build_pick_payload()` 原 `max_tokens=1600` 会被思考过程耗尽，导致 `message.content` 为空（`PROMPT_AI_FAILED: 辅助模型返回内容为空`）或 JSON 被截断（`PROMPT_AI_PARSE_FAILED`）。同配置下 `garment-name` 单图调用正常，仅 20 帧挑图触发。
+- **改动**：
+  - `src/server/prompt_ai.py`：新增 `PICK_MAX_TOKENS = 4096`，`build_pick_payload()` 的 `max_tokens` 由 1600 改为 `PICK_MAX_TOKENS`（覆盖推理过程 + 6 条 picks + garmentPrompt 的完整 JSON 输出）。
+  - `tests/test_video_frames.py`：AI 挑图请求断言补充 `max_tokens == PICK_MAX_TOKENS == 4096`，防回退。
+- **验证**：
+  - `python -m pytest -q tests/test_video_frames.py` → **9 passed, 1 warning**；`python -m pytest -q` → **113 passed, 1 warning**。
+  - 服务器 Studio 容器内只读探针调用真实识图上游（复用该视频已落盘的 20 帧，不修改线上代码）：`max_tokens=4096` 时 `finish_reason=stop`，`content` 返回 6 条 picks + garmentPrompt，`completion_tokens=2251`（原 1600 预算确实不足）；同一 payload 在线上 `max_tokens=1600` 复现 502「辅助模型返回内容为空」。
+- **账本**：pytest 113→113；后端模块 16→16；前端文件 6→6；API 路由 0 新增；配置常量 +1（`PICK_MAX_TOKENS`）；字面色值 0→0。
+- **有意变更**：视频抽帧 AI 挑图单次请求输出预算 `max_tokens` 1600→4096；提示词、返回结构、超时与解析逻辑不变。
+- **遗留**：需本地提交并部署 `tencent-ti8h:/opt/apps/studio` 后线上生效；本轮未部署、未 push。

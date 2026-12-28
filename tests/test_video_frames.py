@@ -21,6 +21,7 @@ from server.app import create_app
 from server.config import FRAME_THUMB_EDGE, FRAME_THUMB_QUALITY, VISION_TIMEOUT_SECONDS
 from server.prompt_ai import (
     FRAME_CATEGORIES,
+    PICK_MAX_TOKENS,
     PromptAiClient,
     build_models_endpoint,
     parse_name_content,
@@ -333,6 +334,8 @@ def test_ai_pick_frames_and_errors(tmp_path, test_video_bytes):
         assert sent["auth"] == "Bearer " + VISION_KEY
         assert sent["body"]["model"] == "vision-pick-1"
         assert sent["body"]["response_format"] == {"type": "json_object"}
+        # 推理型模型的 reasoning_content 也计入 max_tokens，预算必须覆盖思考 + JSON 输出
+        assert PICK_MAX_TOKENS == 4096 and sent["body"]["max_tokens"] == PICK_MAX_TOKENS
         content = sent["body"]["messages"][0]["content"]
         image_parts = [part for part in content if part["type"] == "image_url"]
         assert len(image_parts) == 12

@@ -54,6 +54,9 @@ MAX_NAME_EDGE = 1024
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 MAX_PICK_FRAMES = 30
 MAX_PICK_RESULTS = 6
+# 推理型模型（如 deepseek-flash）的 completion_tokens 包含 reasoning_content；
+# 20 帧挑图实测思考过程占用约 1.5k~2k tokens，原 1600 会在输出 JSON 前耗尽预算。
+PICK_MAX_TOKENS = 4096
 _FENCE_RE = re.compile(r"```(?:json)?\s*(.+?)\s*```", re.S | re.I)
 
 
@@ -172,7 +175,7 @@ def build_pick_payload(model: str, frames: list[dict[str, Any]]) -> dict[str, An
         "model": model,
         "messages": [{"role": "user", "content": content}],
         "response_format": {"type": "json_object"},
-        "max_tokens": 1600,
+        "max_tokens": PICK_MAX_TOKENS,
         "temperature": 0.2,
         "stream": False,
     }
