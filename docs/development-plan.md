@@ -528,4 +528,7 @@ flowchart LR
 - **验证**：`python -m pytest -q tests/test_merchant_model.py tests/test_merchant_flat.py tests/test_frontend_assets.py` → **18 passed, 1 warning**；`python -m pytest -q` → **118 passed, 1 warning**。
 - **账本**：模特预设 4→2；素材文件 4→2；其他模块/路由/设置项不变；字面色值 0→0。
 - **有意变更**：预设模特列表由 4 个占位项收敛为 2 个正式项，默认模特 ID 由 `m-commute` 改为 `m-french`；前端横向卡片兼容任意数量（2 个正常展示），3 个场景与 3:4 输出不变。
-- **遗留**：需与 `womenswear-card` 单测/E2E mock 更新同步本地提交后，按先 Studio 后 card-serve 顺序部署上线并做 1 次真实上游冒烟。
+- **上线与真实冒烟（2026-12-28）**：
+  - 备份线上 Studio `src` 到 `/opt/backups/studio/src-20261228-161736.tar.gz`，同步本地提交 `b7258c2` 的 `src`（archive SHA-256 `fe582c9f...`）并以 `PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/` 重建 `shengtu-workbench`，容器恢复 `Up (healthy)`；未改 `.env`、Caddy、PG 迁移或 `AGENTS.md`，未 push。
+  - 线上核验：`/admin/studio/healthz` 200；内部 `model-options` 返回 2 个模特（`m-french` / `m-minimal`）+ 3 个场景 + `size=3:4`；两张底图均 200 JPEG，字节数 87,538 / 143,233，SHA-256 与本地正式素材一致（`068e8710...` / `a3b0d464...`）。
+  - 1 次真实上游多图冒烟（`openai_compat` / `gpt-image-2.6`，全局预设 `p-model`「模特上身图」）：`merchant-model-20261228` 提交 3 张服装参考图 + `m-french` 人设 + `studio` 场景，任务 `mj-ff14762f186244a6b4f1b51aa53c8ef8` 成功，耗时 52.12s；输出 PNG 1536×2048（完整解码、无截断，3,070,429 字节），画面为单人正面全身 3:4 灰底，无拼图串台。
