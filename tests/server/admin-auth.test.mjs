@@ -83,6 +83,103 @@ test('password login and logout protect administrator account writes through rea
   assert.equal((await f.call(SESSION, { cookie: login.cookie })).status, 401);
 });
 
+test('administrator rename updates only the account display name and validates permission and input', async t => {
+  const f = await fixture(t);
+  const login = await f.login();
+  const cookie = login.cookie;
+  const created = await f.call(MERCHANTS, { method: 'POST', cookie, body: { name: '待改名账号', sceneType: 'personal' } });
+  assert.equal(created.status, 201);
+  const id = created.data.id;
+  const expireAt = '2030-12-31T15:59:59.999Z';
+  const saved = await f.call(MERCHANTS + '/' + id + '/config', { method: 'PATCH', cookie, body: {
+    sceneType: 'personal', expireAt, aiFlatDailyLimit: 7, uiConfig: { tabs: { company: '自定义首页' } },
+  } });
+  assert.equal(saved.status, 200);
+  const other = await f.call(MERCHANTS, { method: 'POST', cookie, body: { name: '另一个账号' } });
+  assert.equal(other.status, 201);
+
+  // Bind a developer identity and seed media plus a product under the account.
+  const dev = await f.call('/api/dev/sessions', { method: 'POST', cookie, body: { openId: 'rename-owner-openid' } });
+  assert.equal(dev.status, 201);
+  const token = dev.data.token;
+  const invite = await f.call(MERCHANTS + '/' + id + '/invites', { method: 'POST', cookie, body: {} });
+  assert.equal(invite.status, 201);
+  const redeemed = await f.call('/api/dev/invite/redemptions', { method: 'POST',
+    headers: { Authorization: 'Bearer ' + token }, body: { code: invite.data.code } });
+  assert.equal(redeemed.status, 200);
+  const photo = await f.call('/api/merchants/' + id + '/media', { method: 'POST',
+    headers: { Authorization: 'Bearer ' + token },
+    body: { kind: 'image', data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII=' } });
+  assert.equal(photo.status, 201);
+  const product = await f.call('/api/merchants/' + id + '/catalog/products', { method: 'POST',
+    headers: { Authorization: 'Bearer ' + token },
+    body: { name: '保留款式', description: '原款式说明', mediaIds: [photo.data.id] } });
+  assert.equal(product.status, 201);
+
+  const listBefore = await f.call(MERCHANTS, { cookie });
+  assert.equal(listBefore.status, 200);
+  const before = listBefore.data.find(row => row.id === id);
+  assert.ok(before);
+  assert.equal(before.name, '待改名账号');
+  assert.equal(before.bound, true);
+  assert.equal(before.sceneType, 'personal');
+  assert.equal(before.expireAt, saved.data.expireAt);
+  assert.equal(before.aiFlatDailyLimit, 7);
+  assert.ok(before.mediaUsage.usedBytes > 0);
+  const profileBefore = await f.call('/api/merchants/' + id + '/company/profile', { headers: { Authorization: 'Bearer ' + token } });
+  assert.equal(profileBefore.status, 200);
+  const productsBefore = await f.call('/api/merchants/' + id + '/catalog/products', { headers: { Authorization: 'Bearer ' + token } });
+  assert.equal(productsBefore.status, 200);
+
+  // Unauthenticated, legacy bypass, forged session and cross-origin writes are refused.
+  const renamePath = MERCHANTS + '/' + id;
+  for (const options of [
+    { method: 'PATCH', body: { name: '越权改名' } },
+    { method: 'PATCH', body: { name: '越权改名' }, headers: { Authorization: 'Bearer ' + f.legacyToken } },
+    { method: 'PATCH', body: { name: '越权改名' }, headers: { 'X-Card-Local-Admin': '1', 'Sec-Fetch-Site': 'same-origin' } },
+    { method: 'PATCH', body: { name: '越权改名' }, cookie: 'card_admin_session=forged-session-value' },
+  ]) {
+    const denied = await f.call(renamePath, options);
+    assert.equal(denied.status, 401, JSON.stringify(options));
+  }
+  assert.equal((await f.call(renamePath, { method: 'PATCH', cookie, headers: { Origin: 'https://example.test' }, body: { name: '跨域改名' } })).status, 403);
+  assert.equal((await f.call(renamePath, { method: 'PATCH', cookie, body: { name: '混合改名', enabled: false } })).status, 400);
+  assert.equal((await f.call(renamePath, { method: 'PATCH', cookie, body: { name: '混合改名', extra: true } })).status, 400);
+
+  // Empty, whitespace, wrong type and overlong names are rejected without mutation.
+  for (const bad of ['', '   ', 'a'.repeat(101), null, 123, ['数组']]) {
+    const rejected = await f.call(renamePath, { method: 'PATCH', cookie, body: { name: bad } });
+    assert.equal(rejected.status, 400, String(bad));
+    assert.match(rejected.data.error.message, /账号名称不能为空，且不能超过 100 个字符/);
+  }
+  assert.equal((await f.call(MERCHANTS, { cookie })).data.find(row => row.id === id).name, '待改名账号');
+
+  // Successful rename trims the name and leaves ids, binding, expiry, config, usage, profile and products intact.
+  const renamed = await f.call(renamePath, { method: 'PATCH', cookie, body: { name: '  已改名账号  ' } });
+  assert.equal(renamed.status, 200);
+  assert.equal(renamed.data.id, id);
+  assert.equal(renamed.data.name, '已改名账号');
+
+  const listAfter = await f.call(MERCHANTS, { cookie });
+  const after = listAfter.data.find(row => row.id === id);
+  assert.equal(after.name, '已改名账号');
+  for (const field of ['id', 'enabled', 'sceneType', 'expireAt', 'uiConfig', 'aiFlatDailyLimit', 'bound', 'mediaUsage']) {
+    assert.deepEqual(after[field], before[field], field);
+  }
+  assert.equal(listAfter.data.find(row => row.id === other.data.id).name, '另一个账号');
+  assert.deepEqual((await f.call('/api/merchants/' + id + '/company/profile', { headers: { Authorization: 'Bearer ' + token } })).data, profileBefore.data);
+  assert.deepEqual((await f.call('/api/merchants/' + id + '/catalog/products', { headers: { Authorization: 'Bearer ' + token } })).data, productsBefore.data);
+  const session = await f.call('/api/dev/session', { headers: { Authorization: 'Bearer ' + token } });
+  assert.equal(session.status, 200);
+  assert.equal(session.data.merchant.id, id);
+  assert.equal(session.data.merchant.name, '已改名账号');
+
+  // Existing enable/disable PATCH semantics stay available.
+  const disabled = await f.call(renamePath, { method: 'PATCH', cookie, body: { enabled: false } });
+  assert.equal(disabled.status, 200);
+  assert.equal(disabled.data.enabled, false);
+});
+
 test('all administrator routes and developer management actions reject legacy bypasses', async t => {
   const f = await fixture(t);
   for (const [path, method] of [[SESSION, 'GET'], [LOGOUT, 'POST'], [MERCHANTS, 'GET'],

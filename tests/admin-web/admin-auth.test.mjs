@@ -32,7 +32,7 @@ async function fixture() {
     createElement: tag => element('', tag),
     querySelectorAll(selector) {
       if (selector === 'dialog' || selector === 'dialog[open]') {
-        return ['invite-dialog', 'create-merchant-dialog', 'permissions-dialog', 'config-dialog']
+        return ['invite-dialog', 'create-merchant-dialog', 'permissions-dialog', 'rename-merchant-dialog', 'config-dialog']
           .map(id => this.getElementById(id)).filter(node => selector === 'dialog' || node.open);
       }
       return [];
@@ -44,7 +44,7 @@ async function fixture() {
     return {
       id, tagName: tag.toUpperCase(), value: '', textContent: '', hidden: false, disabled: false,
       open: false, checked: false, dataset: {}, children: [], listeners,
-      classList: { contains: () => false, toggle() {}, add() {} },
+      classList: { contains: () => false, toggle() {}, add() {}, remove() {} },
       setAttribute: (name, value) => attributes.set(name, value),
       removeAttribute: name => attributes.delete(name),
       getAttribute: name => attributes.get(name),

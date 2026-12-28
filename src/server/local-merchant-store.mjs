@@ -196,12 +196,17 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
     // PATCH: omitted fields stay unchanged; uiConfig replaces overrides, null resets the preset.
     updateMerchantConfig(merchantId, input) {
       const id = requiredText(merchantId, 128, '账号 ID');
-      const allowed = ['sceneType', 'expireAt', 'uiConfig', 'aiFlatDailyLimit'];
+      const allowed = ['sceneType', 'expireAt', 'uiConfig', 'aiFlatDailyLimit', 'name'];
       if (!input || typeof input !== 'object' || Array.isArray(input) || !Object.keys(input).length
         || Object.keys(input).some(key => !allowed.includes(key))) throw new UiConfigError('请提供有效的账号配置字段。');
+      const merchantName = Object.hasOwn(input, 'name') ? requiredText(input.name, 100, '账号名称') : undefined;
       return transaction(() => {
         const current = merchantById.get(id);
         projectMerchant(current);
+        if (merchantName !== undefined && Object.keys(input).length === 1) {
+          database.prepare('UPDATE merchants SET name = ? WHERE id = ?').run(merchantName, id);
+          return store.getMerchant(id);
+        }
         revokeUnavailableMobileSessions(database, id, now());
         const scene = Object.hasOwn(input, 'sceneType') ? validateSceneType(input.sceneType) : current.scene_type;
         const expiry = Object.hasOwn(input, 'expireAt') ? validateExpireAt(input.expireAt) : current.expire_at;
@@ -213,8 +218,8 @@ export function openLocalMerchantStore(filename, { now = Date.now, sendNotificat
           const retained = Object.fromEntries(['homeModules', 'catalogPublicGroups', 'navBrandTitle'].filter(key => Object.hasOwn(previousConfig, key)).map(key => [key, previousConfig[key]]));
           if (Object.keys(retained).length) config = { ...(config ?? {}), ...retained };
         }
-        database.prepare('UPDATE merchants SET scene_type = ?, expire_at = ?, ui_config = ?, ai_flat_daily_limit = ? WHERE id = ?')
-          .run(scene, expiry, config === undefined ? current.ui_config : config === null ? null : JSON.stringify(config), dailyLimit, id);
+        database.prepare('UPDATE merchants SET name = ?, scene_type = ?, expire_at = ?, ui_config = ?, ai_flat_daily_limit = ? WHERE id = ?')
+          .run(merchantName ?? current.name, scene, expiry, config === undefined ? current.ui_config : config === null ? null : JSON.stringify(config), dailyLimit, id);
         revokeUnavailableMobileSessions(database, id, now());
           operations.recordAdminOperation('content_saved', id);
         return store.getMerchant(id);

@@ -329,7 +329,12 @@ export class VisitorPreview {
     return previewHomeModules(this.data.home).filter(module => module.enabled).map(module => {
       const { key } = module, items = module.items || [], assets = this.data.home.assets || [];
       if (key === 'hero') { const heroIds = Array.isArray(module.mediaIds) ? module.mediaIds : []; return `<section class="vp-hero" data-vp-module="hero">${this.media(heroIds, assets,{kind:'vp-hero-media',name:module.name,gallery:heroIds.length > 1,autoplay:heroIds.length > 1})}<div class="vp-hero-shade"></div><div class="vp-hero-copy">${module.englishName ? `<p>${esc(module.englishName)}</p>` : ''}<h2>${esc(module.name)}</h2><span></span>${module.slogan ? `<p>${esc(module.slogan)}</p>` : ''}</div></section>`; }
-      if (key === 'factory') return module.mediaIds?.length || module.title || module.description ? `<section class="vp-factory" data-vp-module="factory">${this.media(module.mediaIds,assets,{gallery:true,kind:'vp-factory-media',name:module.title,autoplay:true})}<div class="vp-factory-copy"><h2>${esc(module.title || '工厂实力')}</h2><p>${esc(module.description)}</p></div></section>` : '';
+      if (key === 'factory') {
+        if (!(module.mediaIds?.length || module.title || module.description)) return '';
+        const title = module.title || '工厂实力';
+        const media = module.mediaIds?.length ? this.media(module.mediaIds,assets,{gallery:true,kind:'vp-factory-media',name:title,autoplay:true}) : '';
+        return `<section class="vp-factory" data-vp-module="factory"><div class="vp-factory-heading"><h2>${esc(title)}</h2><p>${esc(module.englishTitle || 'FACTORY')}</p></div>${media}${module.description ? `<p class="vp-factory-desc">${esc(module.description)}</p>` : ''}</section>`;
+      }
       if (!items.length) return '';
       let content = '';
       if (key === 'business') content = `<div class="vp-business-grid ${items.length > 4 ? 'vp-business-many' : ''}">${items.map(item => `<div>${icon(businessIcons.has(item.icon) ? item.icon : 'scissors')}<p>${esc(item.title)}</p></div>`).join('')}</div>`;

@@ -360,10 +360,10 @@ ul, ol { padding: 0; list-style: none; }
 
 .home-factory { margin-top: 24px; padding-bottom: 32px; background: var(--dark); color: var(--on-dark); }
 .home-factory .section-head h2 { color: var(--on-dark); }
-.home-factory .section-head p { color: rgba(255, 255, 255, .55); }
+.home-factory .section-head p { color: rgba(255, 255, 255, .55); text-transform: uppercase; }
 .factory-media { display: grid; gap: 8px; margin-bottom: 16px; }
 .factory-media .media-img { width: 100%; height: auto; aspect-ratio: 16 / 9; display: block; object-fit: cover; }
-.factory-desc { font-size: 12px; line-height: 1.8; color: rgba(255, 255, 255, .78); white-space: pre-wrap; overflow-wrap: anywhere; }
+.factory-desc { text-align: center; font-size: 12px; line-height: 1.8; color: rgba(255, 255, 255, .78); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .media-placeholder, .photo-placeholder { display: flex; align-items: center; justify-content: center; color: var(--muted); }
 

@@ -20,20 +20,25 @@ export function renderHomePreview(container, home, config, mediaUrl, assets = []
     if (id === 'hero') {
       image(data.mediaIds, section, data.name || '品牌门面'); const copy = element('div', { className: 'phone-hero-copy' });
       copy.append(element('small', {}, data.englishName || ''), element('h2', {}, data.name || '品牌名称'), element('p', {}, data.slogan || ''), element('p', {}, data.description || '')); section.append(copy);
+    } else if (id === 'factory') {
+      const title = data.title || config.homeModules?.factory?.titleZh || homeLabels[homeIds.indexOf(id)] || '工厂实力';
+      const english = data.englishTitle || config.homeModules?.factory?.subtitleEn || 'FACTORY';
+      const factoryHeading = element('header');
+      factoryHeading.append(element('h3', {}, title), element('small', {}, english));
+      section.append(factoryHeading);
+      image(data.mediaIds, section, title);
+      if (data.description) section.append(element('p', { className: 'phone-factory-desc' }, data.description));
     } else {
       section.append(heading);
-      if (id === 'factory') { image(data.mediaIds, section, data.title || '工厂实力'); section.append(element('h4', {}, data.title || ''), element('p', {}, data.description || '')); }
-      else {
-        const grid = element('div', { className: 'phone-items', ...(id === 'categories' ? { tabindex: 0, 'aria-label': '生产品类，可左右滑动' } : {}) });
-        for (const item of data.items || []) {
-          const card = element('div', { className: 'phone-item' });
-          if (id === 'business') { const icon = businessIcons.find(icon => icon.key === item.icon); if (icon) card.append(element('img', { src: icon.src, alt: '', className: 'business-icon' })); }
-          else image(item.mediaIds, card, item.title);
-          const copy = id === 'categories' ? element('div', { className: 'phone-category-copy' }) : card;
-          copy.append(element('strong', {}, item.title), element('p', {}, item.description || '')); if (copy !== card) card.append(copy); grid.append(card);
-        }
-        section.append(grid);
+      const grid = element('div', { className: 'phone-items', ...(id === 'categories' ? { tabindex: 0, 'aria-label': '生产品类，可左右滑动' } : {}) });
+      for (const item of data.items || []) {
+        const card = element('div', { className: 'phone-item' });
+        if (id === 'business') { const icon = businessIcons.find(icon => icon.key === item.icon); if (icon) card.append(element('img', { src: icon.src, alt: '', className: 'business-icon' })); }
+        else image(item.mediaIds, card, item.title);
+        const copy = id === 'categories' ? element('div', { className: 'phone-category-copy' }) : card;
+        copy.append(element('strong', {}, item.title), element('p', {}, item.description || '')); if (copy !== card) card.append(copy); grid.append(card);
       }
+      section.append(grid);
     }
     root.append(section);
   }

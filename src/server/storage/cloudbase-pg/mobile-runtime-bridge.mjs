@@ -10,6 +10,7 @@ export const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261217020000_card_mobile_video.sql',
   '20261218010000_card_media_limit_and_featured_map.sql',
   '20261225010000_card_mobile_ai_quota.sql',
+  '20261228010000_card_merchant_rename.sql',
 ]);
 export const MOBILE_MIGRATION_VERSIONS = Object.freeze([
   ...UI4_MIGRATION_VERSIONS,

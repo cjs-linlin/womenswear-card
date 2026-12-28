@@ -306,9 +306,8 @@ function updateTitle() {
   if (state.error) title = '名片不存在或已停用';
   else if (state.detail) {
     const item = state.detail.item || {};
-    title = (item.name || item.title || '款式') + ' · ' + brandName();
-  } else if (state.tab === 'products') title = '款式 · ' + brandName();
-  else if (state.tab === 'contact') title = '联系 · ' + brandName();
+    title = item.name || item.title || brandName();
+  }
   document.title = title;
 }
 

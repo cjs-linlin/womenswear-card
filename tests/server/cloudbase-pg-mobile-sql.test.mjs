@@ -16,6 +16,7 @@ const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261217020000_card_mobile_video.sql',
   '20261218010000_card_media_limit_and_featured_map.sql',
   '20261225010000_card_mobile_ai_quota.sql',
+  '20261228010000_card_merchant_rename.sql',
 ]);
 
 // Frozen hashes of the 29 legacy migrations as they existed before this batch.
@@ -454,8 +455,8 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
   const ledger = (await db.query(
     'SELECT version,name,schema_contract_version,application_table_count FROM card_meta.schema_migrations ORDER BY version',
   )).rows;
-  assert.equal(ledger.length, 38);
-  assert.deepEqual(ledger.slice(-8), [
+  assert.equal(ledger.length, 39);
+  assert.deepEqual(ledger.slice(-9), [
     { version: '20261214011000', name: 'card_mobile_content_media', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261214012000', name: 'card_mobile_runtime', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261215010000', name: 'card_visitor_h5', schema_contract_version: 2, application_table_count: 30 },
@@ -464,6 +465,7 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
     { version: '20261217020000', name: 'card_mobile_video', schema_contract_version: 2, application_table_count: 31 },
     { version: '20261218010000', name: 'card_media_limit_and_featured_map', schema_contract_version: 2, application_table_count: 31 },
     { version: '20261225010000', name: 'card_mobile_ai_quota', schema_contract_version: 2, application_table_count: 32 },
+    { version: '20261228010000', name: 'card_merchant_rename', schema_contract_version: 2, application_table_count: 32 },
   ]);
 
   const readiness = await serviceQuery(db,
@@ -758,6 +760,7 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
     [MOBILE_MIGRATION_FILES[6], 'CARD_MOBILE_VIDEO_GUARD'],
     [MOBILE_MIGRATION_FILES[7], 'CARD_MEDIA_LIMIT_MAP_GUARD'],
     [MOBILE_MIGRATION_FILES[8], 'CARD_MOBILE_AI_QUOTA_GUARD'],
+    [MOBILE_MIGRATION_FILES[9], 'CARD_MERCHANT_RENAME_GUARD'],
   ]) {
     const empty = await openRawDatabase();
     try {
@@ -775,6 +778,7 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
     [MOBILE_MIGRATION_FILES[6], 'CARD_MOBILE_VIDEO_GUARD'],
     [MOBILE_MIGRATION_FILES[7], 'CARD_MEDIA_LIMIT_MAP_GUARD'],
     [MOBILE_MIGRATION_FILES[8], 'CARD_MOBILE_AI_QUOTA_GUARD'],
+    [MOBILE_MIGRATION_FILES[9], 'CARD_MERCHANT_RENAME_GUARD'],
   ]) {
     const legacyOnly = await createUi3Database({ includeUi4: true });
     try {
@@ -4132,7 +4136,7 @@ test('readiness drift negatives and manifest_check tamper', async (t) => {
   assert.equal(ready.ready, true);
   assert.equal(ready.rpcCount, 89);
   assert.equal(ready.tableCount, 32);
-  assert.equal(ready.migrations.length, 38);
+  assert.equal(ready.migrations.length, 39);
   const cleanFingerprint = await tableFingerprints(db);
 
   async function expectReadinessDrift(mutateSql) {
@@ -4173,6 +4177,8 @@ test('readiness drift negatives and manifest_check tamper', async (t) => {
     "UPDATE card_meta.schema_migrations SET name='drift_name' WHERE version='20261218010000'",
     "DELETE FROM card_meta.schema_migrations WHERE version='20261225010000'",
     "UPDATE card_meta.schema_migrations SET application_table_count=31 WHERE version='20261225010000'",
+    "DELETE FROM card_meta.schema_migrations WHERE version='20261228010000'",
+    "UPDATE card_meta.schema_migrations SET name='drift_name' WHERE version='20261228010000'",
     // RLS / policies.
     'ALTER TABLE card_app.merchant_mobile_credentials DISABLE ROW LEVEL SECURITY',
     'ALTER TABLE card_app.mobile_featured_links DISABLE ROW LEVEL SECURITY',

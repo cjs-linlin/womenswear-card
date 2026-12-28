@@ -1,9 +1,9 @@
 {
   "passed": true,
-  "createdAt": "2026-12-17T09:09:21.125Z",
+  "createdAt": "2026-12-28T05:55:09.774Z",
   "method": "isolated temp SQLite + fake WeCom fetch + fresh headless Chromium profile; real DOM/CDP/HTTP; non-local requests blocked",
-  "baseUrl": "http://127.0.0.1:35015",
-  "slug": "Ksv0AeNgGLQj",
+  "baseUrl": "http://127.0.0.1:11708",
+  "slug": "RtqV_FgD-VnH",
   "widths": [
     320,
     390,
@@ -13,6 +13,7 @@
     "新商家名片默认展示 v2 两栏目 all（新款/热销各 5 款）；旧标签只读保留、写接口 403 tag_write_disabled",
     "隔离本地服务与合成种子数据入库（商家/旧标签/5 款式/多图/联系二维码/首页模块/自定义问卷）",
     "首页：hero 通顶无白色顶栏；无右上悬浮「名片海报」按钮；底部 3 Tab=首页/款式/联系",
+    "首页工厂模块：深色容器内边距、居中白色主标题、浅灰大写 FACTORY 副标、内缩 16:9 圆角 12px 轮播图、居中浅灰简介",
     "首页按实时数据渲染模块并使用与 /m 预览一致的默认标题（主营业务/生产品类/主打款式/合作须知），图片加载成功",
     "首页品牌门面 3 图渲染、胶囊圆点、文字叠层独立、4000ms 自动轮播与触摸滑动；生产品类溢出时 4000ms 自动轮播",
     "首页横向轨道：触摸左滑主打与分类卡片均产生真实 scrollLeft 位移且不误触进入详情",
@@ -41,26 +42,27 @@
     "管理端账号栏目改名即时生效：/c 栏目显示上新/热卖，/m 名片同步；非法/重名返回明确错误文案"
   ],
   "screenshots": [
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-390.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-modules-390.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-390.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-tag2-390.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/detail-390.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-locked-390.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/questionnaire-390.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-unlocked-390.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-unlocked-reload-390.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-empty-390.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-320.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-320.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/detail-320.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-320.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-430.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-430.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/detail-430.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-430.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-open-390.png",
-    "e:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-renamed-390.png"
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-factory-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-modules-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-tag2-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/detail-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-locked-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/questionnaire-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-unlocked-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-unlocked-reload-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-empty-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-320.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-320.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/detail-320.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-320.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/home-430.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-430.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/detail-430.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-430.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/contact-open-390.png",
+    "E:/AI-Workspace/Projects/womenswear-card/tests/evidence/visitor-h5/visual/products-renamed-390.png"
   ],
   "layoutChecks": [
     {
@@ -241,9 +243,9 @@
     "styles": []
   },
   "requests": {
-    "total": 256,
-    "visitorApi": 124,
-    "visitorMedia": 99,
+    "total": 280,
+    "visitorApi": 145,
+    "visitorMedia": 120,
     "mobileApi": 0
   },
   "outboundWecom": 0,
@@ -253,7 +255,7 @@
   "merchant": {
     "name": "翎间工作室",
     "phone": "13800138000",
-    "slug": "Ksv0AeNgGLQj",
+    "slug": "RtqV_FgD-VnH",
     "legacyTags": [
       "当季新款",
       "经典常青"

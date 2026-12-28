@@ -103,3 +103,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):focus,textarea:foc
 .studio-picker-empty { grid-column:1/-1; margin:0; padding:48px 16px; text-align:center; color:var(--card-muted); }
 .studio-picker-dialog .dialog-actions { flex:none; }
 @media(max-width:640px) { .studio-picker-dialog { padding:16px; }.studio-picker-grid { grid-template-columns:repeat(2,minmax(0,1fr)); max-height:50vh; } }
+
+/* Phone home preview: factory uses the public scan-card dark editorial block. */
+.phone-module.phone-factory { padding:22px 16px 18px; background:#161616; color:#f5f4f1; }
+.phone-factory header { margin-bottom:14px; text-align:center; }
+.phone-factory h3 { font-size:15px; font-weight:400; letter-spacing:.08em; line-height:1.5; color:#f5f4f1; overflow-wrap:anywhere; }
+.phone-factory small { display:block; margin-top:5px; font-size:9px; letter-spacing:.18em; color:rgba(255,255,255,.55); text-transform:uppercase; }
+.phone-factory img, .phone-factory video { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:8px; background:#111; }
+.phone-factory .phone-factory-desc { margin-top:10px; text-align:center; font-size:11px; line-height:1.7; color:rgba(255,255,255,.78); }

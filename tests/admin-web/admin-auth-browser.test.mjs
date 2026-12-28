@@ -189,6 +189,46 @@ test('admin browser authenticates, restores cookies, expires safely and synchron
     await page.waitFor("document.querySelector('#config-dialog').open && !document.querySelector('#config-fields').disabled");
     check('expired draft did not modify saved configuration', await page.evaluate("document.querySelector('[data-config-section=\"tabs\"][data-config-key=\"company\"]').value"), '验证简介');
     await click(page, '#config-dialog [data-close="config-dialog"]');
+    // Account rename uses a custom dialog, validates input, refreshes the row and shows a toast.
+    const merchantId = await page.evaluate("document.querySelector('#merchant-rows tr').dataset.merchantId");
+    const renamePatches = () => page.requests.filter(request => request.method === 'PATCH'
+      && request.path === '/api/admin/merchants/' + merchantId).length;
+    await click(page, '[data-action="rename"]');
+    await page.waitFor("document.querySelector('#rename-merchant-dialog').open && document.activeElement?.id === 'rename-merchant-name'");
+    check('rename dialog pre-fills the current account name', await page.evaluate(() => ({
+      current: document.querySelector('#rename-merchant-current').textContent,
+      value: document.querySelector('#rename-merchant-name').value,
+      title: document.querySelector('#rename-merchant-title').textContent,
+    })), { current: '当前名称：第8A隔离账号', value: '第8A隔离账号', title: '修改账号名称' });
+    await page.screenshot(join(output, 'admin-rename-dialog-1440.png'));
+    captures.push({ screenshot: 'admin-rename-dialog-1440.png' });
+    const patchesBeforeRename = renamePatches();
+    await fill(page, '#rename-merchant-name', '   ');
+    await click(page, '#confirm-rename');
+    await page.waitFor("document.querySelector('#rename-merchant-status').textContent === '账号名称不能为空，且不能超过 100 个字符。' && !document.querySelector('#confirm-rename').disabled");
+    check('blank rename stays in the dialog without writing', await page.evaluate(() => ({
+      open: document.querySelector('#rename-merchant-dialog').open,
+      name: document.querySelector('#merchant-rows tr td').textContent,
+      kind: document.querySelector('#rename-merchant-status').dataset.kind,
+    })), { open: true, name: '第8A隔离账号', kind: 'error' });
+    check('blank rename sends no PATCH', renamePatches(), patchesBeforeRename);
+    await click(page, '#rename-merchant-dialog [data-close="rename-merchant-dialog"]');
+    await page.waitFor("!document.querySelector('#rename-merchant-dialog').open && !document.querySelector('[data-action=\"rename\"]').disabled");
+    await click(page, '[data-action="rename"]');
+    await page.waitFor("document.querySelector('#rename-merchant-dialog').open && document.activeElement?.id === 'rename-merchant-name'");
+    await fill(page, '#rename-merchant-name', '  第8A改名账号  ');
+    await click(page, '#confirm-rename');
+    await page.waitFor("!document.querySelector('#rename-merchant-dialog').open && document.querySelector('#merchant-rows tr td').textContent === '第8A改名账号' && document.querySelector('#toast').classList.contains('visible')");
+    check('rename updates the row in real time and shows a toast', await page.evaluate(() => ({
+      name: document.querySelector('#merchant-rows tr td').textContent,
+      oldGone: !document.querySelector('#merchant-rows').textContent.includes('第8A隔离账号'),
+      toast: document.querySelector('#toast').textContent,
+      toastVisible: document.querySelector('#toast').classList.contains('visible'),
+      rows: document.querySelector('#merchant-rows').rows.length,
+      dialogClosed: !document.querySelector('#rename-merchant-dialog').open,
+    })), { name: '第8A改名账号', oldGone: true, toast: '已将账号名称修改为「第8A改名账号」', toastVisible: true, rows: 1, dialogClosed: true });
+    check('rename sent exactly one PATCH', renamePatches(), patchesBeforeRename + 1);
+    await page.evaluate("document.querySelector('#toast').classList.remove('visible')");
     await peer.navigate(service.url + '/admin/');
     await dashboardReady(peer);
 

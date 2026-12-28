@@ -248,10 +248,11 @@ export async function createCloudbasePgIdentityFixture(options = {}) {
     async updateMerchantConfig(merchantId, input) {
       const id = requiredText(merchantId, 128, '账号 ID');
       if (!input || typeof input !== 'object' || Array.isArray(input) || !Object.keys(input).length
-        || Object.keys(input).some(key => !['sceneType', 'expireAt', 'uiConfig', 'aiFlatDailyLimit'].includes(key))) {
+        || Object.keys(input).some(key => !['sceneType', 'expireAt', 'uiConfig', 'aiFlatDailyLimit', 'name'].includes(key))) {
         throw new UiConfigError('请提供有效的账号配置字段。');
       }
       const patch = {};
+      if (Object.hasOwn(input, 'name')) patch.name = requiredText(input.name, 100, '账号名称');
       if (Object.hasOwn(input, 'sceneType')) patch.sceneType = validateSceneType(input.sceneType);
       if (Object.hasOwn(input, 'expireAt')) { const expiry = validateExpireAt(input.expireAt); patch.expireAtMs = expiry === null ? null : Date.parse(expiry); }
       if (Object.hasOwn(input, 'uiConfig')) patch.uiConfig = validateUiConfig(input.uiConfig);

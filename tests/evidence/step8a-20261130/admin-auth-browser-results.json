@@ -10,6 +10,11 @@
     "expired save clears the drawer, rows and sensitive state",
     "an unauthorized write is not automatically replayed",
     "expired draft did not modify saved configuration",
+    "rename dialog pre-fills the current account name",
+    "blank rename stays in the dialog without writing",
+    "blank rename sends no PATCH",
+    "rename updates the row in real time and shows a toast",
+    "rename sent exactly one PATCH",
     "a late old 401 cannot remove the new login",
     "full-page reload restores the server session",
     "logout clears both tabs",
@@ -27,20 +32,20 @@
         {
           "left": 530,
           "right": 910,
-          "top": 236.1875,
-          "bottom": 274.1875
+          "top": 240.1875,
+          "bottom": 278.1875
         },
         {
           "left": 530,
           "right": 910,
-          "top": 312.1875,
-          "bottom": 350.1875
+          "top": 316.1875,
+          "bottom": 354.1875
         },
         {
           "left": 530,
           "right": 586,
-          "top": 360.1875,
-          "bottom": 398.1875
+          "top": 364.1875,
+          "bottom": 402.1875
         }
       ]
     },
@@ -52,20 +57,20 @@
         {
           "left": 35,
           "right": 355,
-          "top": 223.1875,
-          "bottom": 261.1875
+          "top": 234.1875,
+          "bottom": 272.1875
         },
         {
           "left": 35,
           "right": 355,
-          "top": 299.1875,
-          "bottom": 337.1875
+          "top": 310.1875,
+          "bottom": 348.1875
         },
         {
           "left": 35,
           "right": 91,
-          "top": 347.1875,
-          "bottom": 385.1875
+          "top": 358.1875,
+          "bottom": 396.1875
         }
       ]
     },
@@ -77,20 +82,20 @@
         {
           "left": 35,
           "right": 285,
-          "top": 223.1875,
-          "bottom": 261.1875
+          "top": 234.1875,
+          "bottom": 272.1875
         },
         {
           "left": 35,
           "right": 285,
-          "top": 299.1875,
-          "bottom": 337.1875
+          "top": 310.1875,
+          "bottom": 348.1875
         },
         {
           "left": 35,
           "right": 91,
-          "top": 347.1875,
-          "bottom": 385.1875
+          "top": 358.1875,
+          "bottom": 396.1875
         }
       ]
     },
@@ -102,31 +107,34 @@
         {
           "left": 35,
           "right": 355,
-          "top": 223.1875,
-          "bottom": 261.1875
+          "top": 234.1875,
+          "bottom": 272.1875
         },
         {
           "left": 35,
           "right": 355,
-          "top": 299.1875,
-          "bottom": 337.1875
+          "top": 310.1875,
+          "bottom": 348.1875
         },
         {
           "left": 35,
           "right": 91,
-          "top": 347.1875,
-          "bottom": 385.1875
+          "top": 358.1875,
+          "bottom": 396.1875
         }
       ]
     },
     {
       "screenshot": "admin-authenticated-1440.png"
+    },
+    {
+      "screenshot": "admin-rename-dialog-1440.png"
     }
   ],
   "sourceHashes": {
-    "app.js": "9f675bc609d745ce476a2d31b27b34b5f5170ebe27c4bc52a0ee595422d941dd",
-    "styles.css": "40103b8ed59c0b11a16c14d8c1c49cbef1c2ff218a409675505786a21f56224a",
-    "index.html": "03383ee70af3a6b052e6655092679079204b754f11c2dc1ae2bff2c310a76049"
+    "app.js": "fa5b4be2a45365c292d7a9d33dec4d1a9bdbce653e86d4281de68119b0447b58",
+    "styles.css": "bcd8eeb17643615307bd9a2c348b06361623ed87c660bf749b4a3fa1c4bf9dba",
+    "index.html": "6b6e76aca4ade3edec0f5bb8223ac657c7f173fe71c2f0be766719a6f713d003"
   },
   "externalCalls": 0,
   "exceptions": []

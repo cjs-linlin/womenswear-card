@@ -31,6 +31,7 @@ const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261217020000_card_mobile_video.sql',
   '20261218010000_card_media_limit_and_featured_map.sql',
   '20261225010000_card_mobile_ai_quota.sql',
+  '20261228010000_card_merchant_rename.sql',
 ]);
 const ADMIN = Object.freeze({ username: 'synthetic-mobile-runtime-admin',
   password: 'Synthetic-mobile-runtime-password-2026!' });
@@ -2010,6 +2011,24 @@ test('PG AI quota reserves atomically, refunds idempotently, isolates tenants an
   assert.equal((await f.admin(() => store.getMerchant(a.id))).aiFlatDailyLimit, 0);
   assert.equal((await f.admin(() => store.updateMerchantConfig(a.id, { aiFlatDailyLimit: 2 }))).aiFlatDailyLimit, 2);
   assert.equal((await f.admin(() => store.getMerchant(a.id))).aiFlatDailyLimit, 2);
+  for (const bad of ['', '   ', 'a'.repeat(101), null, 123]) {
+    let caught;
+    try { await f.admin(() => store.updateMerchantConfig(a.id, { name: bad })); }
+    catch (error) { caught = error; }
+    assert.equal(caught?.code, 'invalid_input', String(bad));
+    assert.equal(caught?.status, 400, String(bad));
+  }
+  const renamed = await f.admin(() => store.updateMerchantConfig(a.id, { name: '  合成AI额度商家A改名  ' }));
+  assert.equal(renamed.id, a.id);
+  assert.equal(renamed.name, '合成AI额度商家A改名');
+  assert.equal(renamed.aiFlatDailyLimit, 2);
+  const afterRename = await f.admin(() => store.getMerchant(a.id));
+  assert.equal(afterRename.id, a.id);
+  assert.equal(afterRename.name, '合成AI额度商家A改名');
+  assert.equal(afterRename.enabled, true);
+  assert.equal(afterRename.sceneType, 'merchant');
+  assert.equal(afterRename.aiFlatDailyLimit, 2);
+  assert.equal((await f.admin(() => store.getMerchant(b.id))).name, '合成AI额度商家B');
   f.advance(Date.parse('2026-12-24T15:59:59.000Z') - f.clock);
   const tokenA = (await store.mobileLogin({ phone: '13800000011', password: PW_A })).token;
   const tokenB = (await store.mobileLogin({ phone: '13900000012', password: PW_B })).token;

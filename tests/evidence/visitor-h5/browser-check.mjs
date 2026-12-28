@@ -528,6 +528,7 @@ try {
   const heroMedia = [upload(0), upload(1), upload(2)];
   const categoryMedia = [upload(1), upload(2), upload(3)];
   const featuredMedia = [upload(3), upload(4)];
+  const factoryMedia = [upload(2), upload(4)];
   const productMedia = [upload(0), upload(1), upload(2), upload(3), upload(4), upload(5), upload(0), upload(1)].map(item => item.id);
   const qrMedia = raw.uploadMedia(merchant.id, { kind: 'image', bytes: qrFixturePng(360) });
   // Legacy merchant tags stay only as old data (read-only compatibility); visitor columns default to 新款/热销.
@@ -580,6 +581,12 @@ try {
       { id: 'feat-1', title: '挺括白衬衫', description: '挺括廓形', mediaIds: [featuredMedia[0].id] },
       { id: 'feat-2', title: '柔和针织衫', description: '柔和线条', mediaIds: [featuredMedia[1].id] },
     ],
+  });
+  saveModule('factory', {
+    enabled: true,
+    title: '广州源头柔性产线·严控版型与成衣品控',
+    description: '专注女装打版与成衣品控\n支持小单快反与稳定交付',
+    mediaIds: factoryMedia.map(item => item.id),
   });
   saveModule('cooperation', {
     enabled: true,
@@ -643,6 +650,7 @@ try {
   await page.navigate(visitorUrl);
   await waitHome(page);
   await page.waitFor('document.querySelectorAll(".visitor-tab").length === 3', 10000);
+  assert.equal(await page.evaluate('document.title'), brandName, 'home tab title is the brand name');
 
   const chrome = await page.evaluate(`(() => {
     const hero = document.querySelector('.hero').getBoundingClientRect();
@@ -680,14 +688,58 @@ try {
     brandName, 'LIN STUDIO', '独立女装 · 极简日常',
     '主营业务', '极简剪裁', '天然面料', '小批量生产',
     '生产品类', '外套', '衬衫', '主打款式', '挺括白衬衫', '挺括廓形',
+    '广州源头柔性产线·严控版型与成衣品控', 'FACTORY', '专注女装打版与成衣品控', '支持小单快反与稳定交付',
     '合作须知', '合作方式', '支持来图定制与混批选款。', '起订说明',
   ]) assert.ok(homeText.includes(expected), 'home missing text: ' + expected);
   for (const stale of ['风格方向', '作品分类', '精选主打', '作品说明', 'COLLECTIONS']) assert.ok(!homeText.includes(stale), 'stale home heading: ' + stale);
   assert.ok(!homeText.includes('记录剪裁、面料与日常穿着的女装作品。'), 'home must not render hero description (current spec)');
   assert.equal(await page.evaluate('document.querySelectorAll(".hero-description, .hero-desc, .hero-intro").length'), 0, 'home must not render a hero description node');
   const moduleOrder = await page.evaluate('[...document.querySelectorAll(".home-view [data-module]")].map(node => node.dataset.module)');
-  assert.deepEqual(moduleOrder, ['hero', 'business', 'categories', 'featured', 'cooperation']);
+  assert.deepEqual(moduleOrder, ['hero', 'business', 'categories', 'featured', 'factory', 'cooperation']);
+  const factoryStyle = await page.evaluate(`(() => {
+    const section = document.querySelector('.home-factory');
+    if (!section) return null;
+    const box = section.getBoundingClientRect(), style = getComputedStyle(section);
+    const heading = section.querySelector('.section-head');
+    const title = section.querySelector('.section-head h2');
+    const sub = section.querySelector('.section-head p');
+    const slide = section.querySelector('.factory-slide');
+    const desc = section.querySelector('.factory-desc');
+    const slideBox = slide.getBoundingClientRect();
+    return {
+      background: style.backgroundColor, color: style.color,
+      paddingTop: parseFloat(style.paddingTop), paddingLeft: parseFloat(style.paddingLeft), paddingBottom: parseFloat(style.paddingBottom),
+      headingAlign: getComputedStyle(heading).textAlign, titleColor: getComputedStyle(title).color, titleWeight: getComputedStyle(title).fontWeight,
+      subText: sub.textContent.trim(), subColor: getComputedStyle(sub).color,
+      subTransform: getComputedStyle(sub).textTransform, subSpacing: parseFloat(getComputedStyle(sub).letterSpacing),
+      slideLeftInset: slideBox.left - box.left, slideRightInset: box.right - slideBox.right,
+      slideWidth: slideBox.width, slideRadius: getComputedStyle(slide).borderRadius, slideRatio: slideBox.width / slideBox.height,
+      descAlign: getComputedStyle(desc).textAlign, descColor: getComputedStyle(desc).color,
+      dotsCount: section.querySelectorAll('.factory-dots .dot').length,
+    };
+  })()`);
+  assert.ok(factoryStyle, 'factory module rendered');
+  assert.equal(factoryStyle.background, 'rgb(22, 22, 22)');
+  assert.equal(factoryStyle.color, 'rgb(245, 244, 241)');
+  assert.ok(factoryStyle.paddingTop >= 42 && factoryStyle.paddingLeft >= 18 && factoryStyle.paddingBottom >= 32, 'factory dark container padding: ' + JSON.stringify(factoryStyle));
+  assert.equal(factoryStyle.headingAlign, 'center');
+  assert.equal(factoryStyle.titleColor, 'rgb(245, 244, 241)');
+  assert.equal(factoryStyle.titleWeight, '400');
+  assert.equal(factoryStyle.subText, 'FACTORY');
+  assert.equal(factoryStyle.subColor, 'rgba(255, 255, 255, 0.55)');
+  assert.equal(factoryStyle.subTransform, 'uppercase');
+  assert.ok(factoryStyle.subSpacing >= 2, 'FACTORY letter spacing: ' + factoryStyle.subSpacing);
+  assert.ok(factoryStyle.slideLeftInset >= 18 && factoryStyle.slideRightInset >= 18 && factoryStyle.slideWidth < 390 - 30, 'factory image is inset and not full bleed: ' + JSON.stringify(factoryStyle));
+  assert.equal(factoryStyle.slideRadius, '12px');
+  assert.ok(Math.abs(factoryStyle.slideRatio - 16 / 9) < 0.06, 'factory image 16:9: ' + factoryStyle.slideRatio);
+  assert.equal(factoryStyle.descAlign, 'center');
+  assert.equal(factoryStyle.descColor, 'rgba(255, 255, 255, 0.78)');
+  assert.equal(factoryStyle.dotsCount, 2);
+  checks.push('首页工厂模块：深色容器内边距、居中白色主标题、浅灰大写 FACTORY 副标、内缩 16:9 圆角 12px 轮播图、居中浅灰简介');
   await loadLazyImages(page, '.home-view');
+  await page.evaluate('window.scrollTo(0, 0)');
+  await page.evaluate('document.querySelector(".home-factory").scrollIntoView({ block: "start" })');
+  await shot(page, 'home-factory-390');
   await page.evaluate('window.scrollTo(0, 0)');
   const homeImages = await assertImagesLoaded(page, '.home-view .media-img', 'home');
   assert.ok(homeImages >= 5, 'home images loaded');
@@ -747,6 +799,7 @@ try {
   // Products tab
   await click(page, '.visitor-tab[data-tab="products"]');
   await page.waitFor('Boolean(document.querySelector(".products-view")) && !document.querySelector(".products-loading") && document.querySelectorAll(".product-card").length === 5', 15000);
+  assert.equal(await page.evaluate('document.title'), brandName, 'products tab title drops the 款式 prefix');
   const tagInfo = await page.evaluate(`(() => {
     const grid = getComputedStyle(document.querySelector('.product-grid'));
     const photo = document.querySelector('.product-photo').getBoundingClientRect();
@@ -808,6 +861,7 @@ try {
   await click(page, `[data-action="open-product"][data-product-id="${p1.id}"]`);
   await page.waitFor('Boolean(document.querySelector(".detail-view"))', 10000);
   await page.waitFor('document.querySelector(".detail-view .gallery-slide img")?.complete && document.querySelector(".detail-view .gallery-slide img")?.naturalWidth > 0', 15000);
+  assert.equal(await page.evaluate('document.title'), '挺括白衬衫', 'product detail title is the concise product name');
   const detailInfo = await page.evaluate(`(() => ({
     name: document.querySelector('.detail-name')?.textContent.trim(),
     sku: document.querySelector('.detail-sku')?.textContent.trim(),
@@ -870,6 +924,7 @@ try {
   await click(page, '[data-action="view-contact"]');
   await page.waitFor('Boolean(document.querySelector(".contact-view"))', 10000);
   await page.waitFor('Boolean(document.querySelector(".contact-card.is-locked"))', 15000);
+  assert.equal(await page.evaluate('document.title'), brandName, 'contact tab title drops the 联系 prefix');
 
   // Contact locked + questionnaire
   const lockedInfo = await page.evaluate(`(() => {
@@ -1024,8 +1079,10 @@ try {
 
   await reloadPage(page);
   await waitHome(page);
+  assert.equal(await page.evaluate('document.title'), brandName, 'reloaded home title is the brand name');
   await click(page, '.visitor-tab[data-tab="contact"]');
   await page.waitFor('Boolean(document.querySelector(".contact-card.is-unlocked"))', 15000);
+  assert.equal(await page.evaluate('document.title'), brandName, 'contact tab title after reload is the brand name');
   await page.waitFor('Boolean(document.querySelector("img.contact-qr") && document.querySelector("img.contact-qr").complete && document.querySelector("img.contact-qr").naturalWidth > 0)', 15000);
   await page.waitFor('Boolean(document.querySelector(".favorite-item"))', 10000);
   assert.equal(await page.evaluate('document.querySelector(".contact-phone")?.textContent.trim()'), '138 0013 8000');

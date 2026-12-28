@@ -380,8 +380,18 @@ export function createMerchantHttpHandler({
     }
     if (adminMerchantRoute && method === 'PATCH') {
       await authorizeAdmin(request);
-      const { enabled } = await readJson(request);
+      const input = await readJson(request);
       await authorizeAdmin(request);
+      if (!input || typeof input !== 'object' || Array.isArray(input)) {
+        throw new HttpError(400, 'invalid_input', '请提供有效的账号更新字段。');
+      }
+      if (Object.hasOwn(input, 'name')) {
+        if (Object.keys(input).some(key => key !== 'name')) {
+          throw new HttpError(400, 'invalid_input', '请提供有效的账号更新字段。');
+        }
+        return sendJson(response, 200, await store.updateMerchantConfig(adminMerchantRoute[1], { name: input.name }));
+      }
+      const { enabled } = input;
       return sendJson(response, 200, await store.setMerchantEnabled(adminMerchantRoute[1], enabled));
     }
     const configRoute = /^\/api\/admin\/merchants\/([\w-]+)\/config$/.exec(pathname);

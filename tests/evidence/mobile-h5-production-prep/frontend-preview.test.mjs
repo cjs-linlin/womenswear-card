@@ -243,6 +243,107 @@ test('/c 访客页图片补齐 async/首屏 eager/high/首屏外 lazy', () => {
   assert.match(imgTags(posterHtml).find(tag => tag.includes('poster-image')), /loading="eager"/);
 });
 
+test('工厂模块预览、扫码页与管理端手机预览统一为深色居中版式', async () => {
+  const { VisitorPreview } = await import('../../../src/mobile-web/visitor-preview.js');
+  const view = createVisitorView({ mediaUrl: id => '/media/' + id });
+  const overview = { home: { moduleOrder: ['factory'], modules: { factory: {
+    enabled: true,
+    title: '广州源头柔性产线·严控版型与成衣品控',
+    description: '专注女装打版与成衣品控\n支持小单快反',
+    mediaIds: ['f1', 'f2'],
+  } } } };
+
+  const publicHtml = view.home({ overview });
+  assert.ok(publicHtml.includes('class="home-section home-factory" data-module="factory"'));
+  assert.ok(publicHtml.includes('<div class="section-head section-head-dark"><h2>广州源头柔性产线·严控版型与成衣品控</h2><p>FACTORY</p></div>'));
+  assert.ok(publicHtml.includes('class="factory-carousel" data-autoplay="4000"'));
+  assert.ok(publicHtml.includes('class="factory-slide media-img"'));
+  assert.ok(publicHtml.includes('<p class="factory-desc">专注女装打版与成衣品控\n支持小单快反</p>'));
+
+  const fake = Object.create(VisitorPreview.prototype);
+  fake.column = 'new';
+  fake.data = { home: { assets: [], home: overview.home } };
+  const previewHtml = VisitorPreview.prototype.home.call(fake);
+  assert.match(previewHtml, /<section class="vp-factory" data-vp-module="factory">/);
+  assert.ok(previewHtml.includes('<div class="vp-factory-heading"><h2>广州源头柔性产线·严控版型与成衣品控</h2><p>FACTORY</p></div>'));
+  assert.ok(previewHtml.includes('class="vp-gallery-wrap vp-factory-media"'));
+  assert.ok(previewHtml.includes('class="vp-gallery"'));
+  assert.ok(previewHtml.includes('<p class="vp-factory-desc">专注女装打版与成衣品控\n支持小单快反</p>'));
+  assert.ok(previewHtml.indexOf('vp-factory-heading') < previewHtml.indexOf('vp-factory-media'));
+  assert.ok(previewHtml.indexOf('vp-factory-media') < previewHtml.indexOf('vp-factory-desc'));
+
+  const visitorCss = await readProject('src/visitor-web/visitor.css');
+  const factoryBlock = cssBlock(visitorCss, '.home-factory');
+  assert.match(factoryBlock, /margin-top\s*:\s*24px/);
+  assert.match(factoryBlock, /padding-bottom\s*:\s*32px/);
+  assert.match(factoryBlock, /background\s*:\s*var\(--dark\)/);
+  assert.match(factoryBlock, /color\s*:\s*var\(--on-dark\)/);
+  assert.match(cssBlock(visitorCss, '.home-section'), /padding\s*:\s*42px clamp\(18px,\s*5vw,\s*28px\)/);
+  assert.match(cssBlock(visitorCss, '.section-head'), /text-align\s*:\s*center/);
+  assert.match(cssBlock(visitorCss, '.home-factory .section-head h2'), /color\s*:\s*var\(--on-dark\)/);
+  const visitorSub = cssBlock(visitorCss, '.home-factory .section-head p');
+  assert.match(visitorSub, /color\s*:\s*rgba\(255,\s*255,\s*255,\s*\.55\)/);
+  assert.match(visitorSub, /text-transform\s*:\s*uppercase/);
+  assert.match(cssBlock(visitorCss, '.factory-slide'), /aspect-ratio\s*:\s*16 \/ 9/);
+  assert.match(cssBlock(visitorCss, '.factory-slide'), /border-radius\s*:\s*12px/);
+  const visitorDesc = cssBlock(visitorCss, '.factory-desc');
+  assert.match(visitorDesc, /text-align\s*:\s*center/);
+  assert.match(visitorDesc, /font-size\s*:\s*12px/);
+  assert.match(visitorDesc, /color\s*:\s*rgba\(255,\s*255,\s*255,\s*\.78\)/);
+
+  const previewCss = await readProject('src/mobile-web/visitor-preview.css');
+  const previewFactory = cssBlock(previewCss, '.vp-factory');
+  assert.match(previewFactory, /margin-top\s*:\s*24px/);
+  assert.match(previewFactory, /padding\s*:\s*42px clamp\(18px,5vw,28px\) 32px/);
+  assert.match(previewFactory, /background\s*:\s*#161616/);
+  assert.match(previewFactory, /color\s*:\s*#f5f4f1/);
+  assert.match(cssBlock(previewCss, '.vp-factory-heading'), /text-align\s*:\s*center/);
+  assert.match(cssBlock(previewCss, '.vp-factory-heading h2'), /color\s*:\s*#f5f4f1/);
+  const previewSub = cssBlock(previewCss, '.vp-factory-heading p');
+  assert.match(previewSub, /letter-spacing\s*:\s*\.26em/);
+  assert.match(previewSub, /color\s*:\s*rgba\(255,255,255,\.55\)/);
+  assert.match(previewSub, /text-transform\s*:\s*uppercase/);
+  assert.match(cssBlock(previewCss, '.vp-factory-media .vp-slide'), /aspect-ratio\s*:\s*16\/9/);
+  assert.match(cssBlock(previewCss, '.vp-factory-media .vp-slide'), /border-radius\s*:\s*12px/);
+  const previewDesc = cssBlock(previewCss, '.vp-factory-desc');
+  assert.match(previewDesc, /text-align\s*:\s*center/);
+  assert.match(previewDesc, /font-size\s*:\s*12px/);
+  assert.match(previewDesc, /color\s*:\s*rgba\(255,255,255,\.78\)/);
+
+  const adminPreviewJs = await readProject('src/admin-web/home-preview.js');
+  assert.match(adminPreviewJs, /id === 'factory'/);
+  assert.match(adminPreviewJs, /factoryHeading\.append\(element\('h3', \{\}, title\), element\('small', \{\}, english\)\)/);
+  assert.match(adminPreviewJs, /phone-factory-desc/);
+  const builderCss = await readProject('src/admin-web/content-builder.css');
+  const adminFactory = cssBlock(builderCss, '.phone-module.phone-factory');
+  assert.match(adminFactory, /padding\s*:/);
+  assert.match(adminFactory, /background\s*:\s*#161616/);
+  assert.match(adminFactory, /color\s*:\s*#f5f4f1/);
+  assert.match(cssBlock(builderCss, '.phone-factory header'), /text-align\s*:\s*center/);
+  assert.match(cssBlock(builderCss, '.phone-factory h3'), /color\s*:\s*#f5f4f1/);
+  const adminSub = cssBlock(builderCss, '.phone-factory small');
+  assert.match(adminSub, /letter-spacing\s*:\s*\.18em/);
+  assert.match(adminSub, /text-transform\s*:\s*uppercase/);
+  assert.match(cssBlock(builderCss, '.phone-factory img, .phone-factory video'), /border-radius\s*:\s*8px/);
+  assert.match(cssBlock(builderCss, '.phone-factory .phone-factory-desc'), /text-align\s*:\s*center/);
+});
+
+test('公开名片 H5 页面标题只显示品牌名，详情页只显示款式名，无 Tab 前缀', async () => {
+  const visitorJs = await readProject('src/visitor-web/visitor.js');
+  const visitorHtml = await readProject('src/visitor-web/index.html');
+  for (const source of [visitorJs, visitorHtml]) {
+    assert.ok(!source.includes('款式 · '), 'no 款式 prefix in title source');
+    assert.ok(!source.includes('联系 · '), 'no 联系 prefix in title source');
+  }
+  const titleFn = /function updateTitle\(\) \{([\s\S]*?)\n\}/.exec(visitorJs);
+  assert.ok(titleFn, 'updateTitle exists');
+  assert.ok(!titleFn[1].includes('state.tab'), 'title does not depend on the active tab');
+  assert.match(titleFn[1], /let title = brandName\(\);/);
+  assert.match(titleFn[1], /if \(state\.error\) title = '名片不存在或已停用';/);
+  assert.match(titleFn[1], /else if \(state\.detail\) \{[\s\S]*?title = item\.name \|\| item\.title \|\| brandName\(\);/);
+  assert.match(titleFn[1], /document\.title = title;/);
+});
+
 function createEventRoot() {
   const listeners = [];
   return {

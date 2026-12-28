@@ -88,6 +88,7 @@ const state = {
   merchantError: '',
   merchantErrorStatus: 0,
   permissionChange: null,
+  rename: null,
   config: null,
   audit: [],
   auditPage: 0,
@@ -176,6 +177,30 @@ function status(id, message = '', kind = '') {
   element.dataset.kind = kind;
   element.setAttribute('role', kind === 'error' ? 'alert' : 'status');
   if (element.classList.contains('notice')) element.hidden = !message;
+}
+
+let toastTimer;
+function hideToast() {
+  const element = byId('toast');
+  if (element) {
+    element.classList.remove('visible');
+    element.textContent = '';
+  }
+  if (typeof clearTimeout === 'function' && toastTimer !== undefined) clearTimeout(toastTimer);
+  toastTimer = undefined;
+}
+function toast(message) {
+  const element = byId('toast');
+  if (!element || !message) return;
+  hideToast();
+  element.textContent = message;
+  element.classList.add('visible');
+  if (typeof setTimeout === 'function') {
+    toastTimer = setTimeout(() => {
+      element.classList.remove('visible');
+      toastTimer = undefined;
+    }, 2600);
+  }
 }
 
 function merchantPath(merchant) {
@@ -412,6 +437,7 @@ function createRow(merchant) {
   actions.className = 'merchant-row-actions';
   actions.append(rowAction(merchant, 'build', '内容代建', `代建 ${merchant.name}`, item => contentBuilder.open(item)));
   actions.append(rowAction(merchant, 'config', '配置', `配置 ${merchant.name}`, openMerchantConfig));
+  actions.append(rowAction(merchant, 'rename', '改名', `修改 ${merchant.name} 的账号名称`, openRenameMerchant));
   actions.append(rowAction(merchant, 'mobile-login', '登录凭证', `设置 ${merchant.name} 的登录凭证`, item => merchantLogin.open(item)));
   const verb = merchant.enabled ? '停用' : '启用';
   const permissionAction = rowAction(merchant, 'permission', verb, `${verb} ${merchant.name} 的工作台`, openPermissionChange);
@@ -492,18 +518,20 @@ function refreshControls() {
     button.disabled = pending;
     button.setAttribute('aria-pressed', String(button.dataset.merchantFilter === state.merchantFilter));
   }
-  for (const id of ['merchant-retry', 'merchant-clear', 'merchant-empty-create', 'merchant-name', 'merchant-expire-at']) byId(id).disabled = pending;
+  for (const id of ['merchant-retry', 'merchant-clear', 'merchant-empty-create', 'merchant-name', 'merchant-expire-at', 'rename-merchant-name']) byId(id).disabled = pending;
   byId('create-scene-options').disabled = pending;
   updatePagination('merchant', state.merchantPage, filteredMerchants().length, MERCHANTS_PER_PAGE);
   updatePagination('audit', state.auditPage, state.auditTotal, AUDIT_PER_PAGE);
   byId('audit-next').disabled = pending || !state.auditNext;
   byId('logout').disabled = pending;
   byId('confirm-create').disabled = pending;
+  byId('confirm-rename').disabled = pending;
   byId('confirm-permissions').disabled = pending;
-  for (const id of ['create-merchant-dialog','permissions-dialog','invite-dialog']) byId(id).setAttribute('aria-busy',String(pending));
+  for (const id of ['create-merchant-dialog','permissions-dialog','rename-merchant-dialog','invite-dialog']) byId(id).setAttribute('aria-busy',String(pending));
   for (const row of byId('merchant-rows').rows) {
     row.querySelector('[data-action="permission"]').disabled = pending;
     row.querySelector('[data-action="config"]').disabled = pending;
+    row.querySelector('[data-action="rename"]').disabled = pending;
   }
   for (const closeButton of document.querySelectorAll('[data-close]')) closeButton.disabled = pending;
   refreshConfigControls();
@@ -531,6 +559,8 @@ function logout(message = '', broadcast = false) {
   state.authAvailability = 'ready';
   state.config = null;
   state.permissionChange = null;
+  state.rename = null;
+  hideToast();
   for (const dialog of document.querySelectorAll('dialog[open]')) closeDialog(dialog);
   byId('merchant-create-form').reset();
   byId('merchant-config-form').reset();
@@ -541,6 +571,9 @@ function logout(message = '', broadcast = false) {
   byId('config-dialog').setAttribute('aria-busy', 'false');
   byId('permissions-merchant-name').textContent = '';
   byId('permissions-preview').textContent = '';
+  byId('merchant-rename-form').reset();
+  byId('rename-merchant-current').textContent = '';
+  byId('rename-merchant-name').value = '';
   byId('merchant-search').value = '';
   state.merchantPage = 0;
   state.merchantFilter = 'all';
@@ -560,7 +593,7 @@ function logout(message = '', broadcast = false) {
   clearInvite();
   byId('invite-merchant-name').textContent = '';
   status('admin-status');
-  for (const id of ['create-merchant-status', 'config-status', 'permission-change-status', 'invite-status']) status(id);
+  for (const id of ['create-merchant-status', 'config-status', 'permission-change-status', 'rename-merchant-status', 'invite-status']) status(id);
   byId('operations-data').hidden = true;
   byId('operations-storage').replaceChildren();
   byId('operations-notifications').replaceChildren();
@@ -1014,6 +1047,50 @@ byId('merchant-create-form').addEventListener('submit', (event) => {
     closeDialog(byId('create-merchant-dialog'));
     status('admin-status', `已开通 ${merchant.name}。`);
   });
+});
+
+function openRenameMerchant(merchant) {
+  if (state.pending) return;
+  state.rename = { id: merchant.id, name: merchant.name };
+  byId('merchant-rename-form').reset();
+  byId('rename-merchant-current').textContent = `当前名称：${merchant.name}`;
+  byId('rename-merchant-name').value = merchant.name;
+  status('rename-merchant-status');
+  openDialog(byId('rename-merchant-dialog'));
+  const input = byId('rename-merchant-name');
+  input.focus({ preventScroll: true });
+  input.select?.();
+}
+
+byId('rename-merchant-dialog').addEventListener('close', () => {
+  if (byId('rename-merchant-dialog').open) return;
+  state.rename = null;
+  status('rename-merchant-status');
+});
+
+byId('merchant-rename-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const { id } = state.rename ?? {};
+  const merchant = state.merchants.find(entry => entry.id === id);
+  if (!merchant || state.pending) return;
+  const name = byId('rename-merchant-name').value.trim();
+  if (!name || name.length > 100) {
+    status('rename-merchant-status', '账号名称不能为空，且不能超过 100 个字符。', 'error');
+    byId('rename-merchant-name').focus();
+    return;
+  }
+  if (name === merchant.name) {
+    closeDialog(byId('rename-merchant-dialog'));
+    return;
+  }
+  await perform('rename-merchant-status', '正在保存名称…', async () => {
+    const updated = await request(merchantPath(merchant), { method: 'PATCH', body: { name } });
+    const merged = { ...merchant, ...updated, name: updated.name };
+    showMerchants(state.merchants.map(entry => entry.id === merchant.id ? merged : entry), merchant.id);
+    closeDialog(byId('rename-merchant-dialog'));
+    toast(`已将账号名称修改为「${merged.name}」`);
+  });
+  if (!byId('rename-merchant-dialog').open) byId('merchant-rename-' + id)?.focus({ preventScroll: true });
 });
 
 function openPermissionChange(merchant) {

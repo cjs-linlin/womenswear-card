@@ -255,6 +255,20 @@
       </div>
     </form>
   </dialog>
+  <dialog id="rename-merchant-dialog" aria-labelledby="rename-merchant-title" aria-describedby="rename-merchant-current rename-merchant-help">
+    <form id="merchant-rename-form" class="form-stack">
+      <h2 id="rename-merchant-title">修改账号名称</h2>
+      <p id="rename-merchant-current" class="impact-name"></p>
+      <label for="rename-merchant-name">新账号名称</label>
+      <input id="rename-merchant-name" name="merchantName" type="text" required maxlength="100" autocomplete="off" aria-describedby="rename-merchant-help">
+      <p id="rename-merchant-help" class="muted small">仅修改后台显示名称，不影响登录、微信绑定、有效期和已有款式数据。</p>
+      <p id="rename-merchant-status" class="status-message" role="status"></p>
+      <div class="dialog-actions">
+        <button type="button" class="button" data-close="rename-merchant-dialog">取消</button>
+        <button type="submit" class="button primary" id="confirm-rename">保存名称</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="platform-contact-dialog" aria-labelledby="platform-contact-title">
     <form id="platform-contact-form">
       <div class="config-heading">
@@ -280,6 +294,7 @@
       <div class="config-footer platform-contact-footer"><button type="button" class="button" data-platform-close>取消</button><button type="submit" class="button primary" id="platform-contact-save" disabled>保存</button></div>
     </form>
   </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
 </div>
 </body>
 </html>
