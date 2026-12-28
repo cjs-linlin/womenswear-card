@@ -532,3 +532,15 @@ flowchart LR
   - 备份线上 Studio `src` 到 `/opt/backups/studio/src-20261228-161736.tar.gz`，同步本地提交 `b7258c2` 的 `src`（archive SHA-256 `fe582c9f...`）并以 `PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/` 重建 `shengtu-workbench`，容器恢复 `Up (healthy)`；未改 `.env`、Caddy、PG 迁移或 `AGENTS.md`，未 push。
   - 线上核验：`/admin/studio/healthz` 200；内部 `model-options` 返回 2 个模特（`m-french` / `m-minimal`）+ 3 个场景 + `size=3:4`；两张底图均 200 JPEG，字节数 87,538 / 143,233，SHA-256 与本地正式素材一致（`068e8710...` / `a3b0d464...`）。
   - 1 次真实上游多图冒烟（`openai_compat` / `gpt-image-2.6`，全局预设 `p-model`「模特上身图」）：`merchant-model-20261228` 提交 3 张服装参考图 + `m-french` 人设 + `studio` 场景，任务 `mj-ff14762f186244a6b4f1b51aa53c8ef8` 成功，耗时 52.12s；输出 PNG 1536×2048（完整解码、无截断，3,070,429 字节），画面为单人正面全身 3:4 灰底，无拼图串台。
+
+### 2026-12-28 · 更换上半身自然穿搭模特底图并优化搭配提示词
+
+- **范围**：将两张正式模特底图替换为 3:4 上半身自然穿搭棚拍图（简约基础款上衣 + 高腰西装裤、自然插兜站姿），并同步优化 `build_model_prompt` 的服装类别搭配规则。
+- **改动**：
+  - `src/server/assets/model-presets/french.jpg` / `minimal.jpg`：由新图（864×1152 PNG，严格 3:4）无裁切 LANCZOS 规整为 960×1280 3:4 JPEG（quality 92, optimize）；`french.jpg` 106,877 字节 SHA-256 `0a29b4e28ed712081addbef58e69c3a3dac9926501610b2b202a9cacb9812920`，`minimal.jpg` 118,398 字节 SHA-256 `d04b04b2a264374c6fa8e26a19d8400870ba12c28268e94419b622f8e43c4e8e`。
+  - `src/server/model_options.py`：两条 `promptHint` 统一为「自然松弛的商业 Lookbook 站姿」；`build_model_prompt` 明确主款严格还原颜色、版型、领口与面料细节，保留最后一张人设底图的人脸特征、发型、气质与站姿；补充上衣/外套（协调搭配基础款高腰裤或半裙）、裤装/半裙（配简约纯色基础款上衣）、连衣裙/套装（整体自然上身）三类搭配规则；输出固定 3:4 竖版单张，构图保持上半身或七分身自然比例。
+  - `tests/test_merchant_model.py`：新增 `test_build_model_prompt_adapts_garment_categories_and_keeps_lookbook_pose` 覆盖新提示词条款与人设底图姿势描述；既有模特图任务断言补充新条款，底图规格仍断言 960×1280 JPEG。
+- **验证**：`python -m pytest -q tests/test_merchant_model.py tests/test_merchant_flat.py tests/test_frontend_assets.py` → **19 passed, 1 warning**；`python -m pytest -q` → **119 passed, 1 warning**（warning 仍为 starlette TestClient 弃用提示）。
+- **账本**：pytest 118→119；后端模块 17→17；路由/设置项 0 新增；素材仍 2 张 JPEG；字面色值 0→0。
+- **有意变更**：正式模特底图由全身立正图替换为上半身自然穿搭棚拍图；模特图提示词由通用「全身或七分身」调整为按服装类别自动搭配，并明确保持自然松弛 Lookbook 站姿。
+- **遗留**：待仅部署 Studio 并完成 1 次「纯上衣参考图 + `m-french` + `studio`」真实冒烟。

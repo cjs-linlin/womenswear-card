@@ -21,7 +21,7 @@ from conftest import TEST_TOKEN, png_bytes
 from server import settings as settings_mod
 from server.app import create_app
 from server.config import MAX_MERCHANT_FRAME_REFS, MAX_MERCHANT_REFS
-from server.model_options import MODEL_OPTIONS, MODEL_PRESETS_DIR, SCENES
+from server.model_options import MODEL_OPTIONS, MODEL_PRESETS_DIR, SCENES, build_model_prompt
 from server.providers import ProviderClient, ProviderError
 
 CLOUD_TOKEN = "cloud-internal-token-0123456789"
@@ -181,6 +181,22 @@ def test_settings_merchant_model_preset_validation_and_public_field(tmp_path):
         assert "set-merchant-model-preset" in source and "merchantModelPresetId" in source and "merchantModelPresetInfo" in source
 
 
+def test_build_model_prompt_adapts_garment_categories_and_keeps_lookbook_pose():
+    model = next(item for item in MODEL_OPTIONS if item["id"] == "m-french")
+    scene = next(item for item in SCENES if item["id"] == "studio")
+    prompt = build_model_prompt("基础模特预设", model, scene, 1)
+    assert prompt.startswith("基础模特预设")
+    assert "前 1 张为服装参考图，最后 1 张为模特人设图" in prompt
+    assert "保留最后一张模特底图的人脸特征、发型、气质与自然松弛的商业 Lookbook 站姿" in prompt
+    assert "主款必须严格还原颜色、版型、领口与面料细节" in prompt
+    assert "若服装参考图为上衣或外套，自然替换上装，下半身保持或搭配风格协调、简约不抢主款风头的基础款高腰裤或半裙" in prompt
+    assert "若服装参考图为裤装或半裙，自然替换下装并搭配简约纯色基础款上衣" in prompt
+    assert "若服装参考图为连衣裙或套装，整体自然上身并呈现完整协调的商业穿搭" in prompt
+    assert "3:4 竖版单张图片，构图保持上半身或七分身自然比例" in prompt
+    for option in MODEL_OPTIONS:
+        assert "自然松弛的商业 Lookbook 站姿" in option["promptHint"]
+
+
 def test_model_shot_uses_prerendered_persona_prompt_and_3_4(tmp_path):
     provider = RecordingProvider()
     with cloud_client(tmp_path, provider) as (_app, client, data_dir):
@@ -219,6 +235,10 @@ def test_model_shot_uses_prerendered_persona_prompt_and_3_4(tmp_path):
         assert "极简现代室内空间" in prompt
         assert "前 2 张为服装参考图，最后 1 张为模特人设图" in prompt
         assert "3:4 竖版单张图片" in prompt
+        assert "自然松弛的商业 Lookbook 站姿" in prompt
+        assert "若服装参考图为上衣或外套" in prompt
+        assert "若服装参考图为裤装或半裙" in prompt
+        assert "若服装参考图为连衣裙或套装" in prompt
 
         job_dir = data_dir / "tmp" / "merchant-jobs" / "m-model" / job_id
         meta = json.loads((job_dir / "job.json").read_text(encoding="utf-8"))
