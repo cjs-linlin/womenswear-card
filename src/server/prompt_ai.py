@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 import httpx
 from PIL import Image
 
-from .config import VISION_TIMEOUT_SECONDS
+from .config import MAX_PROBE_BYTES, PROBE_TIMEOUT_SECONDS, VISION_TIMEOUT_SECONDS
 from .errors import AppError
 
 NAME_PROMPT = (
@@ -68,6 +68,46 @@ def build_chat_endpoint(endpoint: str) -> str:
     if path.endswith("/chat/completions"):
         return raw.rstrip("/")
     return raw.rstrip("/") + "/chat/completions"
+
+
+def build_models_endpoint(endpoint: str) -> str:
+    """由 OpenAI 兼容对话接口地址推导同源 /models 探针地址（不触发生成或计费）。"""
+    chat_url = build_chat_endpoint(endpoint)
+    parsed = urlparse(chat_url)
+    path = parsed.path.rstrip("/")
+    if path.endswith("/chat/completions"):
+        path = path[: -len("/chat/completions")]
+    return f"{parsed.scheme}://{parsed.netloc}{path.rstrip('/')}/models"
+
+
+def _redact_secret(message: str, secret: str) -> str:
+    text = str(message or "")
+    if secret:
+        text = text.replace(secret, "[已隐藏]")
+    return text[:300]
+
+
+def _parse_probe_models(raw: bytes) -> list[str]:
+    try:
+        document = json.loads(raw)
+    except Exception:
+        raise ValueError("invalid json") from None
+    if not isinstance(document, dict) or not isinstance(document.get("data"), list):
+        raise ValueError("invalid shape")
+    items = document["data"]
+    if len(items) > 4096:
+        raise ValueError("too many models")
+    models: list[str] = []
+    for item in items:
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("id"), str)
+            or not item["id"]
+            or len(item["id"]) > 256
+        ):
+            raise ValueError("invalid model")
+        models.append(item["id"])
+    return models
 
 
 def prepare_image_data_url(image_bytes: bytes, *, max_edge: int = MAX_NAME_EDGE, quality: int = 85) -> str:
@@ -360,6 +400,47 @@ class PromptAiClient:
         if not isinstance(content, str) or not content.strip():
             raise AppError("PROMPT_AI_FAILED", "辅助模型返回内容为空", 502)
         return content, elapsed_ms
+
+    async def probe(self, *, endpoint: str, api_key: str, timeout: float = PROBE_TIMEOUT_SECONDS) -> dict[str, Any]:
+        """非生成式连接检测：GET 同源 /models，绝不触发对话、生成或计费。"""
+        key = api_key.strip() if isinstance(api_key, str) else ""
+        if not key:
+            raise AppError("KEY_MISSING", "请先配置识图 / 文案 AI 的 API Key", 400)
+        url = build_models_endpoint(endpoint)
+
+        def result(ok: bool, status: str, message: str, models: list[str] | None = None) -> dict[str, Any]:
+            return {"ok": ok, "status": status, "message": _redact_secret(message, key), "models": models or []}
+
+        try:
+            async with httpx.AsyncClient(
+                transport=self.transport, follow_redirects=False, trust_env=False
+            ) as client:
+                response = await client.get(
+                    url,
+                    headers={"Authorization": "Bearer " + key},
+                    timeout=httpx.Timeout(timeout, connect=min(30.0, timeout)),
+                )
+        except httpx.TimeoutException:
+            return result(False, "failed", "连接超时，请检查接口地址或网络。")
+        except httpx.HTTPError as exc:
+            return result(False, "failed", f"无法连接识图模型接口：{type(exc).__name__}")
+        status_code = response.status_code
+        if status_code in (404, 405):
+            return result(True, "reachable_untested", "服务可达，该平台未提供模型列表接口，鉴权未确认。")
+        if status_code in (401, 403):
+            return result(False, "auth_failed", "API 密钥无效或已失效。" if status_code == 401 else "API 权限不足。")
+        if not 200 <= status_code < 300:
+            return result(False, "failed", _upstream_message(response))
+        raw = response.content
+        if len(raw) > MAX_PROBE_BYTES:
+            return result(False, "failed", "模型列表响应过大。")
+        try:
+            models = _parse_probe_models(raw)
+        except ValueError:
+            return result(True, "reachable_untested", "服务可达，模型列表不可解析，鉴权未确认。")
+        if any(key in model for model in models):
+            return result(False, "failed", "模型列表无效，鉴权未确认。")
+        return result(True, "ok", f"连接正常，鉴权成功（可用模型 {len(models)} 个）", models)
 
     async def garment_name(
         self,

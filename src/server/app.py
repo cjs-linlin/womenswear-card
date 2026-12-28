@@ -432,6 +432,31 @@ def create_app(
         app.state.store.append_log(f"probe channel={channel} status={result.get('status')}")
         return {"result": result}
 
+    @router.post("/api/settings/vision-probe")
+    async def probe_vision(request: Request):
+        payload = await _json_body(request)
+        settings = app.state.settings_service.get()
+        secrets_service = app.state.secrets_service
+        endpoint = payload.get("endpoint")
+        endpoint = endpoint.strip() if isinstance(endpoint, str) else ""
+        if not endpoint:
+            endpoint = (settings.get("visionEndpoint") or "").strip()
+        api_key = payload.get("apiKey")
+        api_key = api_key.strip() if isinstance(api_key, str) else ""
+        if not api_key:
+            api_key = (secrets_service.get_key(VISION_SECRET_KEY) or "").strip()
+        if not endpoint and not api_key and not (settings.get("visionModel") or "").strip():
+            helper_channel = settings["helperChannel"]
+            endpoint = (settings["helperEndpoint"] or "").strip()
+            api_key = (secrets_service.get_key(helper_channel) or "").strip()
+        if not endpoint:
+            raise AppError("ENDPOINT_MISSING", "请先填写识图 / 文案 AI 的接口地址再测试连接", 400)
+        if not api_key:
+            raise AppError("KEY_MISSING", "请先填写或保存识图 / 文案 AI 的 API Key 再测试连接", 400)
+        result = await app.state.prompt_ai.probe(endpoint=endpoint, api_key=api_key)
+        app.state.store.append_log(f"probe vision status={result.get('status')}")
+        return {"result": result}
+
     # ---------- 预设 ----------
     @router.get("/api/presets")
     async def list_presets():

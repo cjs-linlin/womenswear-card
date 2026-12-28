@@ -22,6 +22,7 @@ from server.config import FRAME_THUMB_EDGE, FRAME_THUMB_QUALITY, VISION_TIMEOUT_
 from server.prompt_ai import (
     FRAME_CATEGORIES,
     PromptAiClient,
+    build_models_endpoint,
     parse_name_content,
     parse_pick_content,
 )
@@ -363,6 +364,105 @@ def test_ai_pick_frames_and_errors(tmp_path, test_video_bytes):
         assert captured[-1]["auth"] == "Bearer sk-helper-pick"
 
 
+def test_vision_probe_uses_saved_and_typed_config_without_spending(tmp_path):
+    captured: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(
+            {"method": request.method, "url": str(request.url), "auth": request.headers.get("authorization")}
+        )
+        if request.url.host == "untested.example.com":
+            return httpx.Response(404, json={"error": {"message": "not found"}})
+        if request.headers.get("authorization") == "Bearer bad-key":
+            return httpx.Response(401, json={"error": {"message": "invalid key bad-key"}})
+        return httpx.Response(200, json={"data": [{"id": "vision-v1"}, {"id": "vision-v2"}]})
+
+    _app, client = make_client(tmp_path, transport=httpx.MockTransport(handler))
+    with client:
+        assert client.put("/api/settings", json={"helperEndpoint": ""}).status_code == 200
+        missing = client.post("/api/settings/vision-probe", json={})
+        assert missing.status_code == 400 and missing.json()["error"]["code"] == "ENDPOINT_MISSING"
+
+        assert client.put(
+            "/api/settings", json={"visionEndpoint": "https://vision.example.com/v1", "visionModel": "vision-v1"}
+        ).status_code == 200
+        assert client.put("/api/vision/key", json={"apiKey": VISION_KEY}).status_code == 200
+        response = client.post("/api/settings/vision-probe", json={})
+        assert response.status_code == 200, response.text
+        result = response.json()["result"]
+        assert result["ok"] is True and result["status"] == "ok"
+        assert result["models"] == ["vision-v1", "vision-v2"]
+        assert "2" in result["message"]
+        assert captured[-1] == {
+            "method": "GET",
+            "url": "https://vision.example.com/v1/models",
+            "auth": "Bearer " + VISION_KEY,
+        }
+
+        # 表单中尚未保存的接口地址与 Key 优先于已保存配置
+        response = client.post(
+            "/api/settings/vision-probe",
+            json={"endpoint": "https://draft.example.com/v1/chat/completions", "apiKey": "sk-draft-key"},
+        )
+        assert response.status_code == 200, response.text
+        assert captured[-1] == {
+            "method": "GET",
+            "url": "https://draft.example.com/v1/models",
+            "auth": "Bearer sk-draft-key",
+        }
+
+        # 鉴权失败：返回 auth_failed 且不泄露 Key
+        bad = client.post(
+            "/api/settings/vision-probe",
+            json={"endpoint": "https://vision.example.com/v1", "apiKey": "bad-key"},
+        )
+        assert bad.status_code == 200
+        bad_result = bad.json()["result"]
+        assert bad_result["ok"] is False and bad_result["status"] == "auth_failed"
+        assert "bad-key" not in json.dumps(bad_result)
+
+        # 平台无 /models 接口时标记“可达但未确认鉴权”
+        untested = client.post(
+            "/api/settings/vision-probe",
+            json={"endpoint": "https://untested.example.com/v1", "apiKey": "sk-test"},
+        )
+        assert untested.status_code == 200
+        assert untested.json()["result"]["ok"] is True
+        assert untested.json()["result"]["status"] == "reachable_untested"
+
+        # 清除独立 Key 且仍保存识图接口时，明确提示缺 Key
+        client.put("/api/vision/key", json={"apiKey": ""})
+        missing_key = client.post("/api/settings/vision-probe", json={})
+        assert missing_key.status_code == 400 and missing_key.json()["error"]["code"] == "KEY_MISSING"
+
+        # 识图配置全部留空时回退旧辅助配置
+        client.put(
+            "/api/settings",
+            json={
+                "visionEndpoint": "",
+                "visionModel": "",
+                "helperEndpoint": "https://helper.example.com/v1",
+                "helperModel": "helper-v1",
+            },
+        )
+        client.put("/api/secrets", json={"channel": "openai_compat", "apiKey": "sk-helper-key"})
+        fallback = client.post("/api/settings/vision-probe", json={})
+        assert fallback.status_code == 200, fallback.text
+        assert captured[-1] == {
+            "method": "GET",
+            "url": "https://helper.example.com/v1/models",
+            "auth": "Bearer sk-helper-key",
+        }
+        log = (tmp_path / "local-data" / "logs" / "app.log").read_text(encoding="utf-8")
+        assert VISION_KEY not in log
+
+    assert build_models_endpoint("https://api.example.com/v1/") == "https://api.example.com/v1/models"
+    assert (
+        build_models_endpoint("https://api.example.com/v1/chat/completions")
+        == "https://api.example.com/v1/models"
+    )
+
+
 def test_frame_pack_save_list_serve_refs_delete_and_restart(tmp_path, test_video_bytes):
     captured: list[dict] = []
     app, client = make_client(tmp_path, transport=make_pick_transport(captured))
@@ -503,7 +603,9 @@ def test_frontend_wires_video_frames_ui():
         "setVisionKey",
         "set-vision-endpoint",
         "set-vision-key",
+        "probe-vision",
+        "data-probe-result=\"vision\"",
     ):
         assert needle in app_js, needle
-    assert "uploadVideoFile" in api_js and "fillRefsFromFramePack" in api_js
+    assert "uploadVideoFile" in api_js and "fillRefsFromFramePack" in api_js and "probeVision" in api_js
     assert ".vf-grid" in styles and ".vf-dropzone" in styles

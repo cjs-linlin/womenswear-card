@@ -585,7 +585,8 @@ function renderSettingsModal() {
     + '</div>'
     + '<div class="form-row"><label for="set-vision-key">识图 AI API Key（' + (settings.hasVisionApiKey ? '已保存，留空保持不变' : '可选，保存后加密存储') + '）</label><input id="set-vision-key" class="input" type="password" autocomplete="new-password" placeholder="' + (settings.hasVisionApiKey ? '留空不修改' : '输入识图 AI 的 API Key') + '"></div>'
     + '<div class="probe-row"><span class="key-status">' + (settings.hasVisionApiKey ? '<span class="tag ok">Key 已配置</span><button class="btn small" data-act="clear-vision-key">清除</button>' : '<span class="tag">Key 未配置</span>') + '</span>'
-    + '<span class="probe-row">独立保存，与生图渠道 Key 互不影响，页面不回显明文。</span></div>'
+    + '<button class="btn small" data-act="probe-vision">测试连接</button><span class="probe-result" data-probe-result="vision"></span></div>'
+    + '<p class="form-hint">独立保存，与生图渠道 Key 互不影响，页面不回显明文。</p>'
     + '<div class="divider"></div>'
     + '<div class="modal-section-title">兼容旧配置（可选）</div>'
     + '<div class="form-grid">'
@@ -1861,6 +1862,29 @@ async function handleAction(act, el) {
       if (resultEl) { resultEl.className = 'probe-result'; resultEl.textContent = '正在测试连接…'; }
       try {
         const { result } = await api.probeChannel({ channel: channelId, endpoint, apiKey: keyInput.trim() });
+        if (resultEl) {
+          const cls = result.status === 'ok' ? 'ok' : (result.status === 'reachable_untested' ? 'warn' : 'fail');
+          resultEl.className = 'probe-result ' + cls;
+          resultEl.textContent = result.message;
+        }
+        toast(result.status === 'ok' ? '连接正常' : result.message);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (resultEl) { resultEl.className = 'probe-result fail'; resultEl.textContent = message; }
+        toast(message);
+      } finally {
+        el.disabled = false;
+      }
+      return;
+    }
+    case 'probe-vision': {
+      const endpoint = (document.getElementById('set-vision-endpoint')?.value || '').trim();
+      const keyInput = document.getElementById('set-vision-key')?.value || '';
+      const resultEl = document.querySelector('[data-probe-result="vision"]');
+      el.disabled = true;
+      if (resultEl) { resultEl.className = 'probe-result'; resultEl.textContent = '正在测试连接…'; }
+      try {
+        const { result } = await api.probeVision({ endpoint, apiKey: keyInput.trim() });
         if (resultEl) {
           const cls = result.status === 'ok' ? 'ok' : (result.status === 'reachable_untested' ? 'warn' : 'fail');
           resultEl.className = 'probe-result ' + cls;

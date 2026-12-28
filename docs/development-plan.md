@@ -449,3 +449,23 @@ flowchart LR
 - **账本**：pytest 105→112；后端模块 15→16（+`merchant_jobs.py`）；前端文件 6→6；新增内部 API 路由 3 个（`flat-lay`、任务状态、任务图片）+ `garment-name` 扩展分支；新增设置项 1 个（`merchantFlatPresetId`）；CSS 0 条新增，字面色值 0→0。
 - **有意变更**：视频抽帧由无并发限制改为全局最多 2 路，超出返回 429；商家任务图片接口默认 `variant=original`，任务未完成/失败分别返回 409 `MERCHANT_JOB_NOT_READY` / `MERCHANT_JOB_FAILED`；`PUT /api/settings` 拒绝不存在的 `merchantFlatPresetId`（400 `PRESET_NOT_FOUND`）。无功能移除。
 - **遗留**：未部署 `tencent-ti8h:/opt/apps/studio`，未在 `womenswear-card` 接入 `card-serve` 代理与 `/m/` 前端；待用户确认后部署并进入下一仓库联调。
+
+### 2026-12-28 · 识图 / 文案 AI 独立配置「测试连接」
+
+- **需求（用户原话）**：「这个也需要加一个测试连接」（附设置为「识图 / 文案 AI（独立配置）」区域的截图）。
+- **现状根因**：生图渠道已有 `POST /api/settings/probe` → `ProviderClient.probe()` 的 `/models` 非生成探针，但识图 / 文案 AI 的独立配置（`visionEndpoint` / `visionModel` / `VISION_SECRET_KEY`）只有保存与清除，没有任何连通性探测入口，用户保存前无法确认地址与 Key 是否可用。
+- **改动**：
+  - `src/server/prompt_ai.py`：新增 `build_models_endpoint()`（由 `build_chat_endpoint()` 推导同源 `/models`，去掉 `/chat/completions` 后拼接 `/models`）、`_redact_secret()`（消息中若出现 Key 替换为 `[已隐藏]`）与 `_parse_probe_models()`；`PromptAiClient.probe()` 使用 GET `/models` + `Authorization: Bearer`，不重定向、`trust_env=False`，复用 `PROBE_TIMEOUT_SECONDS` / `MAX_PROBE_BYTES`，状态映射与生图探针一致：`ok` / `reachable_untested`（404/405 或返回非 JSON）/ `auth_failed`（401/403）/ 其它非 2xx 报上游脱敏消息，成功消息为「连接正常，鉴权成功（可用模型 N 个）」；不触发对话、生成或计费。
+  - `src/server/app.py`：新增 `POST /api/settings/vision-probe`。请求体 `endpoint` / `apiKey` 均为可选：已填写则优先使用（支持测试未保存的输入），否则使用已保存的识图接口地址与独立 Key；接口地址、Key、模型三项全空时回退旧 helper 配置；缺接口地址 400 `ENDPOINT_MISSING`，缺 Key 400 `KEY_MISSING`；日志仅记录 `probe vision status=...`，不记录 Key。
+  - `src/static/js/api.js`：新增 `probeVision(payload)`。
+  - `src/static/js/app.js`：设置页「识图 / 文案 AI（独立配置）」增加 `data-act="probe-vision"`「测试连接」按钮与行内结果 `[data-probe-result="vision"]`（`ok` / `warn` / `fail`）及 toast；请求中禁用按钮防重复点击，完成后恢复；复用现有 `.probe-row` / `.probe-result` 样式，无新增字面色值。
+  - `tests/test_video_frames.py`：新增识图探针测试（缺地址/缺 Key 400、已保存配置与 Key 走 `GET /v1/models` + Bearer、未保存的 `/v1/chat/completions` 输入推导同源 `/models`、401→`auth_failed` 且消息不泄露 Key、404→`reachable_untested`、清除识图 Key 后 `KEY_MISSING`、识图三项全空回退 helper 配置、日志不含 Key、`build_models_endpoint` 推导）；前端接线断言补充 `probe-vision` / `data-probe-result="vision"` / `probeVision`。
+  - 文档与证据：本记录；`README.md` 更新测试数与使用流程；截图 `docs/evidence/vision-probe/01-settings-vision-probe.png`。
+- **验证**：
+  - `python -m pytest -q` → **113 passed, 1 warning**（112 + 1；warning 仍为 starlette TestClient 弃用提示）。
+  - `node --check src/static/js/app.js src/static/js/api.js` 通过；`python -m pytest -q tests/test_frontend_assets.py` → **6 passed**（字面色值/Token 契约）。
+  - 隔离 `ST_DATA_DIR` + 本地 loopback mock 识图服务（仅接受 `GET /v1/models`，其余 404/500，非真实 Key、非付费 API）启动 `python src/run.py --port 18798 --no-browser`，无头 Chromium 1440×900 走查：打开设置，在「识图 / 文案 AI（独立配置）」填入未保存的接口地址 `http://127.0.0.1:18799/v1/chat/completions`、模型 `vision-v1`、Key，点击「测试连接」→ 请求仅 1 条 `POST /api/settings/vision-probe`，行内结果为 `probe-result ok` /「连接正常，鉴权成功（可用模型 2 个）」，按钮恢复可用，toast「连接正常」；console/page errors = 0。
+  - 本机未调用任何真实外部 API，未部署。
+- **账本**：pytest 112→113；后端模块 16→16；前端文件 6→6；新增 API 路由 1 个（`POST /api/settings/vision-probe`）；新增设置项 0 个；CSS 新增 0 条，字面色值 0→0。
+- **有意变更**：无默认值变化、无功能移除。
+- **遗留**：未部署到 `tencent-ti8h:/opt/apps/studio`（本轮无部署授权）；仅本地提交，未 push。

@@ -49,6 +49,7 @@ export const api = {
   setSecret: (channel, apiKey) => request('PUT', '/api/secrets', { json: { channel, apiKey } }),
   setVisionKey: (apiKey) => request('PUT', '/api/vision/key', { json: { apiKey } }),
   probeChannel: (payload) => request('POST', '/api/settings/probe', { json: payload }),
+  probeVision: (payload) => request('POST', '/api/settings/vision-probe', { json: payload }),
   openDataDirectory: () => request('POST', '/api/data/open-directory'),
 
   createPreset: (payload) => request('POST', '/api/presets', { json: payload }),
