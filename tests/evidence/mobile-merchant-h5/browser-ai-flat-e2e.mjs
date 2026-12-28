@@ -64,17 +64,15 @@ const studio = createServer(async (request, response) => {
   if (url.pathname === '/admin/studio/api/internal/merchant/model-options' && request.method === 'GET') {
     return send(200, {
       models: [
-        { id: 'm-commute', name: '通勤简约', promptHint: 'secret-model-hint' },
-        { id: 'm-french', name: '法式知性', promptHint: 'secret-model-hint' },
-        { id: 'm-sweet', name: '清新甜美', promptHint: 'secret-model-hint' },
-        { id: 'm-casual', name: '休闲街头', promptHint: 'secret-model-hint' },
+        { id: 'm-french', name: '法式温柔', promptHint: 'secret-model-hint' },
+        { id: 'm-minimal', name: '极简高冷', promptHint: 'secret-model-hint' },
       ],
       scenes: [
         { id: 'studio', name: '纯色棚拍', prompt: 'secret-scene-prompt' },
         { id: 'interior', name: '极简室内', prompt: 'secret-scene-prompt' },
         { id: 'street', name: '自然街拍', prompt: 'secret-scene-prompt' },
       ],
-      defaultModelId: 'm-commute', defaultSceneId: 'studio', size: '3:4',
+      defaultModelId: 'm-french', defaultSceneId: 'studio', size: '3:4',
       secretModel: 'secret-model', secretChannel: 'secret-channel',
     });
   }
@@ -351,8 +349,8 @@ try {
   await click('.ai-type-card[data-ai-type="model"]');
   await waitFor(`document.querySelector('.ai-type-card[data-ai-type="model"]').getAttribute('aria-pressed') === 'true'
     && !document.querySelector('[data-ai-model-section]').hidden
-    && document.querySelectorAll('.ai-model-card').length === 4
-    && document.querySelector('.ai-model-card[data-ai-model="m-commute"]').getAttribute('aria-pressed') === 'true'
+    && document.querySelectorAll('.ai-model-card').length === 2
+    && document.querySelector('.ai-model-card[data-ai-model="m-french"]').getAttribute('aria-pressed') === 'true'
     && document.querySelectorAll('.ai-scene-pill').length === 3
     && document.querySelector('.ai-scene-pill[data-ai-scene="studio"]').getAttribute('aria-pressed') === 'true'
     && document.querySelectorAll('[data-ai-panel="images"] .ai-ref-tile').length === 1`, 15000);
@@ -369,22 +367,22 @@ try {
     modelSwitch.layerSame && modelSwitch.sheetSame && modelSwitch.flatCardSame && modelSwitch.pressed.join(',') === 'false,true,false'
       && modelSwitch.prefilled === 1 && modelSwitch.generateText === '生成模特图（消耗 1 次）' && modelSwitch.generateDisabled === false, modelSwitch);
   await page.evaluate(`(() => {
-    window.__modelCard = document.querySelector('.ai-model-card[data-ai-model="m-commute"]');
+    window.__modelCard = document.querySelector('.ai-model-card[data-ai-model="m-french"]');
     window.__scenePill = document.querySelector('.ai-scene-pill[data-ai-scene="studio"]');
   })()`);
-  await click('.ai-model-card[data-ai-model="m-french"]');
+  await click('.ai-model-card[data-ai-model="m-minimal"]');
   await click('.ai-scene-pill[data-ai-scene="interior"]');
   const modelPick = await page.evaluate(`(() => ({
     layerSame: document.querySelector('.sheet-layer') === window.__aiLayer,
     sheetSame: document.querySelector('.sheet-ai-flat') === window.__aiSheet,
-    cardSame: document.querySelector('.ai-model-card[data-ai-model="m-commute"]') === window.__modelCard,
+    cardSame: document.querySelector('.ai-model-card[data-ai-model="m-french"]') === window.__modelCard,
     sceneSame: document.querySelector('.ai-scene-pill[data-ai-scene="studio"]') === window.__scenePill,
     modelPressed: [...document.querySelectorAll('.ai-model-card')].map(card => card.getAttribute('aria-pressed')),
     scenePressed: [...document.querySelectorAll('.ai-scene-pill')].map(card => card.getAttribute('aria-pressed')),
   }))()`);
   check('切换模特与场景只更新选中态，不重建抽屉或卡片节点',
     modelPick.layerSame && modelPick.sheetSame && modelPick.cardSame && modelPick.sceneSame
-      && modelPick.modelPressed.join(',') === 'false,true,false,false' && modelPick.scenePressed.join(',') === 'false,true,false', modelPick);
+      && modelPick.modelPressed.join(',') === 'false,true' && modelPick.scenePressed.join(',') === 'false,true,false', modelPick);
   await click('.ai-type-card[data-ai-type="flat"]');
   await waitFor(`document.querySelector('.ai-type-card[data-ai-type="flat"]').getAttribute('aria-pressed') === 'true'
     && document.querySelector('[data-ai-model-section]').hidden

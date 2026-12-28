@@ -66,23 +66,21 @@ async function startStudio(t) {
     if (url.pathname === '/admin/studio/api/internal/merchant/model-options' && req.method === 'GET') {
       return send(200, {
         models: [
-          { id: 'm-commute', name: '通勤简约', promptHint: 'secret-model-hint' },
-          { id: 'm-french', name: '法式知性', promptHint: 'secret-model-hint' },
-          { id: 'm-sweet', name: '清新甜美', promptHint: 'secret-model-hint' },
-          { id: 'm-casual', name: '休闲街头', promptHint: 'secret-model-hint' },
+          { id: 'm-french', name: '法式温柔', promptHint: 'secret-model-hint' },
+          { id: 'm-minimal', name: '极简高冷', promptHint: 'secret-model-hint' },
         ],
         scenes: [
           { id: 'studio', name: '纯色棚拍', prompt: 'secret-scene-prompt' },
           { id: 'interior', name: '极简室内', prompt: 'secret-scene-prompt' },
           { id: 'street', name: '自然街拍', prompt: 'secret-scene-prompt' },
         ],
-        defaultModelId: 'm-commute', defaultSceneId: 'studio', size: '3:4',
+        defaultModelId: 'm-french', defaultSceneId: 'studio', size: '3:4',
         secretChannel: 'secret-channel', secretModel: 'secret-model',
       });
     }
     let match = /^\/admin\/studio\/api\/internal\/merchant\/model-options\/models\/([A-Za-z0-9_-]{1,64})\/image$/.exec(url.pathname);
     if (match && req.method === 'GET') {
-      if (!['m-commute', 'm-french', 'm-sweet', 'm-casual'].includes(match[1])) {
+      if (!['m-french', 'm-minimal'].includes(match[1])) {
         return send(404, { error: { code: 'MODEL_IMAGE_MISSING' } });
       }
       res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=3600' });
@@ -472,17 +470,15 @@ test('AI model options proxy strips internal fields and serves images through au
   assert.equal(res.status, 200, JSON.stringify(res.data));
   assert.deepEqual(res.data, {
     models: [
-      { id: 'm-commute', name: '通勤简约', imageUrl: '/api/m/ai/model-options/models/m-commute/image' },
-      { id: 'm-french', name: '法式知性', imageUrl: '/api/m/ai/model-options/models/m-french/image' },
-      { id: 'm-sweet', name: '清新甜美', imageUrl: '/api/m/ai/model-options/models/m-sweet/image' },
-      { id: 'm-casual', name: '休闲街头', imageUrl: '/api/m/ai/model-options/models/m-casual/image' },
+      { id: 'm-french', name: '法式温柔', imageUrl: '/api/m/ai/model-options/models/m-french/image' },
+      { id: 'm-minimal', name: '极简高冷', imageUrl: '/api/m/ai/model-options/models/m-minimal/image' },
     ],
     scenes: [
       { id: 'studio', name: '纯色棚拍' },
       { id: 'interior', name: '极简室内' },
       { id: 'street', name: '自然街拍' },
     ],
-    defaultModelId: 'm-commute',
+    defaultModelId: 'm-french',
     defaultSceneId: 'studio',
     size: '3:4',
   });
@@ -538,7 +534,7 @@ test('AI model-shot accepts owned media and uploads, preserves file order, and v
 
   const form = new FormData();
   form.set('mediaIds', JSON.stringify([uploadA1.data.id]));
-  form.set('modelId', 'm-sweet');
+  form.set('modelId', 'm-minimal');
   form.set('sceneId', 'interior');
   form.append('files', new Blob([image], { type: 'image/png' }), 'ref.png');
   const mixedResponse = await fetch(f.service.url + '/api/m/ai/model-shot', {
@@ -574,7 +570,7 @@ test('AI model-shot accepts owned media and uploads, preserves file order, and v
   }
   const crossTenant = await f.send('/api/m/ai/model-shot', {
     method: 'POST', cookie: f.cookieA,
-    body: { mediaIds: [uploadB.data.id], modelId: 'm-commute', sceneId: 'studio' },
+    body: { mediaIds: [uploadB.data.id], modelId: 'm-french', sceneId: 'studio' },
   });
   assert.equal(crossTenant.status, 400, JSON.stringify(crossTenant.data));
   assert.equal(crossTenant.data.error.message.includes('素材已失效'), true);
@@ -620,7 +616,7 @@ test('AI model-shot by video session forwards opaque session and frames with mod
 
   const shot = await f.send('/api/m/ai/model-shot', {
     method: 'POST', cookie: f.cookieA,
-    body: { sessionId: session.id, frameIndices: [0, 2, 4], modelId: 'm-sweet', sceneId: 'interior' },
+    body: { sessionId: session.id, frameIndices: [0, 2, 4], modelId: 'm-minimal', sceneId: 'interior' },
   });
   assert.equal(shot.status, 200, JSON.stringify(shot.data));
   assert.equal(shot.data.jobId, jobIdA);
@@ -629,7 +625,7 @@ test('AI model-shot by video session forwards opaque session and frames with mod
   const shotCall = f.studio.calls.filter(call => call.path === '/admin/studio/api/internal/merchant/model-shot').at(-1);
   assert.deepEqual(shotCall.json, {
     merchantId: f.a.id, sessionId: 'vf-0123456789abcdef0123456789abcdef',
-    frameIndices: [0, 2, 4], modelId: 'm-sweet', sceneId: 'interior',
+    frameIndices: [0, 2, 4], modelId: 'm-minimal', sceneId: 'interior',
   });
 
   const defaults = await f.send('/api/m/ai/model-shot', {
@@ -644,14 +640,14 @@ test('AI model-shot by video session forwards opaque session and frames with mod
 
   const callsBefore = f.studio.calls.filter(call => call.path === '/admin/studio/api/internal/merchant/model-shot').length;
   const wrongTenant = await f.send('/api/m/ai/model-shot', {
-    method: 'POST', cookie: f.cookieB, body: { sessionId: session.id, frameIndices: [0], modelId: 'm-commute', sceneId: 'studio' },
+    method: 'POST', cookie: f.cookieB, body: { sessionId: session.id, frameIndices: [0], modelId: 'm-french', sceneId: 'studio' },
   });
   assert.equal(wrongTenant.status, 404);
   assert.equal(wrongTenant.data.error.code, 'ai_session_expired');
   const quotaB = await f.send('/api/m/ai/quota', { cookie: f.cookieB });
   assert.equal(quotaB.data.remainingToday, 5);
   const tooManyFrames = await f.send('/api/m/ai/model-shot', {
-    method: 'POST', cookie: f.cookieA, body: { sessionId: session.id, frameIndices: [0, 1, 2, 3, 4, 5], modelId: 'm-commute', sceneId: 'studio' },
+    method: 'POST', cookie: f.cookieA, body: { sessionId: session.id, frameIndices: [0, 1, 2, 3, 4, 5], modelId: 'm-french', sceneId: 'studio' },
   });
   assert.equal(tooManyFrames.status, 400);
   assert.equal(tooManyFrames.data.error.message.includes('1–5'), true);
@@ -673,7 +669,7 @@ test('AI model-shot releases quota on submit failure and refunds quota when the 
   await f.setLimit(f.a.id, 2);
   const upload = await f.uploadMedia(f.cookieA, image);
   const submitted = await f.send('/api/m/ai/model-shot', {
-    method: 'POST', cookie: f.cookieA, body: { mediaIds: [upload.data.id], modelId: 'm-commute', sceneId: 'studio' },
+    method: 'POST', cookie: f.cookieA, body: { mediaIds: [upload.data.id], modelId: 'm-french', sceneId: 'studio' },
   });
   assert.equal(submitted.status, 200, JSON.stringify(submitted.data));
   assert.equal(submitted.data.jobId, jobIdA);
@@ -690,7 +686,7 @@ test('AI model-shot releases quota on submit failure and refunds quota when the 
 
   f.studio.state.failSubmit = true;
   const submitFailed = await f.send('/api/m/ai/model-shot', {
-    method: 'POST', cookie: f.cookieA, body: { mediaIds: [upload.data.id], modelId: 'm-commute', sceneId: 'studio' },
+    method: 'POST', cookie: f.cookieA, body: { mediaIds: [upload.data.id], modelId: 'm-french', sceneId: 'studio' },
   });
   assert.equal(submitFailed.status, 503, JSON.stringify(submitFailed.data));
   assert.equal(submitFailed.data.error.code, 'ai_model_unavailable');
@@ -700,7 +696,7 @@ test('AI model-shot releases quota on submit failure and refunds quota when the 
 
   f.studio.state.failSubmit = false;
   const retried = await f.send('/api/m/ai/model-shot', {
-    method: 'POST', cookie: f.cookieA, body: { mediaIds: [upload.data.id], modelId: 'm-commute', sceneId: 'studio' },
+    method: 'POST', cookie: f.cookieA, body: { mediaIds: [upload.data.id], modelId: 'm-french', sceneId: 'studio' },
   });
   assert.equal(retried.status, 200, JSON.stringify(retried.data));
   assert.equal(retried.data.remainingToday, 1);

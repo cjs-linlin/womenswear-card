@@ -3,7 +3,7 @@
     "新增款式表单显示 AI 生图入口且剩余 3 次",
     "无款式图片时切到模特图不报错：无预填图、提示上传 1–3 张服装参考图且生成禁用",
     "切到模特图原地更新并自动带入款式表单已有图片",
-    "默认选中第 1 个预设模特与纯色棚拍场景",
+    "2 个正式预设模特横向卡片正常展示，默认选中第 1 个与纯色棚拍",
     "切换模特与场景仅更新 aria-pressed / 选中样式，不替换抽屉或卡片节点",
     "自动带入 + 手动上传合计 2 张，生成按钮保持可用",
     "同一次打开期间切换图片/视频 Tab 与类型 Tab 不覆盖用户增删和选择",
@@ -47,25 +47,13 @@
     },
     {
       "method": "GET",
-      "path": "/admin/studio/api/internal/merchant/model-options/models/m-commute/image",
-      "contentType": "",
-      "bytes": 0
-    },
-    {
-      "method": "GET",
       "path": "/admin/studio/api/internal/merchant/model-options/models/m-french/image",
       "contentType": "",
       "bytes": 0
     },
     {
       "method": "GET",
-      "path": "/admin/studio/api/internal/merchant/model-options/models/m-sweet/image",
-      "contentType": "",
-      "bytes": 0
-    },
-    {
-      "method": "GET",
-      "path": "/admin/studio/api/internal/merchant/model-options/models/m-casual/image",
+      "path": "/admin/studio/api/internal/merchant/model-options/models/m-minimal/image",
       "contentType": "",
       "bytes": 0
     },
@@ -78,12 +66,12 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/model-shot",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-054097921469",
-      "bytes": 15266,
+      "contentType": "multipart/form-data; boundary=----formdata-undici-036081281854",
+      "bytes": 15267,
       "jobId": "mj-00000000000000000000000000000001",
       "multipart": {
-        "merchantId": "0bd892d0-8a9c-456d-9bee-d3a7bb148aed",
-        "modelId": "m-french",
+        "merchantId": "fb0f2d5c-2ea0-437e-a2a5-bdfafd5a79d8",
+        "modelId": "m-minimal",
         "sceneId": "interior",
         "mediaIds": null,
         "files": [
@@ -135,12 +123,12 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/model-shot",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-083982082432",
-      "bytes": 3277,
+      "contentType": "multipart/form-data; boundary=----formdata-undici-038525340489",
+      "bytes": 3279,
       "jobId": "mj-00000000000000000000000000000002",
       "multipart": {
-        "merchantId": "0bd892d0-8a9c-456d-9bee-d3a7bb148aed",
-        "modelId": "m-sweet",
+        "merchantId": "fb0f2d5c-2ea0-437e-a2a5-bdfafd5a79d8",
+        "modelId": "m-minimal",
         "sceneId": "street",
         "mediaIds": null,
         "files": [
@@ -222,13 +210,13 @@
       "bytes": 164,
       "jobId": "mj-00000000000000000000000000000003",
       "json": {
-        "merchantId": "0bd892d0-8a9c-456d-9bee-d3a7bb148aed",
+        "merchantId": "fb0f2d5c-2ea0-437e-a2a5-bdfafd5a79d8",
         "sessionId": "vf-0123456789abcdef0123456789abcdef",
         "frameIndices": [
           1,
           0
         ],
-        "modelId": "m-casual",
+        "modelId": "m-french",
         "sceneId": "street"
       }
     },

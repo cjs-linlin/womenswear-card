@@ -69,32 +69,20 @@
     },
     {
       "method": "GET",
-      "path": "/admin/studio/api/internal/merchant/model-options/models/m-commute/image",
-      "contentType": "",
-      "bytes": 0
-    },
-    {
-      "method": "GET",
       "path": "/admin/studio/api/internal/merchant/model-options/models/m-french/image",
       "contentType": "",
       "bytes": 0
     },
     {
       "method": "GET",
-      "path": "/admin/studio/api/internal/merchant/model-options/models/m-sweet/image",
-      "contentType": "",
-      "bytes": 0
-    },
-    {
-      "method": "GET",
-      "path": "/admin/studio/api/internal/merchant/model-options/models/m-casual/image",
+      "path": "/admin/studio/api/internal/merchant/model-options/models/m-minimal/image",
       "contentType": "",
       "bytes": 0
     },
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-084929296180",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-025889113643",
       "bytes": 12151
     },
     {
@@ -124,7 +112,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/ai/garment-name",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-070383992396",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-043027621308",
       "bytes": 2960,
       "garment": {
         "kind": "multipart",
@@ -148,7 +136,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-071263941440",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-080911710123",
       "bytes": 12151
     },
     {
@@ -191,12 +179,6 @@
     },
     {
       "method": "GET",
-      "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/5",
-      "contentType": "",
-      "bytes": 0
-    },
-    {
-      "method": "GET",
       "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/2",
       "contentType": "",
       "bytes": 0
@@ -210,6 +192,12 @@
     {
       "method": "GET",
       "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/4",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/5",
       "contentType": "",
       "bytes": 0
     },
@@ -262,11 +250,11 @@
   "savedProduct": {
     "name": "法式白衬衫",
     "sku": "SH-001",
-    "categoryId": "e3754d57-58a9-4c12-aaf1-7bf625b03493",
+    "categoryId": "8cc49f7e-403b-4439-9ebd-4b2d5d8e13d9",
     "tagIds": [],
     "mediaIds": [
-      "c076bc71-6446-4458-8bbb-6d4f4c042ecf",
-      "50ed755a-d1d0-4515-be2d-afa9fa45bd95"
+      "fa266dfd-2d5f-4667-bfe2-141de0d5f0a8",
+      "1c224366-6af9-47a9-91c5-add1c0e37656"
     ]
   },
   "exceptions": []
