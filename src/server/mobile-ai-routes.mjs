@@ -17,6 +17,8 @@ const STUDIO_SHORT_TIMEOUT_MS = 60_000;
 const MOBILE_JOB_ID = /^mj-[0-9a-f]{32}$/;
 const STUDIO_SESSION_ID = /^vf-[A-Za-z0-9_-]{1,64}$/;
 const IMAGE_TYPE = /^image\/(jpeg|png|webp|gif|avif)$/;
+const MODEL_OPTION_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const MODEL_MEDIA_TYPE = /^image\/(jpeg|png|webp)$/;
 
 const fail = (code, status, message) => new MerchantStoreError(code, status, message);
 const invalidInput = (message = '请检查填写内容。') => fail('invalid_mobile_input', 400, message);
@@ -63,6 +65,32 @@ function parseFrameIndices(value) {
     indices.push(item);
   }
   return indices;
+}
+
+function parseModelOptionId(value, label) {
+  if (value === undefined || value === null) return '';
+  if (typeof value !== 'string') throw invalidInput(`${label}无效。`);
+  const text = value.trim();
+  if (!text) return '';
+  if (!MODEL_OPTION_ID.test(text)) throw invalidInput(`${label}无效。`);
+  return text;
+}
+
+function parseMediaIds(value) {
+  if (value === undefined || value === null || value === '') return [];
+  let parsed;
+  if (typeof value === 'string') {
+    try { parsed = JSON.parse(value); } catch { throw invalidInput('图片素材格式不正确。'); }
+  } else parsed = value;
+  if (!Array.isArray(parsed) || parsed.length > MAX_REFS) throw invalidInput(`服装参考图最多 ${MAX_REFS} 张。`);
+  const ids = [];
+  for (const item of parsed) {
+    if (typeof item !== 'string' || !item.trim() || item.trim().length > 128 || ids.includes(item.trim())) {
+      throw invalidInput('图片素材格式不正确。');
+    }
+    ids.push(item.trim());
+  }
+  return ids;
 }
 
 function signSession(studioSessionId, merchantId, secret) {
@@ -159,13 +187,20 @@ function mapStudioError(status, payload, context = 'generic') {
     return fail('ai_session_expired', 404, '素材已过期，请重新选择视频。');
   }
   if (code === 'MERCHANT_JOB_NOT_READY') {
-    return fail('ai_job_not_ready', 409, '平拍图还在生成中，请稍候。');
+    return fail('ai_job_not_ready', 409, 'AI 任务还在生成中，请稍候。');
   }
   if (code === 'MERCHANT_JOB_FAILED') {
-    return fail('ai_job_failed', 409, '平拍图生成失败，请重新生成。');
+    return fail('ai_job_failed', 409, 'AI 任务生成失败，请重新生成。');
   }
   if (code === 'MERCHANT_JOB_NOT_FOUND') {
-    return fail('ai_job_not_found', 404, 'AI 平拍任务不存在。');
+    return fail('ai_job_not_found', 404, 'AI 生成任务不存在。');
+  }
+  if (context === 'model-submit') {
+    if (['INVALID_MODEL_OPTION', 'INVALID_SCENE', 'INVALID_IMAGE', 'TOO_MANY_REFS', 'UNSUPPORTED_FIELD', 'INVALID_ARGUMENT'].includes(code)
+      && !String(code).startsWith('MERCHANT_MODEL_PRESET')) {
+      return invalidInput('素材或选项无效，请重新选择。');
+    }
+    return fail('ai_model_unavailable', 503, 'AI 模特图服务暂不可用，请稍后再试。');
   }
   if (context === 'submit') {
     if (['INVALID_IMAGE', 'TOO_MANY_REFS', 'UNSUPPORTED_FIELD', 'INVALID_ARGUMENT'].includes(code)
@@ -174,10 +209,11 @@ function mapStudioError(status, payload, context = 'generic') {
     }
     return fail('ai_flat_unavailable', 503, 'AI 平拍服务暂不可用，请稍后再试。');
   }
+  if (context === 'options') return fail('ai_service_unavailable', 503, 'AI 模特图选项暂不可用，请稍后再试。');
   if (context === 'pick') return fail('ai_service_unavailable', 503, 'AI 挑图暂不可用，请稍后再试。');
   if (context === 'garment') return fail('ai_service_unavailable', 503, 'AI 写文案暂不可用，请稍后再试。');
   if ([400, 413, 415].includes(status)) return invalidInput('素材无效，请重新选择。');
-  if (status === 404 && context === 'job') return fail('ai_job_not_found', 404, 'AI 平拍任务不存在。');
+  if (status === 404 && context === 'job') return fail('ai_job_not_found', 404, 'AI 生成任务不存在。');
   if (status === 404 && context === 'session') return fail('ai_session_expired', 404, '素材已过期，请重新选择视频。');
   return fail('ai_service_unavailable', 503, 'AI 平拍服务暂不可用，请稍后再试。');
 }
@@ -286,6 +322,88 @@ export function createMobileAiDispatcher({
     return { kind: 'session', sessionId: sessionRaw.trim(), frameIndices: parseFrameIndices(indicesRaw) };
   }
 
+  async function parseModelShotMultipart(request) {
+    const contentType = request.headers['content-type'] || '';
+    if (!/^multipart\/form-data;\s*boundary=/i.test(contentType)) throw invalidInput('请使用文件上传接口。');
+    const body = await readBody(request, MAX_FLAT_BODY_BYTES, '参考图片总大小超过限制。');
+    let form;
+    try {
+      form = await new Request('http://localhost/ai-model-shot', { method: 'POST', headers: { 'Content-Type': contentType }, body }).formData();
+    } catch {
+      throw invalidInput('上传内容不完整，请重新选择。');
+    }
+    const allowed = new Set(['files', 'file', 'mediaIds', 'modelId', 'sceneId']);
+    if ([...form.keys()].some(key => !allowed.has(key))) throw invalidInput('请求包含不支持的字段。');
+    for (const key of ['mediaIds', 'modelId', 'sceneId']) {
+      if (form.getAll(key).length > 1) throw invalidInput('请求包含不支持的字段。');
+    }
+    const modelId = parseModelOptionId(form.get('modelId'), '模特选项');
+    const sceneId = parseModelOptionId(form.get('sceneId'), '场景选项');
+    const mediaIds = parseMediaIds(form.get('mediaIds'));
+    const entries = [...form.getAll('files'), ...form.getAll('file')];
+    if (mediaIds.length + entries.length > MAX_REFS) throw invalidInput(`服装参考图最多 ${MAX_REFS} 张。`);
+    if (!mediaIds.length && !entries.length) throw invalidInput(`请选择 1–${MAX_REFS} 张服装参考图，或选择抽帧画面。`);
+    const files = [];
+    for (const entry of entries) {
+      if (!entry || typeof entry === 'string' || typeof entry.arrayBuffer !== 'function') throw invalidInput('参考图格式不正确。');
+      if (!entry.size || entry.size > MAX_FLAT_FILE_BYTES) throw fail('media_too_large', 413, '单张参考图不能超过 15 MB。');
+      files.push({
+        bytes: Buffer.from(await entry.arrayBuffer()),
+        filename: safeFilename(entry.name),
+        contentType: typeof entry.type === 'string' && entry.type ? entry.type : 'application/octet-stream',
+      });
+    }
+    return { kind: 'files', mediaIds, files, modelId, sceneId };
+  }
+
+  async function resolveModelMediaFiles(token, mediaIds) {
+    const files = [];
+    for (const mediaId of mediaIds) {
+      let media;
+      try {
+        media = await store.mobileGetMedia(token, mediaId);
+      } catch (error) {
+        if (error instanceof MerchantStoreError && error.code === 'media_not_found') throw invalidInput('素材已失效，请重新选择。');
+        throw error;
+      }
+      const contentType = typeof media?.contentType === 'string' ? media.contentType.toLowerCase() : '';
+      const bytes = media?.content instanceof Uint8Array ? Buffer.from(media.content) : null;
+      if (!bytes || !bytes.length || !MODEL_MEDIA_TYPE.test(contentType)) {
+        throw invalidInput('仅支持 JPEG、PNG 或 WebP 参考图。');
+      }
+      if (bytes.length > MAX_FLAT_FILE_BYTES) throw fail('media_too_large', 413, '单张参考图不能超过 15 MB。');
+      const extension = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
+      files.push({ bytes, filename: `media-${files.length + 1}.${extension}`, contentType });
+    }
+    return files;
+  }
+
+  function transformModelOptions(payload) {
+    if (!payload || typeof payload !== 'object') {
+      throw fail('ai_service_unavailable', 503, 'AI 模特图选项暂不可用，请稍后再试。');
+    }
+    const models = (Array.isArray(payload.models) ? payload.models : [])
+      .filter(item => item && typeof item.id === 'string' && MODEL_OPTION_ID.test(item.id) && typeof item.name === 'string' && item.name.trim())
+      .map(item => ({
+        id: item.id,
+        name: item.name.trim().slice(0, 20),
+        imageUrl: `/api/m/ai/model-options/models/${encodeURIComponent(item.id)}/image`,
+      }));
+    const scenes = (Array.isArray(payload.scenes) ? payload.scenes : [])
+      .filter(item => item && typeof item.id === 'string' && MODEL_OPTION_ID.test(item.id) && typeof item.name === 'string' && item.name.trim())
+      .map(item => ({ id: item.id, name: item.name.trim().slice(0, 20) }));
+    if (!models.length || !scenes.length) {
+      throw fail('ai_service_unavailable', 503, 'AI 模特图选项暂不可用，请稍后再试。');
+    }
+    return {
+      models,
+      scenes,
+      defaultModelId: models.some(item => item.id === payload.defaultModelId) ? payload.defaultModelId : models[0].id,
+      defaultSceneId: scenes.some(item => item.id === payload.defaultSceneId) ? payload.defaultSceneId : scenes[0].id,
+      size: '3:4',
+    };
+  }
+
   async function resolveSessionInput(input, merchantId) {
     const configuration = studio.connection();
     const studioSessionId = verifySession(input.sessionId, merchantId, configuration.internalToken);
@@ -331,6 +449,61 @@ export function createMobileAiDispatcher({
     }
   }
 
+  async function submitModelShot(token, merchantId, input) {
+    const reservation = await store.mobileReserveAiFlatJob(token);
+    try {
+      let upstream;
+      if (input.kind === 'session') {
+        const resolved = await resolveSessionInput(input, merchantId);
+        upstream = {
+          kind: 'json',
+          payload: {
+            merchantId,
+            sessionId: resolved.studioSessionId,
+            frameIndices: resolved.frameIndices,
+            ...(input.modelId ? { modelId: input.modelId } : {}),
+            ...(input.sceneId ? { sceneId: input.sceneId } : {}),
+          },
+        };
+      } else {
+        const mediaFiles = await resolveModelMediaFiles(token, input.mediaIds || []);
+        upstream = {
+          kind: 'files',
+          files: [...mediaFiles, ...(input.files || [])],
+          modelId: input.modelId,
+          sceneId: input.sceneId,
+        };
+      }
+      let result;
+      if (upstream.kind === 'json') {
+        result = await studio.request({
+          method: 'POST', path: '/api/internal/merchant/model-shot', context: 'model-submit', timeoutMs: STUDIO_TIMEOUT_MS,
+          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upstream.payload),
+        });
+      } else {
+        const form = new FormData();
+        form.append('merchantId', merchantId);
+        if (upstream.modelId) form.append('modelId', upstream.modelId);
+        if (upstream.sceneId) form.append('sceneId', upstream.sceneId);
+        for (const file of upstream.files) {
+          form.append('files', new Blob([file.bytes], { type: file.contentType }), file.filename);
+        }
+        result = await studio.request({
+          method: 'POST', path: '/api/internal/merchant/model-shot', context: 'model-submit', timeoutMs: STUDIO_TIMEOUT_MS, body: form,
+        });
+      }
+      if (typeof result.jobId !== 'string' || !MOBILE_JOB_ID.test(result.jobId)) {
+        throw fail('ai_model_unavailable', 503, 'AI 模特图服务暂不可用，请稍后再试。');
+      }
+      const attached = await store.mobileAttachAiFlatJob(token, reservation.reservationId, result.jobId);
+      return { jobId: result.jobId, status: 'queued', remainingToday: attached.quota.remainingToday };
+    } catch (error) {
+      try { await store.mobileReleaseAiFlatJob(token, reservation.reservationId); } catch { /* keep original error */ }
+      if (error instanceof MerchantStoreError) throw error;
+      throw fail('ai_model_unavailable', 503, 'AI 模特图服务暂不可用，请稍后再试。');
+    }
+  }
+
   async function dispatch(request, response, url) {
     if (!isMobileAiPath(url.pathname)) return false;
     requireCapable();
@@ -343,6 +516,38 @@ export function createMobileAiDispatcher({
       if (method !== 'GET') throw fail('mobile_method_not_allowed', 405, '请求方法不支持。');
       noQuery(url);
       return respond(200, await store.mobileGetAiQuota(token));
+    }
+
+    if (path === '/api/m/ai/model-options') {
+      if (method !== 'GET') throw fail('mobile_method_not_allowed', 405, '请求方法不支持。');
+      noQuery(url);
+      const result = await studio.request({
+        method: 'GET', path: '/api/internal/merchant/model-options',
+        timeoutMs: STUDIO_SHORT_TIMEOUT_MS, context: 'options',
+      });
+      return respond(200, transformModelOptions(result));
+    }
+
+    const modelOptionImage = /^\/api\/m\/ai\/model-options\/models\/([^/]+)\/image$/.exec(path);
+    if (modelOptionImage) {
+      if (!['GET', 'HEAD'].includes(method)) throw fail('mobile_method_not_allowed', 405, '请求方法不支持。');
+      noQuery(url);
+      let modelId;
+      try { modelId = decodeURIComponent(modelOptionImage[1]); } catch { throw invalidInput('模特选项无效。'); }
+      if (!MODEL_OPTION_ID.test(modelId)) throw invalidInput('模特选项无效。');
+      const result = await studio.request({
+        method: 'GET', path: `/api/internal/merchant/model-options/models/${encodeURIComponent(modelId)}/image`,
+        binary: true, timeoutMs: STUDIO_SHORT_TIMEOUT_MS, context: 'options',
+      });
+      if (!/^image\//.test(result.contentType)) {
+        throw fail('ai_service_unavailable', 503, 'AI 模特图选项暂不可用，请稍后再试。');
+      }
+      response.writeHead(200, {
+        'Content-Type': result.contentType, 'Content-Length': result.bytes.length,
+        'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff',
+      });
+      response.end(method === 'HEAD' ? undefined : result.bytes);
+      return true;
     }
 
     if (path === '/api/m/ai/video-frames/extract') {
@@ -433,6 +638,46 @@ export function createMobileAiDispatcher({
         throw invalidInput('请使用文件上传或抽帧选择。');
       }
       return respond(200, await submitFlatLay(token, merchantId, input));
+    }
+
+    if (path === '/api/m/ai/model-shot') {
+      if (method !== 'POST') throw fail('mobile_method_not_allowed', 405, '请求方法不支持。');
+      noQuery(url);
+      const contentType = String(request.headers['content-type'] || '').toLowerCase();
+      let input;
+      if (contentType.startsWith('multipart/form-data')) {
+        input = await parseModelShotMultipart(request);
+      } else if (contentType.startsWith('application/json')) {
+        const payload = await readJson(request);
+        const allowed = ['sessionId', 'frameIndices', 'modelId', 'sceneId', 'mediaIds'];
+        if (Object.keys(payload).some(key => !allowed.includes(key))) {
+          throw invalidInput('请求包含不支持的字段。');
+        }
+        const modelId = parseModelOptionId(payload.modelId, '模特选项');
+        const sceneId = parseModelOptionId(payload.sceneId, '场景选项');
+        const hasSession = payload.sessionId !== undefined;
+        const hasMedia = payload.mediaIds !== undefined;
+        if (hasSession && hasMedia) throw invalidInput('图片与抽帧素材只能二选一。');
+        if (hasSession) {
+          if (typeof payload.sessionId !== 'string' || !payload.sessionId.trim() || !Array.isArray(payload.frameIndices)) {
+            throw invalidInput(`请选择 1–${MAX_FRAME_REFS} 张抽帧，或上传参考图。`);
+          }
+          input = {
+            kind: 'session', sessionId: payload.sessionId.trim(),
+            frameIndices: parseFrameIndices(payload.frameIndices), modelId, sceneId,
+          };
+        } else if (hasMedia) {
+          if (payload.frameIndices !== undefined) throw invalidInput('图片与抽帧素材只能二选一。');
+          const mediaIds = parseMediaIds(payload.mediaIds);
+          if (!mediaIds.length) throw invalidInput(`请选择 1–${MAX_REFS} 张服装参考图，或选择抽帧画面。`);
+          input = { kind: 'files', mediaIds, files: [], modelId, sceneId };
+        } else {
+          throw invalidInput(`请选择 1–${MAX_REFS} 张服装参考图，或选择抽帧画面。`);
+        }
+      } else {
+        throw invalidInput('请使用文件上传或抽帧选择。');
+      }
+      return respond(200, await submitModelShot(token, merchantId, input));
     }
 
     const jobImage = /^\/api\/m\/ai\/jobs\/([^/]+)\/image$/.exec(path);
