@@ -11,6 +11,7 @@ import {
   aiQuotaDate, aiQuotaSummary, aiQuotaNotEnabled, aiQuotaExhausted, aiJobNotFound,
   aiReservationNotFound, aiJobConflict,
 } from './storage/domain/mobile-ai.mjs';
+import { initializeLocalAiPipeline, localAiPipeline } from './local-ai-pipeline.mjs';
 
 export { MOBILE_SESSION_TTL_MS, MOBILE_TOKEN_PATTERN, mobileShape, mobileLoginInput };
 
@@ -53,6 +54,7 @@ export function initializeLocalMobileMerchant(database) {
     );
     CREATE INDEX IF NOT EXISTS mobile_ai_jobs_quota_date ON merchant_ai_flat_jobs(merchant_id, quota_date, state);
   `);
+  initializeLocalAiPipeline(database);
 }
 
 export function revokeMerchantMobileSessions(database, merchantId, time) {
@@ -343,5 +345,6 @@ export function localMobileMerchant(database, { store, transaction, now = Date.n
         return { reservationId: row.reservation_id, quotaDate: row.quota_date, refunded, quota: aiQuotaFor(id, now()).summary };
       });
     },
+    ...localAiPipeline(database, { store, transaction, now, withSession, aiQuotaFor }),
   };
 }

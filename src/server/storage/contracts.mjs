@@ -53,6 +53,10 @@ export const MOBILE_STORE_METHODS = Object.freeze([
   'mobileUploadMedia', 'mobileGetMedia', 'mobileGetMediaPoster', 'mobileGetMediaUsage',
   'mobileGetAiQuota', 'mobileReserveAiFlatJob', 'mobileAttachAiFlatJob', 'mobileReleaseAiFlatJob',
   'mobileGetAiFlatJob', 'mobileRefundAiFlatJob',
+  'mobileCreateAiPipeline', 'mobileListAiPipelines', 'mobileGetAiPipeline', 'mobileRedrawAiPipeline', 'mobileRetryAiPipeline',
+  'aiPipelineClaimNext', 'aiPipelineHeartbeat', 'aiPipelineUpdate', 'aiPipelineReleaseLease', 'aiPipelineAttachJob',
+  'aiPipelineRefundReservation', 'aiPipelineCreateDraftProduct', 'aiPipelineUpdateDraftProduct',
+  'aiPipelineGetMedia', 'aiPipelineImportImage', 'aiPipelineCategories',
 ]);
 // Optional, complete visitor H5 capability (public read + mobile settings/notifications).
 export const VISITOR_STORE_METHODS = Object.freeze([

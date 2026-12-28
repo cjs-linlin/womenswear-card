@@ -32,6 +32,7 @@ const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261218010000_card_media_limit_and_featured_map.sql',
   '20261225010000_card_mobile_ai_quota.sql',
   '20261228010000_card_merchant_rename.sql',
+  '20261229010000_card_mobile_ai_pipeline.sql',
 ]);
 const ADMIN = Object.freeze({ username: 'synthetic-mobile-runtime-admin',
   password: 'Synthetic-mobile-runtime-password-2026!' });
@@ -236,7 +237,7 @@ test('mobile runtime composition, dual contexts, fetch envelopes and legacy reje
     assert.equal(typeof store[name], 'function', name);
     assert.ok(runtime.capabilities.implemented.includes(name), name);
   }
-  assert.equal(MOBILE_STORE_METHODS.length, 28);
+  assert.equal(MOBILE_STORE_METHODS.length, 44);
 
   let merchant;
   await f.admin(async () => {
@@ -2093,6 +2094,161 @@ test('PG AI quota reserves atomically, refunds idempotently, isolates tenants an
     assert.deepEqual(sortedKeys(request.parameters.p_args), ['input', 'operation']);
     assert.equal(Object.hasOwn(request.parameters.p_args.input, 'merchantId'), false);
     assert.equal(Object.hasOwn(request.parameters.p_args.input, 'quotaDate'), false);
+  }
+});
+
+test('PG AI pipeline persists worker leases, drafts, redraws, publish pin state and media under mobile/service contexts', async t => {
+  const f = await createMobileRuntime(t);
+  const { store, runtime } = f;
+  const a = await f.admin(() => store.createMerchant('合成流水线商家A'));
+  const b = await f.admin(() => store.createMerchant('合成流水线商家B'));
+  await f.admin(() => store.setMobileCredentials(a.id, { phone: '13800000021', password: PW_A }));
+  await f.admin(() => store.setMobileCredentials(b.id, { phone: '13900000022', password: PW_B }));
+  await f.admin(() => store.updateMerchantConfig(a.id, { aiFlatDailyLimit: 20 }));
+  f.advance(Date.parse('2026-12-24T15:59:59.000Z') - f.clock);
+  const tokenA = (await store.mobileLogin({ phone: '13800000021', password: PW_A })).token;
+  const tokenB = (await store.mobileLogin({ phone: '13900000022', password: PW_B })).token;
+  const video = await store.mobileUploadMedia(tokenA, { kind: 'video', bytes: MP4, contentType: 'video/mp4' });
+
+  const created = await store.mobileCreateAiPipeline(tokenA, {
+    sourceVideoMediaId: video.id, modelId: 'm-french', sceneId: 'studio',
+  });
+  assert.equal(created.pipeline.status, 'queued');
+  assert.equal(created.pipeline.product, null);
+  assert.equal(created.pipeline.awaitingConfirm, false);
+  assert.deepEqual(created.quota, { enabled: true, dailyLimit: 20, usedToday: 2, remainingToday: 18 });
+  const pipelineId = created.pipeline.id;
+  assert.match(pipelineId, UUID_RE);
+  await expectError(() => store.mobileGetAiPipeline(tokenB, pipelineId), 'ai_pipeline_not_found', 404);
+  await expectError(() => store.mobileCreateAiPipeline(tokenA, {
+    sourceVideoMediaId: 'missing-video', modelId: 'm-french', sceneId: 'studio',
+  }), 'invalid_mobile_input', 400);
+
+  // Worker methods are service-only in the PG adapter.
+  await expectError(() => store.aiPipelineClaimNext('worker-x', 60000), 'storage_backend_unavailable', 503);
+  const category = await store.mobileSaveCategory(tokenA, null, '连衣裙');
+  const pipelineCategories = await runtime.runWorker(() => store.aiPipelineCategories(a.id));
+  assert.deepEqual(pipelineCategories, { items: [{ id: category.id, name: category.name }] });
+  await expectError(() => store.aiPipelineCategories(a.id), 'storage_backend_unavailable', 503);
+  const claim = await runtime.runWorker(() => store.aiPipelineClaimNext('worker-a', 60000));
+  assert.equal(claim.claimed, true);
+  assert.equal(claim.pipeline.id, pipelineId);
+  assert.equal(claim.pipeline.leaseOwner, 'worker-a');
+  assert.equal(claim.pipeline.attemptCount, 1);
+  assert.match(claim.pipeline.flatReservationId, UUID_RE);
+  assert.equal((await runtime.runWorker(() => store.aiPipelineClaimNext('worker-b', 60000))).claimed, false);
+  assert.equal((await runtime.runWorker(() => store.aiPipelineHeartbeat(pipelineId, 'worker-a', 60000))).alive, true);
+  assert.equal((await runtime.runWorker(() => store.aiPipelineHeartbeat(pipelineId, 'worker-b', 60000))).alive, false);
+  await expectError(() => runtime.runWorker(() => store.aiPipelineUpdate(pipelineId, 'worker-b', { status: 'extracting' })),
+    'ai_pipeline_conflict', 409);
+
+  await runtime.runWorker(() => store.aiPipelineUpdate(pipelineId, 'worker-a', { status: 'extracting' }));
+  const keyframes = [];
+  for (let index = 0; index < 3; index += 1) {
+    keyframes.push(await runtime.runWorker(() => store.aiPipelineImportImage(a.id, { bytes: PNG, contentType: 'image/png' })));
+  }
+  await runtime.runWorker(() => store.aiPipelineUpdate(pipelineId, 'worker-a', {
+    status: 'flat_running', keyframeMediaIds: keyframes.map(item => item.id),
+  }));
+  const flatJob = 'mj-' + 'f'.repeat(32);
+  const attached = await runtime.runWorker(() => store.aiPipelineAttachJob(pipelineId, 'worker-a', 'flat', flatJob));
+  assert.equal(attached.pipeline.flatStudioJobId, flatJob);
+  assert.deepEqual(await runtime.runWorker(() => store.aiPipelineAttachJob(pipelineId, 'worker-a', 'flat', flatJob)), attached);
+
+  const flat = await runtime.runWorker(() => store.aiPipelineImportImage(a.id, { bytes: PNG, contentType: 'image/png' }));
+  await runtime.runWorker(() => store.aiPipelineUpdate(pipelineId, 'worker-a', {
+    status: 'copy_running', flatMediaId: flat.id,
+  }));
+  const draft = await runtime.runWorker(() => store.aiPipelineCreateDraftProduct(pipelineId, 'worker-a'));
+  const productId = draft.pipeline.draftProductId;
+  assert.match(productId, UUID_RE);
+  assert.equal(draft.pipeline.product.name, 'AI 上新款');
+  assert.equal(draft.pipeline.product.archived, true);
+  assert.deepEqual(draft.pipeline.product.mediaIds, [flat.id]);
+  assert.equal((await dbRow(f, 'SELECT archived FROM card_app.catalog_products WHERE id=$1', [productId])).archived, true);
+  assert.deepEqual(await runtime.runWorker(() => store.aiPipelineCreateDraftProduct(pipelineId, 'worker-a')),
+    draft);
+
+  await runtime.runWorker(() => store.aiPipelineUpdate(pipelineId, 'worker-a', {
+    generatedName: '法式针织开衫', generatedDescription: '柔软亲肤 #法式 #针织', generatedTags: ['法式', '针织'],
+    categoryId: null, categoryConfidence: null,
+  }));
+  const copied = await runtime.runWorker(() => store.aiPipelineUpdateDraftProduct(pipelineId, 'worker-a', {
+    name: '法式针织开衫', description: '柔软亲肤 #法式 #针织',
+  }));
+  assert.equal(copied.pipeline.product.name, '法式针织开衫');
+  assert.equal(copied.pipeline.product.description, '柔软亲肤 #法式 #针织');
+
+  const model = await runtime.runWorker(() => store.aiPipelineImportImage(a.id, { bytes: PNG, contentType: 'image/png' }));
+  await runtime.runWorker(() => store.aiPipelineUpdate(pipelineId, 'worker-a', { status: 'model_running' }));
+  const modelJob = 'mj-' + 'm'.repeat(32);
+  assert.equal((await runtime.runWorker(() => store.aiPipelineAttachJob(pipelineId, 'worker-a', 'model', modelJob))).pipeline.modelStudioJobId, modelJob);
+  const done = await runtime.runWorker(() => store.aiPipelineUpdate(pipelineId, 'worker-a', {
+    status: 'pending_confirm', modelMediaId: model.id,
+  }));
+  assert.equal(done.pipeline.status, 'pending_confirm');
+  assert.notEqual(done.pipeline.finishedAt, null);
+  await runtime.runWorker(() => store.aiPipelineUpdateDraftProduct(pipelineId, 'worker-a', { mediaIds: [model.id, flat.id] }));
+  const released = await runtime.runWorker(() => store.aiPipelineReleaseLease(pipelineId, 'worker-a'));
+  assert.equal(released.released, true);
+  assert.equal(released.pipeline.leaseOwner, null);
+
+  const listed = await store.mobileListAiPipelines(tokenA);
+  assert.equal(listed.items.length, 1);
+  assert.equal(listed.items[0].awaitingConfirm, true);
+  assert.deepEqual(listed.items[0].product.mediaIds, [model.id, flat.id]);
+  assert.deepEqual((await store.mobileGetAiPipeline(tokenA, pipelineId)).pipeline.product.mediaIds, [model.id, flat.id]);
+
+  // Fail a model redraw: old image is kept and one quota is refunded.
+  const redraw = await store.mobileRedrawAiPipeline(tokenA, pipelineId, { op: 'model', modelId: 'm-minimal', sceneId: 'street' });
+  assert.equal(redraw.pipeline.activeOp, 'model');
+  assert.equal(redraw.pipeline.activeOpStatus, 'running');
+  assert.equal(redraw.pipeline.activeModelId, 'm-minimal');
+  assert.equal(redraw.pipeline.activeSceneId, 'street');
+  assert.deepEqual(redraw.quota, { enabled: true, dailyLimit: 20, usedToday: 3, remainingToday: 17 });
+  const redrawClaim = await runtime.runWorker(() => store.aiPipelineClaimNext('worker-r', 60000));
+  assert.equal(redrawClaim.pipeline.id, pipelineId);
+  const refunded = await runtime.runWorker(() => store.aiPipelineRefundReservation(pipelineId, 'worker-r', 'active', '模特图生成失败'));
+  assert.equal(refunded.refunded, true);
+  assert.deepEqual(refunded.quota, { enabled: true, dailyLimit: 20, usedToday: 2, remainingToday: 18 });
+  assert.equal(refunded.pipeline.activeOpStatus, 'failed');
+  assert.equal(refunded.pipeline.activeError, '模特图生成失败');
+  assert.equal(refunded.pipeline.modelMediaId, model.id);
+  assert.equal(refunded.pipeline.modelId, 'm-french');
+  assert.deepEqual(refunded.pipeline.product.mediaIds, [model.id, flat.id]);
+  await runtime.runWorker(() => store.aiPipelineReleaseLease(pipelineId, 'worker-r'));
+
+  // Flat redraw keeps the existing model image.
+  const redrawFlat = await store.mobileRedrawAiPipeline(tokenA, pipelineId, { op: 'flat' });
+  assert.equal(redrawFlat.pipeline.activeOp, 'flat');
+  assert.equal((await runtime.runWorker(() => store.aiPipelineClaimNext('worker-f', 60000))).pipeline.id, pipelineId);
+  const newFlat = await runtime.runWorker(() => store.aiPipelineImportImage(a.id, { bytes: PNG, contentType: 'image/png' }));
+  const flatDone = await runtime.runWorker(() => store.aiPipelineUpdate(pipelineId, 'worker-f', {
+    flatMediaId: newFlat.id, activeOp: null, activeOpStatus: null, activeReservationId: null,
+    activeStudioJobId: null, activeModelId: null, activeSceneId: null,
+  }));
+  assert.equal(flatDone.pipeline.flatMediaId, newFlat.id);
+  assert.equal(flatDone.pipeline.modelMediaId, model.id);
+  await runtime.runWorker(() => store.aiPipelineUpdateDraftProduct(pipelineId, 'worker-f', { mediaIds: [model.id, newFlat.id] }));
+  await runtime.runWorker(() => store.aiPipelineReleaseLease(pipelineId, 'worker-f'));
+  assert.deepEqual((await store.mobileGetAiPipeline(tokenA, pipelineId)).pipeline.product.mediaIds, [model.id, newFlat.id]);
+
+  // Publishing clears pinning; re-archiving does not pin again and blocks redraw.
+  await store.mobileSetProductArchived(tokenA, productId, false);
+  assert.equal((await store.mobileListAiPipelines(tokenA)).items[0].awaitingConfirm, false);
+  await store.mobileSetProductArchived(tokenA, productId, true);
+  assert.equal((await store.mobileListAiPipelines(tokenA)).items[0].awaitingConfirm, false);
+  await expectError(() => store.mobileRedrawAiPipeline(tokenA, pipelineId, { op: 'flat' }), 'ai_pipeline_conflict', 409);
+
+  const readBack = await runtime.runWorker(() => store.aiPipelineGetMedia(a.id, newFlat.id));
+  assert.equal(readBack.contentType, 'image/png');
+  assert.equal(readBack.bytes, PNG.length);
+  assert.deepEqual(readBack.content, PNG);
+
+  const pipelineRequests = f.requests.filter(request => request.name === 'card_mobile_v1_pipeline');
+  assert.ok(pipelineRequests.length > 0);
+  for (const request of pipelineRequests) {
+    assert.deepEqual(sortedKeys(request.parameters), ['p_args', 'p_context', 'p_request']);
   }
 });
 

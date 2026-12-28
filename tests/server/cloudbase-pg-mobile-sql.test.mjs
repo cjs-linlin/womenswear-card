@@ -17,6 +17,7 @@ const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261218010000_card_media_limit_and_featured_map.sql',
   '20261225010000_card_mobile_ai_quota.sql',
   '20261228010000_card_merchant_rename.sql',
+  '20261229010000_card_mobile_ai_pipeline.sql',
 ]);
 
 // Frozen hashes of the 29 legacy migrations as they existed before this batch.
@@ -455,8 +456,8 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
   const ledger = (await db.query(
     'SELECT version,name,schema_contract_version,application_table_count FROM card_meta.schema_migrations ORDER BY version',
   )).rows;
-  assert.equal(ledger.length, 39);
-  assert.deepEqual(ledger.slice(-9), [
+  assert.equal(ledger.length, 40);
+  assert.deepEqual(ledger.slice(-10), [
     { version: '20261214011000', name: 'card_mobile_content_media', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261214012000', name: 'card_mobile_runtime', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261215010000', name: 'card_visitor_h5', schema_contract_version: 2, application_table_count: 30 },
@@ -466,6 +467,7 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
     { version: '20261218010000', name: 'card_media_limit_and_featured_map', schema_contract_version: 2, application_table_count: 31 },
     { version: '20261225010000', name: 'card_mobile_ai_quota', schema_contract_version: 2, application_table_count: 32 },
     { version: '20261228010000', name: 'card_merchant_rename', schema_contract_version: 2, application_table_count: 32 },
+    { version: '20261229010000', name: 'card_mobile_ai_pipeline', schema_contract_version: 2, application_table_count: 33 },
   ]);
 
   const readiness = await serviceQuery(db,
@@ -474,8 +476,8 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
   assert.deepEqual(readiness.rows[0].value, {
     ready: true,
     migrations: ledger.map(row => row.version),
-    rpcCount: 89,
-    tableCount: 32,
+    rpcCount: 90,
+    tableCount: 33,
   });
 
   // Idempotent re-application leaves catalog and ledger byte-identical.
@@ -589,7 +591,7 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
      JOIN pg_namespace n ON n.oid=c.relnamespace
      WHERE n.nspname IN ('card_app','card_admin') AND c.relkind='r'`,
   )).rows[0];
-  assert.deepEqual(rls, { total: 32, all_enabled: true });
+  assert.deepEqual(rls, { total: 33, all_enabled: true });
 
   // All application functions are invoker-only, explicit search_path, service-only ACL.
   const functionViolations = (await db.query(
@@ -761,6 +763,7 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
     [MOBILE_MIGRATION_FILES[7], 'CARD_MEDIA_LIMIT_MAP_GUARD'],
     [MOBILE_MIGRATION_FILES[8], 'CARD_MOBILE_AI_QUOTA_GUARD'],
     [MOBILE_MIGRATION_FILES[9], 'CARD_MERCHANT_RENAME_GUARD'],
+    [MOBILE_MIGRATION_FILES[10], 'CARD_MOBILE_AI_PIPELINE_GUARD'],
   ]) {
     const empty = await openRawDatabase();
     try {
@@ -779,6 +782,7 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
     [MOBILE_MIGRATION_FILES[7], 'CARD_MEDIA_LIMIT_MAP_GUARD'],
     [MOBILE_MIGRATION_FILES[8], 'CARD_MOBILE_AI_QUOTA_GUARD'],
     [MOBILE_MIGRATION_FILES[9], 'CARD_MERCHANT_RENAME_GUARD'],
+    [MOBILE_MIGRATION_FILES[10], 'CARD_MOBILE_AI_PIPELINE_GUARD'],
   ]) {
     const legacyOnly = await createUi3Database({ includeUi4: true });
     try {
@@ -3567,6 +3571,7 @@ test('legacy public entries reject mobile actor before replay', async (t) => {
      WHERE n.nspname='public' AND p.proname ~ '^card_'
        AND pg_catalog.pg_get_function_identity_arguments(p.oid) LIKE 'p_context jsonb%'
        AND p.proname NOT IN ('card_mobile_v1_auth','card_mobile_v1_read','card_mobile_v1_command','card_mobile_v1_ai',
+         'card_mobile_v1_pipeline',
          'card_media_v2_stage','card_media_v2_commit','card_media_v2_reconcile',
          'card_visitor_v1_read','card_visitor_v1_command',
          'card_visitor_v1_admin_get','card_visitor_v1_admin_save',
@@ -4134,9 +4139,9 @@ test('readiness drift negatives and manifest_check tamper', async (t) => {
   }
   const ready = (await callReadiness()).rows[0].value;
   assert.equal(ready.ready, true);
-  assert.equal(ready.rpcCount, 89);
-  assert.equal(ready.tableCount, 32);
-  assert.equal(ready.migrations.length, 39);
+  assert.equal(ready.rpcCount, 90);
+  assert.equal(ready.tableCount, 33);
+  assert.equal(ready.migrations.length, 40);
   const cleanFingerprint = await tableFingerprints(db);
 
   async function expectReadinessDrift(mutateSql) {
@@ -4179,10 +4184,14 @@ test('readiness drift negatives and manifest_check tamper', async (t) => {
     "UPDATE card_meta.schema_migrations SET application_table_count=31 WHERE version='20261225010000'",
     "DELETE FROM card_meta.schema_migrations WHERE version='20261228010000'",
     "UPDATE card_meta.schema_migrations SET name='drift_name' WHERE version='20261228010000'",
+    "DELETE FROM card_meta.schema_migrations WHERE version='20261229010000'",
+    "UPDATE card_meta.schema_migrations SET application_table_count=32 WHERE version='20261229010000'",
+    "UPDATE card_meta.schema_migrations SET name='drift_name' WHERE version='20261229010000'",
     // RLS / policies.
     'ALTER TABLE card_app.merchant_mobile_credentials DISABLE ROW LEVEL SECURITY',
     'ALTER TABLE card_app.mobile_featured_links DISABLE ROW LEVEL SECURITY',
     'ALTER TABLE card_app.merchant_ai_flat_jobs DISABLE ROW LEVEL SECURITY',
+    'ALTER TABLE card_app.merchant_ai_pipelines DISABLE ROW LEVEL SECURITY',
     'ALTER TABLE card_app.visitor_showcase_settings DISABLE ROW LEVEL SECURITY',
     'CREATE POLICY drift_anon ON card_app.merchant_mobile_credentials FOR SELECT TO anon USING (true)',
     'CREATE POLICY drift_auth ON card_app.merchant_mobile_sessions FOR SELECT TO authenticated USING (true)',
@@ -4193,6 +4202,7 @@ test('readiness drift negatives and manifest_check tamper', async (t) => {
     'GRANT INSERT ON card_app.mobile_featured_links TO authenticated',
     'GRANT SELECT ON card_app.visitor_showcase_settings TO anon',
     'GRANT SELECT ON card_app.merchant_ai_flat_jobs TO anon',
+    'GRANT SELECT ON card_app.merchant_ai_pipelines TO anon',
     'GRANT EXECUTE ON FUNCTION public.card_mobile_v1_read(jsonb,jsonb) TO anon',
     'GRANT EXECUTE ON FUNCTION public.card_mobile_v1_command(jsonb,jsonb,jsonb) TO PUBLIC',
     'GRANT EXECUTE ON FUNCTION public.card_visitor_v1_admin_get(jsonb,jsonb) TO anon',
@@ -4247,8 +4257,8 @@ test('readiness drift negatives and manifest_check tamper', async (t) => {
      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
      WHERE n.nspname IN ('card_app','card_admin')`,
   )).rows[0].value;
-  assert.equal(publicSignatures.length, 89);
-  assert.equal(privateSignatures.length, 197);
+  assert.equal(publicSignatures.length, 90);
+  assert.equal(privateSignatures.length, 198);
   await serviceQuery(
     db, 'SELECT card_app.ui2_manifest_check($1::jsonb,$2::jsonb)',
     [JSON.stringify(publicSignatures), JSON.stringify(privateSignatures)],

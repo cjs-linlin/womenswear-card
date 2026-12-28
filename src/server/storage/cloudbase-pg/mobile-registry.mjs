@@ -19,6 +19,12 @@ export const MOBILE_COMMAND_OPERATIONS = Object.freeze([
 export const MOBILE_AI_OPERATIONS = Object.freeze([
   'quota.get', 'job.reserve', 'job.attach', 'job.release', 'job.get', 'job.refund',
 ]);
+export const MOBILE_PIPELINE_OPERATIONS = Object.freeze([
+  'pipeline.create', 'pipeline.list', 'pipeline.get', 'pipeline.redraw', 'pipeline.retry',
+  'internal.claim', 'internal.heartbeat', 'internal.update', 'internal.release', 'internal.attachJob',
+  'internal.refundReservation', 'internal.createDraftProduct', 'internal.updateDraftProduct', 'internal.mediaRef',
+  'internal.categories',
+]);
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
   && [Object.prototype, null].includes(Object.getPrototypeOf(value));
@@ -192,6 +198,84 @@ const aiValidators = Object.freeze({
     && typeof value.refunded === 'boolean' && aiQuota(value.quota),
 });
 
+const PIPELINE_PUBLIC_KEYS = ['id', 'merchantId', 'status', 'sourceVideoMediaId', 'keyframeMediaIds',
+  'draftProductId', 'modelId', 'sceneId', 'flatMediaId', 'modelMediaId', 'generatedName', 'generatedDescription',
+  'generatedTags', 'categoryId', 'categoryConfidence', 'failedStep', 'errorCode', 'errorMessage',
+  'activeOp', 'activeOpStatus', 'activeModelId', 'activeSceneId', 'activeError', 'awaitingConfirm',
+  'createdAt', 'updatedAt', 'finishedAt', 'product'];
+const PIPELINE_INTERNAL_KEYS = ['flatReservationId', 'modelReservationId', 'flatStudioJobId', 'modelStudioJobId',
+  'activeReservationId', 'activeStudioJobId', 'leaseOwner', 'leaseExpiresAt', 'attemptCount'];
+const PIPELINE_STATUSES = ['queued', 'extracting', 'flat_running', 'copy_running', 'model_running',
+  'pending_confirm', 'partial_failed', 'failed'];
+const PIPELINE_WORKER = /^[A-Za-z0-9_.:-]{1,128}$/;
+const nullableTextId = value => value === null || textId(value);
+const nullableText = maximum => value => value === null || typeof value === 'string' && value.length <= maximum;
+const contentProduct = value => keys(value, ['id', 'name', 'sku', 'description', 'categoryId', 'tagIds', 'mediaIds', 'archived', 'assets'])
+  && isContentProduct(value);
+
+function pipelineFields(value) {
+  return textId(value.id) && textId(value.merchantId) && PIPELINE_STATUSES.includes(value.status)
+    && textId(value.sourceVideoMediaId)
+    && Array.isArray(value.keyframeMediaIds) && value.keyframeMediaIds.length <= 5
+    && value.keyframeMediaIds.every(id => typeof id === 'string' && RESOURCE_ID.test(id))
+    && nullableTextId(value.draftProductId) && textId(value.modelId) && textId(value.sceneId)
+    && nullableTextId(value.flatMediaId) && nullableTextId(value.modelMediaId)
+    && nullableText(100)(value.generatedName) && nullableText(1000)(value.generatedDescription)
+    && Array.isArray(value.generatedTags) && value.generatedTags.length <= 10
+    && value.generatedTags.every(tag => typeof tag === 'string' && tag.length <= 30)
+    && nullableTextId(value.categoryId)
+    && (value.categoryConfidence === null || typeof value.categoryConfidence === 'number'
+      && Number.isFinite(value.categoryConfidence) && value.categoryConfidence >= 0 && value.categoryConfidence <= 1)
+    && (value.failedStep === null || ['extract', 'flat', 'model'].includes(value.failedStep))
+    && nullableText(100)(value.errorCode) && nullableText(500)(value.errorMessage)
+    && (value.activeOp === null || ['flat', 'model'].includes(value.activeOp))
+    && (value.activeOpStatus === null || ['running', 'failed'].includes(value.activeOpStatus))
+    && (value.activeModelId === null || textId(value.activeModelId))
+    && (value.activeSceneId === null || textId(value.activeSceneId))
+    && nullableText(500)(value.activeError)
+    && typeof value.awaitingConfirm === 'boolean'
+    && iso(value.createdAt) && iso(value.updatedAt) && (value.finishedAt === null || iso(value.finishedAt))
+    && (value.product === null || contentProduct(value.product));
+}
+const pipelinePublic = value => keys(value, PIPELINE_PUBLIC_KEYS) && pipelineFields(value);
+const pipelineInternal = value => keys(value, [...PIPELINE_PUBLIC_KEYS, ...PIPELINE_INTERNAL_KEYS])
+  && pipelineFields(value)
+  && typeof value.flatReservationId === 'string' && UUID.test(value.flatReservationId)
+  && typeof value.modelReservationId === 'string' && UUID.test(value.modelReservationId)
+  && (value.flatStudioJobId === null || textId(value.flatStudioJobId))
+  && (value.modelStudioJobId === null || textId(value.modelStudioJobId))
+  && (value.activeReservationId === null || typeof value.activeReservationId === 'string' && UUID.test(value.activeReservationId))
+  && (value.activeStudioJobId === null || textId(value.activeStudioJobId))
+  && (value.leaseOwner === null || typeof value.leaseOwner === 'string' && PIPELINE_WORKER.test(value.leaseOwner))
+  && (value.leaseExpiresAt === null || iso(value.leaseExpiresAt))
+  && count(value.attemptCount);
+const pipelineEnvelope = value => keys(value, ['pipeline', 'quota']) && pipelinePublic(value.pipeline) && aiQuota(value.quota);
+const pipelineList = value => keys(value, ['items', 'quota']) && Array.isArray(value.items)
+  && value.items.length <= 100 && value.items.every(pipelinePublic) && aiQuota(value.quota);
+const pipelineOne = value => keys(value, ['pipeline']) && pipelineInternal(value.pipeline);
+const pipelineValidators = Object.freeze({
+  'pipeline.create': pipelineEnvelope,
+  'pipeline.list': pipelineList,
+  'pipeline.get': pipelineEnvelope,
+  'pipeline.redraw': pipelineEnvelope,
+  'pipeline.retry': pipelineEnvelope,
+  'internal.claim': value => keys(value, ['claimed', 'pipeline']) && typeof value.claimed === 'boolean'
+    && (value.claimed ? pipelineInternal(value.pipeline) : value.pipeline === null),
+  'internal.heartbeat': value => keys(value, ['alive', 'leaseExpiresAt']) && typeof value.alive === 'boolean'
+    && (value.alive ? iso(value.leaseExpiresAt) : value.leaseExpiresAt === null),
+  'internal.update': pipelineOne,
+  'internal.release': value => keys(value, ['released', 'pipeline']) && typeof value.released === 'boolean'
+    && pipelineInternal(value.pipeline),
+  'internal.attachJob': pipelineOne,
+  'internal.refundReservation': value => keys(value, ['refunded', 'quota', 'pipeline']) && typeof value.refunded === 'boolean'
+    && aiQuota(value.quota) && pipelineInternal(value.pipeline),
+  'internal.createDraftProduct': pipelineOne,
+  'internal.updateDraftProduct': pipelineOne,
+  'internal.mediaRef': mediaRef,
+  'internal.categories': value => keys(value, ['items']) && Array.isArray(value.items)
+    && value.items.length <= 500 && value.items.every(term),
+});
+
 function validator(operations, validators) {
   const allowed = new Set(operations);
   return result => {
@@ -225,5 +309,10 @@ export const MOBILE_RPC_DESCRIPTORS = Object.freeze([
     name: 'card_mobile_v1_ai', effect: 'write', retry: 'none', maxResponseBytes: 256 * 1024,
     allow204: false, allowNull: false, allowArray: false, allowScalar: false,
     validateResult: validator(MOBILE_AI_OPERATIONS, aiValidators),
+  }),
+  Object.freeze({
+    name: 'card_mobile_v1_pipeline', effect: 'write', retry: 'none', maxResponseBytes: 1024 * 1024,
+    allow204: false, allowNull: false, allowArray: false, allowScalar: false,
+    validateResult: validator(MOBILE_PIPELINE_OPERATIONS, pipelineValidators),
   }),
 ]);

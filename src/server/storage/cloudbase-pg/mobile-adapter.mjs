@@ -20,6 +20,7 @@ const AUTH_RPC = 'card_mobile_v1_auth';
 const READ_RPC = 'card_mobile_v1_read';
 const COMMAND_RPC = 'card_mobile_v1_command';
 const AI_RPC = 'card_mobile_v1_ai';
+const PIPELINE_RPC = 'card_mobile_v1_pipeline';
 const AUTH_READ_OPERATIONS = new Set(['credentials.summary', 'login.prepare', 'session.get']);
 const AUTH_WRITE_OPERATIONS = new Set(['credentials.set', 'login.commit', 'session.logout']);
 const ACTOR_DIGEST = /^[0-9a-f]{64}$/;
@@ -52,6 +53,13 @@ export function createMobileExtension(bus, { blobStore, runRequest, engagement, 
   function requireMobileActor() {
     const actor = bus.currentActor();
     if (!isMobileActor(actor)) throw mobileSessionRequired();
+    return actor;
+  }
+
+  function requireServiceActor() {
+    const actor = bus.currentActor();
+    if (actor === null || typeof actor !== 'object' || Array.isArray(actor)
+      || Object.keys(actor).join(',') !== 'kind' || actor.kind !== 'service') throw unavailable();
     return actor;
   }
 
@@ -102,6 +110,10 @@ export function createMobileExtension(bus, { blobStore, runRequest, engagement, 
 
   async function aiInvoke(operation, input) {
     return unwrap(operation, await bus.write(AI_RPC, { operation, input }));
+  }
+
+  async function pipelineInvoke(operation, input) {
+    return unwrap(operation, await bus.write(PIPELINE_RPC, { operation, input }));
   }
 
   const handle = value => ({ operationId: value.operationId, issuedAtMs: value.issuedAtMs, stageHash: value.stageHash });
@@ -449,6 +461,167 @@ export function createMobileExtension(bus, { blobStore, runRequest, engagement, 
     mobileRefundAiFlatJob(token, jobId) {
       const safeJob = typeof jobId === 'string' ? jobId : '';
       return runMobile(token, () => aiInvoke('job.refund', { jobId: safeJob }));
+    },
+
+    mobileCreateAiPipeline(token, input) {
+      const safe = input !== null && typeof input === 'object' && !Array.isArray(input) ? input : {};
+      return runMobile(token, () => pipelineInvoke('pipeline.create', safe));
+    },
+
+    mobileListAiPipelines(token) {
+      return runMobile(token, () => pipelineInvoke('pipeline.list', {}));
+    },
+
+    mobileGetAiPipeline(token, pipelineId) {
+      const safe = typeof pipelineId === 'string' ? pipelineId : '';
+      return runMobile(token, () => pipelineInvoke('pipeline.get', { pipelineId: safe }));
+    },
+
+    mobileRedrawAiPipeline(token, pipelineId, input) {
+      const safe = input !== null && typeof input === 'object' && !Array.isArray(input)
+        ? { ...input, pipelineId: typeof pipelineId === 'string' ? pipelineId : '' }
+        : { pipelineId: typeof pipelineId === 'string' ? pipelineId : '', op: '' };
+      return runMobile(token, () => pipelineInvoke('pipeline.redraw', safe));
+    },
+
+    mobileRetryAiPipeline(token, pipelineId) {
+      const safe = typeof pipelineId === 'string' ? pipelineId : '';
+      return runMobile(token, () => pipelineInvoke('pipeline.retry', { pipelineId: safe }));
+    },
+
+    aiPipelineCategories(merchantId) {
+      requireServiceActor();
+      return pipelineInvoke('internal.categories', { merchantId });
+    },
+
+    aiPipelineClaimNext(workerId, leaseMs) {
+      requireServiceActor();
+      return pipelineInvoke('internal.claim', {
+        workerId: typeof workerId === 'string' ? workerId : null,
+        leaseMs: typeof leaseMs === 'number' ? leaseMs : null,
+      });
+    },
+
+    aiPipelineHeartbeat(pipelineId, workerId, leaseMs) {
+      requireServiceActor();
+      return pipelineInvoke('internal.heartbeat', {
+        pipelineId: typeof pipelineId === 'string' ? pipelineId : null,
+        workerId: typeof workerId === 'string' ? workerId : null,
+        leaseMs: typeof leaseMs === 'number' ? leaseMs : null,
+      });
+    },
+
+    aiPipelineUpdate(pipelineId, workerId, patch) {
+      requireServiceActor();
+      return pipelineInvoke('internal.update', {
+        pipelineId: typeof pipelineId === 'string' ? pipelineId : null,
+        workerId: typeof workerId === 'string' ? workerId : null,
+        patch: patch !== null && typeof patch === 'object' && !Array.isArray(patch) ? patch : null,
+      });
+    },
+
+    aiPipelineReleaseLease(pipelineId, workerId) {
+      requireServiceActor();
+      return pipelineInvoke('internal.release', {
+        pipelineId: typeof pipelineId === 'string' ? pipelineId : null,
+        workerId: typeof workerId === 'string' ? workerId : null,
+      });
+    },
+
+    aiPipelineAttachJob(pipelineId, workerId, step, jobId) {
+      requireServiceActor();
+      return pipelineInvoke('internal.attachJob', {
+        pipelineId: typeof pipelineId === 'string' ? pipelineId : null,
+        workerId: typeof workerId === 'string' ? workerId : null,
+        step: typeof step === 'string' ? step : null,
+        jobId: typeof jobId === 'string' ? jobId : null,
+      });
+    },
+
+    aiPipelineRefundReservation(pipelineId, workerId, step, reason) {
+      requireServiceActor();
+      return pipelineInvoke('internal.refundReservation', {
+        pipelineId: typeof pipelineId === 'string' ? pipelineId : null,
+        workerId: typeof workerId === 'string' ? workerId : null,
+        step: typeof step === 'string' ? step : null,
+        ...(typeof reason === 'string' ? { reason } : {}),
+      });
+    },
+
+    aiPipelineCreateDraftProduct(pipelineId, workerId, options) {
+      requireServiceActor();
+      return pipelineInvoke('internal.createDraftProduct', {
+        pipelineId: typeof pipelineId === 'string' ? pipelineId : null,
+        workerId: typeof workerId === 'string' ? workerId : null,
+        ...(options !== null && typeof options === 'object' && !Array.isArray(options) ? options : {}),
+      });
+    },
+
+    aiPipelineUpdateDraftProduct(pipelineId, workerId, patch) {
+      requireServiceActor();
+      const safe = patch !== null && typeof patch === 'object' && !Array.isArray(patch) ? patch : { __invalid: true };
+      return pipelineInvoke('internal.updateDraftProduct', {
+        pipelineId: typeof pipelineId === 'string' ? pipelineId : null,
+        workerId: typeof workerId === 'string' ? workerId : null,
+        ...safe,
+      });
+    },
+
+    async aiPipelineGetMedia(merchantId, mediaId) {
+      requireServiceActor();
+      if (!validId(merchantId) || !validId(mediaId)) throw mediaNotFound();
+      const value = await pipelineInvoke('internal.mediaRef', { merchantId, mediaId });
+      const ref = validateBusinessMediaRef(value.ref);
+      const content = await bus.readBlob(ref);
+      return { contentType: ref.contentType, bytes: ref.bytes, content: content.bytes };
+    },
+
+    async aiPipelineImportImage(merchantId, input = {}) {
+      requireServiceActor();
+      if (!validId(merchantId)
+        || input === null || typeof input !== 'object' || Array.isArray(input)
+        || !Buffer.isBuffer(input.bytes)) throw invalidMobileInput();
+      const bytes = Buffer.from(input.bytes);
+      const contentType = detectMedia(bytes);
+      if (!contentType || !contentType.startsWith('image/')
+        || (input.contentType !== undefined && input.contentType !== contentType)) {
+        throw new MerchantStoreError('unsupported_media', 415, '文件实际格式与声明不一致。');
+      }
+      validateUi2MediaUpload({ schemaVersion: 2, kind: 'image', bytes, contentType });
+      const envelope = bus.newEnvelope();
+      const mediaId = bus.id(envelope, 'merchant-media');
+      const makeRef = (part, material, type) => ({
+        bucket: BUSINESS_MEDIA_BUCKET,
+        objectKey: `${BUSINESS_MEDIA_PREFIX}merchant/${merchantId}/${mediaId}/${part}`,
+        contentType: type, bytes: material.length, sha256: bus.digest(material),
+      });
+      const objects = { main: makeRef('main', bytes, contentType) };
+      const args = {
+        operationId: envelope.requestId, issuedAtMs: envelope.issuedAtMs, kind: 'owner',
+        merchantId, mediaId, mediaKind: 'image', contentType, bytes: bytes.length, sourceMediaId: null, objects,
+      };
+      const fingerprint = mediaRuntimeDigest(args);
+      if (bus.memo(envelope, 'mobile-media-runtime-input', () => fingerprint) !== fingerprint) throw conflict();
+      let staged;
+      try { staged = await runtime('stage', args); }
+      catch { staged = await runtime('stage', args); }
+      if (staged.state === 'committed') return staged.result;
+      if (staged.state !== 'uploading' || staged.leaseUntilMs < bus.now()) throw unavailable();
+      try {
+        await blobStore.put(objects.main, bytes, blobOptions());
+        if (blobStore.putVerified !== true) await bus.readBlob(objects.main);
+      } catch (error) {
+        try { await runtime('reconcile', handle(staged)); } catch {}
+        throw error instanceof MerchantStoreError ? error : unavailable();
+      }
+      try { return await runtime('commit', handle(staged)); }
+      catch (error) {
+        try {
+          const result = await runtime('reconcile', handle(staged));
+          if (result.state === 'committed') return result.result;
+        } catch {}
+        throw error;
+      }
     },
   };
 

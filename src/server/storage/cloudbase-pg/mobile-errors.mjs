@@ -26,6 +26,12 @@ export const MOBILE_ERROR_TUPLES = Object.freeze([
     message: 'AI 平拍预留不存在。' }),
   Object.freeze({ code: 'ai_job_conflict', messageKey: 'default', status: 409,
     message: 'AI 平拍任务状态已变化，请刷新后重试。' }),
+  Object.freeze({ code: 'ai_pipeline_not_found', messageKey: 'default', status: 404,
+    message: 'AI 上新任务不存在。' }),
+  Object.freeze({ code: 'ai_pipeline_conflict', messageKey: 'default', status: 409,
+    message: 'AI 上新任务状态已变化，请刷新后重试。' }),
+  Object.freeze({ code: 'ai_pipeline_queue_full', messageKey: 'default', status: 429,
+    message: 'AI 上新排队任务已达上限，请稍后再试。' }),
 ]);
 
 const byCode = new Map(MOBILE_ERROR_TUPLES.map(tuple => [tuple.code, tuple]));

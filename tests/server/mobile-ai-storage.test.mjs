@@ -10,6 +10,8 @@ const password = 'Synthetic-mobile-ai-2026!';
 const jobA = 'mj-' + 'a'.repeat(32);
 const jobB = 'mj-' + 'b'.repeat(32);
 const jobC = 'mj-' + 'c'.repeat(32);
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5QAAAABJRU5ErkJggg==', 'base64');
+const MP4 = Buffer.from('000000186674797069736f6d0000020069736f6d6d703432000000086d646174', 'hex');
 const code = expected => error => error?.code === expected;
 
 async function fixture(t) {
@@ -125,4 +127,215 @@ test('AI quota resets at Asia/Shanghai midnight using fixed UTC boundaries', asy
   assert.equal(after.quotaDate, '2026-12-25');
   assert.deepEqual(after.quota, { enabled: true, dailyLimit: 1, usedToday: 1, remainingToday: 0 });
   assert.throws(() => f.store.mobileGetAiFlatJob(f.token, jobA), code('ai_job_not_found'));
+});
+
+test('AI pipeline creates drafts, runs worker leases, redraws and refunds locally', async t => {
+  const f = await fixture(t);
+  f.store.updateMerchantConfig(f.merchant.id, { aiFlatDailyLimit: 20 });
+  const video = f.store.uploadMedia(f.merchant.id, { kind: 'video', bytes: MP4, contentType: 'video/mp4' });
+  const [key1, key2, key3] = [1, 2, 3].map(() => f.store.aiPipelineImportImage(f.merchant.id, { bytes: PNG, contentType: 'image/png' }));
+  const created = f.store.mobileCreateAiPipeline(f.token, {
+    sourceVideoMediaId: video.id, modelId: 'm-french', sceneId: 'studio',
+  });
+  assert.equal(created.pipeline.status, 'queued');
+  assert.deepEqual(created.pipeline.keyframeMediaIds, []);
+  assert.equal(created.pipeline.product, null);
+  assert.equal(created.pipeline.awaitingConfirm, false);
+  assert.deepEqual(created.quota, { enabled: true, dailyLimit: 20, usedToday: 2, remainingToday: 18 });
+  const pipelineId = created.pipeline.id;
+
+  // Tenant isolation and invalid creation inputs.
+  assert.throws(() => f.store.mobileGetAiPipeline(f.otherToken, pipelineId), code('ai_pipeline_not_found'));
+  assert.throws(() => f.store.mobileCreateAiPipeline(f.token, {
+    sourceVideoMediaId: key1.id, modelId: 'm-french', sceneId: 'studio',
+  }), code('invalid_mobile_input'));
+
+  // Claim is single-worker and lease-bound.
+  const claim1 = f.store.aiPipelineClaimNext('worker-1', 60000);
+  assert.equal(claim1.claimed, true);
+  assert.equal(claim1.pipeline.id, pipelineId);
+  assert.equal(claim1.pipeline.leaseOwner, 'worker-1');
+  assert.equal(claim1.pipeline.attemptCount, 1);
+  assert.match(claim1.pipeline.flatReservationId, /^[0-9a-f-]{36}$/);
+  assert.equal(f.store.aiPipelineClaimNext('worker-2', 60000).claimed, false);
+  assert.deepEqual(f.store.aiPipelineHeartbeat(pipelineId, 'worker-1', 60000).alive, true);
+  assert.equal(f.store.aiPipelineHeartbeat(pipelineId, 'worker-2', 60000).alive, false);
+  assert.throws(() => f.store.aiPipelineUpdate(pipelineId, 'worker-2', { status: 'extracting' }), code('ai_pipeline_conflict'));
+
+  const extracting = f.store.aiPipelineUpdate(pipelineId, 'worker-1', { status: 'extracting' });
+  assert.equal(extracting.pipeline.status, 'extracting');
+  assert.equal(extracting.pipeline.finishedAt, null);
+  f.store.aiPipelineUpdate(pipelineId, 'worker-1', { status: 'flat_running', keyframeMediaIds: [key1.id, key2.id, key3.id] });
+  const flatJob = 'mj-' + 'f'.repeat(32);
+  const attached = f.store.aiPipelineAttachJob(pipelineId, 'worker-1', 'flat', flatJob);
+  assert.equal(attached.pipeline.flatStudioJobId, flatJob);
+  assert.equal(f.store.aiPipelineAttachJob(pipelineId, 'worker-1', 'flat', flatJob).pipeline.flatStudioJobId, flatJob);
+
+  // Flat image import, atomic archived draft creation, copy update, then model image.
+  const flat = f.store.aiPipelineImportImage(f.merchant.id, { bytes: PNG, contentType: 'image/png' });
+  f.store.aiPipelineUpdate(pipelineId, 'worker-1', { status: 'copy_running', flatMediaId: flat.id });
+  const draft = f.store.aiPipelineCreateDraftProduct(pipelineId, 'worker-1');
+  const productId = draft.pipeline.draftProductId;
+  assert.match(productId, /^[0-9a-f-]{36}$/);
+  assert.equal(draft.pipeline.product.name, 'AI 上新款');
+  assert.equal(draft.pipeline.product.archived, true);
+  assert.deepEqual(draft.pipeline.product.mediaIds, [flat.id]);
+  assert.equal(f.store.aiPipelineCreateDraftProduct(pipelineId, 'worker-1').pipeline.draftProductId, productId);
+
+  const copyUpdated = f.store.aiPipelineUpdate(pipelineId, 'worker-1', {
+    generatedName: '法式针织开衫', generatedDescription: '柔软亲肤 #法式 #针织', generatedTags: ['法式', '针织'],
+    categoryId: null, categoryConfidence: null,
+  });
+  assert.equal(copyUpdated.pipeline.generatedName, '法式针织开衫');
+  const productUpdated = f.store.aiPipelineUpdateDraftProduct(pipelineId, 'worker-1', {
+    name: '法式针织开衫', description: '柔软亲肤 #法式 #针织',
+  });
+  assert.equal(productUpdated.pipeline.product.name, '法式针织开衫');
+  assert.equal(productUpdated.pipeline.product.description, '柔软亲肤 #法式 #针织');
+
+  const model = f.store.aiPipelineImportImage(f.merchant.id, { bytes: PNG, contentType: 'image/png' });
+  f.store.aiPipelineUpdate(pipelineId, 'worker-1', { status: 'model_running' });
+  const modelJob = 'mj-' + 'm'.repeat(32);
+  assert.equal(f.store.aiPipelineAttachJob(pipelineId, 'worker-1', 'model', modelJob).pipeline.modelStudioJobId, modelJob);
+  const done = f.store.aiPipelineUpdate(pipelineId, 'worker-1', {
+    status: 'pending_confirm', modelMediaId: model.id,
+  });
+  assert.equal(done.pipeline.finishedAt, done.pipeline.updatedAt);
+  f.store.aiPipelineUpdateDraftProduct(pipelineId, 'worker-1', { mediaIds: [model.id, flat.id] });
+  const released = f.store.aiPipelineReleaseLease(pipelineId, 'worker-1');
+  assert.equal(released.released, true);
+  assert.equal(released.pipeline.leaseOwner, null);
+  const listed = f.store.mobileListAiPipelines(f.token);
+  assert.equal(listed.items[0].awaitingConfirm, true);
+  assert.deepEqual(listed.items[0].product.mediaIds, [model.id, flat.id]);
+
+  // Model redraw success replaces the model image and can switch model/scene.
+  const redrawModel = f.store.mobileRedrawAiPipeline(f.token, pipelineId, {
+    op: 'model', modelId: 'm-minimal', sceneId: 'street',
+  });
+  assert.equal(redrawModel.pipeline.activeOp, 'model');
+  assert.equal(redrawModel.pipeline.activeOpStatus, 'running');
+  assert.equal(redrawModel.pipeline.activeModelId, 'm-minimal');
+  assert.equal(redrawModel.pipeline.activeSceneId, 'street');
+  assert.deepEqual(redrawModel.quota, { enabled: true, dailyLimit: 20, usedToday: 3, remainingToday: 17 });
+  const redrawClaim = f.store.aiPipelineClaimNext('worker-redraw', 60000);
+  assert.equal(redrawClaim.pipeline.id, pipelineId);
+  const activeJob = 'mj-' + 'r'.repeat(32);
+  assert.equal(f.store.aiPipelineAttachJob(pipelineId, 'worker-redraw', 'active', activeJob).pipeline.activeStudioJobId, activeJob);
+  const redrawModelImage = f.store.aiPipelineImportImage(f.merchant.id, { bytes: PNG, contentType: 'image/png' });
+  const redrawDone = f.store.aiPipelineUpdate(pipelineId, 'worker-redraw', {
+    modelMediaId: redrawModelImage.id, modelId: 'm-minimal', sceneId: 'street',
+    activeOp: null, activeOpStatus: null, activeReservationId: null, activeStudioJobId: null,
+    activeModelId: null, activeSceneId: null,
+  });
+  assert.equal(redrawDone.pipeline.modelId, 'm-minimal');
+  assert.equal(redrawDone.pipeline.sceneId, 'street');
+  assert.equal(redrawDone.pipeline.modelMediaId, redrawModelImage.id);
+  f.store.aiPipelineUpdateDraftProduct(pipelineId, 'worker-redraw', { mediaIds: [redrawModelImage.id, flat.id] });
+  f.store.aiPipelineReleaseLease(pipelineId, 'worker-redraw');
+
+  // Failed model redraw keeps the old image and refunds one quota.
+  const failedRedraw = f.store.mobileRedrawAiPipeline(f.token, pipelineId, { op: 'model', modelId: 'm-french', sceneId: 'interior' });
+  assert.deepEqual(failedRedraw.quota, { enabled: true, dailyLimit: 20, usedToday: 4, remainingToday: 16 });
+  assert.equal(f.store.aiPipelineClaimNext('worker-redraw', 60000).claimed, true);
+  const refunded = f.store.aiPipelineRefundReservation(pipelineId, 'worker-redraw', 'active', '模特图生成失败');
+  assert.equal(refunded.refunded, true);
+  assert.deepEqual(refunded.quota, { enabled: true, dailyLimit: 20, usedToday: 3, remainingToday: 17 });
+  assert.equal(refunded.pipeline.activeOpStatus, 'failed');
+  assert.equal(refunded.pipeline.activeError, '模特图生成失败');
+  assert.equal(refunded.pipeline.modelMediaId, redrawModelImage.id);
+  assert.deepEqual(refunded.pipeline.product.mediaIds, [redrawModelImage.id, flat.id]);
+  f.store.aiPipelineReleaseLease(pipelineId, 'worker-redraw');
+
+  // Flat redraw replaces only the flat image and keeps the model image.
+  const redrawFlat = f.store.mobileRedrawAiPipeline(f.token, pipelineId, { op: 'flat' });
+  assert.equal(redrawFlat.pipeline.activeOp, 'flat');
+  assert.equal(f.store.aiPipelineClaimNext('worker-flat', 60000).claimed, true);
+  const newFlat = f.store.aiPipelineImportImage(f.merchant.id, { bytes: PNG, contentType: 'image/png' });
+  const flatDone = f.store.aiPipelineUpdate(pipelineId, 'worker-flat', {
+    flatMediaId: newFlat.id, activeOp: null, activeOpStatus: null, activeReservationId: null,
+    activeStudioJobId: null, activeModelId: null, activeSceneId: null,
+  });
+  assert.equal(flatDone.pipeline.flatMediaId, newFlat.id);
+  assert.equal(flatDone.pipeline.modelMediaId, redrawModelImage.id);
+  f.store.aiPipelineUpdateDraftProduct(pipelineId, 'worker-flat', { mediaIds: [redrawModelImage.id, newFlat.id] });
+  f.store.aiPipelineReleaseLease(pipelineId, 'worker-flat');
+  assert.deepEqual(f.store.mobileGetAiPipeline(f.token, pipelineId).pipeline.product.mediaIds, [redrawModelImage.id, newFlat.id]);
+
+  // Publishing clears the pinned state, and re-archiving does not pin the draft again.
+  f.store.mobileSetProductArchived(f.token, productId, false);
+  assert.equal(f.store.mobileListAiPipelines(f.token).items[0].awaitingConfirm, false);
+  f.store.mobileSetProductArchived(f.token, productId, true);
+  assert.equal(f.store.mobileListAiPipelines(f.token).items[0].awaitingConfirm, false);
+  assert.throws(() => f.store.mobileRedrawAiPipeline(f.token, pipelineId, { op: 'flat' }), code('ai_pipeline_conflict'));
+
+  // Imported media is readable by the worker.
+  const media = f.store.aiPipelineGetMedia(f.merchant.id, newFlat.id);
+  assert.equal(media.contentType, 'image/png');
+  assert.equal(media.bytes, PNG.length);
+});
+
+test('AI pipeline enforces queue limits, failure refunds, retry and expired lease recovery', async t => {
+  const f = await fixture(t);
+  f.store.updateMerchantConfig(f.merchant.id, { aiFlatDailyLimit: 30 });
+  const video = f.store.uploadMedia(f.merchant.id, { kind: 'video', bytes: MP4, contentType: 'video/mp4' });
+  const ids = [];
+  for (let index = 0; index < 5; index += 1) {
+    const created = f.store.mobileCreateAiPipeline(f.token, {
+      sourceVideoMediaId: video.id, modelId: 'm-french', sceneId: 'studio',
+    });
+    ids.push(created.pipeline.id);
+    f.advance(10);
+  }
+  assert.throws(() => f.store.mobileCreateAiPipeline(f.token, {
+    sourceVideoMediaId: video.id, modelId: 'm-french', sceneId: 'studio',
+  }), code('ai_pipeline_queue_full'));
+  assert.deepEqual(f.store.mobileListAiPipelines(f.token).quota,
+    { enabled: true, dailyLimit: 30, usedToday: 10, remainingToday: 20 });
+
+  // Lease expiry allows another worker to resume the same active pipeline.
+  const first = f.store.aiPipelineClaimNext('worker-a', 60000);
+  assert.equal(first.claimed, true);
+  f.advance(60001);
+  assert.equal(f.store.aiPipelineHeartbeat(first.pipeline.id, 'worker-a', 60000).alive, false);
+  const resumed = f.store.aiPipelineClaimNext('worker-b', 60000);
+  assert.equal(resumed.claimed, true);
+  assert.equal(resumed.pipeline.id, first.pipeline.id);
+  assert.equal(resumed.pipeline.leaseOwner, 'worker-b');
+  assert.equal(resumed.pipeline.attemptCount, 2);
+
+  // Flat failure refunds both reservations and marks the pipeline failed/retryable.
+  f.store.aiPipelineUpdate(resumed.pipeline.id, 'worker-b', { status: 'flat_running' });
+  const flatRefund = f.store.aiPipelineRefundReservation(resumed.pipeline.id, 'worker-b', 'flat', '平拍失败');
+  assert.equal(flatRefund.refunded, true);
+  const modelRefund = f.store.aiPipelineRefundReservation(resumed.pipeline.id, 'worker-b', 'model');
+  assert.equal(modelRefund.refunded, true);
+  // The 60s lease expiry crossed Asia/Shanghai midnight, so the new quota day is fresh.
+  assert.deepEqual(modelRefund.quota, { enabled: true, dailyLimit: 30, usedToday: 0, remainingToday: 30 });
+  const failed = f.store.aiPipelineUpdate(resumed.pipeline.id, 'worker-b', {
+    status: 'failed', failedStep: 'flat', errorCode: 'flat_failed', errorMessage: '平拍失败',
+  });
+  assert.equal(failed.pipeline.status, 'failed');
+  assert.equal(failed.pipeline.failedStep, 'flat');
+  assert.notEqual(failed.pipeline.finishedAt, null);
+  f.store.aiPipelineReleaseLease(resumed.pipeline.id, 'worker-b');
+
+  const retried = f.store.mobileRetryAiPipeline(f.token, resumed.pipeline.id);
+  assert.equal(retried.pipeline.status, 'queued');
+  assert.equal(retried.pipeline.failedStep, null);
+  assert.equal(retried.pipeline.errorCode, null);
+  assert.deepEqual(retried.quota, { enabled: true, dailyLimit: 30, usedToday: 2, remainingToday: 28 });
+  assert.throws(() => f.store.mobileRetryAiPipeline(f.token, resumed.pipeline.id), code('ai_pipeline_conflict'));
+
+  // Insufficient quota for a redraw is rejected without consuming quota.
+  const quotaFixture = await fixture(t);
+  quotaFixture.store.updateMerchantConfig(quotaFixture.merchant.id, { aiFlatDailyLimit: 2 });
+  const qVideo = quotaFixture.store.uploadMedia(quotaFixture.merchant.id, { kind: 'video', bytes: MP4, contentType: 'video/mp4' });
+  const qCreated = quotaFixture.store.mobileCreateAiPipeline(quotaFixture.token, {
+    sourceVideoMediaId: qVideo.id, modelId: 'm-french', sceneId: 'studio',
+  });
+  assert.deepEqual(qCreated.quota, { enabled: true, dailyLimit: 2, usedToday: 2, remainingToday: 0 });
+  assert.throws(() => quotaFixture.store.mobileCreateAiPipeline(quotaFixture.token, {
+    sourceVideoMediaId: qVideo.id, modelId: 'm-french', sceneId: 'studio',
+  }), code('ai_quota_exhausted'));
 });
