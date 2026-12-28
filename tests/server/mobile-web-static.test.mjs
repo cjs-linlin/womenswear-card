@@ -191,10 +191,10 @@ test('wechat site verification file is served at the site root exactly and allow
   assert.match(dockerfile, /^COPY --chown=node:node src\/server\/ \.\/src\/server\/$/m);
 });
 
-test('mobile service worker v22 caches only public shell paths and every entry responds 200', async t => {
+test('mobile service worker v23 caches only public shell paths and every entry responds 200', async t => {
   const source = await readFile(join(mobileRoot, 'sw.js'), 'utf8');
   const { cache, shell } = readServiceWorker(source);
-  assert.equal(cache, 'card-mobile-public-shell-v22');
+  assert.equal(cache, 'card-mobile-public-shell-v23');
   assert.match(source, /key\.startsWith\('card-mobile-public-shell-'\) && key !== CACHE/);
   assert.equal(new Set(shell).size, shell.length, 'shell entries must be unique');
   assert.equal(shell.length, 61, 'shell entry count');
@@ -392,8 +392,8 @@ test('AI 视频抽帧上传卡片、紧凑工具栏与 AI 推荐默认勾选已�
     '支持 MP4 / MOV，不超过 20 MB',
     'class="ai-video-toolbar"',
     '重新选择视频',
-    '已选 ${ai.picked.length} / ${AI_MAX_FRAME_REFS} 张',
-    'ai.picked = defaultAiFrameSelection(ai.session);',
+    '已选 ${material.picked.length} / ${AI_MAX_FRAME_REFS} 张',
+    'material.picked = defaultAiFrameSelection(material.session);',
     'return selected.length ? selected : [frames[0].index];',
   ]) assert.ok(appSource.includes(token), 'app.js missing ' + token);
   assert.ok(!appSource.includes('选择短视频</button>'), 'legacy small video button must be removed');
@@ -403,6 +403,38 @@ test('AI 视频抽帧上传卡片、紧凑工具栏与 AI 推荐默认勾选已�
   assert.match(css, /\.ai-video-upload-sub\s*\{[^}]*color:\s*var\(--m-muted\)/);
   assert.match(css, /\.ai-video-toolbar\s*\{[^}]*justify-content:\s*space-between/);
   assert.match(css, /\.ai-video-reselect\s*\{[^}]*min-height:\s*32px/);
+});
+
+test('AI 模特图类型、素材带入、预设模特与场景选择已接线', async () => {
+  const appSource = await readFile(join(mobileRoot, 'app.js'), 'utf8');
+  const css = await readFile(join(mobileRoot, 'styles.css'), 'utf8');
+  for (const token of [
+    'function newAiMaterialState()',
+    'materials: { flat: newAiMaterialState(), model: newAiMaterialState() }',
+    'function prepareAiModelMaterials(ai)',
+    'function ensureAiModelOptions(',
+    "api.requestAi('/model-options')",
+    "api.requestAi('/model-shot'",
+    'function aiModelPickerHtml(ai)',
+    '正在加载模特与场景…',
+    'data-ai-options-retry',
+    '重新加载',
+    'data-ai-type="model"',
+    'data-ai-model-section',
+    'data-ai-model="${esc(model.id)}"',
+    'data-ai-scene="${esc(scene.id)}"',
+    'function aiGenerateLabel(ai)',
+    "生成模特图",
+    'AI 正在生成${noun}…',
+    "ai.type === 'model' ? 'ai-model.png' : 'ai-flat-lay.png'",
+    'storeAiPending(ai.jobId, state.merchant.id, ai.type)',
+  ]) assert.ok(appSource.includes(token), 'app.js missing ' + token);
+  assert.ok(!appSource.includes('当前仅平拍图可用'), 'legacy disabled model type comment must be removed');
+  assert.match(css, /\.ai-model-card\s*\{[^}]*border:\s*1\.5px solid transparent/);
+  assert.match(css, /\.ai-model-card\[aria-pressed=true\]\s*\{[^}]*border-color:\s*var\(--m-accent\)/);
+  assert.match(css, /\.ai-model-thumb\s*\{[^}]*aspect-ratio:\s*3\s*\/\s*4/);
+  assert.match(css, /\.ai-model-check\s*\{[^}]*background:\s*var\(--m-accent\)/);
+  assert.match(css, /\.ai-scene-list\s*\{[^}]*grid-template-columns:\s*repeat\(3/);
 });
 
 test('mobile card account entry, compact drawer and 180x288 preview are wired without legacy logout rows', async () => {

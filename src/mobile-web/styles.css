@@ -890,8 +890,31 @@ textarea.coop-textarea { height: 54px; min-height: 54px; padding: 7px 12px; bord
 .ai-type-card small { font-size: var(--m-fs-10); color: var(--m-muted); }
 .ai-type-card.is-selected, .ai-type-card[aria-pressed=true] { background: var(--m-card); color: var(--m-text); font-weight: 600; border-color: var(--m-accent); }
 .ai-type-card:disabled, .ai-type-card[aria-disabled=true] { opacity: .55; cursor: default; }
-.ai-inline-entry, .ai-type-card, .ai-mode-switch .choice-pill, .ai-frame-tile, .ai-ref-add, .ai-ref-remove, .ai-video-upload, .ai-video-reselect, .sheet-ai-flat .sheet-save, .sheet-ai-flat .btn { -webkit-tap-highlight-color: transparent; }
-.ai-inline-entry:active, .ai-type-card:not([aria-disabled=true]):active, .ai-mode-switch .choice-pill:active, .ai-frame-tile:active, .ai-ref-add:active, .ai-ref-remove:active, .ai-video-upload:active:not(:disabled), .ai-video-reselect:active:not(:disabled), .sheet-ai-flat .sheet-save:active:not(:disabled), .sheet-ai-flat .btn:active:not(:disabled) { opacity: 1; transform: none; }
+.ai-model-section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ai-model-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ai-model-list { display: flex; gap: 8px; overflow-x: auto; padding: 1px; margin: -1px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.ai-model-list::-webkit-scrollbar { display: none; }
+.ai-model-card {
+  flex: 0 0 82px; padding: 0; border: 1.5px solid transparent; border-radius: var(--m-r-10);
+  background: var(--m-fill); color: var(--m-text-2); display: flex; flex-direction: column; gap: 4px;
+  overflow: hidden; text-align: center; -webkit-tap-highlight-color: transparent;
+}
+.ai-model-card[aria-pressed=true] { border-color: var(--m-accent); background: var(--m-card); color: var(--m-text); font-weight: 600; }
+.ai-model-thumb { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; background: var(--m-fill); }
+.ai-model-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ai-model-check {
+  display: none; position: absolute; right: 6px; bottom: 6px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--m-accent); color: #fff; align-items: center; justify-content: center;
+}
+.ai-model-card[aria-pressed=true] .ai-model-check { display: inline-flex; }
+.ai-model-check .icon { width: 12px; height: 12px; filter: brightness(0) invert(1); }
+.ai-model-name { padding: 0 4px 6px; font-size: var(--m-fs-11); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ai-scene-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: var(--m-r-10); background: var(--m-fill); }
+.ai-scene-list .choice-pill { width: 100%; height: 36px; min-height: 36px; justify-content: center; }
+.ai-scene-list .choice-pill-inner { width: 100%; height: 28px; padding: 0 4px; background: transparent; font-size: var(--m-fs-12); }
+.ai-scene-list .choice-pill[aria-pressed=true] .choice-pill-inner { background: var(--m-card); color: var(--m-text); font-weight: 600; box-shadow: 0 1px 2px var(--m-focus-ring); }
+.ai-inline-entry, .ai-type-card, .ai-model-card, .ai-mode-switch .choice-pill, .ai-scene-list .choice-pill, .ai-frame-tile, .ai-ref-add, .ai-ref-remove, .ai-video-upload, .ai-video-reselect, .sheet-ai-flat .sheet-save, .sheet-ai-flat .btn { -webkit-tap-highlight-color: transparent; }
+.ai-inline-entry:active, .ai-type-card:not([aria-disabled=true]):active, .ai-model-card:active, .ai-mode-switch .choice-pill:active, .ai-scene-list .choice-pill:active, .ai-frame-tile:active, .ai-ref-add:active, .ai-ref-remove:active, .ai-video-upload:active:not(:disabled), .ai-video-reselect:active:not(:disabled), .sheet-ai-flat .sheet-save:active:not(:disabled), .sheet-ai-flat .btn:active:not(:disabled) { opacity: 1; transform: none; }
 .ai-type-card[aria-disabled=true]:active { opacity: .55; transform: none; }
 .sheet-ai-flat .sheet-body { padding-top: 4px; }
 .sheet-ai-flat .sheet-foot .btn { flex: none; padding: 0 12px; }

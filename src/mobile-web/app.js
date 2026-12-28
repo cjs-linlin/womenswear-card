@@ -901,33 +901,44 @@ async function resolveConflict() {
   } catch (error) { if (error.name !== 'AbortError' && state.merchant) toast(error.message, 'error'); }
 }
 
-/* ---------- AI flat-lay wizard ---------- */
+/* ---------- AI generation wizard ---------- */
 function readAiPending() {
   try {
     const raw = sessionStorage.getItem(AI_JOB_STORAGE_KEY); if (!raw) return null;
     const value = JSON.parse(raw);
-    return value && typeof value.jobId === 'string' && AI_JOB_ID.test(value.jobId) && typeof value.merchantId === 'string' ? value : null;
+    if (!value || typeof value.jobId !== 'string' || !AI_JOB_ID.test(value.jobId) || typeof value.merchantId !== 'string') return null;
+    return { jobId: value.jobId, merchantId: value.merchantId, type: value.type === 'model' ? 'model' : 'flat' };
   } catch { return null; }
 }
-function storeAiPending(jobId, merchantId) {
-  try { sessionStorage.setItem(AI_JOB_STORAGE_KEY, JSON.stringify({ jobId, merchantId })); } catch { /* storage can be unavailable */ }
+function storeAiPending(jobId, merchantId, type = 'flat') {
+  try { sessionStorage.setItem(AI_JOB_STORAGE_KEY, JSON.stringify({ jobId, merchantId, type: type === 'model' ? 'model' : 'flat' })); } catch { /* storage can be unavailable */ }
 }
 function clearAiPending() { try { sessionStorage.removeItem(AI_JOB_STORAGE_KEY); } catch { /* storage can be unavailable */ } }
+function newAiMaterialState() {
+  return { mode: 'images', files: [], session: null, picked: [], videoBusy: false, videoError: '', prefilled: false };
+}
 function newAiWizardState() {
   return {
-    step: 1, mode: 'images', type: 'flat', files: [], session: null, picked: [], videoBusy: false, videoError: '',
+    step: 1, type: 'flat',
+    materials: { flat: newAiMaterialState(), model: newAiMaterialState() },
+    options: { status: 'idle', error: '', models: [], scenes: [], defaultModelId: '', defaultSceneId: '' },
+    modelId: '', sceneId: '',
     submitting: false, jobId: '', jobStatus: 'queued', jobError: '', pollError: '', pollTimer: null, polling: false,
     resultUrl: '', resultMediaId: '', adding: false, addingError: '',
   };
 }
+function aiMaterial(ai = state.ai) { return ai?.materials?.[ai.type === 'model' ? 'model' : 'flat'] || newAiMaterialState(); }
+function aiTypeNoun(ai = state.ai) { return ai?.type === 'model' ? '模特图' : '平拍图'; }
 function stopAiPolling() {
   if (!state.ai) return;
   if (state.ai.pollTimer) { clearTimeout(state.ai.pollTimer); state.ai.pollTimer = null; }
 }
-function revokeAiFiles(ai) {
-  for (const item of ai?.files || []) if (String(item?.url || '').startsWith('blob:')) URL.revokeObjectURL(item.url);
+function revokeAiMaterials(ai) {
+  for (const material of Object.values(ai?.materials || {})) {
+    for (const item of material?.files || []) if (String(item?.url || '').startsWith('blob:')) URL.revokeObjectURL(item.url);
+  }
 }
-function resetAiWizard() { stopAiPolling(); revokeAiFiles(state.ai); state.ai = null; }
+function resetAiWizard() { stopAiPolling(); revokeAiMaterials(state.ai); state.ai = null; }
 function aiQuotaEnabled() { return Boolean(state.aiQuota?.enabled && state.aiQuota.dailyLimit > 0); }
 function aiRemainingText() {
   const quota = state.aiQuota;
@@ -1031,26 +1042,134 @@ function redrawAiSheet({ focus = false } = {}) {
   if (footEl) footEl.innerHTML = foot;
   if (focus) sheet.focus?.({ preventScroll: true });
 }
+function aiModelOptionsReady(ai) {
+  const options = ai?.options;
+  return options?.status === 'ready'
+    && options.models.some(item => item.id === ai.modelId)
+    && options.scenes.some(item => item.id === ai.sceneId);
+}
 function aiStep1Ready(ai) {
-  if (ai.mode === 'images') {
-    const processing = ai.files.some(item => item.processing);
-    return ai.files.length >= 1 && ai.files.length <= AI_MAX_REFS && !processing;
+  if (ai.type === 'model' && !aiModelOptionsReady(ai)) return false;
+  const material = aiMaterial(ai);
+  if (material.mode === 'images') {
+    const processing = material.files.some(item => item.processing);
+    return material.files.length >= 1 && material.files.length <= AI_MAX_REFS && !processing;
   }
-  return Boolean(ai.session) && ai.picked.length >= 1 && ai.picked.length <= AI_MAX_FRAME_REFS && !ai.videoBusy;
+  return Boolean(material.session) && material.picked.length >= 1 && material.picked.length <= AI_MAX_FRAME_REFS && !material.videoBusy;
+}
+function aiGenerateLabel(ai) {
+  return `${ai.type === 'model' ? '生成模特图' : '生成平拍图'}（消耗 1 次）`;
+}
+function prepareAiModelMaterials(ai) {
+  const material = ai?.materials?.model;
+  if (!material || material.prefilled) return;
+  material.prefilled = true;
+  const queue = state.queues.get('product');
+  const mediaIds = (queue?.items || [])
+    .filter(item => item.state === 'done' && item.kind !== 'video' && item.mediaId)
+    .slice(0, AI_MAX_REFS)
+    .map(item => item.mediaId);
+  material.files = mediaIds.map(mediaId => ({
+    key: 'media-' + newId(), kind: 'media', mediaId, url: mediaUrl(mediaId), processing: false,
+  }));
+}
+async function ensureAiModelOptions({ force = false } = {}) {
+  const ai = state.ai;
+  if (!ai || ai.step !== 1) return;
+  if (!force && ['loading', 'ready'].includes(ai.options.status)) return;
+  ai.options = { ...ai.options, status: 'loading', error: '' };
+  if (ai.type === 'model') patchAiModelPicker();
+  try {
+    const value = await api.requestAi('/model-options');
+    if (state.ai !== ai) return;
+    const models = (Array.isArray(value?.models) ? value.models : [])
+      .filter(item => item && typeof item.id === 'string' && item.id && typeof item.name === 'string' && item.name.trim())
+      .map(item => ({ id: item.id, name: item.name.trim().slice(0, 20), imageUrl: typeof item.imageUrl === 'string' ? item.imageUrl : '' }))
+      .filter(item => item.imageUrl.startsWith('/api/m/ai/model-options/models/'));
+    const scenes = (Array.isArray(value?.scenes) ? value.scenes : [])
+      .filter(item => item && typeof item.id === 'string' && item.id && typeof item.name === 'string' && item.name.trim())
+      .map(item => ({ id: item.id, name: item.name.trim().slice(0, 20) }));
+    if (!models.length || !scenes.length) throw new Error('模特选项暂不可用，请稍后再试。');
+    const defaultModelId = models.some(item => item.id === value.defaultModelId) ? value.defaultModelId : models[0].id;
+    const defaultSceneId = scenes.some(item => item.id === value.defaultSceneId) ? value.defaultSceneId : scenes[0].id;
+    ai.options = { status: 'ready', error: '', models, scenes, defaultModelId, defaultSceneId };
+    if (!models.some(item => item.id === ai.modelId)) ai.modelId = defaultModelId;
+    if (!scenes.some(item => item.id === ai.sceneId)) ai.sceneId = defaultSceneId;
+    if (ai.type === 'model') patchAiModelPicker();
+  } catch (error) {
+    if (error.name === 'AbortError' || state.ai !== ai) return;
+    ai.options = { ...ai.options, status: 'error', error: error.message || '模特选项加载失败，请稍后再试。' };
+    if (ai.type === 'model') patchAiModelPicker();
+  }
+}
+function patchAiTypeCards() {
+  const ai = state.ai;
+  const sheet = app.querySelector?.('.sheet-ai-flat');
+  if (!ai || !sheet) return;
+  const busy = Boolean(aiMaterial(ai).videoBusy);
+  for (const card of [...(sheet.querySelectorAll?.('.ai-type-card') || [])]) {
+    const type = card.dataset?.aiType;
+    if (type !== 'flat' && type !== 'model') continue;
+    const selected = ai.type === type;
+    card.classList?.toggle?.('is-selected', selected);
+    card.setAttribute('aria-pressed', String(selected));
+    card.disabled = busy;
+  }
 }
 function patchAiStep1Controls() {
   const ai = state.ai;
   const sheet = app.querySelector?.('.sheet-ai-flat');
   if (!ai || !sheet || ai.step !== 1) return;
+  const material = aiMaterial(ai);
   for (const btn of [...(sheet.querySelectorAll?.('[data-ai-mode]') || [])]) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.aiMode === ai.mode));
+    btn.setAttribute('aria-pressed', String(btn.dataset.aiMode === material.mode));
   }
   const imagesPanel = sheet.querySelector?.('[data-ai-panel="images"]');
   const videoPanel = sheet.querySelector?.('[data-ai-panel="video"]');
-  if (imagesPanel) imagesPanel.hidden = ai.mode !== 'images';
-  if (videoPanel) videoPanel.hidden = ai.mode !== 'video';
+  if (imagesPanel) imagesPanel.hidden = material.mode !== 'images';
+  if (videoPanel) videoPanel.hidden = material.mode !== 'video';
+  const modelSection = sheet.querySelector?.('[data-ai-model-section]');
+  if (modelSection) modelSection.hidden = ai.type !== 'model';
+  patchAiTypeCards();
   const generate = sheet.querySelector?.('[data-ai-generate]');
-  if (generate) generate.disabled = !aiStep1Ready(ai);
+  if (generate) { generate.disabled = !aiStep1Ready(ai); generate.textContent = aiGenerateLabel(ai); }
+}
+function patchAiModelPicker() {
+  const ai = state.ai;
+  const section = app.querySelector?.('.sheet-ai-flat [data-ai-model-section]');
+  if (!ai || !section) return;
+  section.innerHTML = aiModelPickerHtml(ai);
+  patchAiStep1Controls();
+}
+function patchAiModelSelection() {
+  const ai = state.ai;
+  const sheet = app.querySelector?.('.sheet-ai-flat');
+  if (!ai || !sheet) return;
+  for (const card of [...(sheet.querySelectorAll?.('[data-ai-model]') || [])]) {
+    card.setAttribute('aria-pressed', String(card.dataset.aiModel === ai.modelId));
+  }
+  for (const pill of [...(sheet.querySelectorAll?.('[data-ai-scene]') || [])]) {
+    pill.setAttribute('aria-pressed', String(pill.dataset.aiScene === ai.sceneId));
+  }
+  patchAiStep1Controls();
+}
+function setAiType(type) {
+  const ai = state.ai;
+  if (!ai || ai.step !== 1 || !['flat', 'model'].includes(type)) return;
+  if (aiMaterial(ai).videoBusy) return;
+  if (ai.type === type) return;
+  ai.type = type;
+  if (type === 'model') prepareAiModelMaterials(ai);
+  const sheet = app.querySelector?.('.sheet-ai-flat');
+  if (!sheet) return;
+  const imagesPanel = sheet.querySelector?.('[data-ai-panel="images"]');
+  const videoPanel = sheet.querySelector?.('[data-ai-panel="video"]');
+  if (imagesPanel) imagesPanel.innerHTML = aiImagesPanelBody(ai);
+  if (videoPanel) videoPanel.innerHTML = aiVideoPanelBody(ai);
+  const modelSection = sheet.querySelector?.('[data-ai-model-section]');
+  if (modelSection) { modelSection.hidden = ai.type !== 'model'; modelSection.innerHTML = aiModelPickerHtml(ai); }
+  patchAiStep1Controls();
+  if (type === 'model' && ['idle', 'error'].includes(ai.options.status)) ensureAiModelOptions({ force: true });
 }
 function patchAiPanel(mode) {
   const ai = state.ai;
@@ -1064,7 +1183,8 @@ function patchAiFrameSelection() {
   const ai = state.ai;
   const sheet = app.querySelector?.('.sheet-ai-flat');
   if (!ai || !sheet) return;
-  const picked = new Set(ai.picked);
+  const material = aiMaterial(ai);
+  const picked = new Set(material.picked);
   for (const tile of [...(sheet.querySelectorAll?.('[data-ai-frame]') || [])]) {
     const index = Number(tile.dataset.aiFrame);
     const selected = picked.has(index);
@@ -1074,9 +1194,10 @@ function patchAiFrameSelection() {
     if (!selected && check) check.remove?.();
   }
   const count = sheet.querySelector?.('[data-ai-picked-count]');
-  if (count) count.textContent = `已选 ${ai.picked.length} / ${AI_MAX_FRAME_REFS} 张`;
+  if (count) count.textContent = `已选 ${material.picked.length} / ${AI_MAX_FRAME_REFS} 张`;
   const generate = sheet.querySelector?.('[data-ai-generate]');
   if (generate) generate.disabled = !aiStep1Ready(ai);
+  patchAiTypeCards();
 }
 function openAiFlatWizard() {
   if (state.saving || state.sheet !== 'product' || !state.draft) return;
@@ -1089,19 +1210,20 @@ function openAiFlatWizard() {
   state.ai = newAiWizardState();
   state.sheet = 'ai-flat';
   if (pending && pending.merchantId === state.merchant?.id) {
-    state.ai.step = 2; state.ai.jobId = pending.jobId; state.ai.jobStatus = 'running';
+    state.ai.step = 2; state.ai.type = pending.type; state.ai.jobId = pending.jobId; state.ai.jobStatus = 'running';
     syncSheet();
     pollAiJob(0);
   } else {
     syncSheet();
   }
+  ensureAiModelOptions();
   loadAiQuota();
 }
 function aiJobResumeDismissed(value) { state.aiResumeDismissed = Boolean(value); }
 function closeAiSubsheet() {
   if (state.sheet !== 'ai-flat') return;
   stopAiPolling();
-  revokeAiFiles(state.ai);
+  revokeAiMaterials(state.ai);
   state.ai = null;
   state.aiResumeDismissed = true;
   state.sheet = state.draft ? 'product' : '';
@@ -1114,26 +1236,64 @@ function aiStepsHtml(step) {
   const label = step === 1 ? '选择素材' : '生成并预览';
   return `<div class="ai-steps" aria-label="AI 生图步骤">${[1, 2].map(index => `<span class="ai-step${index === step ? ' is-active' : ''}${index < step ? ' is-done' : ''}">${index}</span>`).join('')}<span class="ai-step-label">${label}</span></div>`;
 }
-function aiTypeCardsHtml() {
+function aiTypeCardsHtml(ai) {
+  const busy = Boolean(aiMaterial(ai).videoBusy);
+  const busyAttr = busy ? ' disabled' : '';
+  const flatSelected = ai.type === 'flat', modelSelected = ai.type === 'model';
   return `<div class="ai-type-section" role="group" aria-label="生成类型">
-    <button type="button" class="ai-type-card is-selected" data-ai-type="flat" aria-pressed="true">${icon('sparkles')}<span>平拍图</span><small>当前可用</small></button>
-    <button type="button" class="ai-type-card" data-ai-type="model" aria-pressed="false" aria-disabled="true">${icon('user')}<span>模特图</span><small>敬请期待</small></button>
+    <button type="button" class="ai-type-card${flatSelected ? ' is-selected' : ''}" data-ai-type="flat" aria-pressed="${flatSelected}"${busyAttr}>${icon('sparkles')}<span>平拍图</span><small>当前可用</small></button>
+    <button type="button" class="ai-type-card${modelSelected ? ' is-selected' : ''}" data-ai-type="model" aria-pressed="${modelSelected}"${busyAttr}>${icon('user')}<span>模特图</span><small>当前可用</small></button>
     <button type="button" class="ai-type-card" data-ai-type="set" aria-pressed="false" aria-disabled="true">${icon('layers')}<span>套图</span><small>敬请期待</small></button>
   </div>`;
 }
 function aiImagesPanelBody(ai) {
-  const processing = ai.files.some(item => item.processing);
-  return `<p class="ai-hint">上传 1–3 张清晰平铺图或挂拍图，AI 会生成平拍上新主图。</p>
+  const material = aiMaterial(ai);
+  const processing = material.files.some(item => item.processing);
+  const hint = ai.type === 'model'
+    ? (material.files.length ? '已带入当前款式图片，可删除或继续添加，合计 1–3 张服装参考图，AI 会生成模特上身图。' : '上传 1–3 张服装参考图，AI 会生成模特上身图。')
+    : '上传 1–3 张清晰平铺图或挂拍图，AI 会生成平拍上新主图。';
+  return `<p class="ai-hint">${hint}</p>
       <div class="ai-ref-grid">
-        ${ai.files.map((item, index) => `<div class="ai-ref-tile">
+        ${material.files.map((item, index) => `<div class="ai-ref-tile">
           <img src="${esc(item.url)}" alt="参考图 ${index + 1}" loading="lazy" decoding="async">
           <button type="button" class="ai-ref-remove round-hit" data-ai-remove-image="${esc(item.key)}" aria-label="移除第${index + 1}张参考图">${icon('x')}</button>
           ${item.processing ? '<span class="ai-ref-status" role="status"><span class="spinner"></span></span>' : ''}
         </div>`).join('')}
-        ${ai.files.length < AI_MAX_REFS ? `<button type="button" class="ai-ref-add" data-ai-open-images ${processing ? 'disabled' : ''}>${icon('plus')}<span>添加图片</span></button>` : ''}
+        ${material.files.length < AI_MAX_REFS ? `<button type="button" class="ai-ref-add" data-ai-open-images ${processing ? 'disabled' : ''}>${icon('plus')}<span>添加图片</span></button>` : ''}
       </div>
       <input type="file" data-ai-files accept="image/*" multiple hidden>
       ${processing ? '<p class="ai-status" role="status"><span class="spinner"></span>正在处理参考图…</p>' : ''}`;
+}
+function aiModelPickerHtml(ai) {
+  const options = ai.options;
+  if (!options || options.status !== 'ready') {
+    if (options?.status === 'error') {
+      return `<div class="ai-model-block">
+        <span class="field-label">选择模特与场景</span>
+        <p class="error-text" role="alert">${esc(options.error || '模特选项加载失败，请稍后再试。')}</p>
+        <button type="button" class="ai-video-reselect" data-ai-options-retry>重新加载</button>
+      </div>`;
+    }
+    return `<div class="ai-model-block">
+      <span class="field-label">选择模特与场景</span>
+      <p class="ai-status" role="status"><span class="spinner"></span>正在加载模特与场景…</p>
+    </div>`;
+  }
+  return `<div class="ai-model-block">
+      <span class="field-label">选择模特</span>
+      <div class="ai-model-list" role="group" aria-label="选择模特">
+        ${options.models.map(model => `<button type="button" class="ai-model-card" data-ai-model="${esc(model.id)}" aria-pressed="${ai.modelId === model.id}" aria-label="${esc(model.name)}">
+          <span class="ai-model-thumb"><img src="${esc(model.imageUrl)}" alt="${esc(model.name)}" loading="lazy" decoding="async"><span class="ai-model-check">${icon('check')}</span></span>
+          <span class="ai-model-name">${esc(model.name)}</span>
+        </button>`).join('')}
+      </div>
+    </div>
+    <div class="ai-model-block">
+      <span class="field-label">场景</span>
+      <div class="ai-scene-list" role="group" aria-label="选择场景">
+        ${options.scenes.map(scene => `<button type="button" class="choice-pill ai-scene-pill" data-ai-scene="${esc(scene.id)}" aria-pressed="${ai.sceneId === scene.id}"><span class="choice-pill-inner">${esc(scene.name)}</span></button>`).join('')}
+      </div>
+    </div>`;
 }
 function defaultAiFrameSelection(session) {
   const frames = Array.isArray(session?.frames) ? session.frames : [];
@@ -1148,26 +1308,27 @@ function defaultAiFrameSelection(session) {
   return selected.length ? selected : [frames[0].index];
 }
 function aiVideoPanelBody(ai) {
-  const pickReasons = new Map((ai.session?.aiPick?.picks || []).map(pick => [pick.index, pick.reason || pick.category || '推荐']));
+  const material = aiMaterial(ai);
+  const pickReasons = new Map((material.session?.aiPick?.picks || []).map(pick => [pick.index, pick.reason || pick.category || '推荐']));
   const videoInput = '<input type="file" data-ai-video accept="video/mp4,video/quicktime" hidden>';
-  if (!ai.session) {
-    const cardBody = ai.videoBusy
+  if (!material.session) {
+    const cardBody = material.videoBusy
       ? '<span class="spinner"></span><span class="ai-video-upload-title">正在抽帧并挑选…</span>'
       : `${icon('video')}<span class="ai-video-upload-title">上传短视频自动抽帧</span><span class="ai-video-upload-sub">支持 MP4 / MOV，不超过 20 MB</span>`;
     return `<p class="ai-hint">选择不超过 20 MB 的 MP4 / MOV 短视频，AI 抽取画面并推荐，请勾选 1–${AI_MAX_FRAME_REFS} 张。</p>
-      <button type="button" class="ai-video-upload" data-ai-open-video ${ai.videoBusy ? 'disabled' : ''}>${cardBody}</button>
+      <button type="button" class="ai-video-upload" data-ai-open-video ${material.videoBusy ? 'disabled' : ''}>${cardBody}</button>
       ${videoInput}
-      ${ai.videoError ? `<p class="error-text" role="alert">${esc(ai.videoError)}</p>` : ''}`;
+      ${material.videoError ? `<p class="error-text" role="alert">${esc(material.videoError)}</p>` : ''}`;
   }
   const reasonText = [...pickReasons.entries()].map(([index, reason]) => `第${index + 1}帧（${esc(reason)}）`).join('，');
   return `<div class="ai-video-toolbar">
-      <span class="ai-video-count" data-ai-picked-count>已选 ${ai.picked.length} / ${AI_MAX_FRAME_REFS} 张</span>
-      <button type="button" class="ai-video-reselect" data-ai-open-video ${ai.videoBusy ? 'disabled' : ''}>${ai.videoBusy ? '<span class="spinner"></span>正在抽帧并挑选…' : '重新选择视频'}</button>
+      <span class="ai-video-count" data-ai-picked-count>已选 ${material.picked.length} / ${AI_MAX_FRAME_REFS} 张</span>
+      <button type="button" class="ai-video-reselect" data-ai-open-video ${material.videoBusy ? 'disabled' : ''}>${material.videoBusy ? '<span class="spinner"></span>正在抽帧并挑选…' : '重新选择视频'}</button>
     </div>
     ${videoInput}
-    ${ai.videoError ? `<p class="error-text" role="alert">${esc(ai.videoError)}</p>` : ''}
-    <div class="ai-frame-grid">${ai.session.frames.map(frame => {
-      const selected = ai.picked.includes(frame.index);
+    ${material.videoError ? `<p class="error-text" role="alert">${esc(material.videoError)}</p>` : ''}
+    <div class="ai-frame-grid">${material.session.frames.map(frame => {
+      const selected = material.picked.includes(frame.index);
       const reason = pickReasons.get(frame.index);
       return `<button type="button" class="ai-frame-tile" data-ai-frame="${frame.index}" aria-pressed="${selected}" aria-label="选择第${frame.index + 1}帧${reason ? '，AI推荐：' + esc(reason) : ''}">
         <img src="${esc(frame.thumbUrl)}" alt="第${frame.index + 1}帧" loading="lazy" decoding="async">
@@ -1180,25 +1341,28 @@ function aiVideoPanelBody(ai) {
 function aiFlatSheetParts(ai) {
   const quotaText = aiQuotaEnabled() ? ` · ${aiRemainingText()}` : '';
   const subtitle = `第 ${ai.step} 步 / 共 2 步${quotaText}`;
+  const material = aiMaterial(ai);
+  const noun = aiTypeNoun(ai);
   let body = aiStepsHtml(ai.step), foot = '';
   if (ai.step === 1) {
-    body += `${aiTypeCardsHtml()}
+    body += `${aiTypeCardsHtml(ai)}
       <div class="ai-mode-switch" role="group" aria-label="素材类型">
-        <button type="button" class="choice-pill" data-ai-mode="images" aria-pressed="${ai.mode === 'images'}"><span class="choice-pill-inner">图片（1–3 张）</span></button>
-        <button type="button" class="choice-pill" data-ai-mode="video" aria-pressed="${ai.mode === 'video'}"><span class="choice-pill-inner">视频抽帧</span></button>
+        <button type="button" class="choice-pill" data-ai-mode="images" aria-pressed="${material.mode === 'images'}"><span class="choice-pill-inner">图片（1–3 张）</span></button>
+        <button type="button" class="choice-pill" data-ai-mode="video" aria-pressed="${material.mode === 'video'}"><span class="choice-pill-inner">视频抽帧</span></button>
       </div>
-      <div data-ai-panel="images"${ai.mode === 'images' ? '' : ' hidden'}>${aiImagesPanelBody(ai)}</div>
-      <div data-ai-panel="video"${ai.mode === 'video' ? '' : ' hidden'}>${aiVideoPanelBody(ai)}</div>`;
-    foot = `<button type="button" class="sheet-save" data-ai-generate ${aiStep1Ready(ai) ? '' : 'disabled'}>生成平拍图（消耗 1 次）</button>`;
+      <div data-ai-panel="images"${material.mode === 'images' ? '' : ' hidden'}>${aiImagesPanelBody(ai)}</div>
+      <div data-ai-panel="video"${material.mode === 'video' ? '' : ' hidden'}>${aiVideoPanelBody(ai)}</div>
+      <div class="ai-model-section" data-ai-model-section${ai.type === 'model' ? '' : ' hidden'}>${aiModelPickerHtml(ai)}</div>`;
+    foot = `<button type="button" class="sheet-save" data-ai-generate ${aiStep1Ready(ai) ? '' : 'disabled'}>${aiGenerateLabel(ai)}</button>`;
   } else {
     if (ai.submitting) {
       body += '<div class="ai-generating" role="status"><span class="spinner"></span><p>正在提交生成任务…</p></div>';
     } else if (ai.jobStatus === 'failed') {
       body += `<div class="ai-result"><p class="error-text" role="alert">${esc(ai.jobError || '生成失败，请重新生成。')}</p><p class="ai-hint">本次未消耗额度，已自动退回。</p></div>`;
     } else if (ai.jobStatus === 'succeeded') {
-      body += `<div class="ai-result"><img class="ai-result-image" src="${esc(ai.resultUrl)}" alt="AI 生成的平拍图" loading="eager" decoding="async"><p class="ai-hint">${ai.adding ? '正在压缩并上传成片，完成后会添加到款式图片…' : '平拍图已生成，添加到款式图片后会直接追加到表单，不覆盖已有图片。'}</p>${ai.addingError ? `<p class="error-text" role="alert">${esc(ai.addingError)}</p>` : ''}</div>`;
+      body += `<div class="ai-result"><img class="ai-result-image" src="${esc(ai.resultUrl)}" alt="AI 生成的${noun}" loading="eager" decoding="async"><p class="ai-hint">${ai.adding ? '正在压缩并上传成片，完成后会添加到款式图片…' : `${noun}已生成，添加到款式图片后会直接追加到表单，不覆盖已有图片。`}</p>${ai.addingError ? `<p class="error-text" role="alert">${esc(ai.addingError)}</p>` : ''}</div>`;
     } else {
-      body += `<div class="ai-generating" role="status"><span class="spinner"></span><p>AI 正在生成平拍图…</p><p class="ai-hint">可以切到后台，回来会自动继续检查进度。</p>${ai.pollError ? `<p class="error-text">${esc(ai.pollError)}</p>` : ''}</div>`;
+      body += `<div class="ai-generating" role="status"><span class="spinner"></span><p>AI 正在生成${noun}…</p><p class="ai-hint">可以切到后台，回来会自动继续检查进度。</p>${ai.pollError ? `<p class="error-text">${esc(ai.pollError)}</p>` : ''}</div>`;
     }
     const running = ai.submitting || ai.jobStatus === 'queued' || ai.jobStatus === 'running';
     const busy = running || ai.adding;
@@ -1220,99 +1384,120 @@ function aiFlatSheet() {
 }
 async function handleAiFiles(files) {
   const ai = state.ai;
-  if (!ai || ai.mode !== 'images' || ai.step !== 1) return;
+  const material = aiMaterial(ai);
+  if (!ai || material.mode !== 'images' || ai.step !== 1) return;
   const list = Array.from(files || []);
-  const available = Math.max(0, AI_MAX_REFS - ai.files.length);
+  const available = Math.max(0, AI_MAX_REFS - material.files.length);
   if (available <= 0) { toast('最多选择 3 张参考图', 'error'); return; }
   if (list.length > available) toast('最多选择 3 张参考图', 'error');
   for (const file of list.slice(0, available)) {
     if (!String(file?.type || '').startsWith('image/')) { toast('仅支持图片文件', 'error'); continue; }
-    const item = { key: newId(), file, name: file.name || 'image.jpg', url: URL.createObjectURL(file), processing: true };
-    ai.files.push(item);
-    patchAiPanel('images');
+    const item = { key: newId(), kind: 'file', file, name: file.name || 'image.jpg', url: URL.createObjectURL(file), processing: true };
+    material.files.push(item);
+    if (state.ai === ai && aiMaterial(ai) === material) patchAiPanel('images');
     try {
       const compressed = await compressImage(file);
-      if (state.ai !== ai || !ai.files.includes(item)) { URL.revokeObjectURL(item.url); continue; }
+      if (state.ai !== ai || !material.files.includes(item)) { URL.revokeObjectURL(item.url); continue; }
       const previous = item.url;
       item.file = compressed; item.name = compressed.name || item.name;
       item.url = URL.createObjectURL(compressed); item.processing = false;
       if (previous.startsWith('blob:')) URL.revokeObjectURL(previous);
     } catch (error) {
       if (state.ai !== ai) return;
-      ai.files = ai.files.filter(entry => entry !== item);
+      material.files = material.files.filter(entry => entry !== item);
       URL.revokeObjectURL(item.url);
       toast(error.message || '图片处理失败，请换一张。', 'error');
     }
-    if (state.ai === ai) patchAiPanel('images');
+    if (state.ai === ai && aiMaterial(ai) === material) patchAiPanel('images');
   }
 }
 async function handleAiVideo(file) {
   const ai = state.ai;
-  if (!ai || ai.mode !== 'video' || ai.step !== 1 || ai.videoBusy || !file) return;
+  const material = aiMaterial(ai);
+  if (!ai || material.mode !== 'video' || ai.step !== 1 || material.videoBusy || !file) return;
   const type = String(file.type || '').toLowerCase();
   const name = file.name || 'video.mp4';
   if (!['video/mp4', 'video/quicktime'].includes(type) && !/\.(mp4|mov)$/i.test(name)) { toast('请选择 MP4 或 MOV 视频', 'error'); return; }
   if (file.size > 20 * 1024 * 1024) { toast('视频不能超过 20 MB，请更换视频', 'error'); return; }
-  ai.videoBusy = true; ai.videoError = ''; ai.session = null; ai.picked = [];
+  material.videoBusy = true; material.videoError = ''; material.session = null; material.picked = [];
   patchAiPanel('video');
   try {
     const query = new URLSearchParams({ targetFrames: '20', filename: name }).toString();
     const extracted = await api.requestAi('/video-frames/extract?' + query, { method: 'POST', body: file, headers: { 'Content-Type': type || 'video/mp4' } });
     if (state.ai !== ai) return;
     if (!extracted?.session?.id) throw new Error('抽帧失败，请重试。');
-    ai.session = extracted.session;
+    material.session = extracted.session;
     try {
-      const picked = await api.requestAi('/video-frames/ai-pick', { method: 'POST', body: { sessionId: ai.session.id } });
-      if (state.ai === ai && picked?.session?.id) ai.session = picked.session;
+      const picked = await api.requestAi('/video-frames/ai-pick', { method: 'POST', body: { sessionId: material.session.id } });
+      if (state.ai === ai && picked?.session?.id) material.session = picked.session;
     } catch (error) {
       if (error.name === 'AbortError' || state.ai !== ai) return;
-      if (!ai.session.aiPick) ai.videoError = `AI 推荐暂不可用，请手动勾选 1–${AI_MAX_FRAME_REFS} 张画面。`;
+      if (!material.session.aiPick) material.videoError = `AI 推荐暂不可用，请手动勾选 1–${AI_MAX_FRAME_REFS} 张画面。`;
     }
     if (state.ai !== ai) return;
-    ai.picked = defaultAiFrameSelection(ai.session);
-    ai.videoBusy = false; patchAiPanel('video');
+    material.picked = defaultAiFrameSelection(material.session);
+    material.videoBusy = false; patchAiPanel('video');
   } catch (error) {
     if (error.name === 'AbortError' || state.ai !== ai) return;
-    ai.videoBusy = false; ai.videoError = error.message || '视频抽帧失败，请重试。';
+    material.videoBusy = false; material.videoError = error.message || '视频抽帧失败，请重试。';
     patchAiPanel('video');
   }
 }
 function toggleAiFrame(value) {
   const ai = state.ai;
-  if (!ai?.session) return;
+  const material = aiMaterial(ai);
+  if (!ai || !material.session) return;
   const index = Number(value);
   if (!Number.isInteger(index)) return;
-  if (ai.picked.includes(index)) ai.picked = ai.picked.filter(item => item !== index);
-  else if (ai.picked.length >= AI_MAX_FRAME_REFS) { toast(`最多选择 ${AI_MAX_FRAME_REFS} 张抽帧`, 'error'); return; }
-  else ai.picked.push(index);
+  if (material.picked.includes(index)) material.picked = material.picked.filter(item => item !== index);
+  else if (material.picked.length >= AI_MAX_FRAME_REFS) { toast(`最多选择 ${AI_MAX_FRAME_REFS} 张抽帧`, 'error'); return; }
+  else material.picked.push(index);
   patchAiFrameSelection();
 }
 async function submitAiFlatLay() {
   const ai = state.ai;
-  if (!ai || !['images', 'video'].includes(ai.mode) || ai.submitting) return;
+  const material = aiMaterial(ai);
+  if (!ai || !['images', 'video'].includes(material.mode) || ai.submitting) return;
   if (!aiQuotaEnabled()) { toast('当前账号尚未开通 AI 平拍额度', 'error'); return; }
-  if (ai.mode === 'images') {
-    if (ai.files.some(item => item.processing)) { toast('参考图正在处理，请稍候。'); return; }
-    if (!ai.files.length || ai.files.length > AI_MAX_REFS) { toast('请选择 1–3 张参考图', 'error'); return; }
-  } else if (!ai.session || !ai.picked.length || ai.picked.length > AI_MAX_FRAME_REFS) { toast(`请选择 1–${AI_MAX_FRAME_REFS} 张抽帧`, 'error'); return; }
+  if (ai.type === 'model' && !aiModelOptionsReady(ai)) { toast('模特选项尚未加载完成，请稍候。', 'error'); return; }
+  if (material.mode === 'images') {
+    if (material.files.some(item => item.processing)) { toast('参考图正在处理，请稍候。'); return; }
+    if (!material.files.length || material.files.length > AI_MAX_REFS) { toast('请选择 1–3 张参考图', 'error'); return; }
+  } else if (!material.session || !material.picked.length || material.picked.length > AI_MAX_FRAME_REFS) { toast(`请选择 1–${AI_MAX_FRAME_REFS} 张抽帧`, 'error'); return; }
   ai.step = 2; ai.submitting = true; ai.jobId = ''; ai.jobStatus = 'queued'; ai.jobError = ''; ai.pollError = '';
   ai.resultUrl = ''; ai.resultMediaId = ''; ai.adding = false; ai.addingError = '';
   stopAiPolling();
   redrawAiSheet();
   try {
     let result;
-    if (ai.mode === 'video') {
-      result = await api.requestAi('/flat-lay', { method: 'POST', body: { sessionId: ai.session.id, frameIndices: [...ai.picked] } });
+    if (ai.type === 'model') {
+      if (material.mode === 'video') {
+        result = await api.requestAi('/model-shot', {
+          method: 'POST',
+          body: { sessionId: material.session.id, frameIndices: [...material.picked], modelId: ai.modelId, sceneId: ai.sceneId },
+        });
+      } else {
+        const form = new FormData();
+        const mediaIds = material.files.filter(item => item.kind === 'media' && item.mediaId).map(item => item.mediaId);
+        const files = material.files.filter(item => item.kind !== 'media');
+        if (mediaIds.length) form.append('mediaIds', JSON.stringify(mediaIds.slice(0, AI_MAX_REFS)));
+        form.append('modelId', ai.modelId);
+        form.append('sceneId', ai.sceneId);
+        for (const item of files.slice(0, Math.max(0, AI_MAX_REFS - mediaIds.length))) form.append('files', item.file, item.name || 'image.jpg');
+        result = await api.requestAi('/model-shot', { method: 'POST', body: form });
+      }
+    } else if (material.mode === 'video') {
+      result = await api.requestAi('/flat-lay', { method: 'POST', body: { sessionId: material.session.id, frameIndices: [...material.picked] } });
     } else {
       const form = new FormData();
-      for (const item of ai.files.slice(0, AI_MAX_REFS)) form.append('files', item.file, item.name || 'image.jpg');
+      for (const item of material.files.slice(0, AI_MAX_REFS)) form.append('files', item.file, item.name || 'image.jpg');
       result = await api.requestAi('/flat-lay', { method: 'POST', body: form });
     }
     if (state.ai !== ai) return;
     if (!AI_JOB_ID.test(result?.jobId || '')) throw new Error('生成任务响应异常，请重试。');
     ai.submitting = false; ai.jobId = result.jobId; ai.jobStatus = 'queued';
     if (typeof result.remainingToday === 'number') applyAiRemaining(result.remainingToday);
-    if (state.merchant?.id) storeAiPending(ai.jobId, state.merchant.id);
+    if (state.merchant?.id) storeAiPending(ai.jobId, state.merchant.id, ai.type);
     redrawAiSheet();
     pollAiJob(0);
   } catch (error) {
@@ -1397,7 +1582,7 @@ async function addAiResultToProduct() {
     const response = await fetch(ai.resultUrl, { credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok) throw new Error('成片读取失败，请重试。');
     const blob = await response.blob();
-    const file = new File([blob], 'ai-flat-lay.png', { type: blob.type || 'image/png' });
+    const file = new File([blob], ai.type === 'model' ? 'ai-model.png' : 'ai-flat-lay.png', { type: blob.type || 'image/png' });
     if (state.ai !== ai || state.sheet !== 'ai-flat' || state.queues.get('product') !== queue) return;
     if (queue.items.length >= queue.limit) throw new Error('款式图片已满 9 张，请先移除一张');
     const before = new Set(queue.items.map(entry => entry.key));
@@ -3337,18 +3522,41 @@ async function handleClick(event) {
   const button = target.closest('button');
   if (!button || button.disabled) return;
   const data = button.dataset;
-  if (data.aiType) {
-    // 当前仅平拍图可用；点击模特图 / 套图「敬请期待」保持原地静止，不重绘抽屉。
+  if (data.aiType) { setAiType(data.aiType); return; }
+  if (data.aiMode) {
+    const ai = state.ai;
+    const material = aiMaterial(ai);
+    if (ai && ai.step === 1 && !material.videoBusy) {
+      const next = data.aiMode === 'video' ? 'video' : 'images';
+      if (material.mode !== next) { material.mode = next; patchAiStep1Controls(); }
+    }
     return;
   }
-  if (data.aiMode) { if (state.ai && state.ai.step === 1 && !state.ai.videoBusy) { const next = data.aiMode === 'video' ? 'video' : 'images'; if (state.ai.mode !== next) { state.ai.mode = next; patchAiStep1Controls(); } } return; }
   if (data.aiOpenImages !== undefined) { app.querySelector?.('[data-ai-files]')?.click(); return; }
   if (data.aiOpenVideo !== undefined) { app.querySelector?.('[data-ai-video]')?.click(); return; }
+  if (data.aiOptionsRetry !== undefined) { ensureAiModelOptions({ force: true }); return; }
+  if (data.aiModel !== undefined) {
+    const ai = state.ai;
+    if (ai && ai.type === 'model' && aiModelOptionsReady(ai) && ai.options.models.some(item => item.id === data.aiModel)) {
+      ai.modelId = data.aiModel;
+      patchAiModelSelection();
+    }
+    return;
+  }
+  if (data.aiScene !== undefined) {
+    const ai = state.ai;
+    if (ai && ai.type === 'model' && aiModelOptionsReady(ai) && ai.options.scenes.some(item => item.id === data.aiScene)) {
+      ai.sceneId = data.aiScene;
+      patchAiModelSelection();
+    }
+    return;
+  }
   if (data.aiRemoveImage !== undefined) {
     const ai = state.ai;
+    const material = aiMaterial(ai);
     if (ai) {
-      const item = ai.files.find(entry => entry.key === data.aiRemoveImage);
-      if (item) { ai.files = ai.files.filter(entry => entry !== item); if (item.url?.startsWith('blob:')) URL.revokeObjectURL(item.url); patchAiPanel('images'); }
+      const item = material.files.find(entry => entry.key === data.aiRemoveImage);
+      if (item) { material.files = material.files.filter(entry => entry !== item); if (item.url?.startsWith('blob:')) URL.revokeObjectURL(item.url); patchAiPanel('images'); }
     }
     return;
   }

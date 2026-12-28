@@ -9,8 +9,10 @@
     "AI 写文案按钮展示在款式名称标题右侧，未上传图片时禁用",
     "上传 1 张款式图后 AI 写文案按钮可点",
     "AI 生图子抽屉第 1 步标题与步骤条为 2 步",
-    "预留平拍图/模特图/套图类型卡片，默认选中平拍图",
-    "点击「敬请期待」类型卡片不重绘抽屉且不改变选中态",
+    "平拍图与模特图类型卡片均可用，套图仍预留禁用，默认选中平拍图",
+    "点击「套图」敬请期待卡片不重绘抽屉且不改变选中态",
+    "切到模特图原地切换并自动带入当前款式图片，默认选中第 1 个模特与纯色棚拍",
+    "切换模特与场景只更新选中态，不重建抽屉或卡片节点",
     "切换图片/视频抽帧只更新状态与显隐，不重挂抽屉节点，图片文案仍为 1–3 张",
     "点击生成进入第 2 步时原地更新，不重挂抽屉节点",
     "平拍图成功后停留在第 2 步预览并显示剩余额度",
@@ -60,9 +62,39 @@
   ],
   "studioCalls": [
     {
+      "method": "GET",
+      "path": "/admin/studio/api/internal/merchant/model-options",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/internal/merchant/model-options/models/m-commute/image",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/internal/merchant/model-options/models/m-french/image",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/internal/merchant/model-options/models/m-sweet/image",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/internal/merchant/model-options/models/m-casual/image",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-048580521665",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-084929296180",
       "bytes": 12151
     },
     {
@@ -92,7 +124,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/ai/garment-name",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-035741357177",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-070383992396",
       "bytes": 2960,
       "garment": {
         "kind": "multipart",
@@ -108,14 +140,26 @@
       }
     },
     {
+      "method": "GET",
+      "path": "/admin/studio/api/internal/merchant/model-options",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-094903659134",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-071263941440",
       "bytes": 12151
     },
     {
       "method": "GET",
       "path": "/admin/studio/api/internal/merchant/jobs/mj-00000000000000000000000000000002",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/internal/merchant/model-options",
       "contentType": "",
       "bytes": 0
     },
@@ -147,6 +191,12 @@
     },
     {
       "method": "GET",
+      "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/5",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
       "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/2",
       "contentType": "",
       "bytes": 0
@@ -160,12 +210,6 @@
     {
       "method": "GET",
       "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/4",
-      "contentType": "",
-      "bytes": 0
-    },
-    {
-      "method": "GET",
-      "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/5",
       "contentType": "",
       "bytes": 0
     },
@@ -218,11 +262,11 @@
   "savedProduct": {
     "name": "法式白衬衫",
     "sku": "SH-001",
-    "categoryId": "ce7c8824-9182-49fa-8013-b24d96ea2e6a",
+    "categoryId": "e3754d57-58a9-4c12-aaf1-7bf625b03493",
     "tagIds": [],
     "mediaIds": [
-      "2bd39f82-b2e3-40a9-b9ce-ba1da17b073c",
-      "c6766e19-1656-49d2-9fbe-bd870ec142e7"
+      "c076bc71-6446-4458-8bbb-6d4f4c042ecf",
+      "50ed755a-d1d0-4515-be2d-afa9fa45bd95"
     ]
   },
   "exceptions": []
