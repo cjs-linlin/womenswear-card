@@ -543,4 +543,7 @@ flowchart LR
 - **验证**：`python -m pytest -q tests/test_merchant_model.py tests/test_merchant_flat.py tests/test_frontend_assets.py` → **19 passed, 1 warning**；`python -m pytest -q` → **119 passed, 1 warning**（warning 仍为 starlette TestClient 弃用提示）。
 - **账本**：pytest 118→119；后端模块 17→17；路由/设置项 0 新增；素材仍 2 张 JPEG；字面色值 0→0。
 - **有意变更**：正式模特底图由全身立正图替换为上半身自然穿搭棚拍图；模特图提示词由通用「全身或七分身」调整为按服装类别自动搭配，并明确保持自然松弛 Lookbook 站姿。
-- **遗留**：待仅部署 Studio 并完成 1 次「纯上衣参考图 + `m-french` + `studio`」真实冒烟。
+- **上线与真实冒烟（2026-12-28）**：
+  - 备份线上 Studio `src` 到 `/opt/backups/studio/src-20261228-164935.tar.gz`，同步本地提交 `f8f23a9` 的 `src`（archive SHA-256 `be68d0ae...`）并以 `PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/` 重建 `shengtu-workbench`，容器 `Up (healthy)`；仅部署 Studio，未触碰 card-serve、PG、`.env`、Caddy 或 `AGENTS.md`，未 push。
+  - 线上核验：`/admin/studio/healthz` 200；内部 `model-options` 200（2 模特 / 3 场景 / `size=3:4`）；`m-french` / `m-minimal` 底图均 200 JPEG，分别 106,877 / 118,398 字节，SHA-256 `0a29b4e2...` / `d04b04b2...` 与本地一致；容器内文件哈希一致且仅含 2 张 JPEG。
+  - 真实冒烟（仅 1 次，`openai_compat` / `gpt-image-2.6`）：提交 1 张纯上衣参考图（砖红色长袖排扣上衣）+ `m-french` + `studio`，任务 `mj-dde7be9bf30443618ad0927473d603df` 成功，耗时 26.05s；输出 PNG 1536×2048（4,424,740 字节，完整解码无截断）。目视：单人 3:4 上半身棚拍、人脸/发型/微卷盘发与自然插兜气质保留，主款砖红颜色、排扣与方圆领口还原准确，画面自然无拼图串台；因参考图本身为长款上衣/外套版型，成片呈长款上衣/连衣短裙观感、未露出高腰裤下装，下装搭配规则本次未直接体现。
