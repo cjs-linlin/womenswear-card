@@ -469,3 +469,16 @@ flowchart LR
 - **账本**：pytest 112→113；后端模块 16→16；前端文件 6→6；新增 API 路由 1 个（`POST /api/settings/vision-probe`）；新增设置项 0 个；CSS 新增 0 条，字面色值 0→0。
 - **有意变更**：无默认值变化、无功能移除。
 - **遗留**：未部署到 `tencent-ti8h:/opt/apps/studio`（本轮无部署授权）；仅本地提交，未 push。
+
+### 2026-12-28 · 商家端视频抽帧参考图上限放宽到 5 张
+
+- **背景**：手机商家端 `/m/` 视频抽帧由 1–3 张调整为 1–5 张，需确认下游 Studio 商家黑盒接口不会因旧的 3 张上限返回 400；图片上传模式仍保持 1–3 张不变。
+- **改动**：
+  - `src/server/config.py`：新增 `MAX_MERCHANT_FRAME_REFS = 5`（`MAX_MERCHANT_REFS = 3` 保持为图片上传上限）。
+  - `src/server/app.py`：`parse_frame_indices()` 上限改用 `MAX_MERCHANT_FRAME_REFS`（错误文案 `frameIndices 需为 1~5 个帧编号`）；`POST /api/internal/merchant/flat-lay` 仅在 `sessionId + frameIndices`（JSON 或 multipart）路径把 `max_refs=MAX_MERCHANT_FRAME_REFS` 传给任务服务，multipart 上传图片仍按 `MAX_MERCHANT_REFS=3` 校验。
+  - `src/server/merchant_jobs.py`：`submit_flat_lay(merchant_id, images, *, max_refs=MAX_MERCHANT_REFS)` 接受可选上限参数，默认仍为 3；无图片/超限错误文案随 `max_refs` 生成。
+  - `tests/test_merchant_flat.py`：视频抽帧用例改为 5 个帧编号 `[0,1,2,3,4]` 成功（断言 provider 收到 5 张参考图），第 6 个 `[0,1,2,3,4,5]` 返回 400 `INVALID_ARGUMENT`；保留 4 张图片上传被拒的既有断言。
+- **验证**：`python -m pytest -q tests/test_merchant_flat.py` → **7 passed, 1 warning**；`python -m pytest -q` → **113 passed, 1 warning**（过程中两次出现 `tests/test_launcher.py::test_main_health_cold_start` 冷启动 15 秒超时，单跑 1 passed / `test_launcher.py` 6 passed，最终全量通过，判断为本机负载导致的偶发超时）。
+- **账本**：pytest 113→113；后端模块 16→16；前端文件 6→6；API 路由 0 新增；配置常量 +1（`MAX_MERCHANT_FRAME_REFS`）；字面色值 0→0。
+- **有意变更**：商家端 `sessionId + frameIndices` 抽帧提交上限由 3 张放宽到 5 张；multipart 图片上传上限维持 3 张；任务 `job.json`、响应字段与隔离逻辑不变。
+- **遗留**：需与 `womenswear-card` 同步部署后生效；本轮仅本地提交，未部署。

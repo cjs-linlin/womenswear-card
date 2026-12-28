@@ -20,6 +20,7 @@ from conftest import TEST_TOKEN, png_bytes
 from server import settings as settings_mod
 from server.app import create_app
 from server.config import (
+    MAX_MERCHANT_FRAME_REFS,
     MAX_MERCHANT_REFS,
     MERCHANT_JOB_TTL_SECONDS,
     VIDEO_EXTRACT_CONCURRENCY,
@@ -440,14 +441,31 @@ def test_merchant_flat_lay_from_video_session_and_ttl_cleanup(tmp_path):
         assert final["status"] == "succeeded"
         assert len(provider.calls[-1]["images"]) == 3
 
+        # 视频抽帧允许最多 5 张（图片上传仍为 1~3 张）
+        assert MAX_MERCHANT_FRAME_REFS == 5
+        five = client.post(
+            BASE + "/api/internal/merchant/flat-lay",
+            json={"merchantId": "m-video", "sessionId": session_id, "frameIndices": [0, 1, 2, 3, 4]},
+        )
+        assert five.status_code == 200, five.text
+        five_job_id = five.json()["jobId"]
+        five_final = wait_job(client, "m-video", five_job_id)
+        assert five_final["status"] == "succeeded"
+        assert len(provider.calls[-1]["images"]) == MAX_MERCHANT_FRAME_REFS
+
         # 抽帧与商家任务均不写入管理员 history.json
         history_path = data_dir / "data" / "history.json"
         history_doc = json.loads(history_path.read_text(encoding="utf-8")) if history_path.is_file() else {"items": []}
         assert history_doc["items"] == []
         assert job_id not in json.dumps(history_doc)
+        assert five_job_id not in json.dumps(history_doc)
 
-        # frameIndices 校验
-        for bad_indices, expected in (([0, 0], "INVALID_ARGUMENT"), ([0, 1, 2, 3, 4], "INVALID_ARGUMENT"), ([999], "INVALID_ARGUMENT")):
+        # frameIndices 校验：重复、超过 5 张、越界均拒绝
+        for bad_indices, expected in (
+            ([0, 0], "INVALID_ARGUMENT"),
+            ([0, 1, 2, 3, 4, 5], "INVALID_ARGUMENT"),
+            ([999], "INVALID_ARGUMENT"),
+        ):
             bad = client.post(
                 BASE + "/api/internal/merchant/flat-lay",
                 json={"merchantId": "m-video", "sessionId": session_id, "frameIndices": bad_indices},

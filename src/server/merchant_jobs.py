@@ -170,12 +170,12 @@ class MerchantJobService:
             value = DEFAULT_MAX_CONCURRENT_JOBS
         return max(MIN_CONCURRENT_JOBS, min(MAX_CONCURRENT_JOBS, value))
 
-    def submit_flat_lay(self, merchant_id: Any, images: list[bytes]) -> dict:
+    def submit_flat_lay(self, merchant_id: Any, images: list[bytes], *, max_refs: int = MAX_MERCHANT_REFS) -> dict:
         merchant = validate_merchant_id(merchant_id)
         if not isinstance(images, list) or not images:
-            raise AppError("INVALID_ARGUMENT", "请提供 1~3 张参考图", 400)
-        if len(images) > MAX_MERCHANT_REFS:
-            raise AppError("TOO_MANY_REFS", f"参考图最多 {MAX_MERCHANT_REFS} 张", 400)
+            raise AppError("INVALID_ARGUMENT", f"请提供 1~{max_refs} 张参考图", 400)
+        if len(images) > max_refs:
+            raise AppError("TOO_MANY_REFS", f"参考图最多 {max_refs} 张", 400)
         prepared: list[tuple[bytes, dict]] = []
         total = 0
         for index, raw in enumerate(images, 1):

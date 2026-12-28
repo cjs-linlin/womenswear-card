@@ -28,6 +28,7 @@ from .config import (
     DEFAULT_FRAME_COUNT,
     MAX_FRAME_COUNT,
     MAX_IMAGE_BYTES,
+    MAX_MERCHANT_FRAME_REFS,
     MAX_MERCHANT_REFS,
     MAX_VIDEO_BYTES,
     MIN_FRAME_COUNT,
@@ -326,8 +327,8 @@ def create_app(
             parsed = value
         else:
             raise AppError("INVALID_ARGUMENT", "frameIndices 需为整数数组", 400)
-        if not isinstance(parsed, list) or not (1 <= len(parsed) <= MAX_MERCHANT_REFS):
-            raise AppError("INVALID_ARGUMENT", f"frameIndices 需为 1~{MAX_MERCHANT_REFS} 个帧编号", 400)
+        if not isinstance(parsed, list) or not (1 <= len(parsed) <= MAX_MERCHANT_FRAME_REFS):
+            raise AppError("INVALID_ARGUMENT", f"frameIndices 需为 1~{MAX_MERCHANT_FRAME_REFS} 个帧编号", 400)
         indices: list[int] = []
         for item in parsed:
             if isinstance(item, bool) or not isinstance(item, int):
@@ -814,6 +815,7 @@ def create_app(
         content_type = (request.headers.get("content-type") or "").lower()
         merchant_id_raw: Any = None
         images: list[bytes] = []
+        max_refs = MAX_MERCHANT_REFS
         if content_type.startswith("multipart/form-data"):
             form = await request.form()
             reject_merchant_fields(form.keys())
@@ -843,6 +845,7 @@ def create_app(
                 if frame_indices is None:
                     raise AppError("INVALID_ARGUMENT", "传入 sessionId 时需提供 frameIndices", 400)
                 images = load_session_images(session_id, frame_indices)
+                max_refs = MAX_MERCHANT_FRAME_REFS
             else:
                 raise AppError("INVALID_ARGUMENT", "请上传 1~3 张参考图，或提供 sessionId + frameIndices", 400)
         elif content_type.startswith("application/json"):
@@ -856,10 +859,11 @@ def create_app(
                 raise AppError("INVALID_ARGUMENT", "缺少 frameIndices", 400)
             frame_indices = parse_frame_indices(payload.get("frameIndices"))
             images = load_session_images(session_id_raw.strip(), frame_indices)
+            max_refs = MAX_MERCHANT_FRAME_REFS
         else:
             raise AppError("INVALID_ARGUMENT", "仅支持 multipart/form-data 或 application/json", 400)
         merchant_id = validate_merchant_id(merchant_id_raw)
-        result = app.state.merchant_job_service.submit_flat_lay(merchant_id, images)
+        result = app.state.merchant_job_service.submit_flat_lay(merchant_id, images, max_refs=max_refs)
         app.state.store.append_log(
             f"merchant flat-lay submitted merchant={merchant_id} job={result['jobId']} refs={len(images)}"
         )
