@@ -16,6 +16,16 @@ export const MOBILE_ERROR_TUPLES = Object.freeze([
     message: '请先上架款式。' }),
   Object.freeze({ code: 'mobile_featured_full', messageKey: 'default', status: 409,
     message: '主打款式已满，请先移除一项。' }),
+  Object.freeze({ code: 'ai_quota_not_enabled', messageKey: 'default', status: 403,
+    message: '当前账号尚未开通 AI 平拍额度。' }),
+  Object.freeze({ code: 'ai_quota_exhausted', messageKey: 'default', status: 429,
+    message: '今日 AI 平拍额度已用完，请明天再试。' }),
+  Object.freeze({ code: 'ai_job_not_found', messageKey: 'default', status: 404,
+    message: 'AI 平拍任务不存在。' }),
+  Object.freeze({ code: 'ai_reservation_not_found', messageKey: 'default', status: 404,
+    message: 'AI 平拍预留不存在。' }),
+  Object.freeze({ code: 'ai_job_conflict', messageKey: 'default', status: 409,
+    message: 'AI 平拍任务状态已变化，请刷新后重试。' }),
 ]);
 
 const byCode = new Map(MOBILE_ERROR_TUPLES.map(tuple => [tuple.code, tuple]));

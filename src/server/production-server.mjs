@@ -3,6 +3,8 @@ import { createMerchantHttpHandler, requestPath } from './local-server.mjs';
 import { createWechatCodeExchange } from './wechat-login.mjs';
 import { parseProductionConfig, ProductionConfigurationError } from './production-config.mjs';
 import { markStartupFailure, describeStartupFailure } from './startup-diagnostics.mjs';
+import { isStudioPath, STUDIO_UPSTREAM_TIMEOUT_MS } from './studio-proxy.mjs';
+import { isMobileAiPath } from './mobile-ai-routes.mjs';
 
 const NOTIFICATION_RECHECK_MS = 3000;
 const HTTP_REQUEST_TIMEOUT_MS = 55_000;
@@ -126,6 +128,7 @@ export async function startProductionMerchantServer({
       mediaControls: services.mediaControls, publicationControls: services.publicationControls,
       mobileEnabled: configuration.mobileEnabled, publicOrigin: configuration.publicOrigin,
       trustProxy: configuration.trustProxy,
+      studioConfiguration: configuration.studioConfiguration,
     });
     server = createServer((request, response) => {
       try {
@@ -149,11 +152,13 @@ export async function startProductionMerchantServer({
         const abort = new AbortController();
         requestAborts.add(abort);
         let responseDone = false, workDone = false;
+        const deadlineMs = isStudioPath(pathname) || isMobileAiPath(pathname)
+          ? Math.max(requestTimeoutMs, STUDIO_UPSTREAM_TIMEOUT_MS) : requestTimeoutMs;
         const deadline = setTimeout(() => {
           abort.abort();
           request.destroy();
           response.destroy();
-        }, requestTimeoutMs);
+        }, deadlineMs);
         deadline.unref();
         const disconnect = () => { if (!response.writableFinished) abort.abort(); };
         const finishResponse = () => {
@@ -189,7 +194,9 @@ export async function startProductionMerchantServer({
       sockets.add(socket);
       socket.once('close', () => sockets.delete(socket));
     });
-    server.requestTimeout = HTTP_REQUEST_TIMEOUT_MS;
+    // Studio image generation can run 60-120 seconds and uploads can be large;
+    // normal routes still enforce the shorter per-request deadline above.
+    server.requestTimeout = Math.max(HTTP_REQUEST_TIMEOUT_MS, STUDIO_UPSTREAM_TIMEOUT_MS);
     server.headersTimeout = 15_000;
     server.keepAliveTimeout = 5000;
     startupStage = 'listen';

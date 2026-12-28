@@ -5,12 +5,13 @@ import { openImageCrop } from './image-crop.js';
 import { prepareVideo } from './media-upload.js';
 import { openDialog, closeDialog, confirmDialog } from './ui-dialog.js';
 import { CatalogBatch } from './catalog-batch.js';
+import { openStudioLibrary, downloadStudioImage, compressStudioFile } from './studio-library.js';
 import { qrSvg } from './qr-code.js';
 
-export function createContentBuilder({ request: rawRequest, onClose, onUnauthorized }) {
+export function createContentBuilder({ request: rawRequest, onClose, onUnauthorized, onGoStudio }) {
   const request = async (...args) => { try { return await rawRequest(...args); } catch (error) { if (error.status === 401) { close(); onUnauthorized?.(); } throw error; } };
   const root = element('section', { id: 'content-builder', className: 'content-builder', hidden: true, 'aria-label': '内容代建' });
-  root.innerHTML = '<header class="builder-header"><div class="builder-heading"><button type="button" class="builder-back" id="builder-exit" aria-label="返回账号管理"><svg class="builder-back-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>返回账号管理</span></button><h1 id="builder-title">内容代建</h1></div><nav class="builder-modes" aria-label="代建内容"><button type="button" class="builder-mode" data-builder-mode="home" aria-current="page">首页六模块</button><button type="button" class="builder-mode" data-builder-mode="batch">展示库批量录款</button></nav><div class="builder-header-actions"><button type="button" class="button" id="builder-reload">重新读取</button><button type="button" class="button" id="builder-preview">生成预览码</button><button type="button" class="button primary" id="builder-save">保存发布</button></div></header><p id="builder-status" class="status-message" role="status" hidden></p><div id="builder-home" class="builder-workspace"><section class="builder-editor"><nav id="builder-module-tabs" class="builder-module-tabs" aria-label="首页模块"></nav><div id="builder-form" class="builder-form"></div></section><aside class="builder-preview"><div class="builder-preview-heading"><h2>小程序实时预览</h2><span class="muted">当前草稿</span></div><div class="phone-frame"><div id="builder-phone"></div></div></aside></div><section id="builder-batch" class="builder-batch" hidden></section>';
+  root.innerHTML = '<header class="builder-header"><div class="builder-heading"><button type="button" class="builder-back" id="builder-exit" aria-label="返回账号管理"><svg class="builder-back-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>返回账号管理</span></button><h1 id="builder-title">内容代建</h1></div><nav class="builder-modes" aria-label="代建内容"><button type="button" class="builder-mode" data-builder-mode="home" aria-current="page">首页六模块</button><button type="button" class="builder-mode" data-builder-mode="batch">展示库批量录款</button></nav><div class="builder-header-actions"><button type="button" class="button" id="builder-go-studio">去生图</button><button type="button" class="button" id="builder-reload">重新读取</button><button type="button" class="button" id="builder-preview">生成预览码</button><button type="button" class="button primary" id="builder-save">保存发布</button></div></header><p id="builder-status" class="status-message" role="status" hidden></p><div id="builder-home" class="builder-workspace"><section class="builder-editor"><nav id="builder-module-tabs" class="builder-module-tabs" aria-label="首页模块"></nav><div id="builder-form" class="builder-form"></div></section><aside class="builder-preview"><div class="builder-preview-heading"><h2>小程序实时预览</h2><span class="muted">当前草稿</span></div><div class="phone-frame"><div id="builder-phone"></div></div></aside></div><section id="builder-batch" class="builder-batch" hidden></section>';
   document.querySelector('.app-shell').append(root);
   const $ = id => root.querySelector('#' + id);
   let session, data, home, current = 'hero', mode = 'home', busy = false, dirty = new Set(), layoutDirty = false, generation = 0, batch, preview;
@@ -42,11 +43,35 @@ export function createContentBuilder({ request: rawRequest, onClose, onUnauthori
     } catch (error) { if (active(token)) handleError(error); }
     finally { if (active(token)) { busy = false; renderForm(); renderPreview(); updateControls(); } }
   }
+  async function importStudioInto(mediaIds, ratio, maximum) {
+    if (busy) return;
+    const remaining = maximum - mediaIds.length;
+    if (remaining <= 0) { notify(`最多 ${maximum} 份素材。`); return; }
+    const items = await openStudioLibrary({ maxSelect: remaining });
+    if (!items.length || !active(generation)) return;
+    const token = generation; busy = true; updateControls(); notify('正在导入生图库图片…');
+    try {
+      for (const item of items) {
+        if (!active(token)) return;
+        if (mediaIds.length >= maximum) throw new Error(`最多 ${maximum} 份素材。`);
+        const prepared = await compressStudioFile(await downloadStudioImage(item), { ratio });
+        const result = await session.upload(prepared, { kind: 'image' });
+        if (!active(token)) return;
+        mediaIds.push(result.id);
+        data.home.assets = [...new Map([...(data.home.assets || []), ...session.data.home.assets, result].map(asset => [asset.id, asset])).values()];
+        mark();
+      }
+      notify('');
+    } catch (error) { if (active(token)) handleError(error); }
+    finally { if (active(token)) { busy = false; renderForm(); renderPreview(); updateControls(); } }
+  }
   function mediaEditor(parent, mediaIds, { ratio = '3:4', maximum = 1, video = false } = {}) {
     const section = element('div', { className: 'builder-media' });
     for (const id of mediaIds) { const tile = element('div', { className: 'builder-media-tile', style: `--media-ratio:${ratio.replace(':', '/')}` }); const asset = data.home.assets?.find(asset => asset.id === id); tile.append(asset?.kind === 'video' ? element('video', { src: session.mediaUrl(id), controls: true, preload: 'metadata', 'aria-label': '工厂视频' }) : element('img', { src: pictureUrl(id), alt: '已选素材' })); const remove = element('button', { type: 'button', className: 'button subtle', 'aria-label': '移除素材', onclick: () => { mediaIds.splice(mediaIds.indexOf(id), 1); mark(); renderForm(); } }, '移除'); tile.append(remove); section.append(tile); }
     const label = element('label', { className: 'builder-upload', tabindex: 0, role: 'button' }); label.append(element('span', {}, `+ ${ratio} 添加${video ? '图片或视频' : '图片'}`));
-    const input = element('input', { type: 'file', accept: video ? 'image/jpeg,image/png,image/webp,video/mp4,video/quicktime' : 'image/jpeg,image/png,image/webp', multiple: maximum > 1, 'aria-label': '上传' + homeLabels[homeIds.indexOf(current)] + '素材' }); input.onchange = () => uploadInto([...input.files], mediaIds, ratio, maximum, video); label.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); input.click(); } }; label.append(input); section.append(label); parent.append(section);
+    const input = element('input', { type: 'file', accept: video ? 'image/jpeg,image/png,image/webp,video/mp4,video/quicktime' : 'image/jpeg,image/png,image/webp', multiple: maximum > 1, 'aria-label': '上传' + homeLabels[homeIds.indexOf(current)] + '素材' }); input.onchange = () => uploadInto([...input.files], mediaIds, ratio, maximum, video); label.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); input.click(); } }; label.append(input);
+    const studioPick = element('button', { type: 'button', className: 'button subtle compact studio-pick-button', onclick: () => importStudioInto(mediaIds, ratio, maximum) }, '从生图库选图');
+    section.append(label, studioPick); parent.append(section);
   }
   async function iconPicker(item) {
     const dialog = element('dialog', { className: 'icon-picker-dialog', 'aria-label': '选择业务图标' }); dialog.append(element('h2', {}, '选择业务图标'));
@@ -123,13 +148,19 @@ export function createContentBuilder({ request: rawRequest, onClose, onUnauthori
     close(); const token = ++generation; const currentSession = new AdminContentSession(merchant.id, request); session = currentSession; root.hidden = false; busy = true; notify('正在读取内容…'); $('builder-title').textContent = merchant.name + ' · 内容代建'; updateControls();
     for (const sibling of root.parentElement.children) if (sibling !== root) { backgroundState.set(sibling, sibling.inert); sibling.inert = true; }
     $('builder-exit').focus({ preventScroll: true });
-    try { const loaded = await currentSession.load(); if (!active(token) || session !== currentSession) return; data = loaded; home = clone(data.home.home); current = 'hero'; dirty = new Set(); layoutDirty = false; busy = false; renderTabs(); renderForm(); renderPreview(); batch = new CatalogBatch($('builder-batch'), session, notify); await batch.initialize(); if (!active(token)) return; setMode('home'); notify(''); }
+    try { const loaded = await currentSession.load(); if (!active(token) || session !== currentSession) return; data = loaded; home = clone(data.home.home); current = 'hero'; dirty = new Set(); layoutDirty = false; busy = false; renderTabs(); renderForm(); renderPreview(); batch = new CatalogBatch($('builder-batch'), session, notify, { onGoStudio: goStudio }); await batch.initialize(); if (!active(token)) return; setMode('home'); notify(''); }
     catch (error) { if (active(token)) handleError(error); }
     finally { if (active(token)) { busy = false; updateControls(); } }
   }
   function close() { generation++; root.hidden = true; batch?.dispose(); batch = null; preview = null; for (const [sibling, previous] of backgroundState) sibling.inert = previous; backgroundState.clear(); for (const id of ['builder-form','builder-phone','builder-batch','builder-module-tabs']) $(id).replaceChildren(); notify(''); }
+  async function goStudio() {
+    if (busy || batch?.busy) return;
+    if ((dirty.size || layoutDirty) && !await confirmDialog('去生图', '尚有未保存的首页修改，确认离开？')) return;
+    close(); onGoStudio?.();
+  }
   function setMode(value) { mode = value; $('builder-home').hidden = value !== 'home'; $('builder-batch').hidden = value !== 'batch'; $('builder-save').textContent = value === 'home' ? '保存发布' : '保存录款'; root.querySelectorAll('[data-builder-mode]').forEach(button => { if (button.dataset.builderMode === value) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current'); }); }
   $('builder-exit').onclick = async () => { if (busy || batch?.busy) return; if ((dirty.size || layoutDirty) && !await confirmDialog('退出代建', '尚有未保存的首页修改，确认退出？')) return; close(); onClose?.(); };
+  $('builder-go-studio').onclick = goStudio;
   $('builder-reload').onclick = async () => { if (busy || batch?.busy) return; if ((dirty.size || layoutDirty) && !await confirmDialog('重新读取', '将丢弃未保存的首页修改，继续读取？')) return; await open({ id: session.id, name: $('builder-title').textContent.replace(' · 内容代建', '') }); };
   $('builder-save').onclick = () => mode === 'home' ? saveHome() : batch?.save(); $('builder-preview').onclick = previewCode;
   root.querySelectorAll('[data-builder-mode]').forEach(button => button.onclick = () => { if (!busy && !batch?.busy) setMode(button.dataset.builderMode); });

@@ -1,0 +1,405 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createServer } from 'node:http';
+import { mkdtemp, rm, rmdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { openLocalMerchantStore } from '../../src/server/local-merchant-store.mjs';
+import { startLocalMerchantServer } from '../../src/server/local-server.mjs';
+import { createAsyncMerchantStore } from '../../src/server/storage/contracts.mjs';
+
+const password = 'Synthetic-http-mobile-2026!';
+const adminPassword = 'Synthetic-admin-http-2026!';
+const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jzGkAAAAASUVORK5CYII=', 'base64');
+const studioToken = 'synthetic-studio-internal-token';
+const jobIdA = 'mj-' + 'a'.repeat(32);
+const jobIdB = 'mj-' + 'b'.repeat(32);
+const jobIdC = 'mj-' + 'c'.repeat(32);
+
+function studioSession(id) {
+  return {
+    id, createdAt: '2026-12-25T00:00:00.000Z', filename: 'clip.mp4', targetFrames: 3,
+    model: 'secret-model', garmentPrompt: 'secret-prompt', elapsedMs: 123,
+    frames: [
+      { index: 0, timeSec: 0.5, frameNumber: 1, width: 640, height: 480, segment: 0, originalUrl: '/admin/studio/raw/0.jpg', thumbUrl: '/admin/studio/raw/0-thumb.jpg' },
+      { index: 1, timeSec: 1, frameNumber: 2, width: 640, height: 480, segment: 1, originalUrl: '/admin/studio/raw/1.jpg', thumbUrl: '/admin/studio/raw/1-thumb.jpg' },
+      { index: 2, timeSec: 1.5, frameNumber: 3, width: 640, height: 480, segment: 2, originalUrl: '/admin/studio/raw/2.jpg', thumbUrl: '/admin/studio/raw/2-thumb.jpg' },
+    ],
+    aiPick: {
+      model: 'secret-model', garmentPrompt: 'secret-prompt', elapsedMs: 99,
+      picks: [{ index: 1, category: 'best', reason: '正面清晰', model: 'secret-model', garmentPrompt: 'secret-prompt' }],
+    },
+  };
+}
+
+async function startStudio(t) {
+  const calls = [];
+  const state = { jobs: new Map(), nextJob: 0, failSubmit: false, failImage: false };
+  const jobIds = [jobIdA, jobIdB, jobIdC, 'mj-' + 'd'.repeat(32)];
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const body = Buffer.concat(chunks);
+    const record = { method: req.method, path: url.pathname, query: url.search, headers: req.headers, body };
+    calls.push(record);
+    const send = (status, value) => {
+      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(value));
+    };
+    if (req.headers['x-studio-internal-token'] !== studioToken) return send(401, { error: { code: 'UNAUTHORIZED' } });
+    if (url.pathname === '/admin/studio/api/video-frames/extract' && req.method === 'POST') {
+      record.targetFrames = url.searchParams.get('targetFrames');
+      record.filename = url.searchParams.get('filename');
+      return send(200, { session: studioSession('vf-0123456789abcdef0123456789abcdef') });
+    }
+    if (/^\/admin\/studio\/api\/video-frames\/sessions\/vf-[0-9a-f]{32}\/ai-pick$/.test(url.pathname) && req.method === 'POST') {
+      return send(200, { ok: true, session: studioSession('vf-0123456789abcdef0123456789abcdef'), picks: [], garmentPrompt: 'secret-prompt', elapsedMs: 12 });
+    }
+    if (/^\/admin\/studio\/api\/video-frames\/sessions\/vf-[0-9a-f]{32}\/frames\/\d+$/.test(url.pathname)) {
+      res.writeHead(200, { 'Content-Type': 'image/png' });
+      return res.end(image);
+    }
+    if (url.pathname === '/admin/studio/api/internal/merchant/flat-lay' && req.method === 'POST') {
+      if (state.failSubmit) return send(500, { error: { code: 'INTERNAL_ERROR', message: 'secret internal failure prompt=secret' } });
+      const contentType = req.headers['content-type'] || '';
+      if (contentType.startsWith('multipart/form-data')) {
+        const form = await new Request('http://localhost/flat-lay', { method: 'POST', headers: { 'content-type': contentType }, body }).formData();
+        record.formMerchantId = form.get('merchantId');
+        record.formFiles = form.getAll('files').length;
+        record.formValueKeys = [...form.keys()];
+      } else {
+        record.json = JSON.parse(body.toString('utf8'));
+      }
+      const jobId = jobIds[Math.min(state.nextJob++, jobIds.length - 1)];
+      state.jobs.set(jobId, { status: 'running' });
+      return send(200, { jobId, status: 'queued', secretModel: 'secret-model' });
+    }
+    let match = /^\/admin\/studio\/api\/internal\/merchant\/jobs\/(mj-[0-9a-f]{32})$/.exec(url.pathname);
+    if (match && req.method === 'GET') {
+      const job = state.jobs.get(match[1]);
+      if (!job) return send(404, { error: { code: 'MERCHANT_JOB_NOT_FOUND' } });
+      return send(200, { jobId: match[1], status: job.status, ...(job.error ? { error: job.error } : {}), model: 'secret-model', channel: 'secret-channel' });
+    }
+    match = /^\/admin\/studio\/api\/internal\/merchant\/jobs\/(mj-[0-9a-f]{32})\/image$/.exec(url.pathname);
+    if (match && req.method === 'GET') {
+      if (state.failImage) return send(409, { error: { code: 'MERCHANT_JOB_NOT_READY' } });
+      res.writeHead(200, { 'Content-Type': 'image/png' });
+      return res.end(image);
+    }
+    if (url.pathname === '/admin/studio/api/ai/garment-name' && req.method === 'POST') {
+      const contentType = req.headers['content-type'] || '';
+      if (contentType.startsWith('multipart/form-data')) {
+        const form = await new Request('http://localhost/garment-name', { method: 'POST', headers: { 'content-type': contentType }, body }).formData();
+        const file = form.get('file');
+        record.formKeys = [...form.keys()];
+        record.formValues = [...form.entries()].filter(([key]) => key !== 'file').map(([key, value]) => [key, String(value)]);
+        record.formFile = file && typeof file === 'object'
+          ? { name: file.name, type: file.type, size: file.size, matches: Buffer.from(await file.arrayBuffer()).equals(image) }
+          : null;
+      } else {
+        record.json = JSON.parse(body.toString('utf8'));
+      }
+      return send(200, { name: '法式收腰连衣裙', sellingPoint: '轻盈垂感，通勤约会都合适。', tags: ['法式', '连衣裙', '通勤', '温柔'], model: 'secret-model', prompt: 'secret-prompt' });
+    }
+    return send(404, { error: { code: 'NOT_FOUND' } });
+  });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  t.after(() => new Promise(resolve => { server.closeAllConnections(); server.close(resolve); }));
+  return { url: `http://127.0.0.1:${server.address().port}`, calls, state };
+}
+
+async function fixture(t, { studioEnabled = true } = {}) {
+  const studio = studioEnabled ? await startStudio(t) : null;
+  const directory = await mkdtemp(join(tmpdir(), 'mobile-ai-http-'));
+  const filename = join(directory, 'isolated.sqlite');
+  let raw;
+  let clock = Date.now();
+  const admin = { username: 'synthetic-admin', password: adminPassword, sessionFilename: ':memory:' };
+  const service = await startLocalMerchantServer({
+    filename, port: 0, now: () => clock, authMode: 'development', adminConfiguration: admin,
+    studioConfiguration: studio ? { enabled: true, upstreamUrl: studio.url, internalToken: studioToken } : { enabled: false },
+    storeFactory: async ({ filename, options }) => {
+      raw = openLocalMerchantStore(filename, options);
+      return createAsyncMerchantStore(raw);
+    },
+  });
+  t.after(async () => {
+    await service.close();
+    for (const suffix of ['', '-journal', '-wal', '-shm']) await rm(filename + suffix, { force: true });
+    await rmdir(directory);
+  });
+  const a = raw.createMerchant('合成商家A');
+  const b = raw.createMerchant('合成商家B');
+  await raw.setMobileCredentials(a.id, { phone: '13800000001', password });
+  await raw.setMobileCredentials(b.id, { phone: '13900000002', password });
+  async function send(path, { method = 'GET', body, rawBody, cookie, origin = service.url, headers = {} } = {}) {
+    const response = await fetch(service.url + path, {
+      method,
+      headers: { ...(cookie ? { Cookie: cookie } : {}), ...(origin === null ? {} : { Origin: origin }),
+        ...(body === undefined && rawBody === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
+      body: rawBody !== undefined ? rawBody : body === undefined ? undefined : JSON.stringify(body),
+    });
+    const bytes = Buffer.from(await response.arrayBuffer());
+    let data; try { data = JSON.parse(bytes.toString('utf8')); } catch {}
+    return { status: response.status, data, bytes, headers: response.headers, cookie: response.headers.get('set-cookie')?.split(';')[0] };
+  }
+  const login = async phone => {
+    const res = await send('/api/mobile/auth/login', { method: 'POST', body: { phone, password } });
+    assert.equal(res.status, 200, JSON.stringify(res.data));
+    return res.cookie;
+  };
+  const cookieA = await login('13800000001');
+  const cookieB = await login('13900000002');
+  const adminLogin = await send('/api/admin/auth/login', { method: 'POST', body: { username: 'synthetic-admin', password: adminPassword } });
+  assert.equal(adminLogin.status, 200, JSON.stringify(adminLogin.data));
+  const adminCookie = adminLogin.cookie;
+  const setLimit = async (merchantId, aiFlatDailyLimit) => {
+    const res = await send(`/api/admin/merchants/${merchantId}/config`, {
+      method: 'PATCH', cookie: adminCookie, body: { aiFlatDailyLimit },
+    });
+    assert.equal(res.status, 200, JSON.stringify(res.data));
+    return res;
+  };
+  const upload = async (cookie, bytes, name = 'ref.png') => {
+    const form = new FormData();
+    form.append('files', new Blob([bytes], { type: 'image/png' }), name);
+    const response = await fetch(service.url + '/api/m/ai/flat-lay', {
+      method: 'POST', headers: { Cookie: cookie, Origin: service.url }, body: form,
+    });
+    const data = await response.json().catch(() => null);
+    return { status: response.status, data };
+  };
+  const uploadMedia = async (cookie, bytes, name = 'ref.png') => {
+    const form = new FormData();
+    form.set('kind', 'image');
+    form.set('file', new Blob([bytes], { type: 'image/png' }), name);
+    const response = await fetch(service.url + '/api/mobile/media/upload', {
+      method: 'POST', headers: { Cookie: cookie, Origin: service.url }, body: form,
+    });
+    const data = await response.json().catch(() => null);
+    return { status: response.status, data };
+  };
+  return { service, raw, a, b, studio, send, cookieA, cookieB, adminCookie, setLimit, upload, uploadMedia, advance(ms) { clock += ms; } };
+}
+
+test('AI quota defaults to zero, admin config persists and invalid limits are rejected', async t => {
+  const f = await fixture(t);
+  const quota = await f.send('/api/m/ai/quota', { cookie: f.cookieA });
+  assert.equal(quota.status, 200, JSON.stringify(quota.data));
+  assert.deepEqual(quota.data, { enabled: false, dailyLimit: 0, usedToday: 0, remainingToday: 0 });
+  const denied = await f.upload(f.cookieA, image);
+  assert.equal(denied.status, 403, JSON.stringify(denied.data));
+  assert.equal(denied.data.error.code, 'ai_quota_not_enabled');
+  assert.equal(f.studio.calls.length, 0);
+
+  for (const bad of [-1, 1000, 1.5, '5', true, null]) {
+    const res = await f.send(`/api/admin/merchants/${f.a.id}/config`, {
+      method: 'PATCH', cookie: f.adminCookie, body: { aiFlatDailyLimit: bad },
+    });
+    assert.equal(res.status, 400, `${JSON.stringify(bad)} -> ${res.status} ${JSON.stringify(res.data)}`);
+    assert.equal(res.data.error.code, 'invalid_input');
+  }
+  const saved = await f.setLimit(f.a.id, 5);
+  assert.equal(saved.data.aiFlatDailyLimit, 5);
+  const detail = await f.send(`/api/admin/merchants/${f.a.id}`, { cookie: f.adminCookie });
+  assert.equal(detail.status, 200, JSON.stringify(detail.data));
+  assert.equal(detail.data.aiFlatDailyLimit, 5);
+  assert.equal(detail.data.detail?.aiFlatDailyLimit ?? detail.data.aiFlatDailyLimit, 5);
+  const quotaAfter = await f.send('/api/m/ai/quota', { cookie: f.cookieA });
+  assert.deepEqual(quotaAfter.data, { enabled: true, dailyLimit: 5, usedToday: 0, remainingToday: 5 });
+  const other = await f.send('/api/m/ai/quota', { cookie: f.cookieB });
+  assert.deepEqual(other.data, { enabled: false, dailyLimit: 0, usedToday: 0, remainingToday: 0 });
+});
+
+test('AI BFF enforces session binding, origin, input whitelist and studio failure refunds', async t => {
+  const f = await fixture(t);
+  await f.setLimit(f.a.id, 2);
+  const noCookie = await f.send('/api/m/ai/quota');
+  assert.equal(noCookie.status, 401);
+  assert.equal(noCookie.data.error.code, 'mobile_session_required');
+  const noCookieHeaders = noCookie.headers.getSetCookie();
+  assert.equal(noCookieHeaders.length, 2);
+  assert.match(noCookieHeaders[0], /Path=\/api; HttpOnly; SameSite=Strict; Max-Age=0;/);
+  assert.match(noCookieHeaders[1], /Path=\/api\/mobile; HttpOnly; SameSite=Strict; Max-Age=0;/);
+  const crossOrigin = await f.send('/api/m/ai/flat-lay', { method: 'POST', cookie: f.cookieA, origin: 'https://evil.invalid', body: {} });
+  assert.equal(crossOrigin.status, 403);
+  const injected = await f.send('/api/m/ai/flat-lay', { method: 'POST', cookie: f.cookieA, body: { sessionId: 'ai1.x.y', frameIndices: [0], merchantId: f.b.id } });
+  assert.equal(injected.status, 400, JSON.stringify(injected.data));
+  assert.equal(f.studio.calls.length, 0);
+
+  const first = await f.upload(f.cookieA, image);
+  assert.equal(first.status, 200, JSON.stringify(first.data));
+  assert.equal(first.data.jobId, jobIdA);
+  assert.equal(first.data.remainingToday, 1);
+  const submitCall = f.studio.calls.find(call => call.path === '/admin/studio/api/internal/merchant/flat-lay');
+  assert.equal(submitCall.headers['x-studio-internal-token'], studioToken);
+  assert.equal(submitCall.formMerchantId, f.a.id);
+  assert.equal(submitCall.formFiles, 1);
+  assert.equal(submitCall.formValueKeys.some(key => key === 'prompt' || key === 'model' || key === 'channel'), false);
+  assert.equal(JSON.stringify(first.data).includes('secret'), false);
+
+  const status = await f.send(`/api/m/ai/jobs/${jobIdA}`, { cookie: f.cookieA });
+  assert.deepEqual(status.data, { jobId: jobIdA, status: 'running', remainingToday: 1 });
+  assert.equal(JSON.stringify(status.data).includes('secret'), false);
+  const imageRes = await f.send(`/api/m/ai/jobs/${jobIdA}/image?variant=thumb`, { cookie: f.cookieA });
+  assert.equal(imageRes.status, 200);
+  assert.deepEqual(imageRes.bytes, image);
+  const notReady = await f.send(`/api/m/ai/jobs/${jobIdB}/image`, { cookie: f.cookieA });
+  assert.equal(notReady.status, 404);
+  const crossTenant = await f.send(`/api/m/ai/jobs/${jobIdA}`, { cookie: f.cookieB });
+  assert.equal(crossTenant.status, 404);
+  assert.equal(crossTenant.data.error.code, 'ai_job_not_found');
+  const crossImage = await f.send(`/api/m/ai/jobs/${jobIdA}/image`, { cookie: f.cookieB });
+  assert.equal(crossImage.status, 404);
+
+  const second = await f.upload(f.cookieA, image);
+  assert.equal(second.status, 200, JSON.stringify(second.data));
+  assert.equal(second.data.jobId, jobIdB);
+  assert.equal(second.data.remainingToday, 0);
+  const exhausted = await f.upload(f.cookieA, image);
+  assert.equal(exhausted.status, 429, JSON.stringify(exhausted.data));
+  assert.equal(exhausted.data.error.code, 'ai_quota_exhausted');
+  assert.equal(f.studio.calls.filter(call => call.path === '/admin/studio/api/internal/merchant/flat-lay').length, 2);
+
+  f.studio.state.jobs.set(jobIdB, { status: 'failed', error: '生成失败' });
+  const failed = await f.send(`/api/m/ai/jobs/${jobIdB}`, { cookie: f.cookieA });
+  assert.deepEqual(failed.data, { jobId: jobIdB, status: 'failed', error: '生成失败', remainingToday: 1 });
+  const failedAgain = await f.send(`/api/m/ai/jobs/${jobIdB}`, { cookie: f.cookieA });
+  assert.equal(failedAgain.data.remainingToday, 1);
+  const quotaAfterRefund = await f.send('/api/m/ai/quota', { cookie: f.cookieA });
+  assert.deepEqual(quotaAfterRefund.data, { enabled: true, dailyLimit: 2, usedToday: 1, remainingToday: 1 });
+
+  f.studio.state.failSubmit = true;
+  const submitFailed = await f.upload(f.cookieA, image);
+  assert.equal(submitFailed.status, 503, JSON.stringify(submitFailed.data));
+  assert.equal(submitFailed.data.error.code, 'ai_flat_unavailable');
+  assert.equal(JSON.stringify(submitFailed.data).includes('secret'), false);
+  const quotaAfterSubmitFailure = await f.send('/api/m/ai/quota', { cookie: f.cookieA });
+  assert.deepEqual(quotaAfterSubmitFailure.data, { enabled: true, dailyLimit: 2, usedToday: 1, remainingToday: 1 });
+  f.studio.state.failSubmit = false;
+  const retried = await f.upload(f.cookieA, image);
+  assert.equal(retried.status, 200, JSON.stringify(retried.data));
+  assert.equal(retried.data.remainingToday, 0);
+});
+
+test('AI video frame session is opaque, tenant-bound, stripped and accepted by flat-lay and garment-name', async t => {
+  const f = await fixture(t);
+  await f.setLimit(f.a.id, 5);
+  const extracted = await f.send('/api/m/ai/video-frames/extract?targetFrames=18&filename=clip.mp4', {
+    method: 'POST', cookie: f.cookieA, rawBody: Buffer.from('000000186674797069736f6d', 'hex'), headers: { 'Content-Type': 'video/mp4' },
+  });
+  assert.equal(extracted.status, 200, JSON.stringify(extracted.data));
+  const session = extracted.data.session;
+  assert.match(session.id, /^ai1\./);
+  assert.equal(session.id.includes('vf-'), false);
+  assert.equal(session.frames.length, 3);
+  assert.equal(session.frames[0].thumbUrl.startsWith('/api/m/ai/video-frames/sessions/'), true);
+  assert.equal(session.aiPick.picks.length, 1);
+  assert.equal(session.aiPick.picks[0].model, undefined);
+  assert.equal(JSON.stringify(extracted.data).includes('secret'), false);
+  assert.equal(JSON.stringify(extracted.data).includes('vf-'), false);
+  const extractCall = f.studio.calls.find(call => call.path === '/admin/studio/api/video-frames/extract');
+  assert.equal(extractCall.targetFrames, '18');
+  assert.equal(extractCall.filename, 'clip.mp4');
+  assert.equal(extractCall.headers['x-studio-internal-token'], studioToken);
+
+  const frame = await f.send(session.frames[1].thumbUrl, { cookie: f.cookieA });
+  assert.equal(frame.status, 200);
+  assert.deepEqual(frame.bytes, image);
+  const frameWrongTenant = await f.send(session.frames[1].thumbUrl, { cookie: f.cookieB });
+  assert.equal(frameWrongTenant.status, 404);
+  assert.equal(frameWrongTenant.data.error.code, 'ai_session_expired');
+  const tampered = await f.send(`/api/m/ai/video-frames/sessions/${encodeURIComponent(session.id.slice(0, -1) + 'x')}/frames/0`, { cookie: f.cookieA });
+  assert.equal(tampered.status, 404);
+
+  const picked = await f.send('/api/m/ai/video-frames/ai-pick', { method: 'POST', cookie: f.cookieA, body: { sessionId: session.id } });
+  assert.equal(picked.status, 200, JSON.stringify(picked.data));
+  assert.match(picked.data.session.id, /^ai1\./);
+  assert.equal(JSON.stringify(picked.data).includes('secret'), false);
+  const pickInjected = await f.send('/api/m/ai/video-frames/ai-pick', { method: 'POST', cookie: f.cookieA, body: { sessionId: session.id, prompt: 'x' } });
+  assert.equal(pickInjected.status, 400);
+
+  const wrongSession = await f.send('/api/m/ai/flat-lay', { method: 'POST', cookie: f.cookieB, body: { sessionId: session.id, frameIndices: [0] } });
+  assert.equal(wrongSession.status, 404);
+  assert.equal(wrongSession.data.error.code, 'ai_session_expired');
+  const flat = await f.send('/api/m/ai/flat-lay', { method: 'POST', cookie: f.cookieA, body: { sessionId: session.id, frameIndices: [0, 2] } });
+  assert.equal(flat.status, 200, JSON.stringify(flat.data));
+  assert.equal(flat.data.jobId, jobIdA);
+  assert.equal(flat.data.remainingToday, 4);
+  const flatCall = f.studio.calls.filter(call => call.path === '/admin/studio/api/internal/merchant/flat-lay').at(-1);
+  assert.deepEqual(flatCall.json, { merchantId: f.a.id, sessionId: 'vf-0123456789abcdef0123456789abcdef', frameIndices: [0, 2] });
+  const tooMany = await f.send('/api/m/ai/flat-lay', { method: 'POST', cookie: f.cookieA, body: { sessionId: session.id, frameIndices: [0, 1, 2, 3] } });
+  assert.equal(tooMany.status, 400);
+
+  const garmented = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieA, body: { jobId: jobIdA } });
+  assert.equal(garmented.status, 200, JSON.stringify(garmented.data));
+  assert.deepEqual(garmented.data, { name: '法式收腰连衣裙', sellingPoint: '轻盈垂感，通勤约会都合适。', tags: ['法式', '连衣裙', '通勤', '温柔'] });
+  assert.equal(JSON.stringify(garmented.data).includes('secret'), false);
+  const garmentCall = f.studio.calls.find(call => call.path === '/admin/studio/api/ai/garment-name');
+  assert.deepEqual(garmentCall.json, { merchantId: f.a.id, jobId: jobIdA });
+  const garmentInjected = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieA, body: { jobId: jobIdA, prompt: 'x' } });
+  assert.equal(garmentInjected.status, 400);
+  const garmentOtherTenant = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieB, body: { jobId: jobIdA } });
+  assert.equal(garmentOtherTenant.status, 404);
+
+  const invalidVideo = await f.send('/api/m/ai/video-frames/extract?filename=clip.exe', { method: 'POST', cookie: f.cookieA, rawBody: Buffer.from('x'), headers: { 'Content-Type': 'video/mp4' } });
+  assert.equal(invalidVideo.status, 400);
+  const badFrames = await f.send('/api/m/ai/video-frames/extract?targetFrames=31&filename=clip.mp4', { method: 'POST', cookie: f.cookieA, rawBody: Buffer.from('x'), headers: { 'Content-Type': 'video/mp4' } });
+  assert.equal(badFrames.status, 400);
+});
+
+test('AI garment-name accepts a merchant-owned mediaId and forwards it as multipart file', async t => {
+  const f = await fixture(t);
+  await f.setLimit(f.a.id, 5);
+  await f.setLimit(f.b.id, 5);
+
+  const uploaded = await f.uploadMedia(f.cookieA, image);
+  assert.equal(uploaded.status, 201, JSON.stringify(uploaded.data));
+  const mediaId = uploaded.data.id;
+
+  const named = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieA, body: { mediaId } });
+  assert.equal(named.status, 200, JSON.stringify(named.data));
+  assert.deepEqual(named.data, { name: '法式收腰连衣裙', sellingPoint: '轻盈垂感，通勤约会都合适。', tags: ['法式', '连衣裙', '通勤', '温柔'] });
+  assert.equal(JSON.stringify(named.data).includes('secret'), false);
+  const call = f.studio.calls.filter(item => item.path === '/admin/studio/api/ai/garment-name').at(-1);
+  assert.equal(call.headers['content-type'].startsWith('multipart/form-data; boundary='), true);
+  assert.deepEqual(call.formKeys, ['file']);
+  assert.deepEqual(call.formValues, []);
+  assert.deepEqual(call.formFile, { name: 'garment.png', type: 'image/png', size: image.length, matches: true });
+
+  const both = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieA, body: { mediaId, jobId: jobIdA } });
+  assert.equal(both.status, 400);
+  const injected = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieA, body: { mediaId, prompt: 'x' } });
+  assert.equal(injected.status, 400);
+  const blank = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieA, body: { mediaId: '   ' } });
+  assert.equal(blank.status, 400);
+  const otherTenant = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieB, body: { mediaId } });
+  assert.equal(otherTenant.status, 404, JSON.stringify(otherTenant.data));
+  const missing = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieA, body: { mediaId: 'missing-media' } });
+  assert.equal(missing.status, 404, JSON.stringify(missing.data));
+  assert.equal(f.studio.calls.filter(item => item.path === '/admin/studio/api/ai/garment-name').length, 1);
+});
+
+test('AI garment-name by mediaId requires enabled quota before reading media or calling studio', async t => {
+  const f = await fixture(t);
+  const uploaded = await f.uploadMedia(f.cookieA, image);
+  assert.equal(uploaded.status, 201, JSON.stringify(uploaded.data));
+  const denied = await f.send('/api/m/ai/garment-name', { method: 'POST', cookie: f.cookieA, body: { mediaId: uploaded.data.id } });
+  assert.equal(denied.status, 403, JSON.stringify(denied.data));
+  assert.equal(denied.data.error.code, 'ai_quota_not_enabled');
+  assert.equal(f.studio.calls.length, 0);
+});
+
+test('AI endpoints report unavailable when studio is not configured but keep quota readable', async t => {
+  const f = await fixture(t, { studioEnabled: false });
+  await f.setLimit(f.a.id, 3);
+  const quota = await f.send('/api/m/ai/quota', { cookie: f.cookieA });
+  assert.equal(quota.status, 200);
+  assert.equal(quota.data.remainingToday, 3);
+  const flat = await f.upload(f.cookieA, image);
+  assert.equal(flat.status, 503);
+  assert.equal(flat.data.error.code, 'ai_service_unavailable');
+  const quotaAfter = await f.send('/api/m/ai/quota', { cookie: f.cookieA });
+  assert.equal(quotaAfter.data.usedToday, 0);
+});

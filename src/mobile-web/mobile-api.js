@@ -5,14 +5,27 @@ export class MobileApiError extends Error {
 export class MobileApi {
   constructor(onUnauthorized) { this.onUnauthorized = onUnauthorized; this.generation = 0; this.controllers = new Set(); }
   reset() { this.generation++; for (const controller of this.controllers) controller.abort(); this.controllers.clear(); }
-  async request(path, { method = 'GET', body, allowUnauthorized = false } = {}) {
+  request(path, options = {}) {
+    return this.requestBase('/api/mobile', path, options);
+  }
+  requestAi(path, options = {}) {
+    return this.requestBase('/api/m/ai', path, options);
+  }
+  async requestBase(base, path, { method = 'GET', body, headers = {}, allowUnauthorized = false } = {}) {
     const generation = this.generation;
     const controller = new AbortController(); this.controllers.add(controller);
+    const binaryBody = typeof FormData !== 'undefined' && body instanceof FormData
+      || typeof Blob !== 'undefined' && body instanceof Blob
+      || body instanceof ArrayBuffer || ArrayBuffer.isView(body);
+    const requestHeaders = binaryBody
+      ? { ...headers }
+      : body === undefined ? { ...headers }
+        : { 'Content-Type': 'application/json', ...headers };
     try {
-      const response = await fetch('/api/mobile' + path, {
+      const response = await fetch(base + path, {
         method, credentials: 'same-origin', cache: 'no-store', signal: controller.signal,
-        headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        headers: requestHeaders,
+        ...(body === undefined ? {} : { body: binaryBody ? body : JSON.stringify(body) }),
       });
       let value = null;
       if (response.status !== 204) {

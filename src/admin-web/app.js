@@ -72,10 +72,10 @@ function configTextError(value, maximum) {
 const byId = (id) => document.getElementById(id);
 const accountConfig = mountAccountConfig();
 const merchantLogin = mountMerchantLogin({ request, onUnauthorized: () => logout('登录已过期，请重新登录。') });
-const contentBuilder = createContentBuilder({ request, onClose: () => refreshMerchants(), onUnauthorized: () => logout('登录已过期，请重新登录。') });
+const contentBuilder = createContentBuilder({ request, onClose: () => refreshMerchants(), onUnauthorized: () => logout('登录已过期，请重新登录。'), onGoStudio: () => switchWorkspace('studio') });
 const MERCHANTS_PER_PAGE = 10;
 const AUDIT_PER_PAGE = 10;
-const workspaces = ['merchants', 'operations'];
+const workspaces = ['merchants', 'studio', 'operations'];
 const state = {
   admin: null,
   authenticated: false,
@@ -346,12 +346,18 @@ function loadOperations() {
 
 function switchWorkspace(id) {
   if (state.pending || !workspaces.includes(id)) return;
+  if (id === 'studio') {
+    const frame = byId('studio-frame');
+    if (frame && (!frame.getAttribute('src') || frame.getAttribute('src') === 'about:blank')) frame.setAttribute('src', '/admin/studio/');
+  }
   for (const workspace of workspaces) byId(workspace).hidden = workspace !== id;
+  byId('admin-view').classList.toggle('workspace--studio', id === 'studio');
   for (const button of document.querySelectorAll('[data-workspace]')) {
     if (button.dataset.workspace === id) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
-  byId(id === 'merchants' ? 'admin-title' : 'operations-title').focus({ preventScroll: true });
+  const focusTarget = id === 'merchants' ? 'admin-title' : id === 'operations' ? 'operations-title' : 'studio';
+  byId(focusTarget).focus({ preventScroll: true });
   if (id === 'operations') loadOperations();
 }
 
@@ -543,6 +549,9 @@ function logout(message = '', broadcast = false) {
   state.merchantLoad = 'idle';
   state.merchantErrorStatus = 0;
   for (const id of ['merchant-total', 'count-all', 'count-enabled', 'count-disabled']) byId(id).textContent = '—';
+  const studioFrame = byId('studio-frame');
+  if (studioFrame) studioFrame.setAttribute('src', 'about:blank');
+  byId('admin-view').classList.remove('workspace--studio');
   for (const id of workspaces) byId(id).hidden = id !== 'merchants';
   for (const button of document.querySelectorAll('[data-workspace]')) {
     if (button.dataset.workspace === 'merchants') button.setAttribute('aria-current', 'page');
@@ -831,6 +840,7 @@ async function loadMerchantConfig() {
     byId('config-scene-type').value = sceneType;
     byId('config-expire-at').value = expireAtDate(detail.expireAt);
     byId('config-expire-at').setCustomValidity('');
+    byId('config-ai-flat-daily-limit').value = Number.isInteger(detail.aiFlatDailyLimit) ? detail.aiFlatDailyLimit : 0;
     writeConfigForm(sceneUiConfig(sceneType, detail.uiConfig));
     let loaded;
     try { loaded = await accountConfig.load(id, request); }
@@ -940,7 +950,8 @@ byId('merchant-config-form').addEventListener('submit', async event => {
   for (const input of configTextInputs) {
     if (validateConfigText(input) && byId('config-code-fields').contains(input)) byId('config-code-details').open = true;
   }
-  const body = { sceneType: state.config.sceneType, uiConfig: uiConfigOverrides(state.config.sceneType, readConfigForm()) };
+  const body = { sceneType: state.config.sceneType, uiConfig: uiConfigOverrides(state.config.sceneType, readConfigForm()),
+    aiFlatDailyLimit: Number(byId('config-ai-flat-daily-limit').value) };
   if (state.config.expiryDirty) {
     try { body.expireAt = dateToExpireAt(byId('config-expire-at').value); } catch (error) {
       byId('config-expire-at').setCustomValidity(error.message);

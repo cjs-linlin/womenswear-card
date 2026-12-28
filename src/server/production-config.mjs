@@ -2,6 +2,7 @@ import rootConfiguration from '../../project.config.json' with { type: 'json' };
 import { parseCloudbasePgConfig } from './storage/cloudbase-pg/config.mjs';
 import { readAdminConfiguration, validateAdminConfiguration } from './storage/domain/admin-auth.mjs';
 import { configurationRule, markConfigurationRule } from './configuration-diagnostics.mjs';
+import { readStudioConfiguration } from './studio-proxy.mjs';
 
 export class ProductionConfigurationError extends Error {
   constructor(rule) {
@@ -69,6 +70,8 @@ export function parseProductionConfig(environment = process.env, { now = Date.no
     // Off by default: only enable after verifying the gateway appends the
     // real client address as the right-most X-Forwarded-For entry.
     const trustProxy = flag(environment.CARD_TRUSTED_PROXY, 'CARD_TRUSTED_PROXY');
+    rule = 'STUDIO_CONFIGURATION';
+    const studioConfiguration = readStudioConfiguration(environment);
     rule = 'PRODUCTION_CONFIG_BUILD';
     return Object.freeze({
       port: integer(environment.PORT, 8080, 1, 65535, 'PORT'),
@@ -82,6 +85,7 @@ export function parseProductionConfig(environment = process.env, { now = Date.no
       notificationSendingEnabled,
       mobileEnabled,
       trustProxy,
+      studioConfiguration,
       shutdownTimeoutMs: integer(environment.CARD_SHUTDOWN_TIMEOUT_MS, 20_000, 100, 60_000, 'CARD_SHUTDOWN_TIMEOUT_MS'),
     });
   } catch (error) { throw new ProductionConfigurationError(configurationRule(error) ?? rule); }

@@ -1,5 +1,5 @@
 import { MobileApi, mediaUrl } from './mobile-api.js';
-import { UploadQueue, openImageCrop, isVideoFile, videoFileError } from './upload-queue.js';
+import { UploadQueue, openImageCrop, isVideoFile, videoFileError, compressImage } from './upload-queue.js';
 import { videoPlayerHtml, bindMagVideos } from './mag-video.js';
 import { buildMobileCardPoster } from './card-poster.js';
 import { VisitorPreview } from './visitor-preview.js';
@@ -19,6 +19,9 @@ const businessIcons = ['scissors','shirt','factory','boxes','truck','package','r
 const POSTER_STYLE_LABELS = [['minimal', '极简封面'], ['gallery', '画册多图'], ['single', '单品推荐']];
 const PHONE_STORAGE_KEY = 'card-mobile-phone';
 const UPLOAD_STATES = { queued: '等待上传', preparing: '处理中', compressing: '压缩中', uploading: '上传中', done: '已完成', error: '上传失败', cancelled: '已取消' };
+const AI_JOB_STORAGE_KEY = 'card-mobile-ai-job';
+const AI_JOB_ID = /^mj-[0-9a-f]{32}$/;
+const AI_MAX_REFS = 3;
 const state = {
   merchant: null, phone: '', loginPhone: null, screen: 'loading', active: 'products', dirty: false, saving: false, error: '',
   products: [], categories: [], total: 0, page: 1, limit: 20, query: '', categoryId: '', archived: false,
@@ -31,6 +34,7 @@ const state = {
   cardPoster: '', cardPosterLoading: false, cardPosterError: '', cardPosterSeq: 0, cardAccessBusy: false, cardStyleBusy: false,
   homeSignature: '', productsLoaded: false, productsKey: '', productsSignature: '', categoriesSignature: '',
   contactSignature: '', cardSignature: '', cardPosterInputSignature: '',
+  aiQuota: null, ai: null, aiCopy: null, aiResumeDismissed: false,
 };
 let dialog = null, toastTimer, visitorPreview = null, cropAbort = null, panelFocusBeforeBusy = null;
 
@@ -184,7 +188,10 @@ function clearPrivate() {
     cardPoster: '', cardPosterLoading: false, cardPosterError: '', cardAccessBusy: false, cardStyleBusy: false,
     homeSignature: '', productsLoaded: false, productsKey: '', productsSignature: '', categoriesSignature: '',
     contactSignature: '', cardSignature: '', cardPosterInputSignature: '',
+    aiQuota: null, ai: null, aiCopy: null, aiResumeDismissed: false,
   });
+  resetAiWizard();
+  clearAiPending();
 }
 function unauthorized() { const hadSession = Boolean(state.merchant); clearPrivate(); render(); if (hadSession) toast('登录已失效，请重新登录。', 'error'); }
 const api = new MobileApi(unauthorized);
@@ -386,22 +393,23 @@ function patchModuleConflict() {
 function renderQueue(key) {
   const queue = state.queues.get(key);
   const target = app.querySelector(`[data-upload-target="${key}"]`);
-  if (!queue || !target) { syncSheetSaveButtons(); return; }
+  if (!queue || !target) { if (key === 'product') patchProductAiControls(); syncSheetSaveButtons(); return; }
   target.innerHTML = queueHtml(queue, key);
   const counter = app.querySelector(`[data-upload-count="${key}"]`);
   if (counter) counter.textContent = `${queue.items.length} / ${queue.limit}`;
+  if (key === 'product') patchProductAiControls();
   syncSheetSaveButtons();
 }
 function createQueue(key, mediaIds, assets, limit) {
   if (!state.queues.has(key)) state.queues.set(key, new UploadQueue({ mediaIds: mediaIds || [], assets: assets || [], limit, allowVideo: key === 'module-root' && state.homeKey === 'factory', onChange: () => { if (!state.saving) state.dirty = true; if (state.sheet === 'module') state.moduleUploaded = true; renderQueue(key); }, onUnauthorized: unauthorized }));
   return state.queues.get(key);
 }
-function queueSection(key, { label = '图片', required = false } = {}) {
+function queueSection(key, { label = '图片', required = false, action = '' } = {}) {
   const queue = state.queues.get(key);
   const count = queue ? queue.items.length : 0;
   const limit = queue?.limit ?? 9;
   return `<section class="field upload-field">
-    <div class="upload-heading"><span class="field-label">${esc(label)}${required ? ' *' : ''}</span><span class="upload-count" data-upload-count="${esc(key)}">${count} / ${limit}</span></div>
+    <div class="upload-heading"><span class="field-label">${esc(label)}${required ? ' *' : ''}</span>${action ? `<span class="upload-heading-action">${action}</span>` : ''}<span class="upload-count" data-upload-count="${esc(key)}">${count} / ${limit}</span></div>
     <div data-upload-target="${esc(key)}">${queueHtml(queue, key)}</div>
   </section>`;
 }
@@ -426,6 +434,7 @@ function sheetKey() {
   if (state.sheet === 'module') return 'module:' + state.homeKey;
   if (state.sheet === 'product') return 'product:' + (state.draft?.id || 'new');
   if (state.sheet === 'product-menu') return 'product-menu:' + state.productMenuId;
+  if (state.sheet === 'ai-flat') return 'ai-flat:' + (state.ai?.step || 1);
   if (state.sheet === 'contact') return 'contact';
   return '';
 }
@@ -434,6 +443,7 @@ function sheetHtml() {
   if (state.sheet === 'module') return moduleSheet();
   if (state.sheet === 'product') return productSheet();
   if (state.sheet === 'product-menu') return productMenuSheet();
+  if (state.sheet === 'ai-flat') return aiFlatSheet();
   if (state.sheet === 'contact') return contactSheet();
   return '';
 }
@@ -493,11 +503,12 @@ function initialAppShellInert() {
 }
 function closeSheet({ dispose = true, patch = true, restoreFocus = true } = {}) {
   const returnSelector = state.sheetReturnFocus;
+  cleanupAiOnSheetClose();
   if (dispose) disposeQueues();
   state.sheet = ''; state.draft = null; state.homeKey = ''; state.conflict = false;
   state.expectedVersion = undefined; state.error = ''; state.dirty = false; state.saving = false;
   state.moduleBaseline = ''; state.moduleUploaded = false;
-  state.productMenuId = ''; state.sheetReturnFocus = '';
+  state.productMenuId = ''; state.sheetReturnFocus = ''; state.aiCopy = null;
   const layer = app.querySelector?.('.sheet-layer');
   if (layer) layer.remove?.();
   initialAppShellInert();
@@ -532,6 +543,7 @@ function patchCurrentScreenAfterSheetClosed() {
 }
 function requestCloseSheet() {
   if (state.saving) return;
+  if (state.sheet === 'ai-flat' && state.draft) { closeAiSubsheet(); return; }
   if (state.dirty) {
     confirmAction('放弃未保存修改？', '本次修改和未关联的上传结果将离开当前编辑。', () => { forceCloseSheet(); }, { primary: '放弃修改' });
   } else {
@@ -888,6 +900,446 @@ async function resolveConflict() {
   } catch (error) { if (error.name !== 'AbortError' && state.merchant) toast(error.message, 'error'); }
 }
 
+/* ---------- AI flat-lay wizard ---------- */
+function readAiPending() {
+  try {
+    const raw = sessionStorage.getItem(AI_JOB_STORAGE_KEY); if (!raw) return null;
+    const value = JSON.parse(raw);
+    return value && typeof value.jobId === 'string' && AI_JOB_ID.test(value.jobId) && typeof value.merchantId === 'string' ? value : null;
+  } catch { return null; }
+}
+function storeAiPending(jobId, merchantId) {
+  try { sessionStorage.setItem(AI_JOB_STORAGE_KEY, JSON.stringify({ jobId, merchantId })); } catch { /* storage can be unavailable */ }
+}
+function clearAiPending() { try { sessionStorage.removeItem(AI_JOB_STORAGE_KEY); } catch { /* storage can be unavailable */ } }
+function newAiWizardState() {
+  return {
+    step: 1, mode: 'images', type: 'flat', files: [], session: null, picked: [], videoBusy: false, videoError: '',
+    submitting: false, jobId: '', jobStatus: 'queued', jobError: '', pollError: '', pollTimer: null, polling: false,
+    resultUrl: '', resultMediaId: '', adding: false, addingError: '',
+  };
+}
+function stopAiPolling() {
+  if (!state.ai) return;
+  if (state.ai.pollTimer) { clearTimeout(state.ai.pollTimer); state.ai.pollTimer = null; }
+}
+function revokeAiFiles(ai) {
+  for (const item of ai?.files || []) if (String(item?.url || '').startsWith('blob:')) URL.revokeObjectURL(item.url);
+}
+function resetAiWizard() { stopAiPolling(); revokeAiFiles(state.ai); state.ai = null; }
+function aiQuotaEnabled() { return Boolean(state.aiQuota?.enabled && state.aiQuota.dailyLimit > 0); }
+function aiRemainingText() {
+  const quota = state.aiQuota;
+  return quota ? `今日剩余 ${quota.remainingToday}/${quota.dailyLimit} 次` : '';
+}
+function aiFlatButtonHtml() {
+  if (!aiQuotaEnabled()) return '';
+  const queue = state.queues.get('product');
+  const full = Boolean(queue && queue.items.length >= queue.limit);
+  return `<button type="button" class="ai-inline-entry" data-action="ai-flat-open" ${full ? 'disabled' : ''} aria-label="AI 生图，今日剩余 ${state.aiQuota.remainingToday}/${state.aiQuota.dailyLimit} 次">${icon('sparkles')}<span>AI 生图（剩 ${state.aiQuota.remainingToday}/${state.aiQuota.dailyLimit}）</span></button>`;
+}
+function firstProductImageMediaId(queue) {
+  return queue?.items?.find(item => item.state === 'done' && item.kind !== 'video' && item.mediaId)?.mediaId || '';
+}
+function aiCopyButtonHtml() {
+  if (!aiQuotaEnabled()) return '';
+  const hasImage = Boolean(firstProductImageMediaId(state.queues.get('product')));
+  const busy = Boolean(state.aiCopy?.busy);
+  return `<button type="button" class="ai-inline-entry ai-copy-btn" data-action="ai-copy-write" ${(!hasImage || busy || state.saving) ? 'disabled' : ''}>${icon('sparkles')}<span>${busy ? 'AI 写文案中…' : 'AI 写文案'}</span></button>`;
+}
+function aiCopyTagsHtml() {
+  const tags = Array.isArray(state.aiCopy?.tags) ? state.aiCopy.tags : [];
+  if (!tags.length) return '';
+  return `<div class="ai-copy-tags" data-ai-copy-tags><span class="field-label">AI 推荐标签</span><div class="ai-tag-list">${tags.map(tag => `<span class="ai-tag">${esc(tag)}</span>`).join('')}</div><span class="ai-hint">仅供参考展示，不会自动写入标签。</span></div>`;
+}
+function patchProductAiControls() {
+  if (state.sheet !== 'product') return;
+  const flatSlot = app.querySelector?.('[data-ai-flat-slot]');
+  if (flatSlot) flatSlot.innerHTML = aiFlatButtonHtml();
+  const copySlot = app.querySelector?.('[data-ai-copy-slot]');
+  if (copySlot) copySlot.innerHTML = aiCopyButtonHtml();
+  const tagsSlot = app.querySelector?.('[data-ai-copy-tags-slot]');
+  if (tagsSlot) tagsSlot.innerHTML = aiCopyTagsHtml();
+  const errorSlot = app.querySelector?.('[data-ai-copy-error]');
+  if (errorSlot) { errorSlot.textContent = state.aiCopy?.error || ''; errorSlot.hidden = !state.aiCopy?.error; }
+}
+function applyAiQuota(quota) {
+  if (!quota || typeof quota !== 'object' || !Number.isInteger(quota.dailyLimit)) return;
+  state.aiQuota = { enabled: Boolean(quota.enabled), dailyLimit: quota.dailyLimit, usedToday: Number(quota.usedToday) || 0, remainingToday: Number(quota.remainingToday) || 0 };
+  patchProductAiControls();
+}
+function applyAiRemaining(remaining) {
+  if (!state.aiQuota || !Number.isFinite(Number(remaining))) return;
+  const left = Math.max(0, Math.min(state.aiQuota.dailyLimit, Number(remaining)));
+  state.aiQuota = { ...state.aiQuota, remainingToday: left, usedToday: Math.max(0, state.aiQuota.dailyLimit - left) };
+  patchProductAiControls();
+}
+async function loadAiQuota() {
+  if (!state.merchant) return;
+  const merchant = state.merchant;
+  try {
+    const quota = await api.requestAi('/quota');
+    if (state.merchant !== merchant) return;
+    applyAiQuota(quota);
+    maybeResumeAiPending();
+  } catch (error) {
+    if (error.name === 'AbortError' || state.merchant !== merchant) return;
+    state.aiQuota = null; patchProductAiControls();
+  }
+}
+function maybeResumeAiPending() {
+  if (state.ai || state.aiResumeDismissed || !aiQuotaEnabled() || state.sheet !== 'product' || !state.draft || state.saving) return;
+  const pending = readAiPending();
+  if (!pending || pending.merchantId !== state.merchant?.id) return;
+  openAiFlatWizard();
+}
+function redrawAiSheet({ focus = false } = {}) {
+  if (state.screen === 'categories' || state.sheet !== 'ai-flat') return;
+  const layer = app.querySelector?.('.sheet-layer');
+  const scrollTop = layer?.querySelector?.('.sheet-body')?.scrollTop || 0;
+  if (layer) layer.remove?.();
+  syncSheet({ focus: false });
+  const body = app.querySelector?.('.sheet-layer .sheet-body');
+  if (body && scrollTop) body.scrollTop = scrollTop;
+  if (focus) app.querySelector?.('.sheet-layer .sheet')?.focus?.({ preventScroll: true });
+}
+function openAiFlatWizard() {
+  if (state.saving || state.sheet !== 'product' || !state.draft) return;
+  if (!aiQuotaEnabled()) { toast('当前账号尚未开通 AI 平拍额度', 'error'); return; }
+  const productQueue = state.queues.get('product');
+  if (productQueue && productQueue.items.length >= productQueue.limit) { toast('款式图片已满 9 张，请先移除一张再使用 AI 生图', 'error'); return; }
+  resetAiWizard();
+  aiJobResumeDismissed(false);
+  const pending = readAiPending();
+  state.ai = newAiWizardState();
+  state.sheet = 'ai-flat';
+  if (pending && pending.merchantId === state.merchant?.id) {
+    state.ai.step = 2; state.ai.jobId = pending.jobId; state.ai.jobStatus = 'running';
+    syncSheet();
+    pollAiJob(0);
+  } else {
+    syncSheet();
+  }
+  loadAiQuota();
+}
+function aiJobResumeDismissed(value) { state.aiResumeDismissed = Boolean(value); }
+function closeAiSubsheet() {
+  if (state.sheet !== 'ai-flat') return;
+  stopAiPolling();
+  revokeAiFiles(state.ai);
+  state.ai = null;
+  state.aiResumeDismissed = true;
+  state.sheet = state.draft ? 'product' : '';
+  const layer = app.querySelector?.('.sheet-layer');
+  if (layer) layer.remove?.();
+  if (!state.sheet) { initialAppShellInert(); return; }
+  syncSheet({ focus: true });
+}
+function aiStepsHtml(step) {
+  const label = step === 1 ? '选择素材' : '生成并预览';
+  return `<div class="ai-steps" aria-label="AI 生图步骤">${[1, 2].map(index => `<span class="ai-step${index === step ? ' is-active' : ''}${index < step ? ' is-done' : ''}">${index}</span>`).join('')}<span class="ai-step-label">${label}</span></div>`;
+}
+function aiTypeCardsHtml() {
+  return `<div class="ai-type-section" role="group" aria-label="生成类型">
+    <button type="button" class="ai-type-card is-selected" data-ai-type="flat" aria-pressed="true">${icon('sparkles')}<span>平拍图</span><small>当前可用</small></button>
+    <button type="button" class="ai-type-card" data-ai-type="model" aria-pressed="false" disabled>${icon('user')}<span>模特图</span><small>敬请期待</small></button>
+    <button type="button" class="ai-type-card" data-ai-type="set" aria-pressed="false" disabled>${icon('layers')}<span>套图</span><small>敬请期待</small></button>
+  </div>`;
+}
+function aiFlatSheet() {
+  const ai = state.ai;
+  if (!ai) return '';
+  const quotaText = aiQuotaEnabled() ? ` · ${aiRemainingText()}` : '';
+  const subtitle = `第 ${ai.step} 步 / 共 2 步${quotaText}`;
+  let body = aiStepsHtml(ai.step), foot = '';
+  if (ai.step === 1) {
+    const processing = ai.files.some(item => item.processing);
+    const imagesPanel = `<p class="ai-hint">上传 1–3 张清晰平铺图或挂拍图，AI 会生成平拍上新主图。</p>
+      <div class="ai-ref-grid">
+        ${ai.files.map((item, index) => `<div class="ai-ref-tile">
+          <img src="${esc(item.url)}" alt="参考图 ${index + 1}" loading="lazy" decoding="async">
+          <button type="button" class="ai-ref-remove round-hit" data-ai-remove-image="${esc(item.key)}" aria-label="移除第${index + 1}张参考图">${icon('x')}</button>
+          ${item.processing ? '<span class="ai-ref-status" role="status"><span class="spinner"></span></span>' : ''}
+        </div>`).join('')}
+        ${ai.files.length < AI_MAX_REFS ? `<button type="button" class="ai-ref-add" data-ai-open-images ${processing ? 'disabled' : ''}>${icon('plus')}<span>添加图片</span></button>` : ''}
+      </div>
+      <input type="file" data-ai-files accept="image/*" multiple hidden>
+      ${processing ? '<p class="ai-status" role="status"><span class="spinner"></span>正在处理参考图…</p>' : ''}`;
+    const pickReasons = new Map((ai.session?.aiPick?.picks || []).map(pick => [pick.index, pick.reason || pick.category || '推荐']));
+    const videoPanel = `<p class="ai-hint">选择不超过 20 MB 的 MP4 / MOV 短视频，AI 抽取画面并推荐，请勾选 1–3 张。</p>
+      <button type="button" class="btn" data-ai-open-video ${ai.videoBusy ? 'disabled' : ''}>${ai.videoBusy ? '<span class="spinner"></span>正在抽帧并挑选…' : ai.session ? '重新选择短视频' : '选择短视频'}</button>
+      <input type="file" data-ai-video accept="video/mp4,video/quicktime" hidden>
+      ${ai.videoError ? `<p class="error-text" role="alert">${esc(ai.videoError)}</p>` : ''}
+      ${ai.session ? `<div class="ai-frame-grid">${ai.session.frames.map(frame => {
+        const selected = ai.picked.includes(frame.index);
+        const reason = pickReasons.get(frame.index);
+        return `<button type="button" class="ai-frame-tile" data-ai-frame="${frame.index}" aria-pressed="${selected}" aria-label="选择第${frame.index + 1}帧${reason ? '，AI推荐：' + esc(reason) : ''}">
+          <img src="${esc(frame.thumbUrl)}" alt="第${frame.index + 1}帧" loading="lazy" decoding="async">
+          ${reason ? '<span class="ai-frame-badge">AI 推荐</span>' : ''}
+          ${selected ? `<span class="ai-frame-check">${icon('check')}</span>` : ''}
+        </button>`;
+      }).join('')}</div>
+      <p class="ai-hint">已选 ${ai.picked.length} / 3 张${[...pickReasons.values()].length ? ` · AI 推荐：${[...pickReasons.entries()].map(([index, reason]) => `第${index + 1}帧（${esc(reason)}）`).join('，')}` : ''}</p>` : ''}`;
+    body += `${aiTypeCardsHtml()}
+      <div class="ai-mode-switch" role="group" aria-label="素材类型">
+        <button type="button" class="choice-pill" data-ai-mode="images" aria-pressed="${ai.mode === 'images'}"><span class="choice-pill-inner">图片（1–3 张）</span></button>
+        <button type="button" class="choice-pill" data-ai-mode="video" aria-pressed="${ai.mode === 'video'}"><span class="choice-pill-inner">视频抽帧</span></button>
+      </div>
+      ${ai.mode === 'images' ? imagesPanel : videoPanel}`;
+    const ready = ai.mode === 'images'
+      ? ai.files.length >= 1 && ai.files.length <= AI_MAX_REFS && !processing
+      : Boolean(ai.session) && ai.picked.length >= 1 && ai.picked.length <= AI_MAX_REFS && !ai.videoBusy;
+    foot = `<button type="button" class="sheet-save" data-ai-generate ${ready ? '' : 'disabled'}>生成平拍图（消耗 1 次）</button>`;
+  } else {
+    if (ai.submitting) {
+      body += '<div class="ai-generating" role="status"><span class="spinner"></span><p>正在提交生成任务…</p></div>';
+    } else if (ai.jobStatus === 'failed') {
+      body += `<div class="ai-result"><p class="error-text" role="alert">${esc(ai.jobError || '生成失败，请重新生成。')}</p><p class="ai-hint">本次未消耗额度，已自动退回。</p></div>`;
+    } else if (ai.jobStatus === 'succeeded') {
+      body += `<div class="ai-result"><img class="ai-result-image" src="${esc(ai.resultUrl)}" alt="AI 生成的平拍图" loading="eager" decoding="async"><p class="ai-hint">${ai.adding ? '正在压缩并上传成片，完成后会添加到款式图片…' : '平拍图已生成，添加到款式图片后会直接追加到表单，不覆盖已有图片。'}</p>${ai.addingError ? `<p class="error-text" role="alert">${esc(ai.addingError)}</p>` : ''}</div>`;
+    } else {
+      body += `<div class="ai-generating" role="status"><span class="spinner"></span><p>AI 正在生成平拍图…</p><p class="ai-hint">可以切到后台，回来会自动继续检查进度。</p>${ai.pollError ? `<p class="error-text">${esc(ai.pollError)}</p>` : ''}</div>`;
+    }
+    const running = ai.submitting || ai.jobStatus === 'queued' || ai.jobStatus === 'running';
+    const busy = running || ai.adding;
+    if (ai.jobStatus === 'failed') {
+      foot = `<button type="button" class="sheet-save" data-ai-regenerate ${busy ? 'disabled' : ''}>重新生成</button>`;
+    } else if (ai.jobStatus === 'succeeded') {
+      foot = `<button type="button" class="btn" data-ai-regenerate ${busy ? 'disabled' : ''}>重新生成</button><button type="button" class="sheet-save" data-ai-add ${busy ? 'disabled' : ''}>${ai.adding ? '<span class="spinner"></span>正在添加…' : '添加到款式图片'}</button>`;
+    } else {
+      foot = `<button type="button" class="sheet-save" data-ai-regenerate disabled>${ai.submitting ? '<span class="spinner"></span>提交中' : '<span class="spinner"></span>生成中'}</button>`;
+    }
+  }
+  return sheetFrame({ type: 'ai-flat', title: 'AI 生图', subtitle, body: `<div class="ai-wizard">${body}</div>`, foot });
+}
+async function handleAiFiles(files) {
+  const ai = state.ai;
+  if (!ai || ai.mode !== 'images' || ai.step !== 1) return;
+  const list = Array.from(files || []);
+  const available = Math.max(0, AI_MAX_REFS - ai.files.length);
+  if (available <= 0) { toast('最多选择 3 张参考图', 'error'); return; }
+  if (list.length > available) toast('最多选择 3 张参考图', 'error');
+  for (const file of list.slice(0, available)) {
+    if (!String(file?.type || '').startsWith('image/')) { toast('仅支持图片文件', 'error'); continue; }
+    const item = { key: newId(), file, name: file.name || 'image.jpg', url: URL.createObjectURL(file), processing: true };
+    ai.files.push(item);
+    redrawAiSheet();
+    try {
+      const compressed = await compressImage(file);
+      if (state.ai !== ai || !ai.files.includes(item)) { URL.revokeObjectURL(item.url); continue; }
+      const previous = item.url;
+      item.file = compressed; item.name = compressed.name || item.name;
+      item.url = URL.createObjectURL(compressed); item.processing = false;
+      if (previous.startsWith('blob:')) URL.revokeObjectURL(previous);
+    } catch (error) {
+      if (state.ai !== ai) return;
+      ai.files = ai.files.filter(entry => entry !== item);
+      URL.revokeObjectURL(item.url);
+      toast(error.message || '图片处理失败，请换一张。', 'error');
+    }
+    if (state.ai === ai) redrawAiSheet();
+  }
+}
+async function handleAiVideo(file) {
+  const ai = state.ai;
+  if (!ai || ai.mode !== 'video' || ai.step !== 1 || ai.videoBusy || !file) return;
+  const type = String(file.type || '').toLowerCase();
+  const name = file.name || 'video.mp4';
+  if (!['video/mp4', 'video/quicktime'].includes(type) && !/\.(mp4|mov)$/i.test(name)) { toast('请选择 MP4 或 MOV 视频', 'error'); return; }
+  if (file.size > 20 * 1024 * 1024) { toast('视频不能超过 20 MB，请更换视频', 'error'); return; }
+  ai.videoBusy = true; ai.videoError = ''; ai.session = null; ai.picked = [];
+  redrawAiSheet();
+  try {
+    const query = new URLSearchParams({ targetFrames: '20', filename: name }).toString();
+    const extracted = await api.requestAi('/video-frames/extract?' + query, { method: 'POST', body: file, headers: { 'Content-Type': type || 'video/mp4' } });
+    if (state.ai !== ai) return;
+    if (!extracted?.session?.id) throw new Error('抽帧失败，请重试。');
+    ai.session = extracted.session;
+    try {
+      const picked = await api.requestAi('/video-frames/ai-pick', { method: 'POST', body: { sessionId: ai.session.id } });
+      if (state.ai === ai && picked?.session?.id) ai.session = picked.session;
+    } catch (error) {
+      if (error.name === 'AbortError' || state.ai !== ai) return;
+      if (!ai.session.aiPick) ai.videoError = 'AI 推荐暂不可用，请手动勾选 1–3 张画面。';
+    }
+    if (state.ai !== ai) return;
+    ai.videoBusy = false; redrawAiSheet();
+  } catch (error) {
+    if (error.name === 'AbortError' || state.ai !== ai) return;
+    ai.videoBusy = false; ai.videoError = error.message || '视频抽帧失败，请重试。';
+    redrawAiSheet();
+  }
+}
+function toggleAiFrame(value) {
+  const ai = state.ai;
+  if (!ai?.session) return;
+  const index = Number(value);
+  if (!Number.isInteger(index)) return;
+  if (ai.picked.includes(index)) ai.picked = ai.picked.filter(item => item !== index);
+  else if (ai.picked.length >= AI_MAX_REFS) { toast('最多选择 3 张抽帧', 'error'); return; }
+  else ai.picked.push(index);
+  redrawAiSheet();
+}
+async function submitAiFlatLay() {
+  const ai = state.ai;
+  if (!ai || !['images', 'video'].includes(ai.mode) || ai.submitting) return;
+  if (!aiQuotaEnabled()) { toast('当前账号尚未开通 AI 平拍额度', 'error'); return; }
+  if (ai.mode === 'images') {
+    if (ai.files.some(item => item.processing)) { toast('参考图正在处理，请稍候。'); return; }
+    if (!ai.files.length || ai.files.length > AI_MAX_REFS) { toast('请选择 1–3 张参考图', 'error'); return; }
+  } else if (!ai.session || !ai.picked.length || ai.picked.length > AI_MAX_REFS) { toast('请选择 1–3 张抽帧', 'error'); return; }
+  ai.step = 2; ai.submitting = true; ai.jobId = ''; ai.jobStatus = 'queued'; ai.jobError = ''; ai.pollError = '';
+  ai.resultUrl = ''; ai.resultMediaId = ''; ai.adding = false; ai.addingError = '';
+  stopAiPolling();
+  redrawAiSheet();
+  try {
+    let result;
+    if (ai.mode === 'video') {
+      result = await api.requestAi('/flat-lay', { method: 'POST', body: { sessionId: ai.session.id, frameIndices: [...ai.picked] } });
+    } else {
+      const form = new FormData();
+      for (const item of ai.files.slice(0, AI_MAX_REFS)) form.append('files', item.file, item.name || 'image.jpg');
+      result = await api.requestAi('/flat-lay', { method: 'POST', body: form });
+    }
+    if (state.ai !== ai) return;
+    if (!AI_JOB_ID.test(result?.jobId || '')) throw new Error('生成任务响应异常，请重试。');
+    ai.submitting = false; ai.jobId = result.jobId; ai.jobStatus = 'queued';
+    if (typeof result.remainingToday === 'number') applyAiRemaining(result.remainingToday);
+    if (state.merchant?.id) storeAiPending(ai.jobId, state.merchant.id);
+    redrawAiSheet();
+    pollAiJob(0);
+  } catch (error) {
+    if (error.name === 'AbortError' || state.ai !== ai) return;
+    ai.submitting = false; ai.jobStatus = 'failed'; ai.jobError = error.message || '生成失败，请重试。';
+    clearAiPending(); redrawAiSheet(); loadAiQuota();
+  }
+}
+async function pollAiJob(delay = 0) {
+  const ai = state.ai;
+  if (!ai || ai.step !== 2 || !ai.jobId || !['queued', 'running'].includes(ai.jobStatus)) return;
+  if (delay > 0) {
+    if (!ai.pollTimer) ai.pollTimer = setTimeout(() => { ai.pollTimer = null; pollAiJob(0); }, delay);
+    return;
+  }
+  if (ai.polling) return;
+  stopAiPolling(); ai.polling = true;
+  try {
+    const value = await api.requestAi('/jobs/' + encodeURIComponent(ai.jobId));
+    if (state.ai !== ai) return;
+    ai.pollError = '';
+    if (typeof value?.remainingToday === 'number') applyAiRemaining(value.remainingToday);
+    const status = value?.status;
+    if (status === 'succeeded') {
+      ai.jobStatus = 'succeeded'; ai.resultUrl = '/api/m/ai/jobs/' + encodeURIComponent(ai.jobId) + '/image?variant=original';
+      clearAiPending(); redrawAiSheet(); await loadAiQuota(); return;
+    }
+    if (status === 'failed') {
+      ai.jobStatus = 'failed'; ai.jobError = typeof value?.error === 'string' && value.error.trim() ? value.error.trim() : '生成失败，请重新生成。';
+      clearAiPending(); redrawAiSheet(); loadAiQuota(); return;
+    }
+    const next = status === 'queued' ? 'queued' : 'running';
+    const changed = next !== ai.jobStatus;
+    ai.jobStatus = next;
+    if (changed) redrawAiSheet();
+    ai.pollTimer = setTimeout(() => { ai.pollTimer = null; pollAiJob(0); }, 1500);
+  } catch (error) {
+    if (error.name === 'AbortError' || state.ai !== ai) return;
+    if (error.status === 401) return;
+    if (error.status === 404) {
+      ai.jobStatus = 'failed'; ai.jobError = error.message || '生成任务已失效，请重新生成。';
+      clearAiPending(); redrawAiSheet(); loadAiQuota(); return;
+    }
+    ai.pollError = '网络波动，正在重试…';
+    if (ai.jobStatus === 'running' || ai.jobStatus === 'queued') redrawAiSheet();
+    ai.pollTimer = setTimeout(() => { ai.pollTimer = null; pollAiJob(0); }, 3000);
+  } finally { ai.polling = false; }
+}
+function regenerateAi() {
+  const ai = state.ai;
+  if (!ai || ai.step !== 2 || ai.submitting || ['queued', 'running'].includes(ai.jobStatus)) return;
+  confirmAction('重新生成？', '重新生成会再消耗 1 次今日额度，确定继续？', async () => {
+    if (state.ai !== ai) return;
+    stopAiPolling(); clearAiPending();
+    ai.jobId = ''; ai.jobStatus = 'queued'; ai.jobError = ''; ai.resultUrl = '';
+    await submitAiFlatLay();
+  }, { primary: '重新生成' });
+}
+function waitForQueueItem(queue, item, timeout = 120000) {
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const check = () => {
+      if (queue.disposed || !queue.items.includes(item)) { reject(new Error('图片上传已取消，请重试。')); return; }
+      if (item.state === 'done' && item.mediaId) { resolve(item.mediaId); return; }
+      if (item.state === 'error' || item.state === 'cancelled') { reject(new Error(item.error || '成片上传失败，请重试。')); return; }
+      if (Date.now() - started > timeout) { reject(new Error('成片上传超时，请重试。')); return; }
+      setTimeout(check, 100);
+    };
+    check();
+  });
+}
+async function addAiResultToProduct() {
+  const ai = state.ai;
+  if (!ai || ai.step !== 2 || ai.jobStatus !== 'succeeded' || ai.adding) return;
+  if (state.sheet !== 'ai-flat' || !state.draft) return;
+  const queue = state.queues.get('product');
+  if (!queue || queue.disposed) { toast('款式表单已关闭，请重新打开', 'error'); return; }
+  if (queue.items.length >= queue.limit) { toast('款式图片已满 9 张，请先移除一张', 'error'); return; }
+  ai.adding = true; ai.addingError = '';
+  redrawAiSheet();
+  try {
+    const response = await fetch(ai.resultUrl, { credentials: 'same-origin', cache: 'no-store' });
+    if (!response.ok) throw new Error('成片读取失败，请重试。');
+    const blob = await response.blob();
+    const file = new File([blob], 'ai-flat-lay.png', { type: blob.type || 'image/png' });
+    if (state.ai !== ai || state.sheet !== 'ai-flat' || state.queues.get('product') !== queue) return;
+    if (queue.items.length >= queue.limit) throw new Error('款式图片已满 9 张，请先移除一张');
+    const before = new Set(queue.items.map(entry => entry.key));
+    queue.add([file]);
+    const item = queue.items.find(entry => !before.has(entry.key));
+    if (!item) throw new Error('成片添加到图片列表失败，请重试。');
+    const mediaId = await waitForQueueItem(queue, item);
+    if (state.ai !== ai) return;
+    ai.resultMediaId = mediaId; ai.adding = false;
+    closeAiSubsheet();
+    toast('已添加到款式图片');
+  } catch (error) {
+    if (error.name === 'AbortError' || state.ai !== ai) return;
+    ai.adding = false; ai.addingError = error.message || '成片添加失败，请重试。'; redrawAiSheet();
+  }
+}
+async function writeProductCopy() {
+  if (state.saving || !state.draft || state.aiCopy?.busy) return;
+  if (!aiQuotaEnabled()) { toast('当前账号尚未开通 AI 额度', 'error'); return; }
+  const mediaId = firstProductImageMediaId(state.queues.get('product'));
+  if (!mediaId) { toast('请先上传至少 1 张款式图片', 'error'); return; }
+  state.aiCopy = { busy: true, error: '', tags: [] };
+  patchProductAiControls();
+  try {
+    const value = await api.requestAi('/garment-name', { method: 'POST', body: { mediaId } });
+    if (!state.draft || !state.merchant) return;
+    const name = typeof value?.name === 'string' ? value.name.trim().slice(0, 100) : '';
+    const sellingPoint = typeof value?.sellingPoint === 'string' ? value.sellingPoint.trim().slice(0, 1000) : '';
+    const tags = Array.isArray(value?.tags) ? value.tags.filter(tag => typeof tag === 'string' && tag.trim()).map(tag => tag.trim().slice(0, 20)).slice(0, 4) : [];
+    if (name) state.draft.name = name;
+    if (sellingPoint) state.draft.description = sellingPoint;
+    state.aiCopy = { busy: false, error: '', tags };
+    state.dirty = true;
+    const nameInput = app.querySelector?.('[data-bind="name"]'); if (nameInput) nameInput.value = state.draft.name || '';
+    const descriptionInput = app.querySelector?.('[data-bind="description"]'); if (descriptionInput) descriptionInput.value = state.draft.description || '';
+    patchProductAiControls();
+    toast('AI 文案已填入，可手动修改');
+  } catch (error) {
+    if (error.name === 'AbortError' || !state.draft) return;
+    state.aiCopy = { busy: false, error: error.message || 'AI 写文案失败，可手动填写。', tags: [] };
+    patchProductAiControls();
+  }
+}
+function cleanupAiOnSheetClose() {
+  if (state.sheet !== 'ai-flat') return;
+  state.aiResumeDismissed = true;
+  resetAiWizard();
+}
+
 /* ---------- Products ---------- */
 function categoryPillsHtml() {
   const cats = categoryItems();
@@ -1033,9 +1485,23 @@ async function editProduct(id) {
     state.sheetReturnFocus = id ? `[data-product-edit="${id}"]` : '[data-action="new-product"]';
     state.productMenuId = '';
     state.error = ''; state.dirty = false; state.conflict = false; state.saving = false;
+    state.aiCopy = { busy: false, error: '', tags: [] };
     createQueue('product', state.draft.mediaIds || [], state.draft.assets || [], 9);
     syncSheet();
+    loadAiQuota();
   } catch (error) { if (error.name !== 'AbortError' && current()) toast(error.message, 'error'); }
+}
+function productNameFieldHtml(draft) {
+  const disabled = state.saving ? 'disabled' : '';
+  const error = state.aiCopy?.error || '';
+  return `<div class="field ai-name-field">
+    <div class="field-head">
+      <label class="field-label" for="product-name">款式名称 *</label>
+      <span data-ai-copy-slot>${aiCopyButtonHtml()}</span>
+    </div>
+    <input id="product-name" class="field-input" type="text" data-bind="name" maxlength="100" ${disabled} required autocomplete="off" value="${esc(draft.name ?? '')}">
+    <p class="error-text" data-ai-copy-error role="alert" ${error ? '' : 'hidden'}>${esc(error)}</p>
+  </div>`;
 }
 function productSheet() {
   const draft = state.draft, queue = state.queues.get('product');
@@ -1054,10 +1520,12 @@ function productSheet() {
     ${draft.archived ? '<p class="hint">下架款式上架后可设为主打。</p>' : ''}
   </div>`;
   const panel = `<form novalidate id="product-form" class="sheet-form"><div class="form-panel">
-    ${queueSection('product', { label: '款式图片', required: true })}
-    ${field('款式名称', 'name', draft.name, { max: 100, required: true })}
+    ${queueSection('product', { label: '款式图片', required: true, action: `<span data-ai-flat-slot>${aiFlatButtonHtml()}</span>` })}
+    ${productNameFieldHtml(draft)}
+    ${field('款号', 'sku', draft.sku, { max: 80, placeholder: '选填，例如 C123' })}
     ${choices}
     ${field('款式简介', 'description', draft.description, { multiline: true, max: 1000 })}
+    <div data-ai-copy-tags-slot>${aiCopyTagsHtml()}</div>
     ${featuredRow}
     ${errorHtml()}
   </div></form>`;
@@ -2550,6 +3018,7 @@ function navigate(action) {
 }
 function enter(screen) {
   state.navigationSequence++; state.cardSequence++; state.cardPosterSeq++;
+  resetAiWizard();
   disposeQueues();
   state.error = ''; state.dirty = false; state.saving = false; state.listError = '';
   state.sheet = ''; state.productMenuId = ''; state.sheetReturnFocus = ''; state.homeToggleBusy = '';
@@ -2559,9 +3028,9 @@ function enter(screen) {
   const layer = app.querySelector?.('.sheet-layer');
   if (layer) layer.remove?.();
   initialAppShellInert();
-  state.screen = screen; state.active = screen; state.draft = null;
+  state.screen = screen; state.active = screen; state.draft = null; state.aiCopy = null;
   window.scrollTo(0, 0);
-  if (screen === 'products') loadProducts();
+  if (screen === 'products') { loadProducts(); loadAiQuota(); }
   else if (screen === 'home') loadHome();
   else if (screen === 'contact') loadContact();
   else if (screen === 'card') loadCard();
@@ -2674,6 +3143,18 @@ async function confirmCropFiles(files, ratio) {
 async function handleFileChange(event) {
   const target = event.target;
   if (!target || !target.dataset) return;
+  if (target.dataset.aiFiles !== undefined) {
+    const files = Array.from(target.files || []);
+    target.value = '';
+    await handleAiFiles(files);
+    return;
+  }
+  if (target.dataset.aiVideo !== undefined) {
+    const file = target.files?.[0];
+    target.value = '';
+    await handleAiVideo(file);
+    return;
+  }
   if (target.dataset.fileAdd !== undefined) {
     const key = target.dataset.fileAdd;
     const files = Array.from(target.files || []);
@@ -2749,6 +3230,21 @@ async function handleClick(event) {
   const button = target.closest('button');
   if (!button || button.disabled) return;
   const data = button.dataset;
+  if (data.aiMode) { if (state.ai && state.ai.step === 1 && !state.ai.videoBusy) { state.ai.mode = data.aiMode === 'video' ? 'video' : 'images'; redrawAiSheet(); } return; }
+  if (data.aiOpenImages !== undefined) { app.querySelector?.('[data-ai-files]')?.click(); return; }
+  if (data.aiOpenVideo !== undefined) { app.querySelector?.('[data-ai-video]')?.click(); return; }
+  if (data.aiRemoveImage !== undefined) {
+    const ai = state.ai;
+    if (ai) {
+      const item = ai.files.find(entry => entry.key === data.aiRemoveImage);
+      if (item) { ai.files = ai.files.filter(entry => entry !== item); if (item.url?.startsWith('blob:')) URL.revokeObjectURL(item.url); redrawAiSheet(); }
+    }
+    return;
+  }
+  if (data.aiFrame !== undefined) { toggleAiFrame(data.aiFrame); return; }
+  if (data.aiGenerate !== undefined) { await submitAiFlatLay(); return; }
+  if (data.aiRegenerate !== undefined) { regenerateAi(); return; }
+  if (data.aiAdd !== undefined) { await addAiResultToProduct(); return; }
   if (data.nav) { navigate(() => enter(data.nav)); return; }
   if (data.previewScreen !== undefined || data.action === 'visitor-preview') { await openVisitorPreview(data.previewScreen || 'home'); return; }
   if (data.switch) {
@@ -2840,6 +3336,8 @@ async function handleClick(event) {
   }
   const action = data.action;
   if (!action) return;
+  if (action === 'ai-flat-open') { openAiFlatWizard(); return; }
+  if (action === 'ai-copy-write') { await writeProductCopy(); return; }
   if (action === 'card-account') { openAccountPanel(); return; }
   if (action === 'password') {
     const input = app.querySelector('[name=password]'); if (!input) return;
@@ -2975,6 +3473,13 @@ app.addEventListener('error', event => {
 }, true);
 function updateOffline() { document.querySelector('#offline-bar').hidden = navigator.onLine !== false; }
 window.addEventListener('online', updateOffline); window.addEventListener('offline', updateOffline); updateOffline();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  const ai = state.ai;
+  if (!ai || ai.step !== 2 || !ai.jobId || !['queued', 'running'].includes(ai.jobStatus)) return;
+  stopAiPolling();
+  pollAiJob(0);
+});
 async function start() {
   try { const value = await api.request('/auth/session', { allowUnauthorized: true }); state.merchant = value.merchant; state.phone = readStoredPhone(); enter('products'); }
   catch (error) { state.screen = 'login'; state.error = error.status === 401 ? '' : error.message; render(); }

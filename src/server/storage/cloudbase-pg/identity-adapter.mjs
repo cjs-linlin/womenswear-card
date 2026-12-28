@@ -9,6 +9,7 @@ import {
 } from '../domain/admin-auth.mjs';
 import { createPlatformContactRules } from '../domain/platform-contact.mjs';
 import { UiConfigError, validateExpireAt, validateSceneType, validateUiConfig, resolveUiConfig } from '../../local-ui-config.mjs';
+import { validateAiFlatDailyLimit } from '../domain/mobile-ai.mjs';
 import { createCloudbasePgClient } from './client.mjs';
 import { createBackendUnavailableError } from './error-protocol.mjs';
 import { ADMIN_ERROR_TUPLES, IDENTITY_ERROR_TUPLES, decodeIdentityError } from './identity-errors.mjs';
@@ -211,9 +212,11 @@ export async function createCloudbasePgIdentityFixture(options = {}) {
   }
 
   function projectMerchant(raw, nowMs) {
-    const { expireAtMs, uiConfig, ...merchant } = raw;
+    const { expireAtMs, uiConfig, aiFlatDailyLimit = 0, ...merchant } = raw;
     return { ...merchant, expireAt: expireAtMs === null ? null : new Date(expireAtMs).toISOString(),
-      isExpired: expireAtMs !== null && expireAtMs <= nowMs, uiConfig: resolveUiConfig(raw.sceneType, uiConfig) };
+      isExpired: expireAtMs !== null && expireAtMs <= nowMs, uiConfig: resolveUiConfig(raw.sceneType, uiConfig),
+      aiFlatDailyLimit: Number.isSafeInteger(aiFlatDailyLimit) && aiFlatDailyLimit >= 0 && aiFlatDailyLimit <= 999
+        ? aiFlatDailyLimit : 0 };
   }
 
   const implementations = {
@@ -245,13 +248,14 @@ export async function createCloudbasePgIdentityFixture(options = {}) {
     async updateMerchantConfig(merchantId, input) {
       const id = requiredText(merchantId, 128, '账号 ID');
       if (!input || typeof input !== 'object' || Array.isArray(input) || !Object.keys(input).length
-        || Object.keys(input).some(key => !['sceneType', 'expireAt', 'uiConfig'].includes(key))) {
+        || Object.keys(input).some(key => !['sceneType', 'expireAt', 'uiConfig', 'aiFlatDailyLimit'].includes(key))) {
         throw new UiConfigError('请提供有效的账号配置字段。');
       }
       const patch = {};
       if (Object.hasOwn(input, 'sceneType')) patch.sceneType = validateSceneType(input.sceneType);
       if (Object.hasOwn(input, 'expireAt')) { const expiry = validateExpireAt(input.expireAt); patch.expireAtMs = expiry === null ? null : Date.parse(expiry); }
       if (Object.hasOwn(input, 'uiConfig')) patch.uiConfig = validateUiConfig(input.uiConfig);
+      if (Object.hasOwn(input, 'aiFlatDailyLimit')) patch.aiFlatDailyLimit = validateAiFlatDailyLimit(input.aiFlatDailyLimit);
       const { result, nowMs } = await invoke('merchant_configure', { merchantId: id, patch });
       return projectMerchant(result, nowMs);
     },

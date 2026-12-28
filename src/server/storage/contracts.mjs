@@ -51,6 +51,8 @@ export const MOBILE_STORE_METHODS = Object.freeze([
   'mobileListCategories', 'mobileSaveCategory', 'mobileDeleteCategory',
   'mobileGetHome', 'mobileSaveHomeModule', 'mobileSaveHomeLayout', 'mobileGetContact', 'mobileSaveContact',
   'mobileUploadMedia', 'mobileGetMedia', 'mobileGetMediaPoster', 'mobileGetMediaUsage',
+  'mobileGetAiQuota', 'mobileReserveAiFlatJob', 'mobileAttachAiFlatJob', 'mobileReleaseAiFlatJob',
+  'mobileGetAiFlatJob', 'mobileRefundAiFlatJob',
 ]);
 // Optional, complete visitor H5 capability (public read + mobile settings/notifications).
 export const VISITOR_STORE_METHODS = Object.freeze([

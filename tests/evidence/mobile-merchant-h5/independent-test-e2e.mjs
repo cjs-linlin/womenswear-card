@@ -41,7 +41,7 @@ try{
   let cookieA=signedA.cookie;
   const cookieB=(await ok('/api/mobile/auth/login',post(logins[1]))).cookie;
   assert.equal(Date.parse(signedA.data.expiresAt)-clock,2592000000);
-  for(const attr of ['HttpOnly','SameSite=Strict','Path=/api/mobile','Max-Age=2592000'])assert.ok(signedA.headers.get('set-cookie').includes(attr));
+  for(const attr of ['HttpOnly','SameSite=Strict','Path=/api','Max-Age=2592000'])assert.ok(signedA.headers.get('set-cookie').includes(attr));
   assert.equal(signedA.data.token,undefined);
   record('独立总控API建两商家、同库凭据、手机Cookie及固定30天');
 

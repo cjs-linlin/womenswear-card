@@ -45,9 +45,19 @@ export function checkMobileOrigin(request, publicOrigin) {
 export function mobileCookie(request, token, expiresAt, publicOrigin) {
   const origin = originFor(request, publicOrigin);
   const secure = origin.startsWith('https://') ? '; Secure' : '';
-  const common = `Path=/api/mobile; HttpOnly; SameSite=Strict${secure}`;
+  const common = `Path=/api; HttpOnly; SameSite=Strict${secure}`;
   return token ? `${COOKIE_NAME}=${token}; ${common}; Max-Age=${MOBILE_SESSION_TTL_MS / 1000}; Expires=${new Date(expiresAt).toUTCString()}`
     : `${COOKIE_NAME}=; ${common}; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+}
+
+// Browsers keep cookies by name+path, so the pre-v18 `/api/mobile` cookie would
+// otherwise shadow the new `/api` cookie on `/api/mobile/*` requests. Always
+// expire the legacy path alongside the current cookie header.
+export function mobileCookieHeaders(request, token, expiresAt, publicOrigin) {
+  const current = mobileCookie(request, token, expiresAt, publicOrigin);
+  const secure = current.includes('; Secure') ? '; Secure' : '';
+  const legacy = `${COOKIE_NAME}=; Path=/api/mobile; HttpOnly; SameSite=Strict${secure}; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+  return [current, legacy];
 }
 
 export function createMobileMerchantDispatcher({ store, authorizeAdmin, readJson, sendJson, now = Date.now, mediaControls, publicOrigin }) {
@@ -128,7 +138,7 @@ export function createMobileMerchantDispatcher({ store, authorizeAdmin, readJson
       const input = mobileLoginInput(await readJson(request, 2048));
       limit(`phone:${input.phone}`, 10);
       const result = await store.mobileLogin(input, token);
-      response.setHeader('Set-Cookie', mobileCookie(request, result.token, result.expiresAt, publicOrigin));
+      response.setHeader('Set-Cookie', mobileCookieHeaders(request, result.token, result.expiresAt, publicOrigin));
       return respond(200, { merchant: result.merchant, expiresAt: result.expiresAt });
     }
     if (path === '/api/mobile/auth/session') {
@@ -139,7 +149,7 @@ export function createMobileMerchantDispatcher({ store, authorizeAdmin, readJson
       if (method !== 'POST') return methodRequired();
       noBody(request);
       await store.mobileLogout(token);
-      response.writeHead(204, { 'Cache-Control': 'no-store', 'Set-Cookie': mobileCookie(request, '', undefined, publicOrigin) });
+      response.writeHead(204, { 'Cache-Control': 'no-store', 'Set-Cookie': mobileCookieHeaders(request, '', undefined, publicOrigin) });
       response.end(); return true;
     }
     // Fail authentication before any business input is consumed. Every provider
@@ -255,7 +265,7 @@ export function createMobileMerchantDispatcher({ store, authorizeAdmin, readJson
   return async (request, response, url) => {
     try { return await dispatchMobileMerchant(request, response, url); }
     catch (error) {
-      if (error?.code === 'mobile_session_required') response.setHeader('Set-Cookie', mobileCookie(request, '', undefined, publicOrigin));
+      if (error?.code === 'mobile_session_required') response.setHeader('Set-Cookie', mobileCookieHeaders(request, '', undefined, publicOrigin));
       throw error;
     }
   };

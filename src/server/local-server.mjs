@@ -14,8 +14,10 @@ import { isMerchantAvailable, UiConfigError } from './local-ui-config.mjs';
 import { AdminAuthError, readAdminConfiguration, validateAdminConfiguration } from './storage/domain/admin-auth.mjs';
 import { dispatchPlatformContact } from './local-platform-contact-routes.mjs';
 import { dispatchAdminContent } from './admin-content-routes.mjs';
+import { dispatchStudioProxy, isStudioPath, readStudioConfiguration } from './studio-proxy.mjs';
 import { dispatchContentPreview } from './content-preview-routes.mjs';
 import { createMobileMerchantDispatcher } from './mobile-merchant-routes.mjs';
+import { createMobileAiDispatcher, isMobileAiPath } from './mobile-ai-routes.mjs';
 import { createVisitorH5Dispatcher } from './visitor-h5-routes.mjs';
 
 const LOOPBACK = '127.0.0.1';
@@ -46,7 +48,7 @@ const ADMIN_ASSETS = new Map([
   ['/admin/styles.css', { file: 'styles.css', contentType: 'text/css; charset=utf-8' }],
   ['/admin/app.js', { file: 'app.js', contentType: 'text/javascript; charset=utf-8' }],
   ['/admin/platform-contact.js', { file: 'platform-contact.js', contentType: 'text/javascript; charset=utf-8' }],
-  ...['ui-dialog.js','media-upload.js','image-crop.js','icon-catalog.js','admin-api.js','account-config.js','content-builder.js','catalog-batch.js','home-preview.js','qr-code.js','readonly-preview.js','merchant-login.js'].map(file=>['/admin/'+file,{file,contentType:'text/javascript; charset=utf-8'}]),
+  ...['ui-dialog.js','media-upload.js','image-crop.js','icon-catalog.js','admin-api.js','account-config.js','content-builder.js','catalog-batch.js','studio-library.js','home-preview.js','qr-code.js','readonly-preview.js','merchant-login.js'].map(file=>['/admin/'+file,{file,contentType:'text/javascript; charset=utf-8'}]),
   ['/admin/content-builder.css', { file: 'content-builder.css', contentType: 'text/css; charset=utf-8' }],
   ['/admin/preview.html', { file: 'preview.html', contentType: 'text/html; charset=utf-8' }],
   ...['ui-kit.css','tokens.css','components.css','loaders.css'].map(file => ['/admin/ui-kit/' + file, { file: 'ui-kit/' + file, contentType: 'text/css; charset=utf-8' }]),
@@ -65,6 +67,7 @@ const ADMIN_MOBILE_CREDENTIALS_PATH = /^\/api\/admin\/merchants\/[\w-]+\/mobile-
 function isMobileSurface(pathname) {
   return pathname === '/m' || pathname.startsWith('/m/')
     || pathname === '/api/mobile' || pathname.startsWith('/api/mobile/')
+    || isMobileAiPath(pathname)
     || ADMIN_MOBILE_CREDENTIALS_PATH.test(pathname);
 }
 
@@ -185,6 +188,7 @@ export function createMerchantHttpHandler({
   store, adminAuth, now = Date.now, sessionTtlMs = SESSION_LIFETIME_MS,
   wakeNotifications = () => {}, wechat, storageContext, validateHost = validateLocalHost,
   mediaControls, publicationControls, mobileEnabled = true, publicOrigin, trustProxy = false,
+  studioConfiguration, studioFetch,
 } = {}) {
   const sessions = new Map();
   const testCards = new Map();
@@ -198,6 +202,7 @@ export function createMerchantHttpHandler({
     return session;
   };
   const dispatchMobileMerchant = createMobileMerchantDispatcher({ store, authorizeAdmin, readJson, sendJson, now, mediaControls, publicOrigin });
+  const dispatchMobileAi = createMobileAiDispatcher({ store, sendJson, now, publicOrigin, studioConfiguration, fetchImpl: studioFetch });
   const dispatchVisitorH5 = createVisitorH5Dispatcher({ store, readJson, sendJson, now, mediaControls, trustProxy });
 
   function limit(windows, key, maximum) {
@@ -246,6 +251,10 @@ export function createMerchantHttpHandler({
       return response.end(bytes);
     }
 
+    if (isStudioPath(pathname)) {
+      return dispatchStudioProxy({ request, response, pathname, url, authorizeAdmin, studioConfiguration });
+    }
+
     if (await dispatchVisitorH5(request, response, url)) return;
 
     if (mobileEnabled === false && isMobileSurface(pathname)) {
@@ -266,6 +275,7 @@ export function createMerchantHttpHandler({
     let adminSession;
     if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) adminSession = await authorizeAdmin(request);
     if (await dispatchMobileMerchant(request, response, url)) return;
+    if (await dispatchMobileAi(request, response, url)) return;
     if (await dispatchAdminContent({ request, response, pathname, url, store, authorizeAdmin, readJson, sendJson, mediaControls })) return;
     if (await dispatchContentPreview({ request, response, pathname, store, sendJson })) return;
     if (await dispatchPlatformContact({ request, response, pathname, store, readJson, sendJson, authorizeAdmin, mediaControls })) return;
@@ -498,6 +508,7 @@ export async function startLocalMerchantServer({
   storageContext,
   mobileEnabled = true,
   trustProxy = false,
+  studioConfiguration,
 } = {}) {
   if (process.env.NODE_ENV === 'production') throw new Error('请在开发环境启动本地测试服务。');
   if (storageContext !== undefined && (!storageContext || ['runRequest', 'runWorker', 'httpActor'].some(key => typeof storageContext[key] !== 'function'))) {
@@ -539,7 +550,8 @@ export async function startLocalMerchantServer({
   };
   const server = createServer(createMerchantHttpHandler({ store, adminAuth, now, sessionTtlMs, wakeNotifications, wechat, storageContext,
     mediaControls: storageContext?.mediaControls, publicationControls: storageContext?.publicationControls, mobileEnabled,
-    publicOrigin: administrator.publicOrigin, trustProxy }));
+    publicOrigin: administrator.publicOrigin, trustProxy,
+    studioConfiguration: studioConfiguration === undefined ? readStudioConfiguration(process.env) : studioConfiguration }));
   try {
     await new Promise((resolveListen, rejectListen) => {
       server.once('error', rejectListen);

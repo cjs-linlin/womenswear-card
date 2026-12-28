@@ -16,6 +16,9 @@ export const MOBILE_COMMAND_OPERATIONS = Object.freeze([
   'home.module.save', 'home.layout.save', 'contact.save',
   'visitor.settings.get', 'visitor.settings.save', 'visitor.questionnaire.save', 'tags.save',
 ]);
+export const MOBILE_AI_OPERATIONS = Object.freeze([
+  'quota.get', 'job.reserve', 'job.attach', 'job.release', 'job.get', 'job.refund',
+]);
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
   && [Object.prototype, null].includes(Object.getPrototypeOf(value));
@@ -39,10 +42,12 @@ const summary = value => keys(value, ['configured', 'phone', 'updatedAt'])
   && (value.configured ? PHONE.test(value.phone) && iso(value.updatedAt)
     : value.phone === '' && value.updatedAt === null);
 
-const merchant = value => keys(value, ['id', 'name', 'enabled', 'sceneType', 'expireAt', 'isExpired', 'uiConfig'])
+const merchant = value => keys(value, ['id', 'name', 'enabled', 'sceneType', 'expireAt', 'isExpired', 'uiConfig'], ['aiFlatDailyLimit'])
   && textId(value.id) && typeof value.name === 'string' && typeof value.enabled === 'boolean'
   && typeof value.sceneType === 'string' && (value.expireAt === null || iso(value.expireAt))
-  && typeof value.isExpired === 'boolean' && uiConfig(value.uiConfig);
+  && typeof value.isExpired === 'boolean' && uiConfig(value.uiConfig)
+  && (value.aiFlatDailyLimit === undefined
+    || Number.isSafeInteger(value.aiFlatDailyLimit) && value.aiFlatDailyLimit >= 0 && value.aiFlatDailyLimit <= 999);
 
 const prepared = value => keys(value, ['verifier', 'epoch', 'merchantId'])
   && typeof value.verifier === 'string' && VERIFIER.test(value.verifier)
@@ -158,6 +163,35 @@ const commandValidators = Object.freeze({
   'tags.save': term,
 });
 
+const QUOTA_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const aiQuota = value => keys(value, ['enabled', 'dailyLimit', 'usedToday', 'remainingToday'])
+  && typeof value.enabled === 'boolean'
+  && Number.isSafeInteger(value.dailyLimit) && value.dailyLimit >= 0 && value.dailyLimit <= 999
+  && count(value.usedToday) && count(value.remainingToday)
+  && value.enabled === (value.dailyLimit > 0)
+  && value.remainingToday === Math.max(0, value.dailyLimit - value.usedToday);
+
+const aiValidators = Object.freeze({
+  'quota.get': aiQuota,
+  'job.reserve': value => keys(value, ['reservationId', 'quotaDate', 'quota'])
+    && typeof value.reservationId === 'string' && UUID.test(value.reservationId)
+    && typeof value.quotaDate === 'string' && QUOTA_DATE.test(value.quotaDate) && aiQuota(value.quota),
+  'job.attach': value => keys(value, ['reservationId', 'jobId', 'quotaDate', 'state', 'quota'])
+    && typeof value.reservationId === 'string' && UUID.test(value.reservationId)
+    && textId(value.jobId) && typeof value.quotaDate === 'string' && QUOTA_DATE.test(value.quotaDate)
+    && value.state === 'reserved' && aiQuota(value.quota),
+  'job.release': value => keys(value, ['refunded', 'quota'])
+    && typeof value.refunded === 'boolean' && aiQuota(value.quota),
+  'job.get': value => keys(value, ['jobId', 'reservationId', 'quotaDate', 'state'])
+    && textId(value.jobId) && typeof value.reservationId === 'string' && UUID.test(value.reservationId)
+    && typeof value.quotaDate === 'string' && QUOTA_DATE.test(value.quotaDate)
+    && ['reserved', 'refunded'].includes(value.state),
+  'job.refund': value => keys(value, ['reservationId', 'quotaDate', 'refunded', 'quota'])
+    && typeof value.reservationId === 'string' && UUID.test(value.reservationId)
+    && typeof value.quotaDate === 'string' && QUOTA_DATE.test(value.quotaDate)
+    && typeof value.refunded === 'boolean' && aiQuota(value.quota),
+});
+
 function validator(operations, validators) {
   const allowed = new Set(operations);
   return result => {
@@ -186,5 +220,10 @@ export const MOBILE_RPC_DESCRIPTORS = Object.freeze([
     name: 'card_mobile_v1_command', effect: 'write', retry: 'none', maxResponseBytes: 8 * 1024 * 1024,
     allow204: false, allowNull: false, allowArray: false, allowScalar: false,
     validateResult: validator(MOBILE_COMMAND_OPERATIONS, commandValidators),
+  }),
+  Object.freeze({
+    name: 'card_mobile_v1_ai', effect: 'write', retry: 'none', maxResponseBytes: 256 * 1024,
+    allow204: false, allowNull: false, allowArray: false, allowScalar: false,
+    validateResult: validator(MOBILE_AI_OPERATIONS, aiValidators),
   }),
 ]);
