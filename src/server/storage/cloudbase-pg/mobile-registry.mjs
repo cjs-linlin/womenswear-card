@@ -215,7 +215,7 @@ const contentProduct = value => keys(value, ['id', 'name', 'sku', 'description',
 
 function pipelineFields(value) {
   return textId(value.id) && textId(value.merchantId) && PIPELINE_STATUSES.includes(value.status)
-    && textId(value.sourceVideoMediaId)
+    && nullableTextId(value.sourceVideoMediaId)
     && Array.isArray(value.keyframeMediaIds) && value.keyframeMediaIds.length <= 5
     && value.keyframeMediaIds.every(id => typeof id === 'string' && RESOURCE_ID.test(id))
     && nullableTextId(value.draftProductId) && textId(value.modelId) && textId(value.sceneId)

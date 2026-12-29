@@ -34,6 +34,7 @@ const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261228010000_card_merchant_rename.sql',
   '20261229010000_card_mobile_ai_pipeline.sql',
   '20261229020000_card_mobile_ai_pipeline_concurrency.sql',
+  '20261229030000_card_mobile_ai_pipeline_image_source.sql',
 ]);
 const ADMIN = Object.freeze({ username: 'synthetic-mobile-runtime-admin',
   password: 'Synthetic-mobile-runtime-password-2026!' });
@@ -2245,6 +2246,40 @@ test('PG AI pipeline persists worker leases, drafts, redraws, publish pin state 
   assert.equal(readBack.contentType, 'image/png');
   assert.equal(readBack.bytes, PNG.length);
   assert.deepEqual(readBack.content, PNG);
+
+  // Image sources skip extraction state, persist nullable source and reuse uploaded ids.
+  const imageOne = await store.mobileUploadMedia(tokenA, { kind: 'image', bytes: PNG, contentType: 'image/png' });
+  const imageTwo = await store.mobileUploadMedia(tokenA, { kind: 'image', bytes: PNG, contentType: 'image/png' });
+  const foreignImage = await store.mobileUploadMedia(tokenB, { kind: 'image', bytes: PNG, contentType: 'image/png' });
+  for (const invalid of [
+    { imageMediaIds: [video.id], modelId: 'm-french', sceneId: 'studio' },
+    { imageMediaIds: [foreignImage.id], modelId: 'm-french', sceneId: 'studio' },
+    { imageMediaIds: [imageOne.id, imageOne.id], modelId: 'm-french', sceneId: 'studio' },
+    { imageMediaIds: [imageOne.id], sourceVideoMediaId: video.id, modelId: 'm-french', sceneId: 'studio' },
+    { imageMediaIds: [], modelId: 'm-french', sceneId: 'studio' },
+  ]) {
+    await expectError(() => store.mobileCreateAiPipeline(tokenA, invalid), 'invalid_mobile_input', 400);
+  }
+  const imageCreated = await store.mobileCreateAiPipeline(tokenA, {
+    imageMediaIds: [imageOne.id, imageTwo.id], modelId: 'm-french', sceneId: 'studio',
+  });
+  assert.equal(imageCreated.pipeline.status, 'flat_running');
+  assert.equal(imageCreated.pipeline.sourceVideoMediaId, null);
+  assert.deepEqual(imageCreated.pipeline.keyframeMediaIds, [imageOne.id, imageTwo.id]);
+  assert.equal(imageCreated.pipeline.flatMediaId, null);
+  assert.deepEqual(imageCreated.quota, { enabled: true, dailyLimit: 20, usedToday: 5, remainingToday: 15 });
+  const imageRow = await dbRow(f,
+    'SELECT source_video_media_id,status,keyframe_media_ids FROM card_app.merchant_ai_pipelines WHERE id=$1',
+    [imageCreated.pipeline.id]);
+  assert.equal(imageRow.source_video_media_id, null);
+  assert.equal(imageRow.status, 'flat_running');
+  assert.deepEqual(imageRow.keyframe_media_ids, [imageOne.id, imageTwo.id]);
+  const imageClaim = await runtime.runWorker(() => store.aiPipelineClaimNext('worker-image', 60000));
+  assert.equal(imageClaim.claimed, true);
+  assert.equal(imageClaim.pipeline.id, imageCreated.pipeline.id);
+  assert.equal(imageClaim.pipeline.sourceVideoMediaId, null);
+  assert.deepEqual(imageClaim.pipeline.keyframeMediaIds, [imageOne.id, imageTwo.id]);
+  await runtime.runWorker(() => store.aiPipelineReleaseLease(imageCreated.pipeline.id, 'worker-image'));
 
   const pipelineRequests = f.requests.filter(request => request.name === 'card_mobile_v1_pipeline');
   assert.ok(pipelineRequests.length > 0);

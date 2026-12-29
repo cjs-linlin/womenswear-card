@@ -326,10 +326,10 @@ try {
   })()`);
   check('AI 生图子抽屉第 1 步标题与步骤条为 2 步',
     step1.title === 'AI 生图' && step1.subtitle.includes('第 1 步 / 共 2 步') && step1.subtitle.includes('今日剩余 2/2 次') && step1.steps === 2, step1);
-  check('平拍图与模特图类型卡片均可用，套图启用为视频一键上新，默认选中平拍图',
+  check('平拍图与模特图类型卡片均可用，套图启用为图片/视频一键上新，默认选中平拍图',
     step1.cards.length === 3 && step1.cards[0].type === 'flat' && step1.cards[0].selected && !step1.cards[0].disabled && !step1.cards[0].ariaDisabled
       && step1.cards[1].type === 'model' && !step1.cards[1].selected && !step1.cards[1].ariaDisabled && !step1.cards[1].disabled && !step1.cards[1].text.includes('敬请期待')
-      && step1.cards[2].type === 'set' && !step1.cards[2].ariaDisabled && !step1.cards[2].disabled && step1.cards[2].text.includes('视频一键上新'), step1.cards);
+      && step1.cards[2].type === 'set' && !step1.cards[2].ariaDisabled && !step1.cards[2].disabled && step1.cards[2].text.includes('图片/视频一键上新'), step1.cards);
   await page.evaluate(`(() => {
     window.__aiLayer = document.querySelector('.sheet-layer');
     window.__aiSheet = document.querySelector('.sheet-ai-flat');
@@ -352,7 +352,7 @@ try {
     submitDisabled: document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]')?.disabled,
     hasManualPanels: Boolean(document.querySelector('.sheet-ai-flat [data-ai-panel="images"]')) || Boolean(document.querySelector('.sheet-ai-flat [data-ai-panel="video"]')),
   }))()`);
-  check('点击套图在同抽屉内切换为视频一键上新面板（上传视频、模特场景与后台生成按钮）',
+  check('点击套图在同抽屉内切换为图片/视频一键上新面板（上传视频、模特场景与后台生成按钮）',
     setTabSwitch.layerSame && setTabSwitch.sheetSame && setTabSwitch.pressed.join(',') === 'false,false,true'
       && setTabSwitch.uploadHint.includes('上传视频') && setTabSwitch.panelText.includes('不超过 18 MB')
       && setTabSwitch.panelText.includes('选择模特') && setTabSwitch.panelText.includes('场景')

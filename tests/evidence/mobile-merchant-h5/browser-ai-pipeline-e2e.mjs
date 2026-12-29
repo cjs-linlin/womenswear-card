@@ -36,7 +36,11 @@ const personaBytes = garmentPng({ width: 480, height: 640, variant: 3 });
 const keyframeBytes = index => garmentPng({ width: 700 + index * 4, height: 940 + index * 4, variant: index });
 const tempDir = await mkdtemp(join(tmpdir(), 'mobile-ai-pipeline-e2e-'));
 const videoFile = join(tempDir, 'clip.mp4');
+const imageFile1 = join(tempDir, 'look-1.png');
+const imageFile2 = join(tempDir, 'look-2.png');
 await writeFile(videoFile, videoBytes);
+await writeFile(imageFile1, garmentPng({ width: 720, height: 960, variant: 7 }));
+await writeFile(imageFile2, garmentPng({ width: 720, height: 960, variant: 8 }));
 
 const studioState = {
   flatPolicy: [], modelPolicy: [], garmentFail: false,
@@ -330,6 +334,25 @@ try {
     await waitFor(`Boolean(document.querySelector('.sheet-ai-flat [data-upload-target="pipeline"] .upload-tile')) && document.querySelector('.sheet-ai-flat [data-upload-target="pipeline"] .upload-tile').dataset.state === 'done'`, 45000);
     await waitFor('Boolean(document.querySelector("[data-ai-pipeline-submit]")) && !document.querySelector("[data-ai-pipeline-submit]").disabled', 20000);
   };
+  const waitValue = async (read, label, timeout = 20000) => {
+    const started = Date.now();
+    for (;;) {
+      const value = await read();
+      if (value) return value;
+      if (Date.now() - started > timeout) throw new Error('Timed out: ' + label);
+      await pause(40);
+    }
+  };
+  const uploadImagesAndWait = async paths => {
+    for (const path of paths) {
+      await setFiles('[data-file-add="pipeline-images"]', [path]);
+      await waitFor('Boolean(document.querySelector(".crop-confirm")) && !document.querySelector(".crop-confirm").disabled', 20000);
+      await page.evaluate('document.querySelector(".crop-confirm").click()');
+      await waitFor('!document.querySelector(".crop-dialog")', 20000);
+    }
+    await waitFor(`document.querySelectorAll('.sheet-ai-flat [data-upload-target="pipeline-images"] .upload-tile').length === ${paths.length} && [...document.querySelectorAll('.sheet-ai-flat [data-upload-target="pipeline-images"] .upload-tile')].every(tile => tile.dataset.state === 'done')`, 45000);
+    await waitFor('Boolean(document.querySelector("[data-ai-pipeline-submit]")) && !document.querySelector("[data-ai-pipeline-submit]").disabled', 20000);
+  };
   const waitCreateSheet = async () => {
     await waitFor(`Boolean(document.querySelector(".sheet-ai-flat")) && document.querySelector('.sheet-ai-flat .ai-type-card[data-ai-type="set"]')?.getAttribute('aria-pressed') === 'true' && document.querySelectorAll(".sheet-ai-flat [data-ai-pipeline-model]").length === 2 && document.querySelectorAll(".sheet-ai-flat [data-ai-pipeline-scene]").length === 3`, 20000);
   };
@@ -401,9 +424,9 @@ try {
       pressed: card?.getAttribute('aria-pressed'),
     };
   })()`);
-  check('AI 生图第 1 步「套图」对新建款式启用并标注视频一键上新',
+  check('AI 生图第 1 步「套图」对新建款式启用并标注图片/视频一键上新',
     setTabBefore.title === 'AI 生图' && setTabBefore.subtitle.includes('第 1 步 / 共 2 步')
-      && setTabBefore.cardText.includes('套图') && setTabBefore.cardText.includes('视频一键上新')
+      && setTabBefore.cardText.includes('套图') && setTabBefore.cardText.includes('图片/视频一键上新')
       && setTabBefore.disabled === false && setTabBefore.ariaDisabled === null && setTabBefore.pressed === 'false', setTabBefore);
   await click('.sheet-ai-flat .ai-type-card[data-ai-type="set"]');
   await waitCreateSheet();
@@ -945,6 +968,141 @@ try {
       && concurrentAwaiting.columns === 2 && concurrentAwaiting.images && concurrentAwaiting.cardClass, concurrentAwaiting);
   await screenshot('18-concurrent-awaiting');
   checkEqual('三条并发任务累计消耗 6 次额度（累计 13/20，剩 7）', await quotaSummary(), { enabled: true, dailyLimit: 20, usedToday: 13, remainingToday: 7 });
+
+  // ---------- H. Image mode pipeline: mode switch, uploads, first-image progressive cover, redraw reuse ----------
+  const imageQuotaBefore = await quotaSummary();
+  const imageExtractBefore = studioCallsOf('/admin/studio/api/video-frames/extract').length;
+  const imageFlatCallsBefore = studioCallsOf('/admin/studio/api/internal/merchant/flat-lay').length;
+  const imagePipelineIdsBefore = new Set((await pipelineItems()).map(item => item.id));
+  await openCreateSheet();
+  const imageModeSwitch = await page.evaluate(`(() => {
+    const switchEl = document.querySelector('.sheet-ai-flat .ai-mode-switch');
+    const buttons = [...document.querySelectorAll('.sheet-ai-flat [data-ai-pipeline-mode]')];
+    const imagesPanel = document.querySelector('.sheet-ai-flat [data-ai-pipeline-panel-mode="images"]');
+    const videoPanel = document.querySelector('.sheet-ai-flat [data-ai-pipeline-panel-mode="video"]');
+    return {
+      hasSwitch: Boolean(switchEl),
+      labels: buttons.map(button => button.textContent.trim()),
+      pressed: buttons.map(button => button.getAttribute('aria-pressed')),
+      imagesHidden: imagesPanel?.hidden,
+      videoHidden: videoPanel?.hidden,
+      hasImageUpload: Boolean(document.querySelector('.sheet-ai-flat [data-upload-target="pipeline-images"]')),
+      submitDisabled: document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]')?.disabled,
+    };
+  })()`);
+  check('套图面板顶部提供图片（1–3 张）/视频分段切换，默认视频且未上传图片时禁用提交',
+    imageModeSwitch.hasSwitch && imageModeSwitch.labels.join(',') === '图片（1–3 张）,视频'
+      && imageModeSwitch.pressed.join(',') === 'false,true'
+      && imageModeSwitch.imagesHidden === true && imageModeSwitch.videoHidden === false
+      && imageModeSwitch.hasImageUpload && imageModeSwitch.submitDisabled === true, imageModeSwitch);
+  await page.evaluate(`document.querySelector('.sheet-ai-flat [data-ai-pipeline-mode="images"]').click()`);
+  await waitFor(`document.querySelector('.sheet-ai-flat [data-ai-pipeline-mode="images"]').getAttribute('aria-pressed') === 'true'
+    && !document.querySelector('.sheet-ai-flat [data-ai-pipeline-panel-mode="images"]').hidden
+    && document.querySelector('.sheet-ai-flat [data-ai-pipeline-panel-mode="video"]').hidden`);
+  const imageModePanel = await page.evaluate(`(() => ({
+    uploadHint: document.querySelector('.sheet-ai-flat [data-upload-target="pipeline-images"]')?.textContent || '',
+    body: document.querySelector('.sheet-ai-flat .sheet-body')?.textContent || '',
+    submitDisabled: document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]')?.disabled,
+  }))()`);
+  check('切到图片模式显示 1–3 张图片上传区、模特场景选择与消耗 2 次提示',
+    imageModePanel.uploadHint.includes('添加图片') && imageModePanel.body.includes('支持 JPG / PNG / WebP')
+      && imageModePanel.body.includes('图片（1–3 张）') && imageModePanel.submitDisabled === true, imageModePanel);
+  await screenshot('19-image-mode-panel');
+  await uploadImagesAndWait([imageFile1, imageFile2]);
+  await chooseCreate('m-french', 'studio');
+  studioState.flatPolicy.push('hold');
+  studioState.modelPolicy.push('hold');
+  await click('[data-ai-pipeline-submit]');
+  await waitFor('!document.querySelector(".sheet-layer") && Boolean(document.querySelector("[data-products-list]"))', 15000);
+  const imageCreated = await waitValue(async () => {
+    const items = await pipelineItems();
+    return items.find(item => !imagePipelineIdsBefore.has(item.id)) || null;
+  }, 'new image pipeline');
+  const imagePipelineId = imageCreated.id;
+  const imagePipelineRunning = await waitPipeline(imagePipelineId, pipeline => pipeline.status === 'flat_running', 'image flat_running');
+  await waitFor(`document.querySelector('[data-ai-pipeline-card="${imagePipelineId}"]')?.textContent.includes('生成平拍图中')`, 20000);
+  const imageProgressiveState = await page.evaluate(`(() => {
+    const card = document.querySelector('[data-ai-pipeline-card="${imagePipelineId}"]');
+    const cover = card?.querySelector('.ai-pipeline-cover');
+    const rect = cover?.getBoundingClientRect();
+    const grid = card?.closest('.ai-pipeline-cards');
+    return {
+      keyframes: ${JSON.stringify(imagePipelineRunning.keyframeMediaIds)},
+      img: card?.querySelector('img.product-image')?.getAttribute('src') || '',
+      scan: Boolean(card?.querySelector('.ai-pipeline-cover-scan')),
+      skeleton: Boolean(card?.querySelector('.ai-pipeline-skeleton')),
+      statusText: card?.querySelector('.ai-pipeline-cover-status')?.textContent.trim() || '',
+      state: card?.dataset.pipelineState || '',
+      cardClass: card?.className || '',
+      columns: grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0,
+      coverRatio: rect && rect.height ? Number((rect.width / rect.height).toFixed(3)) : 0,
+    };
+  })()`);
+  const imageFlatCall = await waitValue(() => {
+    const calls = studioCallsOf('/admin/studio/api/internal/merchant/flat-lay');
+    return calls.length > imageFlatCallsBefore ? calls.at(-1) : null;
+  }, 'image flat submission');
+  check('图片模式直接以第 1 张上传图片为 3:4 渐进底图并叠加光扫与生成平拍图提示，无灰色占位期',
+    imageProgressiveState.keyframes.length === 2
+      && imageProgressiveState.keyframes[0] !== imageProgressiveState.keyframes[1]
+      && imageProgressiveState.img === `/api/mobile/media/${imageProgressiveState.keyframes[0]}`
+      && imageProgressiveState.scan && !imageProgressiveState.skeleton
+      && imageProgressiveState.statusText.includes('生成平拍图中') && imageProgressiveState.state === 'running'
+      && imageProgressiveState.cardClass.includes('product-card') && imageProgressiveState.columns === 2
+      && Math.abs(imageProgressiveState.coverRatio - 0.75) < 0.03, imageProgressiveState);
+  check('图片模式跳过视频抽帧并以 2 张上传图片提交平拍生成',
+    studioCallsOf('/admin/studio/api/video-frames/extract').length === imageExtractBefore
+      && imageFlatCall?.form?.files?.length === 2 && imageFlatCall?.form?.pipelineKeyframes === '1', {
+    extractBefore: imageExtractBefore, extractNow: studioCallsOf('/admin/studio/api/video-frames/extract').length,
+    form: imageFlatCall?.form,
+  });
+  await screenshot('20-image-progressive-card');
+  releaseLatestStudioJob('flat', 'succeed');
+  const imageModelRunning = await waitPipeline(imagePipelineId, pipeline => pipeline.status === 'model_running', 'image model_running');
+  releaseLatestStudioJob('model', 'succeed');
+  const imageCompleted = await waitPipeline(imagePipelineId, pipeline => pipeline.status === 'pending_confirm' && pipeline.awaitingConfirm === true, 'image pending_confirm');
+  check('图片模式完成后保持原始上传关键帧与空视频来源并进入待确认上架',
+    imageCompleted.sourceVideoMediaId === null
+      && imageCompleted.keyframeMediaIds.join(',') === imagePipelineRunning.keyframeMediaIds.join(',')
+      && Boolean(imageCompleted.flatMediaId) && Boolean(imageCompleted.modelMediaId)
+      && imageCompleted.product?.mediaIds?.join(',') === [imageCompleted.modelMediaId, imageCompleted.flatMediaId].join(','),
+    { source: imageCompleted.sourceVideoMediaId, keyframes: imageCompleted.keyframeMediaIds, mediaIds: imageCompleted.product?.mediaIds });
+  check('图片模式整套完成消耗 2 次额度',
+    (await quotaSummary()).usedToday === imageQuotaBefore.usedToday + 2
+      && (await quotaSummary()).remainingToday === imageQuotaBefore.remainingToday - 2, await quotaSummary());
+  await waitFor(`Boolean(document.querySelector('[data-ai-pipeline-section="awaiting"] [data-ai-pipeline-card="${imagePipelineId}"]'))`, 20000);
+
+  const oldImageFlatId = imageCompleted.flatMediaId;
+  const oldImageModelId = imageCompleted.modelMediaId;
+  await click(`[data-ai-pipeline-section="awaiting"] [data-ai-pipeline-card="${imagePipelineId}"] [data-pipeline-open="${imagePipelineId}"]`);
+  await waitFor(`Boolean(document.querySelector(".sheet-ai-pipeline-detail")) && !document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-redraw="flat"]')?.disabled`, 20000);
+  const imageFlatCallsBeforeRedraw = studioCallsOf('/admin/studio/api/internal/merchant/flat-lay').length;
+  const imageExtractBeforeRedraw = studioCallsOf('/admin/studio/api/video-frames/extract').length;
+  await click(`.sheet-ai-pipeline-detail [data-pipeline-redraw="flat"]`);
+  await submitDialog();
+  const imageRedrawCall = await waitValue(() => {
+    const calls = studioCallsOf('/admin/studio/api/internal/merchant/flat-lay');
+    return calls.length > imageFlatCallsBeforeRedraw ? calls.at(-1) : null;
+  }, 'image flat redraw submission');
+  const imageRedrawn = await waitPipeline(imagePipelineId, pipeline => pipeline.activeOp === null && pipeline.status === 'pending_confirm' && pipeline.flatMediaId && pipeline.flatMediaId !== oldImageFlatId, 'image flat redraw completion');
+  check('图片模式重绘平拍图复用原始上传图片且不重新抽帧',
+    imageRedrawCall?.form?.files?.length === 2
+      && imageRedrawCall?.form?.requestId !== imageFlatCall?.form?.requestId
+      && studioCallsOf('/admin/studio/api/video-frames/extract').length === imageExtractBeforeRedraw
+      && imageRedrawn.sourceVideoMediaId === null
+      && imageRedrawn.keyframeMediaIds.join(',') === imagePipelineRunning.keyframeMediaIds.join(',')
+      && imageRedrawn.modelMediaId === oldImageModelId
+      && imageRedrawn.product?.mediaIds?.join(',') === [oldImageModelId, imageRedrawn.flatMediaId].join(','), {
+    form: imageRedrawCall?.form, keyframes: imageRedrawn.keyframeMediaIds, mediaIds: imageRedrawn.product?.mediaIds,
+    extractBefore: imageExtractBeforeRedraw, extractNow: studioCallsOf('/admin/studio/api/video-frames/extract').length,
+  });
+  await waitFor(`[...document.querySelectorAll('.sheet-ai-pipeline-detail .ai-pipeline-preview img')].map(node => node.getAttribute('src')).join(',') === "/api/mobile/media/${oldImageModelId},/api/mobile/media/${imageRedrawn.flatMediaId}"`, 20000);
+  check('图片模式整套加平拍重绘共消耗 3 次额度',
+    (await quotaSummary()).usedToday === imageQuotaBefore.usedToday + 3
+      && (await quotaSummary()).remainingToday === imageQuotaBefore.remainingToday - 3, await quotaSummary());
+  await screenshot('21-image-redraw-detail');
+  await click('[data-sheet-close]');
+  await waitFor('!document.querySelector(".sheet-layer")', 15000);
 
   const exceptions = Array.isArray(page.exceptions) ? [...page.exceptions] : [];
   checkEqual('浏览器 console error 为 0 且无未捕获异常', { consoleErrors, exceptions }, { consoleErrors: [], exceptions: [] });

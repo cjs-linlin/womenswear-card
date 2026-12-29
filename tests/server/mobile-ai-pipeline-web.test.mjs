@@ -71,7 +71,8 @@ function fixture({ requestAi = async () => { throw new Error('unexpected request
     'state', 'productsToolbarHtml', 'newAiWizardState', 'aiTypeCardsHtml', 'aiFlatSheetParts', 'setAiType',
     'pipelineTopSectionsHtml', 'aiPipelineDetailSheet',
     'loadAiPipelines', 'updatePipelineLocal', 'ensurePipelineOptions', 'readPipelineSelection',
-    'aiPipelineFormReady', 'pipelineModelPickerHtml',
+    'aiPipelineFormReady', 'pipelineModelPickerHtml', 'submitAiPipeline', 'initAiPipelineDraft', 'resetAiPipelineDraft',
+    'patchAiPipelineMode', 'aiSetPipelineParts',
   ];
   const injected = `\nglobalThis.hooks={${hookNames.join(',')}};`;
   runInContext(source + injected, context, { timeout: 2000 });
@@ -135,7 +136,7 @@ test('list keeps direct + 新增 without AI banner and AI wizard set tab hosts t
   state.ai = hooks.newAiWizardState();
   const newCards = hooks.aiTypeCardsHtml(state.ai);
   assert.ok(newCards.includes('data-ai-type="set" aria-pressed="false"'));
-  assert.ok(newCards.includes('<span>套图</span><small>视频一键上新</small>'));
+  assert.ok(newCards.includes('<span>套图</span><small>图片/视频一键上新</small>'));
   assert.ok(!newCards.includes('敬请期待'));
   assert.ok(!newCards.match(/data-ai-type="set"[^>]*aria-disabled="true"/));
 
@@ -160,9 +161,16 @@ test('list keeps direct + 新增 without AI banner and AI wizard set tab hosts t
   };
   state.aiPipeline = { modelId: 'm-french', sceneId: 'street', submitting: false, error: '' };
   state.queues.set('pipeline', { items: [], limit: 1, ready: true, dispose() {} });
+  state.queues.set('pipeline-images', { items: [], limit: 3, ready: true, dispose() {} });
   const parts = hooks.aiFlatSheetParts(state.ai);
   assert.ok(parts.body.includes('data-ai-pipeline-panel'));
   assert.ok(parts.body.includes('data-upload-target="pipeline"'));
+  assert.ok(parts.body.includes('data-upload-target="pipeline-images"'));
+  assert.ok(parts.body.includes('ai-mode-switch'));
+  assert.ok(parts.body.includes('data-ai-pipeline-mode="images"'));
+  assert.ok(parts.body.includes('data-ai-pipeline-mode="video"'));
+  assert.ok(parts.body.includes('图片（1–3 张）'));
+  assert.ok(parts.body.includes('支持 JPG / PNG / WebP'));
   assert.ok(parts.body.includes('不超过 18 MB'));
   assert.ok(parts.body.includes('data-ai-pipeline-model="m-french"'));
   assert.ok(parts.body.includes('data-ai-pipeline-scene="street"'));
@@ -231,6 +239,24 @@ test('AI pipeline top sections render only active, failed and awaiting drafts', 
   assert.ok(progressive.includes('ai-pipeline-cover-scan'), 'flat image gets a scan overlay while model generates');
   assert.ok(progressive.includes('生成模特图中…'));
   assert.ok(progressive.includes('ai-pipeline-title-placeholder'), 'title stays a placeholder before copy arrives');
+
+  state.aiPipelines = [basePipeline({
+    id: 'p-image-progressive', status: 'flat_running', awaitingConfirm: false, generatedName: null,
+    sourceVideoMediaId: null, keyframeMediaIds: ['upload-img-1', 'upload-img-2'], product: null,
+    draftProductId: null, modelMediaId: null, flatMediaId: null,
+  })];
+  const imageProgressive = hooks.pipelineTopSectionsHtml();
+  assert.ok(imageProgressive.includes('/api/mobile/media/upload-img-1'), 'image mode uses the first uploaded image as its progressive cover');
+  assert.ok(imageProgressive.includes('ai-pipeline-cover-scan'));
+  assert.ok(imageProgressive.includes('生成平拍图中…'));
+  assert.ok(!imageProgressive.includes('ai-pipeline-skeleton'), 'image mode has no grey placeholder phase');
+  assert.ok(!imageProgressive.includes('抽帧中…'));
+  state.aiPipelines = [basePipeline({
+    id: 'p-video-progressive', status: 'flat_running', awaitingConfirm: false, generatedName: null,
+    sourceVideoMediaId: 'video-1', keyframeMediaIds: ['kf-1', 'kf-2'], product: null,
+    draftProductId: null, modelMediaId: null, flatMediaId: null,
+  })];
+  assert.ok(hooks.pipelineTopSectionsHtml().includes('ai-pipeline-skeleton'), 'video mode keeps the extract/flat skeleton phase');
 
   state.aiPipelines = [basePipeline({ activeOp: 'flat', activeOpStatus: 'running' })];
   const redrawing = hooks.pipelineTopSectionsHtml();
@@ -375,7 +401,9 @@ test('AI pipeline frontend wires create, poll, detail, edit, publish, redraw and
   for (const token of [
     "api.requestAi('/pipelines'",
     "const value = await api.requestAi('/pipelines', {",
-    "sourceVideoMediaId: video.mediaId, modelId: pipeline.modelId, sceneId: pipeline.sceneId",
+    "body: requestBody,",
+    "videoMediaId: video.mediaId, modelId: pipeline.modelId, sceneId: pipeline.sceneId",
+    "imageMediaIds: mediaIds, modelId: pipeline.modelId, sceneId: pipeline.sceneId",
     "'/pipelines/' + encodeURIComponent(id) + '/retry', { method: 'POST' }",
     "'/pipelines/' + encodeURIComponent(id) + '/redraw', { method: 'POST', body }",
     "op === 'flat' ? { op: 'flat' } : { op: 'model', modelId: detail.modelId, sceneId: detail.sceneId }",
@@ -386,11 +414,17 @@ test('AI pipeline frontend wires create, poll, detail, edit, publish, redraw and
     'pipelineNeedsPolling',
     "if (action === 'new-product') { await editProduct(); return; }",
     'data-ai-type="set"',
-    '视频一键上新',
+    '图片/视频一键上新',
     '仅新建款式可用',
     'initAiPipelineDraft',
     '开始后台生成（消耗 2 次）',
     "closeSheet({ dispose: true, patch: true, restoreFocus: true })",
+    'data-ai-pipeline-mode="images"',
+    'data-ai-pipeline-mode="video"',
+    "if (pipeline.mode === 'images')",
+    "state.queues.get('pipeline-images')",
+    "createQueue('pipeline-images', [], [], 3",
+    "if (key === 'pipeline' || key === 'pipeline-images')",
   ]) assert.ok(source.includes(token), 'app.js missing ' + token);
   assert.ok(!source.includes('new-product-menu'), 'new product action sheet must be removed');
   assert.ok(!source.includes('new-product-ai'), 'old action sheet AI choice must be removed');
@@ -403,4 +437,65 @@ test('AI pipeline frontend wires create, poll, detail, edit, publish, redraw and
   assert.ok(!source.includes('20 * 1024 * 1024'), 'old 20 MiB validation must be removed');
   assert.ok(source.includes('不超过 18 MB'));
   assert.ok(source.includes('18 * 1024 * 1024'));
+});
+test('AI pipeline image mode keeps 1-3 uploaded images and submits imageMediaIds with the shared model/scene memory', async () => {
+  const { hooks, calls } = fixture({
+    requestAi: async (path, options) => {
+      if (path === '/pipelines' && options.method === 'POST') {
+        const body = options.body;
+        return {
+          pipeline: basePipeline({
+            id: 'p-image-created', status: 'flat_running', awaitingConfirm: false, generatedName: null,
+            sourceVideoMediaId: null, keyframeMediaIds: [...body.imageMediaIds], product: null,
+            draftProductId: null, modelMediaId: null, flatMediaId: null,
+          }),
+          quota: { enabled: true, dailyLimit: 10, usedToday: 2, remainingToday: 8 },
+        };
+      }
+      throw new Error('unexpected path ' + path);
+    },
+  });
+  const { state } = hooks;
+  state.aiQuota = { enabled: true, dailyLimit: 10, usedToday: 0, remainingToday: 10 };
+  state.draft = { name: '', description: '', categoryId: null, mediaIds: [] };
+  state.ai = hooks.newAiWizardState();
+  state.ai.type = 'set';
+  state.sheet = 'ai-flat';
+  state.pipelineOptions = {
+    status: 'ready', error: '',
+    models: [{ id: 'm-french', name: '法式温柔', imageUrl: '/api/m/ai/model-options/models/m-french/image?v=a1b2c3d4e5f60718' }],
+    scenes: [{ id: 'studio', name: '纯色棚拍' }],
+    defaultModelId: 'm-french', defaultSceneId: 'studio',
+  };
+  state.aiPipeline = { mode: 'images', modelId: 'm-french', sceneId: 'studio', submitting: false, error: '' };
+  const imageQueue = {
+    items: [], limit: 3, ready: true, dispose() {},
+  };
+  state.queues.set('pipeline', { items: [], limit: 1, ready: true, dispose() {} });
+  state.queues.set('pipeline-images', imageQueue);
+  assert.equal(hooks.aiPipelineFormReady(), false, 'image mode requires at least one uploaded image');
+  imageQueue.items = [
+    { kind: 'image', state: 'done', mediaId: 'img-1' },
+    { kind: 'image', state: 'done', mediaId: 'img-2' },
+  ];
+  assert.equal(hooks.aiPipelineFormReady(), true);
+  imageQueue.items.push({ kind: 'image', state: 'uploading', mediaId: undefined });
+  imageQueue.ready = false;
+  assert.equal(hooks.aiPipelineFormReady(), false, 'uploads must finish before submitting');
+  imageQueue.items.pop();
+  imageQueue.ready = true;
+  const parts = hooks.aiFlatSheetParts(state.ai);
+  assert.ok(parts.body.includes('data-ai-pipeline-panel-mode="images"'));
+  assert.ok(parts.body.includes('data-ai-pipeline-panel-mode="video" hidden'));
+  assert.ok(parts.body.includes('data-ai-pipeline-mode="images" aria-pressed="true"'));
+  assert.ok(parts.body.includes('data-upload-target="pipeline-images"'));
+  assert.ok(parts.foot.includes('data-ai-pipeline-submit'));
+  assert.ok(!parts.foot.includes('data-ai-pipeline-submit disabled'));
+  await hooks.submitAiPipeline();
+  assert.equal(calls.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0].body)), {
+    imageMediaIds: ['img-1', 'img-2'], modelId: 'm-french', sceneId: 'studio',
+  });
+  assert.equal(state.aiPipelines[0].id, 'p-image-created');
+  assert.equal(state.aiPipelines[0].status, 'flat_running');
 });

@@ -780,23 +780,23 @@ test('AI pipeline HTTP creates, lists, redraws, pins publish state and retries t
   assert.equal(noCookie.status, 401);
   const badOrigin = await f.send('/api/m/ai/pipelines', {
     method: 'POST', cookie: f.cookieA, origin: 'https://evil.example',
-    body: { sourceVideoMediaId: video.id, modelId: 'm-french', sceneId: 'studio' },
+    body: { videoMediaId: video.id, modelId: 'm-french', sceneId: 'studio' },
   });
   assert.equal(badOrigin.status, 403);
   const extraKey = await f.send('/api/m/ai/pipelines', {
     method: 'POST', cookie: f.cookieA,
-    body: { sourceVideoMediaId: video.id, modelId: 'm-french', sceneId: 'studio', prompt: 'leak' },
+    body: { videoMediaId: video.id, modelId: 'm-french', sceneId: 'studio', prompt: 'leak' },
   });
   assert.equal(extraKey.status, 400);
   const wrongMedia = await f.send('/api/m/ai/pipelines', {
     method: 'POST', cookie: f.cookieA,
-    body: { sourceVideoMediaId: imageUpload.data.id, modelId: 'm-french', sceneId: 'studio' },
+    body: { videoMediaId: imageUpload.data.id, modelId: 'm-french', sceneId: 'studio' },
   });
   assert.equal(wrongMedia.status, 400);
 
   const created = await f.send('/api/m/ai/pipelines', {
     method: 'POST', cookie: f.cookieA,
-    body: { sourceVideoMediaId: video.id, modelId: 'm-french', sceneId: 'studio' },
+    body: { videoMediaId: video.id, modelId: 'm-french', sceneId: 'studio' },
   });
   assert.equal(created.status, 201, JSON.stringify(created.data));
   assert.equal(created.data.pipeline.status, 'queued');
@@ -913,7 +913,7 @@ test('AI pipeline HTTP creates, lists, redraws, pins publish state and retries t
 
   const second = await f.send('/api/m/ai/pipelines', {
     method: 'POST', cookie: f.cookieA,
-    body: { sourceVideoMediaId: video.id, modelId: 'm-french', sceneId: 'studio' },
+    body: { videoMediaId: video.id, modelId: 'm-french', sceneId: 'studio' },
   });
   assert.equal(second.status, 201, JSON.stringify(second.data));
   await waitForValue(() => f.studio.calls.filter(item => item.path === '/admin/studio/api/internal/merchant/flat-lay').length >= 2
@@ -935,4 +935,117 @@ test('AI pipeline HTTP creates, lists, redraws, pins publish state and retries t
   assert.equal(retried.status, 200, JSON.stringify(retried.data));
   assert.equal(retried.data.pipeline.status, 'queued');
   assert.deepEqual(retried.data.quota, { enabled: true, dailyLimit: 12, usedToday: 5, remainingToday: 7 });
+});
+
+test('AI pipeline HTTP accepts 1-3 image sources, skips extraction, reuses uploaded images on flat redraw and refunds failures', async t => {
+  const f = await fixture(t, { pipelineWorkerOptions: { pollIntervalMs: 10, jobPollMs: 10 } });
+  await f.setLimit(f.a.id, 12);
+  const uploadImage = async cookie => {
+    const res = await f.uploadMedia(cookie, image);
+    assert.equal(res.status, 201, JSON.stringify(res.data));
+    return res.data.id;
+  };
+  const imageA = await uploadImage(f.cookieA);
+  const imageB = await uploadImage(f.cookieA);
+  const imageC = await uploadImage(f.cookieA);
+  const otherImage = await uploadImage(f.cookieB);
+  const videoForm = new FormData();
+  videoForm.set('kind', 'video');
+  videoForm.set('file', new Blob([videoBytes], { type: 'video/mp4' }), 'clip.mp4');
+  const videoResponse = await fetch(f.service.url + '/api/mobile/media/upload', {
+    method: 'POST', headers: { Cookie: f.cookieA, Origin: f.service.url }, body: videoForm,
+  });
+  const video = await videoResponse.json();
+  assert.equal(videoResponse.status, 201, JSON.stringify(video));
+
+  for (const body of [
+    { modelId: 'm-french', sceneId: 'studio' },
+    { videoMediaId: video.id, imageMediaIds: [imageA], modelId: 'm-french', sceneId: 'studio' },
+    { sourceVideoMediaId: video.id, imageMediaIds: [imageA], modelId: 'm-french', sceneId: 'studio' },
+    { videoMediaId: video.id, sourceVideoMediaId: video.id, modelId: 'm-french', sceneId: 'studio' },
+    { imageMediaIds: [], modelId: 'm-french', sceneId: 'studio' },
+    { imageMediaIds: [imageA, imageB, imageC, imageA], modelId: 'm-french', sceneId: 'studio' },
+    { imageMediaIds: [imageA, imageA], modelId: 'm-french', sceneId: 'studio' },
+    { imageMediaIds: [video.id], modelId: 'm-french', sceneId: 'studio' },
+    { imageMediaIds: [otherImage], modelId: 'm-french', sceneId: 'studio' },
+    { imageMediaIds: ['missing-image'], modelId: 'm-french', sceneId: 'studio' },
+  ]) {
+    const res = await f.send('/api/m/ai/pipelines', { method: 'POST', cookie: f.cookieA, body });
+    assert.equal(res.status, 400, `${JSON.stringify(body)} -> ${JSON.stringify(res.data)}`);
+  }
+
+  const created = await f.send('/api/m/ai/pipelines', {
+    method: 'POST', cookie: f.cookieA,
+    body: { imageMediaIds: [imageA, imageB], modelId: 'm-french', sceneId: 'studio' },
+  });
+  assert.equal(created.status, 201, JSON.stringify(created.data));
+  assert.equal(created.data.pipeline.status, 'flat_running');
+  assert.equal(created.data.pipeline.sourceVideoMediaId, null);
+  assert.deepEqual(created.data.pipeline.keyframeMediaIds, [imageA, imageB]);
+  assert.equal(created.data.pipeline.flatMediaId, null);
+  assert.deepEqual(created.data.quota, { enabled: true, dailyLimit: 12, usedToday: 2, remainingToday: 10 });
+  const pipelineId = created.data.pipeline.id;
+
+  const firstFlatCall = await waitForValue(() => f.studio.calls.find(call => call.path === '/admin/studio/api/internal/merchant/flat-lay') || null, 'image flat submission');
+  assert.equal(firstFlatCall.formFiles, 2, 'flat submission uses both uploaded images');
+  assert.equal(f.studio.calls.filter(call => call.path === '/admin/studio/api/video-frames/extract').length, 0, 'image mode skips video extraction');
+  f.studio.state.jobs.set(jobIdA, { status: 'succeeded' });
+  await waitForValue(() => f.studio.calls.find(call => call.path === '/admin/studio/api/internal/merchant/model-shot') || null, 'image model submission');
+  f.studio.state.jobs.set(jobIdB, { status: 'succeeded' });
+  const completed = await waitForValue(async () => {
+    const res = await f.send(`/api/m/ai/pipelines/${pipelineId}`, { cookie: f.cookieA });
+    return res.data?.pipeline?.status === 'pending_confirm' ? res.data : null;
+  }, 'image pipeline completion');
+  assert.equal(completed.pipeline.sourceVideoMediaId, null);
+  assert.deepEqual(completed.pipeline.keyframeMediaIds, [imageA, imageB]);
+  assert.deepEqual(completed.quota, { enabled: true, dailyLimit: 12, usedToday: 2, remainingToday: 10 });
+  const oldFlatMediaId = completed.pipeline.flatMediaId;
+  const oldModelMediaId = completed.pipeline.modelMediaId;
+
+  const redrawing = await f.send(`/api/m/ai/pipelines/${pipelineId}/redraw`, {
+    method: 'POST', cookie: f.cookieA, body: { op: 'flat' },
+  });
+  assert.equal(redrawing.status, 200, JSON.stringify(redrawing.data));
+  assert.equal(redrawing.data.pipeline.activeOp, 'flat');
+  assert.deepEqual(redrawing.data.quota, { enabled: true, dailyLimit: 12, usedToday: 3, remainingToday: 9 });
+  const redrawFlatCall = await waitForValue(() => {
+    const calls = f.studio.calls.filter(call => call.path === '/admin/studio/api/internal/merchant/flat-lay');
+    return calls.length >= 2 ? calls.at(-1) : null;
+  }, 'image flat redraw submission');
+  assert.equal(redrawFlatCall.formFiles, 2, 'flat redraw reuses both original uploaded images');
+  assert.notEqual(redrawFlatCall.formRequestId, firstFlatCall.formRequestId);
+  assert.equal(f.studio.calls.filter(call => call.path === '/admin/studio/api/video-frames/extract').length, 0);
+  f.studio.state.jobs.set(jobIdC, { status: 'succeeded' });
+  const redrawn = await waitForValue(async () => {
+    const res = await f.send(`/api/m/ai/pipelines/${pipelineId}`, { cookie: f.cookieA });
+    return res.data?.pipeline?.activeOp === null && res.data.pipeline.flatMediaId !== oldFlatMediaId ? res.data : null;
+  }, 'image flat redraw completion');
+  assert.equal(redrawn.pipeline.modelMediaId, oldModelMediaId);
+  assert.equal(redrawn.pipeline.sourceVideoMediaId, null);
+  assert.deepEqual(redrawn.pipeline.keyframeMediaIds, [imageA, imageB]);
+  assert.deepEqual(redrawn.pipeline.product.mediaIds, [oldModelMediaId, redrawn.pipeline.flatMediaId]);
+  assert.deepEqual(redrawn.quota, { enabled: true, dailyLimit: 12, usedToday: 3, remainingToday: 9 });
+
+  const failedImage = await uploadImage(f.cookieA);
+  const failing = await f.send('/api/m/ai/pipelines', {
+    method: 'POST', cookie: f.cookieA,
+    body: { imageMediaIds: [failedImage], modelId: 'm-french', sceneId: 'studio' },
+  });
+  assert.equal(failing.status, 201, JSON.stringify(failing.data));
+  assert.equal(failing.data.pipeline.status, 'flat_running');
+  assert.deepEqual(failing.data.quota, { enabled: true, dailyLimit: 12, usedToday: 5, remainingToday: 7 });
+  await waitForValue(() => {
+    const calls = f.studio.calls.filter(call => call.path === '/admin/studio/api/internal/merchant/flat-lay');
+    return calls.length >= 3 ? calls.at(-1) : null;
+  }, 'failing image flat submission');
+  f.studio.state.jobs.set('mj-' + 'd'.repeat(32), { status: 'failed' });
+  const failed = await waitForValue(async () => {
+    const res = await f.send(`/api/m/ai/pipelines/${failing.data.pipeline.id}`, { cookie: f.cookieA });
+    return res.data?.pipeline?.status === 'failed' ? res.data : null;
+  }, 'image pipeline failure');
+  assert.equal(failed.pipeline.failedStep, 'flat');
+  assert.equal(failed.pipeline.sourceVideoMediaId, null);
+  assert.deepEqual(failed.pipeline.keyframeMediaIds, [failedImage]);
+  assert.deepEqual(failed.quota, { enabled: true, dailyLimit: 12, usedToday: 3, remainingToday: 9 });
+  assert.equal(f.studio.calls.filter(call => call.path === '/admin/studio/api/video-frames/extract').length, 0);
 });

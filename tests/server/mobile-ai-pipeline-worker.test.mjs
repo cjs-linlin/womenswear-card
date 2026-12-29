@@ -71,11 +71,15 @@ function createFakeStudio(options = {}) {
     }
     if (path === '/admin/studio/api/internal/merchant/flat-lay' && method === 'POST') {
       const form = init.body;
+      const files = form.getAll('files');
+      const fileBytes = await Promise.all(files.map(entry => entry.arrayBuffer().then(bytes => Buffer.from(bytes))));
       const record = {
         merchantId: form.get('merchantId'),
         pipelineKeyframes: form.get('pipelineKeyframes'),
         requestId: form.get('requestId'),
-        files: form.getAll('files').length,
+        files: files.length,
+        fileBytes: fileBytes.map(bytes => bytes.toString('base64')),
+        fileBytesMatch: fileBytes.every(bytes => bytes.equals(PNG)),
       };
       state.calls.flatLay.push(record);
       return jsonResponse({ jobId: nextId('flat'), status: 'queued' });
@@ -274,6 +278,79 @@ test('pipeline worker honors configurable globalConcurrency and releases active 
   await waitFor(() => f.store.mobileListAiPipelines(f.token).items
     .filter(item => item.status === 'flat_running')
     .every(item => f.store.aiPipelineHeartbeat(item.id, 'worker-two', 60000).alive === false), 'active leases released on close');
+});
+
+test('pipeline worker runs image pipelines without extraction, reuses uploaded images on redraw, retries and refunds failures', async t => {
+  const f = await fixture(t);
+  const uploadImage = () => f.store.mobileUploadMedia(f.token, { kind: 'image', bytes: PNG, contentType: 'image/png' });
+  const first = uploadImage();
+  const second = uploadImage();
+  const created = f.store.mobileCreateAiPipeline(f.token, {
+    imageMediaIds: [first.id, second.id], modelId: 'm-french', sceneId: 'studio',
+  });
+  assert.equal(created.pipeline.status, 'flat_running');
+  assert.equal(created.pipeline.sourceVideoMediaId, null);
+  assert.deepEqual(created.pipeline.keyframeMediaIds, [first.id, second.id]);
+  assert.deepEqual(created.quota, { enabled: true, dailyLimit: 10, usedToday: 2, remainingToday: 8 });
+  const pipelineId = created.pipeline.id;
+  const worker = f.createWorker();
+  t.after(() => worker.close());
+
+  assert.equal(await worker.runOnce(), true);
+  let pipeline = f.store.mobileGetAiPipeline(f.token, pipelineId);
+  assert.equal(pipeline.pipeline.status, 'pending_confirm');
+  assert.equal(pipeline.pipeline.sourceVideoMediaId, null);
+  assert.deepEqual(pipeline.pipeline.keyframeMediaIds, [first.id, second.id]);
+  assert.equal(f.studio.state.calls.extract, 0, 'image mode must skip video extraction');
+  assert.equal(f.studio.state.calls.aiPick, 0);
+  assert.equal(f.studio.state.calls.frames.length, 0);
+  assert.equal(f.studio.state.calls.flatLay.length, 1);
+  assert.equal(f.studio.state.calls.flatLay[0].files, 2);
+  assert.equal(f.studio.state.calls.flatLay[0].fileBytesMatch, true, 'flat submission receives the uploaded images');
+  assert.equal(f.studio.state.calls.modelShot[0].files, 1);
+  assert.deepEqual(pipeline.pipeline.product.mediaIds,
+    [pipeline.pipeline.modelMediaId, pipeline.pipeline.flatMediaId]);
+  const firstFlatId = pipeline.pipeline.flatMediaId;
+
+  f.store.mobileRedrawAiPipeline(f.token, pipelineId, { op: 'flat' });
+  assert.equal(await worker.runOnce(), true);
+  pipeline = f.store.mobileGetAiPipeline(f.token, pipelineId);
+  assert.equal(pipeline.pipeline.status, 'pending_confirm');
+  assert.notEqual(pipeline.pipeline.flatMediaId, firstFlatId);
+  assert.equal(pipeline.pipeline.sourceVideoMediaId, null);
+  assert.deepEqual(pipeline.pipeline.keyframeMediaIds, [first.id, second.id]);
+  assert.equal(f.studio.state.calls.extract, 0, 'flat redraw must not extract video');
+  assert.equal(f.studio.state.calls.flatLay.length, 2);
+  assert.equal(f.studio.state.calls.flatLay[1].files, 2, 'flat redraw reuses both original uploads');
+  assert.equal(f.studio.state.calls.flatLay[1].fileBytesMatch, true);
+  assert.notEqual(f.studio.state.calls.flatLay[1].requestId, f.studio.state.calls.flatLay[0].requestId);
+  assert.deepEqual(pipeline.quota, { enabled: true, dailyLimit: 10, usedToday: 3, remainingToday: 7 });
+
+  const failedImage = uploadImage();
+  f.studio.state.flatStatuses.push('failed');
+  const failing = f.store.mobileCreateAiPipeline(f.token, {
+    imageMediaIds: [failedImage.id], modelId: 'm-french', sceneId: 'studio',
+  });
+  assert.equal(await worker.runOnce(), true);
+  const failed = f.store.mobileGetAiPipeline(f.token, failing.pipeline.id);
+  assert.equal(failed.pipeline.status, 'failed');
+  assert.equal(failed.pipeline.failedStep, 'flat');
+  assert.equal(failed.pipeline.errorCode, 'ai_pipeline_flat_failed');
+  assert.equal(failed.pipeline.sourceVideoMediaId, null);
+  assert.deepEqual(failed.pipeline.keyframeMediaIds, [failedImage.id]);
+  assert.deepEqual(failed.quota, { enabled: true, dailyLimit: 10, usedToday: 3, remainingToday: 7 }, 'flat failure refunds both reservations');
+  assert.equal(f.studio.state.calls.extract, 0);
+
+  const retried = f.store.mobileRetryAiPipeline(f.token, failing.pipeline.id);
+  assert.equal(retried.pipeline.status, 'queued');
+  assert.equal(await worker.runOnce(), true);
+  pipeline = f.store.mobileGetAiPipeline(f.token, failing.pipeline.id);
+  assert.equal(pipeline.pipeline.status, 'pending_confirm');
+  assert.equal(f.studio.state.calls.extract, 0, 'image retry also skips extraction');
+  assert.equal(f.studio.state.calls.flatLay.at(-1).files, 1);
+  assert.equal(f.studio.state.calls.flatLay.at(-1).fileBytesMatch, true);
+  assert.deepEqual(pipeline.pipeline.keyframeMediaIds, [failedImage.id]);
+  assert.deepEqual(pipeline.quota, { enabled: true, dailyLimit: 10, usedToday: 5, remainingToday: 5 });
 });
 
 test('pipeline worker runs video extraction, copy, draft creation, model generation and media order', async t => {

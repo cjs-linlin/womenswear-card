@@ -13,52 +13,76 @@ import {
 } from './storage/domain/mobile-ai-pipeline.mjs';
 import { MerchantStoreError } from './storage/errors.mjs';
 
+const AI_PIPELINE_TABLE_SQL = `CREATE TABLE merchant_ai_pipelines (
+  id TEXT PRIMARY KEY NOT NULL,
+  merchant_id TEXT NOT NULL REFERENCES merchants(id),
+  source_video_media_id TEXT,
+  status TEXT NOT NULL CHECK (status IN ('queued','extracting','flat_running','copy_running','model_running','pending_confirm','partial_failed','failed')),
+  model_id TEXT NOT NULL,
+  scene_id TEXT NOT NULL,
+  keyframe_media_ids TEXT NOT NULL DEFAULT '[]',
+  draft_product_id TEXT,
+  flat_reservation_id TEXT NOT NULL,
+  model_reservation_id TEXT NOT NULL,
+  flat_studio_job_id TEXT,
+  model_studio_job_id TEXT,
+  flat_media_id TEXT,
+  model_media_id TEXT,
+  generated_name TEXT,
+  generated_description TEXT,
+  generated_tags TEXT NOT NULL DEFAULT '[]',
+  category_id TEXT,
+  category_confidence REAL CHECK (category_confidence IS NULL OR (category_confidence BETWEEN 0 AND 1)),
+  failed_step TEXT CHECK (failed_step IS NULL OR failed_step IN ('extract','flat','model')),
+  error_code TEXT,
+  error_message TEXT,
+  active_op TEXT CHECK (active_op IS NULL OR active_op IN ('flat','model')),
+  active_op_status TEXT CHECK (active_op_status IS NULL OR active_op_status IN ('running','failed')),
+  active_reservation_id TEXT,
+  active_studio_job_id TEXT,
+  active_model_id TEXT,
+  active_scene_id TEXT,
+  active_error TEXT,
+  confirmed_at INTEGER,
+  lease_owner TEXT,
+  lease_expires_at INTEGER,
+  attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  finished_at INTEGER,
+  CHECK ((active_op IS NULL AND active_op_status IS NULL) OR (active_op IS NOT NULL AND active_op_status IS NOT NULL)),
+  CHECK ((lease_owner IS NULL AND lease_expires_at IS NULL) OR (lease_owner IS NOT NULL AND lease_expires_at IS NOT NULL))
+)`;
+const AI_PIPELINE_INDEX_SQL = [
+  'CREATE INDEX IF NOT EXISTS merchant_ai_pipelines_merchant ON merchant_ai_pipelines(merchant_id, created_at DESC, id DESC)',
+  'CREATE INDEX IF NOT EXISTS merchant_ai_pipelines_status ON merchant_ai_pipelines(status, created_at, id)',
+  'CREATE INDEX IF NOT EXISTS merchant_ai_pipelines_lease ON merchant_ai_pipelines(lease_expires_at) WHERE lease_owner IS NOT NULL',
+];
+
 export function initializeLocalAiPipeline(database) {
-  database.exec(`
-    CREATE TABLE IF NOT EXISTS merchant_ai_pipelines (
-      id TEXT PRIMARY KEY NOT NULL,
-      merchant_id TEXT NOT NULL REFERENCES merchants(id),
-      source_video_media_id TEXT NOT NULL,
-      status TEXT NOT NULL CHECK (status IN ('queued','extracting','flat_running','copy_running','model_running','pending_confirm','partial_failed','failed')),
-      model_id TEXT NOT NULL,
-      scene_id TEXT NOT NULL,
-      keyframe_media_ids TEXT NOT NULL DEFAULT '[]',
-      draft_product_id TEXT,
-      flat_reservation_id TEXT NOT NULL,
-      model_reservation_id TEXT NOT NULL,
-      flat_studio_job_id TEXT,
-      model_studio_job_id TEXT,
-      flat_media_id TEXT,
-      model_media_id TEXT,
-      generated_name TEXT,
-      generated_description TEXT,
-      generated_tags TEXT NOT NULL DEFAULT '[]',
-      category_id TEXT,
-      category_confidence REAL CHECK (category_confidence IS NULL OR (category_confidence BETWEEN 0 AND 1)),
-      failed_step TEXT CHECK (failed_step IS NULL OR failed_step IN ('extract','flat','model')),
-      error_code TEXT,
-      error_message TEXT,
-      active_op TEXT CHECK (active_op IS NULL OR active_op IN ('flat','model')),
-      active_op_status TEXT CHECK (active_op_status IS NULL OR active_op_status IN ('running','failed')),
-      active_reservation_id TEXT,
-      active_studio_job_id TEXT,
-      active_model_id TEXT,
-      active_scene_id TEXT,
-      active_error TEXT,
-      confirmed_at INTEGER,
-      lease_owner TEXT,
-      lease_expires_at INTEGER,
-      attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
-      created_at INTEGER NOT NULL,
-      updated_at INTEGER NOT NULL,
-      finished_at INTEGER,
-      CHECK ((active_op IS NULL AND active_op_status IS NULL) OR (active_op IS NOT NULL AND active_op_status IS NOT NULL)),
-      CHECK ((lease_owner IS NULL AND lease_expires_at IS NULL) OR (lease_owner IS NOT NULL AND lease_expires_at IS NOT NULL))
-    );
-    CREATE INDEX IF NOT EXISTS merchant_ai_pipelines_merchant ON merchant_ai_pipelines(merchant_id, created_at DESC, id DESC);
-    CREATE INDEX IF NOT EXISTS merchant_ai_pipelines_status ON merchant_ai_pipelines(status, created_at, id);
-    CREATE INDEX IF NOT EXISTS merchant_ai_pipelines_lease ON merchant_ai_pipelines(lease_expires_at) WHERE lease_owner IS NOT NULL;
-  `);
+  database.exec(AI_PIPELINE_TABLE_SQL.replace(
+    'CREATE TABLE merchant_ai_pipelines', 'CREATE TABLE IF NOT EXISTS merchant_ai_pipelines',
+  ));
+  const columns = database.prepare('PRAGMA table_info(merchant_ai_pipelines)').all();
+  const source = columns.find(column => column.name === 'source_video_media_id');
+  if (source?.notnull === 1) {
+    const names = columns.map(column => `"${String(column.name).replaceAll('"', '""')}"`).join(', ');
+    database.exec('BEGIN IMMEDIATE');
+    try {
+      database.exec(AI_PIPELINE_TABLE_SQL.replace(
+        'CREATE TABLE merchant_ai_pipelines', 'CREATE TABLE merchant_ai_pipelines_image_source',
+      ));
+      database.exec(`INSERT INTO merchant_ai_pipelines_image_source (${names}) SELECT ${names} FROM merchant_ai_pipelines`);
+      database.exec('DROP TABLE merchant_ai_pipelines');
+      database.exec('ALTER TABLE merchant_ai_pipelines_image_source RENAME TO merchant_ai_pipelines');
+      for (const sql of AI_PIPELINE_INDEX_SQL) database.exec(sql);
+      database.exec('COMMIT');
+    } catch (error) {
+      try { database.exec('ROLLBACK'); } catch { /* preserve the original migration error */ }
+      throw error;
+    }
+  }
+  for (const sql of AI_PIPELINE_INDEX_SQL) database.exec(sql);
 }
 
 const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -240,14 +264,36 @@ export function localAiPipeline(database, {
 
   const methods = {
     mobileCreateAiPipeline(token, input) {
-      shape(input, ['sourceVideoMediaId', 'modelId', 'sceneId']);
-      if (typeof input.sourceVideoMediaId !== 'string' || !AI_PIPELINE_ID_PATTERN.test(input.sourceVideoMediaId)) throw invalid();
+      if (!plain(input) || Object.keys(input).some(key => !['sourceVideoMediaId', 'imageMediaIds', 'modelId', 'sceneId'].includes(key))) {
+        throw invalid();
+      }
+      const hasVideo = Object.hasOwn(input, 'sourceVideoMediaId');
+      const hasImages = Object.hasOwn(input, 'imageMediaIds');
+      if (hasVideo === hasImages) throw invalid();
       const modelId = modelValue(input.modelId);
       const sceneId = modelValue(input.sceneId);
+      let sourceVideoMediaId = null;
+      let imageMediaIds = [];
+      if (hasVideo) {
+        if (typeof input.sourceVideoMediaId !== 'string' || !AI_PIPELINE_ID_PATTERN.test(input.sourceVideoMediaId)) throw invalid();
+        sourceVideoMediaId = input.sourceVideoMediaId;
+      } else {
+        if (!Array.isArray(input.imageMediaIds) || input.imageMediaIds.length < 1 || input.imageMediaIds.length > 3) throw invalid();
+        for (const id of input.imageMediaIds) {
+          if (typeof id !== 'string' || !AI_PIPELINE_ID_PATTERN.test(id) || imageMediaIds.includes(id)) throw invalid();
+          imageMediaIds.push(id);
+        }
+      }
       return withSession(token, merchantId => {
         const at = now();
-        if (!database.prepare("SELECT 1 FROM merchant_media WHERE merchant_id=? AND id=? AND kind='video'")
-          .get(merchantId, input.sourceVideoMediaId)) throw invalid();
+        if (hasVideo) {
+          if (!database.prepare("SELECT 1 FROM merchant_media WHERE merchant_id=? AND id=? AND kind='video'")
+            .get(merchantId, sourceVideoMediaId)) throw invalid();
+        } else {
+          for (const mediaId of imageMediaIds) {
+            if (!isImageMedia(merchantId, mediaId)) throw invalid();
+          }
+        }
         const quota = aiQuotaFor(merchantId, at).summary;
         if (!quota.enabled) throw aiQuotaNotEnabled();
         if (quota.remainingToday < 2) throw aiQuotaExhausted();
@@ -258,8 +304,10 @@ export function localAiPipeline(database, {
         const [flatReservationId, modelReservationId] = reserveQuota(merchantId, 2, at);
         const id = randomUUID();
         database.prepare(`INSERT INTO merchant_ai_pipelines(id,merchant_id,source_video_media_id,status,model_id,scene_id,
-          flat_reservation_id,model_reservation_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)`)
-          .run(id, merchantId, input.sourceVideoMediaId, 'queued', modelId, sceneId, flatReservationId, modelReservationId, at, at);
+          keyframe_media_ids,flat_reservation_id,model_reservation_id,created_at,updated_at)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?)`)
+          .run(id, merchantId, sourceVideoMediaId, hasImages ? 'flat_running' : 'queued', modelId, sceneId,
+            JSON.stringify(imageMediaIds), flatReservationId, modelReservationId, at, at);
         return { pipeline: publicView(getPipeline(id)), quota: summaryFromDb(merchantId, at) };
       });
     },

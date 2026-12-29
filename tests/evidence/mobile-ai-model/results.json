@@ -66,11 +66,11 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/model-shot",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-028761114784",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-064180871744",
       "bytes": 15267,
       "jobId": "mj-00000000000000000000000000000001",
       "multipart": {
-        "merchantId": "4398c086-6d8b-49a1-805b-f5ad7575a7d1",
+        "merchantId": "403f6ba7-f05a-402c-800d-7e8e726256dd",
         "modelId": "m-minimal",
         "sceneId": "interior",
         "mediaIds": null,
@@ -123,11 +123,11 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/model-shot",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-029389922038",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-013059207256",
       "bytes": 3279,
       "jobId": "mj-00000000000000000000000000000002",
       "multipart": {
-        "merchantId": "4398c086-6d8b-49a1-805b-f5ad7575a7d1",
+        "merchantId": "403f6ba7-f05a-402c-800d-7e8e726256dd",
         "modelId": "m-minimal",
         "sceneId": "street",
         "mediaIds": null,
@@ -181,6 +181,12 @@
     },
     {
       "method": "GET",
+      "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/4",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
       "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/2",
       "contentType": "",
       "bytes": 0
@@ -188,12 +194,6 @@
     {
       "method": "GET",
       "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/3",
-      "contentType": "",
-      "bytes": 0
-    },
-    {
-      "method": "GET",
-      "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/4",
       "contentType": "",
       "bytes": 0
     },
@@ -210,7 +210,7 @@
       "bytes": 164,
       "jobId": "mj-00000000000000000000000000000003",
       "json": {
-        "merchantId": "4398c086-6d8b-49a1-805b-f5ad7575a7d1",
+        "merchantId": "403f6ba7-f05a-402c-800d-7e8e726256dd",
         "sessionId": "vf-0123456789abcdef0123456789abcdef",
         "frameIndices": [
           1,

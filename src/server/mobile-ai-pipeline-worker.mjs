@@ -571,7 +571,10 @@ export function createMobileAiPipelineWorker({
         }
         switch (record.status) {
           case 'queued':
-            record = await update(record.id, { status: 'extracting' }, task);
+            record = await update(record.id, {
+              status: Array.isArray(record.keyframeMediaIds) && record.keyframeMediaIds.length
+                ? 'flat_running' : 'extracting',
+            }, task);
             continue;
           case 'extracting':
             record = await processExtract(record, task);

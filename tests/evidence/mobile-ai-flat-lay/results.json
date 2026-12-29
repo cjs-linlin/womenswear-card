@@ -9,8 +9,8 @@
     "AI 写文案按钮展示在款式名称标题右侧，未上传图片时禁用",
     "上传 1 张款式图后 AI 写文案按钮可点",
     "AI 生图子抽屉第 1 步标题与步骤条为 2 步",
-    "平拍图与模特图类型卡片均可用，套图启用为视频一键上新，默认选中平拍图",
-    "点击套图在同抽屉内切换为视频一键上新面板（上传视频、模特场景与后台生成按钮）",
+    "平拍图与模特图类型卡片均可用，套图启用为图片/视频一键上新，默认选中平拍图",
+    "点击套图在同抽屉内切换为图片/视频一键上新面板（上传视频、模特场景与后台生成按钮）",
     "切到模特图原地切换并自动带入当前款式图片，默认选中第 1 个模特与纯色棚拍",
     "切换模特与场景只更新选中态，不重建抽屉或卡片节点",
     "切换图片/视频抽帧只更新状态与显隐，不重挂抽屉节点，图片文案仍为 1–3 张",
@@ -88,7 +88,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-087174135605",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-081224637448",
       "bytes": 12151
     },
     {
@@ -118,7 +118,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/ai/garment-name",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-082328559450",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-085714692922",
       "bytes": 2960,
       "garment": {
         "kind": "multipart",
@@ -142,7 +142,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-029299251804",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-072083634523",
       "bytes": 12151
     },
     {
@@ -256,11 +256,11 @@
   "savedProduct": {
     "name": "法式白衬衫",
     "sku": "SH-001",
-    "categoryId": "23c69b50-dd8c-4d30-9cc4-6ab0bb9f0d31",
+    "categoryId": "7a7156b0-39d4-4d1d-8979-cd25b431bc2f",
     "tagIds": [],
     "mediaIds": [
-      "2c0ca670-ce73-4cba-b372-b96aff243161",
-      "dad92a47-e5bb-48cf-bdce-be4955e64f86"
+      "e0af4cc0-f418-4c28-acc6-917b790210cb",
+      "af7cb608-9b0b-4012-bf05-9c11845a30ba"
     ]
   },
   "exceptions": []

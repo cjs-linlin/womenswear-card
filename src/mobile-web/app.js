@@ -407,7 +407,7 @@ function renderQueue(key) {
   const target = app.querySelector(`[data-upload-target="${key}"]`);
   if (!queue || !target) {
     if (key === 'product') patchProductAiControls();
-    if (key === 'pipeline') patchAiPipelineSheetControls();
+    if (key === 'pipeline' || key === 'pipeline-images') patchAiPipelineSheetControls();
     syncSheetSaveButtons();
     return;
   }
@@ -415,7 +415,7 @@ function renderQueue(key) {
   const counter = app.querySelector(`[data-upload-count="${key}"]`);
   if (counter) counter.textContent = `${queue.items.length} / ${queue.limit}`;
   if (key === 'product') patchProductAiControls();
-  if (key === 'pipeline') patchAiPipelineSheetControls();
+  if (key === 'pipeline' || key === 'pipeline-images') patchAiPipelineSheetControls();
   syncSheetSaveButtons();
 }
 function createQueue(key, mediaIds, assets, limit, { allowVideo = key === 'module-root' && state.homeKey === 'factory', markDirty = true } = {}) {
@@ -1138,7 +1138,7 @@ function patchAiTypeCards() {
     card.setAttribute('aria-pressed', String(selected));
     if (type === 'set') {
       const hint = card.querySelector?.('small');
-      if (hint) hint.textContent = existing ? '仅新建款式可用' : '视频一键上新';
+      if (hint) hint.textContent = existing ? '仅新建款式可用' : '图片/视频一键上新';
       card.disabled = existing || busy;
       if (existing) card.setAttribute('aria-disabled', 'true');
       else card.removeAttribute?.('aria-disabled');
@@ -1284,7 +1284,7 @@ function aiTypeCardsHtml(ai) {
   return `<div class="ai-type-section" role="group" aria-label="生成类型">
     <button type="button" class="ai-type-card${flatSelected ? ' is-selected' : ''}" data-ai-type="flat" aria-pressed="${flatSelected}"${busyAttr}>${icon('sparkles')}<span>平拍图</span><small>当前可用</small></button>
     <button type="button" class="ai-type-card${modelSelected ? ' is-selected' : ''}" data-ai-type="model" aria-pressed="${modelSelected}"${busyAttr}>${icon('user')}<span>模特图</span><small>当前可用</small></button>
-    <button type="button" class="ai-type-card${setSelected ? ' is-selected' : ''}" data-ai-type="set" aria-pressed="${setSelected}"${setDisabled ? ' disabled' : ''}${existing ? ' aria-disabled="true"' : ''}>${icon('layers')}<span>套图</span><small>${existing ? '仅新建款式可用' : '视频一键上新'}</small></button>
+    <button type="button" class="ai-type-card${setSelected ? ' is-selected' : ''}" data-ai-type="set" aria-pressed="${setSelected}"${setDisabled ? ' disabled' : ''}${existing ? ' aria-disabled="true"' : ''}>${icon('layers')}<span>套图</span><small>${existing ? '仅新建款式可用' : '图片/视频一键上新'}</small></button>
   </div>`;
 }
 function aiImagesPanelBody(ai) {
@@ -1681,18 +1681,23 @@ function cleanupAiOnSheetClose() {
 
 /* ---------- AI one-click pipeline ---------- */
 function resetAiPipelineDraft() {
-  state.queues.get('pipeline')?.dispose();
-  state.queues.delete('pipeline');
+  for (const key of ['pipeline', 'pipeline-images']) {
+    state.queues.get(key)?.dispose();
+    state.queues.delete(key);
+  }
   state.aiPipeline = null;
   state.pipelineOptions = emptyPipelineOptions();
 }
 function initAiPipelineDraft() {
-  if (state.aiPipeline && state.queues.has('pipeline')) return;
+  if (state.aiPipeline && state.queues.has('pipeline') && state.queues.has('pipeline-images')) return;
   const saved = readPipelineSelection();
-  state.aiPipeline = { modelId: saved.modelId || '', sceneId: saved.sceneId || '', submitting: false, error: '' };
+  state.aiPipeline = { mode: 'video', modelId: saved.modelId || '', sceneId: saved.sceneId || '', submitting: false, error: '' };
   state.pipelineOptions = emptyPipelineOptions();
-  state.queues.get('pipeline')?.dispose(); state.queues.delete('pipeline');
+  for (const key of ['pipeline', 'pipeline-images']) {
+    state.queues.get(key)?.dispose(); state.queues.delete(key);
+  }
   createQueue('pipeline', [], [], 1, { allowVideo: true, markDirty: false });
+  createQueue('pipeline-images', [], [], 3, { markDirty: false });
 }
 function readPipelineSelection() {
   try {
@@ -1841,7 +1846,9 @@ function aiPipelineCardHtml(pipeline, variant) {
   let coverInner = '';
   let hasProgressiveImage = false;
   if (running) {
-    const progressiveId = pipeline.modelMediaId || pipeline.flatMediaId || '';
+    const imageSource = pipeline.sourceVideoMediaId == null || pipeline.sourceVideoMediaId === '';
+    const progressiveId = pipeline.modelMediaId || pipeline.flatMediaId
+      || (imageSource && Array.isArray(pipeline.keyframeMediaIds) ? pipeline.keyframeMediaIds[0] || '' : '');
     if (progressiveId) {
       hasProgressiveImage = true;
       coverInner = `${image(progressiveId)}<span class="ai-pipeline-cover-scan" aria-hidden="true"></span><span class="ai-pipeline-cover-status" role="status"><span class="spinner"></span><span>${esc(pipelineStepText(pipeline))}</span></span>`;
@@ -1997,12 +2004,29 @@ function patchAiPipelineSelection(kind) {
 function aiPipelineFormReady() {
   const pipeline = state.aiPipeline;
   if (!pipeline || pipeline.submitting) return false;
+  if (pipelineOptionsReady() === false) return false;
+  if (state.aiQuota && (!state.aiQuota.enabled || state.aiQuota.remainingToday < 2)) return false;
+  if (pipeline.mode === 'images') {
+    const queue = state.queues.get('pipeline-images');
+    if (!queue || !queue.ready || queue.items.length < 1 || queue.items.length > 3) return false;
+    return queue.items.every(item => item.kind === 'image' && item.state === 'done' && item.mediaId);
+  }
   const queue = state.queues.get('pipeline');
   const video = queue?.items?.find(item => item.kind === 'video' && item.state === 'done' && item.mediaId);
-  if (!queue || !queue.ready || !video) return false;
-  if (!pipelineOptionsReady()) return false;
-  if (state.aiQuota && (!state.aiQuota.enabled || state.aiQuota.remainingToday < 2)) return false;
-  return true;
+  return Boolean(queue && queue.ready && video);
+}
+function patchAiPipelineMode() {
+  const pipeline = state.aiPipeline;
+  const sheet = app.querySelector?.('.sheet-ai-flat');
+  if (!pipeline || !sheet) return;
+  const mode = pipeline.mode === 'images' ? 'images' : 'video';
+  for (const button of [...(sheet.querySelectorAll?.('[data-ai-pipeline-mode]') || [])]) {
+    button.setAttribute?.('aria-pressed', String(button.dataset?.aiPipelineMode === mode));
+  }
+  for (const panel of [...(sheet.querySelectorAll?.('[data-ai-pipeline-panel-mode]') || [])]) {
+    panel.hidden = panel.dataset?.aiPipelinePanelMode !== mode;
+  }
+  patchAiPipelineSheetControls();
 }
 function patchAiPipelineSheetControls() {
   if (state.sheet !== 'ai-flat' || state.ai?.type !== 'set' || !state.aiPipeline) return;
@@ -2031,15 +2055,30 @@ function patchAiPipelineSheetError() {
 function aiSetPipelineParts() {
   const pipeline = state.aiPipeline;
   if (!pipeline) return { body: '', foot: '' };
-  const queue = state.queues.get('pipeline');
+  const mode = pipeline.mode === 'images' ? 'images' : 'video';
+  const imageQueue = state.queues.get('pipeline-images');
+  const videoQueue = state.queues.get('pipeline');
   const quota = pipelineQuotaText(2);
   const warn = Boolean(state.aiQuota && (!state.aiQuota.enabled || state.aiQuota.remainingToday < 2));
-  const body = `<section class="ai-pipeline-form-section">
-      <div class="upload-heading"><span class="field-label">服装视频 *</span><span class="upload-count" data-upload-count="pipeline">${queue?.items?.length || 0} / 1</span></div>
-      <div data-upload-target="pipeline">${queueHtml(queue, 'pipeline')}</div>
-    </section>
+  const body = `<div class="ai-mode-switch" role="group" aria-label="素材类型">
+      <button type="button" class="choice-pill" data-ai-pipeline-mode="images" aria-pressed="${mode === 'images'}"><span class="choice-pill-inner">图片（1–3 张）</span></button>
+      <button type="button" class="choice-pill" data-ai-pipeline-mode="video" aria-pressed="${mode === 'video'}"><span class="choice-pill-inner">视频</span></button>
+    </div>
+    <div data-ai-pipeline-panel-mode="images"${mode === 'images' ? '' : ' hidden'}>
+      <section class="ai-pipeline-form-section">
+        <div class="upload-heading"><span class="field-label">服装图片 *</span><span class="upload-count" data-upload-count="pipeline-images">${imageQueue?.items?.length || 0} / 3</span></div>
+        <div data-upload-target="pipeline-images">${queueHtml(imageQueue, 'pipeline-images')}</div>
+      </section>
+      <p class="ai-hint">支持 JPG / PNG / WebP，上传 1–3 张服装图片；第一张会作为生成中的底图。</p>
+    </div>
+    <div data-ai-pipeline-panel-mode="video"${mode === 'video' ? '' : ' hidden'}>
+      <section class="ai-pipeline-form-section">
+        <div class="upload-heading"><span class="field-label">服装视频 *</span><span class="upload-count" data-upload-count="pipeline">${videoQueue?.items?.length || 0} / 1</span></div>
+        <div data-upload-target="pipeline">${queueHtml(videoQueue, 'pipeline')}</div>
+      </section>
+      <p class="ai-hint">支持 MP4 / MOV，不超过 18 MB。AI 会自动抽取并挑选 3–5 张关键帧。</p>
+    </div>
     <div class="ai-pipeline-picker" data-ai-pipeline-model-picker>${pipelineModelPickerHtml('create', pipeline)}</div>
-    <p class="ai-hint">支持 MP4 / MOV，不超过 18 MB。AI 会自动抽取并挑选 3–5 张关键帧。</p>
     <p class="ai-hint">整套生成消耗 2 次额度（平拍图 + 模特图），任一步失败会自动退还对应额度。</p>
     <p class="ai-hint ai-pipeline-quota${warn ? ' is-warn' : ''}" data-ai-pipeline-quota-text ${quota ? '' : 'hidden'}>${esc(quota)}</p>
     <p class="error-text" data-ai-pipeline-error role="alert" ${pipeline.error ? '' : 'hidden'}>${esc(pipeline.error || '')}</p>`;
@@ -2050,9 +2089,21 @@ async function submitAiPipeline() {
   const pipeline = state.aiPipeline;
   if (!pipeline || pipeline.submitting) return;
   if (state.sheet !== 'ai-flat' || state.ai?.type !== 'set') return;
-  const queue = state.queues.get('pipeline');
-  const video = queue?.items?.find(item => item.kind === 'video' && item.state === 'done' && item.mediaId);
-  if (!queue || !queue.ready || !video) { toast('请先上传服装视频', 'error'); return; }
+  const imageMode = pipeline.mode === 'images';
+  const queue = state.queues.get(imageMode ? 'pipeline-images' : 'pipeline');
+  let requestBody;
+  if (imageMode) {
+    const items = queue?.items || [];
+    const mediaIds = items.filter(item => item.kind === 'image' && item.state === 'done' && item.mediaId).map(item => item.mediaId);
+    if (!queue || !queue.ready || items.length < 1 || items.length > 3 || mediaIds.length !== items.length) {
+      toast('请先上传 1–3 张服装图片', 'error'); return;
+    }
+    requestBody = { imageMediaIds: mediaIds, modelId: pipeline.modelId, sceneId: pipeline.sceneId };
+  } else {
+    const video = queue?.items?.find(item => item.kind === 'video' && item.state === 'done' && item.mediaId);
+    if (!queue || !queue.ready || !video) { toast('请先上传服装视频', 'error'); return; }
+    requestBody = { videoMediaId: video.mediaId, modelId: pipeline.modelId, sceneId: pipeline.sceneId };
+  }
   if (!pipelineOptionsReady()) { toast('模特选项尚未加载完成，请稍候。', 'error'); return; }
   if (state.aiQuota && (!state.aiQuota.enabled || state.aiQuota.remainingToday < 2)) {
     toast(!state.aiQuota.enabled ? '当前账号尚未开通 AI 额度' : '今日剩余额度不足 2 次，无法开始。', 'error');
@@ -2064,7 +2115,7 @@ async function submitAiPipeline() {
   try {
     const value = await api.requestAi('/pipelines', {
       method: 'POST',
-      body: { sourceVideoMediaId: video.mediaId, modelId: pipeline.modelId, sceneId: pipeline.sceneId },
+      body: requestBody,
     });
     if (state.merchant !== merchant || state.aiPipeline !== pipeline) return;
     if (!value?.pipeline?.id) throw new Error('提交失败，请重试。');
@@ -4246,6 +4297,14 @@ async function handleClick(event) {
     if (ai && ai.step === 1 && !material.videoBusy) {
       const next = data.aiMode === 'video' ? 'video' : 'images';
       if (material.mode !== next) { material.mode = next; patchAiStep1Controls(); }
+    }
+    return;
+  }
+  if (data.aiPipelineMode) {
+    const pipeline = state.aiPipeline;
+    if (pipeline && !pipeline.submitting && state.ai?.type === 'set' && state.ai.step === 1) {
+      const next = data.aiPipelineMode === 'images' ? 'images' : 'video';
+      if (pipeline.mode !== next) { pipeline.mode = next; patchAiPipelineMode(); }
     }
     return;
   }

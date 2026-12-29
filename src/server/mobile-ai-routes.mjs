@@ -97,6 +97,20 @@ function parseMediaIds(value) {
   return ids;
 }
 
+function parsePipelineImageIds(value) {
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_REFS) {
+    throw invalidInput(`请选择 1–${MAX_REFS} 张有效的图片素材。`);
+  }
+  const ids = [];
+  for (const item of value) {
+    if (typeof item !== 'string' || !PIPELINE_ID.test(item) || ids.includes(item)) {
+      throw invalidInput(`请选择 1–${MAX_REFS} 张有效的图片素材。`);
+    }
+    ids.push(item);
+  }
+  return ids;
+}
+
 function signSession(studioSessionId, merchantId, secret) {
   const payload = Buffer.from(JSON.stringify({ v: 1, m: merchantId, s: studioSessionId })).toString('base64url');
   const signature = createHmac('sha256', secret).update('card-mobile-ai-session:' + payload).digest('base64url');
@@ -564,19 +578,34 @@ export function createMobileAiDispatcher({
       if (method !== 'POST') throw fail('mobile_method_not_allowed', 405, '请求方法不支持。');
       noQuery(url);
       const payload = await readJson(request);
-      if (Object.keys(payload).some(key => !['sourceVideoMediaId', 'modelId', 'sceneId'].includes(key))) {
+      const allowed = ['videoMediaId', 'sourceVideoMediaId', 'imageMediaIds', 'modelId', 'sceneId'];
+      if (Object.keys(payload).some(key => !allowed.includes(key))) {
         throw invalidInput('请求包含不支持的字段。');
       }
-      if (typeof payload.sourceVideoMediaId !== 'string' || !PIPELINE_ID.test(payload.sourceVideoMediaId)) {
-        throw invalidInput('请选择有效的视频素材。');
+      if (Object.hasOwn(payload, 'videoMediaId') && Object.hasOwn(payload, 'sourceVideoMediaId')) {
+        throw invalidInput('请求包含不支持的字段。');
+      }
+      const hasVideo = Object.hasOwn(payload, 'videoMediaId') || Object.hasOwn(payload, 'sourceVideoMediaId');
+      const hasImages = Object.hasOwn(payload, 'imageMediaIds');
+      if (hasVideo === hasImages) throw invalidInput('请选择视频或 1–3 张图片素材。');
+      let sourceVideoMediaId = '';
+      let imageMediaIds = null;
+      if (hasVideo) {
+        const value = Object.hasOwn(payload, 'videoMediaId') ? payload.videoMediaId : payload.sourceVideoMediaId;
+        if (typeof value !== 'string' || !PIPELINE_ID.test(value)) {
+          throw invalidInput('请选择有效的视频素材。');
+        }
+        sourceVideoMediaId = value;
+      } else {
+        imageMediaIds = parsePipelineImageIds(payload.imageMediaIds);
       }
       const modelId = parseModelOptionId(payload.modelId, '模特选项');
       const sceneId = parseModelOptionId(payload.sceneId, '场景选项');
       if (!modelId) throw invalidInput('模特选项无效。');
       if (!sceneId) throw invalidInput('场景选项无效。');
-      const result = await store.mobileCreateAiPipeline(token, {
-        sourceVideoMediaId: payload.sourceVideoMediaId, modelId, sceneId,
-      });
+      const result = await store.mobileCreateAiPipeline(token, hasImages
+        ? { imageMediaIds, modelId, sceneId }
+        : { sourceVideoMediaId, modelId, sceneId });
       wakePipeline();
       return respond(201, result);
     }
