@@ -177,7 +177,7 @@ test('AI pipeline top sections render only active, failed and awaiting drafts', 
   const { state } = hooks;
   assert.equal(hooks.pipelineTopSectionsHtml(), '', 'no sections without active, failed or awaiting tasks');
   state.aiPipelines = [
-    basePipeline({ id: 'p-active', status: 'extracting', awaitingConfirm: false, product: null, draftProductId: null, flatMediaId: null, modelMediaId: null }),
+    basePipeline({ id: 'p-active', status: 'extracting', awaitingConfirm: false, generatedName: null, product: null, draftProductId: null, flatMediaId: null, modelMediaId: null }),
     basePipeline({ id: 'p-failed', status: 'failed', awaitingConfirm: false, product: null, draftProductId: null, flatMediaId: null, modelMediaId: null, errorMessage: '平拍图生成失败，已退还 2 次额度，请重试。' }),
     basePipeline({ id: 'p-awaiting' }),
     basePipeline({
@@ -195,29 +195,56 @@ test('AI pipeline top sections render only active, failed and awaiting drafts', 
   assert.ok(html.includes('data-ai-pipeline-section="awaiting"'));
   assert.ok(html.includes('AI 上新任务'));
   assert.ok(html.includes('待确认上架'));
-  assert.ok(html.includes('抽帧中'));
+  assert.ok(html.includes('ai-pipeline-cards product-grid'), 'pipeline uses the two-column product grid');
+  assert.ok(html.includes('product-card product-grid-card ai-pipeline-card'));
+  assert.ok(html.includes('class="product-cover ai-pipeline-cover'), '3:4 cover uses the formal product cover slot');
+  assert.ok(html.includes('class="product-info"'), 'bottom info uses the formal product info slot');
+  assert.ok(html.includes('data-pipeline-state="running"'));
+  assert.ok(html.includes('抽帧中…'));
+  assert.ok(html.includes('ai-pipeline-skeleton'));
+  assert.ok(html.includes('ai-pipeline-title-placeholder'));
   assert.ok(html.includes('生成失败'));
+  assert.ok(html.includes('data-pipeline-state="failed"'));
   assert.ok(html.includes('data-pipeline-retry="p-failed"'));
   assert.ok(html.includes('平拍图生成失败，已退还 2 次额度，请重试。'));
+  assert.ok(html.includes('点击重试'));
   assert.ok(html.includes('法式收腰连衣裙'));
   assert.ok(html.includes('data-pipeline-open="p-awaiting"'));
-  assert.ok(html.includes('data-pipeline-edit-product="p-awaiting"'));
-  assert.ok(html.includes('data-pipeline-publish="p-awaiting"'));
-  assert.ok(html.includes('连衣裙 · 草稿未上架'));
+  assert.ok(!html.includes('data-pipeline-edit-product="p-awaiting"'), 'awaiting card stays visually identical to product cards');
+  assert.ok(!html.includes('data-pipeline-publish="p-awaiting"'), 'publish lives in the detail sheet');
+  assert.ok(html.includes('featured-badge">待确认</span>'));
+  assert.ok(html.includes('<p class="product-category">连衣裙</p>'));
+  assert.ok(!html.includes('草稿未上架'));
   assert.ok(html.includes('针织开衫'));
-  assert.ok(html.includes('模特图待重绘'));
+  assert.ok(html.includes('模特图失败'));
+  assert.ok(html.includes('data-pipeline-state="partial-failed"'));
+  assert.ok(html.includes('data-pipeline-open="p-partial"'));
   assert.ok(!html.includes('已上架款式'), 'published drafts must leave the awaiting section');
   assert.ok(!html.includes('data-ai-pipeline-card="p-published"'));
 
+  state.aiPipelines = [basePipeline({
+    id: 'p-progressive', status: 'model_running', awaitingConfirm: false, generatedName: null,
+    product: null, draftProductId: null, modelMediaId: null, flatMediaId: 'flat-1',
+  })];
+  const progressive = hooks.pipelineTopSectionsHtml();
+  assert.ok(progressive.includes('/api/mobile/media/flat-1'));
+  assert.ok(progressive.includes('ai-pipeline-cover-scan'), 'flat image gets a scan overlay while model generates');
+  assert.ok(progressive.includes('生成模特图中…'));
+  assert.ok(progressive.includes('ai-pipeline-title-placeholder'), 'title stays a placeholder before copy arrives');
+
   state.aiPipelines = [basePipeline({ activeOp: 'flat', activeOpStatus: 'running' })];
   const redrawing = hooks.pipelineTopSectionsHtml();
-  assert.ok(redrawing.includes('正在重绘平拍图…'));
-  assert.ok(redrawing.includes('重绘中'));
-  assert.ok(redrawing.includes('data-pipeline-publish="p-1" disabled'));
+  assert.ok(redrawing.includes('data-pipeline-state="redrawing"'));
+  assert.ok(redrawing.includes('ai-pipeline-redraw-mask'));
+  assert.ok(redrawing.includes('重绘中…'));
+  assert.ok(redrawing.includes('featured-badge">待确认</span>'));
+  assert.ok(!redrawing.includes('data-pipeline-publish="p-1"'), 'redraw progress keeps card identical to product cards');
   state.aiPipelines = [basePipeline({ activeOp: 'model', activeOpStatus: 'failed', activeError: '模特图重绘失败，已退还 1 次额度。' })];
   const redrawFailed = hooks.pipelineTopSectionsHtml();
+  assert.ok(redrawFailed.includes('data-pipeline-state="redraw-failed"'));
   assert.ok(redrawFailed.includes('重绘失败'));
   assert.ok(redrawFailed.includes('模特图重绘失败，已退还 1 次额度。'));
+  assert.ok(redrawFailed.includes('点击重试'));
 
   state.archived = true;
   assert.equal(hooks.pipelineTopSectionsHtml(), '');

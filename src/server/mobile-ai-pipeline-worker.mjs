@@ -114,27 +114,29 @@ export function createMobileAiPipelineWorker({
   store, storageContext, studioConfiguration, fetchImpl, now = Date.now,
   workerId = `pipeline-${process.pid}-${randomUUID().slice(0, 8)}`,
   leaseMs = 30_000, pollIntervalMs = 1500, jobPollMs = 1000, stepTimeoutMs = 10 * 60 * 1000,
-  logger = console,
+  globalConcurrency = 3, logger = console,
 } = {}) {
+  if (!Number.isInteger(globalConcurrency) || globalConcurrency < 1 || globalConcurrency > 32) {
+    throw new RangeError('globalConcurrency 必须是 1 到 32 之间的整数。');
+  }
   const studio = createStudioClient(studioConfiguration, fetchImpl);
   const enabled = PIPELINE_WORKER_METHODS.every(name => typeof store?.[name] === 'function')
     && resolveStudioConnection(studioConfiguration) !== null;
   const controller = new AbortController();
   const stopWaiters = new Set();
+  const activeTasks = new Set();
   let stopped = false;
-  let leaseLost = false;
   let scheduled = null;
-  let running = false;
+  let pumping = false;
   let pendingWake = false;
-  let activeWork = null;
 
   function runService(fn) {
     return storageContext?.runWorker ? storageContext.runWorker(fn) : fn();
   }
 
-  function throwIfInterrupted() {
+  function throwIfInterrupted(task) {
     if (stopped) throw new PipelineWorkerStopped();
-    if (leaseLost) throw new PipelineLeaseLost();
+    if (task?.leaseLost) throw new PipelineLeaseLost();
   }
 
   function isInterruption(error) {
@@ -142,8 +144,8 @@ export function createMobileAiPipelineWorker({
       || error?.code === 'ai_pipeline_conflict' || error?.code === 'storage_closed';
   }
 
-  async function callStore(fn) {
-    if (leaseLost) throw new PipelineLeaseLost();
+  async function callStore(fn, task) {
+    if (task?.leaseLost) throw new PipelineLeaseLost();
     return runService(fn);
   }
 
@@ -161,35 +163,35 @@ export function createMobileAiPipelineWorker({
     });
   }
 
-  async function update(pipelineId, patch) {
-    const result = await callStore(() => store.aiPipelineUpdate(pipelineId, workerId, patch));
+  async function update(pipelineId, patch, task) {
+    const result = await callStore(() => store.aiPipelineUpdate(pipelineId, workerId, patch), task);
     return result.pipeline;
   }
 
-  async function attachJob(pipelineId, step, jobId) {
-    const result = await callStore(() => store.aiPipelineAttachJob(pipelineId, workerId, step, jobId));
+  async function attachJob(pipelineId, step, jobId, task) {
+    const result = await callStore(() => store.aiPipelineAttachJob(pipelineId, workerId, step, jobId), task);
     return result.pipeline;
   }
 
-  async function refund(pipelineId, step, reason) {
-    return callStore(() => store.aiPipelineRefundReservation(pipelineId, workerId, step, reason));
+  async function refund(pipelineId, step, reason, task) {
+    return callStore(() => store.aiPipelineRefundReservation(pipelineId, workerId, step, reason), task);
   }
 
-  async function importImage(merchantId, payload) {
-    return callStore(() => store.aiPipelineImportImage(merchantId, payload));
+  async function importImage(merchantId, payload, task) {
+    return callStore(() => store.aiPipelineImportImage(merchantId, payload), task);
   }
 
-  async function loadMedia(merchantId, mediaId) {
-    return callStore(() => store.aiPipelineGetMedia(merchantId, mediaId));
+  async function loadMedia(merchantId, mediaId, task) {
+    return callStore(() => store.aiPipelineGetMedia(merchantId, mediaId), task);
   }
 
-  async function loadKeyframeFiles(record) {
+  async function loadKeyframeFiles(record, task) {
     if (!Array.isArray(record.keyframeMediaIds) || !record.keyframeMediaIds.length) {
       throw new PipelineStageError('缺少关键帧');
     }
     const files = [];
     for (const [index, mediaId] of record.keyframeMediaIds.entries()) {
-      const media = await loadMedia(record.merchantId, mediaId);
+      const media = await loadMedia(record.merchantId, mediaId, task);
       const contentType = String(media?.contentType || '').toLowerCase();
       const bytes = media?.content instanceof Uint8Array ? Buffer.from(media.content) : null;
       if (!bytes || !bytes.length || !isImageContentType(contentType)) {
@@ -215,16 +217,16 @@ export function createMobileAiPipelineWorker({
     return { contentType: String(payload.contentType).toLowerCase(), bytes: Buffer.from(payload.bytes) };
   }
 
-  async function pollJob(record, jobId, startedAtMs, label) {
+  async function pollJob(record, jobId, startedAtMs, label, task) {
     for (;;) {
-      throwIfInterrupted();
+      throwIfInterrupted(task);
       if (now() - startedAtMs >= stepTimeoutMs) throw new PipelineStepTimeout(label);
       let status;
       try {
         status = await studio.getJob({ merchantId: record.merchantId, jobId, signal: controller.signal });
       } catch (error) {
         if (isInterruption(error)) throw error;
-        throwIfInterrupted();
+        throwIfInterrupted(task);
         if (error instanceof MerchantStoreError && ['ai_job_not_found', 'ai_job_failed'].includes(error.code)) {
           throw new PipelineJobFailed();
         }
@@ -238,29 +240,29 @@ export function createMobileAiPipelineWorker({
     }
   }
 
-  async function failInitialStage(record, failedStep, errorCode, message) {
+  async function failInitialStage(record, failedStep, errorCode, message, task) {
     try {
-      await refund(record.id, 'flat', message);
+      await refund(record.id, 'flat', message, task);
     } catch (error) {
       if (isInterruption(error)) throw error;
-      throwIfInterrupted();
+      throwIfInterrupted(task);
       throw error;
     }
     try {
-      await refund(record.id, 'model', message);
+      await refund(record.id, 'model', message, task);
     } catch (error) {
       if (isInterruption(error)) throw error;
-      throwIfInterrupted();
+      throwIfInterrupted(task);
       throw error;
     }
-    return update(record.id, { status: 'failed', failedStep, errorCode, errorMessage: message });
+    return update(record.id, { status: 'failed', failedStep, errorCode, errorMessage: message }, task);
   }
 
-  async function processExtract(record) {
+  async function processExtract(record, task) {
     let current = record;
     try {
       if (!Array.isArray(current.keyframeMediaIds) || !current.keyframeMediaIds.length) {
-        const media = await loadMedia(current.merchantId, current.sourceVideoMediaId);
+        const media = await loadMedia(current.merchantId, current.sourceVideoMediaId, task);
         const bytes = media?.content instanceof Uint8Array ? Buffer.from(media.content) : null;
         if (!bytes || !bytes.length) throw new PipelineStageError('视频素材无效');
         const contentType = typeof media.contentType === 'string' && media.contentType
@@ -270,7 +272,7 @@ export function createMobileAiPipelineWorker({
         const extracted = await studio.extractVideo({
           bytes, filename, contentType, targetFrames: 20, signal: controller.signal,
         });
-        throwIfInterrupted();
+        throwIfInterrupted(task);
         const session = extracted?.session;
         if (!session || typeof session.id !== 'string' || !Array.isArray(session.frames)) {
           throw new PipelineStageError('抽帧结果无效');
@@ -284,62 +286,62 @@ export function createMobileAiPipelineWorker({
             : Array.isArray(picked?.session?.aiPick?.picks) ? picked.session.aiPick.picks : [];
         } catch (error) {
           if (isInterruption(error)) throw error;
-          throwIfInterrupted();
+          throwIfInterrupted(task);
           picks = [];
         }
         const selected = selectPipelineKeyframes(frames, picks);
         if (!selected.length) throw new PipelineStageError('未选出关键帧');
         const mediaIds = [];
         for (const index of selected) {
-          throwIfInterrupted();
+          throwIfInterrupted(task);
           const frame = await studio.sessionFrame(session.id, index, 'card', { signal: controller.signal });
           const image = assertImagePayload(frame);
-          const asset = await importImage(current.merchantId, image);
+          const asset = await importImage(current.merchantId, image, task);
           mediaIds.push(asset.id);
         }
-        return update(current.id, { keyframeMediaIds: mediaIds, status: 'flat_running' });
+        return update(current.id, { keyframeMediaIds: mediaIds, status: 'flat_running' }, task);
       }
-      return update(current.id, { status: 'flat_running' });
+      return update(current.id, { status: 'flat_running' }, task);
     } catch (error) {
       if (isInterruption(error)) throw error;
-      throwIfInterrupted();
+      throwIfInterrupted(task);
       const timeout = error instanceof PipelineStepTimeout;
       const message = timeout ? '视频抽帧超时，已退还 2 次额度，请重试。' : '视频抽帧失败，已退还 2 次额度，请重试。';
-      return failInitialStage(current, 'extract', timeout ? 'ai_pipeline_extract_timeout' : 'ai_pipeline_extract_failed', message);
+      return failInitialStage(current, 'extract', timeout ? 'ai_pipeline_extract_timeout' : 'ai_pipeline_extract_failed', message, task);
     }
   }
 
-  async function processFlat(record) {
+  async function processFlat(record, task) {
     let current = record;
     const startedAt = isoDate(record.updatedAt, now());
     try {
       if (!current.flatStudioJobId) {
-        const files = await loadKeyframeFiles(current);
+        const files = await loadKeyframeFiles(current, task);
         const submitted = await studio.submitFlatLayPipeline({
           merchantId: current.merchantId,
           files,
           requestId: pipelineRequestId(current.id, 'flat', current.flatReservationId),
           signal: controller.signal,
         });
-        current = await attachJob(current.id, 'flat', assertJobId(submitted));
+        current = await attachJob(current.id, 'flat', assertJobId(submitted), task);
       }
-      throwIfInterrupted();
-      await pollJob(current, current.flatStudioJobId, startedAt, 'flat');
+      throwIfInterrupted(task);
+      await pollJob(current, current.flatStudioJobId, startedAt, 'flat', task);
       const image = assertImagePayload(await studio.getJobImage({
         merchantId: current.merchantId, jobId: current.flatStudioJobId, variant: 'card', signal: controller.signal,
       }));
-      const asset = await importImage(current.merchantId, image);
-      return update(current.id, { status: 'copy_running', flatMediaId: asset.id });
+      const asset = await importImage(current.merchantId, image, task);
+      return update(current.id, { status: 'copy_running', flatMediaId: asset.id }, task);
     } catch (error) {
       if (isInterruption(error)) throw error;
-      throwIfInterrupted();
+      throwIfInterrupted(task);
       const timeout = error instanceof PipelineStepTimeout;
       const message = timeout ? '平拍图生成超时，已退还 2 次额度，请重试。' : '平拍图生成失败，已退还 2 次额度，请重试。';
-      return failInitialStage(current, 'flat', timeout ? 'ai_pipeline_flat_timeout' : 'ai_pipeline_flat_failed', message);
+      return failInitialStage(current, 'flat', timeout ? 'ai_pipeline_flat_timeout' : 'ai_pipeline_flat_failed', message, task);
     }
   }
 
-  async function processCopy(record) {
+  async function processCopy(record, task) {
     let current = record;
     if (!current.draftProductId) {
       try {
@@ -347,18 +349,18 @@ export function createMobileAiPipelineWorker({
           name: 'AI 上新款',
           description: '',
           mediaIds: [current.flatMediaId],
-        }));
+        }), task);
         current = created.pipeline;
       } catch (error) {
         if (isInterruption(error)) throw error;
-        throwIfInterrupted();
-        return failInitialStage(current, 'flat', 'ai_pipeline_flat_failed', '草稿商品创建失败，已退还 2 次额度，请重试。');
+        throwIfInterrupted(task);
+        return failInitialStage(current, 'flat', 'ai_pipeline_flat_failed', '草稿商品创建失败，已退还 2 次额度，请重试。', task);
       }
     }
     if (!current.generatedName) {
       let copy;
       try {
-        const categoryResult = await callStore(() => store.aiPipelineCategories(current.merchantId));
+        const categoryResult = await callStore(() => store.aiPipelineCategories(current.merchantId), task);
         const categories = Array.isArray(categoryResult?.items)
           ? categoryResult.items.filter(item => item && typeof item.id === 'string' && item.id
             && typeof item.name === 'string' && item.name).slice(0, 50)
@@ -370,7 +372,7 @@ export function createMobileAiPipelineWorker({
         copy = normalizeGeneratedCopy(raw, categories);
       } catch (error) {
         if (isInterruption(error)) throw error;
-        throwIfInterrupted();
+        throwIfInterrupted(task);
         copy = normalizeGeneratedCopy(null, []);
       }
       current = await update(current.id, {
@@ -379,7 +381,7 @@ export function createMobileAiPipelineWorker({
         generatedTags: copy.tags,
         categoryId: copy.categoryId,
         categoryConfidence: copy.confidence,
-      });
+      }, task);
     }
     try {
       await callStore(() => store.aiPipelineUpdateDraftProduct(current.id, workerId, {
@@ -387,34 +389,34 @@ export function createMobileAiPipelineWorker({
         description: current.generatedDescription || '',
         categoryId: current.categoryId ?? null,
         mediaIds: [current.flatMediaId],
-      }));
+      }), task);
     } catch (error) {
       if (isInterruption(error)) throw error;
-      throwIfInterrupted();
+      throwIfInterrupted(task);
       try {
         current = await update(current.id, {
           generatedName: 'AI 上新款', generatedDescription: '', generatedTags: [],
           categoryId: null, categoryConfidence: null,
-        });
+        }, task);
         await callStore(() => store.aiPipelineUpdateDraftProduct(current.id, workerId, {
           name: 'AI 上新款', description: '', categoryId: null, mediaIds: [current.flatMediaId],
-        }));
+        }), task);
       } catch (fallbackError) {
         if (isInterruption(fallbackError)) throw fallbackError;
-        throwIfInterrupted();
-        return failInitialStage(current, 'flat', 'ai_pipeline_flat_failed', '草稿商品创建失败，已退还 2 次额度，请重试。');
+        throwIfInterrupted(task);
+        return failInitialStage(current, 'flat', 'ai_pipeline_flat_failed', '草稿商品创建失败，已退还 2 次额度，请重试。', task);
       }
     }
-    return update(current.id, { status: 'model_running' });
+    return update(current.id, { status: 'model_running' }, task);
   }
 
-  async function processModel(record) {
+  async function processModel(record, task) {
     let current = record;
     const startedAt = isoDate(record.updatedAt, now());
     try {
       if (!current.flatMediaId) throw new PipelineStageError('缺少平拍图');
       if (!current.modelStudioJobId) {
-        const flat = await loadMedia(current.merchantId, current.flatMediaId);
+        const flat = await loadMedia(current.merchantId, current.flatMediaId, task);
         const bytes = flat?.content instanceof Uint8Array ? Buffer.from(flat.content) : null;
         const contentType = String(flat?.contentType || '').toLowerCase();
         if (!bytes || !bytes.length || !isImageContentType(contentType)) throw new PipelineStageError('平拍图素材无效');
@@ -426,40 +428,40 @@ export function createMobileAiPipelineWorker({
           requestId: pipelineRequestId(current.id, 'model', current.modelReservationId),
           signal: controller.signal,
         });
-        current = await attachJob(current.id, 'model', assertJobId(submitted));
+        current = await attachJob(current.id, 'model', assertJobId(submitted), task);
       }
-      throwIfInterrupted();
-      await pollJob(current, current.modelStudioJobId, startedAt, 'model');
+      throwIfInterrupted(task);
+      await pollJob(current, current.modelStudioJobId, startedAt, 'model', task);
       const image = assertImagePayload(await studio.getJobImage({
         merchantId: current.merchantId, jobId: current.modelStudioJobId, variant: 'card', signal: controller.signal,
       }));
-      const asset = await importImage(current.merchantId, image);
+      const asset = await importImage(current.merchantId, image, task);
       await callStore(() => store.aiPipelineUpdateDraftProduct(current.id, workerId, {
         mediaIds: [asset.id, current.flatMediaId],
-      }));
+      }), task);
       return update(current.id, {
         status: 'pending_confirm',
         modelMediaId: asset.id,
         failedStep: null,
         errorCode: null,
         errorMessage: null,
-      });
+      }, task);
     } catch (error) {
       if (isInterruption(error)) throw error;
-      throwIfInterrupted();
+      throwIfInterrupted(task);
       const timeout = error instanceof PipelineStepTimeout;
       const message = timeout ? '模特图生成超时，已退还 1 次额度，可重绘模特图。' : '模特图生成失败，已退还 1 次额度，可重绘模特图。';
-      await refund(current.id, 'model', message);
+      await refund(current.id, 'model', message, task);
       return update(current.id, {
         status: 'partial_failed',
         failedStep: 'model',
         errorCode: timeout ? 'ai_pipeline_model_timeout' : 'ai_pipeline_model_failed',
         errorMessage: message,
-      });
+      }, task);
     }
   }
 
-  async function processActive(record) {
+  async function processActive(record, task) {
     let current = record;
     const op = current.activeOp;
     const startedAt = isoDate(record.updatedAt, now());
@@ -469,7 +471,7 @@ export function createMobileAiPipelineWorker({
       if (!current.activeStudioJobId) {
         let submitted;
         if (op === 'flat') {
-          const files = await loadKeyframeFiles(current);
+          const files = await loadKeyframeFiles(current, task);
           submitted = await studio.submitFlatLayPipeline({
             merchantId: current.merchantId,
             files,
@@ -478,7 +480,7 @@ export function createMobileAiPipelineWorker({
           });
         } else {
           if (!current.flatMediaId) throw new PipelineStageError('缺少平拍图');
-          const flat = await loadMedia(current.merchantId, current.flatMediaId);
+          const flat = await loadMedia(current.merchantId, current.flatMediaId, task);
           const bytes = flat?.content instanceof Uint8Array ? Buffer.from(flat.content) : null;
           const contentType = String(flat?.contentType || '').toLowerCase();
           if (!bytes || !bytes.length || !isImageContentType(contentType)) throw new PipelineStageError('平拍图素材无效');
@@ -491,17 +493,17 @@ export function createMobileAiPipelineWorker({
             signal: controller.signal,
           });
         }
-        current = await attachJob(current.id, 'active', assertJobId(submitted));
+        current = await attachJob(current.id, 'active', assertJobId(submitted), task);
       }
-      throwIfInterrupted();
-      await pollJob(current, current.activeStudioJobId, startedAt, label);
+      throwIfInterrupted(task);
+      await pollJob(current, current.activeStudioJobId, startedAt, label, task);
       const image = assertImagePayload(await studio.getJobImage({
         merchantId: current.merchantId, jobId: current.activeStudioJobId, variant: 'card', signal: controller.signal,
       }));
-      const asset = await importImage(current.merchantId, image);
+      const asset = await importImage(current.merchantId, image, task);
       if (op === 'flat') {
         const mediaIds = current.modelMediaId ? [current.modelMediaId, asset.id] : [asset.id];
-        await callStore(() => store.aiPipelineUpdateDraftProduct(current.id, workerId, { mediaIds }));
+        await callStore(() => store.aiPipelineUpdateDraftProduct(current.id, workerId, { mediaIds }), task);
         return update(current.id, {
           flatMediaId: asset.id,
           activeOp: null,
@@ -511,11 +513,11 @@ export function createMobileAiPipelineWorker({
           activeModelId: null,
           activeSceneId: null,
           activeError: null,
-        });
+        }, task);
       }
       await callStore(() => store.aiPipelineUpdateDraftProduct(current.id, workerId, {
         mediaIds: [asset.id, current.flatMediaId],
-      }));
+      }), task);
       return update(current.id, {
         modelMediaId: asset.id,
         modelId: current.activeModelId || current.modelId,
@@ -531,30 +533,30 @@ export function createMobileAiPipelineWorker({
         activeModelId: null,
         activeSceneId: null,
         activeError: null,
-      });
+      }, task);
     } catch (error) {
       if (isInterruption(error)) throw error;
-      throwIfInterrupted();
+      throwIfInterrupted(task);
       const timeout = error instanceof PipelineStepTimeout;
       const prefix = STAGE_LABELS[label];
       const reason = `${prefix}${timeout ? '超时' : '失败'}，已退还 1 次额度。`;
-      const result = await refund(current.id, 'active', reason);
+      const result = await refund(current.id, 'active', reason, task);
       return result.pipeline;
     }
   }
 
-  async function processClaimed(initial) {
+  async function processClaimed(initial, task = { leaseLost: false }) {
     let record = initial;
     const heartbeatInterval = Math.max(250, Math.min(Math.floor(leaseMs / 3), 20_000));
     let heartbeatBusy = false;
     const heartbeat = setInterval(async () => {
-      if (heartbeatBusy || stopped) return;
+      if (heartbeatBusy || stopped || task.leaseLost) return;
       heartbeatBusy = true;
       try {
         const result = await runService(() => store.aiPipelineHeartbeat(record.id, workerId, leaseMs));
-        if (!result?.alive) leaseLost = true;
+        if (!result?.alive) task.leaseLost = true;
       } catch {
-        leaseLost = true;
+        task.leaseLost = true;
       } finally {
         heartbeatBusy = false;
       }
@@ -562,26 +564,26 @@ export function createMobileAiPipelineWorker({
     heartbeat.unref?.();
     try {
       for (let guard = 0; guard < 12; guard += 1) {
-        throwIfInterrupted();
+        throwIfInterrupted(task);
         if (record.activeOpStatus === 'running') {
-          await processActive(record);
+          await processActive(record, task);
           return;
         }
         switch (record.status) {
           case 'queued':
-            record = await update(record.id, { status: 'extracting' });
+            record = await update(record.id, { status: 'extracting' }, task);
             continue;
           case 'extracting':
-            record = await processExtract(record);
+            record = await processExtract(record, task);
             continue;
           case 'flat_running':
-            record = await processFlat(record);
+            record = await processFlat(record, task);
             continue;
           case 'copy_running':
-            record = await processCopy(record);
+            record = await processCopy(record, task);
             continue;
           case 'model_running':
-            record = await processModel(record);
+            record = await processModel(record, task);
             continue;
           default:
             return;
@@ -605,48 +607,89 @@ export function createMobileAiPipelineWorker({
       throw error;
     }
     if (!claim?.claimed || !claim.pipeline) return false;
-    await processClaimed(claim.pipeline);
+    await processClaimed(claim.pipeline, { leaseLost: false });
     return true;
   }
 
+  let pumpWork = null;
+
   function schedule(delay) {
-    if (!enabled || stopped || scheduled || running) return;
+    if (!enabled || stopped || scheduled || pumping || activeTasks.size >= globalConcurrency) return;
     scheduled = setTimeout(() => {
       scheduled = null;
-      runCycle();
+      startCycle();
     }, delay);
     scheduled.unref?.();
   }
 
-  function runCycle() {
-    if (!enabled || stopped || running) {
-      if (!stopped && running) pendingWake = true;
-      return;
+  function scheduleImmediate() {
+    if (!enabled || stopped) return;
+    if (scheduled) {
+      clearTimeout(scheduled);
+      scheduled = null;
     }
-    running = true;
-    activeWork = (async () => {
-      try {
-        while (!stopped && enabled) {
-          const processed = await processNext();
-          if (!processed) break;
-        }
-      } catch (error) {
-        if (!(error instanceof PipelineWorkerStopped) && !(error instanceof PipelineLeaseLost)) {
+    schedule(0);
+  }
+
+  function launchTask(pipeline) {
+    const task = { leaseLost: false };
+    const work = processClaimed(pipeline, task)
+      .catch(error => {
+        if (!stopped && !isInterruption(error)) {
           logger?.warn?.('AI 上新流水线任务暂时无法处理，将重新检查。');
         }
+      })
+      .finally(() => {
+        activeTasks.delete(work);
+        if (!stopped) {
+          pendingWake = true;
+          scheduleImmediate();
+        }
+      });
+    activeTasks.add(work);
+  }
+
+  function startCycle() {
+    if (!enabled || stopped || pumping) return;
+    if (activeTasks.size >= globalConcurrency) return;
+    pumping = true;
+    const work = (async () => {
+      try {
+        while (!stopped && enabled && activeTasks.size < globalConcurrency) {
+          let claim;
+          try {
+            claim = await runService(() => store.aiPipelineClaimNext(workerId, leaseMs));
+          } catch (error) {
+            if (!stopped) {
+              pendingWake = true;
+              logger?.warn?.('AI 上新流水线任务暂时无法处理，将重新检查。');
+            }
+            break;
+          }
+          if (stopped) break;
+          if (!claim?.claimed || !claim.pipeline) break;
+          launchTask(claim.pipeline);
+        }
       } finally {
-        running = false;
-        activeWork = null;
-        const immediate = pendingWake;
-        pendingWake = false;
-        if (!stopped) schedule(immediate ? 0 : pollIntervalMs);
+        pumping = false;
+        pumpWork = null;
+        if (!stopped && enabled && activeTasks.size < globalConcurrency) {
+          if (pendingWake) {
+            pendingWake = false;
+            schedule(0);
+          } else {
+            schedule(pollIntervalMs);
+          }
+        }
       }
     })();
+    pumpWork = work;
   }
 
   return {
     enabled,
     workerId,
+    globalConcurrency,
     start() {
       if (!enabled || stopped) return;
       schedule(0);
@@ -654,12 +697,12 @@ export function createMobileAiPipelineWorker({
     wake() {
       if (!enabled || stopped) return;
       pendingWake = true;
-      if (running) return;
       if (scheduled) {
         clearTimeout(scheduled);
         scheduled = null;
       }
-      runCycle();
+      if (pumping || activeTasks.size >= globalConcurrency) return;
+      startCycle();
     },
     runOnce: processNext,
     close() {
@@ -673,7 +716,7 @@ export function createMobileAiPipelineWorker({
         controller.abort();
         for (const done of [...stopWaiters]) done();
       }
-      return activeWork ? activeWork.catch(() => {}) : Promise.resolve();
+      return Promise.allSettled([pumpWork, ...activeTasks]).then(() => {});
     },
   };
 }

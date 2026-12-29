@@ -28,6 +28,7 @@ test('production configuration validates the exact root AppID and keeps all noti
   assert.equal(config.notificationSendingEnabled, false);
   assert.equal(config.mobileEnabled, true);
   assert.equal(config.trustProxy, false);
+  assert.equal(config.pipelineWorkerConcurrency, 3);
   assert.equal(config.shutdownTimeoutMs, 20_000);
   assert.ok(Object.isFrozen(config));
 });
@@ -52,6 +53,8 @@ test('production configuration rejects incomplete, mismatched and malformed cred
     ['CARD_MOBILE_ENABLED', 'true'], ['CARD_MOBILE_ENABLED', 'yes'], ['CARD_MOBILE_ENABLED', ''],
     ['CARD_TRUSTED_PROXY', 'true'], ['CARD_TRUSTED_PROXY', 'yes'], ['CARD_TRUSTED_PROXY', ''],
     ['PORT', '0'], ['PORT', '65536'], ['PORT', '08080'], ['PORT', '1e3'],
+    ['CARD_AI_PIPELINE_WORKER_CONCURRENCY', '0'], ['CARD_AI_PIPELINE_WORKER_CONCURRENCY', '33'],
+    ['CARD_AI_PIPELINE_WORKER_CONCURRENCY', '02'], ['CARD_AI_PIPELINE_WORKER_CONCURRENCY', 'many'],
     ['CARD_SHUTDOWN_TIMEOUT_MS', '99'], ['CARD_SHUTDOWN_TIMEOUT_MS', '60001'],
   ];
   for (const [name, value] of cases) {
@@ -85,6 +88,13 @@ test('CARD_TRUSTED_PROXY stays off by default and only an explicit 1 enables for
   assert.equal(parseProductionConfig(environment()).trustProxy, false);
   assert.equal(parseProductionConfig({ ...environment(), CARD_TRUSTED_PROXY: '0' }).trustProxy, false);
   assert.equal(parseProductionConfig({ ...environment(), CARD_TRUSTED_PROXY: '1' }).trustProxy, true);
+});
+
+test('CARD_AI_PIPELINE_WORKER_CONCURRENCY defaults to three and accepts bounded integers', () => {
+  assert.equal(parseProductionConfig(environment()).pipelineWorkerConcurrency, 3);
+  assert.equal(parseProductionConfig({ ...environment(), CARD_AI_PIPELINE_WORKER_CONCURRENCY: '1' }).pipelineWorkerConcurrency, 1);
+  assert.equal(parseProductionConfig({ ...environment(), CARD_AI_PIPELINE_WORKER_CONCURRENCY: '5' }).pipelineWorkerConcurrency, 5);
+  assert.equal(parseProductionConfig({ ...environment(), CARD_AI_PIPELINE_WORKER_CONCURRENCY: '32' }).pipelineWorkerConcurrency, 32);
 });
 
 test('invalid production configuration is rejected before any storage-factory side effect', async () => {

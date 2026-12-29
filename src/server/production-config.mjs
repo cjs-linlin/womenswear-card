@@ -86,6 +86,7 @@ export function parseProductionConfig(environment = process.env, { now = Date.no
       mobileEnabled,
       trustProxy,
       studioConfiguration,
+      pipelineWorkerConcurrency: integer(environment.CARD_AI_PIPELINE_WORKER_CONCURRENCY, 3, 1, 32, 'CARD_AI_PIPELINE_WORKER_CONCURRENCY'),
       shutdownTimeoutMs: integer(environment.CARD_SHUTDOWN_TIMEOUT_MS, 20_000, 100, 60_000, 'CARD_SHUTDOWN_TIMEOUT_MS'),
     });
   } catch (error) { throw new ProductionConfigurationError(configurationRule(error) ?? rule); }

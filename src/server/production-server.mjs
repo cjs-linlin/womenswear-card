@@ -127,6 +127,7 @@ export async function startProductionMerchantServer({
     startupStage = 'http-handler';
     pipelineWorker = createMobileAiPipelineWorker({
       store: services.store, storageContext: services, now, studioConfiguration: configuration.studioConfiguration,
+      globalConcurrency: configuration.pipelineWorkerConcurrency,
     });
     const application = createMerchantHttpHandler({
       store: services.store, adminAuth: services.adminAuth, now, wakeNotifications, wechat,

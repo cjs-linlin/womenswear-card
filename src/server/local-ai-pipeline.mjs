@@ -6,7 +6,7 @@ import {
   aiJobConflict, aiReservationNotFound,
 } from './storage/domain/mobile-ai.mjs';
 import {
-  AI_PIPELINE_QUEUE_LIMIT, AI_PIPELINE_STATUSES, AI_PIPELINE_TERMINAL_STATUSES,
+  AI_PIPELINE_QUEUE_LIMIT, AI_PIPELINE_MERCHANT_CONCURRENCY_LIMIT, AI_PIPELINE_STATUSES, AI_PIPELINE_TERMINAL_STATUSES,
   AI_PIPELINE_ID_PATTERN, AI_PIPELINE_MODEL_PATTERN, AI_PIPELINE_WORKER_PATTERN,
   AI_PIPELINE_JOB_PATTERN, AI_PIPELINE_UUID_PATTERN,
   aiPipelineNotFound, aiPipelineConflict, aiPipelineQueueFull,
@@ -350,14 +350,19 @@ export function localAiPipeline(database, {
       return transaction(() => {
         const at = now();
         database.prepare('UPDATE merchant_ai_pipelines SET lease_owner=NULL, lease_expires_at=NULL WHERE lease_owner IS NOT NULL AND lease_expires_at<=?').run(at);
-        if (database.prepare('SELECT 1 FROM merchant_ai_pipelines WHERE lease_owner IS NOT NULL LIMIT 1').get()) {
-          return { claimed: false, pipeline: null };
-        }
-        let row = database.prepare(`SELECT * FROM merchant_ai_pipelines
-          WHERE status IN ('extracting','flat_running','copy_running','model_running') OR active_op_status='running'
-          ORDER BY updated_at ASC, id ASC LIMIT 1`).get();
-        if (!row) row = database.prepare(
-          "SELECT * FROM merchant_ai_pipelines WHERE status='queued' ORDER BY created_at ASC, id ASC LIMIT 1").get();
+        const maxConcurrent = AI_PIPELINE_MERCHANT_CONCURRENCY_LIMIT;
+        let row = database.prepare(`SELECT p.* FROM merchant_ai_pipelines p
+          WHERE p.lease_owner IS NULL
+            AND (SELECT count(*) FROM merchant_ai_pipelines l
+              WHERE l.merchant_id=p.merchant_id AND l.lease_owner IS NOT NULL) < ?
+            AND (p.status IN ('extracting','flat_running','copy_running','model_running') OR p.active_op_status='running')
+          ORDER BY p.updated_at ASC, p.id ASC LIMIT 1`).get(maxConcurrent);
+        if (!row) row = database.prepare(`SELECT p.* FROM merchant_ai_pipelines p
+          WHERE p.lease_owner IS NULL
+            AND (SELECT count(*) FROM merchant_ai_pipelines l
+              WHERE l.merchant_id=p.merchant_id AND l.lease_owner IS NOT NULL) < ?
+            AND p.status='queued'
+          ORDER BY p.created_at ASC, p.id ASC LIMIT 1`).get(maxConcurrent);
         if (!row) return { claimed: false, pipeline: null };
         database.prepare('UPDATE merchant_ai_pipelines SET lease_owner=?, lease_expires_at=?, attempt_count=attempt_count+1 WHERE id=?')
           .run(workerId, at + leaseMs, row.id);

@@ -275,6 +275,50 @@ test('AI pipeline creates drafts, runs worker leases, redraws and refunds locall
   assert.equal(media.bytes, PNG.length);
 });
 
+test('AI pipeline claims up to three concurrent tasks per merchant and reclaims expired leases', async t => {
+  const f = await fixture(t);
+  f.store.updateMerchantConfig(f.merchant.id, { aiFlatDailyLimit: 30 });
+  f.store.updateMerchantConfig(f.other.id, { aiFlatDailyLimit: 10 });
+  const video = f.store.uploadMedia(f.merchant.id, { kind: 'video', bytes: MP4, contentType: 'video/mp4' });
+  const otherVideo = f.store.uploadMedia(f.other.id, { kind: 'video', bytes: MP4, contentType: 'video/mp4' });
+  const ids = [];
+  for (let index = 0; index < 4; index += 1) {
+    const created = f.store.mobileCreateAiPipeline(f.token, {
+      sourceVideoMediaId: video.id, modelId: 'm-french', sceneId: 'studio',
+    });
+    ids.push(created.pipeline.id);
+    f.advance(10);
+  }
+  const claimed = ['worker-1', 'worker-2', 'worker-3'].map(workerId => f.store.aiPipelineClaimNext(workerId, 60000));
+  assert.deepEqual(claimed.map(item => item.claimed), [true, true, true]);
+  assert.deepEqual(claimed.map(item => item.pipeline.id), ids.slice(0, 3));
+  assert.deepEqual(claimed.map(item => item.pipeline.leaseOwner), ['worker-1', 'worker-2', 'worker-3']);
+  assert.equal(f.store.aiPipelineClaimNext('worker-4', 60000).claimed, false, 'fourth same-merchant task waits');
+
+  // Releasing one lease frees a concurrency slot for the queued task.
+  const released = f.store.aiPipelineReleaseLease(ids[0], 'worker-1');
+  assert.equal(released.released, true);
+  const nextClaim = f.store.aiPipelineClaimNext('worker-4', 60000);
+  assert.equal(nextClaim.claimed, true);
+  assert.equal(nextClaim.pipeline.id, ids[0]);
+
+  // Another merchant can still claim while the first merchant is at its cap.
+  const otherCreated = f.store.mobileCreateAiPipeline(f.otherToken, {
+    sourceVideoMediaId: otherVideo.id, modelId: 'm-french', sceneId: 'studio',
+  });
+  const otherClaim = f.store.aiPipelineClaimNext('worker-5', 60000);
+  assert.equal(otherClaim.claimed, true);
+  assert.equal(otherClaim.pipeline.id, otherCreated.pipeline.id);
+  assert.equal(otherClaim.pipeline.merchantId, f.other.id);
+
+  // Expired leases release their slots without leaking ownership.
+  f.advance(60001);
+  const recovered = f.store.aiPipelineClaimNext('worker-6', 60000);
+  assert.equal(recovered.claimed, true);
+  assert.equal(recovered.pipeline.leaseOwner, 'worker-6');
+  assert.equal(f.store.aiPipelineHeartbeat(recovered.pipeline.id, recovered.pipeline.leaseOwner, 60000).alive, true);
+});
+
 test('AI pipeline enforces queue limits, failure refunds, retry and expired lease recovery', async t => {
   const f = await fixture(t);
   f.store.updateMerchantConfig(f.merchant.id, { aiFlatDailyLimit: 30 });

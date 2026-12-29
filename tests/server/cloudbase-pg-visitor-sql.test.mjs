@@ -255,8 +255,8 @@ test('39-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
   const ledger = (await db.query(
     'SELECT version,name,schema_contract_version,application_table_count FROM card_meta.schema_migrations ORDER BY version',
   )).rows;
-  assert.equal(ledger.length, 40);
-  assert.deepEqual(ledger.slice(-10), [
+  assert.equal(ledger.length, 41);
+  assert.deepEqual(ledger.slice(-11), [
     { version: '20261214011000', name: 'card_mobile_content_media', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261214012000', name: 'card_mobile_runtime', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261215010000', name: 'card_visitor_h5', schema_contract_version: 2, application_table_count: 30 },
@@ -267,9 +267,10 @@ test('39-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
     { version: '20261225010000', name: 'card_mobile_ai_quota', schema_contract_version: 2, application_table_count: 32 },
     { version: '20261228010000', name: 'card_merchant_rename', schema_contract_version: 2, application_table_count: 32 },
     { version: '20261229010000', name: 'card_mobile_ai_pipeline', schema_contract_version: 2, application_table_count: 33 },
+    { version: '20261229020000', name: 'card_mobile_ai_pipeline_concurrency', schema_contract_version: 2, application_table_count: 33 },
   ]);
   assert.deepEqual(ledger.at(-1), {
-    version: '20261229010000', name: 'card_mobile_ai_pipeline',
+    version: '20261229020000', name: 'card_mobile_ai_pipeline_concurrency',
     schema_contract_version: 2, application_table_count: 33,
   });
   const readiness = (await serviceQuery(db,
@@ -279,10 +280,10 @@ test('39-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
     ready: true, migrations: ledger.map(row => row.version),
     rpcCount: MOBILE_READINESS_RPC_COUNT, tableCount: MOBILE_READINESS_TABLE_COUNT,
   });
-  assert.equal(readiness.migrations.length, 40);
+  assert.equal(readiness.migrations.length, 41);
   assert.equal(MOBILE_READINESS_RPC_COUNT, 90);
   assert.equal(MOBILE_READINESS_TABLE_COUNT, 33);
-  assert.equal(MOBILE_MIGRATION_FILES.length, 11);
+  assert.equal(MOBILE_MIGRATION_FILES.length, 12);
   assert.equal(MOBILE_MIGRATION_FILES[4], '20261216010000_card_visitor_showcase.sql');
   assert.equal(MOBILE_MIGRATION_FILES[5], '20261217010000_card_visitor_merchant_columns.sql');
   assert.equal(MOBILE_MIGRATION_FILES[6], '20261217020000_card_mobile_video.sql');
@@ -290,6 +291,7 @@ test('39-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
   assert.equal(MOBILE_MIGRATION_FILES[8], '20261225010000_card_mobile_ai_quota.sql');
   assert.equal(MOBILE_MIGRATION_FILES[9], '20261228010000_card_merchant_rename.sql');
   assert.equal(MOBILE_MIGRATION_FILES[10], '20261229010000_card_mobile_ai_pipeline.sql');
+  assert.equal(MOBILE_MIGRATION_FILES[11], '20261229020000_card_mobile_ai_pipeline_concurrency.sql');
 
   const fingerprint = async () => (await db.query(
     `SELECT (SELECT count(*)::int FROM card_app.visitor_card_settings) AS settings,
@@ -710,13 +712,14 @@ test('39-migration visitor catalog, RLS, ACL, indexes, constraints, guards and r
   } catch (error) { metadataDrift = error; }
   assert.equal(metadataDrift?.code, 'PT400');
   assert.deepEqual(decodeCardError(metadataDrift), { code: 'business_rpc_invalid', messageKey: 'default' });
-  assert.equal(MOBILE_MIGRATION_FILES.length, 11);
+  assert.equal(MOBILE_MIGRATION_FILES.length, 12);
   assert.equal(MOBILE_MIGRATION_FILES[5], '20261217010000_card_visitor_merchant_columns.sql');
   assert.equal(MOBILE_MIGRATION_FILES[6], '20261217020000_card_mobile_video.sql');
   assert.equal(MOBILE_MIGRATION_FILES[7], '20261218010000_card_media_limit_and_featured_map.sql');
   assert.equal(MOBILE_MIGRATION_FILES[8], '20261225010000_card_mobile_ai_quota.sql');
   assert.equal(MOBILE_MIGRATION_FILES[9], '20261228010000_card_merchant_rename.sql');
   assert.equal(MOBILE_MIGRATION_FILES[10], '20261229010000_card_mobile_ai_pipeline.sql');
+  assert.equal(MOBILE_MIGRATION_FILES[11], '20261229020000_card_mobile_ai_pipeline_concurrency.sql');
 });
 
 test('visitor RPC permissions require service_role and a public actor', async t => {

@@ -33,6 +33,7 @@ const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261225010000_card_mobile_ai_quota.sql',
   '20261228010000_card_merchant_rename.sql',
   '20261229010000_card_mobile_ai_pipeline.sql',
+  '20261229020000_card_mobile_ai_pipeline_concurrency.sql',
 ]);
 const ADMIN = Object.freeze({ username: 'synthetic-mobile-runtime-admin',
   password: 'Synthetic-mobile-runtime-password-2026!' });

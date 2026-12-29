@@ -1,6 +1,7 @@
 import { MerchantStoreError } from '../errors.mjs';
 
 export const AI_PIPELINE_QUEUE_LIMIT = 5;
+export const AI_PIPELINE_MERCHANT_CONCURRENCY_LIMIT = 3;
 export const AI_PIPELINE_MAX_KEYFRAMES = 5;
 export const AI_PIPELINE_TERMINAL_STATUSES = Object.freeze(['pending_confirm', 'partial_failed', 'failed']);
 export const AI_PIPELINE_RUNNING_STATUSES = Object.freeze(['extracting', 'flat_running', 'copy_running', 'model_running']);

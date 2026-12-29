@@ -177,6 +177,16 @@ function releaseLatestStudioJob(kind, outcome = 'succeed') {
 function heldStudioJob(kind) {
   return [...studioState.jobs.values()].filter(entry => entry.kind === kind && entry.mode === 'hold').at(-1) || null;
 }
+function releaseAllHeldStudioJobs(kind, outcome = 'succeed') {
+  let released = 0;
+  for (const job of studioState.jobs.values()) {
+    if (job.kind !== kind || job.mode !== 'hold') continue;
+    job.mode = 'released';
+    job.releaseOutcome = outcome;
+    released += 1;
+  }
+  return released;
+}
 
 const dbFile = join(tempDir, 'isolated.sqlite');
 let currentBase = '';
@@ -248,7 +258,7 @@ try {
   service = first.service; rawStore = first.rawStore;
   const merchant = rawStore.createMerchant('合成AI一键上新验收商家');
   await rawStore.setMobileCredentials(merchant.id, { phone, password });
-  rawStore.updateMerchantConfig(merchant.id, { aiFlatDailyLimit: 10 });
+  rawStore.updateMerchantConfig(merchant.id, { aiFlatDailyLimit: 20 });
   currentBase = service.url;
   currentCookie = await loginMerchant(currentBase);
   const categoryResponse = await apiJson('/api/mobile/categories', { method: 'POST', body: { name: '连衣裙' } });
@@ -355,7 +365,7 @@ try {
   // ---------- A. Entry, create sheet, virtual card, background completion ----------
   await openProducts(currentBase + '/m/');
   const initialQuota = await quotaSummary();
-  checkEqual('初始 AI 额度为 10 且未使用', initialQuota, { enabled: true, dailyLimit: 10, usedToday: 0, remainingToday: 10 });
+  checkEqual('初始 AI 额度为 20 且未使用', initialQuota, { enabled: true, dailyLimit: 20, usedToday: 0, remainingToday: 20 });
   check('列表页移除常驻 AI 横幅并保留右上角新增入口', await page.evaluate(`(() => {
     return Boolean(document.querySelector('[data-action="new-product"]'))
       && !document.querySelector('[data-ai-pipeline-entry], .ai-pipeline-entry')
@@ -422,23 +432,46 @@ try {
   const afterCreateItems = await waitForPipelineCount();
   const pipelineAId = afterCreateItems[0].id;
   await waitPipeline(pipelineAId, pipeline => pipeline.status === 'flat_running', 'A flat_running');
-  await waitFor(`Boolean(document.querySelector('[data-ai-pipeline-section="active"]')) && document.querySelector('[data-ai-pipeline-section="active"]').textContent.includes('正在生成平拍图')`, 20000);
+  await waitFor(`Boolean(document.querySelector('[data-ai-pipeline-section="active"]')) && document.querySelector('[data-ai-pipeline-section="active"]').textContent.includes('生成平拍图中')`, 20000);
   const activeCardText = await page.evaluate(`document.querySelector('[data-ai-pipeline-card="${pipelineAId}"]')?.textContent || ''`);
   check('抽帧/平拍期间显示虚拟流水线卡片且无待确认区', activeCardText.includes('AI 上新') && activeCardText.includes('生成平拍图') && !(await page.evaluate('Boolean(document.querySelector(\'[data-ai-pipeline-section="awaiting"]\'))')), activeCardText);
+  const activeCardStyle = await page.evaluate(`(() => {
+    const card = document.querySelector('[data-ai-pipeline-card="${pipelineAId}"]');
+    const grid = card?.closest('.ai-pipeline-cards');
+    const cover = card?.querySelector('.ai-pipeline-cover');
+    const rect = cover?.getBoundingClientRect();
+    return {
+      cardClass: card?.className || '',
+      gridClass: grid?.className || '',
+      columns: grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0,
+      coverRatio: rect && rect.height ? Number((rect.width / rect.height).toFixed(3)) : 0,
+      state: card?.dataset.pipelineState || '',
+      skeleton: Boolean(card?.querySelector('.ai-pipeline-skeleton')),
+      statusSpinner: Boolean(card?.querySelector('.ai-pipeline-cover-status .spinner')),
+      statusText: card?.querySelector('.ai-pipeline-cover-status')?.textContent.trim() || '',
+      titlePlaceholder: Boolean(card?.querySelector('.ai-pipeline-title-placeholder')),
+    };
+  })()`);
+  check('进行中卡片采用双列 3:4 成品卡片网格并展示骨架光扫与步骤提示',
+    activeCardStyle.cardClass.includes('product-card') && activeCardStyle.cardClass.includes('product-grid-card')
+      && activeCardStyle.gridClass.includes('product-grid') && activeCardStyle.columns === 2
+      && Math.abs(activeCardStyle.coverRatio - 0.75) < 0.03 && activeCardStyle.state === 'running'
+      && activeCardStyle.skeleton && activeCardStyle.statusSpinner && activeCardStyle.statusText.includes('生成平拍图')
+      && activeCardStyle.titlePlaceholder, activeCardStyle);
   const productsBeforeDraft = await apiJson('/api/mobile/products?archived=0');
   const archivedBeforeDraft = await apiJson('/api/mobile/products?archived=1');
   const visitorBeforeDraft = await apiJson(`/api/visitor/cards/${visitorSlug}/products`);
   check('平拍完成前不创建草稿商品且公开端不可见', productsBeforeDraft.data.total === 0 && archivedBeforeDraft.data.total === 0 && visitorBeforeDraft.data.total === 0, {
     active: productsBeforeDraft.data.total, archived: archivedBeforeDraft.data.total, visitor: visitorBeforeDraft.data.total,
   });
-  checkEqual('创建任务先预留 2 次额度', await quotaSummary(), { enabled: true, dailyLimit: 10, usedToday: 2, remainingToday: 8 });
+  checkEqual('创建任务先预留 2 次额度', await quotaSummary(), { enabled: true, dailyLimit: 20, usedToday: 2, remainingToday: 18 });
   await screenshot('03-active-virtual-card');
 
   // Non-blocking navigation while extracting/flat: switch tabs and come back.
   await click('[data-nav="home"]');
   await waitFor('!document.querySelector("[data-products-list]")');
   await click('[data-nav="products"]');
-  await waitFor(`Boolean(document.querySelector('[data-ai-pipeline-section="active"]')) && document.querySelector('[data-ai-pipeline-card="${pipelineAId}"]')?.textContent.includes('正在生成平拍图')`, 20000);
+  await waitFor(`Boolean(document.querySelector('[data-ai-pipeline-section="active"]')) && document.querySelector('[data-ai-pipeline-card="${pipelineAId}"]')?.textContent.includes('生成平拍图中')`, 20000);
   check('生成期间切到其他 Tab 再返回，流水线卡片与进度保持', true);
 
   const flatJobAId = releaseLatestStudioJob('flat', 'succeed');
@@ -449,7 +482,22 @@ try {
     && pipelineAModelRunning.categoryId === category.id && pipelineAModelRunning.generatedTags.length === 4, {
     status: pipelineAModelRunning.status, product: pipelineAModelRunning.product, categoryId: pipelineAModelRunning.categoryId,
   });
-  await waitFor(`document.querySelector('[data-ai-pipeline-card="${pipelineAId}"]')?.textContent.includes('正在生成模特图')`, 20000);
+  await waitFor(`document.querySelector('[data-ai-pipeline-card="${pipelineAId}"]')?.textContent.includes('生成模特图中')`, 20000);
+  const progressiveState = await page.evaluate(`(() => {
+    const card = document.querySelector('[data-ai-pipeline-card="${pipelineAId}"]');
+    return {
+      img: card?.querySelector('img')?.getAttribute('src') || '',
+      scan: Boolean(card?.querySelector('.ai-pipeline-cover-scan')),
+      status: card?.querySelector('.ai-pipeline-cover-status')?.textContent.trim() || '',
+      state: card?.dataset.pipelineState || '',
+      text: card?.textContent || '',
+    };
+  })()`);
+  check('平拍图产出后直接展示平拍图并叠加半透明光扫蒙层与生成模特图提示',
+    progressiveState.img === `/api/mobile/media/${pipelineAModelRunning.flatMediaId}`
+      && progressiveState.scan && progressiveState.status.includes('生成模特图中')
+      && progressiveState.state === 'running' && progressiveState.text.includes('法式收腰连衣裙'), progressiveState);
+  await screenshot('03b-progressive-model');
   const flatSubmitA = studioCallsOf('/admin/studio/api/internal/merchant/flat-lay')[0];
   checkEqual('平拍提交带 pipelineKeyframes=1、幂等 requestId 与 3 张关键帧', {
     merchantId: flatSubmitA?.form?.merchantId === merchant.id,
@@ -474,24 +522,43 @@ try {
   await waitFor(`!document.querySelector('[data-ai-pipeline-section="active"]')`, 15000);
   const awaitingState = await page.evaluate(`(() => {
     const card = document.querySelector('[data-ai-pipeline-section="awaiting"] [data-ai-pipeline-card="${pipelineAId}"]');
+    const grid = card?.closest('.ai-pipeline-cards');
+    const cover = card?.querySelector('.ai-pipeline-cover');
+    const rect = cover?.getBoundingClientRect();
     return {
       text: card?.textContent || '',
       img: card?.querySelector('img')?.getAttribute('src') || '',
       open: Boolean(card?.querySelector('[data-pipeline-open="${pipelineAId}"]')),
       edit: Boolean(card?.querySelector('[data-pipeline-edit-product="${pipelineAId}"]')),
       publish: Boolean(card?.querySelector('[data-pipeline-publish="${pipelineAId}"]')),
+      cardClass: card?.className || '',
+      gridColumns: grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0,
+      coverRatio: rect && rect.height ? Number((rect.width / rect.height).toFixed(3)) : 0,
+      badge: card?.querySelector('.featured-badge')?.textContent.trim() || '',
+      badgeClass: card?.querySelector('.featured-badge')?.className || '',
+      infoClass: card?.querySelector('.product-info')?.className || '',
+      nameClass: card?.querySelector('.product-name')?.className || '',
+      category: card?.querySelector('.product-category')?.textContent.trim() || '',
+      more: Boolean(card?.querySelector('.product-more')),
+      state: card?.dataset.pipelineState || '',
     };
   })()`);
-  check('待确认上架卡片显示名称、分类、模特封面与查看/编辑/上架入口',
-    awaitingState.text.includes('法式收腰连衣裙') && awaitingState.text.includes('连衣裙 · 草稿未上架')
-      && awaitingState.img === `/api/mobile/media/${oldModelMediaId}` && awaitingState.open && awaitingState.edit && awaitingState.publish, awaitingState);
+  check('待确认上架卡片与下方成品卡片同为双列 3:4 网格并显示主打同款待确认角标',
+    awaitingState.text.includes('法式收腰连衣裙') && awaitingState.category === '连衣裙' && !awaitingState.text.includes('草稿未上架')
+      && awaitingState.img === `/api/mobile/media/${oldModelMediaId}` && awaitingState.open && awaitingState.more
+      && !awaitingState.edit && !awaitingState.publish
+      && awaitingState.cardClass.includes('product-card') && awaitingState.cardClass.includes('product-grid-card')
+      && awaitingState.gridColumns === 2 && Math.abs(awaitingState.coverRatio - 0.75) < 0.03
+      && awaitingState.badge === '待确认' && awaitingState.badgeClass === 'featured-badge'
+      && awaitingState.infoClass === 'product-info' && awaitingState.nameClass === 'product-name'
+      && awaitingState.state === 'awaiting', awaitingState);
   await screenshot('04-awaiting-card');
   const modelSubmitA = studioCallsOf('/admin/studio/api/internal/merchant/model-shot')[0];
   check('模特提交带初始选择的模特/场景与 requestId', modelSubmitA?.form?.modelId === 'm-minimal' && modelSubmitA?.form?.sceneId === 'interior'
     && /^pl-[a-z0-9-]+-[0-9a-f]{40}$/.test(modelSubmitA?.form?.requestId || '') && modelSubmitA?.form?.files?.length === 1, modelSubmitA?.form);
   checkEqual('草稿尚未上架时公开端不可见', (await apiJson(`/api/visitor/cards/${visitorSlug}/products`)).data.total, 0);
   const quotaAfterA = await quotaSummary();
-  checkEqual('A 整套完成消耗 2 次额度', quotaAfterA, { enabled: true, dailyLimit: 10, usedToday: 2, remainingToday: 8 });
+  checkEqual('A 整套完成消耗 2 次额度', quotaAfterA, { enabled: true, dailyLimit: 20, usedToday: 2, remainingToday: 18 });
 
   // ---------- B. Draft detail, model/flat redraw failure/success ----------
   await click(`[data-ai-pipeline-section="awaiting"] [data-pipeline-open="${pipelineAId}"]`);
@@ -545,7 +612,7 @@ try {
     pipelineAModelSuccess.flatMediaId === oldFlatMediaId && pipelineAModelSuccess.awaitingConfirm === true
       && pipelineAModelSuccess.product?.mediaIds?.join(',') === [newModelMediaId, oldFlatMediaId].join(','), pipelineAModelSuccess.product?.mediaIds);
   const quotaAfterModelRedraw = await quotaSummary();
-  checkEqual('模特图重绘成功消耗 1 次额度', quotaAfterModelRedraw, { enabled: true, dailyLimit: 10, usedToday: 3, remainingToday: 7 });
+  checkEqual('模特图重绘成功消耗 1 次额度', quotaAfterModelRedraw, { enabled: true, dailyLimit: 20, usedToday: 3, remainingToday: 17 });
   await waitFor(`document.querySelector('.sheet-ai-pipeline-detail .ai-pipeline-preview img')?.getAttribute('src') === "/api/mobile/media/${newModelMediaId}"`, 20000);
 
   // Flat redraw failure keeps old flat + refunds 1.
@@ -572,6 +639,20 @@ try {
   await waitPipeline(pipelineAId, pipeline => pipeline.activeOp === 'flat' && pipeline.activeOpStatus === 'running', 'A active flat running');
   await waitFor(`document.querySelector('.sheet-ai-pipeline-detail')?.textContent.includes('正在重绘平拍图') && document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-redraw="flat"]').disabled && document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-publish="${pipelineAId}"]').disabled`, 20000);
   check('平拍图重绘进行中禁用重绘与上架操作', true);
+  await waitFor(`document.querySelector('[data-ai-pipeline-card="${pipelineAId}"]')?.dataset.pipelineState === 'redrawing'`, 20000);
+  const redrawCard = await page.evaluate(`(() => {
+    const card = document.querySelector('[data-ai-pipeline-card="${pipelineAId}"]');
+    return {
+      state: card?.dataset.pipelineState || '',
+      img: card?.querySelector('img')?.getAttribute('src') || '',
+      mask: card?.querySelector('.ai-pipeline-redraw-mask')?.textContent.trim() || '',
+      spinner: Boolean(card?.querySelector('.ai-pipeline-redraw-mask .spinner')),
+      badge: card?.querySelector('.featured-badge')?.textContent.trim() || '',
+    };
+  })()`);
+  check('单张重绘中保持当前封面图并叠加轻量加载蒙层与重绘提示',
+    redrawCard.state === 'redrawing' && redrawCard.img === `/api/mobile/media/${newModelMediaId}`
+      && redrawCard.mask.includes('重绘中') && redrawCard.spinner && redrawCard.badge === '待确认', redrawCard);
   await screenshot('07-redraw-flat-running');
   releaseLatestStudioJob('flat', 'succeed');
   const pipelineAFlatSuccess = await waitPipeline(pipelineAId, pipeline => pipeline.activeOpStatus === null && pipeline.flatMediaId && pipeline.flatMediaId !== oldFlatMediaId, 'A active flat succeeded');
@@ -580,7 +661,7 @@ try {
     pipelineAFlatSuccess.modelMediaId === newModelMediaId && pipelineAFlatSuccess.awaitingConfirm === true
       && pipelineAFlatSuccess.product?.mediaIds?.join(',') === [newModelMediaId, newFlatMediaId].join(','), pipelineAFlatSuccess.product?.mediaIds);
   const quotaAfterFlatRedraw = await quotaSummary();
-  checkEqual('平拍图重绘成功消耗 1 次额度', quotaAfterFlatRedraw, { enabled: true, dailyLimit: 10, usedToday: 4, remainingToday: 6 });
+  checkEqual('平拍图重绘成功消耗 1 次额度', quotaAfterFlatRedraw, { enabled: true, dailyLimit: 20, usedToday: 4, remainingToday: 16 });
   await waitFor(`[...document.querySelectorAll('.sheet-ai-pipeline-detail .ai-pipeline-preview img')].map(node => node.getAttribute('src')).join(',') === "/api/mobile/media/${newModelMediaId},/api/mobile/media/${newFlatMediaId}"`, 20000);
   await screenshot('08-detail-after-redraws');
 
@@ -622,8 +703,30 @@ try {
   const pipelineBFailed = await waitPipeline(pipelineBId, pipeline => pipeline.status === 'failed', 'B failed');
   check('平拍失败退 2 次额度、不创建草稿并标记可重试', pipelineBFailed.failedStep === 'flat'
     && pipelineBFailed.errorMessage === '平拍图生成失败，已退还 2 次额度，请重试。' && pipelineBFailed.draftProductId === null, pipelineBFailed);
-  checkEqual('初始失败退额后额度回到 4/10', await quotaSummary(), { enabled: true, dailyLimit: 10, usedToday: 4, remainingToday: 6 });
+  checkEqual('初始失败退额后额度回到 4/20', await quotaSummary(), { enabled: true, dailyLimit: 20, usedToday: 4, remainingToday: 16 });
   await waitFor(`document.querySelector('[data-ai-pipeline-card="${pipelineBId}"]')?.textContent.includes('平拍图生成失败，已退还 2 次额度，请重试。') && Boolean(document.querySelector('[data-pipeline-retry="${pipelineBId}"]'))`, 20000);
+  const failedCard = await page.evaluate(`(() => {
+    const card = document.querySelector('[data-ai-pipeline-card="${pipelineBId}"]');
+    const retry = card?.querySelector('.ai-pipeline-retry-hint');
+    const cover = card?.querySelector('.ai-pipeline-cover');
+    const rect = cover?.getBoundingClientRect();
+    return {
+      state: card?.dataset.pipelineState || '',
+      badge: card?.querySelector('.featured-badge')?.textContent.trim() || '',
+      badgeClass: card?.querySelector('.featured-badge')?.className || '',
+      photo: Boolean(card?.querySelector('img.product-image:not(.product-image-empty)')),
+      placeholder: Boolean(card?.querySelector('.ai-pipeline-cover-placeholder')),
+      retryText: retry?.textContent || '',
+      retrySelector: retry?.getAttribute('data-pipeline-retry') || '',
+      coverRatio: rect && rect.height ? Number((rect.width / rect.height).toFixed(3)) : 0,
+      cardClass: card?.className || '',
+    };
+  })()`);
+  check('失败卡片保持 3:4 卡片结构，展示柔和占位底、生成失败角标与可点击重试提示',
+    failedCard.state === 'failed' && failedCard.badge === '生成失败' && failedCard.badgeClass.includes('ai-pipeline-badge-error')
+      && !failedCard.photo && failedCard.placeholder && failedCard.retryText.includes('点击重试')
+      && failedCard.retrySelector === pipelineBId && Math.abs(failedCard.coverRatio - 0.75) < 0.03
+      && failedCard.cardClass.includes('product-grid-card'), failedCard);
   await screenshot('11-failed-card');
 
   studioState.flatPolicy.push('succeed');
@@ -636,8 +739,30 @@ try {
     && pipelineBPartial.errorMessage === '模特图生成失败，已退还 1 次额度，可重绘模特图。'
     && pipelineBPartial.modelMediaId === null && Boolean(pipelineBPartial.flatMediaId)
     && pipelineBPartial.product?.mediaIds?.join(',') === pipelineBPartial.flatMediaId, pipelineBPartial);
-  checkEqual('重试并退模特额度后消耗 1 次（累计 5/10，剩 5）', await quotaSummary(), { enabled: true, dailyLimit: 10, usedToday: 5, remainingToday: 5 });
+  checkEqual('重试并退模特额度后消耗 1 次（累计 5/20，剩 15）', await quotaSummary(), { enabled: true, dailyLimit: 20, usedToday: 5, remainingToday: 15 });
   await waitFor(`document.querySelector('[data-ai-pipeline-card="${pipelineBId}"]')?.textContent.includes('模特图生成失败，已退还 1 次额度，可重绘模特图。')`, 20000);
+  const partialCard = await page.evaluate(`(() => {
+    const card = document.querySelector('[data-ai-pipeline-card="${pipelineBId}"]');
+    const retry = card?.querySelector('.ai-pipeline-retry-hint');
+    const cover = card?.querySelector('.ai-pipeline-cover');
+    const rect = cover?.getBoundingClientRect();
+    return {
+      state: card?.dataset.pipelineState || '',
+      badge: card?.querySelector('.featured-badge')?.textContent.trim() || '',
+      img: card?.querySelector('img')?.getAttribute('src') || '',
+      retryText: retry?.textContent || '',
+      retryOpen: retry?.getAttribute('data-pipeline-open') || '',
+      publish: Boolean(card?.querySelector('[data-pipeline-publish]')),
+      coverRatio: rect && rect.height ? Number((rect.width / rect.height).toFixed(3)) : 0,
+      cardClass: card?.className || '',
+    };
+  })()`);
+  check('部分失败卡片展示平拍图、模特图失败角标与可点击重试提示且无直达上架按钮',
+    partialCard.state === 'partial-failed' && partialCard.badge === '模特图失败'
+      && partialCard.img === `/api/mobile/media/${pipelineBPartial.flatMediaId}`
+      && partialCard.retryText.includes('点击重试') && partialCard.retryOpen === pipelineBId
+      && !partialCard.publish && Math.abs(partialCard.coverRatio - 0.75) < 0.03
+      && partialCard.cardClass.includes('product-grid-card'), partialCard);
   await screenshot('12-partial-card');
   await click(`[data-ai-pipeline-section="awaiting"] [data-pipeline-open="${pipelineBId}"]`);
   await waitFor(`Boolean(document.querySelector(".sheet-ai-pipeline-detail")) && document.querySelector('.sheet-ai-pipeline-detail')?.textContent.includes('模特图生成失败，已退还 1 次额度，可重绘模特图。')`, 20000);
@@ -650,13 +775,16 @@ try {
   await click('[data-sheet-close]');
   await waitFor('!document.querySelector(".sheet-layer")', 15000);
 
-  // Quick publish from awaiting card.
-  await click(`[data-ai-pipeline-card="${pipelineBId}"] [data-pipeline-publish="${pipelineBId}"]`);
+  // Publish from the awaiting card's detail sheet.
+  await click(`[data-ai-pipeline-section="awaiting"] [data-ai-pipeline-card="${pipelineBId}"] [data-pipeline-open="${pipelineBId}"]`);
+  await waitFor(`Boolean(document.querySelector(".sheet-ai-pipeline-detail")) && !document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-publish="${pipelineBId}"]')?.disabled`, 20000);
+  await click(`.sheet-ai-pipeline-detail [data-pipeline-publish="${pipelineBId}"]`);
   await waitFor('Boolean(document.querySelector(".dialog-mask [data-dialog-submit]"))');
   await submitDialog();
+  await waitFor('!document.querySelector(".sheet-ai-pipeline-detail")', 20000);
   await waitFor(`!document.querySelector('[data-ai-pipeline-card="${pipelineBId}"]') && Boolean([...document.querySelectorAll('.product-card')].find(card => card.textContent.includes('法式收腰连衣裙')))`, 20000);
   const pipelineBPublished = await waitPipeline(pipelineBId, pipeline => pipeline.awaitingConfirm === false && pipeline.product?.archived === false, 'B published');
-  check('待确认卡片快捷上架成功并进入普通列表', pipelineBPublished.awaitingConfirm === false);
+  check('待确认卡片经详情上架成功并进入普通列表', pipelineBPublished.awaitingConfirm === false);
   await screenshot('13-partial-published');
 
   // ---------- E. Refresh + server restart recovery with persisted jobId, copy fallback ----------
@@ -672,14 +800,14 @@ try {
   await waitForPipelineCount();
   const pipelineCId = (await pipelineItems()).find(item => item.id !== pipelineAId && item.id !== pipelineBId).id;
   await waitPipeline(pipelineCId, pipeline => pipeline.status === 'flat_running', 'C flat_running');
-  await waitFor(`document.querySelector('[data-ai-pipeline-card="${pipelineCId}"]')?.textContent.includes('正在生成平拍图')`, 20000);
+  await waitFor(`document.querySelector('[data-ai-pipeline-card="${pipelineCId}"]')?.textContent.includes('生成平拍图中')`, 20000);
   const cFlatJob = heldStudioJob('flat');
   check('重启前流水线 C 已提交并持久化平拍任务', Boolean(cFlatJob));
   const flatSubmissionsBeforeRestart = studioCallsOf('/admin/studio/api/internal/merchant/flat-lay').length;
 
   // Page refresh resumes persisted active pipeline.
   await openProducts(currentBase + '/m/');
-  await waitFor(`document.querySelector('[data-ai-pipeline-card="${pipelineCId}"]')?.textContent.includes('正在生成平拍图')`, 20000);
+  await waitFor(`document.querySelector('[data-ai-pipeline-card="${pipelineCId}"]')?.textContent.includes('生成平拍图中')`, 20000);
   check('刷新页面后自动恢复进行中流水线卡片', (await pipelineItems()).find(item => item.id === pipelineCId)?.status === 'flat_running');
   await screenshot('14-refresh-recovery');
 
@@ -693,7 +821,7 @@ try {
   currentBase = service.url;
   currentCookie = await loginMerchant(currentBase);
   await openProducts(currentBase + '/m/');
-  await waitFor(`Boolean(document.querySelector('[data-ai-pipeline-card="${pipelineCId}"]')) && document.querySelector('[data-ai-pipeline-card="${pipelineCId}"]')?.textContent.includes('正在生成平拍图')`, 25000);
+  await waitFor(`Boolean(document.querySelector('[data-ai-pipeline-card="${pipelineCId}"]')) && document.querySelector('[data-ai-pipeline-card="${pipelineCId}"]')?.textContent.includes('生成平拍图中')`, 25000);
   const pollsBeforeRestart = cFlatJob.polls;
   const restartStarted = Date.now();
   while (cFlatJob.polls <= pollsBeforeRestart && Date.now() - restartStarted < 15000) await pause(40);
@@ -713,17 +841,19 @@ try {
     generatedName: pipelineCDone.generatedName, generatedDescription: pipelineCDone.generatedDescription,
     categoryId: pipelineCDone.categoryId, product: pipelineCDone.product,
   });
-  checkEqual('C 完成（含文案失败兜底）共消耗 2 次额度（累计 7/10，剩 3）', await quotaSummary(), { enabled: true, dailyLimit: 10, usedToday: 7, remainingToday: 3 });
+  checkEqual('C 完成（含文案失败兜底）共消耗 2 次额度（累计 7/20，剩 13）', await quotaSummary(), { enabled: true, dailyLimit: 20, usedToday: 7, remainingToday: 13 });
   check('C 完成后模型图仍提交且草稿保持归档', studioCallsOf('/admin/studio/api/internal/merchant/model-shot').length >= 5 && pipelineCDone.product?.archived === true,
     { modelSubmissions: studioCallsOf('/admin/studio/api/internal/merchant/model-shot').length });
   await waitFor(`document.querySelector('[data-ai-pipeline-section="awaiting"]')?.textContent.includes('AI 上新款') && !document.querySelector('[data-ai-pipeline-card="${pipelineCId}"][data-status="flat_running"]')`, 25000);
   await screenshot('15-recovery-complete');
   const visitorFinal = await apiJson(`/api/visitor/cards/${visitorSlug}/products`);
   check('重启恢复完成的 AI 草稿未公开，公开列表仅含已上架商品', visitorFinal.data.total === 1 && visitorFinal.data.items.every(item => item.name === '法式收腰连衣裙'), visitorFinal.data.items.map(item => item.name));
-  await click(`[data-ai-pipeline-section="awaiting"] [data-pipeline-publish="${pipelineCId}"]`);
+  await click(`[data-ai-pipeline-section="awaiting"] [data-ai-pipeline-card="${pipelineCId}"] [data-pipeline-open="${pipelineCId}"]`);
+  await waitFor(`Boolean(document.querySelector(".sheet-ai-pipeline-detail")) && !document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-publish="${pipelineCId}"]')?.disabled`, 20000);
+  await click(`.sheet-ai-pipeline-detail [data-pipeline-publish="${pipelineCId}"]`);
   await waitFor('Boolean(document.querySelector(".dialog-mask [data-dialog-submit]"))');
   await submitDialog();
-  await waitFor(`!document.querySelector('[data-ai-pipeline-card="${pipelineCId}"]')`, 20000);
+  await waitFor(`!document.querySelector('[data-ai-pipeline-card="${pipelineCId}"]') && !document.querySelector(".sheet-ai-pipeline-detail")`, 20000);
   check('恢复后的草稿可正常手动上架', (await waitPipeline(pipelineCId, pipeline => pipeline.awaitingConfirm === false && pipeline.product?.archived === false, 'C published')).awaitingConfirm === false);
 
   // ---------- F. Edit-existing boundary: set tab stays disabled ----------
@@ -753,6 +883,69 @@ try {
   await waitFor('!document.querySelector(".sheet-ai-flat") && Boolean(document.querySelector(".sheet[data-sheet=product] #product-form"))');
   await click('[data-sheet-close]');
   await waitFor('!document.querySelector(".sheet-layer") && Boolean(document.querySelector("[data-products-list]"))', 15000);
+
+  // ---------- G. Concurrent pipeline cards in the two-column 3:4 grid ----------
+  const existingPipelineIds = new Set((await pipelineItems()).map(item => item.id));
+  studioState.flatPolicy.push('hold', 'hold', 'hold');
+  for (let index = 0; index < 3; index += 1) {
+    await openCreateSheet();
+    await uploadVideoAndWait();
+    await chooseCreate('m-french', 'studio');
+    await click('[data-ai-pipeline-submit]');
+    await waitFor('!document.querySelector(".sheet-layer") && Boolean(document.querySelector("[data-products-list]"))', 15000);
+  }
+  const concurrentIds = (await pipelineItems()).map(item => item.id).filter(id => !existingPipelineIds.has(id));
+  checkEqual('并发场景创建三条流水线任务', concurrentIds.length, 3);
+  for (const id of concurrentIds) await waitPipeline(id, pipeline => pipeline.status === 'flat_running', 'concurrent flat_running');
+  await waitFor(`(() => {
+    const cards = [...document.querySelectorAll('[data-ai-pipeline-section="active"] [data-ai-pipeline-card][data-pipeline-state="running"]')];
+    return cards.length === 3 && cards.every(card => card.querySelector('.ai-pipeline-cover-status')?.textContent.includes('生成平拍图中'));
+  })()`, 20000);
+  const concurrentCards = await page.evaluate(`(() => {
+    const cards = [...document.querySelectorAll('[data-ai-pipeline-section="active"] [data-ai-pipeline-card]')];
+    const grid = cards[0]?.closest('.ai-pipeline-cards');
+    return {
+      count: cards.length,
+      states: cards.map(card => card.dataset.pipelineState),
+      statuses: cards.map(card => card.querySelector('.ai-pipeline-cover-status')?.textContent.trim() || ''),
+      skeletons: cards.every(card => Boolean(card.querySelector('.ai-pipeline-skeleton'))),
+      placeholders: cards.every(card => Boolean(card.querySelector('.ai-pipeline-title-placeholder'))),
+      columns: grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0,
+      ratios: cards.map(card => {
+        const rect = card.querySelector('.ai-pipeline-cover')?.getBoundingClientRect();
+        return rect && rect.height ? Number((rect.width / rect.height).toFixed(3)) : 0;
+      }),
+    };
+  })()`);
+  check('三条任务并发运行并同时以双列 3:4 骨架卡片呈现生成状态',
+    concurrentCards.count === 3 && concurrentCards.columns === 2
+      && concurrentCards.states.every(state => state === 'running')
+      && concurrentCards.statuses.every(text => text.includes('生成平拍图中'))
+      && concurrentCards.skeletons && concurrentCards.placeholders
+      && concurrentCards.ratios.every(ratio => Math.abs(ratio - 0.75) < 0.03), concurrentCards);
+  const heldFlatCount = [...studioState.jobs.values()].filter(job => job.kind === 'flat' && job.mode === 'hold').length;
+  checkEqual('并发执行时三条平拍任务均已提交并处于保持状态', heldFlatCount, 3);
+  await screenshot('17-concurrent-cards');
+  releaseAllHeldStudioJobs('flat', 'succeed');
+  for (const id of concurrentIds) await waitPipeline(id, pipeline => pipeline.status === 'pending_confirm' && pipeline.awaitingConfirm === true, 'concurrent pending_confirm', 30000);
+  await waitFor(`document.querySelectorAll('[data-ai-pipeline-section="awaiting"] [data-ai-pipeline-card]').length >= 3 && !document.querySelector('[data-ai-pipeline-section="active"]')`, 25000);
+  const concurrentAwaiting = await page.evaluate(`(() => {
+    const cards = [...document.querySelectorAll('[data-ai-pipeline-section="awaiting"] [data-ai-pipeline-card]')];
+    const grid = cards[0]?.closest('.ai-pipeline-cards');
+    return {
+      count: cards.length,
+      badges: cards.map(card => card.querySelector('.featured-badge')?.textContent.trim() || ''),
+      columns: grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0,
+      images: cards.every(card => Boolean(card.querySelector('.product-cover img'))),
+      cardClass: cards.every(card => card.className.includes('product-card') && card.className.includes('product-grid-card')),
+    };
+  })()`);
+  check('并发完成的待确认卡片全部以双列 3:4 成品卡片与待确认角标呈现',
+    concurrentAwaiting.count >= 3 && concurrentAwaiting.badges.every(text => text === '待确认')
+      && concurrentAwaiting.columns === 2 && concurrentAwaiting.images && concurrentAwaiting.cardClass, concurrentAwaiting);
+  await screenshot('18-concurrent-awaiting');
+  checkEqual('三条并发任务累计消耗 6 次额度（累计 13/20，剩 7）', await quotaSummary(), { enabled: true, dailyLimit: 20, usedToday: 13, remainingToday: 7 });
+
   const exceptions = Array.isArray(page.exceptions) ? [...page.exceptions] : [];
   checkEqual('浏览器 console error 为 0 且无未捕获异常', { consoleErrors, exceptions }, { consoleErrors: [], exceptions: [] });
   check('全流程包含关键交互检查', checks.length >= 30);

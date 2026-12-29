@@ -27,6 +27,9 @@ function createFakeStudio(options = {}) {
     pickFails: options.pickFails === true,
     picks: options.picks === undefined ? [{ index: 1 }, { index: 3 }] : options.picks,
     categoryId: options.categoryId || null,
+    holdFlat: options.holdFlat === true,
+    holdModel: options.holdModel === true,
+    held: [],
     jobs: new Map(),
     calls: { extract: 0, aiPick: 0, frames: [], flatLay: [], modelShot: [], garment: [], jobImage: [] },
     nextJob: 0,
@@ -35,7 +38,14 @@ function createFakeStudio(options = {}) {
     state.nextJob += 1;
     const id = job(String(state.nextJob));
     const queue = kind === 'flat' ? state.flatStatuses : state.modelStatuses;
-    const status = queue.length ? queue.shift() : 'succeeded';
+    const held = (kind === 'flat' && state.holdFlat) || (kind === 'model' && state.holdModel);
+    let status;
+    if (held) {
+      status = 'running';
+      state.held.push(id);
+    } else {
+      status = queue.length ? queue.shift() : 'succeeded';
+    }
     state.jobs.set(id, { kind, status });
     return id;
   };
@@ -111,6 +121,21 @@ function createFakeStudio(options = {}) {
     fetch: fetchImpl,
     state,
     seedJob(kind, id, status = 'succeeded') { state.jobs.set(id, { kind, status }); },
+    releaseOne(kind = 'flat', outcome = 'succeeded') {
+      const id = state.held.find(item => state.jobs.get(item)?.kind === kind);
+      if (!id) return null;
+      state.held = state.held.filter(item => item !== id);
+      state.jobs.get(id).status = outcome;
+      return id;
+    },
+    releaseAll(kind = 'flat', outcome = 'succeeded') {
+      for (const id of [...state.held]) {
+        if (state.jobs.get(id)?.kind === kind) {
+          state.held = state.held.filter(item => item !== id);
+          state.jobs.get(id).status = outcome;
+        }
+      }
+    },
   };
 }
 
@@ -186,6 +211,69 @@ test('generated copy normalizes title, description tags and category confidence'
   assert.deepEqual(normalizeGeneratedCopy(null, categories), {
     name: 'AI 上新款', description: '', tags: [], categoryId: null, confidence: null,
   });
+});
+
+async function waitFor(predicate, label, timeoutMs = 5000) {
+  const started = Date.now();
+  while (!predicate()) {
+    if (Date.now() - started > timeoutMs) throw new Error(`timeout waiting for ${label}`);
+    await new Promise(resolve => setTimeout(resolve, 5));
+  }
+}
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+test('pipeline worker runs up to three tasks concurrently and refills the pool', async t => {
+  const f = await fixture(t, { holdFlat: true });
+  const ids = [];
+  for (let index = 0; index < 4; index += 1) ids.push(await f.createPipeline());
+  const worker = f.createWorker({ globalConcurrency: 3, pollIntervalMs: 10, jobPollMs: 2 });
+  t.after(() => worker.close());
+  worker.start();
+
+  await waitFor(() => f.studio.state.calls.flatLay.length === 3, 'three concurrent flat submissions');
+  await pause(80);
+  assert.equal(f.studio.state.calls.flatLay.length, 3, 'global and per-merchant caps hold at three');
+  assert.equal(new Set(f.studio.state.calls.flatLay.map(call => call.requestId)).size, 3);
+  let items = f.store.mobileListAiPipelines(f.token).items;
+  assert.equal(items.filter(item => item.status === 'flat_running').length, 3);
+  assert.equal(items.filter(item => item.status === 'queued').length, 1);
+  const queuedId = items.find(item => item.status === 'queued').id;
+
+  f.studio.releaseAll('flat');
+  await waitFor(() => f.studio.state.calls.flatLay.length === 4, 'fourth task starts after a slot frees');
+  items = f.store.mobileListAiPipelines(f.token).items;
+  assert.equal(items.find(item => item.id === queuedId)?.status, 'flat_running');
+  assert.equal(f.studio.state.held.filter(id => f.studio.state.jobs.get(id)?.kind === 'flat').length, 1);
+
+  f.studio.releaseAll('flat');
+  await waitFor(() => f.store.mobileListAiPipelines(f.token).items.every(item => item.status === 'pending_confirm'), 'all four tasks complete');
+  assert.equal(f.studio.state.calls.modelShot.length, 4);
+  assert.equal(f.studio.state.calls.jobImage.length, 8);
+  assert.deepEqual(f.store.mobileListAiPipelines(f.token).quota,
+    { enabled: true, dailyLimit: 10, usedToday: 8, remainingToday: 2 });
+  await worker.close();
+});
+
+test('pipeline worker honors configurable globalConcurrency and releases active leases on close', async t => {
+  const f = await fixture(t, { holdFlat: true });
+  for (let index = 0; index < 4; index += 1) await f.createPipeline();
+  assert.throws(() => f.createWorker({ globalConcurrency: 0 }), RangeError);
+  const worker = f.createWorker({ workerId: 'worker-two', globalConcurrency: 2, pollIntervalMs: 10, jobPollMs: 2 });
+  assert.equal(worker.globalConcurrency, 2);
+  worker.start();
+
+  await waitFor(() => f.studio.state.calls.flatLay.length === 2, 'two concurrent flat submissions');
+  await pause(80);
+  assert.equal(f.studio.state.calls.flatLay.length, 2);
+  const items = f.store.mobileListAiPipelines(f.token).items;
+  const active = items.filter(item => item.status === 'flat_running');
+  assert.equal(active.length, 2);
+  assert.equal(items.filter(item => item.status === 'queued').length, 2);
+
+  await worker.close();
+  await waitFor(() => f.store.mobileListAiPipelines(f.token).items
+    .filter(item => item.status === 'flat_running')
+    .every(item => f.store.aiPipelineHeartbeat(item.id, 'worker-two', 60000).alive === false), 'active leases released on close');
 });
 
 test('pipeline worker runs video extraction, copy, draft creation, model generation and media order', async t => {

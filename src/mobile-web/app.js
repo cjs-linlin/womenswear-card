@@ -1777,6 +1777,23 @@ function pipelineStatusMessage(pipeline) {
 function pipelineIsErrorState(pipeline) {
   return pipeline.status === 'failed' || pipeline.status === 'partial_failed' || pipeline.activeOpStatus === 'failed';
 }
+function pipelineStepText(pipeline) {
+  if (pipeline.activeOpStatus === 'running') return '重绘中…';
+  if (pipeline.status === 'queued') return '排队中…';
+  if (pipeline.status === 'extracting') return '抽帧中…';
+  if (pipeline.status === 'flat_running') return '生成平拍图中…';
+  if (pipeline.status === 'copy_running') return '生成文案中…';
+  if (pipeline.status === 'model_running') return '生成模特图中…';
+  return pipelineStatusLabel(pipeline);
+}
+function pipelineCardState(pipeline, variant) {
+  if (pipeline.activeOpStatus === 'running') return 'redrawing';
+  if (pipeline.activeOpStatus === 'failed') return 'redraw-failed';
+  if (pipeline.status === 'failed') return 'failed';
+  if (pipeline.status === 'partial_failed') return 'partial-failed';
+  if (variant === 'awaiting' || pipeline.awaitingConfirm) return 'awaiting';
+  return 'running';
+}
 function pipelineTopSectionsHtml() {
   if (state.archived) return '';
   const visible = state.aiPipelines.filter(pipeline => pipeline && (
@@ -1787,51 +1804,89 @@ function pipelineTopSectionsHtml() {
   if (active.length) {
     html += `<section class="ai-pipeline-section" data-ai-pipeline-section="active" aria-label="AI 上新任务">
       <div class="ai-pipeline-section-head"><h2>AI 上新任务</h2><span>${active.length} 项</span></div>
-      <div class="ai-pipeline-cards">${active.map(pipeline => aiPipelineCardHtml(pipeline, 'active')).join('')}</div>
+      <div class="ai-pipeline-cards product-grid">${active.map(pipeline => aiPipelineCardHtml(pipeline, 'active')).join('')}</div>
     </section>`;
   }
   if (awaiting.length) {
     html += `<section class="ai-pipeline-section ai-pipeline-awaiting" data-ai-pipeline-section="awaiting" aria-label="待确认上架">
       <div class="ai-pipeline-section-head"><h2>待确认上架</h2><span>${awaiting.length} 项</span></div>
-      <div class="ai-pipeline-cards">${awaiting.map(pipeline => aiPipelineCardHtml(pipeline, 'awaiting')).join('')}</div>
+      <div class="ai-pipeline-cards product-grid">${awaiting.map(pipeline => aiPipelineCardHtml(pipeline, 'awaiting')).join('')}</div>
     </section>`;
   }
   return html;
 }
 function aiPipelineCardHtml(pipeline, variant) {
   const product = pipeline.product || {};
-  const name = String(product.name || pipeline.generatedName || (variant === 'awaiting' ? 'AI 上新款' : 'AI 上新')).trim() || 'AI 上新';
-  const coverId = product.mediaIds?.[0] || pipeline.modelMediaId || pipeline.flatMediaId || '';
-  const preview = coverId
-    ? `<img class="ai-pipeline-cover-image" src="${mediaUrl(coverId)}" alt="${esc(name)}" loading="lazy" decoding="async">`
-    : `<span class="ai-pipeline-cover-empty">${icon(variant === 'awaiting' ? 'image' : 'video')}</span>`;
-  const running = AI_PIPELINE_ACTIVE_STATUSES.includes(pipeline.status) || pipeline.activeOpStatus === 'running';
-  const cover = variant === 'awaiting'
-    ? `<button type="button" class="ai-pipeline-cover" data-pipeline-open="${esc(pipeline.id)}" aria-label="查看${esc(name)}">${preview}${running ? '<span class="ai-pipeline-cover-status" role="status"><span class="spinner"></span></span>' : ''}</button>`
-    : `<div class="ai-pipeline-cover">${preview}${running ? '<span class="ai-pipeline-cover-status" role="status"><span class="spinner"></span></span>' : ''}</div>`;
-  const badgeTone = pipelineIsErrorState(pipeline) ? ' is-error' : running ? ' is-running' : ' is-ready';
-  const statusMessage = pipelineStatusMessage(pipeline);
-  const statusTone = pipelineIsErrorState(pipeline) ? ' is-error' : '';
-  const meta = variant === 'awaiting' ? `<p class="ai-pipeline-meta">${esc(categoryLabel(product.categoryId || pipeline.categoryId))} · 草稿未上架</p>` : '';
-  let actions = '';
-  if (variant === 'awaiting') {
-    const busy = pipeline.activeOpStatus === 'running';
-    const productId = pipeline.draftProductId || product.id || '';
-    actions = `<div class="ai-pipeline-actions">
-      <button type="button" class="btn ai-pipeline-action" data-pipeline-open="${esc(pipeline.id)}">${busy ? '进度' : '查看'}</button>
-      <button type="button" class="btn ai-pipeline-action" data-pipeline-edit-product="${esc(pipeline.id)}" ${busy || !productId ? 'disabled' : ''}>编辑</button>
-      <button type="button" class="btn btn-primary ai-pipeline-action" data-pipeline-publish="${esc(pipeline.id)}" ${busy || !productId ? 'disabled' : ''}>上架</button>
-    </div>`;
-  } else if (pipeline.status === 'failed') {
-    actions = `<div class="ai-pipeline-actions"><button type="button" class="btn btn-primary ai-pipeline-action" data-pipeline-retry="${esc(pipeline.id)}">重试</button></div>`;
+  const cardState = pipelineCardState(pipeline, variant);
+  const awaitingLike = ['awaiting', 'redrawing', 'redraw-failed', 'partial-failed'].includes(cardState);
+  const running = cardState === 'running';
+  const rawName = String(product.name || pipeline.generatedName || '').trim();
+  const displayName = running
+    ? String(pipeline.generatedName || '').trim()
+    : rawName || (cardState === 'failed' ? 'AI 上新' : 'AI 上新款');
+  const categoryId = product.categoryId || pipeline.categoryId || '';
+  const errorMessage = pipelineStatusMessage(pipeline);
+  const image = id => `<img class="product-image" src="${mediaUrl(id)}" alt="${esc(displayName || 'AI 上新')}" loading="lazy" decoding="async">`;
+  const placeholder = `<span class="product-image product-image-empty ai-pipeline-cover-placeholder">${icon('image')}</span>`;
+  let badge = '';
+  if (cardState === 'awaiting' || cardState === 'redrawing') {
+    badge = '<span class="featured-badge">待确认</span>';
+  } else if (cardState === 'partial-failed') {
+    badge = '<span class="featured-badge ai-pipeline-badge-error">模特图失败</span>';
+  } else if (cardState === 'redraw-failed') {
+    badge = '<span class="featured-badge ai-pipeline-badge-error">重绘失败</span>';
+  } else if (cardState === 'failed') {
+    badge = '<span class="featured-badge ai-pipeline-badge-error">生成失败</span>';
   }
-  return `<article class="ai-pipeline-card" data-ai-pipeline-card="${esc(pipeline.id)}" data-status="${esc(pipeline.status)}" data-awaiting="${Boolean(pipeline.awaitingConfirm)}">
+  let coverInner = '';
+  let hasProgressiveImage = false;
+  if (running) {
+    const progressiveId = pipeline.modelMediaId || pipeline.flatMediaId || '';
+    if (progressiveId) {
+      hasProgressiveImage = true;
+      coverInner = `${image(progressiveId)}<span class="ai-pipeline-cover-scan" aria-hidden="true"></span><span class="ai-pipeline-cover-status" role="status"><span class="spinner"></span><span>${esc(pipelineStepText(pipeline))}</span></span>`;
+    } else {
+      coverInner = `<span class="ai-pipeline-skeleton" aria-hidden="true"></span><span class="ai-pipeline-cover-status" role="status"><span class="spinner"></span><span>${esc(pipelineStepText(pipeline))}</span></span>`;
+    }
+  } else if (cardState === 'redrawing') {
+    const currentId = product.mediaIds?.[0] || pipeline.modelMediaId || pipeline.flatMediaId || '';
+    coverInner = `${currentId ? image(currentId) : placeholder}${badge}<span class="ai-pipeline-redraw-mask" role="status"><span class="spinner"></span><span>重绘中…</span></span>`;
+  } else if (cardState === 'failed') {
+    const coverId = pipeline.flatMediaId || '';
+    coverInner = `${coverId ? image(coverId) : placeholder}${badge}`;
+  } else if (cardState === 'partial-failed') {
+    const coverId = pipeline.flatMediaId || product.mediaIds?.[0] || '';
+    coverInner = `${coverId ? image(coverId) : placeholder}${badge}`;
+  } else {
+    const coverId = product.mediaIds?.[0] || pipeline.modelMediaId || pipeline.flatMediaId || '';
+    coverInner = `${coverId ? image(coverId) : placeholder}${badge}`;
+  }
+  const clickableCover = ['awaiting', 'redrawing', 'redraw-failed', 'partial-failed'].includes(cardState);
+  const coverClass = `product-cover ai-pipeline-cover${running && !hasProgressiveImage ? ' is-skeleton' : ''}`;
+  const cover = clickableCover
+    ? `<button type="button" class="${coverClass}" data-pipeline-open="${esc(pipeline.id)}" aria-label="查看${esc(displayName || 'AI 上新')}">${coverInner}</button>`
+    : `<div class="${coverClass}">${coverInner}</div>`;
+  const title = displayName
+    ? `<h2 class="product-name">${esc(displayName)}</h2>`
+    : `<h2 class="product-name ai-pipeline-name-placeholder" aria-label="AI 上新"><span class="ai-pipeline-placeholder-line ai-pipeline-title-placeholder" aria-hidden="true"></span><span class="sr-only">AI 上新</span></h2>`;
+  const more = awaitingLike && cardState !== 'failed'
+    ? `<button type="button" class="product-more" data-pipeline-open="${esc(pipeline.id)}" aria-label="查看${esc(displayName || 'AI 上新')}操作">${icon('ellipsis')}</button>`
+    : '';
+  let subline;
+  if (cardState === 'failed') {
+    subline = `<div class="product-category ai-pipeline-category-action"><button type="button" class="ai-pipeline-retry-hint" data-pipeline-retry="${esc(pipeline.id)}" aria-label="点击重试：${esc(errorMessage)}"><span aria-hidden="true">点击重试</span><span class="sr-only">${esc(errorMessage)}</span></button></div>`;
+  } else if (cardState === 'partial-failed' || cardState === 'redraw-failed') {
+    subline = `<div class="product-category ai-pipeline-category-action"><button type="button" class="ai-pipeline-retry-hint" data-pipeline-open="${esc(pipeline.id)}" aria-label="点击重试：${esc(errorMessage)}"><span aria-hidden="true">点击重试</span><span class="sr-only">${esc(errorMessage)}</span></button></div>`;
+  } else if (displayName || cardState !== 'running') {
+    subline = `<p class="product-category">${esc(categoryLabel(categoryId))}</p>`;
+  } else {
+    subline = `<p class="product-category ai-pipeline-category-placeholder" aria-hidden="true"><span class="ai-pipeline-placeholder-line is-short"></span></p>`;
+  }
+  return `<article class="product-card product-grid-card ai-pipeline-card" data-ai-pipeline-card="${esc(pipeline.id)}" data-status="${esc(pipeline.status)}" data-awaiting="${Boolean(pipeline.awaitingConfirm)}" data-pipeline-state="${esc(cardState)}">
     ${cover}
-    <div class="ai-pipeline-card-body">
-      <div class="ai-pipeline-card-head"><h3 class="ai-pipeline-name">${esc(name)}</h3><span class="ai-pipeline-badge${badgeTone}">${esc(pipelineStatusLabel(pipeline))}</span></div>
-      <p class="ai-pipeline-status${statusTone}" ${pipelineIsErrorState(pipeline) ? 'role="alert"' : 'role="status"'}>${esc(statusMessage)}</p>
-      ${meta}
-      ${actions}
+    <div class="product-info">
+      <div class="product-name-row">${title}${more}</div>
+      ${subline}
     </div>
   </article>`;
 }
