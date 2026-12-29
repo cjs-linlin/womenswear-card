@@ -66,11 +66,11 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/model-shot",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-034709621914",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-042174386043",
       "bytes": 15267,
       "jobId": "mj-00000000000000000000000000000001",
       "multipart": {
-        "merchantId": "4b8252b7-8c09-42d3-87f2-ee94d33dcc4f",
+        "merchantId": "68b34efa-056e-4da1-8e5d-9cb25b5be188",
         "modelId": "m-minimal",
         "sceneId": "interior",
         "mediaIds": null,
@@ -123,11 +123,11 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/model-shot",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-072548832199",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-085638843915",
       "bytes": 3279,
       "jobId": "mj-00000000000000000000000000000002",
       "multipart": {
-        "merchantId": "4b8252b7-8c09-42d3-87f2-ee94d33dcc4f",
+        "merchantId": "68b34efa-056e-4da1-8e5d-9cb25b5be188",
         "modelId": "m-minimal",
         "sceneId": "street",
         "mediaIds": null,
@@ -210,7 +210,7 @@
       "bytes": 164,
       "jobId": "mj-00000000000000000000000000000003",
       "json": {
-        "merchantId": "4b8252b7-8c09-42d3-87f2-ee94d33dcc4f",
+        "merchantId": "68b34efa-056e-4da1-8e5d-9cb25b5be188",
         "sessionId": "vf-0123456789abcdef0123456789abcdef",
         "frameIndices": [
           1,

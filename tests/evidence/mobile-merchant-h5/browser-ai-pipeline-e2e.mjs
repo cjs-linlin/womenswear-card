@@ -317,27 +317,29 @@ try {
   };
   const uploadVideoAndWait = async () => {
     await setFiles('[data-file-add="pipeline"]', [videoFile]);
-    await waitFor(`Boolean(document.querySelector('.sheet-ai-pipeline [data-upload-target="pipeline"] .upload-tile')) && document.querySelector('.sheet-ai-pipeline [data-upload-target="pipeline"] .upload-tile').dataset.state === 'done'`, 45000);
+    await waitFor(`Boolean(document.querySelector('.sheet-ai-flat [data-upload-target="pipeline"] .upload-tile')) && document.querySelector('.sheet-ai-flat [data-upload-target="pipeline"] .upload-tile').dataset.state === 'done'`, 45000);
     await waitFor('Boolean(document.querySelector("[data-ai-pipeline-submit]")) && !document.querySelector("[data-ai-pipeline-submit]").disabled', 20000);
   };
   const waitCreateSheet = async () => {
-    await waitFor(`Boolean(document.querySelector(".sheet-ai-pipeline")) && document.querySelectorAll(".sheet-ai-pipeline .ai-model-card").length === 2 && document.querySelectorAll(".sheet-ai-pipeline .ai-scene-pill").length === 3`, 20000);
+    await waitFor(`Boolean(document.querySelector(".sheet-ai-flat")) && document.querySelector('.sheet-ai-flat .ai-type-card[data-ai-type="set"]')?.getAttribute('aria-pressed') === 'true' && document.querySelectorAll(".sheet-ai-flat [data-ai-pipeline-model]").length === 2 && document.querySelectorAll(".sheet-ai-flat [data-ai-pipeline-scene]").length === 3`, 20000);
   };
   const openCreateSheet = async () => {
     await click('[data-action="new-product"]');
-    await waitFor('Boolean(document.querySelector(".sheet[data-sheet=new-product-menu]")) && Boolean(document.querySelector("[data-new-product-ai-quota]"))', 15000);
-    await click('[data-action="new-product-ai"]');
+    await waitFor('Boolean(document.querySelector(".sheet[data-sheet=product] #product-form")) && Boolean(document.querySelector("[data-ai-flat-slot] [data-action=ai-flat-open]")) && !document.querySelector("[data-ai-flat-slot] [data-action=ai-flat-open]").disabled', 15000);
+    await click('[data-ai-flat-slot] [data-action="ai-flat-open"]');
+    await waitFor('Boolean(document.querySelector(".sheet-ai-flat")) && Boolean(document.querySelector(".sheet-ai-flat .ai-type-card[data-ai-type=set]"))', 15000);
+    await click('.sheet-ai-flat .ai-type-card[data-ai-type="set"]');
     await waitCreateSheet();
   };
   const chooseCreate = async (modelId, sceneId) => {
     await page.evaluate(`(() => {
-      const model = document.querySelector('.sheet-ai-pipeline [data-ai-pipeline-model="${modelId}"]');
-      const scene = document.querySelector('.sheet-ai-pipeline [data-ai-pipeline-scene="${sceneId}"]');
+      const model = document.querySelector('.sheet-ai-flat [data-ai-pipeline-model="${modelId}"]');
+      const scene = document.querySelector('.sheet-ai-flat [data-ai-pipeline-scene="${sceneId}"]');
       if (!model || !scene) throw new Error('Missing create pickers');
       if (model.getAttribute('aria-pressed') !== 'true') model.click();
       if (scene.getAttribute('aria-pressed') !== 'true') scene.click();
     })()`);
-    await waitFor(`document.querySelector('.sheet-ai-pipeline [data-ai-pipeline-model="${modelId}"]').getAttribute('aria-pressed') === 'true' && document.querySelector('.sheet-ai-pipeline [data-ai-pipeline-scene="${sceneId}"]').getAttribute('aria-pressed') === 'true'`);
+    await waitFor(`document.querySelector('.sheet-ai-flat [data-ai-pipeline-model="${modelId}"]').getAttribute('aria-pressed') === 'true' && document.querySelector('.sheet-ai-flat [data-ai-pipeline-scene="${sceneId}"]').getAttribute('aria-pressed') === 'true'`);
   };
   const chooseDetail = async (modelId, sceneId) => {
     await waitFor(`Boolean(document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-detail-model="${modelId}"]')) && Boolean(document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-detail-scene="${sceneId}"]'))`, 20000);
@@ -361,44 +363,62 @@ try {
   })()`));
   await screenshot('01-products-entry');
   await click('[data-action="new-product"]');
-  await waitFor('Boolean(document.querySelector(".sheet[data-sheet=new-product-menu]")) && Boolean(document.querySelector("[data-new-product-ai-quota]"))', 15000);
-  const menuMeta = await page.evaluate(`(() => {
-    const sheet = document.querySelector('.sheet[data-sheet="new-product-menu"]');
+  await waitFor('Boolean(document.querySelector(".sheet[data-sheet=product] #product-form")) && Boolean(document.querySelector("[data-ai-flat-slot] [data-action=ai-flat-open]")) && !document.querySelector("[data-ai-flat-slot] [data-action=ai-flat-open]").disabled', 15000);
+  const newProductEntry = await page.evaluate(`(() => {
+    const sheet = document.querySelector('.sheet[data-sheet="product"]');
     return {
       title: sheet?.querySelector('#sheet-title')?.textContent || '',
-      text: sheet?.textContent || '',
-      quota: sheet?.querySelector('[data-new-product-ai-quota]')?.textContent || '',
-      aiAction: Boolean(sheet?.querySelector('[data-action="new-product-ai"]')),
-      manualAction: Boolean(sheet?.querySelector('[data-action="new-product-manual"]')),
+      hasForm: Boolean(sheet?.querySelector('#product-form')),
+      chooser: Boolean(document.querySelector('.sheet[data-sheet="new-product-menu"]')),
+      aiEntry: Boolean(sheet?.querySelector('[data-ai-flat-slot] [data-action="ai-flat-open"]')),
+      bodyText: document.body.textContent || '',
     };
   })()`);
-  check('新增按钮弹出二选一操作表并显示 AI 剩余额度',
-    menuMeta.title === '新增款式' && menuMeta.aiAction && menuMeta.manualAction
-      && menuMeta.text.includes('AI 一键上新') && menuMeta.text.includes('上传视频，后台自动生成平拍图、模特图和文案')
-      && menuMeta.text.includes('手动新增款式') && menuMeta.text.includes('自行上传图片与填写信息')
-      && menuMeta.quota === '今日剩余 10/10 次', menuMeta);
-  await screenshot('01-new-product-actions');
-  await click('[data-action="new-product-ai"]');
+  check('点击新增直接打开新增款式表单，不再弹出二选一操作表',
+    newProductEntry.title === '新增款式' && newProductEntry.hasForm && !newProductEntry.chooser
+      && newProductEntry.aiEntry && !newProductEntry.bodyText.includes('手动新增款式'), newProductEntry);
+  await screenshot('01-new-product-form');
+  await click('[data-ai-flat-slot] [data-action="ai-flat-open"]');
+  await waitFor('Boolean(document.querySelector(".sheet-ai-flat")) && Boolean(document.querySelector(".sheet-ai-flat .ai-type-card[data-ai-type=set]"))', 15000);
+  const setTabBefore = await page.evaluate(`(() => {
+    const card = document.querySelector('.sheet-ai-flat .ai-type-card[data-ai-type="set"]');
+    return {
+      title: document.querySelector('.sheet-ai-flat #sheet-title')?.textContent || '',
+      subtitle: document.querySelector('.sheet-ai-flat .sheet-subtitle')?.textContent || '',
+      cardText: card?.textContent || '',
+      disabled: card?.disabled,
+      ariaDisabled: card?.getAttribute('aria-disabled'),
+      pressed: card?.getAttribute('aria-pressed'),
+    };
+  })()`);
+  check('AI 生图第 1 步「套图」对新建款式启用并标注视频一键上新',
+    setTabBefore.title === 'AI 生图' && setTabBefore.subtitle.includes('第 1 步 / 共 2 步')
+      && setTabBefore.cardText.includes('套图') && setTabBefore.cardText.includes('视频一键上新')
+      && setTabBefore.disabled === false && setTabBefore.ariaDisabled === null && setTabBefore.pressed === 'false', setTabBefore);
+  await click('.sheet-ai-flat .ai-type-card[data-ai-type="set"]');
   await waitCreateSheet();
   const createSheetMeta = await page.evaluate(`(() => ({
-    title: document.querySelector('.sheet-ai-pipeline #sheet-title')?.textContent || '',
-    text: document.querySelector('.sheet-ai-pipeline')?.textContent || '',
-    models: [...document.querySelectorAll('.sheet-ai-pipeline .ai-model-card')].map(node => node.dataset.aiPipelineModel),
-    scenes: [...document.querySelectorAll('.sheet-ai-pipeline .ai-scene-pill')].map(node => node.dataset.aiPipelineScene),
-    submitDisabled: document.querySelector('[data-ai-pipeline-submit]')?.disabled,
+    title: document.querySelector('.sheet-ai-flat #sheet-title')?.textContent || '',
+    text: document.querySelector('.sheet-ai-flat')?.textContent || '',
+    models: [...document.querySelectorAll('.sheet-ai-flat [data-ai-pipeline-model]')].map(node => node.dataset.aiPipelineModel),
+    scenes: [...document.querySelectorAll('.sheet-ai-flat [data-ai-pipeline-scene]')].map(node => node.dataset.aiPipelineScene),
+    submitText: document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]')?.textContent.trim() || '',
+    submitDisabled: document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]')?.disabled,
+    hasManualPanels: Boolean(document.querySelector('.sheet-ai-flat [data-ai-panel="images"]')) || Boolean(document.querySelector('.sheet-ai-flat [data-ai-panel="video"]')),
   }))()`);
-  check('新建抽屉包含 18 MB 视频提示、模特场景选项且未上传时禁用提交',
-    createSheetMeta.title === 'AI 一键上新' && createSheetMeta.text.includes('支持 MP4 / MOV，不超过 18 MB')
+  check('套图面板包含 18 MB 视频提示、模特场景选项且未上传时禁用提交',
+    createSheetMeta.title === 'AI 生图' && createSheetMeta.text.includes('支持 MP4 / MOV，不超过 18 MB')
       && createSheetMeta.models.join(',') === 'm-french,m-minimal' && createSheetMeta.scenes.join(',') === 'studio,interior,street'
-      && createSheetMeta.submitDisabled === true, createSheetMeta);
+      && createSheetMeta.submitText === '开始后台生成（消耗 2 次）' && createSheetMeta.submitDisabled === true && !createSheetMeta.hasManualPanels, createSheetMeta);
+  await screenshot('01-ai-set-panel');
   await uploadVideoAndWait();
   await chooseCreate('m-minimal', 'interior');
   await screenshot('02-create-sheet');
   studioState.flatPolicy.push('hold');
   studioState.modelPolicy.push('hold');
   await click('[data-ai-pipeline-submit]');
-  await waitFor('!document.querySelector(".sheet-ai-pipeline")', 15000);
-  check('提交后抽屉立即关闭，不阻塞页面', await page.evaluate('Boolean(document.querySelector("[data-products-list]")) && !document.querySelector(".sheet-layer")'));
+  await waitFor('!document.querySelector(".sheet-layer") && Boolean(document.querySelector("[data-products-list]"))', 15000);
+  check('提交后同时关闭 AI 生图与空白新增表单并回到列表，不阻塞页面', await page.evaluate('Boolean(document.querySelector("[data-products-list]")) && !document.querySelector(".sheet-layer") && !document.querySelector(".sheet-ai-flat") && !document.querySelector(".sheet[data-sheet=product]")'));
   const afterCreateItems = await waitForPipelineCount();
   const pipelineAId = afterCreateItems[0].id;
   await waitPipeline(pipelineAId, pipeline => pipeline.status === 'flat_running', 'A flat_running');
@@ -596,7 +616,7 @@ try {
   await openCreateSheet();
   await uploadVideoAndWait();
   await click('[data-ai-pipeline-submit]');
-  await waitFor('!document.querySelector(".sheet-ai-pipeline")', 15000);
+  await waitFor('!document.querySelector(".sheet-layer") && Boolean(document.querySelector("[data-products-list]"))', 15000);
   await waitForPipelineCount();
   const pipelineBId = (await pipelineItems()).find(item => item.id !== pipelineAId).id;
   const pipelineBFailed = await waitPipeline(pipelineBId, pipeline => pipeline.status === 'failed', 'B failed');
@@ -644,11 +664,11 @@ try {
   studioState.flatPolicy.push('hold');
   studioState.modelPolicy.push('succeed');
   await openCreateSheet();
-  await waitFor(`document.querySelector('.sheet-ai-pipeline [data-ai-pipeline-model="m-french"]')?.getAttribute('aria-pressed') === 'true' && document.querySelector('.sheet-ai-pipeline [data-ai-pipeline-scene="street"]')?.getAttribute('aria-pressed') === 'true'`, 15000);
-  check('新建抽屉记忆上次成功选择的模特与场景', true);
+  await waitFor(`document.querySelector('.sheet-ai-flat [data-ai-pipeline-model="m-french"]')?.getAttribute('aria-pressed') === 'true' && document.querySelector('.sheet-ai-flat [data-ai-pipeline-scene="street"]')?.getAttribute('aria-pressed') === 'true'`, 15000);
+  check('套图面板记忆上次成功选择的模特与场景', true);
   await uploadVideoAndWait();
   await click('[data-ai-pipeline-submit]');
-  await waitFor('!document.querySelector(".sheet-ai-pipeline")', 15000);
+  await waitFor('!document.querySelector(".sheet-layer") && Boolean(document.querySelector("[data-products-list]"))', 15000);
   await waitForPipelineCount();
   const pipelineCId = (await pipelineItems()).find(item => item.id !== pipelineAId && item.id !== pipelineBId).id;
   await waitPipeline(pipelineCId, pipeline => pipeline.status === 'flat_running', 'C flat_running');
@@ -706,7 +726,33 @@ try {
   await waitFor(`!document.querySelector('[data-ai-pipeline-card="${pipelineCId}"]')`, 20000);
   check('恢复后的草稿可正常手动上架', (await waitPipeline(pipelineCId, pipeline => pipeline.awaitingConfirm === false && pipeline.product?.archived === false, 'C published')).awaitingConfirm === false);
 
-  await pause(150);
+  // ---------- F. Edit-existing boundary: set tab stays disabled ----------
+  await click('.product-card [data-product-edit]');
+  await waitFor('Boolean(document.querySelector(".sheet[data-sheet=product] #product-form")) && document.querySelector(".sheet[data-sheet=product] #sheet-title")?.textContent === "编辑款式"', 15000);
+  await waitFor('Boolean(document.querySelector("[data-ai-flat-slot] [data-action=ai-flat-open]")) && !document.querySelector("[data-ai-flat-slot] [data-action=ai-flat-open]").disabled', 15000);
+  await click('[data-ai-flat-slot] [data-action="ai-flat-open"]');
+  await waitFor('Boolean(document.querySelector(".sheet-ai-flat .ai-type-card[data-ai-type=set]"))', 15000);
+  const editBoundary = await page.evaluate(`(() => {
+    const card = document.querySelector('.sheet-ai-flat .ai-type-card[data-ai-type="set"]');
+    if (card && !card.disabled) card.click();
+    return {
+      title: document.querySelector('.sheet-ai-flat #sheet-title')?.textContent || '',
+      text: card?.textContent || '',
+      disabled: card?.disabled,
+      ariaDisabled: card?.getAttribute('aria-disabled'),
+      pressed: card?.getAttribute('aria-pressed'),
+      hasPipelinePanel: Boolean(document.querySelector('.sheet-ai-flat [data-ai-pipeline-panel]')),
+    };
+  })()`);
+  check('编辑已有款式时「套图」不可点并提示仅新建款式可用',
+    editBoundary.title === 'AI 生图' && editBoundary.disabled === true && editBoundary.ariaDisabled === 'true'
+      && editBoundary.text.includes('套图') && editBoundary.text.includes('仅新建款式可用')
+      && editBoundary.pressed === 'false' && !editBoundary.hasPipelinePanel, editBoundary);
+  await screenshot('16-edit-set-disabled');
+  await click('[data-sheet-close]');
+  await waitFor('!document.querySelector(".sheet-ai-flat") && Boolean(document.querySelector(".sheet[data-sheet=product] #product-form"))');
+  await click('[data-sheet-close]');
+  await waitFor('!document.querySelector(".sheet-layer") && Boolean(document.querySelector("[data-products-list]"))', 15000);
   const exceptions = Array.isArray(page.exceptions) ? [...page.exceptions] : [];
   checkEqual('浏览器 console error 为 0 且无未捕获异常', { consoleErrors, exceptions }, { consoleErrors: [], exceptions: [] });
   check('全流程包含关键交互检查', checks.length >= 30);

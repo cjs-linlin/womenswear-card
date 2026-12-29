@@ -279,8 +279,6 @@ try {
   await screenshot('01-products-no-banner');
 
   await click('[data-action="new-product"]');
-  await waitFor('Boolean(document.querySelector(".sheet[data-sheet=new-product-menu]"))');
-  await click('[data-action="new-product-manual"]');
   await waitFor('Boolean(document.querySelector("#product-form")) && document.querySelector(".sheet[data-sheet=product]")?.querySelector("#sheet-title")?.textContent === "新增款式"');
   await waitFor('Boolean(document.querySelector("[data-ai-flat-slot] [data-action=ai-flat-open]"))', 15000);
   const entryState = await page.evaluate(`(() => {
@@ -328,26 +326,46 @@ try {
   })()`);
   check('AI 生图子抽屉第 1 步标题与步骤条为 2 步',
     step1.title === 'AI 生图' && step1.subtitle.includes('第 1 步 / 共 2 步') && step1.subtitle.includes('今日剩余 2/2 次') && step1.steps === 2, step1);
-  check('平拍图与模特图类型卡片均可用，套图仍预留禁用，默认选中平拍图',
+  check('平拍图与模特图类型卡片均可用，套图启用为视频一键上新，默认选中平拍图',
     step1.cards.length === 3 && step1.cards[0].type === 'flat' && step1.cards[0].selected && !step1.cards[0].disabled && !step1.cards[0].ariaDisabled
       && step1.cards[1].type === 'model' && !step1.cards[1].selected && !step1.cards[1].ariaDisabled && !step1.cards[1].disabled && !step1.cards[1].text.includes('敬请期待')
-      && step1.cards[2].type === 'set' && step1.cards[2].ariaDisabled && !step1.cards[2].disabled, step1.cards);
+      && step1.cards[2].type === 'set' && !step1.cards[2].ariaDisabled && !step1.cards[2].disabled && step1.cards[2].text.includes('视频一键上新'), step1.cards);
   await page.evaluate(`(() => {
     window.__aiLayer = document.querySelector('.sheet-layer');
     window.__aiSheet = document.querySelector('.sheet-ai-flat');
     window.__aiFlatCard = document.querySelector('.ai-type-card[data-ai-type="flat"]');
   })()`);
   await click('.ai-type-card[data-ai-type="set"]');
-  const setCardClick = await page.evaluate(`(() => ({
+  await waitFor(`document.querySelector('.sheet-ai-flat .ai-type-card[data-ai-type="set"]').getAttribute('aria-pressed') === 'true'
+    && Boolean(document.querySelector('.sheet-ai-flat [data-upload-target="pipeline"]'))
+    && Boolean(document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]'))
+    && document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]').textContent.trim() === '开始后台生成（消耗 2 次）'
+    && document.querySelectorAll('.sheet-ai-flat [data-ai-pipeline-model]').length === 2
+    && document.querySelectorAll('.sheet-ai-flat [data-ai-pipeline-scene]').length === 3`, 15000);
+  const setTabSwitch = await page.evaluate(`(() => ({
     layerSame: document.querySelector('.sheet-layer') === window.__aiLayer,
     sheetSame: document.querySelector('.sheet-ai-flat') === window.__aiSheet,
-    flatCardSame: document.querySelector('.ai-type-card[data-ai-type="flat"]') === window.__aiFlatCard,
     pressed: [...document.querySelectorAll('.ai-type-card')].map(card => card.getAttribute('aria-pressed')),
-    sheetOpen: Boolean(document.querySelector('.sheet-ai-flat')),
+    uploadHint: document.querySelector('.sheet-ai-flat [data-upload-target="pipeline"]')?.textContent || '',
+    panelText: document.querySelector('.sheet-ai-flat .sheet-body')?.textContent || '',
+    submitText: document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]')?.textContent.trim() || '',
+    submitDisabled: document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]')?.disabled,
+    hasManualPanels: Boolean(document.querySelector('.sheet-ai-flat [data-ai-panel="images"]')) || Boolean(document.querySelector('.sheet-ai-flat [data-ai-panel="video"]')),
   }))()`);
-  check('点击「套图」敬请期待卡片不重绘抽屉且不改变选中态',
-    setCardClick.layerSame && setCardClick.sheetSame && setCardClick.flatCardSame && setCardClick.sheetOpen
-      && setCardClick.pressed.join(',') === 'true,false,false', setCardClick);
+  check('点击套图在同抽屉内切换为视频一键上新面板（上传视频、模特场景与后台生成按钮）',
+    setTabSwitch.layerSame && setTabSwitch.sheetSame && setTabSwitch.pressed.join(',') === 'false,false,true'
+      && setTabSwitch.uploadHint.includes('上传视频') && setTabSwitch.panelText.includes('不超过 18 MB')
+      && setTabSwitch.panelText.includes('选择模特') && setTabSwitch.panelText.includes('场景')
+      && setTabSwitch.submitText === '开始后台生成（消耗 2 次）' && setTabSwitch.submitDisabled === true && !setTabSwitch.hasManualPanels, setTabSwitch);
+  await click('.ai-type-card[data-ai-type="flat"]');
+  await waitFor(`document.querySelector('.ai-type-card[data-ai-type="flat"]').getAttribute('aria-pressed') === 'true'
+    && Boolean(document.querySelector('.sheet-ai-flat [data-ai-panel="images"]'))
+    && !document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]')`, 15000);
+  await page.evaluate(`(() => {
+    window.__aiLayer = document.querySelector('.sheet-layer');
+    window.__aiSheet = document.querySelector('.sheet-ai-flat');
+    window.__aiFlatCard = document.querySelector('.ai-type-card[data-ai-type="flat"]');
+  })()`);
   await click('.ai-type-card[data-ai-type="model"]');
   await waitFor(`document.querySelector('.ai-type-card[data-ai-type="model"]').getAttribute('aria-pressed') === 'true'
     && !document.querySelector('[data-ai-model-section]').hidden
@@ -499,8 +517,6 @@ try {
   // Failed generation refunds quota and shows a retry action inside the same product form.
   studioState.failNextJob = true;
   await click('[data-action="new-product"]');
-  await waitFor('Boolean(document.querySelector(".sheet[data-sheet=new-product-menu]"))');
-  await click('[data-action="new-product-manual"]');
   await waitFor('Boolean(document.querySelector("#product-form")) && Boolean(document.querySelector("[data-ai-flat-slot] [data-action=ai-flat-open]"))', 15000);
   await waitFor('document.querySelector("[data-ai-flat-slot] [data-action=ai-flat-open]").textContent.includes("AI 生图（剩 1/2）")', 15000);
   await click('[data-ai-flat-slot] [data-action="ai-flat-open"]');

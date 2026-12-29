@@ -68,9 +68,10 @@ function fixture({ requestAi = async () => { throw new Error('unexpected request
     VisitorPreview: class { close() {} },
   });
   const hookNames = [
-    'state', 'productsToolbarHtml', 'newProductMenuSheet', 'pipelineTopSectionsHtml', 'aiPipelineDetailSheet',
+    'state', 'productsToolbarHtml', 'newAiWizardState', 'aiTypeCardsHtml', 'aiFlatSheetParts', 'setAiType',
+    'pipelineTopSectionsHtml', 'aiPipelineDetailSheet',
     'loadAiPipelines', 'updatePipelineLocal', 'ensurePipelineOptions', 'readPipelineSelection',
-    'aiPipelineFormReady', 'aiPipelineSheet', 'pipelineModelPickerHtml',
+    'aiPipelineFormReady', 'pipelineModelPickerHtml',
   ];
   const injected = `\nglobalThis.hooks={${hookNames.join(',')}};`;
   runInContext(source + injected, context, { timeout: 2000 });
@@ -118,7 +119,7 @@ const basePipeline = (overrides = {}) => ({
   ...overrides,
 });
 
-test('list toolbar has no permanent AI banner and new product sheet offers AI pipeline and manual add', () => {
+test('list keeps direct + 新增 without AI banner and AI wizard set tab hosts the video pipeline for new drafts only', () => {
   const { hooks } = fixture();
   const { state } = hooks;
   state.aiQuota = { enabled: true, dailyLimit: 10, usedToday: 2, remainingToday: 8 };
@@ -129,23 +130,46 @@ test('list toolbar has no permanent AI banner and new product sheet offers AI pi
   assert.ok(!toolbar.includes('AI 一键上新'));
   assert.ok(!toolbar.includes('上传视频'));
 
-  state.sheet = 'new-product-menu';
-  const sheet = hooks.newProductMenuSheet();
-  assert.ok(sheet.includes('data-sheet="new-product-menu"'));
-  assert.ok(sheet.includes('新增款式'));
-  assert.ok(sheet.includes('data-action="new-product-ai"'));
-  assert.ok(sheet.includes('AI 一键上新'));
-  assert.ok(sheet.includes('上传视频，后台自动生成平拍图、模特图和文案'));
-  assert.ok(sheet.includes('今日剩余 8/10 次'));
-  assert.ok(sheet.includes('data-action="new-product-manual"'));
-  assert.ok(sheet.includes('手动新增款式'));
-  assert.ok(sheet.includes('自行上传图片与填写信息'));
-  assert.ok(!sheet.includes('is-warn'));
+  state.sheet = 'ai-flat';
+  state.draft = { name: '', description: '', categoryId: null, mediaIds: [] };
+  state.ai = hooks.newAiWizardState();
+  const newCards = hooks.aiTypeCardsHtml(state.ai);
+  assert.ok(newCards.includes('data-ai-type="set" aria-pressed="false"'));
+  assert.ok(newCards.includes('<span>套图</span><small>视频一键上新</small>'));
+  assert.ok(!newCards.includes('敬请期待'));
+  assert.ok(!newCards.match(/data-ai-type="set"[^>]*aria-disabled="true"/));
 
-  state.aiQuota = { enabled: true, dailyLimit: 10, usedToday: 10, remainingToday: 0 };
-  assert.ok(hooks.newProductMenuSheet().includes('is-warn'));
-  state.aiQuota = { enabled: false, dailyLimit: 0, usedToday: 0, remainingToday: 0 };
-  assert.ok(hooks.newProductMenuSheet().includes('暂未开通'));
+  state.draft = { id: 'product-1', name: '已有款式' };
+  const editCards = hooks.aiTypeCardsHtml(state.ai);
+  assert.ok(editCards.includes('<span>套图</span><small>仅新建款式可用</small>'));
+  assert.ok(editCards.match(/data-ai-type="set"[^>]*disabled/));
+  assert.ok(editCards.match(/data-ai-type="set"[^>]*aria-disabled="true"/));
+  hooks.setAiType('set');
+  assert.equal(state.ai.type, 'flat', 'edit mode must not switch to the set tab');
+
+  state.draft = { name: '', description: '', categoryId: null, mediaIds: [] };
+  state.ai.type = 'set';
+  state.pipelineOptions = {
+    status: 'ready', error: '',
+    models: [
+      { id: 'm-french', name: '法式温柔', imageUrl: '/api/m/ai/model-options/models/m-french/image?v=a1b2c3d4e5f60718' },
+      { id: 'm-minimal', name: '极简高冷', imageUrl: '/api/m/ai/model-options/models/m-minimal/image?v=0011223344556677' },
+    ],
+    scenes: [{ id: 'studio', name: '纯色棚拍' }, { id: 'street', name: '自然街拍' }],
+    defaultModelId: 'm-french', defaultSceneId: 'studio',
+  };
+  state.aiPipeline = { modelId: 'm-french', sceneId: 'street', submitting: false, error: '' };
+  state.queues.set('pipeline', { items: [], limit: 1, ready: true, dispose() {} });
+  const parts = hooks.aiFlatSheetParts(state.ai);
+  assert.ok(parts.body.includes('data-ai-pipeline-panel'));
+  assert.ok(parts.body.includes('data-upload-target="pipeline"'));
+  assert.ok(parts.body.includes('不超过 18 MB'));
+  assert.ok(parts.body.includes('data-ai-pipeline-model="m-french"'));
+  assert.ok(parts.body.includes('data-ai-pipeline-scene="street"'));
+  assert.ok(!parts.body.includes('data-ai-mode='), 'set tab replaces the manual image/video material controls');
+  assert.ok(parts.foot.includes('data-ai-pipeline-submit'));
+  assert.ok(parts.foot.includes('开始后台生成（消耗 2 次）'));
+  assert.ok(!parts.foot.includes('data-ai-generate'));
 });
 
 test('AI pipeline top sections render only active, failed and awaiting drafts', () => {
@@ -333,14 +357,19 @@ test('AI pipeline frontend wires create, poll, detail, edit, publish, redraw and
     'const AI_PIPELINE_SELECTION_KEY',
     'schedulePipelinePolling',
     'pipelineNeedsPolling',
-    "if (action === 'new-product') { openNewProductMenu(); return; }",
-    "if (action === 'new-product-ai') { openAiPipelineSheet(); return; }",
-    "if (action === 'new-product-manual') { forceCloseSheet({ restoreFocus: false }); await editProduct(); return; }",
-    'data-action="new-product-ai"',
-    'data-action="new-product-manual"',
-    '上传视频，后台自动生成平拍图、模特图和文案',
-    '自行上传图片与填写信息',
+    "if (action === 'new-product') { await editProduct(); return; }",
+    'data-ai-type="set"',
+    '视频一键上新',
+    '仅新建款式可用',
+    'initAiPipelineDraft',
+    '开始后台生成（消耗 2 次）',
+    "closeSheet({ dispose: true, patch: true, restoreFocus: true })",
   ]) assert.ok(source.includes(token), 'app.js missing ' + token);
+  assert.ok(!source.includes('new-product-menu'), 'new product action sheet must be removed');
+  assert.ok(!source.includes('new-product-ai'), 'old action sheet AI choice must be removed');
+  assert.ok(!source.includes('new-product-manual'), 'old action sheet manual choice must be removed');
+  assert.ok(!source.includes('敬请期待'), 'set tab placeholder must be removed');
+  assert.ok(!source.includes("type: 'ai-pipeline'"), 'standalone pipeline sheet must be removed');
   assert.ok(!source.includes('data-ai-pipeline-entry'), 'permanent list banner must be removed');
   assert.ok(!source.includes('ai-pipeline-open'), 'old banner action must be removed');
   assert.ok(!source.includes('不超过 20 MB'), 'old 20 MB video limit must be removed');

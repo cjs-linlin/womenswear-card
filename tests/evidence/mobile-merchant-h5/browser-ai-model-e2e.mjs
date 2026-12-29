@@ -241,8 +241,6 @@ try {
   await pause(300);
 
   await click('[data-action="new-product"]');
-  await waitFor('Boolean(document.querySelector(".sheet[data-sheet=new-product-menu]"))');
-  await click('[data-action="new-product-manual"]');
   await waitFor('Boolean(document.querySelector("#product-form")) && Boolean(document.querySelector("[data-ai-flat-slot] [data-action=ai-flat-open]"))', 15000);
   check('新增款式表单显示 AI 生图入口且剩余 3 次', await page.evaluate(`document.querySelector('[data-ai-flat-slot] [data-action=ai-flat-open]').textContent.includes('AI 生图（剩 3/3）')`));
 

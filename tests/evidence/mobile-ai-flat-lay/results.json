@@ -9,8 +9,8 @@
     "AI 写文案按钮展示在款式名称标题右侧，未上传图片时禁用",
     "上传 1 张款式图后 AI 写文案按钮可点",
     "AI 生图子抽屉第 1 步标题与步骤条为 2 步",
-    "平拍图与模特图类型卡片均可用，套图仍预留禁用，默认选中平拍图",
-    "点击「套图」敬请期待卡片不重绘抽屉且不改变选中态",
+    "平拍图与模特图类型卡片均可用，套图启用为视频一键上新，默认选中平拍图",
+    "点击套图在同抽屉内切换为视频一键上新面板（上传视频、模特场景与后台生成按钮）",
     "切到模特图原地切换并自动带入当前款式图片，默认选中第 1 个模特与纯色棚拍",
     "切换模特与场景只更新选中态，不重建抽屉或卡片节点",
     "切换图片/视频抽帧只更新状态与显隐，不重挂抽屉节点，图片文案仍为 1–3 张",
@@ -69,6 +69,12 @@
     },
     {
       "method": "GET",
+      "path": "/admin/studio/api/internal/merchant/model-options",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
       "path": "/admin/studio/api/internal/merchant/model-options/models/m-french/image",
       "contentType": "",
       "bytes": 0
@@ -82,7 +88,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-057184889633",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-059232858917",
       "bytes": 12151
     },
     {
@@ -112,7 +118,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/ai/garment-name",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-072762022926",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-025974843041",
       "bytes": 2960,
       "garment": {
         "kind": "multipart",
@@ -136,7 +142,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-071032052404",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-011674806763",
       "bytes": 12151
     },
     {
@@ -250,11 +256,11 @@
   "savedProduct": {
     "name": "法式白衬衫",
     "sku": "SH-001",
-    "categoryId": "bacfd279-7943-48b9-99c0-abfc4b7b7d00",
+    "categoryId": "ad380452-d871-47f7-94c8-b077df1cc5f1",
     "tagIds": [],
     "mediaIds": [
-      "29e09ccd-fd45-4c26-b047-9738f7f9a685",
-      "38b7dece-6df4-46d0-b2c1-876e4d93062d"
+      "b3e716bc-4579-489b-a403-6e45851fff7f",
+      "580e85e1-3e4a-41f3-9c67-d77b950bb6a9"
     ]
   },
   "exceptions": []

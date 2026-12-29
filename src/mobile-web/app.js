@@ -451,10 +451,8 @@ function sheetKey() {
   if (state.screen === 'categories' || !state.sheet) return '';
   if (state.sheet === 'module') return 'module:' + state.homeKey;
   if (state.sheet === 'product') return 'product:' + (state.draft?.id || 'new');
-  if (state.sheet === 'new-product-menu') return 'new-product-menu';
   if (state.sheet === 'product-menu') return 'product-menu:' + state.productMenuId;
   if (state.sheet === 'ai-flat') return 'ai-flat';
-  if (state.sheet === 'ai-pipeline') return 'ai-pipeline';
   if (state.sheet === 'ai-pipeline-detail') return 'ai-pipeline-detail:' + state.aiPipelineDetailId;
   if (state.sheet === 'contact') return 'contact';
   return '';
@@ -463,10 +461,8 @@ function sheetHtml() {
   if (!state.sheet || state.screen === 'categories') return '';
   if (state.sheet === 'module') return moduleSheet();
   if (state.sheet === 'product') return productSheet();
-  if (state.sheet === 'new-product-menu') return newProductMenuSheet();
   if (state.sheet === 'product-menu') return productMenuSheet();
   if (state.sheet === 'ai-flat') return aiFlatSheet();
-  if (state.sheet === 'ai-pipeline') return aiPipelineSheet();
   if (state.sheet === 'ai-pipeline-detail') return aiPipelineDetailSheet();
   if (state.sheet === 'contact') return contactSheet();
   return '';
@@ -952,7 +948,7 @@ function newAiWizardState() {
   };
 }
 function aiMaterial(ai = state.ai) { return ai?.materials?.[ai.type === 'model' ? 'model' : 'flat'] || newAiMaterialState(); }
-function aiTypeNoun(ai = state.ai) { return ai?.type === 'model' ? '模特图' : '平拍图'; }
+function aiTypeNoun(ai = state.ai) { return ai?.type === 'model' ? '模特图' : ai?.type === 'set' ? '套图' : '平拍图'; }
 function stopAiPolling() {
   if (!state.ai) return;
   if (state.ai.pollTimer) { clearTimeout(state.ai.pollTimer); state.ai.pollTimer = null; }
@@ -962,7 +958,7 @@ function revokeAiMaterials(ai) {
     for (const item of material?.files || []) if (String(item?.url || '').startsWith('blob:')) URL.revokeObjectURL(item.url);
   }
 }
-function resetAiWizard() { stopAiPolling(); revokeAiMaterials(state.ai); state.ai = null; }
+function resetAiWizard() { stopAiPolling(); revokeAiMaterials(state.ai); state.ai = null; resetAiPipelineDraft(); }
 function aiQuotaEnabled() { return Boolean(state.aiQuota?.enabled && state.aiQuota.dailyLimit > 0); }
 function aiRemainingText() {
   const quota = state.aiQuota;
@@ -1019,7 +1015,6 @@ function applyAiQuota(quota) {
   if (!quota || typeof quota !== 'object' || !Number.isInteger(quota.dailyLimit)) return;
   state.aiQuota = { enabled: Boolean(quota.enabled), dailyLimit: quota.dailyLimit, usedToday: Number(quota.usedToday) || 0, remainingToday: Number(quota.remainingToday) || 0 };
   patchProductAiControls();
-  patchNewProductMenu();
   patchAiPipelineSheetControls();
   redrawAiPipelineDetail();
 }
@@ -1134,13 +1129,22 @@ function patchAiTypeCards() {
   const sheet = app.querySelector?.('.sheet-ai-flat');
   if (!ai || !sheet) return;
   const busy = Boolean(aiMaterial(ai).videoBusy);
+  const existing = Boolean(state.draft?.id);
   for (const card of [...(sheet.querySelectorAll?.('.ai-type-card') || [])]) {
     const type = card.dataset?.aiType;
-    if (type !== 'flat' && type !== 'model') continue;
+    if (!['flat', 'model', 'set'].includes(type)) continue;
     const selected = ai.type === type;
     card.classList?.toggle?.('is-selected', selected);
     card.setAttribute('aria-pressed', String(selected));
-    card.disabled = busy;
+    if (type === 'set') {
+      const hint = card.querySelector?.('small');
+      if (hint) hint.textContent = existing ? '仅新建款式可用' : '视频一键上新';
+      card.disabled = existing || busy;
+      if (existing) card.setAttribute('aria-disabled', 'true');
+      else card.removeAttribute?.('aria-disabled');
+    } else {
+      card.disabled = busy;
+    }
   }
 }
 function patchAiStep1Controls() {
@@ -1182,10 +1186,20 @@ function patchAiModelSelection() {
 }
 function setAiType(type) {
   const ai = state.ai;
-  if (!ai || ai.step !== 1 || !['flat', 'model'].includes(type)) return;
+  if (!ai || ai.step !== 1 || !['flat', 'model', 'set'].includes(type)) return;
+  if (type === 'set' && state.draft?.id) return;
   if (aiMaterial(ai).videoBusy) return;
   if (ai.type === type) return;
+  const previous = ai.type;
   ai.type = type;
+  if (type === 'set') initAiPipelineDraft();
+  if (type === 'set' || previous === 'set') {
+    redrawAiSheet();
+    patchAiStep1Controls();
+    if (type === 'set') ensurePipelineOptions();
+    if (type === 'model' && ['idle', 'error'].includes(ai.options.status)) ensureAiModelOptions({ force: true });
+    return;
+  }
   if (type === 'model') prepareAiModelMaterials(ai);
   const sheet = app.querySelector?.('.sheet-ai-flat');
   if (!sheet) return;
@@ -1249,9 +1263,7 @@ function openAiFlatWizard() {
 function aiJobResumeDismissed(value) { state.aiResumeDismissed = Boolean(value); }
 function closeAiSubsheet() {
   if (state.sheet !== 'ai-flat') return;
-  stopAiPolling();
-  revokeAiMaterials(state.ai);
-  state.ai = null;
+  resetAiWizard();
   state.aiResumeDismissed = true;
   state.sheet = state.draft ? 'product' : '';
   const layer = app.querySelector?.('.sheet-layer');
@@ -1265,12 +1277,14 @@ function aiStepsHtml(step) {
 }
 function aiTypeCardsHtml(ai) {
   const busy = Boolean(aiMaterial(ai).videoBusy);
+  const existing = Boolean(state.draft?.id);
   const busyAttr = busy ? ' disabled' : '';
-  const flatSelected = ai.type === 'flat', modelSelected = ai.type === 'model';
+  const flatSelected = ai.type === 'flat', modelSelected = ai.type === 'model', setSelected = ai.type === 'set';
+  const setDisabled = existing || busy;
   return `<div class="ai-type-section" role="group" aria-label="生成类型">
     <button type="button" class="ai-type-card${flatSelected ? ' is-selected' : ''}" data-ai-type="flat" aria-pressed="${flatSelected}"${busyAttr}>${icon('sparkles')}<span>平拍图</span><small>当前可用</small></button>
     <button type="button" class="ai-type-card${modelSelected ? ' is-selected' : ''}" data-ai-type="model" aria-pressed="${modelSelected}"${busyAttr}>${icon('user')}<span>模特图</span><small>当前可用</small></button>
-    <button type="button" class="ai-type-card" data-ai-type="set" aria-pressed="false" aria-disabled="true">${icon('layers')}<span>套图</span><small>敬请期待</small></button>
+    <button type="button" class="ai-type-card${setSelected ? ' is-selected' : ''}" data-ai-type="set" aria-pressed="${setSelected}"${setDisabled ? ' disabled' : ''}${existing ? ' aria-disabled="true"' : ''}>${icon('layers')}<span>套图</span><small>${existing ? '仅新建款式可用' : '视频一键上新'}</small></button>
   </div>`;
 }
 function aiImagesPanelBody(ai) {
@@ -1372,15 +1386,21 @@ function aiFlatSheetParts(ai) {
   const noun = aiTypeNoun(ai);
   let body = aiStepsHtml(ai.step), foot = '';
   if (ai.step === 1) {
-    body += `${aiTypeCardsHtml(ai)}
-      <div class="ai-mode-switch" role="group" aria-label="素材类型">
+    body += aiTypeCardsHtml(ai);
+    if (ai.type === 'set') {
+      const parts = aiSetPipelineParts();
+      body += `<div class="ai-pipeline-wizard" data-ai-pipeline-panel>${parts.body}</div>`;
+      foot = parts.foot;
+    } else {
+      body += `<div class="ai-mode-switch" role="group" aria-label="素材类型">
         <button type="button" class="choice-pill" data-ai-mode="images" aria-pressed="${material.mode === 'images'}"><span class="choice-pill-inner">图片（1–3 张）</span></button>
         <button type="button" class="choice-pill" data-ai-mode="video" aria-pressed="${material.mode === 'video'}"><span class="choice-pill-inner">视频抽帧</span></button>
       </div>
       <div data-ai-panel="images"${material.mode === 'images' ? '' : ' hidden'}>${aiImagesPanelBody(ai)}</div>
       <div data-ai-panel="video"${material.mode === 'video' ? '' : ' hidden'}>${aiVideoPanelBody(ai)}</div>
       <div class="ai-model-section" data-ai-model-section${ai.type === 'model' ? '' : ' hidden'}>${aiModelPickerHtml(ai)}</div>`;
-    foot = `<button type="button" class="sheet-save" data-ai-generate ${aiStep1Ready(ai) ? '' : 'disabled'}>${aiGenerateLabel(ai)}</button>`;
+      foot = `<button type="button" class="sheet-save" data-ai-generate ${aiStep1Ready(ai) ? '' : 'disabled'}>${aiGenerateLabel(ai)}</button>`;
+    }
   } else {
     if (ai.submitting) {
       body += '<div class="ai-generating" role="status"><span class="spinner"></span><p>正在提交生成任务…</p></div>';
@@ -1660,6 +1680,20 @@ function cleanupAiOnSheetClose() {
 }
 
 /* ---------- AI one-click pipeline ---------- */
+function resetAiPipelineDraft() {
+  state.queues.get('pipeline')?.dispose();
+  state.queues.delete('pipeline');
+  state.aiPipeline = null;
+  state.pipelineOptions = emptyPipelineOptions();
+}
+function initAiPipelineDraft() {
+  if (state.aiPipeline && state.queues.has('pipeline')) return;
+  const saved = readPipelineSelection();
+  state.aiPipeline = { modelId: saved.modelId || '', sceneId: saved.sceneId || '', submitting: false, error: '' };
+  state.pipelineOptions = emptyPipelineOptions();
+  state.queues.get('pipeline')?.dispose(); state.queues.delete('pipeline');
+  createQueue('pipeline', [], [], 1, { allowVideo: true, markDirty: false });
+}
 function readPipelineSelection() {
   try {
     const raw = localStorage.getItem(AI_PIPELINE_SELECTION_KEY);
@@ -1742,49 +1776,6 @@ function pipelineStatusMessage(pipeline) {
 }
 function pipelineIsErrorState(pipeline) {
   return pipeline.status === 'failed' || pipeline.status === 'partial_failed' || pipeline.activeOpStatus === 'failed';
-}
-function newProductAiQuotaText() {
-  if (!state.aiQuota) return '今日剩余 --/-- 次';
-  if (!state.aiQuota.enabled) return '暂未开通';
-  return `今日剩余 ${state.aiQuota.remainingToday}/${state.aiQuota.dailyLimit} 次`;
-}
-function newProductMenuChoicesHtml() {
-  const quota = newProductAiQuotaText();
-  const warn = Boolean(state.aiQuota && (!state.aiQuota.enabled || state.aiQuota.remainingToday < 2));
-  return `<div class="new-product-choices" data-new-product-choices>
-    <button type="button" class="new-product-choice${warn ? ' is-warn' : ''}" data-action="new-product-ai" aria-label="AI 一键上新">
-      <span class="new-product-choice-icon">${icon('sparkles')}</span>
-      <span class="new-product-choice-copy">
-        <span class="new-product-choice-head"><strong>AI 一键上新</strong><span class="new-product-choice-meta" data-new-product-ai-quota>${esc(quota)}</span></span>
-        <span class="new-product-choice-desc">上传视频，后台自动生成平拍图、模特图和文案</span>
-      </span>
-      <span class="new-product-choice-arrow">${icon('chevron-right')}</span>
-    </button>
-    <button type="button" class="new-product-choice" data-action="new-product-manual" aria-label="手动新增款式">
-      <span class="new-product-choice-icon is-manual">${icon('pencil')}</span>
-      <span class="new-product-choice-copy">
-        <span class="new-product-choice-head"><strong>手动新增款式</strong></span>
-        <span class="new-product-choice-desc">自行上传图片与填写信息</span>
-      </span>
-      <span class="new-product-choice-arrow">${icon('chevron-right')}</span>
-    </button>
-  </div>`;
-}
-function newProductMenuSheet() {
-  return sheetFrame({ type: 'new-product-menu', title: '新增款式', body: newProductMenuChoicesHtml() });
-}
-function patchNewProductMenu() {
-  if (state.sheet !== 'new-product-menu') return;
-  const slot = app.querySelector?.('[data-new-product-choices]');
-  if (slot) slot.innerHTML = newProductMenuChoicesHtml();
-}
-function openNewProductMenu() {
-  if (state.saving) return;
-  state.sheet = 'new-product-menu';
-  state.sheetReturnFocus = '[data-action="new-product"]';
-  state.dirty = false; state.error = ''; state.conflict = false;
-  syncSheet();
-  loadAiQuota();
 }
 function pipelineTopSectionsHtml() {
   if (state.archived) return '';
@@ -1935,7 +1926,7 @@ function patchAiPipelinePicker() {
 function patchAiPipelineSelection(kind) {
   const selection = kind === 'detail' ? state.aiPipelineDetail : state.aiPipeline;
   if (!selection) return;
-  const root = app.querySelector?.(kind === 'detail' ? '.sheet-ai-pipeline-detail' : '.sheet-ai-pipeline');
+  const root = app.querySelector?.(kind === 'detail' ? '.sheet-ai-pipeline-detail' : '.sheet-ai-flat');
   if (!root) return;
   const modelAttr = kind === 'detail' ? '[data-pipeline-detail-model]' : '[data-ai-pipeline-model]';
   const sceneAttr = kind === 'detail' ? '[data-pipeline-detail-scene]' : '[data-ai-pipeline-scene]';
@@ -1959,13 +1950,13 @@ function aiPipelineFormReady() {
   return true;
 }
 function patchAiPipelineSheetControls() {
-  if (state.sheet !== 'ai-pipeline' || !state.aiPipeline) return;
-  const sheet = app.querySelector?.('.sheet-ai-pipeline');
+  if (state.sheet !== 'ai-flat' || state.ai?.type !== 'set' || !state.aiPipeline) return;
+  const sheet = app.querySelector?.('.sheet-ai-flat');
   if (!sheet) return;
   const submit = sheet.querySelector?.('[data-ai-pipeline-submit]');
   if (submit) {
     submit.disabled = !aiPipelineFormReady();
-    submit.innerHTML = state.aiPipeline.submitting ? '<span class="spinner"></span>提交中' : '开始生成（消耗 2 次）';
+    submit.innerHTML = state.aiPipeline.submitting ? '<span class="spinner"></span>提交中' : '开始后台生成（消耗 2 次）';
   }
   const quota = sheet.querySelector?.('[data-ai-pipeline-quota-text]');
   if (quota) {
@@ -1982,25 +1973,10 @@ function patchAiPipelineSheetError() {
   node.textContent = message;
   node.hidden = !message;
 }
-function openAiPipelineSheet() {
-  if (state.saving || state.screen !== 'products') return;
-  const saved = readPipelineSelection();
-  state.aiPipeline = { modelId: saved.modelId || '', sceneId: saved.sceneId || '', submitting: false, error: '' };
-  state.pipelineOptions = emptyPipelineOptions();
-  state.sheet = 'ai-pipeline';
-  state.sheetReturnFocus = '[data-action="new-product"]';
-  state.dirty = false; state.error = '';
-  state.queues.get('pipeline')?.dispose(); state.queues.delete('pipeline');
-  createQueue('pipeline', [], [], 1, { allowVideo: true, markDirty: false });
-  syncSheet();
-  ensurePipelineOptions();
-  loadAiQuota();
-}
-function aiPipelineSheetParts() {
+function aiSetPipelineParts() {
   const pipeline = state.aiPipeline;
-  if (!pipeline) return { subtitle: '', body: '', foot: '' };
+  if (!pipeline) return { body: '', foot: '' };
   const queue = state.queues.get('pipeline');
-  const subtitle = state.aiQuota && state.aiQuota.enabled ? `上传视频自动生成 · ${aiRemainingText()}` : '上传视频自动生成平拍图、文案与模特图';
   const quota = pipelineQuotaText(2);
   const warn = Boolean(state.aiQuota && (!state.aiQuota.enabled || state.aiQuota.remainingToday < 2));
   const body = `<section class="ai-pipeline-form-section">
@@ -2012,16 +1988,13 @@ function aiPipelineSheetParts() {
     <p class="ai-hint">整套生成消耗 2 次额度（平拍图 + 模特图），任一步失败会自动退还对应额度。</p>
     <p class="ai-hint ai-pipeline-quota${warn ? ' is-warn' : ''}" data-ai-pipeline-quota-text ${quota ? '' : 'hidden'}>${esc(quota)}</p>
     <p class="error-text" data-ai-pipeline-error role="alert" ${pipeline.error ? '' : 'hidden'}>${esc(pipeline.error || '')}</p>`;
-  const foot = `<button type="button" class="sheet-save" data-ai-pipeline-submit ${aiPipelineFormReady() ? '' : 'disabled'}>${pipeline.submitting ? '<span class="spinner"></span>提交中' : '开始生成（消耗 2 次）'}</button>`;
-  return { subtitle, body, foot };
-}
-function aiPipelineSheet() {
-  const { subtitle, body, foot } = aiPipelineSheetParts();
-  return sheetFrame({ type: 'ai-pipeline', title: 'AI 一键上新', subtitle, body: `<div class="ai-wizard ai-pipeline-wizard">${body}</div>`, foot });
+  const foot = `<button type="button" class="sheet-save" data-ai-pipeline-submit ${aiPipelineFormReady() ? '' : 'disabled'}>${pipeline.submitting ? '<span class="spinner"></span>提交中' : '开始后台生成（消耗 2 次）'}</button>`;
+  return { body, foot };
 }
 async function submitAiPipeline() {
   const pipeline = state.aiPipeline;
   if (!pipeline || pipeline.submitting) return;
+  if (state.sheet !== 'ai-flat' || state.ai?.type !== 'set') return;
   const queue = state.queues.get('pipeline');
   const video = queue?.items?.find(item => item.kind === 'video' && item.state === 'done' && item.mediaId);
   if (!queue || !queue.ready || !video) { toast('请先上传服装视频', 'error'); return; }
@@ -2044,7 +2017,8 @@ async function submitAiPipeline() {
     storePipelineSelection(pipeline.modelId, pipeline.sceneId);
     pipeline.submitting = false;
     updatePipelineLocal(value.pipeline);
-    closeSheet({ dispose: true, patch: false, restoreFocus: true });
+    closeSheet({ dispose: true, patch: true, restoreFocus: true });
+    patchAiPipelineTop();
     toast('已提交，AI 正在后台生成');
     schedulePipelinePolling(0);
   } catch (error) {
@@ -2077,7 +2051,6 @@ async function loadAiPipelines() {
     state.aiPipelines = items;
     state.aiPipelinesLoaded = true;
     if (value.quota) applyAiQuota(value.quota);
-    else patchNewProductMenu();
     patchAiPipelineTop();
     redrawAiPipelineDetail();
     schedulePipelinePolling();
@@ -4344,9 +4317,7 @@ async function handleClick(event) {
   }
   const action = data.action;
   if (!action) return;
-  if (action === 'new-product') { openNewProductMenu(); return; }
-  if (action === 'new-product-ai') { openAiPipelineSheet(); return; }
-  if (action === 'new-product-manual') { forceCloseSheet({ restoreFocus: false }); await editProduct(); return; }
+  if (action === 'new-product') { await editProduct(); return; }
   if (action === 'ai-flat-open') { openAiFlatWizard(); return; }
   if (action === 'ai-copy-write') { await writeProductCopy(); return; }
   if (action === 'card-account') { openAccountPanel(); return; }
@@ -4357,7 +4328,6 @@ async function handleClick(event) {
     button.setAttribute('aria-label', showing ? '隐藏密码' : '显示密码');
     return;
   }
-  if (action === 'new-product') { await editProduct(); return; }
   if (action === 'add-home-item') {
     if (!state.draft) return;
     const key = state.homeKey;
