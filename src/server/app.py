@@ -48,7 +48,7 @@ from .history import HistoryService
 from .jobs import JobManager
 from .library import LibraryService
 from .merchant_jobs import MerchantJobService, validate_merchant_id
-from .model_options import file_version, list_model_options, model_image_path
+from .model_options import file_version, list_model_options, model_cover_path
 from .outputs import list_history_outputs
 from .presets import PresetService
 from .prompt_ai import PromptAiClient, parse_garment_categories
@@ -906,7 +906,7 @@ def create_app(
     @router.get("/api/internal/merchant/model-options/models/{model_id}/image")
     async def merchant_model_option_image(model_id: str, request: Request, v: str | None = None):
         require_internal_token(request)
-        path = model_image_path(model_id)
+        path = model_cover_path(model_id)
         version = file_version(path)
         cache_control = (
             "private, max-age=31536000, immutable"
@@ -929,12 +929,13 @@ def create_app(
         request_id_raw: Any = None
         model_id_raw: Any = None
         scene_id_raw: Any = None
+        exclude_pose_id_raw: Any = None
         images: list[bytes] = []
         max_refs = MAX_MERCHANT_REFS
         if content_type.startswith("multipart/form-data"):
             form = await request.form()
             reject_merchant_fields(form.keys())
-            allowed = {"merchantId", "modelId", "sceneId", "files", "file", "requestId"}
+            allowed = {"merchantId", "modelId", "sceneId", "excludePoseId", "files", "file", "requestId"}
             unknown = sorted({str(key) for key in form.keys() if str(key) not in allowed})
             if unknown:
                 raise AppError("INVALID_ARGUMENT", "请求包含不支持的字段", 400)
@@ -942,6 +943,7 @@ def create_app(
             request_id_raw = form.get("requestId")
             model_id_raw = form.get("modelId")
             scene_id_raw = form.get("sceneId")
+            exclude_pose_id_raw = form.get("excludePoseId")
             uploads = [item for item in form.getlist("files") if hasattr(item, "read")]
             if not uploads:
                 single = form.get("file")
@@ -957,7 +959,7 @@ def create_app(
         elif content_type.startswith("application/json"):
             payload = await _json_body(request)
             reject_merchant_fields(payload.keys())
-            allowed = {"merchantId", "modelId", "sceneId", "sessionId", "frameIndices", "requestId"}
+            allowed = {"merchantId", "modelId", "sceneId", "excludePoseId", "sessionId", "frameIndices", "requestId"}
             unknown = sorted({str(key) for key in payload.keys() if str(key) not in allowed})
             if unknown:
                 raise AppError("INVALID_ARGUMENT", "请求包含不支持的字段", 400)
@@ -965,6 +967,7 @@ def create_app(
             request_id_raw = payload.get("requestId")
             model_id_raw = payload.get("modelId")
             scene_id_raw = payload.get("sceneId")
+            exclude_pose_id_raw = payload.get("excludePoseId")
             session_id_raw = payload.get("sessionId")
             if not isinstance(session_id_raw, str) or not session_id_raw.strip():
                 raise AppError("INVALID_ARGUMENT", "请提供 sessionId + frameIndices，或使用 multipart 上传服装参考图", 400)
@@ -981,6 +984,7 @@ def create_app(
             images,
             model_id=model_id_raw,
             scene_id=scene_id_raw,
+            exclude_pose_id=exclude_pose_id_raw,
             max_refs=max_refs,
             request_id=request_id_raw,
         )

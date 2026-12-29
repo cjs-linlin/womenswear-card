@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import io
 import json
+import random
 import tempfile
 import threading
 import time
@@ -22,7 +23,16 @@ from conftest import TEST_TOKEN, png_bytes
 from server import settings as settings_mod
 from server.app import create_app
 from server.config import MAX_MERCHANT_FRAME_REFS, MAX_MERCHANT_REFS
-from server.model_options import MODEL_OPTIONS, MODEL_PRESETS_DIR, SCENES, build_model_prompt
+from server.model_options import (
+    MODEL_OPTIONS,
+    MODEL_PRESETS_DIR,
+    SCENES,
+    PoseSelector,
+    build_model_prompt,
+    model_cover_path,
+    model_pose_ids,
+    model_pose_path,
+)
 from server.providers import ProviderClient, ProviderError
 
 CLOUD_TOKEN = "cloud-internal-token-0123456789"
@@ -135,7 +145,16 @@ def test_model_options_and_assets_are_public_safe_and_3_4(tmp_path):
     with cloud_client(tmp_path) as (_app, client, _data_dir):
         assert len(MODEL_OPTIONS) == 2 and len(SCENES) == 3
         assert [item["name"] for item in MODEL_OPTIONS] == ["法式温柔", "极简高冷"]
-        assert {path.name for path in MODEL_PRESETS_DIR.glob("*.jpg")} == {item["imageFile"] for item in MODEL_OPTIONS}
+        for option in MODEL_OPTIONS:
+            model_dir = MODEL_PRESETS_DIR / option["id"]
+            assert (model_dir / "cover.jpg").is_file()
+            pose_ids = model_pose_ids(option["id"])
+            assert len(pose_ids) >= 2
+            assert pose_ids == sorted(pose_ids)
+            for pose_id in pose_ids[:2]:
+                with Image.open(model_pose_path(option["id"], pose_id)) as pose_image:
+                    assert pose_image.format == "JPEG"
+                    assert pose_image.size == (960, 1280)
         resp = client.get(BASE + "/api/internal/merchant/model-options")
         assert resp.status_code == 200, resp.text
         data = resp.json()
@@ -148,10 +167,10 @@ def test_model_options_and_assets_are_public_safe_and_3_4(tmp_path):
         for leaked in ("promptHint", "无缝棚拍", "参考图顺序", "gpt-image-model-test", MERCHANT_SECRET):
             assert leaked not in text
 
-        # 每张预设模特底图都是可读的 3:4 JPEG，并返回可用于 URL 防缓存的图片版本哈希
+        # 每张模特封面图都是可读的 3:4 JPEG，并返回可用于 URL 防缓存的图片版本哈希
         for option in MODEL_OPTIONS:
-            path = MODEL_PRESETS_DIR / option["imageFile"]
-            assert path.is_file()
+            path = model_cover_path(option["id"])
+            assert path.name == "cover.jpg" and path.is_file()
             with Image.open(path) as image:
                 assert image.format == "JPEG"
                 assert image.size == (960, 1280)
@@ -205,7 +224,8 @@ def test_build_model_prompt_adapts_garment_categories_and_keeps_lookbook_pose():
     prompt = build_model_prompt("基础模特预设", model, scene, 1)
     assert prompt.startswith("基础模特预设")
     assert "前 1 张为服装参考图，最后 1 张为模特人设图" in prompt
-    assert "保留最后一张模特底图的人脸特征、发型、气质与自然松弛的商业 Lookbook 站姿" in prompt
+    assert "保留最后一张参考图的人脸、发型、气质与姿态动作" in prompt
+    assert "自然松弛的商业 Lookbook 站姿" not in prompt
     assert "主款必须严格还原颜色、版型、领口与面料细节" in prompt
     assert "第一张服装参考图可能是平铺平拍图" in prompt
     assert "不要虚构平拍图中不存在的装饰或设计" in prompt
@@ -215,7 +235,8 @@ def test_build_model_prompt_adapts_garment_categories_and_keeps_lookbook_pose():
     assert "若服装参考图为连衣裙或套装，整体自然上身并呈现完整协调的商业穿搭" in prompt
     assert "3:4 竖版单张图片，构图保持上半身或七分身自然比例" in prompt
     for option in MODEL_OPTIONS:
-        assert "自然松弛的商业 Lookbook 站姿" in option["promptHint"]
+        assert "自然上镜的商业 Lookbook 姿态" in option["promptHint"]
+        assert "站姿" not in option["promptHint"]
 
 
 def test_model_shot_uses_prerendered_persona_prompt_and_3_4(tmp_path):
@@ -232,12 +253,14 @@ def test_model_shot_uses_prerendered_persona_prompt_and_3_4(tmp_path):
         )
         assert resp.status_code == 200, resp.text
         submitted = resp.json()
-        assert set(submitted.keys()) == {"jobId", "status"}
+        assert set(submitted.keys()) == {"jobId", "status", "poseId"}
         job_id = submitted["jobId"]
+        pose_id = submitted["poseId"]
         assert job_id.startswith("mj-") and submitted["status"] == "queued"
+        assert pose_id in model_pose_ids("m-french")
 
         final = wait_job(client, "m-model", job_id)
-        assert final == {"jobId": job_id, "status": "succeeded"}
+        assert final == {"jobId": job_id, "status": "succeeded", "poseId": pose_id}
         assert len(provider.calls) == 1
         call = provider.calls[0]
         assert call["size"] == "3:4"
@@ -245,7 +268,7 @@ def test_model_shot_uses_prerendered_persona_prompt_and_3_4(tmp_path):
         assert call["model"] == "gpt-image-model-test"
         assert call["api_key"] == MERCHANT_SECRET
         assert len(call["images"]) == 3
-        persona = (MODEL_PRESETS_DIR / "french.jpg").read_bytes()
+        persona = model_pose_path("m-french", pose_id).read_bytes()
         assert call["images"][-1].data == persona
         assert call["images"][0].data == png_bytes(90, 120)
         assert call["images"][1].data == png_bytes(80, 100, color=(10, 20, 30))
@@ -256,7 +279,7 @@ def test_model_shot_uses_prerendered_persona_prompt_and_3_4(tmp_path):
         assert "极简现代室内空间" in prompt
         assert "前 2 张为服装参考图，最后 1 张为模特人设图" in prompt
         assert "3:4 竖版单张图片" in prompt
-        assert "自然松弛的商业 Lookbook 站姿" in prompt
+        assert "保留最后一张参考图的人脸、发型、气质与姿态动作" in prompt
         assert "若服装参考图为上衣或外套" in prompt
         assert "若服装参考图为裤装或半裙" in prompt
         assert "若服装参考图为连衣裙或套装" in prompt
@@ -265,8 +288,10 @@ def test_model_shot_uses_prerendered_persona_prompt_and_3_4(tmp_path):
         meta = json.loads((job_dir / "job.json").read_text(encoding="utf-8"))
         assert meta["merchantId"] == "m-model" and meta["status"] == "succeeded"
         assert meta["kind"] == "model" and meta["modelId"] == "m-french" and meta["sceneId"] == "interior"
+        assert meta["poseId"] == pose_id
         assert len(list((job_dir / "refs").iterdir())) == 3
         assert (job_dir / "refs" / "persona.jpg").is_file()
+        assert (job_dir / "refs" / "persona.jpg").read_bytes() == persona
         meta_text = (job_dir / "job.json").read_text(encoding="utf-8")
         assert not any(key in meta for key in ("prompt", "model", "channel", "apiKey", "endpoint"))
         for leaked in (preset["prompt"][:12], "gpt-image-model-test", MERCHANT_SECRET, "openai_compat"):
@@ -312,6 +337,8 @@ def test_model_shot_validation_whitelist_and_video_session(tmp_path):
         assert bad_model.status_code == 400 and bad_model.json()["error"]["code"] == "INVALID_MODEL_OPTION"
         bad_scene = submit_model_files(client, "m-val", [png_bytes(64, 64)], modelId="m-french", sceneId="bad")
         assert bad_scene.status_code == 400 and bad_scene.json()["error"]["code"] == "INVALID_SCENE"
+        bad_exclude = submit_model_files(client, "m-val", [png_bytes(64, 64)], modelId="m-french", excludePoseId="bad pose!")
+        assert bad_exclude.status_code == 400 and bad_exclude.json()["error"]["code"] == "INVALID_ARGUMENT"
         # 数量 / 空值 / 未知字段 / 禁止覆盖字段
         too_many = submit_model_files(client, "m-val", [png_bytes(32, 32) for _ in range(MAX_MERCHANT_REFS + 1)])
         assert too_many.status_code == 400 and too_many.json()["error"]["code"] == "TOO_MANY_REFS"
@@ -352,6 +379,11 @@ def test_model_shot_validation_whitelist_and_video_session(tmp_path):
             json={"merchantId": "m-video-model", "sessionId": session_id, "frameIndices": [0], "modelId": "m-minimal", "sceneId": "studio", "files": "x"},
         )
         assert bad_json_field.status_code == 400 and bad_json_field.json()["error"]["code"] == "INVALID_ARGUMENT"
+        bad_json_exclude = client.post(
+            BASE + "/api/internal/merchant/model-shot",
+            json={"merchantId": "m-video-model", "sessionId": session_id, "frameIndices": [0], "modelId": "m-minimal", "excludePoseId": "bad pose!"},
+        )
+        assert bad_json_exclude.status_code == 400 and bad_json_exclude.json()["error"]["code"] == "INVALID_ARGUMENT"
         # 默认模特/场景
         defaulted = client.post(
             BASE + "/api/internal/merchant/model-shot",
@@ -377,24 +409,34 @@ def test_model_shot_request_id_idempotency_and_card_variant(tmp_path):
         )
         assert first.status_code == 200, first.text
         job_id = first.json()["jobId"]
+        first_pose = first.json()["poseId"]
         assert wait_job(client, "m-idem", job_id)["status"] == "succeeded"
 
-        # 相同 requestId 返回同一任务，不重复生成
+        # 相同 requestId 返回同一任务与同一姿势，不重复生成、不重复消耗姿势队列
         duplicate = submit_model_files(
             client, "m-idem", [png_bytes(64, 64)], modelId="m-french", sceneId="studio", requestId="req-idem-1"
         )
         assert duplicate.status_code == 200, duplicate.text
         assert duplicate.json()["jobId"] == job_id
         assert duplicate.json()["status"] == "succeeded"
+        assert duplicate.json()["poseId"] == first_pose
         assert len(provider.calls) == 1
 
-        # 不同 requestId 创建新任务；非法 requestId 拒绝
+        # 不同 requestId 创建新任务且不连续重复姿势；非法 requestId 拒绝
         second = submit_model_files(
             client, "m-idem", [png_bytes(64, 64)], modelId="m-french", sceneId="studio", requestId="req-idem-2"
         )
         assert second.status_code == 200 and second.json()["jobId"] != job_id
+        assert second.json()["poseId"] != first_pose
         assert wait_job(client, "m-idem", second.json()["jobId"])["status"] == "succeeded"
         assert len(provider.calls) == 2
+        excluded = submit_model_files(
+            client, "m-idem", [png_bytes(64, 64)], modelId="m-french", excludePoseId=second.json()["poseId"], requestId="req-idem-3"
+        )
+        assert excluded.status_code == 200, excluded.text
+        assert excluded.json()["poseId"] != second.json()["poseId"]
+        assert wait_job(client, "m-idem", excluded.json()["jobId"])["status"] == "succeeded"
+        assert len(provider.calls) == 3
         bad = submit_model_files(
             client, "m-idem", [png_bytes(64, 64)], modelId="m-french", sceneId="studio", requestId="bad id!"
         )
@@ -431,8 +473,9 @@ def test_model_shot_failure_is_sanitized_and_failed_image_rejected(tmp_path):
         resp = submit_model_files(client, "m-fail", [png_bytes(64, 64)], modelId="m-french", sceneId="studio")
         assert resp.status_code == 200, resp.text
         final = wait_job(client, "m-fail", resp.json()["jobId"])
-        assert set(final.keys()) == {"jobId", "status", "error"}
+        assert set(final.keys()) == {"jobId", "status", "error", "poseId"}
         assert final["status"] == "failed" and final["error"]
+        assert final["poseId"] in model_pose_ids("m-french")
         assert MERCHANT_SECRET not in json.dumps(final, ensure_ascii=False)
         for leaked in ("gpt-image-model-test", "openai_compat", "prompt", "channelName"):
             assert leaked not in json.dumps(final, ensure_ascii=False)
@@ -442,3 +485,24 @@ def test_model_shot_failure_is_sanitized_and_failed_image_rejected(tmp_path):
         history_path = tmp_path / "cloud-data" / "data" / "history.json"
         history_doc = json.loads(history_path.read_text(encoding="utf-8")) if history_path.is_file() else {"items": []}
         assert history_doc["items"] == []
+
+
+def test_pose_selector_round_robin_no_repeat_and_exclude():
+    selector = PoseSelector(random.Random(20261229))
+    model_id = "m-french"
+    pose_ids = model_pose_ids(model_id)
+    assert len(pose_ids) >= 2
+    picked = [selector.pick(model_id) for _ in range(len(pose_ids))]
+    assert sorted(picked) == pose_ids
+    assert all(a != b for a, b in zip(picked, picked[1:]))
+    next_pose = selector.pick(model_id)
+    assert next_pose != picked[-1]
+    assert next_pose in pose_ids
+    excluded = selector.pick(model_id, exclude_pose_id=next_pose)
+    assert excluded != next_pose
+
+
+def test_pose_selector_exclude_falls_back_when_only_one_pose(monkeypatch, tmp_path):
+    selector = PoseSelector(random.Random(7))
+    monkeypatch.setattr("server.model_options.model_pose_ids", lambda _model_id: ["only-pose"])
+    assert selector.pick("m-french", exclude_pose_id="only-pose") == "only-pose"

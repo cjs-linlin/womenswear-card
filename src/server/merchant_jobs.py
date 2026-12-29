@@ -28,10 +28,12 @@ from .errors import AppError
 from .jobs import JobManager
 from .model_options import (
     MODEL_OUTPUT_SIZE,
+    PoseSelector,
     build_model_prompt,
-    model_image_path,
+    model_pose_path,
     resolve_model_option,
     resolve_scene,
+    validate_exclude_pose_id,
 )
 from .presets import PresetService
 from .providers import ProviderError, inspect_image, public_error
@@ -157,6 +159,7 @@ class MerchantJobService:
         self._running: set[str] = set()
         self._tasks: set[asyncio.Task] = set()
         self._lock = threading.RLock()
+        self.pose_selector = PoseSelector()
 
     # ---------- 路径与持久化 ----------
     def _job_dir(self, merchant_id: str, job_id: str) -> Path:
@@ -352,11 +355,13 @@ class MerchantJobService:
         *,
         model_id: Any = None,
         scene_id: Any = None,
+        exclude_pose_id: Any = None,
         max_refs: int = MAX_MERCHANT_REFS,
         request_id: Any = None,
     ) -> dict:
         merchant = validate_merchant_id(merchant_id)
         request_key = validate_request_id(request_id)
+        exclude_pose = validate_exclude_pose_id(exclude_pose_id)
         with self._lock:
             existing = self._find_existing_request_id(merchant, request_key)
             if existing is not None:
@@ -366,7 +371,8 @@ class MerchantJobService:
             preset = resolve_merchant_model_preset(self.preset_service, settings)
             model = resolve_model_option(model_id)
             scene = resolve_scene(scene_id)
-            persona_raw = model_image_path(model["id"]).read_bytes()
+            pose_id = self.pose_selector.pick(model["id"], exclude_pose)
+            persona_raw = model_pose_path(model["id"], pose_id).read_bytes()
             if len(persona_raw) > MAX_IMAGE_BYTES:
                 raise AppError("IMAGE_TOO_LARGE", "预设模特图片超过 30 MiB", 413)
             persona_meta = validate_image_bytes(persona_raw)
@@ -374,7 +380,7 @@ class MerchantJobService:
             if total > MAX_INPUT_TOTAL_BYTES:
                 raise AppError("REFS_TOO_LARGE", "参考图片总大小超过 96 MiB 限制", 413)
             prompt = build_model_prompt(str(preset.get("prompt") or ""), model, scene, len(prepared))
-            return self._enqueue_job(
+            result = self._enqueue_job(
                 merchant,
                 preset,
                 prepared,
@@ -389,9 +395,11 @@ class MerchantJobService:
                     "kind": "model",
                     "modelId": model["id"],
                     "sceneId": scene["id"],
+                    "poseId": pose_id,
                     **({"requestId": request_key} if request_key else {}),
                 },
             )
+            return {**result, "poseId": pose_id}
 
     def _dispatch(self) -> None:
         if not self._queue:
@@ -515,6 +523,9 @@ class MerchantJobService:
         raw_status = meta.get("status")
         status = raw_status if raw_status in PUBLIC_STATUSES else "failed"
         result: dict[str, Any] = {"jobId": meta.get("jobId"), "status": status}
+        pose_id = meta.get("poseId")
+        if isinstance(pose_id, str) and pose_id:
+            result["poseId"] = pose_id
         if status == "failed":
             error = meta.get("error")
             result["error"] = error[:500] if isinstance(error, str) and error else "生成失败，请稍后重试。"
