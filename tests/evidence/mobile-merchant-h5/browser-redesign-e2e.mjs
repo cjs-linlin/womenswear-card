@@ -50,7 +50,7 @@ const PLANNED_CASES = [
   '名片页海报、样式、链接与海报弹窗',
   '对外展示、访客问卷、留言通知与对外访问设置',
   '访客预览前三 Tab 打开与关闭',
-  'SW 缓存 v23 与离线壳缓存',
+  'SW 缓存 v25 与离线壳缓存',
   '会话失效 401 清空与受保护接口 401',
   '当前账号抽屉与真实退出登录',
   '裁剪弹层遇 401 会话失效后重登恢复',
@@ -1262,6 +1262,21 @@ try {
   await runCase('新增款式上传组件全流程与保存', async () => {
     const newProductDrawerMark = await apiMark();
     await click('[data-action="new-product"]');
+    await waitFor('Boolean(document.querySelector(".sheet[data-sheet=new-product-menu]")) && Boolean(document.querySelector("[data-action=new-product-manual]"))');
+    const newProductMenu = await page.evaluate(`(() => {
+      const sheet = document.querySelector('.sheet[data-sheet="new-product-menu"]');
+      return {
+        title: sheet?.querySelector('#sheet-title')?.textContent || '',
+        text: sheet?.textContent || '',
+        aiAction: Boolean(sheet?.querySelector('[data-action="new-product-ai"]')),
+        manualAction: Boolean(sheet?.querySelector('[data-action="new-product-manual"]')),
+      };
+    })()`);
+    check('新增按钮先弹出二选一操作表', newProductMenu.title === '新增款式' && newProductMenu.aiAction && newProductMenu.manualAction, newProductMenu);
+    check('操作表包含 AI 一键上新与手动新增款式',
+      newProductMenu.text.includes('AI 一键上新') && newProductMenu.text.includes('上传视频，后台自动生成平拍图、模特图和文案')
+        && newProductMenu.text.includes('手动新增款式') && newProductMenu.text.includes('自行上传图片与填写信息'), newProductMenu);
+    await click('[data-action="new-product-manual"]');
     await waitFor('Boolean(document.querySelector("#product-form")) && document.querySelector(".sheet[data-sheet=product]")?.querySelector("#sheet-title")?.textContent === "新增款式"');
     const component = await page.evaluate(`(() => {
       const sheet = document.querySelector('#product-form');
@@ -3211,11 +3226,11 @@ try {
       await page.evaluate('document.querySelectorAll(".sheet-layer, .dialog-mask, .vp-mask").length === 0 && document.querySelectorAll(".bottom-nav [data-nav]").length === 4'), true);
   });
 
-  await runCase('SW 缓存 v23 与离线壳缓存', async () => {
+  await runCase('SW 缓存 v25 与离线壳缓存', async () => {
     const swResponse = await fetch(base + '/m/sw.js');
     const swText = await swResponse.text();
     checkEqual('sw.js 返回 200', swResponse.status, 200);
-    checkIncludes('sw.js 缓存名 card-mobile-public-shell-v23', swText, "const CACHE = 'card-mobile-public-shell-v23'");
+    checkIncludes('sw.js 缓存名 card-mobile-public-shell-v25', swText, "const CACHE = 'card-mobile-public-shell-v25'");
     checkNotIncludes('sw.js 不再声明 v10 缓存名', swText, 'card-mobile-public-shell-v10');
     checkNotIncludes('sw.js 不再声明 v8 缓存名', swText, 'card-mobile-public-shell-v8');
     checkNotIncludes('sw.js 不再声明 v7 缓存名', swText, 'card-mobile-public-shell-v7');
@@ -3273,7 +3288,7 @@ try {
     } else if (!swInfo.ready || !cacheCheck.name) {
       limitation('离线壳缓存未在当前无头环境就绪', JSON.stringify({ swInfo, cacheCheck }));
     } else {
-      checkEqual('CacheStorage 缓存名为 card-mobile-public-shell-v23', cacheCheck.name, 'card-mobile-public-shell-v23');
+      checkEqual('CacheStorage 缓存名为 card-mobile-public-shell-v25', cacheCheck.name, 'card-mobile-public-shell-v25');
       checkEqual('CacheStorage 不再保留 v9/v8/v7/v6 缓存', cacheCheck.keys.some(key => ['card-mobile-public-shell-v9', 'card-mobile-public-shell-v8', 'card-mobile-public-shell-v7', 'card-mobile-public-shell-v6'].includes(key)), false);
       check('仅存在 card-mobile-public-shell-* 缓存前缀', cacheCheck.keys.every(key => key.startsWith('card-mobile-public-shell-')), cacheCheck.keys.join(','));
       check('SHELL 缓存不包含 /admin/ui-kit/ 资源', !cacheCheck.urls.some(path => path.startsWith('/admin/ui-kit/')), 'no ui-kit paths');

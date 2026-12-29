@@ -68,7 +68,7 @@ function fixture({ requestAi = async () => { throw new Error('unexpected request
     VisitorPreview: class { close() {} },
   });
   const hookNames = [
-    'state', 'productsToolbarHtml', 'pipelineTopSectionsHtml', 'aiPipelineDetailSheet',
+    'state', 'productsToolbarHtml', 'newProductMenuSheet', 'pipelineTopSectionsHtml', 'aiPipelineDetailSheet',
     'loadAiPipelines', 'updatePipelineLocal', 'ensurePipelineOptions', 'readPipelineSelection',
     'aiPipelineFormReady', 'aiPipelineSheet', 'pipelineModelPickerHtml',
   ];
@@ -118,15 +118,40 @@ const basePipeline = (overrides = {}) => ({
   ...overrides,
 });
 
-test('AI one-click entry and top pipeline sections render active, failed and awaiting cards', () => {
+test('list toolbar has no permanent AI banner and new product sheet offers AI pipeline and manual add', () => {
   const { hooks } = fixture();
   const { state } = hooks;
   state.aiQuota = { enabled: true, dailyLimit: 10, usedToday: 2, remainingToday: 8 };
   const toolbar = hooks.productsToolbarHtml();
-  assert.ok(toolbar.includes('AI 一键上新'));
-  assert.ok(toolbar.includes('data-action="ai-pipeline-open"'));
-  assert.ok(toolbar.includes('今日剩 8/10 次'));
+  assert.ok(toolbar.includes('data-action="new-product"'));
+  assert.ok(!toolbar.includes('data-ai-pipeline-entry'));
+  assert.ok(!toolbar.includes('ai-pipeline-entry'));
+  assert.ok(!toolbar.includes('AI 一键上新'));
+  assert.ok(!toolbar.includes('上传视频'));
 
+  state.sheet = 'new-product-menu';
+  const sheet = hooks.newProductMenuSheet();
+  assert.ok(sheet.includes('data-sheet="new-product-menu"'));
+  assert.ok(sheet.includes('新增款式'));
+  assert.ok(sheet.includes('data-action="new-product-ai"'));
+  assert.ok(sheet.includes('AI 一键上新'));
+  assert.ok(sheet.includes('上传视频，后台自动生成平拍图、模特图和文案'));
+  assert.ok(sheet.includes('今日剩余 8/10 次'));
+  assert.ok(sheet.includes('data-action="new-product-manual"'));
+  assert.ok(sheet.includes('手动新增款式'));
+  assert.ok(sheet.includes('自行上传图片与填写信息'));
+  assert.ok(!sheet.includes('is-warn'));
+
+  state.aiQuota = { enabled: true, dailyLimit: 10, usedToday: 10, remainingToday: 0 };
+  assert.ok(hooks.newProductMenuSheet().includes('is-warn'));
+  state.aiQuota = { enabled: false, dailyLimit: 0, usedToday: 0, remainingToday: 0 };
+  assert.ok(hooks.newProductMenuSheet().includes('暂未开通'));
+});
+
+test('AI pipeline top sections render only active, failed and awaiting drafts', () => {
+  const { hooks } = fixture();
+  const { state } = hooks;
+  assert.equal(hooks.pipelineTopSectionsHtml(), '', 'no sections without active, failed or awaiting tasks');
   state.aiPipelines = [
     basePipeline({ id: 'p-active', status: 'extracting', awaitingConfirm: false, product: null, draftProductId: null, flatMediaId: null, modelMediaId: null }),
     basePipeline({ id: 'p-failed', status: 'failed', awaitingConfirm: false, product: null, draftProductId: null, flatMediaId: null, modelMediaId: null, errorMessage: '平拍图生成失败，已退还 2 次额度，请重试。' }),
@@ -172,6 +197,9 @@ test('AI one-click entry and top pipeline sections render active, failed and awa
 
   state.archived = true;
   assert.equal(hooks.pipelineTopSectionsHtml(), '');
+  state.archived = false;
+  state.aiPipelines = [basePipeline({ awaitingConfirm: false, product: { id: 'product-live', name: '已上架款式', categoryId: 'cat-1', mediaIds: ['model-1'], archived: false }, draftProductId: 'product-live' })];
+  assert.equal(hooks.pipelineTopSectionsHtml(), '', 'published drafts must not keep top sections visible');
 });
 
 test('pipeline detail sheet renders draft fields, previews order, model/scene switching and redraw controls', () => {
@@ -305,7 +333,16 @@ test('AI pipeline frontend wires create, poll, detail, edit, publish, redraw and
     'const AI_PIPELINE_SELECTION_KEY',
     'schedulePipelinePolling',
     'pipelineNeedsPolling',
+    "if (action === 'new-product') { openNewProductMenu(); return; }",
+    "if (action === 'new-product-ai') { openAiPipelineSheet(); return; }",
+    "if (action === 'new-product-manual') { forceCloseSheet({ restoreFocus: false }); await editProduct(); return; }",
+    'data-action="new-product-ai"',
+    'data-action="new-product-manual"',
+    '上传视频，后台自动生成平拍图、模特图和文案',
+    '自行上传图片与填写信息',
   ]) assert.ok(source.includes(token), 'app.js missing ' + token);
+  assert.ok(!source.includes('data-ai-pipeline-entry'), 'permanent list banner must be removed');
+  assert.ok(!source.includes('ai-pipeline-open'), 'old banner action must be removed');
   assert.ok(!source.includes('不超过 20 MB'), 'old 20 MB video limit must be removed');
   assert.ok(!source.includes('20 * 1024 * 1024'), 'old 20 MiB validation must be removed');
   assert.ok(source.includes('不超过 18 MB'));

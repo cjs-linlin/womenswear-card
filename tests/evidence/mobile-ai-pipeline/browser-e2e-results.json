@@ -2,7 +2,8 @@
   "checks": [
     "测试分类与公开名片 slug 已创建",
     "初始 AI 额度为 10 且未使用",
-    "列表页显示独立「AI 一键上新」入口与额度",
+    "列表页移除常驻 AI 横幅并保留右上角新增入口",
+    "新增按钮弹出二选一操作表并显示 AI 剩余额度",
     "新建抽屉包含 18 MB 视频提示、模特场景选项且未上传时禁用提交",
     "提交后抽屉立即关闭，不阻塞页面",
     "抽帧/平拍期间显示虚拟流水线卡片且无待确认区",
@@ -53,6 +54,7 @@
   ],
   "screenshots": [
     "01-products-entry.png",
+    "01-new-product-actions.png",
     "02-create-sheet.png",
     "03-active-virtual-card.png",
     "04-awaiting-card.png",

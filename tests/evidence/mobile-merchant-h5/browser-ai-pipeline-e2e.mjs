@@ -308,8 +308,7 @@ try {
       await fill('#login-form [name="password"]', password);
       await page.evaluate('document.querySelector("#login-form").requestSubmit()');
     }
-    await waitFor('Boolean(document.querySelector("[data-action=new-product]")) && Boolean(document.querySelector("[data-ai-pipeline-entry]")) && !document.querySelector(".loading-state")', 25000);
-    await waitFor('Boolean(document.querySelector("[data-ai-pipeline-entry] .ai-pipeline-entry-meta"))', 15000);
+    await waitFor('Boolean(document.querySelector("[data-action=new-product]")) && !document.querySelector(".loading-state") && !document.querySelector("[data-ai-pipeline-entry], .ai-pipeline-entry")', 25000);
   };
   const submitDialog = async () => {
     await waitFor('Boolean(document.querySelector(".dialog-mask [data-dialog-submit]")) && !document.querySelector(".dialog-mask [data-dialog-submit]").disabled', 15000);
@@ -321,9 +320,14 @@ try {
     await waitFor(`Boolean(document.querySelector('.sheet-ai-pipeline [data-upload-target="pipeline"] .upload-tile')) && document.querySelector('.sheet-ai-pipeline [data-upload-target="pipeline"] .upload-tile').dataset.state === 'done'`, 45000);
     await waitFor('Boolean(document.querySelector("[data-ai-pipeline-submit]")) && !document.querySelector("[data-ai-pipeline-submit]").disabled', 20000);
   };
-  const openCreateSheet = async () => {
-    await click('[data-action="ai-pipeline-open"]');
+  const waitCreateSheet = async () => {
     await waitFor(`Boolean(document.querySelector(".sheet-ai-pipeline")) && document.querySelectorAll(".sheet-ai-pipeline .ai-model-card").length === 2 && document.querySelectorAll(".sheet-ai-pipeline .ai-scene-pill").length === 3`, 20000);
+  };
+  const openCreateSheet = async () => {
+    await click('[data-action="new-product"]');
+    await waitFor('Boolean(document.querySelector(".sheet[data-sheet=new-product-menu]")) && Boolean(document.querySelector("[data-new-product-ai-quota]"))', 15000);
+    await click('[data-action="new-product-ai"]');
+    await waitCreateSheet();
   };
   const chooseCreate = async (modelId, sceneId) => {
     await page.evaluate(`(() => {
@@ -350,13 +354,32 @@ try {
   await openProducts(currentBase + '/m/');
   const initialQuota = await quotaSummary();
   checkEqual('初始 AI 额度为 10 且未使用', initialQuota, { enabled: true, dailyLimit: 10, usedToday: 0, remainingToday: 10 });
-  check('列表页显示独立「AI 一键上新」入口与额度', await page.evaluate(`(() => {
-    const entry = document.querySelector('[data-ai-pipeline-entry] .ai-pipeline-entry');
-    return Boolean(entry) && entry.textContent.includes('AI 一键上新') && entry.textContent.includes('今日剩 10/10 次');
+  check('列表页移除常驻 AI 横幅并保留右上角新增入口', await page.evaluate(`(() => {
+    return Boolean(document.querySelector('[data-action="new-product"]'))
+      && !document.querySelector('[data-ai-pipeline-entry], .ai-pipeline-entry')
+      && !document.body.textContent.includes('上传视频，后台自动生成平拍图、模特图和文案');
   })()`));
   await screenshot('01-products-entry');
-
-  await openCreateSheet();
+  await click('[data-action="new-product"]');
+  await waitFor('Boolean(document.querySelector(".sheet[data-sheet=new-product-menu]")) && Boolean(document.querySelector("[data-new-product-ai-quota]"))', 15000);
+  const menuMeta = await page.evaluate(`(() => {
+    const sheet = document.querySelector('.sheet[data-sheet="new-product-menu"]');
+    return {
+      title: sheet?.querySelector('#sheet-title')?.textContent || '',
+      text: sheet?.textContent || '',
+      quota: sheet?.querySelector('[data-new-product-ai-quota]')?.textContent || '',
+      aiAction: Boolean(sheet?.querySelector('[data-action="new-product-ai"]')),
+      manualAction: Boolean(sheet?.querySelector('[data-action="new-product-manual"]')),
+    };
+  })()`);
+  check('新增按钮弹出二选一操作表并显示 AI 剩余额度',
+    menuMeta.title === '新增款式' && menuMeta.aiAction && menuMeta.manualAction
+      && menuMeta.text.includes('AI 一键上新') && menuMeta.text.includes('上传视频，后台自动生成平拍图、模特图和文案')
+      && menuMeta.text.includes('手动新增款式') && menuMeta.text.includes('自行上传图片与填写信息')
+      && menuMeta.quota === '今日剩余 10/10 次', menuMeta);
+  await screenshot('01-new-product-actions');
+  await click('[data-action="new-product-ai"]');
+  await waitCreateSheet();
   const createSheetMeta = await page.evaluate(`(() => ({
     title: document.querySelector('.sheet-ai-pipeline #sheet-title')?.textContent || '',
     text: document.querySelector('.sheet-ai-pipeline')?.textContent || '',

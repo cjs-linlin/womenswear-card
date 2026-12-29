@@ -82,7 +82,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-025889113643",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-057184889633",
       "bytes": 12151
     },
     {
@@ -112,7 +112,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/ai/garment-name",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-043027621308",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-072762022926",
       "bytes": 2960,
       "garment": {
         "kind": "multipart",
@@ -136,7 +136,7 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/flat-lay",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-080911710123",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-071032052404",
       "bytes": 12151
     },
     {
@@ -250,11 +250,11 @@
   "savedProduct": {
     "name": "法式白衬衫",
     "sku": "SH-001",
-    "categoryId": "8cc49f7e-403b-4439-9ebd-4b2d5d8e13d9",
+    "categoryId": "bacfd279-7943-48b9-99c0-abfc4b7b7d00",
     "tagIds": [],
     "mediaIds": [
-      "fa266dfd-2d5f-4667-bfe2-141de0d5f0a8",
-      "1c224366-6af9-47a9-91c5-add1c0e37656"
+      "29e09ccd-fd45-4c26-b047-9738f7f9a685",
+      "38b7dece-6df4-46d0-b2c1-876e4d93062d"
     ]
   },
   "exceptions": []

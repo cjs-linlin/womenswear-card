@@ -451,6 +451,7 @@ function sheetKey() {
   if (state.screen === 'categories' || !state.sheet) return '';
   if (state.sheet === 'module') return 'module:' + state.homeKey;
   if (state.sheet === 'product') return 'product:' + (state.draft?.id || 'new');
+  if (state.sheet === 'new-product-menu') return 'new-product-menu';
   if (state.sheet === 'product-menu') return 'product-menu:' + state.productMenuId;
   if (state.sheet === 'ai-flat') return 'ai-flat';
   if (state.sheet === 'ai-pipeline') return 'ai-pipeline';
@@ -462,6 +463,7 @@ function sheetHtml() {
   if (!state.sheet || state.screen === 'categories') return '';
   if (state.sheet === 'module') return moduleSheet();
   if (state.sheet === 'product') return productSheet();
+  if (state.sheet === 'new-product-menu') return newProductMenuSheet();
   if (state.sheet === 'product-menu') return productMenuSheet();
   if (state.sheet === 'ai-flat') return aiFlatSheet();
   if (state.sheet === 'ai-pipeline') return aiPipelineSheet();
@@ -1017,7 +1019,7 @@ function applyAiQuota(quota) {
   if (!quota || typeof quota !== 'object' || !Number.isInteger(quota.dailyLimit)) return;
   state.aiQuota = { enabled: Boolean(quota.enabled), dailyLimit: quota.dailyLimit, usedToday: Number(quota.usedToday) || 0, remainingToday: Number(quota.remainingToday) || 0 };
   patchProductAiControls();
-  patchAiPipelineEntry();
+  patchNewProductMenu();
   patchAiPipelineSheetControls();
   redrawAiPipelineDetail();
 }
@@ -1741,25 +1743,48 @@ function pipelineStatusMessage(pipeline) {
 function pipelineIsErrorState(pipeline) {
   return pipeline.status === 'failed' || pipeline.status === 'partial_failed' || pipeline.activeOpStatus === 'failed';
 }
-function aiPipelineEntryButtonHtml() {
-  let meta = '每套 2 次额度';
-  let warn = false;
-  if (state.aiQuota) {
-    if (!state.aiQuota.enabled) { meta = '暂未开通'; warn = true; }
-    else {
-      meta = `今日剩 ${state.aiQuota.remainingToday}/${state.aiQuota.dailyLimit} 次`;
-      warn = state.aiQuota.remainingToday < 2;
-    }
-  }
-  return `<button type="button" class="ai-pipeline-entry${warn ? ' is-warn' : ''}" data-action="ai-pipeline-open" aria-label="AI 一键上新">
-    <span class="ai-pipeline-entry-icon">${icon('sparkles')}</span>
-    <span class="ai-pipeline-entry-copy"><strong>AI 一键上新</strong><small>上传视频，自动生成平拍图、文案和模特图</small></span>
-    <span class="ai-pipeline-entry-meta">${esc(meta)}</span>
-  </button>`;
+function newProductAiQuotaText() {
+  if (!state.aiQuota) return '今日剩余 --/-- 次';
+  if (!state.aiQuota.enabled) return '暂未开通';
+  return `今日剩余 ${state.aiQuota.remainingToday}/${state.aiQuota.dailyLimit} 次`;
 }
-function patchAiPipelineEntry() {
-  const slot = app.querySelector?.('[data-ai-pipeline-entry]');
-  if (slot) slot.innerHTML = aiPipelineEntryButtonHtml();
+function newProductMenuChoicesHtml() {
+  const quota = newProductAiQuotaText();
+  const warn = Boolean(state.aiQuota && (!state.aiQuota.enabled || state.aiQuota.remainingToday < 2));
+  return `<div class="new-product-choices" data-new-product-choices>
+    <button type="button" class="new-product-choice${warn ? ' is-warn' : ''}" data-action="new-product-ai" aria-label="AI 一键上新">
+      <span class="new-product-choice-icon">${icon('sparkles')}</span>
+      <span class="new-product-choice-copy">
+        <span class="new-product-choice-head"><strong>AI 一键上新</strong><span class="new-product-choice-meta" data-new-product-ai-quota>${esc(quota)}</span></span>
+        <span class="new-product-choice-desc">上传视频，后台自动生成平拍图、模特图和文案</span>
+      </span>
+      <span class="new-product-choice-arrow">${icon('chevron-right')}</span>
+    </button>
+    <button type="button" class="new-product-choice" data-action="new-product-manual" aria-label="手动新增款式">
+      <span class="new-product-choice-icon is-manual">${icon('pencil')}</span>
+      <span class="new-product-choice-copy">
+        <span class="new-product-choice-head"><strong>手动新增款式</strong></span>
+        <span class="new-product-choice-desc">自行上传图片与填写信息</span>
+      </span>
+      <span class="new-product-choice-arrow">${icon('chevron-right')}</span>
+    </button>
+  </div>`;
+}
+function newProductMenuSheet() {
+  return sheetFrame({ type: 'new-product-menu', title: '新增款式', body: newProductMenuChoicesHtml() });
+}
+function patchNewProductMenu() {
+  if (state.sheet !== 'new-product-menu') return;
+  const slot = app.querySelector?.('[data-new-product-choices]');
+  if (slot) slot.innerHTML = newProductMenuChoicesHtml();
+}
+function openNewProductMenu() {
+  if (state.saving) return;
+  state.sheet = 'new-product-menu';
+  state.sheetReturnFocus = '[data-action="new-product"]';
+  state.dirty = false; state.error = ''; state.conflict = false;
+  syncSheet();
+  loadAiQuota();
 }
 function pipelineTopSectionsHtml() {
   if (state.archived) return '';
@@ -1963,7 +1988,7 @@ function openAiPipelineSheet() {
   state.aiPipeline = { modelId: saved.modelId || '', sceneId: saved.sceneId || '', submitting: false, error: '' };
   state.pipelineOptions = emptyPipelineOptions();
   state.sheet = 'ai-pipeline';
-  state.sheetReturnFocus = '[data-action="ai-pipeline-open"]';
+  state.sheetReturnFocus = '[data-action="new-product"]';
   state.dirty = false; state.error = '';
   state.queues.get('pipeline')?.dispose(); state.queues.delete('pipeline');
   createQueue('pipeline', [], [], 1, { allowVideo: true, markDirty: false });
@@ -2052,7 +2077,7 @@ async function loadAiPipelines() {
     state.aiPipelines = items;
     state.aiPipelinesLoaded = true;
     if (value.quota) applyAiQuota(value.quota);
-    else patchAiPipelineEntry();
+    else patchNewProductMenu();
     patchAiPipelineTop();
     redrawAiPipelineDetail();
     schedulePipelinePolling();
@@ -2260,7 +2285,6 @@ function productsToolbarHtml() {
       <div class="category-pills" role="group" aria-label="款式分类" data-pill-signature="${esc(state.categoriesSignature)}">${categoryPillsHtml()}</div>
       <button type="button" class="icon-box-btn manage-categories-btn" data-action="manage-categories" aria-label="管理分类"><span class="icon-box-visual">${icon('tags')}</span></button>
     </div>
-    <div data-ai-pipeline-entry>${aiPipelineEntryButtonHtml()}</div>
   </div>`;
 }
 function productsListBodyHtml() {
@@ -4320,7 +4344,9 @@ async function handleClick(event) {
   }
   const action = data.action;
   if (!action) return;
-  if (action === 'ai-pipeline-open') { openAiPipelineSheet(); return; }
+  if (action === 'new-product') { openNewProductMenu(); return; }
+  if (action === 'new-product-ai') { openAiPipelineSheet(); return; }
+  if (action === 'new-product-manual') { forceCloseSheet({ restoreFocus: false }); await editProduct(); return; }
   if (action === 'ai-flat-open') { openAiFlatWizard(); return; }
   if (action === 'ai-copy-write') { await writeProductCopy(); return; }
   if (action === 'card-account') { openAccountPanel(); return; }

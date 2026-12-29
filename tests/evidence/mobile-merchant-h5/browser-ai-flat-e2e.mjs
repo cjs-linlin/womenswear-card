@@ -279,6 +279,8 @@ try {
   await screenshot('01-products-no-banner');
 
   await click('[data-action="new-product"]');
+  await waitFor('Boolean(document.querySelector(".sheet[data-sheet=new-product-menu]"))');
+  await click('[data-action="new-product-manual"]');
   await waitFor('Boolean(document.querySelector("#product-form")) && document.querySelector(".sheet[data-sheet=product]")?.querySelector("#sheet-title")?.textContent === "新增款式"');
   await waitFor('Boolean(document.querySelector("[data-ai-flat-slot] [data-action=ai-flat-open]"))', 15000);
   const entryState = await page.evaluate(`(() => {
@@ -497,6 +499,8 @@ try {
   // Failed generation refunds quota and shows a retry action inside the same product form.
   studioState.failNextJob = true;
   await click('[data-action="new-product"]');
+  await waitFor('Boolean(document.querySelector(".sheet[data-sheet=new-product-menu]"))');
+  await click('[data-action="new-product-manual"]');
   await waitFor('Boolean(document.querySelector("#product-form")) && Boolean(document.querySelector("[data-ai-flat-slot] [data-action=ai-flat-open]"))', 15000);
   await waitFor('document.querySelector("[data-ai-flat-slot] [data-action=ai-flat-open]").textContent.includes("AI 生图（剩 1/2）")', 15000);
   await click('[data-ai-flat-slot] [data-action="ai-flat-open"]');
@@ -543,7 +547,7 @@ try {
   })()`);
   check('未选视频时展示通栏虚线上传卡片（替代旧小按钮）',
     uploadCard.tag === 'BUTTON' && !uploadCard.hasLegacyButton
-      && uploadCard.text.includes('上传短视频自动抽帧') && uploadCard.text.includes('支持 MP4 / MOV，不超过 20 MB')
+      && uploadCard.text.includes('上传短视频自动抽帧') && uploadCard.text.includes('支持 MP4 / MOV，不超过 18 MB')
       && uploadCard.icon.endsWith('/video.svg') && uploadCard.borderStyle === 'dashed' && uploadCard.background === 'rgb(241, 243, 245)'
       && uploadCard.width === uploadCard.panelWidth && uploadCard.width > 200 && !uploadCard.hasGrid && uploadCard.generateDisabled === true,
     uploadCard);
