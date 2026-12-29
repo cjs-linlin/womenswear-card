@@ -92,6 +92,7 @@ const studio = createServer(async (request, response) => {
         merchantId: form.get('merchantId'),
         modelId: form.get('modelId'),
         sceneId: form.get('sceneId'),
+        excludePoseId: form.get('excludePoseId'),
         mediaIds: form.get('mediaIds'),
         files: [],
       };
@@ -106,18 +107,20 @@ const studio = createServer(async (request, response) => {
     }
     studioState.nextJob += 1;
     const jobId = 'mj-' + studioState.nextJob.toString(16).padStart(32, '0');
-    studioState.jobs.set(jobId, { fail: studioState.failNextJob, polls: 0, input: record.contentType });
+    const poseId = `pose-${studioState.nextJob}`;
+    studioState.jobs.set(jobId, { fail: studioState.failNextJob, polls: 0, input: record.contentType, poseId });
     studioState.failNextJob = false;
     record.jobId = jobId;
-    return send(200, { jobId, status: 'queued', secretModel: 'secret-model', prompt: 'secret-prompt', channel: 'secret-channel' });
+    record.poseId = poseId;
+    return send(200, { jobId, status: 'queued', poseId, secretModel: 'secret-model', prompt: 'secret-prompt', channel: 'secret-channel' });
   }
   let match = /^\/admin\/studio\/api\/internal\/merchant\/jobs\/(mj-[0-9a-f]{32})$/.exec(url.pathname);
   if (match && request.method === 'GET') {
     const job = studioState.jobs.get(match[1]);
     if (!job) return send(404, { error: { code: 'MERCHANT_JOB_NOT_FOUND' } });
     job.polls += 1;
-    if (job.fail) return send(200, { jobId: match[1], status: 'failed', error: '合成模特生成失败，请稍后重试。', model: 'secret-model' });
-    return send(200, { jobId: match[1], status: job.polls < 2 ? 'running' : 'succeeded', model: 'secret-model', channel: 'secret-channel' });
+    if (job.fail) return send(200, { jobId: match[1], status: 'failed', poseId: job.poseId, error: '合成模特生成失败，请稍后重试。', model: 'secret-model' });
+    return send(200, { jobId: match[1], status: job.polls < 2 ? 'running' : 'succeeded', poseId: job.poseId, model: 'secret-model', channel: 'secret-channel' });
   }
   match = /^\/admin\/studio\/api\/internal\/merchant\/jobs\/(mj-[0-9a-f]{32})\/image$/.exec(url.pathname);
   if (match && (request.method === 'GET' || request.method === 'HEAD')) {
@@ -175,6 +178,40 @@ try {
 
   browser = await launchHeadlessBrowser({ width: 390, height: 844 });
   const page = await browser.newPage();
+  await page.call('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(() => {
+      window.__aiFetchLog = [];
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = async (input, init = {}) => {
+        const url = typeof input === 'string' ? input : input?.url || '';
+        let path = '';
+        try { path = new URL(url, location.href).pathname; } catch {}
+        const tracked = path.startsWith('/api/m/ai/') || path === '/api/m/ai';
+        const entry = { path, method: String(init.method || 'GET').toUpperCase(), keys: [], json: null, response: null };
+        if (tracked) {
+          const raw = init.body;
+          if (typeof raw === 'string') {
+            try { entry.json = JSON.parse(raw); entry.keys = Object.keys(entry.json || {}).sort(); } catch {}
+          } else if (raw && typeof FormData !== 'undefined' && raw instanceof FormData) {
+            entry.keys = [...new Set(raw.keys())].sort();
+          }
+          try {
+            const response = await originalFetch(input, init);
+            const clone = response.clone();
+            if ((clone.headers.get('content-type') || '').includes('application/json')) {
+              entry.response = await clone.json().catch(() => null);
+            }
+            window.__aiFetchLog.push(entry);
+            return response;
+          } catch (error) {
+            window.__aiFetchLog.push(entry);
+            throw error;
+          }
+        }
+        return originalFetch(input, init);
+      };
+    })();`,
+  });
   page.socket.addEventListener('message', event => {
     const message = JSON.parse(String(event.data));
     if (message.method !== 'Runtime.consoleAPICalled' || message.params.type !== 'error') return;
@@ -228,7 +265,7 @@ try {
     await waitFor(`document.querySelector('.ai-type-card[data-ai-type="model"]').getAttribute('aria-pressed') === 'true'
       && !document.querySelector('[data-ai-model-section]').hidden
       && document.querySelectorAll('.ai-model-card').length === 2
-      && document.querySelectorAll('.ai-scene-pill').length === 3
+      && document.querySelectorAll('.ai-scene-pill, .ai-scene-list, [data-ai-scene]').length === 0
       && document.querySelectorAll('[data-ai-panel="images"] .ai-ref-tile').length === ${expectedPrefill}`, 20000);
   };
 
@@ -250,7 +287,7 @@ try {
   await waitFor(`document.querySelector('.ai-type-card[data-ai-type="model"]').getAttribute('aria-pressed') === 'true'
     && document.querySelectorAll('.ai-model-card').length === 2
     && document.querySelector('.ai-model-card[data-ai-model="m-french"]').getAttribute('aria-pressed') === 'true'
-    && document.querySelector('.ai-scene-pill[data-ai-scene="studio"]').getAttribute('aria-pressed') === 'true'`, 20000);
+    && document.querySelectorAll('.ai-scene-pill, .ai-scene-list, [data-ai-scene]').length === 0`, 20000);
   const emptyModel = await page.evaluate(`(() => {
     const panel = document.querySelector('[data-ai-panel="images"]');
     return {
@@ -259,11 +296,14 @@ try {
       generateText: document.querySelector('[data-ai-generate]')?.textContent.trim() || '',
       generateDisabled: document.querySelector('[data-ai-generate]')?.disabled,
       modelSectionHidden: document.querySelector('[data-ai-model-section]')?.hidden,
+      sceneControls: document.querySelectorAll('.sheet-ai-flat .ai-scene-pill, .sheet-ai-flat .ai-scene-list, .sheet-ai-flat [data-ai-scene]').length,
+      sectionText: document.querySelector('[data-ai-model-section]')?.textContent || '',
     };
   })()`);
-  check('无款式图片时切到模特图不报错：无预填图、提示上传 1–3 张服装参考图且生成禁用',
+  check('无款式图片时切到模特图不报错：无预填图、提示上传 1–3 张服装参考图、无场景控件且生成禁用',
     emptyModel.prefilled === 0 && emptyModel.hint.includes('上传 1–3 张服装参考图') && emptyModel.generateText === '生成模特图（消耗 1 次）'
-      && emptyModel.generateDisabled === true && emptyModel.modelSectionHidden === false, emptyModel);
+      && emptyModel.generateDisabled === true && emptyModel.modelSectionHidden === false
+      && emptyModel.sceneControls === 0 && !emptyModel.sectionText.includes('场景'), emptyModel);
   await screenshot('01-ai-model-empty');
   await click('[data-sheet-close]');
   await waitFor('!document.querySelector(".sheet-ai-flat") && Boolean(document.querySelector(".sheet[data-sheet=product]"))');
@@ -295,39 +335,36 @@ try {
         width: Math.round(rect.width), height: Math.round(rect.height), left: Math.round(rect.left),
       };
     }),
-    scenes: [...document.querySelectorAll('.ai-scene-pill')].map(pill => ({ id: pill.dataset.aiScene, text: pill.textContent.trim(), pressed: pill.getAttribute('aria-pressed') })),
+    sceneControls: document.querySelectorAll('.sheet-ai-flat .ai-scene-pill, .sheet-ai-flat .ai-scene-list, .sheet-ai-flat [data-ai-scene]').length,
+    sectionText: document.querySelector('[data-ai-model-section]')?.textContent || '',
   }))()`);
   check('切到模特图原地更新并自动带入款式表单已有图片',
     prefillState.layerSame && prefillState.sheetSame && prefillState.hint.includes('已带入当前款式图片')
       && prefillState.generateDisabled === false && prefillState.generateText === '生成模特图（消耗 1 次）', prefillState);
-  check('2 个正式预设模特横向卡片正常展示，默认选中第 1 个与纯色棚拍',
+  check('2 个正式预设模特横向卡片正常展示，默认选中第 1 个且不再提供场景选择',
     prefillState.modelCards.map(card => card.id).join(',') === 'm-french,m-minimal'
       && prefillState.modelCards.map(card => card.name).join(',') === '法式温柔,极简高冷'
       && prefillState.modelCards[0].pressed === 'true' && prefillState.modelCards[1].pressed === 'false'
       && prefillState.modelCards.every(card => card.img.startsWith('/api/m/ai/model-options/models/'))
       && prefillState.modelCards.every(card => card.width > 70 && card.height > 100)
       && prefillState.modelCards[1].left > prefillState.modelCards[0].left
-      && prefillState.scenes.map(scene => scene.text).join(',') === '纯色棚拍,极简室内,自然街拍'
-      && prefillState.scenes[0].pressed === 'true', prefillState);
+      && prefillState.sceneControls === 0 && !prefillState.sectionText.includes('场景'), prefillState);
 
   await page.evaluate(`(() => {
     window.__firstModelCard = document.querySelector('.ai-model-card[data-ai-model="m-french"]');
-    window.__firstScenePill = document.querySelector('.ai-scene-pill[data-ai-scene="studio"]');
   })()`);
   await click('.ai-model-card[data-ai-model="m-minimal"]');
-  await click('.ai-scene-pill[data-ai-scene="interior"]');
   const selectionState = await page.evaluate(`(() => ({
     layerSame: document.querySelector('.sheet-layer') === window.__modelLayer,
     sheetSame: document.querySelector('.sheet-ai-flat') === window.__modelSheet,
     cardSame: document.querySelector('.ai-model-card[data-ai-model="m-french"]') === window.__firstModelCard,
-    sceneSame: document.querySelector('.ai-scene-pill[data-ai-scene="studio"]') === window.__firstScenePill,
     modelPressed: [...document.querySelectorAll('.ai-model-card')].map(card => card.getAttribute('aria-pressed')),
-    scenePressed: [...document.querySelectorAll('.ai-scene-pill')].map(pill => pill.getAttribute('aria-pressed')),
+    sceneControls: document.querySelectorAll('.sheet-ai-flat .ai-scene-pill, .sheet-ai-flat .ai-scene-list, .sheet-ai-flat [data-ai-scene]').length,
     checks: [...document.querySelectorAll('.ai-model-card')].map(card => getComputedStyle(card.querySelector('.ai-model-check')).display),
   }))()`);
-  check('切换模特与场景仅更新 aria-pressed / 选中样式，不替换抽屉或卡片节点',
-    selectionState.layerSame && selectionState.sheetSame && selectionState.cardSame && selectionState.sceneSame
-      && selectionState.modelPressed.join(',') === 'false,true' && selectionState.scenePressed.join(',') === 'false,true,false'
+  check('切换模特仅更新 aria-pressed / 选中样式，不替换抽屉或卡片节点且无场景控件',
+    selectionState.layerSame && selectionState.sheetSame && selectionState.cardSame
+      && selectionState.modelPressed.join(',') === 'false,true' && selectionState.sceneControls === 0
       && selectionState.checks.join(',') === 'none,flex', selectionState);
 
   // Manual upload adds to prefilled form image (total 2, mixed mediaIds + files).
@@ -343,16 +380,16 @@ try {
   await click('.ai-type-card[data-ai-type="flat"]');
   await waitFor('document.querySelector(\'.ai-type-card[data-ai-type="flat"]\').getAttribute("aria-pressed") === "true" && document.querySelector(\'[data-ai-model-section]\').hidden');
   await click('.ai-type-card[data-ai-type="model"]');
-  await waitFor('document.querySelector(\'.ai-type-card[data-ai-type="model"]\').getAttribute("aria-pressed") === "true" && document.querySelectorAll(\'[data-ai-panel="images"] .ai-ref-tile\').length === 2 && document.querySelector(\'.ai-model-card[data-ai-model="m-minimal"]\').getAttribute("aria-pressed") === "true" && document.querySelector(\'.ai-scene-pill[data-ai-scene="interior"]\').getAttribute("aria-pressed") === "true"');
+  await waitFor('document.querySelector(\'.ai-type-card[data-ai-type="model"]\').getAttribute("aria-pressed") === "true" && document.querySelectorAll(\'[data-ai-panel="images"] .ai-ref-tile\').length === 2 && document.querySelector(\'.ai-model-card[data-ai-model="m-minimal"]\').getAttribute("aria-pressed") === "true" && document.querySelectorAll(\'.ai-scene-pill, .ai-scene-list, [data-ai-scene]\').length === 0');
   const preserved = await page.evaluate(`(() => ({
     layerSame: document.querySelector('.sheet-layer') === window.__modelLayer,
     sheetSame: document.querySelector('.sheet-ai-flat') === window.__modelSheet,
     tiles: document.querySelectorAll('[data-ai-panel="images"] .ai-ref-tile').length,
     model: document.querySelector('.ai-model-card[data-ai-model="m-minimal"]').getAttribute('aria-pressed'),
-    scene: document.querySelector('.ai-scene-pill[data-ai-scene="interior"]').getAttribute('aria-pressed'),
+    sceneControls: document.querySelectorAll('.sheet-ai-flat .ai-scene-pill, .sheet-ai-flat .ai-scene-list, .sheet-ai-flat [data-ai-scene]').length,
   }))()`);
   check('同一次打开期间切换图片/视频 Tab 与类型 Tab 不覆盖用户增删和选择',
-    preserved.layerSame && preserved.sheetSame && preserved.tiles === 2 && preserved.model === 'true' && preserved.scene === 'true', preserved);
+    preserved.layerSame && preserved.sheetSame && preserved.tiles === 2 && preserved.model === 'true' && preserved.sceneControls === 0, preserved);
   await screenshot('02-ai-model-step1-prefilled');
 
   await click('[data-ai-generate]');
@@ -374,18 +411,24 @@ try {
   await screenshot('03-ai-model-step2-result');
 
   const firstShot = studioCalls.filter(call => call.path === '/admin/studio/api/internal/merchant/model-shot')[0];
-  checkEqual('模特图提交以 multipart 转发 modelId/sceneId 与 2 张参考图', {
+  const firstShotRequest = (await page.evaluate('window.__aiFetchLog || []')).filter(entry => entry.path === '/api/m/ai/model-shot' && entry.method === 'POST')[0];
+  check('前端模特图请求不提交 sceneId/poseId/excludePoseId，BFF 默认棚拍并回传 Studio poseId',
+    Boolean(firstShotRequest) && firstShotRequest.keys.every(key => !['sceneId', 'poseId', 'excludePoseId'].includes(key))
+      && Boolean(firstShot?.poseId) && firstShotRequest.response?.poseId === firstShot.poseId
+      && firstShotRequest.response?.jobId === firstShot.jobId, { request: firstShotRequest, studioPoseId: firstShot?.poseId });
+  checkEqual('模特图提交以 multipart 转发默认 sceneId/modelId 与 2 张参考图', {
     contentType: firstShot?.contentType.startsWith('multipart/form-data; boundary='),
     merchantId: firstShot?.multipart?.merchantId === merchant.id,
     modelId: firstShot?.multipart?.modelId,
     sceneId: firstShot?.multipart?.sceneId,
+    excludePoseId: firstShot?.multipart?.excludePoseId,
     files: firstShot?.multipart?.files?.length,
     mediaFirst: /^media-1\.(png|jpe?g|webp)$/.test(firstShot?.multipart?.files?.[0]?.name || ''),
     secondIsUpload: !/^media-/.test(firstShot?.multipart?.files?.[1]?.name || ''),
     hasNoInternalFields: !firstShot?.multipart?.formKeys?.some(key => ['prompt', 'model', 'channel'].includes(key)),
     hasBytes: firstShot?.multipart?.files?.every(file => file.bytes > 0),
   }, {
-    contentType: true, merchantId: true, modelId: 'm-minimal', sceneId: 'interior', files: 2,
+    contentType: true, merchantId: true, modelId: 'm-minimal', sceneId: 'studio', excludePoseId: null, files: 2,
     mediaFirst: true, secondIsUpload: true, hasNoInternalFields: true, hasBytes: true,
   });
 
@@ -415,20 +458,19 @@ try {
   })()`);
   await waitFor('document.querySelectorAll(\'[data-ai-panel="images"] .ai-ref-tile\').length === 1');
   await click('.ai-model-card[data-ai-model="m-minimal"]');
-  await click('.ai-scene-pill[data-ai-scene="street"]');
   await click('.ai-type-card[data-ai-type="flat"]');
   await waitFor('document.querySelector(\'.ai-type-card[data-ai-type="flat"]\').getAttribute("aria-pressed") === "true"');
   await click('.ai-type-card[data-ai-type="model"]');
-  await waitFor('document.querySelector(\'.ai-type-card[data-ai-type="model"]\').getAttribute("aria-pressed") === "true" && document.querySelectorAll(\'[data-ai-panel="images"] .ai-ref-tile\').length === 1 && document.querySelector(\'.ai-model-card[data-ai-model="m-minimal"]\').getAttribute("aria-pressed") === "true" && document.querySelector(\'.ai-scene-pill[data-ai-scene="street"]\').getAttribute("aria-pressed") === "true"');
+  await waitFor('document.querySelector(\'.ai-type-card[data-ai-type="model"]\').getAttribute("aria-pressed") === "true" && document.querySelectorAll(\'[data-ai-panel="images"] .ai-ref-tile\').length === 1 && document.querySelector(\'.ai-model-card[data-ai-model="m-minimal"]\').getAttribute("aria-pressed") === "true" && document.querySelectorAll(\'.ai-scene-pill, .ai-scene-list, [data-ai-scene]\').length === 0');
   const rePreserved = await page.evaluate(`(() => ({
     layerSame: document.querySelector('.sheet-layer') === window.__reopenLayer,
     sheetSame: document.querySelector('.sheet-ai-flat') === window.__reopenSheet,
     tiles: document.querySelectorAll('[data-ai-panel="images"] .ai-ref-tile').length,
     model: document.querySelector('.ai-model-card[data-ai-model="m-minimal"]').getAttribute('aria-pressed'),
-    scene: document.querySelector('.ai-scene-pill[data-ai-scene="street"]').getAttribute('aria-pressed'),
+    sceneControls: document.querySelectorAll('.sheet-ai-flat .ai-scene-pill, .sheet-ai-flat .ai-scene-list, .sheet-ai-flat [data-ai-scene]').length,
   }))()`);
   check('同一次打开中删除图片并切换类型后不被重新带入覆盖',
-    rePreserved.layerSame && rePreserved.sheetSame && rePreserved.tiles === 1 && rePreserved.model === 'true' && rePreserved.scene === 'true', rePreserved);
+    rePreserved.layerSame && rePreserved.sheetSame && rePreserved.tiles === 1 && rePreserved.model === 'true' && rePreserved.sceneControls === 0, rePreserved);
   await screenshot('05-ai-model-preserved-tabs');
 
   // Failure refunds quota and keeps remaining unchanged.
@@ -463,7 +505,6 @@ try {
   await click('[data-ai-frame="0"]');
   await waitFor('document.querySelector("[data-ai-picked-count]").textContent.trim() === "已选 2 / 5 张"');
   await click('.ai-model-card[data-ai-model="m-french"]');
-  await click('.ai-scene-pill[data-ai-scene="street"]');
   await screenshot('07-ai-model-video-auto');
   await click('[data-ai-generate]');
   await waitFor('document.querySelector(".sheet-ai-flat .sheet-subtitle").textContent.includes("第 2 步") && Boolean(document.querySelector(".ai-result-image")) && document.querySelector(".ai-result-image").complete && document.querySelector(".ai-result-image").naturalWidth > 0', 25000);
@@ -476,9 +517,15 @@ try {
   check('模特图视频抽帧提交成功，第 2 步显示模特图文案与剩余 1/3',
     videoResult.alt === 'AI 生成的模特图' && videoResult.hint.includes('模特图已生成') && videoResult.subtitle.includes('今日剩余 1/3 次'), videoResult);
   const videoShot = studioCalls.filter(call => call.path === '/admin/studio/api/internal/merchant/model-shot').at(-1);
-  checkEqual('模特图视频提交以 JSON 转发抽帧编号、模特与场景',
-    { contentType: videoShot?.contentType, merchantId: videoShot?.json?.merchantId, sessionId: videoShot?.json?.sessionId, frameIndices: videoShot?.json?.frameIndices, modelId: videoShot?.json?.modelId, sceneId: videoShot?.json?.sceneId },
-    { contentType: 'application/json', merchantId: merchant.id, sessionId: studioSessionId, frameIndices: [1, 0], modelId: 'm-french', sceneId: 'street' });
+  const videoShotRequest = (await page.evaluate('window.__aiFetchLog || []')).filter(entry => entry.path === '/api/m/ai/model-shot' && entry.method === 'POST').at(-1);
+  check('视频模特图前端请求不提交 sceneId/poseId，BFF 默认棚拍并回传新 poseId',
+    Boolean(videoShotRequest) && videoShotRequest.keys.join(',') === 'frameIndices,modelId,sessionId'
+      && videoShotRequest.json?.modelId === 'm-french'
+      && Boolean(videoShot?.poseId) && videoShot.poseId !== firstShot?.poseId
+      && videoShotRequest.response?.poseId === videoShot.poseId, { request: videoShotRequest, studioPoseId: videoShot?.poseId });
+  checkEqual('模特图视频提交以 JSON 转发抽帧编号、模特与默认棚拍场景',
+    { contentType: videoShot?.contentType, merchantId: videoShot?.json?.merchantId, sessionId: videoShot?.json?.sessionId, frameIndices: videoShot?.json?.frameIndices, modelId: videoShot?.json?.modelId, sceneId: videoShot?.json?.sceneId, hasExcludePoseId: Object.hasOwn(videoShot?.json || {}, 'excludePoseId'), hasPoseId: Object.hasOwn(videoShot?.json || {}, 'poseId') },
+    { contentType: 'application/json', merchantId: merchant.id, sessionId: studioSessionId, frameIndices: [1, 0], modelId: 'm-french', sceneId: 'studio', hasExcludePoseId: false, hasPoseId: false });
   await screenshot('08-ai-model-video-result');
 
   await click('[data-ai-add]');
@@ -505,9 +552,9 @@ try {
 
   await writeFile(join(outputDir, 'results.json'), JSON.stringify({
     checks, screenshots, consoleErrors, exceptions: page.exceptions,
-    studioCalls: studioCalls.map(({ method, path, contentType, bytes, targetFrames, filename, multipart, json, jobId }) => ({
-      method, path, contentType, bytes, targetFrames, filename, jobId,
-      ...(multipart ? { multipart: { merchantId: multipart.merchantId, modelId: multipart.modelId, sceneId: multipart.sceneId, mediaIds: multipart.mediaIds, files: multipart.files } } : {}),
+    studioCalls: studioCalls.map(({ method, path, contentType, bytes, targetFrames, filename, multipart, json, jobId, poseId }) => ({
+      method, path, contentType, bytes, targetFrames, filename, jobId, poseId,
+      ...(multipart ? { multipart: { merchantId: multipart.merchantId, modelId: multipart.modelId, sceneId: multipart.sceneId, excludePoseId: multipart.excludePoseId, mediaIds: multipart.mediaIds, files: multipart.files } } : {}),
       ...(json ? { json } : {}),
     })),
     productQueueCount: 3,

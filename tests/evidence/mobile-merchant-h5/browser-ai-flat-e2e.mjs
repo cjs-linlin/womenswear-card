@@ -178,6 +178,34 @@ try {
 
   browser = await launchHeadlessBrowser({ width: 390, height: 844 });
   const page = await browser.newPage();
+  await page.call('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(() => {
+      window.__aiFetchLog = [];
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = async (input, init = {}) => {
+        const url = typeof input === 'string' ? input : input?.url || '';
+        let path = '';
+        try { path = new URL(url, location.href).pathname; } catch {}
+        const tracked = path.startsWith('/api/m/ai/') || path === '/api/m/ai';
+        const entry = { path, method: String(init.method || 'GET').toUpperCase(), keys: [], json: null };
+        if (tracked) {
+          const raw = init.body;
+          if (typeof raw === 'string') {
+            try { entry.json = JSON.parse(raw); entry.keys = Object.keys(entry.json || {}).sort(); } catch {}
+          } else if (raw && typeof FormData !== 'undefined' && raw instanceof FormData) {
+            entry.keys = [...new Set(raw.keys())].sort();
+          }
+        }
+        return originalFetch(input, init).then(response => {
+          if (tracked) window.__aiFetchLog.push(entry);
+          return response;
+        }, error => {
+          if (tracked) window.__aiFetchLog.push(entry);
+          throw error;
+        });
+      };
+    })();`,
+  });
   const waitFor = async (expression, timeout = 20000) => {
     const started = Date.now();
     while (Date.now() - started < timeout) {
@@ -341,7 +369,7 @@ try {
     && Boolean(document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]'))
     && document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]').textContent.trim() === '开始后台生成（消耗 2 次）'
     && document.querySelectorAll('.sheet-ai-flat [data-ai-pipeline-model]').length === 2
-    && document.querySelectorAll('.sheet-ai-flat [data-ai-pipeline-scene]').length === 3`, 15000);
+    && document.querySelectorAll('.sheet-ai-flat [data-ai-pipeline-scene], .sheet-ai-flat .ai-scene-list, .sheet-ai-flat [data-ai-scene]').length === 0`, 15000);
   const setTabSwitch = await page.evaluate(`(() => ({
     layerSame: document.querySelector('.sheet-layer') === window.__aiLayer,
     sheetSame: document.querySelector('.sheet-ai-flat') === window.__aiSheet,
@@ -350,12 +378,13 @@ try {
     panelText: document.querySelector('.sheet-ai-flat .sheet-body')?.textContent || '',
     submitText: document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]')?.textContent.trim() || '',
     submitDisabled: document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]')?.disabled,
+    sceneControls: document.querySelectorAll('.sheet-ai-flat [data-ai-pipeline-scene], .sheet-ai-flat .ai-scene-list, .sheet-ai-flat [data-ai-scene]').length,
     hasManualPanels: Boolean(document.querySelector('.sheet-ai-flat [data-ai-panel="images"]')) || Boolean(document.querySelector('.sheet-ai-flat [data-ai-panel="video"]')),
   }))()`);
-  check('点击套图在同抽屉内切换为图片/视频一键上新面板（上传视频、模特场景与后台生成按钮）',
+  check('点击套图在同抽屉内切换为图片/视频一键上新面板（上传视频、仅模特选择与后台生成按钮）',
     setTabSwitch.layerSame && setTabSwitch.sheetSame && setTabSwitch.pressed.join(',') === 'false,false,true'
       && setTabSwitch.uploadHint.includes('上传视频') && setTabSwitch.panelText.includes('不超过 18 MB')
-      && setTabSwitch.panelText.includes('选择模特') && setTabSwitch.panelText.includes('场景')
+      && setTabSwitch.panelText.includes('选择模特') && !setTabSwitch.panelText.includes('场景') && setTabSwitch.sceneControls === 0
       && setTabSwitch.submitText === '开始后台生成（消耗 2 次）' && setTabSwitch.submitDisabled === true && !setTabSwitch.hasManualPanels, setTabSwitch);
   await click('.ai-type-card[data-ai-type="flat"]');
   await waitFor(`document.querySelector('.ai-type-card[data-ai-type="flat"]').getAttribute('aria-pressed') === 'true'
@@ -371,8 +400,7 @@ try {
     && !document.querySelector('[data-ai-model-section]').hidden
     && document.querySelectorAll('.ai-model-card').length === 2
     && document.querySelector('.ai-model-card[data-ai-model="m-french"]').getAttribute('aria-pressed') === 'true'
-    && document.querySelectorAll('.ai-scene-pill').length === 3
-    && document.querySelector('.ai-scene-pill[data-ai-scene="studio"]').getAttribute('aria-pressed') === 'true'
+    && document.querySelectorAll('.ai-scene-pill, .ai-scene-list, [data-ai-scene]').length === 0
     && document.querySelectorAll('[data-ai-panel="images"] .ai-ref-tile').length === 1`, 15000);
   const modelSwitch = await page.evaluate(`(() => ({
     layerSame: document.querySelector('.sheet-layer') === window.__aiLayer,
@@ -382,27 +410,27 @@ try {
     prefilled: document.querySelectorAll('[data-ai-panel="images"] .ai-ref-tile').length,
     generateText: document.querySelector('[data-ai-generate]')?.textContent.trim() || '',
     generateDisabled: document.querySelector('[data-ai-generate]')?.disabled,
+    sceneControls: document.querySelectorAll('.sheet-ai-flat .ai-scene-pill, .sheet-ai-flat .ai-scene-list, .sheet-ai-flat [data-ai-scene]').length,
+    sectionText: document.querySelector('[data-ai-model-section]')?.textContent || '',
   }))()`);
-  check('切到模特图原地切换并自动带入当前款式图片，默认选中第 1 个模特与纯色棚拍',
+  check('切到模特图原地切换并自动带入当前款式图片，默认选中第 1 个模特且无场景控件',
     modelSwitch.layerSame && modelSwitch.sheetSame && modelSwitch.flatCardSame && modelSwitch.pressed.join(',') === 'false,true,false'
-      && modelSwitch.prefilled === 1 && modelSwitch.generateText === '生成模特图（消耗 1 次）' && modelSwitch.generateDisabled === false, modelSwitch);
+      && modelSwitch.prefilled === 1 && modelSwitch.generateText === '生成模特图（消耗 1 次）' && modelSwitch.generateDisabled === false
+      && modelSwitch.sceneControls === 0 && !modelSwitch.sectionText.includes('场景'), modelSwitch);
   await page.evaluate(`(() => {
     window.__modelCard = document.querySelector('.ai-model-card[data-ai-model="m-french"]');
-    window.__scenePill = document.querySelector('.ai-scene-pill[data-ai-scene="studio"]');
   })()`);
   await click('.ai-model-card[data-ai-model="m-minimal"]');
-  await click('.ai-scene-pill[data-ai-scene="interior"]');
   const modelPick = await page.evaluate(`(() => ({
     layerSame: document.querySelector('.sheet-layer') === window.__aiLayer,
     sheetSame: document.querySelector('.sheet-ai-flat') === window.__aiSheet,
     cardSame: document.querySelector('.ai-model-card[data-ai-model="m-french"]') === window.__modelCard,
-    sceneSame: document.querySelector('.ai-scene-pill[data-ai-scene="studio"]') === window.__scenePill,
     modelPressed: [...document.querySelectorAll('.ai-model-card')].map(card => card.getAttribute('aria-pressed')),
-    scenePressed: [...document.querySelectorAll('.ai-scene-pill')].map(card => card.getAttribute('aria-pressed')),
+    sceneControls: document.querySelectorAll('.sheet-ai-flat .ai-scene-pill, .sheet-ai-flat .ai-scene-list, .sheet-ai-flat [data-ai-scene]').length,
   }))()`);
-  check('切换模特与场景只更新选中态，不重建抽屉或卡片节点',
-    modelPick.layerSame && modelPick.sheetSame && modelPick.cardSame && modelPick.sceneSame
-      && modelPick.modelPressed.join(',') === 'false,true' && modelPick.scenePressed.join(',') === 'false,true,false', modelPick);
+  check('切换模特只更新选中态，不重建抽屉或卡片节点且无场景控件',
+    modelPick.layerSame && modelPick.sheetSame && modelPick.cardSame
+      && modelPick.modelPressed.join(',') === 'false,true' && modelPick.sceneControls === 0, modelPick);
   await click('.ai-type-card[data-ai-type="flat"]');
   await waitFor(`document.querySelector('.ai-type-card[data-ai-type="flat"]').getAttribute('aria-pressed') === 'true'
     && document.querySelector('[data-ai-model-section]').hidden
@@ -671,7 +699,12 @@ try {
   const videoSubmit = submitCalls[2];
   check('视频提交向 Studio 转发 5 张抽帧编号',
     Array.isArray(videoSubmit?.json?.frameIndices) && videoSubmit.json.frameIndices.join(',') === '0,1,2,3,4'
-      && videoSubmit.json.sessionId === studioSessionId, videoSubmit?.json);
+      && videoSubmit.json.sessionId === studioSessionId && !Object.hasOwn(videoSubmit.json, 'sceneId'), videoSubmit?.json);
+  const aiFetchLog = await page.evaluate('window.__aiFetchLog || []');
+  const forbiddenAiFields = aiFetchLog.filter(entry => entry.keys.includes('sceneId') || entry.keys.includes('poseId') || entry.keys.includes('excludePoseId'));
+  check('前端所有 AI 请求均不提交 sceneId/poseId/excludePoseId',
+    aiFetchLog.some(entry => entry.path === '/api/m/ai/flat-lay' && entry.method === 'POST')
+      && forbiddenAiFields.length === 0, { requests: aiFetchLog.length, forbiddenAiFields });
   check('浏览器未泄漏 Studio 内部字段', await page.evaluate(`!document.documentElement.innerHTML.includes('secret-model')
     && !document.documentElement.innerHTML.includes('secret-prompt')
     && !document.documentElement.innerHTML.includes(${JSON.stringify(STUDIO_TOKEN)})

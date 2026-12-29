@@ -250,13 +250,13 @@ test('official PG opening refuses the 31-migration schema missing mobile runtime
   assert.equal(h.requests.some(r => r.path.endsWith('/card_identity_v1_admin_credentials_configure')), false);
 });
 
-test('42-migration production factory serves mobile media over real HTTP with controls and an independent mobile principal domain', async t => {
-  assert.equal(MOBILE_MIGRATION_VERSIONS.length, 42);
+test('43-migration production factory serves mobile media over real HTTP with controls and an independent mobile principal domain', async t => {
+  assert.equal(MOBILE_MIGRATION_VERSIONS.length, 43);
   assert.deepEqual(MOBILE_MIGRATION_VERSIONS.slice(0, 29), [...UI4_MIGRATION_VERSIONS]);
-  assert.deepEqual(MOBILE_MIGRATION_VERSIONS.slice(-13), [
+  assert.deepEqual(MOBILE_MIGRATION_VERSIONS.slice(-14), [
     '20261214010000', '20261214011000', '20261214012000', '20261215010000', '20261216010000',
     '20261217010000', '20261217020000', '20261218010000', '20261225010000', '20261228010000',
-    '20261229010000', '20261229020000', '20261229030000',
+    '20261229010000', '20261229020000', '20261229030000', '20261229040000',
   ]);
   assert.equal(MOBILE_READINESS_RPC_COUNT, 90);
   assert.equal(MOBILE_READINESS_TABLE_COUNT, 33);

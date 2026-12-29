@@ -113,35 +113,40 @@ const studio = createServer(async (request, response) => {
     record.form = form ? {
       merchantId: form.get('merchantId'), pipelineKeyframes: form.get('pipelineKeyframes'),
       requestId: form.get('requestId'), modelId: form.get('modelId'), sceneId: form.get('sceneId'),
+      excludePoseId: form.get('excludePoseId'),
       files: form.getAll('files').map(entry => ({ name: entry.name, type: entry.type, size: entry.size })),
     } : null;
     studioState.nextJob += 1;
     const index = studioState.nextJob;
     const jobId = 'mj-' + index.toString(16).padStart(32, '0');
     const mode = (kind === 'flat' ? studioState.flatPolicy : studioState.modelPolicy).shift() || 'succeed';
+    const poseId = kind === 'model' ? `pose-${index}` : null;
     const job = {
       id: jobId, kind, index, mode, status: mode === 'hold' ? 'held' : mode === 'fail' ? 'failed' : 'running', polls: 0,
       requestId: record.form?.requestId || '', modelId: record.form?.modelId || '', sceneId: record.form?.sceneId || '',
+      poseId, excludePoseId: record.form?.excludePoseId || null,
       bytes: garmentPng({ width: 704 + (index % 5) * 16, height: 944 + (index % 5) * 16, variant: index }),
     };
     studioState.jobs.set(jobId, job);
     record.jobId = jobId;
+    record.poseId = poseId;
     studioState.calls.push(record);
-    return send(200, { jobId, status: 'queued', secretModel: 'secret-model' });
+    return send(200, { jobId, status: 'queued', ...(poseId ? { poseId } : {}), secretModel: 'secret-model' });
   }
   const jobMatch = /^\/admin\/studio\/api\/internal\/merchant\/jobs\/(mj-[0-9a-f]{32})$/.exec(url.pathname);
   if (jobMatch && request.method === 'GET') {
     const job = studioState.jobs.get(jobMatch[1]);
     if (!job) return send(404, { error: { code: 'MERCHANT_JOB_NOT_FOUND' } });
     job.polls += 1;
-    if (job.mode === 'fail') return send(200, { jobId: job.id, status: 'failed', error: '合成上游生成失败。' });
-    if (job.mode === 'hold') return send(200, { jobId: job.id, status: 'running' });
+    const poseField = job.poseId ? { poseId: job.poseId } : {};
+    if (job.mode === 'fail') return send(200, { jobId: job.id, status: 'failed', ...poseField, error: '合成上游生成失败。' });
+    if (job.mode === 'hold') return send(200, { jobId: job.id, status: 'running', ...poseField });
     if (job.mode === 'released') {
       return job.releaseOutcome === 'fail'
-        ? send(200, { jobId: job.id, status: 'failed', error: '合成上游生成失败。' })
-        : send(200, { jobId: job.id, status: 'succeeded' });
+        ? send(200, { jobId: job.id, status: 'failed', ...poseField, error: '合成上游生成失败。' })
+        : send(200, { jobId: job.id, status: 'succeeded', ...poseField });
     }
-    return send(200, { jobId: job.id, status: job.polls < 2 ? 'running' : 'succeeded' });
+    return send(200, { jobId: job.id, status: job.polls < 2 ? 'running' : 'succeeded', ...poseField });
   }
   const jobImageMatch = /^\/admin\/studio\/api\/internal\/merchant\/jobs\/(mj-[0-9a-f]{32})\/image$/.exec(url.pathname);
   if (jobImageMatch && request.method === 'GET') {
@@ -275,6 +280,40 @@ try {
 
   browser = await launchHeadlessBrowser({ width: 390, height: 844 });
   page = await browser.newPage();
+  await page.call('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(() => {
+      window.__aiFetchLog = [];
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = async (input, init = {}) => {
+        const url = typeof input === 'string' ? input : input?.url || '';
+        let path = '';
+        try { path = new URL(url, location.href).pathname; } catch {}
+        const tracked = path.startsWith('/api/m/ai/') || path === '/api/m/ai';
+        const entry = { path, method: String(init.method || 'GET').toUpperCase(), keys: [], json: null, response: null };
+        if (tracked) {
+          const raw = init.body;
+          if (typeof raw === 'string') {
+            try { entry.json = JSON.parse(raw); entry.keys = Object.keys(entry.json || {}).sort(); } catch {}
+          } else if (raw && typeof FormData !== 'undefined' && raw instanceof FormData) {
+            entry.keys = [...new Set(raw.keys())].sort();
+          }
+          try {
+            const response = await originalFetch(input, init);
+            const clone = response.clone();
+            if ((clone.headers.get('content-type') || '').includes('application/json')) {
+              entry.response = await clone.json().catch(() => null);
+            }
+            window.__aiFetchLog.push(entry);
+            return response;
+          } catch (error) {
+            window.__aiFetchLog.push(entry);
+            throw error;
+          }
+        }
+        return originalFetch(input, init);
+      };
+    })();`,
+  });
   page.socket.addEventListener('message', event => {
     const message = JSON.parse(String(event.data));
     if (message.method !== 'Runtime.consoleAPICalled' || message.params.type !== 'error') return;
@@ -354,7 +393,7 @@ try {
     await waitFor('Boolean(document.querySelector("[data-ai-pipeline-submit]")) && !document.querySelector("[data-ai-pipeline-submit]").disabled', 20000);
   };
   const waitCreateSheet = async () => {
-    await waitFor(`Boolean(document.querySelector(".sheet-ai-flat")) && document.querySelector('.sheet-ai-flat .ai-type-card[data-ai-type="set"]')?.getAttribute('aria-pressed') === 'true' && document.querySelectorAll(".sheet-ai-flat [data-ai-pipeline-model]").length === 2 && document.querySelectorAll(".sheet-ai-flat [data-ai-pipeline-scene]").length === 3`, 20000);
+    await waitFor(`Boolean(document.querySelector(".sheet-ai-flat")) && document.querySelector('.sheet-ai-flat .ai-type-card[data-ai-type="set"]')?.getAttribute('aria-pressed') === 'true' && document.querySelectorAll(".sheet-ai-flat [data-ai-pipeline-model]").length === 2 && document.querySelectorAll(".sheet-ai-flat [data-ai-pipeline-scene], .sheet-ai-flat .ai-scene-list").length === 0`, 20000);
   };
   const openCreateSheet = async () => {
     await click('[data-action="new-product"]');
@@ -364,25 +403,21 @@ try {
     await click('.sheet-ai-flat .ai-type-card[data-ai-type="set"]');
     await waitCreateSheet();
   };
-  const chooseCreate = async (modelId, sceneId) => {
+  const chooseCreate = async modelId => {
     await page.evaluate(`(() => {
       const model = document.querySelector('.sheet-ai-flat [data-ai-pipeline-model="${modelId}"]');
-      const scene = document.querySelector('.sheet-ai-flat [data-ai-pipeline-scene="${sceneId}"]');
-      if (!model || !scene) throw new Error('Missing create pickers');
+      if (!model) throw new Error('Missing create picker');
       if (model.getAttribute('aria-pressed') !== 'true') model.click();
-      if (scene.getAttribute('aria-pressed') !== 'true') scene.click();
     })()`);
-    await waitFor(`document.querySelector('.sheet-ai-flat [data-ai-pipeline-model="${modelId}"]').getAttribute('aria-pressed') === 'true' && document.querySelector('.sheet-ai-flat [data-ai-pipeline-scene="${sceneId}"]').getAttribute('aria-pressed') === 'true'`);
+    await waitFor(`document.querySelector('.sheet-ai-flat [data-ai-pipeline-model="${modelId}"]').getAttribute('aria-pressed') === 'true' && document.querySelectorAll('.sheet-ai-flat [data-ai-pipeline-scene], .sheet-ai-flat .ai-scene-list').length === 0`);
   };
-  const chooseDetail = async (modelId, sceneId) => {
-    await waitFor(`Boolean(document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-detail-model="${modelId}"]')) && Boolean(document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-detail-scene="${sceneId}"]'))`, 20000);
+  const chooseDetail = async modelId => {
+    await waitFor(`Boolean(document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-detail-model="${modelId}"]')) && document.querySelectorAll('.sheet-ai-pipeline-detail [data-pipeline-detail-scene], .sheet-ai-pipeline-detail .ai-scene-list').length === 0`, 20000);
     await page.evaluate(`(() => {
       const model = document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-detail-model="${modelId}"]');
-      const scene = document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-detail-scene="${sceneId}"]');
       if (model.getAttribute('aria-pressed') !== 'true') model.click();
-      if (scene.getAttribute('aria-pressed') !== 'true') scene.click();
     })()`);
-    await waitFor(`document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-detail-model="${modelId}"]').getAttribute('aria-pressed') === 'true' && document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-detail-scene="${sceneId}"]').getAttribute('aria-pressed') === 'true'`);
+    await waitFor(`document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-detail-model="${modelId}"]').getAttribute('aria-pressed') === 'true' && document.querySelectorAll('.sheet-ai-pipeline-detail [data-pipeline-detail-scene], .sheet-ai-pipeline-detail .ai-scene-list').length === 0`);
   };
 
   // ---------- A. Entry, create sheet, virtual card, background completion ----------
@@ -434,23 +469,29 @@ try {
     title: document.querySelector('.sheet-ai-flat #sheet-title')?.textContent || '',
     text: document.querySelector('.sheet-ai-flat')?.textContent || '',
     models: [...document.querySelectorAll('.sheet-ai-flat [data-ai-pipeline-model]')].map(node => node.dataset.aiPipelineModel),
-    scenes: [...document.querySelectorAll('.sheet-ai-flat [data-ai-pipeline-scene]')].map(node => node.dataset.aiPipelineScene),
+    sceneControls: document.querySelectorAll('.sheet-ai-flat [data-ai-pipeline-scene], .sheet-ai-flat .ai-scene-list, .sheet-ai-flat [data-ai-scene]').length,
     submitText: document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]')?.textContent.trim() || '',
     submitDisabled: document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]')?.disabled,
     hasManualPanels: Boolean(document.querySelector('.sheet-ai-flat [data-ai-panel="images"]')) || Boolean(document.querySelector('.sheet-ai-flat [data-ai-panel="video"]')),
   }))()`);
-  check('套图面板包含 18 MB 视频提示、模特场景选项且未上传时禁用提交',
+  check('套图面板包含 18 MB 视频提示、仅保留模特选项且未上传时禁用提交',
     createSheetMeta.title === 'AI 生图' && createSheetMeta.text.includes('支持 MP4 / MOV，不超过 18 MB')
-      && createSheetMeta.models.join(',') === 'm-french,m-minimal' && createSheetMeta.scenes.join(',') === 'studio,interior,street'
+      && createSheetMeta.models.join(',') === 'm-french,m-minimal' && createSheetMeta.sceneControls === 0
+      && !createSheetMeta.text.includes('场景')
       && createSheetMeta.submitText === '开始后台生成（消耗 2 次）' && createSheetMeta.submitDisabled === true && !createSheetMeta.hasManualPanels, createSheetMeta);
   await screenshot('01-ai-set-panel');
   await uploadVideoAndWait();
-  await chooseCreate('m-minimal', 'interior');
+  await chooseCreate('m-minimal');
   await screenshot('02-create-sheet');
   studioState.flatPolicy.push('hold');
   studioState.modelPolicy.push('hold');
   await click('[data-ai-pipeline-submit]');
   await waitFor('!document.querySelector(".sheet-layer") && Boolean(document.querySelector("[data-products-list]"))', 15000);
+  const createRequest = (await page.evaluate('window.__aiFetchLog || []')).filter(entry => entry.path === '/api/m/ai/pipelines' && entry.method === 'POST').at(-1);
+  check('套图创建请求只带上传素材与 modelId，不提交 sceneId/poseId',
+    Boolean(createRequest) && createRequest.keys.includes('modelId') && createRequest.json?.modelId === 'm-minimal'
+      && !createRequest.keys.includes('sceneId') && !createRequest.keys.includes('poseId')
+      && !Object.hasOwn(createRequest.json || {}, 'sceneId') && !Object.hasOwn(createRequest.json || {}, 'poseId'), createRequest);
   check('提交后同时关闭 AI 生图与空白新增表单并回到列表，不阻塞页面', await page.evaluate('Boolean(document.querySelector("[data-products-list]")) && !document.querySelector(".sheet-layer") && !document.querySelector(".sheet-ai-flat") && !document.querySelector(".sheet[data-sheet=product]")'));
   const afterCreateItems = await waitForPipelineCount();
   const pipelineAId = afterCreateItems[0].id;
@@ -538,9 +579,13 @@ try {
   const pipelineAAwaiting = await waitPipeline(pipelineAId, pipeline => pipeline.status === 'pending_confirm' && pipeline.awaitingConfirm === true, 'A pending_confirm');
   const oldModelMediaId = pipelineAAwaiting.modelMediaId;
   const oldFlatMediaId = pipelineAAwaiting.flatMediaId;
-  check('模特图成功进入待确认上架且封面顺序为模特图在前、平拍图在后',
+  const initialPoseId = pipelineAAwaiting.poseId;
+  check('模特图成功进入待确认上架、记录 Studio 返回的 poseId 且封面顺序为模特图在前、平拍图在后',
     Boolean(oldModelMediaId) && Boolean(oldFlatMediaId) && oldModelMediaId !== oldFlatMediaId
-      && pipelineAAwaiting.product?.mediaIds?.join(',') === [oldModelMediaId, oldFlatMediaId].join(','), pipelineAAwaiting.product?.mediaIds);
+      && pipelineAAwaiting.product?.mediaIds?.join(',') === [oldModelMediaId, oldFlatMediaId].join(',')
+      && Boolean(initialPoseId) && initialPoseId === studioState.jobs.get(modelJobAId)?.poseId
+      && pipelineAAwaiting.activePoseId === null && pipelineAAwaiting.sceneId === 'studio',
+    { poseId: pipelineAAwaiting.poseId, activePoseId: pipelineAAwaiting.activePoseId, studioPoseId: studioState.jobs.get(modelJobAId)?.poseId, sceneId: pipelineAAwaiting.sceneId });
   await waitFor(`Boolean(document.querySelector('[data-ai-pipeline-section="awaiting"]')) && document.querySelector('[data-ai-pipeline-section="awaiting"]').textContent.includes('法式收腰连衣裙')`, 20000);
   await waitFor(`!document.querySelector('[data-ai-pipeline-section="active"]')`, 15000);
   const awaitingState = await page.evaluate(`(() => {
@@ -577,8 +622,12 @@ try {
       && awaitingState.state === 'awaiting', awaitingState);
   await screenshot('04-awaiting-card');
   const modelSubmitA = studioCallsOf('/admin/studio/api/internal/merchant/model-shot')[0];
-  check('模特提交带初始选择的模特/场景与 requestId', modelSubmitA?.form?.modelId === 'm-minimal' && modelSubmitA?.form?.sceneId === 'interior'
-    && /^pl-[a-z0-9-]+-[0-9a-f]{40}$/.test(modelSubmitA?.form?.requestId || '') && modelSubmitA?.form?.files?.length === 1, modelSubmitA?.form);
+  check('模特提交带默认棚拍场景、初始无排除姿势与 requestId',
+    modelSubmitA?.form?.modelId === 'm-minimal' && modelSubmitA?.form?.sceneId === 'studio'
+      && modelSubmitA?.form?.excludePoseId === null && Boolean(modelSubmitA?.poseId)
+      && /^pl-[a-z0-9-]+-[0-9a-f]{40}$/.test(modelSubmitA?.form?.requestId || '') && modelSubmitA?.form?.files?.length === 1, {
+      form: modelSubmitA?.form, poseId: modelSubmitA?.poseId,
+    });
   checkEqual('草稿尚未上架时公开端不可见', (await apiJson(`/api/visitor/cards/${visitorSlug}/products`)).data.total, 0);
   const quotaAfterA = await quotaSummary();
   checkEqual('A 整套完成消耗 2 次额度', quotaAfterA, { enabled: true, dailyLimit: 20, usedToday: 2, remainingToday: 18 });
@@ -594,46 +643,72 @@ try {
     flatDisabled: document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-redraw="flat"]')?.disabled,
     modelDisabled: document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-redraw="model"]')?.disabled,
     publishDisabled: document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-publish="${pipelineAId}"]')?.disabled,
+    sceneControls: document.querySelectorAll('.sheet-ai-pipeline-detail [data-pipeline-detail-scene], .sheet-ai-pipeline-detail .ai-scene-list, .sheet-ai-pipeline-detail [data-ai-scene]').length,
   }))()`);
-  check('草稿详情展示名称/分类/简介、模特图在前平拍图在后及重绘/上架操作',
+  check('草稿详情展示名称/分类/简介、模特图在前平拍图在后及无场景选择的重绘/上架操作',
     detailInitial.title === 'AI 上新草稿' && detailInitial.text.includes('法式收腰连衣裙')
       && detailInitial.text.includes('轻盈垂感，通勤约会都合适。 #法式 #连衣裙 #通勤 #温柔')
       && detailInitial.labels.join(',') === '模特图（封面）,平拍图'
       && detailInitial.images[0] === `/api/mobile/media/${oldModelMediaId}` && detailInitial.images[1] === `/api/mobile/media/${oldFlatMediaId}`
-      && detailInitial.flatDisabled === false && detailInitial.modelDisabled === false && detailInitial.publishDisabled === false, detailInitial);
+      && detailInitial.flatDisabled === false && detailInitial.modelDisabled === false && detailInitial.publishDisabled === false
+      && detailInitial.sceneControls === 0 && !detailInitial.text.includes('场景')
+      && detailInitial.text.includes('可切换模特，重绘会自动换一个姿势'), detailInitial);
   await screenshot('05-detail');
 
   // Model redraw failure keeps old model/flat + refunds 1.
-  await chooseDetail('m-french', 'street');
+  await chooseDetail('m-french');
   studioState.modelPolicy.push('fail');
   const modelSubmitCountBefore = studioCallsOf('/admin/studio/api/internal/merchant/model-shot').length;
   await click(`.sheet-ai-pipeline-detail [data-pipeline-redraw="model"]`);
   await waitFor('Boolean(document.querySelector(".dialog-mask [data-dialog-submit]"))');
   const redrawDialogText = await page.evaluate('document.querySelector(".dialog-mask").textContent');
-  check('重绘模特图前确认说明消耗 1 次额度', redrawDialogText.includes('重绘会消耗 1 次今日额度'), redrawDialogText);
+  check('重绘模特图前确认说明消耗 1 次额度并提示自动换姿势',
+    redrawDialogText.includes('重绘会消耗 1 次今日额度') && redrawDialogText.includes('可切换模特，重绘会自动换一个姿势'), redrawDialogText);
   await submitDialog();
   const pipelineAModelFailed = await waitPipeline(pipelineAId, pipeline => pipeline.activeOpStatus === 'failed', 'A active model failed');
   const failedModelSubmit = studioCallsOf('/admin/studio/api/internal/merchant/model-shot').slice(modelSubmitCountBefore).at(-1);
-  check('模特图重绘失败标记 activeOpStatus=failed、保留旧图并退 1 次额度',
+  check('模特图重绘失败标记 activeOpStatus=failed、请求带旧姿势 excludePoseId 并保留旧图与旧 poseId',
     pipelineAModelFailed.activeError === '模特图重绘失败，已退还 1 次额度。' && pipelineAModelFailed.modelMediaId === oldModelMediaId
       && pipelineAModelFailed.flatMediaId === oldFlatMediaId
       && pipelineAModelFailed.product?.mediaIds?.join(',') === [oldModelMediaId, oldFlatMediaId].join(',')
-      && failedModelSubmit?.form?.modelId === 'm-french' && failedModelSubmit?.form?.sceneId === 'street', {
+      && pipelineAModelFailed.poseId === initialPoseId && pipelineAModelFailed.activePoseId === failedModelSubmit?.poseId
+      && pipelineAModelFailed.activePoseId !== initialPoseId
+      && failedModelSubmit?.form?.modelId === 'm-french' && failedModelSubmit?.form?.sceneId === 'studio'
+      && failedModelSubmit?.form?.excludePoseId === initialPoseId, {
       activeError: pipelineAModelFailed.activeError, modelMediaId: pipelineAModelFailed.modelMediaId, form: failedModelSubmit?.form,
+      poseId: pipelineAModelFailed.poseId, activePoseId: pipelineAModelFailed.activePoseId,
     });
   checkEqual('模特图重绘失败退额后额度不变', await quotaSummary(), quotaAfterA);
   await waitFor(`document.querySelector('.sheet-ai-pipeline-detail')?.textContent.includes('模特图重绘失败，已退还 1 次额度。') && !document.querySelector('.sheet-ai-pipeline-detail [data-pipeline-redraw="model"]').disabled`, 20000);
   await screenshot('06-redraw-model-failed');
 
-  // Model redraw success switches model/scene and replaces only the model image.
+  // Model redraw success switches model/pose and replaces only the model image.
   studioState.modelPolicy.push('succeed');
   await click(`.sheet-ai-pipeline-detail [data-pipeline-redraw="model"]`);
   await submitDialog();
-  const pipelineAModelSuccess = await waitPipeline(pipelineAId, pipeline => pipeline.activeOpStatus === null && pipeline.modelId === 'm-french' && pipeline.sceneId === 'street' && pipeline.modelMediaId && pipeline.modelMediaId !== oldModelMediaId, 'A model redraw succeeded');
+  const pipelineAModelSuccess = await waitPipeline(pipelineAId, pipeline => pipeline.activeOpStatus === null && pipeline.modelId === 'm-french' && pipeline.sceneId === 'studio' && pipeline.modelMediaId && pipeline.modelMediaId !== oldModelMediaId, 'A model redraw succeeded');
   const newModelMediaId = pipelineAModelSuccess.modelMediaId;
-  check('模特图重绘成功切换模特/场景，仅替换模特图并保持待确认上架',
+  const successfulModelSubmit = studioCallsOf('/admin/studio/api/internal/merchant/model-shot').slice(modelSubmitCountBefore).at(-1);
+  check('模特图重绘成功切换模特并换新姿势，仅替换模特图、保留旧图直到成功且保持待确认上架',
     pipelineAModelSuccess.flatMediaId === oldFlatMediaId && pipelineAModelSuccess.awaitingConfirm === true
-      && pipelineAModelSuccess.product?.mediaIds?.join(',') === [newModelMediaId, oldFlatMediaId].join(','), pipelineAModelSuccess.product?.mediaIds);
+      && pipelineAModelSuccess.product?.mediaIds?.join(',') === [newModelMediaId, oldFlatMediaId].join(',')
+      && pipelineAModelSuccess.poseId && pipelineAModelSuccess.poseId !== initialPoseId
+      && pipelineAModelSuccess.poseId === successfulModelSubmit?.poseId && pipelineAModelSuccess.activePoseId === null
+      && pipelineAModelSuccess.sceneId === 'studio'
+      && successfulModelSubmit?.form?.sceneId === 'studio'
+      && successfulModelSubmit?.form?.excludePoseId === initialPoseId, {
+      productMediaIds: pipelineAModelSuccess.product?.mediaIds, poseId: pipelineAModelSuccess.poseId,
+      activePoseId: pipelineAModelSuccess.activePoseId, form: successfulModelSubmit?.form,
+    });
+  const modelRedrawRequests = (await page.evaluate('window.__aiFetchLog || []'))
+    .filter(entry => entry.path === `/api/m/ai/pipelines/${pipelineAId}/redraw` && entry.json?.op === 'model');
+  const modelRedrawRequest = modelRedrawRequests.at(-1);
+  check('前端模特重绘请求只提交 op 与 modelId，不提交 sceneId/poseId',
+    modelRedrawRequests.length === 2 && Boolean(modelRedrawRequest)
+      && modelRedrawRequest.keys.join(',') === 'modelId,op'
+      && modelRedrawRequest.json?.modelId === 'm-french'
+      && !Object.hasOwn(modelRedrawRequest.json || {}, 'sceneId') && !Object.hasOwn(modelRedrawRequest.json || {}, 'poseId'),
+    modelRedrawRequests);
   const quotaAfterModelRedraw = await quotaSummary();
   checkEqual('模特图重绘成功消耗 1 次额度', quotaAfterModelRedraw, { enabled: true, dailyLimit: 20, usedToday: 3, remainingToday: 17 });
   await waitFor(`document.querySelector('.sheet-ai-pipeline-detail .ai-pipeline-preview img')?.getAttribute('src') === "/api/mobile/media/${newModelMediaId}"`, 20000);
@@ -815,8 +890,8 @@ try {
   studioState.flatPolicy.push('hold');
   studioState.modelPolicy.push('succeed');
   await openCreateSheet();
-  await waitFor(`document.querySelector('.sheet-ai-flat [data-ai-pipeline-model="m-french"]')?.getAttribute('aria-pressed') === 'true' && document.querySelector('.sheet-ai-flat [data-ai-pipeline-scene="street"]')?.getAttribute('aria-pressed') === 'true'`, 15000);
-  check('套图面板记忆上次成功选择的模特与场景', true);
+  await waitFor(`document.querySelector('.sheet-ai-flat [data-ai-pipeline-model="m-french"]')?.getAttribute('aria-pressed') === 'true' && document.querySelectorAll('.sheet-ai-flat [data-ai-pipeline-scene], .sheet-ai-flat .ai-scene-list').length === 0`, 15000);
+  check('套图面板记住上次成功选择的模特且不展示场景选项', true);
   await uploadVideoAndWait();
   await click('[data-ai-pipeline-submit]');
   await waitFor('!document.querySelector(".sheet-layer") && Boolean(document.querySelector("[data-products-list]"))', 15000);
@@ -913,7 +988,7 @@ try {
   for (let index = 0; index < 3; index += 1) {
     await openCreateSheet();
     await uploadVideoAndWait();
-    await chooseCreate('m-french', 'studio');
+    await chooseCreate('m-french');
     await click('[data-ai-pipeline-submit]');
     await waitFor('!document.querySelector(".sheet-layer") && Boolean(document.querySelector("[data-products-list]"))', 15000);
   }
@@ -1004,12 +1079,13 @@ try {
     body: document.querySelector('.sheet-ai-flat .sheet-body')?.textContent || '',
     submitDisabled: document.querySelector('.sheet-ai-flat [data-ai-pipeline-submit]')?.disabled,
   }))()`);
-  check('切到图片模式显示 1–3 张图片上传区、模特场景选择与消耗 2 次提示',
+  check('切到图片模式显示 1–3 张图片上传区、模特选择与消耗 2 次提示且无场景控件',
     imageModePanel.uploadHint.includes('添加图片') && imageModePanel.body.includes('支持 JPG / PNG / WebP')
-      && imageModePanel.body.includes('图片（1–3 张）') && imageModePanel.submitDisabled === true, imageModePanel);
+      && imageModePanel.body.includes('图片（1–3 张）') && imageModePanel.body.includes('选择模特')
+      && !imageModePanel.body.includes('场景') && imageModePanel.submitDisabled === true, imageModePanel);
   await screenshot('19-image-mode-panel');
   await uploadImagesAndWait([imageFile1, imageFile2]);
-  await chooseCreate('m-french', 'studio');
+  await chooseCreate('m-french');
   studioState.flatPolicy.push('hold');
   studioState.modelPolicy.push('hold');
   await click('[data-ai-pipeline-submit]');

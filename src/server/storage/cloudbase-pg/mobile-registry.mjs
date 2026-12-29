@@ -199,9 +199,9 @@ const aiValidators = Object.freeze({
 });
 
 const PIPELINE_PUBLIC_KEYS = ['id', 'merchantId', 'status', 'sourceVideoMediaId', 'keyframeMediaIds',
-  'draftProductId', 'modelId', 'sceneId', 'flatMediaId', 'modelMediaId', 'generatedName', 'generatedDescription',
+  'draftProductId', 'modelId', 'sceneId', 'poseId', 'flatMediaId', 'modelMediaId', 'generatedName', 'generatedDescription',
   'generatedTags', 'categoryId', 'categoryConfidence', 'failedStep', 'errorCode', 'errorMessage',
-  'activeOp', 'activeOpStatus', 'activeModelId', 'activeSceneId', 'activeError', 'awaitingConfirm',
+  'activeOp', 'activeOpStatus', 'activeModelId', 'activeSceneId', 'activePoseId', 'activeError', 'awaitingConfirm',
   'createdAt', 'updatedAt', 'finishedAt', 'product'];
 const PIPELINE_INTERNAL_KEYS = ['flatReservationId', 'modelReservationId', 'flatStudioJobId', 'modelStudioJobId',
   'activeReservationId', 'activeStudioJobId', 'leaseOwner', 'leaseExpiresAt', 'attemptCount'];
@@ -209,6 +209,7 @@ const PIPELINE_STATUSES = ['queued', 'extracting', 'flat_running', 'copy_running
   'pending_confirm', 'partial_failed', 'failed'];
 const PIPELINE_WORKER = /^[A-Za-z0-9_.:-]{1,128}$/;
 const nullableTextId = value => value === null || textId(value);
+const nullablePoseId = value => value === null || typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value);
 const nullableText = maximum => value => value === null || typeof value === 'string' && value.length <= maximum;
 const contentProduct = value => keys(value, ['id', 'name', 'sku', 'description', 'categoryId', 'tagIds', 'mediaIds', 'archived', 'assets'])
   && isContentProduct(value);
@@ -219,6 +220,7 @@ function pipelineFields(value) {
     && Array.isArray(value.keyframeMediaIds) && value.keyframeMediaIds.length <= 5
     && value.keyframeMediaIds.every(id => typeof id === 'string' && RESOURCE_ID.test(id))
     && nullableTextId(value.draftProductId) && textId(value.modelId) && textId(value.sceneId)
+    && nullablePoseId(value.poseId)
     && nullableTextId(value.flatMediaId) && nullableTextId(value.modelMediaId)
     && nullableText(100)(value.generatedName) && nullableText(1000)(value.generatedDescription)
     && Array.isArray(value.generatedTags) && value.generatedTags.length <= 10
@@ -232,6 +234,7 @@ function pipelineFields(value) {
     && (value.activeOpStatus === null || ['running', 'failed'].includes(value.activeOpStatus))
     && (value.activeModelId === null || textId(value.activeModelId))
     && (value.activeSceneId === null || textId(value.activeSceneId))
+    && nullablePoseId(value.activePoseId)
     && nullableText(500)(value.activeError)
     && typeof value.awaitingConfirm === 'boolean'
     && iso(value.createdAt) && iso(value.updatedAt) && (value.finishedAt === null || iso(value.finishedAt))

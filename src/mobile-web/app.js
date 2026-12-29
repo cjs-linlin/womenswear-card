@@ -25,7 +25,7 @@ const AI_PIPELINE_ACTIVE_STATUSES = ['queued', 'extracting', 'flat_running', 'co
 const AI_JOB_ID = /^mj-[0-9a-f]{32}$/;
 const AI_MAX_REFS = 3;
 const AI_MAX_FRAME_REFS = 5;
-const emptyPipelineOptions = () => ({ status: 'idle', error: '', models: [], scenes: [], defaultModelId: '', defaultSceneId: '' });
+const emptyPipelineOptions = () => ({ status: 'idle', error: '', models: [], defaultModelId: '' });
 const state = {
   merchant: null, phone: '', loginPhone: null, screen: 'loading', active: 'products', dirty: false, saving: false, error: '',
   products: [], categories: [], total: 0, page: 1, limit: 20, query: '', categoryId: '', archived: false,
@@ -941,8 +941,8 @@ function newAiWizardState() {
   return {
     step: 1, type: 'flat',
     materials: { flat: newAiMaterialState(), model: newAiMaterialState() },
-    options: { status: 'idle', error: '', models: [], scenes: [], defaultModelId: '', defaultSceneId: '' },
-    modelId: '', sceneId: '',
+    options: { status: 'idle', error: '', models: [], defaultModelId: '' },
+    modelId: '',
     submitting: false, jobId: '', jobStatus: 'queued', jobError: '', pollError: '', pollTimer: null, polling: false,
     resultUrl: '', resultMediaId: '', adding: false, addingError: '',
   };
@@ -1067,8 +1067,7 @@ function redrawAiSheet({ focus = false } = {}) {
 function aiModelOptionsReady(ai) {
   const options = ai?.options;
   return options?.status === 'ready'
-    && options.models.some(item => item.id === ai.modelId)
-    && options.scenes.some(item => item.id === ai.sceneId);
+    && options.models.some(item => item.id === ai.modelId);
 }
 function aiStep1Ready(ai) {
   if (ai.type === 'model' && !aiModelOptionsReady(ai)) return false;
@@ -1108,15 +1107,10 @@ async function ensureAiModelOptions({ force = false } = {}) {
       .filter(item => item && typeof item.id === 'string' && item.id && typeof item.name === 'string' && item.name.trim())
       .map(item => ({ id: item.id, name: item.name.trim().slice(0, 20), imageUrl: typeof item.imageUrl === 'string' ? item.imageUrl : '' }))
       .filter(item => item.imageUrl.startsWith('/api/m/ai/model-options/models/'));
-    const scenes = (Array.isArray(value?.scenes) ? value.scenes : [])
-      .filter(item => item && typeof item.id === 'string' && item.id && typeof item.name === 'string' && item.name.trim())
-      .map(item => ({ id: item.id, name: item.name.trim().slice(0, 20) }));
-    if (!models.length || !scenes.length) throw new Error('模特选项暂不可用，请稍后再试。');
+    if (!models.length) throw new Error('模特选项暂不可用，请稍后再试。');
     const defaultModelId = models.some(item => item.id === value.defaultModelId) ? value.defaultModelId : models[0].id;
-    const defaultSceneId = scenes.some(item => item.id === value.defaultSceneId) ? value.defaultSceneId : scenes[0].id;
-    ai.options = { status: 'ready', error: '', models, scenes, defaultModelId, defaultSceneId };
+    ai.options = { status: 'ready', error: '', models, defaultModelId };
     if (!models.some(item => item.id === ai.modelId)) ai.modelId = defaultModelId;
-    if (!scenes.some(item => item.id === ai.sceneId)) ai.sceneId = defaultSceneId;
     if (ai.type === 'model') patchAiModelPicker();
   } catch (error) {
     if (error.name === 'AbortError' || state.ai !== ai) return;
@@ -1178,9 +1172,6 @@ function patchAiModelSelection() {
   if (!ai || !sheet) return;
   for (const card of [...(sheet.querySelectorAll?.('[data-ai-model]') || [])]) {
     card.setAttribute('aria-pressed', String(card.dataset.aiModel === ai.modelId));
-  }
-  for (const pill of [...(sheet.querySelectorAll?.('[data-ai-scene]') || [])]) {
-    pill.setAttribute('aria-pressed', String(pill.dataset.aiScene === ai.sceneId));
   }
   patchAiStep1Controls();
 }
@@ -1310,14 +1301,14 @@ function aiModelPickerHtml(ai) {
   if (!options || options.status !== 'ready') {
     if (options?.status === 'error') {
       return `<div class="ai-model-block">
-        <span class="field-label">选择模特与场景</span>
+        <span class="field-label">选择模特</span>
         <p class="error-text" role="alert">${esc(options.error || '模特选项加载失败，请稍后再试。')}</p>
         <button type="button" class="ai-video-reselect" data-ai-options-retry>重新加载</button>
       </div>`;
     }
     return `<div class="ai-model-block">
-      <span class="field-label">选择模特与场景</span>
-      <p class="ai-status" role="status"><span class="spinner"></span>正在加载模特与场景…</p>
+      <span class="field-label">选择模特</span>
+      <p class="ai-status" role="status"><span class="spinner"></span>正在加载模特…</p>
     </div>`;
   }
   return `<div class="ai-model-block">
@@ -1327,12 +1318,6 @@ function aiModelPickerHtml(ai) {
           <span class="ai-model-thumb"><img src="${esc(model.imageUrl)}" alt="${esc(model.name)}" loading="lazy" decoding="async"><span class="ai-model-check">${icon('check')}</span></span>
           <span class="ai-model-name">${esc(model.name)}</span>
         </button>`).join('')}
-      </div>
-    </div>
-    <div class="ai-model-block">
-      <span class="field-label">场景</span>
-      <div class="ai-scene-list" role="group" aria-label="选择场景">
-        ${options.scenes.map(scene => `<button type="button" class="choice-pill ai-scene-pill" data-ai-scene="${esc(scene.id)}" aria-pressed="${ai.sceneId === scene.id}"><span class="choice-pill-inner">${esc(scene.name)}</span></button>`).join('')}
       </div>
     </div>`;
 }
@@ -1521,7 +1506,7 @@ async function submitAiFlatLay() {
       if (material.mode === 'video') {
         result = await api.requestAi('/model-shot', {
           method: 'POST',
-          body: { sessionId: material.session.id, frameIndices: [...material.picked], modelId: ai.modelId, sceneId: ai.sceneId },
+          body: { sessionId: material.session.id, frameIndices: [...material.picked], modelId: ai.modelId },
         });
       } else {
         const form = new FormData();
@@ -1529,7 +1514,6 @@ async function submitAiFlatLay() {
         const files = material.files.filter(item => item.kind !== 'media');
         if (mediaIds.length) form.append('mediaIds', JSON.stringify(mediaIds.slice(0, AI_MAX_REFS)));
         form.append('modelId', ai.modelId);
-        form.append('sceneId', ai.sceneId);
         for (const item of files.slice(0, Math.max(0, AI_MAX_REFS - mediaIds.length))) form.append('files', item.file, item.name || 'image.jpg');
         result = await api.requestAi('/model-shot', { method: 'POST', body: form });
       }
@@ -1691,7 +1675,7 @@ function resetAiPipelineDraft() {
 function initAiPipelineDraft() {
   if (state.aiPipeline && state.queues.has('pipeline') && state.queues.has('pipeline-images')) return;
   const saved = readPipelineSelection();
-  state.aiPipeline = { mode: 'video', modelId: saved.modelId || '', sceneId: saved.sceneId || '', submitting: false, error: '' };
+  state.aiPipeline = { mode: 'video', modelId: saved.modelId || '', submitting: false, error: '' };
   state.pipelineOptions = emptyPipelineOptions();
   for (const key of ['pipeline', 'pipeline-images']) {
     state.queues.get(key)?.dispose(); state.queues.delete(key);
@@ -1703,16 +1687,13 @@ function readPipelineSelection() {
   try {
     const raw = localStorage.getItem(AI_PIPELINE_SELECTION_KEY);
     const value = raw ? JSON.parse(raw) : null;
-    return {
-      modelId: typeof value?.modelId === 'string' ? value.modelId : '',
-      sceneId: typeof value?.sceneId === 'string' ? value.sceneId : '',
-    };
-  } catch { return { modelId: '', sceneId: '' }; }
+    return { modelId: typeof value?.modelId === 'string' ? value.modelId : '' };
+  } catch { return { modelId: '' }; }
 }
-function storePipelineSelection(modelId, sceneId) {
+function storePipelineSelection(modelId) {
   try {
-    if (typeof modelId === 'string' && modelId && typeof sceneId === 'string' && sceneId) {
-      localStorage.setItem(AI_PIPELINE_SELECTION_KEY, JSON.stringify({ modelId, sceneId }));
+    if (typeof modelId === 'string' && modelId) {
+      localStorage.setItem(AI_PIPELINE_SELECTION_KEY, JSON.stringify({ modelId }));
     }
   } catch { /* storage can be unavailable */ }
 }
@@ -1745,7 +1726,7 @@ function categoryLabel(id) {
 }
 function pipelineOptionsReady() {
   const options = state.pipelineOptions;
-  return options?.status === 'ready' && options.models.length > 0 && options.scenes.length > 0;
+  return options?.status === 'ready' && options.models.length > 0;
 }
 function pipelineQuotaText(required) {
   if (!state.aiQuota) return '';
@@ -1904,22 +1885,20 @@ function patchAiPipelineTop() {
 function pipelineModelPickerHtml(kind, selection) {
   const options = state.pipelineOptions;
   const modelAttr = kind === 'detail' ? 'data-pipeline-detail-model' : 'data-ai-pipeline-model';
-  const sceneAttr = kind === 'detail' ? 'data-pipeline-detail-scene' : 'data-ai-pipeline-scene';
   if (!options || options.status !== 'ready') {
     if (options?.status === 'error') {
       return `<div class="ai-model-block">
-        <span class="field-label">选择模特与场景</span>
+        <span class="field-label">选择模特</span>
         <p class="error-text" role="alert">${esc(options.error || '模特选项加载失败，请稍后再试。')}</p>
         <button type="button" class="ai-video-reselect" data-pipeline-options-retry>重新加载</button>
       </div>`;
     }
     return `<div class="ai-model-block">
-      <span class="field-label">选择模特与场景</span>
-      <p class="ai-status" role="status"><span class="spinner"></span>正在加载模特与场景…</p>
+      <span class="field-label">选择模特</span>
+      <p class="ai-status" role="status"><span class="spinner"></span>正在加载模特…</p>
     </div>`;
   }
   const modelId = selection?.modelId || '';
-  const sceneId = selection?.sceneId || '';
   return `<div class="ai-model-block">
       <span class="field-label">选择模特</span>
       <div class="ai-model-list" role="group" aria-label="选择模特">
@@ -1927,12 +1906,6 @@ function pipelineModelPickerHtml(kind, selection) {
           <span class="ai-model-thumb"><img src="${esc(model.imageUrl)}" alt="${esc(model.name)}" loading="lazy" decoding="async"><span class="ai-model-check">${icon('check')}</span></span>
           <span class="ai-model-name">${esc(model.name)}</span>
         </button>`).join('')}
-      </div>
-    </div>
-    <div class="ai-model-block">
-      <span class="field-label">场景</span>
-      <div class="ai-scene-list" role="group" aria-label="选择场景">
-        ${options.scenes.map(scene => `<button type="button" class="choice-pill ai-scene-pill" ${sceneAttr}="${esc(scene.id)}" aria-pressed="${sceneId === scene.id}"><span class="choice-pill-inner">${esc(scene.name)}</span></button>`).join('')}
       </div>
     </div>`;
 }
@@ -1950,25 +1923,17 @@ async function ensurePipelineOptions({ force = false } = {}) {
       .filter(item => item && typeof item.id === 'string' && item.id && typeof item.name === 'string' && item.name.trim())
       .map(item => ({ id: item.id, name: item.name.trim().slice(0, 20), imageUrl: typeof item.imageUrl === 'string' ? item.imageUrl : '' }))
       .filter(item => item.imageUrl.startsWith('/api/m/ai/model-options/models/'));
-    const scenes = (Array.isArray(value?.scenes) ? value.scenes : [])
-      .filter(item => item && typeof item.id === 'string' && item.id && typeof item.name === 'string' && item.name.trim())
-      .map(item => ({ id: item.id, name: item.name.trim().slice(0, 20) }));
-    if (!models.length || !scenes.length) throw new Error('模特选项暂不可用，请稍后再试。');
+    if (!models.length) throw new Error('模特选项暂不可用，请稍后再试。');
     const defaultModelId = models.some(item => item.id === value.defaultModelId) ? value.defaultModelId : models[0].id;
-    const defaultSceneId = scenes.some(item => item.id === value.defaultSceneId) ? value.defaultSceneId : scenes[0].id;
-    state.pipelineOptions = { status: 'ready', error: '', models, scenes, defaultModelId, defaultSceneId };
+    state.pipelineOptions = { status: 'ready', error: '', models, defaultModelId };
     const saved = readPipelineSelection();
     const validModel = id => models.some(item => item.id === id);
-    const validScene = id => scenes.some(item => item.id === id);
     const preferredModel = validModel(saved.modelId) ? saved.modelId : defaultModelId;
-    const preferredScene = validScene(saved.sceneId) ? saved.sceneId : defaultSceneId;
     if (state.aiPipeline) {
       if (!validModel(state.aiPipeline.modelId)) state.aiPipeline.modelId = preferredModel;
-      if (!validScene(state.aiPipeline.sceneId)) state.aiPipeline.sceneId = preferredScene;
     }
     if (state.aiPipelineDetail) {
       if (!validModel(state.aiPipelineDetail.modelId)) state.aiPipelineDetail.modelId = preferredModel;
-      if (!validScene(state.aiPipelineDetail.sceneId)) state.aiPipelineDetail.sceneId = preferredScene;
     }
     patchAiPipelinePicker();
     patchAiPipelineSheetControls();
@@ -1991,14 +1956,9 @@ function patchAiPipelineSelection(kind) {
   const root = app.querySelector?.(kind === 'detail' ? '.sheet-ai-pipeline-detail' : '.sheet-ai-flat');
   if (!root) return;
   const modelAttr = kind === 'detail' ? '[data-pipeline-detail-model]' : '[data-ai-pipeline-model]';
-  const sceneAttr = kind === 'detail' ? '[data-pipeline-detail-scene]' : '[data-ai-pipeline-scene]';
   for (const card of [...(root.querySelectorAll?.(modelAttr) || [])]) {
     const id = kind === 'detail' ? card.dataset?.pipelineDetailModel : card.dataset?.aiPipelineModel;
     card.setAttribute?.('aria-pressed', String(id === selection.modelId));
-  }
-  for (const pill of [...(root.querySelectorAll?.(sceneAttr) || [])]) {
-    const id = kind === 'detail' ? pill.dataset?.pipelineDetailScene : pill.dataset?.aiPipelineScene;
-    pill.setAttribute?.('aria-pressed', String(id === selection.sceneId));
   }
 }
 function aiPipelineFormReady() {
@@ -2098,11 +2058,11 @@ async function submitAiPipeline() {
     if (!queue || !queue.ready || items.length < 1 || items.length > 3 || mediaIds.length !== items.length) {
       toast('请先上传 1–3 张服装图片', 'error'); return;
     }
-    requestBody = { imageMediaIds: mediaIds, modelId: pipeline.modelId, sceneId: pipeline.sceneId };
+    requestBody = { imageMediaIds: mediaIds, modelId: pipeline.modelId };
   } else {
     const video = queue?.items?.find(item => item.kind === 'video' && item.state === 'done' && item.mediaId);
     if (!queue || !queue.ready || !video) { toast('请先上传服装视频', 'error'); return; }
-    requestBody = { videoMediaId: video.mediaId, modelId: pipeline.modelId, sceneId: pipeline.sceneId };
+    requestBody = { videoMediaId: video.mediaId, modelId: pipeline.modelId };
   }
   if (!pipelineOptionsReady()) { toast('模特选项尚未加载完成，请稍候。', 'error'); return; }
   if (state.aiQuota && (!state.aiQuota.enabled || state.aiQuota.remainingToday < 2)) {
@@ -2120,7 +2080,7 @@ async function submitAiPipeline() {
     if (state.merchant !== merchant || state.aiPipeline !== pipeline) return;
     if (!value?.pipeline?.id) throw new Error('提交失败，请重试。');
     if (value.quota) applyAiQuota(value.quota);
-    storePipelineSelection(pipeline.modelId, pipeline.sceneId);
+    storePipelineSelection(pipeline.modelId);
     pipeline.submitting = false;
     updatePipelineLocal(value.pipeline);
     closeSheet({ dispose: true, patch: true, restoreFocus: true });
@@ -2171,7 +2131,7 @@ function openAiPipelineDetail(id) {
   if (!pipeline) { toast('AI 上新任务不存在。', 'error'); return; }
   if (state.saving) return;
   state.aiPipelineDetailId = id;
-  state.aiPipelineDetail = { modelId: pipeline.activeModelId || pipeline.modelId || '', sceneId: pipeline.activeSceneId || pipeline.sceneId || '', busyOp: '', error: '' };
+  state.aiPipelineDetail = { modelId: pipeline.activeModelId || pipeline.modelId || '', busyOp: '', error: '' };
   state.sheet = 'ai-pipeline-detail';
   state.sheetReturnFocus = `[data-pipeline-open="${id}"]`;
   state.dirty = false; state.error = '';
@@ -2224,7 +2184,7 @@ function aiPipelineDetailParts(pipeline, detail) {
     <div class="ai-pipeline-redraw-block">
       <div class="ai-pipeline-picker" data-pipeline-detail-picker>${pipelineModelPickerHtml('detail', detail)}</div>
       <button type="button" class="btn ai-pipeline-redraw-btn" data-pipeline-redraw="model" data-pipeline-id="${esc(pipeline.id)}" ${canRedrawModel ? '' : 'disabled'}>重绘模特图</button>
-      <p class="ai-hint">可切换模特或场景；失败会保留旧图并退还 1 次额度。</p>
+      <p class="ai-hint">可切换模特，重绘会自动换一个姿势；失败会保留旧图并退还 1 次额度。</p>
     </div>
     <p class="error-text" data-pipeline-detail-error role="alert" ${detail?.error ? '' : 'hidden'}>${esc(detail?.error || '')}</p>
     ${!quotaOk ? '<p class="ai-hint is-warn">今日剩余额度不足 1 次，暂无法重绘。</p>' : ''}
@@ -2239,7 +2199,7 @@ function aiPipelineDetailSheet() {
   if (!pipeline) {
     return sheetFrame({ type: 'ai-pipeline-detail', title: 'AI 上新草稿', body: `<div class="ai-wizard ai-pipeline-detail">${fallback('AI 上新任务不存在或已更新', { iconName: 'sparkles' })}</div>` });
   }
-  const detail = state.aiPipelineDetail || { modelId: pipeline.modelId, sceneId: pipeline.sceneId, busyOp: '', error: '' };
+  const detail = state.aiPipelineDetail || { modelId: pipeline.modelId, busyOp: '', error: '' };
   const { subtitle, body, foot } = aiPipelineDetailParts(pipeline, detail);
   return sheetFrame({ type: 'ai-pipeline-detail', title: 'AI 上新草稿', subtitle, body: `<div class="ai-wizard ai-pipeline-detail">${body}</div>`, foot });
 }
@@ -2254,7 +2214,7 @@ function redrawAiPipelineDetail({ focus = false } = {}) {
     return;
   }
   const pipeline = pipelineDetailPipeline();
-  const detail = state.aiPipelineDetail || { modelId: pipeline?.modelId || '', sceneId: pipeline?.sceneId || '', busyOp: '', error: '' };
+  const detail = state.aiPipelineDetail || { modelId: pipeline?.modelId || '', busyOp: '', error: '' };
   if (!pipeline) {
     const bodyEl = sheet.querySelector?.('.sheet-body');
     if (bodyEl) bodyEl.innerHTML = `<div class="ai-wizard ai-pipeline-detail">${fallback('AI 上新任务不存在或已更新', { iconName: 'sparkles' })}</div>`;
@@ -2301,17 +2261,17 @@ function redrawAiPipeline(id, op) {
     toast(!state.aiQuota.enabled ? '当前账号尚未开通 AI 额度' : '今日剩余额度不足 1 次，无法重绘。', 'error'); return;
   }
   const label = op === 'flat' ? '平拍图' : '模特图';
-  confirmAction(`重绘${label}？`, `重绘会消耗 1 次今日额度，旧的${label}会被替换${op === 'model' ? '，可使用当前选择的模特和场景' : ''}。`, async () => {
+  confirmAction(`重绘${label}？`, `重绘会消耗 1 次今日额度，旧的${label}会被替换${op === 'model' ? '，可切换模特，重绘会自动换一个姿势' : ''}。`, async () => {
     const merchant = state.merchant;
     detail.busyOp = op; detail.error = '';
     redrawAiPipelineDetail();
     try {
-      const body = op === 'flat' ? { op: 'flat' } : { op: 'model', modelId: detail.modelId, sceneId: detail.sceneId };
+      const body = op === 'flat' ? { op: 'flat' } : { op: 'model', modelId: detail.modelId };
       const value = await api.requestAi('/pipelines/' + encodeURIComponent(id) + '/redraw', { method: 'POST', body });
       if (state.merchant !== merchant) return;
       if (!value?.pipeline?.id) throw new Error('重绘提交失败，请稍后再试。');
       if (value.quota) applyAiQuota(value.quota);
-      if (op === 'model') storePipelineSelection(detail.modelId, detail.sceneId);
+      if (op === 'model') storePipelineSelection(detail.modelId);
       detail.busyOp = ''; detail.error = '';
       updatePipelineLocal(value.pipeline);
       schedulePipelinePolling(0);
@@ -4260,27 +4220,10 @@ async function handleClick(event) {
     }
     return;
   }
-  if (data.aiPipelineScene !== undefined) {
-    const pipeline = state.aiPipeline;
-    if (pipeline && pipelineOptionsReady() && state.pipelineOptions.scenes.some(item => item.id === data.aiPipelineScene)) {
-      pipeline.sceneId = data.aiPipelineScene;
-      patchAiPipelineSelection('create');
-      patchAiPipelineSheetControls();
-    }
-    return;
-  }
   if (data.pipelineDetailModel !== undefined) {
     const detail = state.aiPipelineDetail;
     if (detail && pipelineOptionsReady() && state.pipelineOptions.models.some(item => item.id === data.pipelineDetailModel)) {
       detail.modelId = data.pipelineDetailModel;
-      patchAiPipelineSelection('detail');
-    }
-    return;
-  }
-  if (data.pipelineDetailScene !== undefined) {
-    const detail = state.aiPipelineDetail;
-    if (detail && pipelineOptionsReady() && state.pipelineOptions.scenes.some(item => item.id === data.pipelineDetailScene)) {
-      detail.sceneId = data.pipelineDetailScene;
       patchAiPipelineSelection('detail');
     }
     return;
@@ -4315,14 +4258,6 @@ async function handleClick(event) {
     const ai = state.ai;
     if (ai && ai.type === 'model' && aiModelOptionsReady(ai) && ai.options.models.some(item => item.id === data.aiModel)) {
       ai.modelId = data.aiModel;
-      patchAiModelSelection();
-    }
-    return;
-  }
-  if (data.aiScene !== undefined) {
-    const ai = state.ai;
-    if (ai && ai.type === 'model' && aiModelOptionsReady(ai) && ai.options.scenes.some(item => item.id === data.aiScene)) {
-      ai.sceneId = data.aiScene;
       patchAiModelSelection();
     }
     return;

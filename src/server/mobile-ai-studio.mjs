@@ -155,12 +155,13 @@ export function createStudioClient(studioConfiguration, fetchImpl = globalThis.f
     });
   }
 
-  async function submitModelShotPipeline({ merchantId, files, modelId, sceneId, requestId, signal } = {}) {
+  async function submitModelShotPipeline({ merchantId, files, modelId, sceneId, excludePoseId, requestId, signal } = {}) {
     if (!Array.isArray(files) || !files.length) throw invalidInput('素材无效，请重新选择。');
     const form = new FormData();
     form.append('merchantId', merchantId);
     if (modelId) form.append('modelId', modelId);
     if (sceneId) form.append('sceneId', sceneId);
+    if (excludePoseId) form.append('excludePoseId', excludePoseId);
     if (requestId) form.append('requestId', requestId);
     appendFiles(form, files);
     return request({

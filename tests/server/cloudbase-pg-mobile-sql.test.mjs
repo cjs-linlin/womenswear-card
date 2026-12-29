@@ -20,6 +20,7 @@ const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261229010000_card_mobile_ai_pipeline.sql',
   '20261229020000_card_mobile_ai_pipeline_concurrency.sql',
   '20261229030000_card_mobile_ai_pipeline_image_source.sql',
+  '20261229040000_card_mobile_ai_pipeline_pose.sql',
 ]);
 
 // Frozen hashes of the 29 legacy migrations as they existed before this batch.
@@ -458,8 +459,8 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
   const ledger = (await db.query(
     'SELECT version,name,schema_contract_version,application_table_count FROM card_meta.schema_migrations ORDER BY version',
   )).rows;
-  assert.equal(ledger.length, 42);
-  assert.deepEqual(ledger.slice(-12), [
+  assert.equal(ledger.length, 43);
+  assert.deepEqual(ledger.slice(-13), [
     { version: '20261214011000', name: 'card_mobile_content_media', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261214012000', name: 'card_mobile_runtime', schema_contract_version: 2, application_table_count: 27 },
     { version: '20261215010000', name: 'card_visitor_h5', schema_contract_version: 2, application_table_count: 30 },
@@ -472,6 +473,7 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
     { version: '20261229010000', name: 'card_mobile_ai_pipeline', schema_contract_version: 2, application_table_count: 33 },
     { version: '20261229020000', name: 'card_mobile_ai_pipeline_concurrency', schema_contract_version: 2, application_table_count: 33 },
     { version: '20261229030000', name: 'card_mobile_ai_pipeline_image_source', schema_contract_version: 2, application_table_count: 33 },
+    { version: '20261229040000', name: 'card_mobile_ai_pipeline_pose', schema_contract_version: 2, application_table_count: 33 },
   ]);
 
   const readiness = await serviceQuery(db,
@@ -520,6 +522,12 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
      WHERE table_schema='card_app' AND table_name='merchant_ai_pipelines' AND column_name='source_video_media_id'`,
   )).rows[0];
   assert.equal(sourceColumn?.is_nullable, 'YES', 'pipeline image sources need nullable source_video_media_id');
+  const poseColumns = (await db.query(
+    `SELECT column_name,data_type,is_nullable FROM information_schema.columns
+     WHERE table_schema='card_app' AND table_name='merchant_ai_pipelines'
+       AND column_name IN ('pose_id','active_pose_id') ORDER BY column_name`,
+  )).rows.map(row => [row.column_name, row.data_type, row.is_nullable]);
+  assert.deepEqual(poseColumns, [['active_pose_id', 'text', 'YES'], ['pose_id', 'text', 'YES']]);
   const expectedConstraints = {
     merchant_mobile_credentials: [
       ['merchant_mobile_credentials_epoch_check', 'c', String.raw`CHECK ((credential_epoch ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text))`],
@@ -775,6 +783,7 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
     [MOBILE_MIGRATION_FILES[10], 'CARD_MOBILE_AI_PIPELINE_GUARD'],
     [MOBILE_MIGRATION_FILES[11], 'CARD_MOBILE_AI_PIPELINE_CONCURRENCY_GUARD'],
     [MOBILE_MIGRATION_FILES[12], 'CARD_MOBILE_AI_PIPELINE_IMAGE_SOURCE_GUARD'],
+    [MOBILE_MIGRATION_FILES[13], 'CARD_MOBILE_AI_PIPELINE_POSE_GUARD'],
   ]) {
     const empty = await openRawDatabase();
     try {
@@ -796,6 +805,7 @@ test('migration chain, idempotency, guards, catalog, readiness, ACL and privileg
     [MOBILE_MIGRATION_FILES[10], 'CARD_MOBILE_AI_PIPELINE_GUARD'],
     [MOBILE_MIGRATION_FILES[11], 'CARD_MOBILE_AI_PIPELINE_CONCURRENCY_GUARD'],
     [MOBILE_MIGRATION_FILES[12], 'CARD_MOBILE_AI_PIPELINE_IMAGE_SOURCE_GUARD'],
+    [MOBILE_MIGRATION_FILES[13], 'CARD_MOBILE_AI_PIPELINE_POSE_GUARD'],
   ]) {
     const legacyOnly = await createUi3Database({ includeUi4: true });
     try {
@@ -4154,7 +4164,7 @@ test('readiness drift negatives and manifest_check tamper', async (t) => {
   assert.equal(ready.ready, true);
   assert.equal(ready.rpcCount, 90);
   assert.equal(ready.tableCount, 33);
-  assert.equal(ready.migrations.length, 42);
+  assert.equal(ready.migrations.length, 43);
   const cleanFingerprint = await tableFingerprints(db);
 
   async function expectReadinessDrift(mutateSql) {
@@ -4206,6 +4216,9 @@ test('readiness drift negatives and manifest_check tamper', async (t) => {
     "DELETE FROM card_meta.schema_migrations WHERE version='20261229030000'",
     "UPDATE card_meta.schema_migrations SET application_table_count=32 WHERE version='20261229030000'",
     "UPDATE card_meta.schema_migrations SET name='drift_name' WHERE version='20261229030000'",
+    "DELETE FROM card_meta.schema_migrations WHERE version='20261229040000'",
+    "UPDATE card_meta.schema_migrations SET application_table_count=32 WHERE version='20261229040000'",
+    "UPDATE card_meta.schema_migrations SET name='drift_name' WHERE version='20261229040000'",
     // RLS / policies.
     'ALTER TABLE card_app.merchant_mobile_credentials DISABLE ROW LEVEL SECURITY',
     'ALTER TABLE card_app.mobile_featured_links DISABLE ROW LEVEL SECURITY',

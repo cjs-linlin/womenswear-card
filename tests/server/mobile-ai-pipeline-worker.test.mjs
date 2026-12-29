@@ -33,6 +33,7 @@ function createFakeStudio(options = {}) {
     jobs: new Map(),
     calls: { extract: 0, aiPick: 0, frames: [], flatLay: [], modelShot: [], garment: [], jobImage: [] },
     nextJob: 0,
+    nextPose: 0,
   };
   const nextId = kind => {
     state.nextJob += 1;
@@ -86,21 +87,27 @@ function createFakeStudio(options = {}) {
     }
     if (path === '/admin/studio/api/internal/merchant/model-shot' && method === 'POST') {
       const form = init.body;
+      const jobId = nextId('model');
+      const poseId = `pose-${++state.nextPose}`;
+      state.jobs.get(jobId).poseId = poseId;
       const record = {
         merchantId: form.get('merchantId'),
         modelId: form.get('modelId'),
         sceneId: form.get('sceneId'),
+        excludePoseId: form.get('excludePoseId'),
         requestId: form.get('requestId'),
         files: form.getAll('files').length,
+        poseId,
       };
       state.calls.modelShot.push(record);
-      return jsonResponse({ jobId: nextId('model'), status: 'queued' });
+      return jsonResponse({ jobId, status: 'queued', poseId });
     }
     const jobRoute = /^\/admin\/studio\/api\/internal\/merchant\/jobs\/(mj-[0-9a-f]{32})$/.exec(path);
     if (jobRoute && method === 'GET') {
       const entry = state.jobs.get(jobRoute[1]);
       if (!entry) return jsonResponse({ error: { code: 'MERCHANT_JOB_NOT_FOUND' } }, 404);
       return jsonResponse({ jobId: jobRoute[1], status: entry.status,
+        ...(entry.poseId ? { poseId: entry.poseId } : {}),
         ...(entry.status === 'failed' ? { error: '上游生成失败' } : {}) });
     }
     const imageRoute = /^\/admin\/studio\/api\/internal\/merchant\/jobs\/(mj-[0-9a-f]{32})\/image$/.exec(path);
@@ -124,7 +131,9 @@ function createFakeStudio(options = {}) {
   return {
     fetch: fetchImpl,
     state,
-    seedJob(kind, id, status = 'succeeded') { state.jobs.set(id, { kind, status }); },
+    seedJob(kind, id, status = 'succeeded', poseId = '') {
+      state.jobs.set(id, { kind, status, ...(poseId ? { poseId } : {}) });
+    },
     releaseOne(kind = 'flat', outcome = 'succeeded') {
       const id = state.held.find(item => state.jobs.get(item)?.kind === kind);
       if (!id) return null;
@@ -398,8 +407,11 @@ test('pipeline worker runs video extraction, copy, draft creation, model generat
   assert.equal(f.studio.state.calls.modelShot.length, 1);
   assert.equal(f.studio.state.calls.modelShot[0].modelId, 'm-french');
   assert.equal(f.studio.state.calls.modelShot[0].sceneId, 'studio');
+  assert.equal(f.studio.state.calls.modelShot[0].excludePoseId, null);
   assert.equal(f.studio.state.calls.modelShot[0].files, 1);
   assert.match(f.studio.state.calls.modelShot[0].requestId, /^pl-model-[0-9a-f]{40}$/);
+  assert.equal(pipeline.pipeline.poseId, f.studio.state.calls.modelShot[0].poseId);
+  assert.equal(pipeline.pipeline.activePoseId, null);
   assert.equal(f.studio.state.calls.jobImage.length, 2);
   assert.ok(f.studio.state.calls.jobImage.every(item => item.variant === 'card'));
 });
@@ -502,6 +514,7 @@ test('initial model failure is partial with refund; redraw failures keep images 
   assert.equal(partial.pipeline.failedStep, 'model');
   assert.equal(partial.pipeline.errorCode, 'ai_pipeline_model_failed');
   assert.equal(partial.pipeline.modelMediaId, null);
+  assert.equal(partial.pipeline.poseId, null);
   assert.equal(partial.pipeline.awaitingConfirm, true);
   assert.deepEqual(partial.pipeline.product.mediaIds, [partial.pipeline.flatMediaId]);
   assert.deepEqual(partial.quota, { enabled: true, dailyLimit: 10, usedToday: 1, remainingToday: 9 });
@@ -514,6 +527,9 @@ test('initial model failure is partial with refund; redraw failures keep images 
   assert.equal(partial.pipeline.status, 'pending_confirm');
   assert.equal(partial.pipeline.modelId, 'm-minimal');
   assert.equal(partial.pipeline.sceneId, 'street');
+  assert.equal(f.studio.state.calls.modelShot[1].excludePoseId, null);
+  assert.equal(partial.pipeline.poseId, f.studio.state.calls.modelShot[1].poseId);
+  assert.equal(partial.pipeline.activePoseId, null);
   assert.equal(partial.pipeline.failedStep, null);
   assert.equal(partial.pipeline.activeOp, null);
   assert.equal(partial.pipeline.flatMediaId, partialFlat);
@@ -523,14 +539,18 @@ test('initial model failure is partial with refund; redraw failures keep images 
   assert.deepEqual(partial.quota, { enabled: true, dailyLimit: 10, usedToday: 2, remainingToday: 8 });
 
   const oldModel = partial.pipeline.modelMediaId;
+  const oldPose = partial.pipeline.poseId;
   f.studio.state.modelStatuses.push('failed', 'succeeded');
   f.store.mobileRedrawAiPipeline(f.token, partialId, { op: 'model', modelId: 'm-french', sceneId: 'interior' });
   assert.equal(await worker.runOnce(), true);
   let redraw = f.store.mobileGetAiPipeline(f.token, partialId);
+  assert.equal(f.studio.state.calls.modelShot[2].excludePoseId, oldPose);
   assert.equal(redraw.pipeline.status, 'pending_confirm');
   assert.equal(redraw.pipeline.modelId, 'm-minimal');
   assert.equal(redraw.pipeline.sceneId, 'street');
   assert.equal(redraw.pipeline.modelMediaId, oldModel);
+  assert.equal(redraw.pipeline.poseId, oldPose);
+  assert.equal(redraw.pipeline.activePoseId, f.studio.state.calls.modelShot[2].poseId);
   assert.equal(redraw.pipeline.activeOp, 'model');
   assert.equal(redraw.pipeline.activeOpStatus, 'failed');
   assert.match(redraw.pipeline.activeError, /模特图重绘失败，已退还 1 次额度/);
@@ -540,9 +560,13 @@ test('initial model failure is partial with refund; redraw failures keep images 
   f.store.mobileRedrawAiPipeline(f.token, partialId, { op: 'model', modelId: 'm-french', sceneId: 'interior' });
   assert.equal(await worker.runOnce(), true);
   redraw = f.store.mobileGetAiPipeline(f.token, partialId);
+  assert.equal(f.studio.state.calls.modelShot[3].excludePoseId, oldPose);
   assert.equal(redraw.pipeline.status, 'pending_confirm');
   assert.equal(redraw.pipeline.modelId, 'm-french');
   assert.equal(redraw.pipeline.sceneId, 'interior');
+  assert.equal(redraw.pipeline.poseId, f.studio.state.calls.modelShot[3].poseId);
+  assert.notEqual(redraw.pipeline.poseId, oldPose);
+  assert.equal(redraw.pipeline.activePoseId, null);
   assert.notEqual(redraw.pipeline.modelMediaId, oldModel);
   assert.equal(redraw.pipeline.flatMediaId, partialFlat);
   assert.equal(redraw.pipeline.activeOp, null);
@@ -552,14 +576,57 @@ test('initial model failure is partial with refund; redraw failures keep images 
     [redraw.pipeline.modelMediaId, partialFlat]);
 
   const modelBeforeFlatRedraw = redraw.pipeline.modelMediaId;
+  const poseBeforeFlatRedraw = redraw.pipeline.poseId;
   f.store.mobileRedrawAiPipeline(f.token, partialId, { op: 'flat' });
   assert.equal(await worker.runOnce(), true);
   const flatRedraw = f.store.mobileGetAiPipeline(f.token, partialId);
   assert.equal(flatRedraw.pipeline.status, 'pending_confirm');
   assert.equal(flatRedraw.pipeline.modelMediaId, modelBeforeFlatRedraw);
+  assert.equal(flatRedraw.pipeline.poseId, poseBeforeFlatRedraw);
+  assert.equal(flatRedraw.pipeline.activePoseId, null);
   assert.notEqual(flatRedraw.pipeline.flatMediaId, partialFlat);
   assert.equal(flatRedraw.pipeline.activeOp, null);
   assert.deepEqual(flatRedraw.pipeline.product.mediaIds,
     [modelBeforeFlatRedraw, flatRedraw.pipeline.flatMediaId]);
   assert.deepEqual(flatRedraw.quota, { enabled: true, dailyLimit: 10, usedToday: 4, remainingToday: 6 });
+});
+
+test('pipeline worker retry preserves recorded poseId as excludePoseId and redraw defaults scene to studio', async t => {
+  const f = await fixture(t);
+  const image = f.store.mobileUploadMedia(f.token, { kind: 'image', bytes: PNG, contentType: 'image/png' });
+  const created = f.store.mobileCreateAiPipeline(f.token, { imageMediaIds: [image.id], modelId: 'm-french' });
+  const pipelineId = created.pipeline.id;
+  const worker = f.createWorker();
+  t.after(() => worker.close());
+
+  f.store.aiPipelineClaimNext('worker-retry-seed', 60000);
+  f.store.aiPipelineUpdate(pipelineId, 'worker-retry-seed', {
+    status: 'failed', failedStep: 'flat', errorCode: 'flat_failed', errorMessage: '失败', sceneId: 'street', poseId: 'pose-legacy',
+  });
+  f.store.aiPipelineReleaseLease(pipelineId, 'worker-retry-seed');
+  const retried = f.store.mobileRetryAiPipeline(f.token, pipelineId);
+  assert.equal(retried.pipeline.poseId, 'pose-legacy');
+  assert.equal(retried.pipeline.sceneId, 'street');
+
+  assert.equal(await worker.runOnce(), true);
+  let pipeline = f.store.mobileGetAiPipeline(f.token, pipelineId).pipeline;
+  assert.equal(pipeline.status, 'pending_confirm');
+  assert.equal(f.studio.state.calls.modelShot.length, 1);
+  assert.equal(f.studio.state.calls.modelShot[0].excludePoseId, 'pose-legacy');
+  assert.equal(f.studio.state.calls.modelShot[0].sceneId, 'street');
+  assert.equal(pipeline.poseId, f.studio.state.calls.modelShot[0].poseId);
+  assert.notEqual(pipeline.poseId, 'pose-legacy');
+
+  const oldPose = pipeline.poseId;
+  f.store.mobileRedrawAiPipeline(f.token, pipelineId, { op: 'model' });
+  assert.equal(await worker.runOnce(), true);
+  pipeline = f.store.mobileGetAiPipeline(f.token, pipelineId).pipeline;
+  assert.equal(pipeline.status, 'pending_confirm');
+  assert.equal(f.studio.state.calls.modelShot.length, 2);
+  assert.equal(f.studio.state.calls.modelShot[1].excludePoseId, oldPose);
+  assert.equal(f.studio.state.calls.modelShot[1].sceneId, 'studio');
+  assert.equal(pipeline.sceneId, 'studio');
+  assert.equal(pipeline.poseId, f.studio.state.calls.modelShot[1].poseId);
+  assert.notEqual(pipeline.poseId, oldPose);
+  assert.equal(pipeline.activePoseId, null);
 });

@@ -35,6 +35,7 @@ const MOBILE_MIGRATION_FILES = Object.freeze([
   '20261229010000_card_mobile_ai_pipeline.sql',
   '20261229020000_card_mobile_ai_pipeline_concurrency.sql',
   '20261229030000_card_mobile_ai_pipeline_image_source.sql',
+  '20261229040000_card_mobile_ai_pipeline_pose.sql',
 ]);
 const ADMIN = Object.freeze({ username: 'synthetic-mobile-runtime-admin',
   password: 'Synthetic-mobile-runtime-password-2026!' });
@@ -2113,9 +2114,12 @@ test('PG AI pipeline persists worker leases, drafts, redraws, publish pin state 
   const video = await store.mobileUploadMedia(tokenA, { kind: 'video', bytes: MP4, contentType: 'video/mp4' });
 
   const created = await store.mobileCreateAiPipeline(tokenA, {
-    sourceVideoMediaId: video.id, modelId: 'm-french', sceneId: 'studio',
+    sourceVideoMediaId: video.id, modelId: 'm-french',
   });
   assert.equal(created.pipeline.status, 'queued');
+  assert.equal(created.pipeline.sceneId, 'studio');
+  assert.equal(created.pipeline.poseId, null);
+  assert.equal(created.pipeline.activePoseId, null);
   assert.equal(created.pipeline.product, null);
   assert.equal(created.pipeline.awaitingConfirm, false);
   assert.deepEqual(created.quota, { enabled: true, dailyLimit: 20, usedToday: 2, remainingToday: 18 });
@@ -2183,12 +2187,16 @@ test('PG AI pipeline persists worker leases, drafts, redraws, publish pin state 
 
   const model = await runtime.runWorker(() => store.aiPipelineImportImage(a.id, { bytes: PNG, contentType: 'image/png' }));
   await runtime.runWorker(() => store.aiPipelineUpdate(pipelineId, 'worker-a', { status: 'model_running' }));
+  await expectError(() => runtime.runWorker(() => store.aiPipelineUpdate(pipelineId, 'worker-a', { poseId: 'bad pose' })),
+    'invalid_mobile_input', 400);
   const modelJob = 'mj-' + 'm'.repeat(32);
   assert.equal((await runtime.runWorker(() => store.aiPipelineAttachJob(pipelineId, 'worker-a', 'model', modelJob))).pipeline.modelStudioJobId, modelJob);
   const done = await runtime.runWorker(() => store.aiPipelineUpdate(pipelineId, 'worker-a', {
-    status: 'pending_confirm', modelMediaId: model.id,
+    status: 'pending_confirm', modelMediaId: model.id, poseId: 'pose-a',
   }));
   assert.equal(done.pipeline.status, 'pending_confirm');
+  assert.equal(done.pipeline.poseId, 'pose-a');
+  assert.equal(done.pipeline.activePoseId, null);
   assert.notEqual(done.pipeline.finishedAt, null);
   await runtime.runWorker(() => store.aiPipelineUpdateDraftProduct(pipelineId, 'worker-a', { mediaIds: [model.id, flat.id] }));
   const released = await runtime.runWorker(() => store.aiPipelineReleaseLease(pipelineId, 'worker-a'));
@@ -2201,36 +2209,44 @@ test('PG AI pipeline persists worker leases, drafts, redraws, publish pin state 
   assert.deepEqual(listed.items[0].product.mediaIds, [model.id, flat.id]);
   assert.deepEqual((await store.mobileGetAiPipeline(tokenA, pipelineId)).pipeline.product.mediaIds, [model.id, flat.id]);
 
-  // Fail a model redraw: old image is kept and one quota is refunded.
-  const redraw = await store.mobileRedrawAiPipeline(tokenA, pipelineId, { op: 'model', modelId: 'm-minimal', sceneId: 'street' });
+  // Fail a model redraw: old image/pose are kept and one quota is refunded.
+  const redraw = await store.mobileRedrawAiPipeline(tokenA, pipelineId, { op: 'model', modelId: 'm-minimal' });
   assert.equal(redraw.pipeline.activeOp, 'model');
   assert.equal(redraw.pipeline.activeOpStatus, 'running');
   assert.equal(redraw.pipeline.activeModelId, 'm-minimal');
-  assert.equal(redraw.pipeline.activeSceneId, 'street');
+  assert.equal(redraw.pipeline.activeSceneId, 'studio');
+  assert.equal(redraw.pipeline.activePoseId, null);
+  assert.equal(redraw.pipeline.poseId, 'pose-a');
   assert.deepEqual(redraw.quota, { enabled: true, dailyLimit: 20, usedToday: 3, remainingToday: 17 });
   const redrawClaim = await runtime.runWorker(() => store.aiPipelineClaimNext('worker-r', 60000));
   assert.equal(redrawClaim.pipeline.id, pipelineId);
+  const attemptedPose = await runtime.runWorker(() => store.aiPipelineUpdate(pipelineId, 'worker-r', { activePoseId: 'pose-b' }));
+  assert.equal(attemptedPose.pipeline.activePoseId, 'pose-b');
+  assert.equal(attemptedPose.pipeline.poseId, 'pose-a');
   const refunded = await runtime.runWorker(() => store.aiPipelineRefundReservation(pipelineId, 'worker-r', 'active', '模特图生成失败'));
   assert.equal(refunded.refunded, true);
   assert.deepEqual(refunded.quota, { enabled: true, dailyLimit: 20, usedToday: 2, remainingToday: 18 });
   assert.equal(refunded.pipeline.activeOpStatus, 'failed');
   assert.equal(refunded.pipeline.activeError, '模特图生成失败');
   assert.equal(refunded.pipeline.modelMediaId, model.id);
+  assert.equal(refunded.pipeline.poseId, 'pose-a');
   assert.equal(refunded.pipeline.modelId, 'm-french');
   assert.deepEqual(refunded.pipeline.product.mediaIds, [model.id, flat.id]);
   await runtime.runWorker(() => store.aiPipelineReleaseLease(pipelineId, 'worker-r'));
 
-  // Flat redraw keeps the existing model image.
+  // Flat redraw keeps the existing model image and pose.
   const redrawFlat = await store.mobileRedrawAiPipeline(tokenA, pipelineId, { op: 'flat' });
   assert.equal(redrawFlat.pipeline.activeOp, 'flat');
+  assert.equal(redrawFlat.pipeline.activePoseId, null);
   assert.equal((await runtime.runWorker(() => store.aiPipelineClaimNext('worker-f', 60000))).pipeline.id, pipelineId);
   const newFlat = await runtime.runWorker(() => store.aiPipelineImportImage(a.id, { bytes: PNG, contentType: 'image/png' }));
   const flatDone = await runtime.runWorker(() => store.aiPipelineUpdate(pipelineId, 'worker-f', {
     flatMediaId: newFlat.id, activeOp: null, activeOpStatus: null, activeReservationId: null,
-    activeStudioJobId: null, activeModelId: null, activeSceneId: null,
+    activeStudioJobId: null, activeModelId: null, activeSceneId: null, activePoseId: null,
   }));
   assert.equal(flatDone.pipeline.flatMediaId, newFlat.id);
   assert.equal(flatDone.pipeline.modelMediaId, model.id);
+  assert.equal(flatDone.pipeline.poseId, 'pose-a');
   await runtime.runWorker(() => store.aiPipelineUpdateDraftProduct(pipelineId, 'worker-f', { mediaIds: [model.id, newFlat.id] }));
   await runtime.runWorker(() => store.aiPipelineReleaseLease(pipelineId, 'worker-f'));
   assert.deepEqual((await store.mobileGetAiPipeline(tokenA, pipelineId)).pipeline.product.mediaIds, [model.id, newFlat.id]);
@@ -2261,9 +2277,10 @@ test('PG AI pipeline persists worker leases, drafts, redraws, publish pin state 
     await expectError(() => store.mobileCreateAiPipeline(tokenA, invalid), 'invalid_mobile_input', 400);
   }
   const imageCreated = await store.mobileCreateAiPipeline(tokenA, {
-    imageMediaIds: [imageOne.id, imageTwo.id], modelId: 'm-french', sceneId: 'studio',
+    imageMediaIds: [imageOne.id, imageTwo.id], modelId: 'm-french',
   });
   assert.equal(imageCreated.pipeline.status, 'flat_running');
+  assert.equal(imageCreated.pipeline.sceneId, 'studio');
   assert.equal(imageCreated.pipeline.sourceVideoMediaId, null);
   assert.deepEqual(imageCreated.pipeline.keyframeMediaIds, [imageOne.id, imageTwo.id]);
   assert.equal(imageCreated.pipeline.flatMediaId, null);
@@ -2280,6 +2297,20 @@ test('PG AI pipeline persists worker leases, drafts, redraws, publish pin state 
   assert.equal(imageClaim.pipeline.sourceVideoMediaId, null);
   assert.deepEqual(imageClaim.pipeline.keyframeMediaIds, [imageOne.id, imageTwo.id]);
   await runtime.runWorker(() => store.aiPipelineReleaseLease(imageCreated.pipeline.id, 'worker-image'));
+
+  const retrySource = await store.mobileCreateAiPipeline(tokenA, {
+    imageMediaIds: [imageOne.id], modelId: 'm-french',
+  });
+  const retryId = retrySource.pipeline.id;
+  assert.equal((await runtime.runWorker(() => store.aiPipelineClaimNext('worker-retry', 60000))).pipeline.id, retryId);
+  await runtime.runWorker(() => store.aiPipelineUpdate(retryId, 'worker-retry', {
+    status: 'failed', failedStep: 'flat', errorCode: 'flat_failed', errorMessage: '失败', poseId: 'pose-old',
+  }));
+  await runtime.runWorker(() => store.aiPipelineReleaseLease(retryId, 'worker-retry'));
+  const retried = await store.mobileRetryAiPipeline(tokenA, retryId);
+  assert.equal(retried.pipeline.status, 'queued');
+  assert.equal(retried.pipeline.poseId, 'pose-old');
+  assert.equal(retried.pipeline.activePoseId, null);
 
   const pipelineRequests = f.requests.filter(request => request.name === 'card_mobile_v1_pipeline');
   assert.ok(pipelineRequests.length > 0);

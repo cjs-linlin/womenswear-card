@@ -38,7 +38,7 @@ function studioSession(id) {
 
 async function startStudio(t) {
   const calls = [];
-  const state = { jobs: new Map(), nextJob: 0, failSubmit: false, failImage: false };
+  const state = { jobs: new Map(), nextJob: 0, nextPose: 0, failSubmit: false, failImage: false };
   const jobIds = ['a', 'b', 'c', 'd', 'e', 'f', '0', '1'].map(letter => 'mj-' + letter.repeat(32));
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
@@ -96,6 +96,7 @@ async function startStudio(t) {
         record.formMerchantId = form.get('merchantId');
         record.formModelId = form.get('modelId');
         record.formSceneId = form.get('sceneId');
+        record.formExcludePoseId = form.get('excludePoseId');
         record.formRequestId = form.get('requestId');
         record.formFiles = [];
         for (const entry of form.getAll('files')) {
@@ -108,8 +109,9 @@ async function startStudio(t) {
         record.json = JSON.parse(body.toString('utf8'));
       }
       const jobId = jobIds[Math.min(state.nextJob++, jobIds.length - 1)];
-      state.jobs.set(jobId, { status: 'running' });
-      return send(200, { jobId, status: 'queued', secretModel: 'secret-model', secretChannel: 'secret-channel' });
+      const poseId = `pose-${++state.nextPose}`;
+      state.jobs.set(jobId, { status: 'running', poseId });
+      return send(200, { jobId, status: 'queued', poseId, secretModel: 'secret-model', secretChannel: 'secret-channel' });
     }
     if (url.pathname === '/admin/studio/api/internal/merchant/flat-lay' && req.method === 'POST') {
       if (state.failSubmit) return send(500, { error: { code: 'INTERNAL_ERROR', message: 'secret internal failure prompt=secret' } });
@@ -530,6 +532,7 @@ test('AI model-shot accepts owned media and uploads, preserves file order, and v
   });
   assert.equal(viaMedia.status, 200, JSON.stringify(viaMedia.data));
   assert.equal(viaMedia.data.jobId, jobIdA);
+  assert.equal(viaMedia.data.poseId, 'pose-1');
   assert.equal(viaMedia.data.remainingToday, 4);
   assert.equal(JSON.stringify(viaMedia.data).includes('secret'), false);
   const mediaCall = f.studio.calls.filter(call => call.path === '/admin/studio/api/internal/merchant/model-shot').at(-1);
@@ -545,6 +548,7 @@ test('AI model-shot accepts owned media and uploads, preserves file order, and v
   form.set('mediaIds', JSON.stringify([uploadA1.data.id]));
   form.set('modelId', 'm-minimal');
   form.set('sceneId', 'interior');
+  form.set('excludePoseId', 'pose-1');
   form.append('files', new Blob([image], { type: 'image/png' }), 'ref.png');
   const mixedResponse = await fetch(f.service.url + '/api/m/ai/model-shot', {
     method: 'POST', headers: { Cookie: f.cookieA, Origin: f.service.url }, body: form,
@@ -552,8 +556,10 @@ test('AI model-shot accepts owned media and uploads, preserves file order, and v
   const mixed = { status: mixedResponse.status, data: await mixedResponse.json().catch(() => null) };
   assert.equal(mixed.status, 200, JSON.stringify(mixed.data));
   assert.equal(mixed.data.jobId, jobIdB);
+  assert.equal(mixed.data.poseId, 'pose-2');
   assert.equal(mixed.data.remainingToday, 3);
   const mixedCall = f.studio.calls.filter(call => call.path === '/admin/studio/api/internal/merchant/model-shot').at(-1);
+  assert.equal(mixedCall.formExcludePoseId, 'pose-1');
   assert.deepEqual(mixedCall.formFiles.map(file => file.name), ['media-1.png', 'ref.png']);
   assert.equal(mixedCall.formFiles.every(file => file.matches), true);
 
@@ -570,6 +576,8 @@ test('AI model-shot accepts owned media and uploads, preserves file order, and v
     { mediaIds: [uploadA1.data.id, uploadA2.data.id, uploadA1.data.id, uploadA2.data.id] },
     { mediaIds: [uploadA1.data.id], modelId: '../x' },
     { mediaIds: [uploadA1.data.id], sceneId: 'bad scene' },
+    { mediaIds: [uploadA1.data.id], excludePoseId: 'bad pose' },
+    { mediaIds: [uploadA1.data.id], poseId: 'pose-forged' },
     { mediaIds: ['missing-media'] },
   ];
   for (const body of invalidBodies) {
@@ -593,7 +601,7 @@ test('AI model-shot accepts owned media and uploads, preserves file order, and v
   assert.equal(badMediaIds.status, 400);
   const unknownField = new FormData();
   unknownField.append('files', new Blob([image], { type: 'image/png' }), 'ref.png');
-  unknownField.set('prompt', 'x');
+  unknownField.set('poseId', 'pose-forged');
   const unknownRes = await fetch(f.service.url + '/api/m/ai/model-shot', {
     method: 'POST', headers: { Cookie: f.cookieA, Origin: f.service.url }, body: unknownField,
   });
@@ -625,16 +633,17 @@ test('AI model-shot by video session forwards opaque session and frames with mod
 
   const shot = await f.send('/api/m/ai/model-shot', {
     method: 'POST', cookie: f.cookieA,
-    body: { sessionId: session.id, frameIndices: [0, 2, 4], modelId: 'm-minimal', sceneId: 'interior' },
+    body: { sessionId: session.id, frameIndices: [0, 2, 4], modelId: 'm-minimal', sceneId: 'interior', excludePoseId: 'pose-1' },
   });
   assert.equal(shot.status, 200, JSON.stringify(shot.data));
   assert.equal(shot.data.jobId, jobIdA);
+  assert.equal(shot.data.poseId, 'pose-1');
   assert.equal(shot.data.remainingToday, 4);
   assert.equal(JSON.stringify(shot.data).includes('secret'), false);
   const shotCall = f.studio.calls.filter(call => call.path === '/admin/studio/api/internal/merchant/model-shot').at(-1);
   assert.deepEqual(shotCall.json, {
     merchantId: f.a.id, sessionId: 'vf-0123456789abcdef0123456789abcdef',
-    frameIndices: [0, 2, 4], modelId: 'm-minimal', sceneId: 'interior',
+    frameIndices: [0, 2, 4], modelId: 'm-minimal', sceneId: 'interior', excludePoseId: 'pose-1',
   });
 
   const defaults = await f.send('/api/m/ai/model-shot', {
@@ -645,6 +654,7 @@ test('AI model-shot by video session forwards opaque session and frames with mod
   const defaultCall = f.studio.calls.filter(call => call.path === '/admin/studio/api/internal/merchant/model-shot').at(-1);
   assert.deepEqual(defaultCall.json, {
     merchantId: f.a.id, sessionId: 'vf-0123456789abcdef0123456789abcdef', frameIndices: [1],
+    sceneId: 'studio',
   });
 
   const callsBefore = f.studio.calls.filter(call => call.path === '/admin/studio/api/internal/merchant/model-shot').length;
@@ -788,6 +798,11 @@ test('AI pipeline HTTP creates, lists, redraws, pins publish state and retries t
     body: { videoMediaId: video.id, modelId: 'm-french', sceneId: 'studio', prompt: 'leak' },
   });
   assert.equal(extraKey.status, 400);
+  const forgedPose = await f.send('/api/m/ai/pipelines', {
+    method: 'POST', cookie: f.cookieA,
+    body: { videoMediaId: video.id, modelId: 'm-french', poseId: 'pose-forged' },
+  });
+  assert.equal(forgedPose.status, 400);
   const wrongMedia = await f.send('/api/m/ai/pipelines', {
     method: 'POST', cookie: f.cookieA,
     body: { videoMediaId: imageUpload.data.id, modelId: 'm-french', sceneId: 'studio' },
@@ -796,10 +811,13 @@ test('AI pipeline HTTP creates, lists, redraws, pins publish state and retries t
 
   const created = await f.send('/api/m/ai/pipelines', {
     method: 'POST', cookie: f.cookieA,
-    body: { videoMediaId: video.id, modelId: 'm-french', sceneId: 'studio' },
+    body: { videoMediaId: video.id, modelId: 'm-french' },
   });
   assert.equal(created.status, 201, JSON.stringify(created.data));
   assert.equal(created.data.pipeline.status, 'queued');
+  assert.equal(created.data.pipeline.sceneId, 'studio');
+  assert.equal(created.data.pipeline.poseId, null);
+  assert.equal(created.data.pipeline.activePoseId, null);
   assert.equal(created.data.pipeline.awaitingConfirm, false);
   assert.deepEqual(created.data.quota, { enabled: true, dailyLimit: 12, usedToday: 2, remainingToday: 10 });
   const pipelineId = created.data.pipeline.id;
@@ -855,6 +873,8 @@ test('AI pipeline HTTP creates, lists, redraws, pins publish state and retries t
   assert.equal(completed.pipeline.generatedDescription, '轻盈垂感，通勤约会都合适。 #法式 #连衣裙 #通勤 #温柔');
   assert.deepEqual(completed.pipeline.generatedTags, ['法式', '连衣裙', '通勤', '温柔']);
   assert.equal(completed.pipeline.categoryId, null);
+  assert.match(completed.pipeline.poseId, /^pose-\d+$/);
+  assert.equal(completed.pipeline.activePoseId, null);
   assert.equal(completed.pipeline.product.archived, true);
   assert.equal(completed.pipeline.product.name, '法式收腰连衣裙');
   assert.deepEqual(completed.pipeline.product.mediaIds,
@@ -866,6 +886,10 @@ test('AI pipeline HTTP creates, lists, redraws, pins publish state and retries t
     method: 'POST', cookie: f.cookieA, body: { op: 'flat', modelId: 'm-french' },
   });
   assert.equal(invalidRedraw.status, 400);
+  const forgedRedrawPose = await f.send(`/api/m/ai/pipelines/${pipelineId}/redraw`, {
+    method: 'POST', cookie: f.cookieA, body: { op: 'model', modelId: 'm-french', poseId: 'pose-forged' },
+  });
+  assert.equal(forgedRedrawPose.status, 400);
   const missingRedraw = await f.send('/api/m/ai/pipelines/missing-id/redraw', {
     method: 'POST', cookie: f.cookieA, body: { op: 'model' },
   });
@@ -873,17 +897,19 @@ test('AI pipeline HTTP creates, lists, redraws, pins publish state and retries t
   assert.equal(missingRedraw.data.error.code, 'ai_pipeline_not_found');
 
   const oldModelMediaId = completed.pipeline.modelMediaId;
+  const oldPoseId = completed.pipeline.poseId;
   const redrawing = await f.send(`/api/m/ai/pipelines/${pipelineId}/redraw`, {
-    method: 'POST', cookie: f.cookieA, body: { op: 'model', modelId: 'm-minimal', sceneId: 'street' },
+    method: 'POST', cookie: f.cookieA, body: { op: 'model', modelId: 'm-minimal' },
   });
   assert.equal(redrawing.status, 200, JSON.stringify(redrawing.data));
   assert.equal(redrawing.data.pipeline.activeOp, 'model');
   assert.equal(redrawing.data.pipeline.activeOpStatus, 'running');
   assert.equal(redrawing.data.pipeline.activeModelId, 'm-minimal');
-  assert.equal(redrawing.data.pipeline.activeSceneId, 'street');
+  assert.equal(redrawing.data.pipeline.activeSceneId, 'studio');
   assert.deepEqual(redrawing.data.quota, { enabled: true, dailyLimit: 12, usedToday: 3, remainingToday: 9 });
   await waitForValue(() => f.studio.calls.filter(item => item.path === '/admin/studio/api/internal/merchant/model-shot').length >= 2
     ? jobIdC : '', 'redraw submission');
+  assert.equal(f.studio.calls.filter(item => item.path === '/admin/studio/api/internal/merchant/model-shot').at(-1).formExcludePoseId, oldPoseId);
   f.studio.state.jobs.set(jobIdC, { status: 'succeeded' });
   const redrawn = await waitForValue(async () => {
     const res = await f.send(`/api/m/ai/pipelines/${pipelineId}`, { cookie: f.cookieA });
@@ -891,7 +917,9 @@ test('AI pipeline HTTP creates, lists, redraws, pins publish state and retries t
   }, 'model redraw completion');
   assert.equal(redrawn.pipeline.status, 'pending_confirm');
   assert.equal(redrawn.pipeline.modelId, 'm-minimal');
-  assert.equal(redrawn.pipeline.sceneId, 'street');
+  assert.equal(redrawn.pipeline.sceneId, 'studio');
+  assert.notEqual(redrawn.pipeline.poseId, oldPoseId);
+  assert.equal(redrawn.pipeline.activePoseId, null);
   assert.equal(redrawn.pipeline.flatMediaId, completed.pipeline.flatMediaId);
   assert.deepEqual(redrawn.pipeline.product.mediaIds,
     [redrawn.pipeline.modelMediaId, redrawn.pipeline.flatMediaId]);
@@ -976,10 +1004,11 @@ test('AI pipeline HTTP accepts 1-3 image sources, skips extraction, reuses uploa
 
   const created = await f.send('/api/m/ai/pipelines', {
     method: 'POST', cookie: f.cookieA,
-    body: { imageMediaIds: [imageA, imageB], modelId: 'm-french', sceneId: 'studio' },
+    body: { imageMediaIds: [imageA, imageB], modelId: 'm-french' },
   });
   assert.equal(created.status, 201, JSON.stringify(created.data));
   assert.equal(created.data.pipeline.status, 'flat_running');
+  assert.equal(created.data.pipeline.sceneId, 'studio');
   assert.equal(created.data.pipeline.sourceVideoMediaId, null);
   assert.deepEqual(created.data.pipeline.keyframeMediaIds, [imageA, imageB]);
   assert.equal(created.data.pipeline.flatMediaId, null);
@@ -997,6 +1026,8 @@ test('AI pipeline HTTP accepts 1-3 image sources, skips extraction, reuses uploa
     return res.data?.pipeline?.status === 'pending_confirm' ? res.data : null;
   }, 'image pipeline completion');
   assert.equal(completed.pipeline.sourceVideoMediaId, null);
+  assert.equal(completed.pipeline.sceneId, 'studio');
+  assert.match(completed.pipeline.poseId, /^pose-\d+$/);
   assert.deepEqual(completed.pipeline.keyframeMediaIds, [imageA, imageB]);
   assert.deepEqual(completed.quota, { enabled: true, dailyLimit: 12, usedToday: 2, remainingToday: 10 });
   const oldFlatMediaId = completed.pipeline.flatMediaId;

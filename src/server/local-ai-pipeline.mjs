@@ -7,7 +7,7 @@ import {
 } from './storage/domain/mobile-ai.mjs';
 import {
   AI_PIPELINE_QUEUE_LIMIT, AI_PIPELINE_MERCHANT_CONCURRENCY_LIMIT, AI_PIPELINE_STATUSES, AI_PIPELINE_TERMINAL_STATUSES,
-  AI_PIPELINE_ID_PATTERN, AI_PIPELINE_MODEL_PATTERN, AI_PIPELINE_WORKER_PATTERN,
+  AI_PIPELINE_ID_PATTERN, AI_PIPELINE_MODEL_PATTERN, AI_PIPELINE_POSE_PATTERN, AI_PIPELINE_WORKER_PATTERN,
   AI_PIPELINE_JOB_PATTERN, AI_PIPELINE_UUID_PATTERN,
   aiPipelineNotFound, aiPipelineConflict, aiPipelineQueueFull,
 } from './storage/domain/mobile-ai-pipeline.mjs';
@@ -20,6 +20,7 @@ const AI_PIPELINE_TABLE_SQL = `CREATE TABLE merchant_ai_pipelines (
   status TEXT NOT NULL CHECK (status IN ('queued','extracting','flat_running','copy_running','model_running','pending_confirm','partial_failed','failed')),
   model_id TEXT NOT NULL,
   scene_id TEXT NOT NULL,
+  pose_id TEXT,
   keyframe_media_ids TEXT NOT NULL DEFAULT '[]',
   draft_product_id TEXT,
   flat_reservation_id TEXT NOT NULL,
@@ -42,6 +43,7 @@ const AI_PIPELINE_TABLE_SQL = `CREATE TABLE merchant_ai_pipelines (
   active_studio_job_id TEXT,
   active_model_id TEXT,
   active_scene_id TEXT,
+  active_pose_id TEXT,
   active_error TEXT,
   confirmed_at INTEGER,
   lease_owner TEXT,
@@ -82,6 +84,9 @@ export function initializeLocalAiPipeline(database) {
       throw error;
     }
   }
+  const currentColumns = new Set(database.prepare('PRAGMA table_info(merchant_ai_pipelines)').all().map(column => column.name));
+  if (!currentColumns.has('pose_id')) database.exec('ALTER TABLE merchant_ai_pipelines ADD COLUMN pose_id TEXT');
+  if (!currentColumns.has('active_pose_id')) database.exec('ALTER TABLE merchant_ai_pipelines ADD COLUMN active_pose_id TEXT');
   for (const sql of AI_PIPELINE_INDEX_SQL) database.exec(sql);
 }
 
@@ -116,6 +121,11 @@ function textValue(value, maximum, required = false) {
 
 function modelValue(value) {
   if (typeof value !== 'string' || !AI_PIPELINE_MODEL_PATTERN.test(value)) throw invalid();
+  return value;
+}
+
+function poseValue(value) {
+  if (typeof value !== 'string' || !AI_PIPELINE_POSE_PATTERN.test(value)) throw invalid();
   return value;
 }
 
@@ -181,6 +191,7 @@ export function localAiPipeline(database, {
       draftProductId: row.draft_product_id ?? null,
       modelId: row.model_id,
       sceneId: row.scene_id,
+      poseId: row.pose_id ?? null,
       flatMediaId: row.flat_media_id ?? null,
       modelMediaId: row.model_media_id ?? null,
       generatedName: row.generated_name ?? null,
@@ -195,6 +206,7 @@ export function localAiPipeline(database, {
       activeOpStatus: row.active_op_status ?? null,
       activeModelId: row.active_model_id ?? null,
       activeSceneId: row.active_scene_id ?? null,
+      activePoseId: row.active_pose_id ?? null,
       activeError: row.active_error ?? null,
       awaitingConfirm,
       createdAt: iso(row.created_at),
@@ -271,7 +283,7 @@ export function localAiPipeline(database, {
       const hasImages = Object.hasOwn(input, 'imageMediaIds');
       if (hasVideo === hasImages) throw invalid();
       const modelId = modelValue(input.modelId);
-      const sceneId = modelValue(input.sceneId);
+      const sceneId = Object.hasOwn(input, 'sceneId') ? modelValue(input.sceneId) : 'studio';
       let sourceVideoMediaId = null;
       let imageMediaIds = [];
       if (hasVideo) {
@@ -357,12 +369,12 @@ export function localAiPipeline(database, {
         } else {
           if (!row.flat_media_id || !isImageMedia(merchantId, row.flat_media_id)) throw aiPipelineConflict();
           modelId = input.modelId ?? row.model_id;
-          sceneId = input.sceneId ?? row.scene_id;
+          sceneId = input.sceneId ?? 'studio';
         }
         const [activeReservationId] = reserveQuota(merchantId, 1, at);
         database.prepare(`UPDATE merchant_ai_pipelines SET active_op=?, active_op_status='running',
           active_reservation_id=?, active_studio_job_id=NULL, active_model_id=?, active_scene_id=?,
-          active_error=NULL, finished_at=NULL, updated_at=? WHERE id=?`)
+          active_pose_id=NULL, active_error=NULL, finished_at=NULL, updated_at=? WHERE id=?`)
           .run(input.op, activeReservationId, modelId, sceneId, at, row.id);
         return { pipeline: publicView(getPipeline(row.id)), quota: summaryFromDb(merchantId, at) };
       });
@@ -386,7 +398,7 @@ export function localAiPipeline(database, {
           generated_name=NULL, generated_description=NULL, generated_tags='[]', category_id=NULL,
           category_confidence=NULL, failed_step=NULL, error_code=NULL, error_message=NULL,
           active_op=NULL, active_op_status=NULL, active_reservation_id=NULL, active_studio_job_id=NULL,
-          active_model_id=NULL, active_scene_id=NULL, active_error=NULL, confirmed_at=NULL,
+          active_model_id=NULL, active_scene_id=NULL, active_pose_id=NULL, active_error=NULL, confirmed_at=NULL,
           finished_at=NULL, updated_at=? WHERE id=?`)
           .run(flatReservationId, modelReservationId, at, row.id);
         return { pipeline: publicView(getPipeline(row.id)), quota: summaryFromDb(merchantId, at) };
@@ -437,8 +449,8 @@ export function localAiPipeline(database, {
       if (!plain(patch) || Object.keys(patch).some(key => ![
         'status', 'keyframeMediaIds', 'flatMediaId', 'modelMediaId', 'generatedName', 'generatedDescription',
         'generatedTags', 'categoryId', 'categoryConfidence', 'failedStep', 'errorCode', 'errorMessage',
-        'modelId', 'sceneId', 'activeOp', 'activeOpStatus', 'activeReservationId', 'activeStudioJobId',
-        'activeModelId', 'activeSceneId', 'activeError',
+        'modelId', 'sceneId', 'poseId', 'activeOp', 'activeOpStatus', 'activeReservationId', 'activeStudioJobId',
+        'activeModelId', 'activeSceneId', 'activePoseId', 'activeError',
       ].includes(key))) throw invalid();
       return transaction(() => {
         const at = now();
@@ -486,6 +498,7 @@ export function localAiPipeline(database, {
         if (Object.hasOwn(patch, 'errorMessage')) set('error_message', nullableString(patch.errorMessage, 500));
         if (Object.hasOwn(patch, 'modelId')) set('model_id', modelValue(patch.modelId));
         if (Object.hasOwn(patch, 'sceneId')) set('scene_id', modelValue(patch.sceneId));
+        if (Object.hasOwn(patch, 'poseId')) set('pose_id', patch.poseId === null ? null : poseValue(patch.poseId));
         if (Object.hasOwn(patch, 'activeOp')) {
           if (patch.activeOp !== null && !['flat', 'model'].includes(patch.activeOp)) throw invalid();
           set('active_op', patch.activeOp);
@@ -509,6 +522,9 @@ export function localAiPipeline(database, {
         }
         if (Object.hasOwn(patch, 'activeSceneId')) {
           set('active_scene_id', patch.activeSceneId === null ? null : modelValue(patch.activeSceneId));
+        }
+        if (Object.hasOwn(patch, 'activePoseId')) {
+          set('active_pose_id', patch.activePoseId === null ? null : poseValue(patch.activePoseId));
         }
         if (Object.hasOwn(patch, 'activeError')) set('active_error', nullableString(patch.activeError, 500));
         assignments.push('updated_at=?'); values.push(at);

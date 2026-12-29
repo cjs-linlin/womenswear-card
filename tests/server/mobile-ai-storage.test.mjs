@@ -340,6 +340,70 @@ test('AI pipeline accepts 1-3 image sources, skips extracting, validates ownersh
   f.store.aiPipelineReleaseLease(pipelineId, 'worker-image-redraw');
 });
 
+test('AI pipeline pose fields persist, redraw and retry preserve poseId, scene defaults to studio', async t => {
+  const f = await fixture(t);
+  f.store.updateMerchantConfig(f.merchant.id, { aiFlatDailyLimit: 40 });
+  const image = f.store.uploadMedia(f.merchant.id, { kind: 'image', bytes: PNG, contentType: 'image/png' });
+  const created = f.store.mobileCreateAiPipeline(f.token, { imageMediaIds: [image.id], modelId: 'm-french' });
+  assert.equal(created.pipeline.sceneId, 'studio');
+  assert.equal(created.pipeline.poseId, null);
+  assert.equal(created.pipeline.activePoseId, null);
+  const pipelineId = created.pipeline.id;
+  assert.throws(() => f.store.mobileCreateAiPipeline(f.token, {
+    imageMediaIds: [image.id], modelId: 'm-french', poseId: 'pose-forged',
+  }), code('invalid_mobile_input'));
+
+  assert.equal(f.store.aiPipelineClaimNext('worker-pose', 60000).pipeline.id, pipelineId);
+  const flatJob = 'mj-' + 'p'.repeat(32);
+  f.store.aiPipelineAttachJob(pipelineId, 'worker-pose', 'flat', flatJob);
+  const flat = f.store.aiPipelineImportImage(f.merchant.id, { bytes: PNG, contentType: 'image/png' });
+  f.store.aiPipelineUpdate(pipelineId, 'worker-pose', { status: 'copy_running', flatMediaId: flat.id });
+  f.store.aiPipelineCreateDraftProduct(pipelineId, 'worker-pose');
+  f.store.aiPipelineUpdate(pipelineId, 'worker-pose', { generatedName: '旧款', sceneId: 'street' });
+  const modelJob = 'mj-' + 'q'.repeat(32);
+  f.store.aiPipelineUpdate(pipelineId, 'worker-pose', { status: 'model_running' });
+  f.store.aiPipelineAttachJob(pipelineId, 'worker-pose', 'model', modelJob);
+  const model = f.store.aiPipelineImportImage(f.merchant.id, { bytes: PNG, contentType: 'image/png' });
+  const completed = f.store.aiPipelineUpdate(pipelineId, 'worker-pose', {
+    status: 'pending_confirm', modelMediaId: model.id, poseId: 'pose-a',
+  });
+  assert.equal(completed.pipeline.sceneId, 'street');
+  assert.equal(completed.pipeline.poseId, 'pose-a');
+  f.store.aiPipelineReleaseLease(pipelineId, 'worker-pose');
+
+  assert.throws(() => f.store.mobileRedrawAiPipeline(f.token, pipelineId, { op: 'model', poseId: 'pose-forged' }), code('invalid_mobile_input'));
+  const redraw = f.store.mobileRedrawAiPipeline(f.token, pipelineId, { op: 'model' });
+  assert.equal(redraw.pipeline.activeSceneId, 'studio');
+  assert.equal(redraw.pipeline.activePoseId, null);
+  assert.equal(redraw.pipeline.poseId, 'pose-a');
+  assert.equal(f.store.aiPipelineClaimNext('worker-pose-redraw', 60000).pipeline.id, pipelineId);
+  assert.throws(() => f.store.aiPipelineUpdate(pipelineId, 'worker-pose-redraw', { poseId: 'bad pose' }), code('invalid_mobile_input'));
+  assert.throws(() => f.store.aiPipelineUpdate(pipelineId, 'worker-pose-redraw', { activePoseId: 'bad pose' }), code('invalid_mobile_input'));
+  const active = f.store.aiPipelineUpdate(pipelineId, 'worker-pose-redraw', { activePoseId: 'pose-b' });
+  assert.equal(active.pipeline.activePoseId, 'pose-b');
+  assert.equal(active.pipeline.poseId, 'pose-a');
+  const redrawn = f.store.aiPipelineUpdate(pipelineId, 'worker-pose-redraw', {
+    sceneId: 'studio', poseId: 'pose-b', activePoseId: null, activeOp: null, activeOpStatus: null,
+    activeReservationId: null, activeStudioJobId: null, activeModelId: null, activeSceneId: null,
+  });
+  assert.equal(redrawn.pipeline.poseId, 'pose-b');
+  assert.equal(redrawn.pipeline.activePoseId, null);
+  assert.equal(redrawn.pipeline.sceneId, 'studio');
+  f.store.aiPipelineReleaseLease(pipelineId, 'worker-pose-redraw');
+
+  const failed = f.store.mobileCreateAiPipeline(f.token, { imageMediaIds: [image.id], modelId: 'm-french' });
+  const failedId = failed.pipeline.id;
+  assert.equal(f.store.aiPipelineClaimNext('worker-pose-fail', 60000).pipeline.id, failedId);
+  f.store.aiPipelineUpdate(failedId, 'worker-pose-fail', {
+    status: 'failed', failedStep: 'flat', errorCode: 'flat_failed', errorMessage: '失败', poseId: 'pose-old',
+  });
+  f.store.aiPipelineReleaseLease(failedId, 'worker-pose-fail');
+  const retried = f.store.mobileRetryAiPipeline(f.token, failedId);
+  assert.equal(retried.pipeline.status, 'queued');
+  assert.equal(retried.pipeline.poseId, 'pose-old', 'retry must not clear the recorded poseId');
+  assert.equal(retried.pipeline.activePoseId, null);
+});
+
 test('AI pipeline claims up to three concurrent tasks per merchant and reclaims expired leases', async t => {
   const f = await fixture(t);
   f.store.updateMerchantConfig(f.merchant.id, { aiFlatDailyLimit: 30 });

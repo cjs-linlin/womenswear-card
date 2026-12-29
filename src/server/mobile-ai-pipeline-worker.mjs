@@ -12,6 +12,7 @@ const PIPELINE_WORKER_METHODS = Object.freeze([
   'aiPipelineUpdateDraftProduct', 'aiPipelineGetMedia', 'aiPipelineImportImage', 'aiPipelineCategories',
 ]);
 const STAGE_LABELS = Object.freeze({ 'active-flat': '平拍图重绘', 'active-model': '模特图重绘' });
+const MODEL_POSE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 class PipelineWorkerStopped extends Error {}
 class PipelineLeaseLost extends Error {}
@@ -207,6 +208,17 @@ export function createMobileAiPipelineWorker({
       throw new PipelineStageError('任务提交结果无效');
     }
     return result.jobId;
+  }
+
+  function validPoseId(value) {
+    return typeof value === 'string' && MODEL_POSE_ID.test(value) ? value : '';
+  }
+
+  function assertModelSubmission(result) {
+    const jobId = assertJobId(result);
+    const poseId = validPoseId(result?.poseId);
+    if (!poseId) throw new PipelineStageError('任务提交结果无效');
+    return { jobId, poseId };
   }
 
   function assertImagePayload(payload) {
@@ -413,6 +425,7 @@ export function createMobileAiPipelineWorker({
   async function processModel(record, task) {
     let current = record;
     const startedAt = isoDate(record.updatedAt, now());
+    let submittedPoseId = '';
     try {
       if (!current.flatMediaId) throw new PipelineStageError('缺少平拍图');
       if (!current.modelStudioJobId) {
@@ -420,18 +433,24 @@ export function createMobileAiPipelineWorker({
         const bytes = flat?.content instanceof Uint8Array ? Buffer.from(flat.content) : null;
         const contentType = String(flat?.contentType || '').toLowerCase();
         if (!bytes || !bytes.length || !isImageContentType(contentType)) throw new PipelineStageError('平拍图素材无效');
+        const excludePoseId = validPoseId(current.poseId);
         const submitted = await studio.submitModelShotPipeline({
           merchantId: current.merchantId,
           files: [{ bytes, contentType, filename: imageFilename(contentType, 'flat') }],
           modelId: current.modelId,
-          sceneId: current.sceneId,
+          sceneId: current.sceneId || 'studio',
+          excludePoseId: excludePoseId || undefined,
           requestId: pipelineRequestId(current.id, 'model', current.modelReservationId),
           signal: controller.signal,
         });
-        current = await attachJob(current.id, 'model', assertJobId(submitted), task);
+        const accepted = assertModelSubmission(submitted);
+        submittedPoseId = accepted.poseId;
+        current = await attachJob(current.id, 'model', accepted.jobId, task);
+        current = await update(current.id, { activePoseId: submittedPoseId }, task);
       }
       throwIfInterrupted(task);
-      await pollJob(current, current.modelStudioJobId, startedAt, 'model', task);
+      const finalStatus = await pollJob(current, current.modelStudioJobId, startedAt, 'model', task);
+      const poseId = validPoseId(current.activePoseId) || validPoseId(finalStatus?.poseId) || submittedPoseId;
       const image = assertImagePayload(await studio.getJobImage({
         merchantId: current.merchantId, jobId: current.modelStudioJobId, variant: 'card', signal: controller.signal,
       }));
@@ -442,6 +461,8 @@ export function createMobileAiPipelineWorker({
       return update(current.id, {
         status: 'pending_confirm',
         modelMediaId: asset.id,
+        ...(poseId ? { poseId } : {}),
+        activePoseId: null,
         failedStep: null,
         errorCode: null,
         errorMessage: null,
@@ -454,6 +475,7 @@ export function createMobileAiPipelineWorker({
       await refund(current.id, 'model', message, task);
       return update(current.id, {
         status: 'partial_failed',
+        activePoseId: null,
         failedStep: 'model',
         errorCode: timeout ? 'ai_pipeline_model_timeout' : 'ai_pipeline_model_failed',
         errorMessage: message,
@@ -466,6 +488,7 @@ export function createMobileAiPipelineWorker({
     const op = current.activeOp;
     const startedAt = isoDate(record.updatedAt, now());
     const label = op === 'flat' ? 'active-flat' : 'active-model';
+    let submittedPoseId = '';
     try {
       if (!['flat', 'model'].includes(op)) throw new PipelineStageError('重绘类型无效');
       if (!current.activeStudioJobId) {
@@ -478,25 +501,31 @@ export function createMobileAiPipelineWorker({
             requestId: pipelineRequestId(current.id, `active-flat`, current.activeReservationId),
             signal: controller.signal,
           });
+          current = await attachJob(current.id, 'active', assertJobId(submitted), task);
         } else {
           if (!current.flatMediaId) throw new PipelineStageError('缺少平拍图');
           const flat = await loadMedia(current.merchantId, current.flatMediaId, task);
           const bytes = flat?.content instanceof Uint8Array ? Buffer.from(flat.content) : null;
           const contentType = String(flat?.contentType || '').toLowerCase();
           if (!bytes || !bytes.length || !isImageContentType(contentType)) throw new PipelineStageError('平拍图素材无效');
+          const excludePoseId = validPoseId(current.poseId);
           submitted = await studio.submitModelShotPipeline({
             merchantId: current.merchantId,
             files: [{ bytes, contentType, filename: imageFilename(contentType, 'flat') }],
             modelId: current.activeModelId || current.modelId,
-            sceneId: current.activeSceneId || current.sceneId,
+            sceneId: current.activeSceneId || current.sceneId || 'studio',
+            excludePoseId: excludePoseId || undefined,
             requestId: pipelineRequestId(current.id, 'active-model', current.activeReservationId),
             signal: controller.signal,
           });
+          const accepted = assertModelSubmission(submitted);
+          submittedPoseId = accepted.poseId;
+          current = await attachJob(current.id, 'active', accepted.jobId, task);
+          current = await update(current.id, { activePoseId: submittedPoseId }, task);
         }
-        current = await attachJob(current.id, 'active', assertJobId(submitted), task);
       }
       throwIfInterrupted(task);
-      await pollJob(current, current.activeStudioJobId, startedAt, label, task);
+      const finalStatus = await pollJob(current, current.activeStudioJobId, startedAt, label, task);
       const image = assertImagePayload(await studio.getJobImage({
         merchantId: current.merchantId, jobId: current.activeStudioJobId, variant: 'card', signal: controller.signal,
       }));
@@ -512,16 +541,19 @@ export function createMobileAiPipelineWorker({
           activeStudioJobId: null,
           activeModelId: null,
           activeSceneId: null,
+          activePoseId: null,
           activeError: null,
         }, task);
       }
+      const poseId = validPoseId(current.activePoseId) || validPoseId(finalStatus?.poseId) || submittedPoseId;
       await callStore(() => store.aiPipelineUpdateDraftProduct(current.id, workerId, {
         mediaIds: [asset.id, current.flatMediaId],
       }), task);
       return update(current.id, {
         modelMediaId: asset.id,
         modelId: current.activeModelId || current.modelId,
-        sceneId: current.activeSceneId || current.sceneId,
+        sceneId: current.activeSceneId || current.sceneId || 'studio',
+        ...(poseId ? { poseId } : {}),
         status: 'pending_confirm',
         failedStep: null,
         errorCode: null,
@@ -532,6 +564,7 @@ export function createMobileAiPipelineWorker({
         activeStudioJobId: null,
         activeModelId: null,
         activeSceneId: null,
+        activePoseId: null,
         activeError: null,
       }, task);
     } catch (error) {

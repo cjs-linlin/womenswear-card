@@ -156,10 +156,9 @@ test('list keeps direct + 新增 without AI banner and AI wizard set tab hosts t
       { id: 'm-french', name: '法式温柔', imageUrl: '/api/m/ai/model-options/models/m-french/image?v=a1b2c3d4e5f60718' },
       { id: 'm-minimal', name: '极简高冷', imageUrl: '/api/m/ai/model-options/models/m-minimal/image?v=0011223344556677' },
     ],
-    scenes: [{ id: 'studio', name: '纯色棚拍' }, { id: 'street', name: '自然街拍' }],
-    defaultModelId: 'm-french', defaultSceneId: 'studio',
+    defaultModelId: 'm-french',
   };
-  state.aiPipeline = { modelId: 'm-french', sceneId: 'street', submitting: false, error: '' };
+  state.aiPipeline = { modelId: 'm-french', submitting: false, error: '' };
   state.queues.set('pipeline', { items: [], limit: 1, ready: true, dispose() {} });
   state.queues.set('pipeline-images', { items: [], limit: 3, ready: true, dispose() {} });
   const parts = hooks.aiFlatSheetParts(state.ai);
@@ -173,7 +172,9 @@ test('list keeps direct + 新增 without AI banner and AI wizard set tab hosts t
   assert.ok(parts.body.includes('支持 JPG / PNG / WebP'));
   assert.ok(parts.body.includes('不超过 18 MB'));
   assert.ok(parts.body.includes('data-ai-pipeline-model="m-french"'));
-  assert.ok(parts.body.includes('data-ai-pipeline-scene="street"'));
+  assert.ok(parts.body.includes('选择模特'));
+  assert.ok(!parts.body.includes('data-ai-pipeline-scene'));
+  assert.ok(!parts.body.includes('选择场景'));
   assert.ok(!parts.body.includes('data-ai-mode='), 'set tab replaces the manual image/video material controls');
   assert.ok(parts.foot.includes('data-ai-pipeline-submit'));
   assert.ok(parts.foot.includes('开始后台生成（消耗 2 次）'));
@@ -279,7 +280,7 @@ test('AI pipeline top sections render only active, failed and awaiting drafts', 
   assert.equal(hooks.pipelineTopSectionsHtml(), '', 'published drafts must not keep top sections visible');
 });
 
-test('pipeline detail sheet renders draft fields, previews order, model/scene switching and redraw controls', () => {
+test('pipeline detail sheet renders draft fields, previews order, model switching and redraw controls', () => {
   const { hooks } = fixture();
   const { state } = hooks;
   state.screen = 'products';
@@ -289,12 +290,11 @@ test('pipeline detail sheet renders draft fields, previews order, model/scene sw
   state.pipelineOptions = {
     status: 'ready', error: '',
     models: [{ id: 'm-french', name: '法式温柔', imageUrl: '/api/m/ai/model-options/models/m-french/image?v=a1b2c3d4e5f60718' }],
-    scenes: [{ id: 's-studio', name: '室内景' }],
-    defaultModelId: 'm-french', defaultSceneId: 's-studio',
+    defaultModelId: 'm-french',
   };
   state.aiPipelines = [basePipeline()];
   state.aiPipelineDetailId = 'p-1';
-  state.aiPipelineDetail = { modelId: 'm-french', sceneId: 's-studio', busyOp: '', error: '' };
+  state.aiPipelineDetail = { modelId: 'm-french', busyOp: '', error: '' };
   const sheet = hooks.aiPipelineDetailSheet();
   assert.ok(sheet.includes('AI 上新草稿'));
   assert.ok(sheet.includes('待确认上架'));
@@ -306,7 +306,9 @@ test('pipeline detail sheet renders draft fields, previews order, model/scene sw
   assert.ok(sheet.includes('平拍图'));
   assert.ok(sheet.indexOf('model-1') < sheet.indexOf('flat-1'), 'model image stays first');
   assert.ok(sheet.includes('data-pipeline-detail-model="m-french"'));
-  assert.ok(sheet.includes('data-pipeline-detail-scene="s-studio"'));
+  assert.ok(!sheet.includes('data-pipeline-detail-scene'));
+  assert.ok(!sheet.includes('选择场景'));
+  assert.ok(sheet.includes('可切换模特，重绘会自动换一个姿势'));
   assert.ok(sheet.includes('data-pipeline-redraw="flat" data-pipeline-id="p-1"'));
   assert.ok(sheet.includes('data-pipeline-redraw="model" data-pipeline-id="p-1"'));
   assert.ok(sheet.includes('data-pipeline-publish="p-1"'));
@@ -365,7 +367,7 @@ test('loadAiPipelines applies quota, schedules polling only while work is active
   assert.equal(timers.cleared.length, 1);
 });
 
-test('pipeline model options restore the last selected model/scene when valid and fall back to defaults', async () => {
+test('pipeline model options restore the last selected model when valid and fall back to default', async () => {
   const { hooks, storage } = fixture({
     requestAi: async path => {
       if (path === '/model-options') {
@@ -382,18 +384,20 @@ test('pipeline model options restore the last selected model/scene when valid an
     },
   });
   storage.set('card-mobile-ai-pipeline-selection', JSON.stringify({ modelId: 'm-minimal', sceneId: 's-street' }));
-  hooks.state.aiPipeline = { modelId: '', sceneId: '', submitting: false, error: '' };
+  hooks.state.aiPipeline = { modelId: '', submitting: false, error: '' };
   await hooks.ensurePipelineOptions();
   assert.equal(hooks.state.pipelineOptions.status, 'ready');
   assert.equal(hooks.state.aiPipeline.modelId, 'm-minimal');
-  assert.equal(hooks.state.aiPipeline.sceneId, 's-street');
+  assert.equal(Object.hasOwn(hooks.state.aiPipeline, 'sceneId'), false);
+  assert.equal(Object.hasOwn(hooks.state.pipelineOptions, 'scenes'), false);
+  assert.equal(storage.get('card-mobile-ai-pipeline-selection'), JSON.stringify({ modelId: 'm-minimal', sceneId: 's-street' }));
 
   storage.set('card-mobile-ai-pipeline-selection', JSON.stringify({ modelId: 'missing', sceneId: 'missing' }));
-  hooks.state.pipelineOptions = { status: 'idle', error: '', models: [], scenes: [], defaultModelId: '', defaultSceneId: '' };
-  hooks.state.aiPipeline = { modelId: '', sceneId: '', submitting: false, error: '' };
+  hooks.state.pipelineOptions = { status: 'idle', error: '', models: [], defaultModelId: '' };
+  hooks.state.aiPipeline = { modelId: '', submitting: false, error: '' };
   await hooks.ensurePipelineOptions();
   assert.equal(hooks.state.aiPipeline.modelId, 'm-french');
-  assert.equal(hooks.state.aiPipeline.sceneId, 's-studio');
+  assert.equal(Object.hasOwn(hooks.state.aiPipeline, 'sceneId'), false);
 });
 
 test('AI pipeline frontend wires create, poll, detail, edit, publish, redraw and retry against the BFF', async () => {
@@ -402,11 +406,12 @@ test('AI pipeline frontend wires create, poll, detail, edit, publish, redraw and
     "api.requestAi('/pipelines'",
     "const value = await api.requestAi('/pipelines', {",
     "body: requestBody,",
-    "videoMediaId: video.mediaId, modelId: pipeline.modelId, sceneId: pipeline.sceneId",
-    "imageMediaIds: mediaIds, modelId: pipeline.modelId, sceneId: pipeline.sceneId",
+    'videoMediaId: video.mediaId, modelId: pipeline.modelId',
+    'imageMediaIds: mediaIds, modelId: pipeline.modelId',
     "'/pipelines/' + encodeURIComponent(id) + '/retry', { method: 'POST' }",
     "'/pipelines/' + encodeURIComponent(id) + '/redraw', { method: 'POST', body }",
-    "op === 'flat' ? { op: 'flat' } : { op: 'model', modelId: detail.modelId, sceneId: detail.sceneId }",
+    "op === 'flat' ? { op: 'flat' } : { op: 'model', modelId: detail.modelId }",
+    '可切换模特，重绘会自动换一个姿势',
     "api.request('/products/' + encodeURIComponent(productId) + '/status', { method: 'PATCH', body: { archived: false } })",
     'await Promise.all([loadAiPipelines(), loadProducts()])',
     'const AI_PIPELINE_SELECTION_KEY',
@@ -435,10 +440,13 @@ test('AI pipeline frontend wires create, poll, detail, edit, publish, redraw and
   assert.ok(!source.includes('ai-pipeline-open'), 'old banner action must be removed');
   assert.ok(!source.includes('不超过 20 MB'), 'old 20 MB video limit must be removed');
   assert.ok(!source.includes('20 * 1024 * 1024'), 'old 20 MiB validation must be removed');
+  assert.ok(!source.includes('sceneId'), 'scene selection must be removed from all pipeline UI and requests');
+  assert.ok(!source.includes('ai-scene'), 'legacy scene picker markup must be removed');
+  assert.ok(!source.includes('模特与场景'), 'legacy model/scene copy must be removed');
   assert.ok(source.includes('不超过 18 MB'));
   assert.ok(source.includes('18 * 1024 * 1024'));
 });
-test('AI pipeline image mode keeps 1-3 uploaded images and submits imageMediaIds with the shared model/scene memory', async () => {
+test('AI pipeline image mode keeps 1-3 uploaded images and submits imageMediaIds with the shared model memory', async () => {
   const { hooks, calls } = fixture({
     requestAi: async (path, options) => {
       if (path === '/pipelines' && options.method === 'POST') {
@@ -464,10 +472,9 @@ test('AI pipeline image mode keeps 1-3 uploaded images and submits imageMediaIds
   state.pipelineOptions = {
     status: 'ready', error: '',
     models: [{ id: 'm-french', name: '法式温柔', imageUrl: '/api/m/ai/model-options/models/m-french/image?v=a1b2c3d4e5f60718' }],
-    scenes: [{ id: 'studio', name: '纯色棚拍' }],
-    defaultModelId: 'm-french', defaultSceneId: 'studio',
+    defaultModelId: 'm-french',
   };
-  state.aiPipeline = { mode: 'images', modelId: 'm-french', sceneId: 'studio', submitting: false, error: '' };
+  state.aiPipeline = { mode: 'images', modelId: 'm-french', submitting: false, error: '' };
   const imageQueue = {
     items: [], limit: 3, ready: true, dispose() {},
   };
@@ -494,7 +501,7 @@ test('AI pipeline image mode keeps 1-3 uploaded images and submits imageMediaIds
   await hooks.submitAiPipeline();
   assert.equal(calls.length, 1);
   assert.deepEqual(JSON.parse(JSON.stringify(calls[0].body)), {
-    imageMediaIds: ['img-1', 'img-2'], modelId: 'm-french', sceneId: 'studio',
+    imageMediaIds: ['img-1', 'img-2'], modelId: 'm-french',
   });
   assert.equal(state.aiPipelines[0].id, 'p-image-created');
   assert.equal(state.aiPipelines[0].status, 'flat_running');

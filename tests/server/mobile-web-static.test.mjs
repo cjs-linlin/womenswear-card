@@ -191,10 +191,10 @@ test('wechat site verification file is served at the site root exactly and allow
   assert.match(dockerfile, /^COPY --chown=node:node src\/server\/ \.\/src\/server\/$/m);
 });
 
-test('mobile service worker v28 caches only public shell paths and every entry responds 200', async t => {
+test('mobile service worker v29 caches only public shell paths and every entry responds 200', async t => {
   const source = await readFile(join(mobileRoot, 'sw.js'), 'utf8');
   const { cache, shell } = readServiceWorker(source);
-  assert.equal(cache, 'card-mobile-public-shell-v28');
+  assert.equal(cache, 'card-mobile-public-shell-v29');
   assert.match(source, /key\.startsWith\('card-mobile-public-shell-'\) && key !== CACHE/);
   assert.equal(new Set(shell).size, shell.length, 'shell entries must be unique');
   assert.equal(shell.length, 61, 'shell entry count');
@@ -405,7 +405,7 @@ test('AI 视频抽帧上传卡片、紧凑工具栏与 AI 推荐默认勾选已�
   assert.match(css, /\.ai-video-reselect\s*\{[^}]*min-height:\s*32px/);
 });
 
-test('AI 模特图类型、素材带入、预设模特与场景选择已接线', async () => {
+test('AI 模特图类型、素材带入与预设模特选择已接线且无场景选择控件', async () => {
   const appSource = await readFile(join(mobileRoot, 'app.js'), 'utf8');
   const css = await readFile(join(mobileRoot, 'styles.css'), 'utf8');
   for (const token of [
@@ -416,25 +416,28 @@ test('AI 模特图类型、素材带入、预设模特与场景选择已接线',
     "api.requestAi('/model-options')",
     "api.requestAi('/model-shot'",
     'function aiModelPickerHtml(ai)',
-    '正在加载模特与场景…',
+    '正在加载模特…',
     'data-ai-options-retry',
     '重新加载',
     'data-ai-type="model"',
     'data-ai-model-section',
     'data-ai-model="${esc(model.id)}"',
-    'data-ai-scene="${esc(scene.id)}"',
     'function aiGenerateLabel(ai)',
     "生成模特图",
     'AI 正在生成${noun}…',
     "ai.type === 'model' ? 'ai-model.png' : 'ai-flat-lay.png'",
     'storeAiPending(ai.jobId, state.merchant.id, ai.type)',
+    '可切换模特，重绘会自动换一个姿势',
   ]) assert.ok(appSource.includes(token), 'app.js missing ' + token);
   assert.ok(!appSource.includes('当前仅平拍图可用'), 'legacy disabled model type comment must be removed');
+  assert.ok(!appSource.includes('data-ai-scene'), 'manual model scene picker must be removed');
+  assert.ok(!appSource.includes('sceneId'), 'frontend must not send or store sceneId');
+  assert.ok(!appSource.includes('模特与场景'), 'legacy scene loading copy must be removed');
   assert.match(css, /\.ai-model-card\s*\{[^}]*border:\s*1\.5px solid transparent/);
   assert.match(css, /\.ai-model-card\[aria-pressed=true\]\s*\{[^}]*border-color:\s*var\(--m-accent\)/);
   assert.match(css, /\.ai-model-thumb\s*\{[^}]*aspect-ratio:\s*3\s*\/\s*4/);
   assert.match(css, /\.ai-model-check\s*\{[^}]*background:\s*var\(--m-accent\)/);
-  assert.match(css, /\.ai-scene-list\s*\{[^}]*grid-template-columns:\s*repeat\(3/);
+  assert.ok(!css.includes('.ai-scene-list'), 'scene picker styles must be removed');
 });
 
 test('mobile card account entry, compact drawer and 180x288 preview are wired without legacy logout rows', async () => {

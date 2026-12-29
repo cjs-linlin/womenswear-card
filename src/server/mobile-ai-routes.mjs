@@ -23,6 +23,7 @@ const PIPELINE_METHODS = Object.freeze([
   'mobileRedrawAiPipeline', 'mobileRetryAiPipeline',
 ]);
 const PIPELINE_ID = /^[A-Za-z0-9_-]{1,128}$/;
+const DEFAULT_SCENE_ID = 'studio';
 
 const fail = (code, status, message) => new MerchantStoreError(code, status, message);
 const invalidInput = (message = '请检查填写内容。') => fail('invalid_mobile_input', 400, message);
@@ -78,6 +79,10 @@ function parseModelOptionId(value, label) {
   if (!text) return '';
   if (!MODEL_OPTION_ID.test(text)) throw invalidInput(`${label}无效。`);
   return text;
+}
+
+function parseSceneId(value) {
+  return parseModelOptionId(value, '场景选项') || DEFAULT_SCENE_ID;
 }
 
 function parseMediaIds(value) {
@@ -272,13 +277,14 @@ export function createMobileAiDispatcher({
     } catch {
       throw invalidInput('上传内容不完整，请重新选择。');
     }
-    const allowed = new Set(['files', 'file', 'mediaIds', 'modelId', 'sceneId']);
+    const allowed = new Set(['files', 'file', 'mediaIds', 'modelId', 'sceneId', 'excludePoseId']);
     if ([...form.keys()].some(key => !allowed.has(key))) throw invalidInput('请求包含不支持的字段。');
-    for (const key of ['mediaIds', 'modelId', 'sceneId']) {
+    for (const key of ['mediaIds', 'modelId', 'sceneId', 'excludePoseId']) {
       if (form.getAll(key).length > 1) throw invalidInput('请求包含不支持的字段。');
     }
     const modelId = parseModelOptionId(form.get('modelId'), '模特选项');
-    const sceneId = parseModelOptionId(form.get('sceneId'), '场景选项');
+    const sceneId = parseSceneId(form.get('sceneId'));
+    const excludePoseId = parseModelOptionId(form.get('excludePoseId'), '姿势选项');
     const mediaIds = parseMediaIds(form.get('mediaIds'));
     const entries = [...form.getAll('files'), ...form.getAll('file')];
     if (mediaIds.length + entries.length > MAX_REFS) throw invalidInput(`服装参考图最多 ${MAX_REFS} 张。`);
@@ -293,7 +299,7 @@ export function createMobileAiDispatcher({
         contentType: typeof entry.type === 'string' && entry.type ? entry.type : 'application/octet-stream',
       });
     }
-    return { kind: 'files', mediaIds, files, modelId, sceneId };
+    return { kind: 'files', mediaIds, files, modelId, sceneId, excludePoseId };
   }
 
   async function resolveModelMediaFiles(token, mediaIds) {
@@ -406,7 +412,8 @@ export function createMobileAiDispatcher({
             sessionId: resolved.studioSessionId,
             frameIndices: resolved.frameIndices,
             ...(input.modelId ? { modelId: input.modelId } : {}),
-            ...(input.sceneId ? { sceneId: input.sceneId } : {}),
+            sceneId: input.sceneId || DEFAULT_SCENE_ID,
+            ...(input.excludePoseId ? { excludePoseId: input.excludePoseId } : {}),
           },
         };
       } else {
@@ -415,7 +422,8 @@ export function createMobileAiDispatcher({
           kind: 'files',
           files: [...mediaFiles, ...(input.files || [])],
           modelId: input.modelId,
-          sceneId: input.sceneId,
+          sceneId: input.sceneId || DEFAULT_SCENE_ID,
+          excludePoseId: input.excludePoseId || '',
         };
       }
       let result;
@@ -429,6 +437,7 @@ export function createMobileAiDispatcher({
         form.append('merchantId', merchantId);
         if (upstream.modelId) form.append('modelId', upstream.modelId);
         if (upstream.sceneId) form.append('sceneId', upstream.sceneId);
+        if (upstream.excludePoseId) form.append('excludePoseId', upstream.excludePoseId);
         for (const file of upstream.files) {
           form.append('files', new Blob([file.bytes], { type: file.contentType }), file.filename);
         }
@@ -440,7 +449,11 @@ export function createMobileAiDispatcher({
         throw fail('ai_model_unavailable', 503, 'AI 模特图服务暂不可用，请稍后再试。');
       }
       const attached = await store.mobileAttachAiFlatJob(token, reservation.reservationId, result.jobId);
-      return { jobId: result.jobId, status: 'queued', remainingToday: attached.quota.remainingToday };
+      const poseId = typeof result.poseId === 'string' && MODEL_OPTION_ID.test(result.poseId) ? result.poseId : '';
+      return {
+        jobId: result.jobId, status: 'queued', remainingToday: attached.quota.remainingToday,
+        ...(poseId ? { poseId } : {}),
+      };
     } catch (error) {
       try { await store.mobileReleaseAiFlatJob(token, reservation.reservationId); } catch { /* keep original error */ }
       if (error instanceof MerchantStoreError) throw error;
@@ -600,9 +613,8 @@ export function createMobileAiDispatcher({
         imageMediaIds = parsePipelineImageIds(payload.imageMediaIds);
       }
       const modelId = parseModelOptionId(payload.modelId, '模特选项');
-      const sceneId = parseModelOptionId(payload.sceneId, '场景选项');
+      const sceneId = parseSceneId(payload.sceneId);
       if (!modelId) throw invalidInput('模特选项无效。');
-      if (!sceneId) throw invalidInput('场景选项无效。');
       const result = await store.mobileCreateAiPipeline(token, hasImages
         ? { imageMediaIds, modelId, sceneId }
         : { sourceVideoMediaId, modelId, sceneId });
@@ -629,9 +641,7 @@ export function createMobileAiDispatcher({
         input.modelId = modelId;
       }
       if (Object.hasOwn(payload, 'sceneId')) {
-        const sceneId = parseModelOptionId(payload.sceneId, '场景选项');
-        if (!sceneId) throw invalidInput('场景选项无效。');
-        input.sceneId = sceneId;
+        input.sceneId = parseSceneId(payload.sceneId);
       }
       if (payload.op === 'flat' && (Object.hasOwn(input, 'modelId') || Object.hasOwn(input, 'sceneId'))) {
         throw invalidInput('平拍图重绘不支持切换模特或场景。');
@@ -698,12 +708,13 @@ export function createMobileAiDispatcher({
         input = await parseModelShotMultipart(request);
       } else if (contentType.startsWith('application/json')) {
         const payload = await readJson(request);
-        const allowed = ['sessionId', 'frameIndices', 'modelId', 'sceneId', 'mediaIds'];
+        const allowed = ['sessionId', 'frameIndices', 'modelId', 'sceneId', 'mediaIds', 'excludePoseId'];
         if (Object.keys(payload).some(key => !allowed.includes(key))) {
           throw invalidInput('请求包含不支持的字段。');
         }
         const modelId = parseModelOptionId(payload.modelId, '模特选项');
-        const sceneId = parseModelOptionId(payload.sceneId, '场景选项');
+        const sceneId = parseSceneId(payload.sceneId);
+        const excludePoseId = parseModelOptionId(payload.excludePoseId, '姿势选项');
         const hasSession = payload.sessionId !== undefined;
         const hasMedia = payload.mediaIds !== undefined;
         if (hasSession && hasMedia) throw invalidInput('图片与抽帧素材只能二选一。');
@@ -713,13 +724,13 @@ export function createMobileAiDispatcher({
           }
           input = {
             kind: 'session', sessionId: payload.sessionId.trim(),
-            frameIndices: parseFrameIndices(payload.frameIndices), modelId, sceneId,
+            frameIndices: parseFrameIndices(payload.frameIndices), modelId, sceneId, excludePoseId,
           };
         } else if (hasMedia) {
           if (payload.frameIndices !== undefined) throw invalidInput('图片与抽帧素材只能二选一。');
           const mediaIds = parseMediaIds(payload.mediaIds);
           if (!mediaIds.length) throw invalidInput(`请选择 1–${MAX_REFS} 张服装参考图，或选择抽帧画面。`);
-          input = { kind: 'files', mediaIds, files: [], modelId, sceneId };
+          input = { kind: 'files', mediaIds, files: [], modelId, sceneId, excludePoseId };
         } else {
           throw invalidInput(`请选择 1–${MAX_REFS} 张服装参考图，或选择抽帧画面。`);
         }

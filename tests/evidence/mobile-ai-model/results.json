@@ -1,15 +1,16 @@
 {
   "checks": [
     "新增款式表单显示 AI 生图入口且剩余 3 次",
-    "无款式图片时切到模特图不报错：无预填图、提示上传 1–3 张服装参考图且生成禁用",
+    "无款式图片时切到模特图不报错：无预填图、提示上传 1–3 张服装参考图、无场景控件且生成禁用",
     "切到模特图原地更新并自动带入款式表单已有图片",
-    "2 个正式预设模特横向卡片正常展示，默认选中第 1 个与纯色棚拍",
-    "切换模特与场景仅更新 aria-pressed / 选中样式，不替换抽屉或卡片节点",
+    "2 个正式预设模特横向卡片正常展示，默认选中第 1 个且不再提供场景选择",
+    "切换模特仅更新 aria-pressed / 选中样式，不替换抽屉或卡片节点且无场景控件",
     "自动带入 + 手动上传合计 2 张，生成按钮保持可用",
     "同一次打开期间切换图片/视频 Tab 与类型 Tab 不覆盖用户增删和选择",
     "点击生成进入第 2 步时原地更新，不重挂抽屉节点",
     "模特图第 2 步展示模特图文案、额度与追加按钮",
-    "模特图提交以 multipart 转发 modelId/sceneId 与 2 张参考图",
+    "前端模特图请求不提交 sceneId/poseId/excludePoseId，BFF 默认棚拍并回传 Studio poseId",
+    "模特图提交以 multipart 转发默认 sceneId/modelId 与 2 张参考图",
     "模特图结果追加为第 2 张，不覆盖原有首图",
     "添加模特图后返回表单并更新剩余额度为 2/3",
     "重新打开 AI 抽屉切到模特图时按当前最新表单图片重新带入 2 张",
@@ -17,7 +18,8 @@
     "模特图任务失败显示失败原因与退额提示，额度恢复 2/3",
     "失败关闭后款式表单 AI 入口剩余额度仍为 2/3",
     "模特图视频抽帧提交成功，第 2 步显示模特图文案与剩余 1/3",
-    "模特图视频提交以 JSON 转发抽帧编号、模特与场景",
+    "视频模特图前端请求不提交 sceneId/poseId，BFF 默认棚拍并回传新 poseId",
+    "模特图视频提交以 JSON 转发抽帧编号、模特与默认棚拍场景",
     "视频模特图结果继续追加为第 3 张，首图仍保留",
     "最终 AI 入口显示剩余 1/3",
     "浏览器未泄漏 Studio 内部字段或密钥",
@@ -66,13 +68,15 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/model-shot",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-064180871744",
-      "bytes": 15267,
+      "contentType": "multipart/form-data; boundary=----formdata-undici-015433690401",
+      "bytes": 15265,
       "jobId": "mj-00000000000000000000000000000001",
+      "poseId": "pose-1",
       "multipart": {
-        "merchantId": "403f6ba7-f05a-402c-800d-7e8e726256dd",
+        "merchantId": "afa211ee-e26e-43fc-844d-7e9964144e91",
         "modelId": "m-minimal",
-        "sceneId": "interior",
+        "sceneId": "studio",
+        "excludePoseId": null,
         "mediaIds": null,
         "files": [
           {
@@ -123,13 +127,15 @@
     {
       "method": "POST",
       "path": "/admin/studio/api/internal/merchant/model-shot",
-      "contentType": "multipart/form-data; boundary=----formdata-undici-013059207256",
+      "contentType": "multipart/form-data; boundary=----formdata-undici-075472990664",
       "bytes": 3279,
       "jobId": "mj-00000000000000000000000000000002",
+      "poseId": "pose-2",
       "multipart": {
-        "merchantId": "403f6ba7-f05a-402c-800d-7e8e726256dd",
+        "merchantId": "afa211ee-e26e-43fc-844d-7e9964144e91",
         "modelId": "m-minimal",
-        "sceneId": "street",
+        "sceneId": "studio",
+        "excludePoseId": null,
         "mediaIds": null,
         "files": [
           {
@@ -181,12 +187,6 @@
     },
     {
       "method": "GET",
-      "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/4",
-      "contentType": "",
-      "bytes": 0
-    },
-    {
-      "method": "GET",
       "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/2",
       "contentType": "",
       "bytes": 0
@@ -194,6 +194,12 @@
     {
       "method": "GET",
       "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/3",
+      "contentType": "",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/studio/api/video-frames/sessions/vf-0123456789abcdef0123456789abcdef/frames/4",
       "contentType": "",
       "bytes": 0
     },
@@ -209,15 +215,16 @@
       "contentType": "application/json",
       "bytes": 164,
       "jobId": "mj-00000000000000000000000000000003",
+      "poseId": "pose-3",
       "json": {
-        "merchantId": "403f6ba7-f05a-402c-800d-7e8e726256dd",
+        "merchantId": "afa211ee-e26e-43fc-844d-7e9964144e91",
         "sessionId": "vf-0123456789abcdef0123456789abcdef",
         "frameIndices": [
           1,
           0
         ],
         "modelId": "m-french",
-        "sceneId": "street"
+        "sceneId": "studio"
       }
     },
     {
