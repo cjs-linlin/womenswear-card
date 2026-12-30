@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>生图工作台</title>
+<link rel="stylesheet" href="./static/tokens.css">
+<link rel="stylesheet" href="./static/styles.css">
+</head>
+<body>
+<header id="topbar"></header>
+<div id="issue-root"></div>
+<main class="workspace">
+  <section id="left" class="panel left" aria-label="当前出图区"></section>
+  <section id="middle" class="panel middle" aria-label="历史图池"></section>
+  <aside id="right" class="panel right" aria-label="资产库"></aside>
+</main>
+<div id="modal-root"></div>
+<div id="toast-root" class="toast-root" aria-live="polite"></div>
+<input type="file" id="hidden-ref-file" accept="image/*" multiple hidden>
+<input type="file" id="hidden-import-file" accept="image/*" hidden>
+<script>window.__ST_BASE_PATH__ = "__ST_BASE_PATH_VALUE__";</script>
+<script>window.__ST_TOKEN__ = "__ST_TOKEN_VALUE__";</script>
+<script type="module" src="./static/js/app.js"></script>
+</body>
+</html>
